@@ -54,52 +54,82 @@ export function makePassbook() {
 
 let idTex = null, fakeIdTex = null;
 export function makeIdCard({ flaw = false } = {}) {
-  idTex ??= canvasTexture(256, 160, (g) => {
-    g.fillStyle = '#e9f1f7'; g.fillRect(0, 0, 256, 160);
-    g.fillStyle = '#7aa5c9'; g.fillRect(0, 0, 256, 28);
-    g.fillStyle = '#fff'; g.font = `900 18px ${FONT}`; g.fillText('中華民國國民身分證（樣本）', 10, 20);
-    g.fillStyle = '#c9b9a5'; g.fillRect(170, 40, 70, 90);
-    g.fillStyle = '#333'; g.font = `700 16px ${FONT}`;
-    ['姓名 王小明', '出生 民國○○年', '統一編號 A1234…'].forEach((s, i) => g.fillText(s, 12, 58 + i * 28));
+  idTex ??= canvasTexture(320, 200, (g, w, h) => {
+    // 身分證防偽粉藍綠漸層底紋
+    const grad = g.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, '#dceaf5'); grad.addColorStop(0.5, '#f2efe4'); grad.addColorStop(1, '#d9ece5');
+    g.fillStyle = grad; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(90,140,175,0.18)'; g.lineWidth = 1;
+    for (let y = 38; y < h; y += 8) { g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y - 6, w * 0.7, y + 6, w, y); g.stroke(); }
+    g.fillStyle = '#2d5d88'; g.fillRect(0, 0, w, 36);
+    g.fillStyle = '#fff'; g.font = `900 20px ${FONT}`; g.fillText('中華民國國民身分證', 14, 25);
+    // 相片框與人像剪影
+    g.fillStyle = '#fff'; g.fillRect(212, 46, 90, 118);
+    g.strokeStyle = '#7c9ab5'; g.lineWidth = 2; g.strokeRect(212, 46, 90, 118);
+    g.fillStyle = '#d8b496'; g.beginPath(); g.arc(257, 86, 20, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#334155'; g.beginPath(); g.arc(257, 79, 21, Math.PI, 0); g.fill();
+    g.fillStyle = '#2b547e'; g.beginPath(); g.arc(257, 146, 32, Math.PI, 0); g.fill();
+    g.fillStyle = '#1a2530'; g.font = `900 19px ${FONT}`;
+    g.fillText('姓名  林大明', 16, 70);
+    g.font = `700 15px ${FONT}`; g.fillStyle = '#334';
+    g.fillText('出生  民國 75 年 08 月 15 日', 16, 102);
+    g.fillText('發證  108.05.20 (北市換發)', 16, 130);
+    g.fillStyle = '#b51419'; g.font = '900 18px monospace';
+    g.fillText('A123456789', 16, 166);
+    g.strokeStyle = '#5c7c99'; g.lineWidth = 4; g.strokeRect(2, 2, w - 4, h - 4);
   });
-  fakeIdTex ??= canvasTexture(256, 160, (g) => {
-    g.fillStyle = '#fff3b0'; g.fillRect(0, 0, 256, 160);
-    g.fillStyle = '#1f7fd6'; g.fillRect(0, 0, 256, 38);
-    g.fillStyle = '#ffd21f'; g.font = `900 22px ${FONT}`; g.fillText('好鄰居超市 買菜會員卡', 10, 27);
-    g.fillStyle = '#48b84a'; g.beginPath(); g.arc(204, 92, 34, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#fff'; g.font = `900 20px ${FONT}`; g.fillText('高麗菜', 174, 99);
-    g.fillStyle = '#c4141b'; g.font = `900 18px ${FONT}`;
-    ['買菜紅利：87 點', '特價排骨折 5 元', '※ 非法定身分證件'].forEach((s, i) => g.fillText(s, 10, 66 + i * 28));
+  fakeIdTex ??= canvasTexture(320, 200, (g, w, h) => {
+    g.fillStyle = '#fff0a6'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#1464b8'; g.fillRect(0, 0, w, 46);
+    g.fillStyle = '#ffd21f'; g.font = `900 24px ${FONT}`; g.fillText('好鄰居超市 買菜會員卡', 14, 32);
+    g.fillStyle = '#3da342'; g.beginPath(); g.arc(252, 112, 40, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff'; g.font = `900 22px ${FONT}`; g.fillText('高麗菜', 219, 120);
+    g.fillStyle = '#b51419'; g.font = `900 20px ${FONT}`;
+    ['買菜紅利：87 點', '特價排骨折 5 元', '※ 非法定身分證件'].forEach((s, i) => g.fillText(s, 14, 84 + i * 34));
+    g.strokeStyle = '#d7141a'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
   });
   const tex = flaw ? fakeIdTex : idTex;
-  const m = new THREE.Mesh(new THREE.BoxGeometry(0.086, 0.003, 0.054), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4, emissive: flaw ? 0x553300 : 0x223344, emissiveIntensity: flaw ? 0.25 : 0.15 }));
-  m.scale.set(1.9, 1, 1.9); // 實際尺寸在手機上太小，放大到看得到
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.086, 0.004, 0.054), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.42 }));
+  m.scale.set(1.9, 1, 1.9);
   m.castShadow = true;
   return m;
 }
 
 let formTex = null, badFormTex = null;
 export function makeForm({ flaw = false } = {}) {
-  formTex ??= canvasTexture(256, 360, (g) => {
-    g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 360);
-    g.fillStyle = '#1d4a3c'; g.font = `900 22px ${FONT}`; g.fillText('取款／存款憑條', 40, 34);
-    g.strokeStyle = '#9ab'; for (let y = 60; y < 330; y += 30) { g.beginPath(); g.moveTo(16, y); g.lineTo(240, y); g.stroke(); }
-    g.strokeStyle = '#d7141a'; g.strokeRect(170, 270, 60, 60);
-    g.fillStyle = '#d7141a'; g.font = `700 12px ${FONT}`; g.fillText('蓋章處', 182, 304);
+  formTex ??= canvasTexture(320, 440, (g, w, h) => {
+    g.fillStyle = '#fcfbf7'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#164536'; g.fillRect(0, 0, w, 48);
+    g.fillStyle = '#fff'; g.font = `900 24px ${FONT}`; g.fillText('桂圓銀行 取款／匯款憑條', 22, 32);
+    // 銀行帳號分格框
+    g.strokeStyle = '#4f7a6b'; g.lineWidth = 2;
+    g.strokeRect(16, 62, w - 32, 270);
+    for (let y = 108; y <= 292; y += 46) { g.beginPath(); g.moveTo(16, y); g.lineTo(w - 16, y); g.stroke(); }
+    g.fillStyle = '#1d4a3c'; g.font = `800 16px ${FONT}`;
+    g.fillText('帳號  021 - 50 - 884920 - 7', 26, 91);
+    g.fillText('戶名  林大明', 26, 137);
+    g.fillText('新臺幣  伍萬圓整', 26, 183);
+    g.fillText('用途  日常家用支出', 26, 229);
+    // 紅色原留印鑑核章欄
+    g.strokeStyle = '#d7141a'; g.lineWidth = 3; g.strokeRect(204, 344, 96, 78);
+    g.fillStyle = '#d7141a'; g.font = `900 16px ${FONT}`; g.fillText('櫃員核章處', 212, 388);
+    // 左下條碼
+    g.fillStyle = '#222';
+    for (let x = 22; x < 176; x += 5) g.fillRect(x, 362, (x % 3) + 2, 42);
   });
-  badFormTex ??= canvasTexture(256, 360, (g) => {
-    g.fillStyle = '#fff9f2'; g.fillRect(0, 0, 256, 360);
-    g.fillStyle = '#1d4a3c'; g.font = `900 22px ${FONT}`; g.fillText('取款／存款憑條', 40, 34);
-    g.strokeStyle = '#9ab'; for (let y = 60; y < 330; y += 30) { g.beginPath(); g.moveTo(16, y); g.lineTo(240, y); g.stroke(); }
-    // 大寫金額亂塗改黑一坨
-    g.fillStyle = '#222'; g.font = `900 22px ${FONT}`; g.fillText('金額：參萬零仟', 20, 114);
-    g.strokeStyle = '#111'; g.lineWidth = 7;
-    for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(76, 98 + k * 6); g.lineTo(222, 118 - k * 5); g.stroke(); }
-    g.fillStyle = '#d7141a'; g.font = `900 24px ${FONT}`; g.fillText('改：三百萬啦！', 36, 154);
-    g.lineWidth = 3; g.strokeStyle = '#d7141a'; g.strokeRect(170, 270, 60, 60);
-    g.font = `900 15px ${FONT}`; g.fillText('沒帶章簽名', 162, 305);
+  badFormTex ??= canvasTexture(320, 440, (g, w, h) => {
+    g.fillStyle = '#fff7ee'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#8f161c'; g.fillRect(0, 0, w, 48);
+    g.fillStyle = '#fff'; g.font = `900 24px ${FONT}`; g.fillText('桂圓銀行 取款憑條（塗改）', 18, 32);
+    g.strokeStyle = '#4f7a6b'; g.lineWidth = 2; g.strokeRect(16, 62, w - 32, 270);
+    g.fillStyle = '#222'; g.font = `900 24px ${FONT}`; g.fillText('金額：參萬零仟', 26, 135);
+    g.strokeStyle = '#111'; g.lineWidth = 9;
+    for (let k = 0; k < 5; k++) { g.beginPath(); g.moveTo(88, 114 + k * 7); g.lineTo(286, 138 - k * 5); g.stroke(); }
+    g.fillStyle = '#d7141a'; g.font = `900 30px ${FONT}`; g.fillText('改：三百萬啦！', 34, 195);
+    g.lineWidth = 3; g.strokeStyle = '#d7141a'; g.strokeRect(204, 344, 96, 78);
+    g.font = `900 17px ${FONT}`; g.fillText('沒帶章隨便簽', 202, 388);
   });
-  const m = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.002, 0.21), new THREE.MeshStandardMaterial({ map: flaw ? badFormTex : formTex, roughness: 0.8 }));
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.003, 0.22), new THREE.MeshStandardMaterial({ map: flaw ? badFormTex : formTex, roughness: 0.78 }));
   m.receiveShadow = true;
   return m;
 }
@@ -157,15 +187,29 @@ export function makeBentoBox({ empty = false } = {}) {
   return g;
 }
 
+let billTex = null;
 export function makeCash() {
+  billTex ??= canvasTexture(256, 120, (g, w, h) => {
+    // 台灣藍色千元小朋友鈔票質感
+    g.fillStyle = '#c8dff0'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#366899'; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12);
+    g.strokeStyle = 'rgba(54,104,153,0.35)'; g.lineWidth = 2; g.strokeRect(14, 14, w - 28, h - 28);
+    g.fillStyle = '#25527e'; g.font = `900 18px ${FONT}`; g.fillText('中華民國', 22, 34);
+    g.font = '900 32px monospace'; g.fillText('1000', 20, 94);
+    g.fillText('1000', 166, 42);
+    g.fillStyle = 'rgba(45,95,145,0.28)'; g.beginPath(); g.arc(134, 64, 34, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#9aa8b8'; g.fillRect(114, 8, 8, h - 16); // 防偽金屬線
+  });
   const g = new THREE.Group();
-  const mat = std(0xd8545a, 0.7);
-  for (let i = 0; i < 5; i++) {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.006, 0.07), mat);
-    b.position.set((Math.random() - 0.5) * 0.01, i * 0.006, (Math.random() - 0.5) * 0.01);
+  const topMat = new THREE.MeshStandardMaterial({ map: billTex, roughness: 0.65 });
+  const sideMat = std(0x88adc8, 0.75);
+  for (let i = 0; i < 6; i++) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.0055, 0.074), [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]);
+    b.position.set((Math.random() - 0.5) * 0.006, i * 0.0056, (Math.random() - 0.5) * 0.006);
     b.castShadow = true; g.add(b);
   }
-  const band = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.034, 0.072), std(0xffffff, 0.6)); band.position.y = 0.014; g.add(band);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.038, 0.077), std(0xfaf6eb, 0.55)); band.position.y = 0.017; g.add(band);
+  const seal = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.002, 0.018), std(0xd7141a, 0.5)); seal.position.y = 0.0365; g.add(seal);
   return g;
 }
 

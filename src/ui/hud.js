@@ -4,6 +4,21 @@ import { STEP_DEFS, bizOf } from '../game/events.js';
 
 const $ = (id) => document.getElementById(id);
 
+const STEP_SVGS = {
+  ask: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+  id: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2.2"/><line x1="13" y1="10" x2="19" y2="10"/><line x1="13" y1="14" x2="17" y2="14"/></svg>',
+  computer: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>',
+  count: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>',
+  stamp: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 20h14"/><path d="M7 16h10l-1-4H8l-1 4z"/><path d="M12 12V6a2 2 0 1 0-4 0h8a2 2 0 1 0-4 0"/></svg>',
+  passbook: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+  phone: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+  drawer: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="10" y1="16" x2="14" y2="16"/></svg>',
+  give: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>',
+};
+
+const GOAL_ARROW_SVG = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 8 16 12 12 16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>';
+const GOAL_ALERT_SVG = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+
 export const ENDINGS = {
   legend: { title: '傳奇桂圓', desc: '帳平、沒客訴、流程一步都沒漏。主管在群組貼了你的照片，配字「大家學起來」。你只想睡覺。' },
   normal: { title: '準時下班的普通人', desc: '鐵門拉下，帳也平了。今天沒有奇蹟，也沒有災難。這就是最好的一天。' },
@@ -80,6 +95,12 @@ export class Hud {
 
   queue(served, waiting) { $('served').textContent = served; $('waiting').textContent = waiting; }
 
+  deckBadges(bentoBites = 3, perf = 0) {
+    const b = $('bentoBadge'), d = $('dmBadge');
+    if (b) b.textContent = bentoBites > 0 ? `×${bentoBites}` : '空盒';
+    if (d) d.textContent = perf >= 3 ? '達標' : `${perf}/3`;
+  }
+
   task(svc) {
     const box = $('task');
     if (!svc) { box.classList.add('hidden'); return; }
@@ -87,17 +108,18 @@ export class Hud {
     const e = svc.event;
     $('taskNo').textContent = 'A' + svc.customer.number;
     $('taskWho').textContent = bizOf(e);
-    $('taskTitle').textContent = e.amount ? `金額 ${e.amount}` : '';
+    $('taskTitle').textContent = e.amount ? `NT$ ${e.amount}` : '';
     $('taskSteps').innerHTML = svc.steps.map((st, i) => {
       const d = STEP_DEFS[st];
       const cls = i < svc.stepIndex ? 'done' : i === svc.stepIndex && svc.arrived ? 'now' : '';
-      return `<span class="step ${cls}">${cls === 'done' ? '' : d.icon}${d.short ?? d.label}</span>`;
+      const svg = cls === 'done' ? '' : (STEP_SVGS[st] ?? '');
+      return `<span class="step ${cls}">${svg}${d.short ?? d.label}</span>`;
     }).join('');
     const b = $('taskBadge'); b.className = ''; b.textContent = '';
   }
 
-  // 現在要做什麼（畫面上方大字）。kind: '' | 'wait' | 'alert'
-  goal(text, icon = '👆', kind = '', onTap = null) {
+  // 現在要做什麼（畫面上方導引列）。kind: '' | 'wait' | 'alert'
+  goal(text, icon = '', kind = '', onTap = null) {
     const g = $('goal');
     this.goalTap = onTap;
     if (!g.dataset.wired) { g.dataset.wired = 1; g.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.goalTap?.(); }); }
@@ -105,7 +127,8 @@ export class Hud {
     const key = text + kind + (onTap ? 't' : '');
     if (this.goalText === key) return;
     this.goalText = key;
-    $('goalText').textContent = text; $('goalIcon').textContent = icon;
+    $('goalText').textContent = text;
+    $('goalIcon').innerHTML = kind === 'alert' ? GOAL_ALERT_SVG : GOAL_ARROW_SVG;
     g.className = kind + (kind === 'wait' ? '' : ' pulse') + (onTap ? ' tap' : '');
   }
 
@@ -148,15 +171,15 @@ export class Hud {
     if (v !== old) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
   }
 
-  // 15:30 抓帳：沿用任務卡顯示倒數
+  // 15:30 抓帳：沿用感熱紙交易單顯示倒數
   audit(sec, where) {
     const box = $('task');
     box.classList.remove('hidden');
-    $('taskNo').textContent = '抓帳';
+    $('taskNo').textContent = '軋帳';
     $('taskWho').textContent = `剩 ${Math.max(0, Math.ceil(sec))} 秒`;
-    $('taskTitle').textContent = '帳差 1 元，找到才能下班';
-    $('taskSteps').innerHTML = `<span class="step now">👂 跟著叮聲走</span><span class="step">🔍 看地上、櫃檯下、垃圾桶</span>`;
-    const b = $('taskBadge'); b.className = 'safe'; b.textContent = where ? '💡 ' + where : '';
+    $('taskTitle').textContent = '帳務不平，找出差額才能下班';
+    $('taskSteps').innerHTML = `<span class="step now">聽硬幣聲或攔截同事</span><span class="step">巡視地板、櫃檯下、垃圾桶</span>`;
+    const b = $('taskBadge'); b.className = 'safe'; b.textContent = where ? where : '';
     this.patience(sec / 75);
   }
 
@@ -196,7 +219,7 @@ export class Hud {
     this.capTimer = seconds;
   }
 
-  held(text) { const h = $('held'); h.classList.toggle('hidden', !text); h.textContent = text ? '✋ 手上：' + text : ''; }
+  held(text) { const h = $('held'); h.classList.toggle('hidden', !text); h.textContent = text ? '手持物件：' + text : ''; }
 
   update(dt) {
     if (this.subTimer > 0) { this.subTimer -= dt; if (this.subTimer <= 0) $('subtitle').classList.add('hidden'); }

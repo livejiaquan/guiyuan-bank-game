@@ -183,6 +183,7 @@ export class Shift {
     this.#monitor(['等候客人……', '今日協銷業績：0 / 3（未達標自己買基金）', '!系統公告：注意假證件與塗改憑條', '', '提示：按桌上紅色按鈕叫號']);
     this.#leds();
     this.hud.stats(this.s);
+    this.hud.deckBadges?.(this.bentoBites, this.s.perf);
     this.hud.queue(0, this.crowd.waiting.length);
     this.hud.task(null);
     this.ambience = this.audio.loop?.('amb_lobby', { volume: 0.55 });
@@ -527,6 +528,11 @@ export class Shift {
     if (this.phase === 'ended') return;
     if (a === 'pause' || a === 'unlocked') { this.onPause?.(); return; }
     if (a === 'throw') return this.#throw();
+    if (a === 'quick:call') return this.#callNext();
+    if (a === 'quick:mic') return this.#useMic();
+    if (a === 'quick:shove') return this.#shoveToCoworker();
+    if (a === 'quick:bento') return this.#useBento();
+    if (a === 'quick:dm') return this.#pushDm();
     if (a === 'useRelease') return this.#release();
     if (a === 'use') return this.#use();
   }
@@ -885,6 +891,7 @@ export class Shift {
     }
     this.bentoBites--;
     this.s.bentoEaten++;
+    this.hud.deckBadges?.(this.bentoBites, this.s.perf);
     if (this.bentoBites === 1 && this.branch.anchors.bentoMeat?.[0]) this.branch.anchors.bentoMeat[0].visible = false;
     if (this.bentoBites === 0) this.branch.anchors.bentoMeat?.forEach((m) => { m.visible = false; });
     this.player.playHands('grab', 0.5);
@@ -975,6 +982,7 @@ export class Shift {
     const tr = this.react.custTraits(c);
     if (svc.acct?.vip) {
       this.s.perf += 2; this.s.dmSold += 2;
+      this.hud.deckBadges?.(this.bentoBites, this.s.perf);
       this.s.score += 600; this.hud.score(this.s.score);
       if (this.branch.anchors.memoTex) drawMemo(this.branch.anchors.memoTex, this.s.perf);
       this.#applyFx({ san: 10, boss: 14 });
@@ -986,6 +994,7 @@ export class Shift {
     }
     if (this.react.isFragileCust(c)) {
       this.s.perf += 1; this.s.dmSold += 1;
+      this.hud.deckBadges?.(this.bentoBites, this.s.perf);
       if (this.branch.anchors.memoTex) drawMemo(this.branch.anchors.memoTex, this.s.perf);
       this.#applyFx({ boss: 5, conscience: -10, san: -3 });
       this.voice.say({ name: `A${c.number}`, text: '阿嬤看不懂字啦，妹妹你說這個保本不會賠，那阿嬤就幫你簽……', person: c.person, at: this.#head(c) });
@@ -1007,6 +1016,7 @@ export class Shift {
       return;
     }
     this.s.perf += 1; this.s.dmSold += 1;
+    this.hud.deckBadges?.(this.bentoBites, this.s.perf);
     this.s.score += 180; this.hud.score(this.s.score);
     if (this.branch.anchors.memoTex) drawMemo(this.branch.anchors.memoTex, this.s.perf);
     this.#applyFx({ boss: 6, san: 2 });
@@ -1508,6 +1518,7 @@ export class Shift {
     if (fx.performance) {
       s.perf += fx.performance;
       if (this.branch.anchors.memoTex) drawMemo(this.branch.anchors.memoTex, s.perf);
+      this.hud.deckBadges?.(this.bentoBites, s.perf);
     }
     const stress = Math.max(0, -(fx.san || 0));
     if (this.awakenT <= 0) add('fun', (fx.fun || 0) + stress * 1.5);

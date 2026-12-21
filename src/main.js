@@ -18,7 +18,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouch, powerPre
 renderer.setPixelRatio(Math.min(devicePixelRatio, LOW ? 1.25 : 1.75));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 0.96;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = LOW ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 // 省電模式：場景陰影只在開場和鐵門移動時重算，不是每一格都算
@@ -36,9 +36,9 @@ scene.environmentIntensity = 0.55;
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 140);
 scene.add(camera);
 
-// 燈光：天花板嵌燈的柔光＋一盞投影燈
-scene.add(new THREE.HemisphereLight(0xffffff, 0xcfd6d2, 1.35));
-const key = new THREE.DirectionalLight(0xfff6e8, 1.6);
+// 燈光：天花板嵌燈的柔光＋一盞投影燈（避免桌面純白過曝，保留立體陰影與細節層次）
+scene.add(new THREE.HemisphereLight(0xf7f9fc, 0xb8c0bc, 1.02));
+const key = new THREE.DirectionalLight(0xfff4e2, 1.38);
 key.position.set(4, 9, -3);
 key.target.position.set(0, 0, -3);
 key.castShadow = true;
@@ -46,8 +46,8 @@ key.shadow.mapSize.set(isTouch ? 1024 : 2048, isTouch ? 1024 : 2048);
 Object.assign(key.shadow.camera, { left: -10, right: 10, top: 10, bottom: -12, near: 1, far: 30 });
 key.shadow.bias = -0.0005;
 scene.add(key, key.target);
-const deskLight = new THREE.PointLight(0xfff2dc, 6, 6, 1.6);
-deskLight.position.set(0, 2.9, 0.6);
+const deskLight = new THREE.PointLight(0xfff0d6, 2.2, 6.5, 1.6);
+deskLight.position.set(0, 2.85, 0.55);
 scene.add(deskLight);
 
 const branch = buildBranch(scene);

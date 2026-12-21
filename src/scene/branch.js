@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import {
   BRAND, floorTiles, greenTiles, woodGrain, ceilingTiles, textTexture, ledBoard,
   logoTexture, brandBanner, canvasTexture, FONT, branchSigns,
+  counterStone, tellerDeskMat, keyboardTexture, keypadCallerTexture, calculatorTexture,
 } from './textures.js';
 
 export const WINDOWS_X = [-6, -3, 0, 3, 6]; // 1~5 號櫃檯
@@ -105,9 +106,11 @@ export function buildBranch(scene) {
 
   // ---------- 材質 ----------
   const M = {
-    floor: std(0xffffff, 0.13, 0, { map: floorTiles(18, 30), envMapIntensity: 0.85 }),
-    white: std(0xf6f6f3, 0.3),
-    whiteMatte: std(0xf2f2ef, 0.85),
+    floor: std(0xffffff, 0.22, 0, { map: floorTiles(18, 30), envMapIntensity: 0.65 }),
+    counterTop: std(0xffffff, 0.38, 0.04, { map: counterStone(14, 2), envMapIntensity: 0.45 }),
+    darkGranite: std(0x232927, 0.28, 0.08),
+    white: std(0xeeede8, 0.42),
+    whiteMatte: std(0xe9e8e3, 0.85),
     ceiling: std(0xffffff, 0.95, 0, { map: ceilingTiles(9, 15) }),
     green: std(0xffffff, 0.18, 0.05, { map: greenTiles(9, 2) }),
     greenFlat: std(BRAND.green, 0.4),
@@ -173,17 +176,41 @@ export function buildBranch(scene) {
   B.add(new THREE.TorusGeometry(3.45, 0.18, 8, 64), M.white, 0, 3.22, -7.5, { rx: Math.PI / 2 });
 
   // ---------- 櫃檯 ----------
-  // 白色亮面櫃檯（客人側），木紋隔板，玻璃鰭片
+  // 米灰花崗石檯面＋胡桃木前緣防撞邊＋深色石材遞件凹盤＋半高防搶玻璃隔屏
   B.rbox(COUNTER_RIGHT + 8.2, COUNTER_TOP, 0.95, 0.06, (COUNTER_RIGHT - 8.4) / 2, COUNTER_TOP / 2, 0.05, M.white);
-  B.box(COUNTER_RIGHT + 8.4, 0.05, 1.15, (COUNTER_RIGHT - 8.4) / 2, COUNTER_TOP + 0.025, 0.05, M.white);
+  B.box(COUNTER_RIGHT + 8.4, 0.05, 1.15, (COUNTER_RIGHT - 8.4) / 2, COUNTER_TOP + 0.025, 0.05, M.counterTop);
+  B.box(COUNTER_RIGHT + 8.42, 0.054, 0.045, (COUNTER_RIGHT - 8.4) / 2, COUNTER_TOP + 0.026, -0.52, M.wood);
+  B.box(COUNTER_RIGHT + 8.42, 0.042, 0.032, (COUNTER_RIGHT - 8.4) / 2, COUNTER_TOP + 0.028, 0.62, M.wood);
   B.solid(-8.4, COUNTER_RIGHT, -0.55, 0.62);
   // 客人側底部間接照明帶
   B.box(COUNTER_RIGHT + 8.04, 0.04, 0.04, (COUNTER_RIGHT - 8.4) / 2, 0.12, -0.44, M.light, { shadow: false });
   for (let i = 0; i <= 5; i++) {
     const x = -7.5 + i * 3;
     B.box(0.32, COUNTER_TOP + 0.08, 0.5, x, (COUNTER_TOP + 0.08) / 2, -0.35, M.wood);
-    B.box(0.02, 0.75, 0.55, x, COUNTER_TOP + 0.4, -0.15, M.glass, { shadow: false });
+    B.box(0.024, 0.88, 0.62, x, COUNTER_TOP + 0.48, -0.15, M.glass, { shadow: false });
+    B.cyl(0.018, 0.018, 0.9, x, COUNTER_TOP + 0.49, -0.44, M.steel, {}, 12);
   }
+  // 每個窗口：深色大理石遞件盤、防窺玻璃側翼、對講通話圓孔座、上方懸吊雙面櫃檯眉牌
+  WINDOWS_X.forEach((wx, wi) => {
+    B.rbox(0.86, 0.014, 0.34, 0.006, wx + 0.02, COUNTER_TOP + 0.052, -0.16, M.darkGranite);
+    B.box(0.88, 0.018, 0.016, wx + 0.02, COUNTER_TOP + 0.054, -0.33, M.steel);
+    for (const side of [-1, 1]) {
+      B.box(0.56, 0.76, 0.016, wx + side * 1.06, COUNTER_TOP + 0.43, -0.26, M.glass, { shadow: false });
+      B.box(0.04, 0.12, 0.045, wx + side * 0.79, COUNTER_TOP + 0.11, -0.26, M.steel);
+    }
+    B.cyl(0.044, 0.048, 0.018, wx - 0.68, COUNTER_TOP + 0.06, -0.22, M.steel, {}, 18);
+    B.cyl(0.032, 0.032, 0.021, wx - 0.68, COUNTER_TOP + 0.062, -0.22, M.black, {}, 18);
+    const wSign = signMesh(textTexture(`${wi + 1} 號櫃檯  COUNTER 0${wi + 1}\n本窗口全程錄音錄影`, {
+      w: 512, h: 128, bg: wi === MY_WINDOW ? '#143d30' : '#26332f', fg: '#f6f3e6', size: 35, border: '#c9a85c',
+    }), 0.86, 0.21);
+    wSign.position.set(wx, 2.34, -0.25); root.add(wSign);
+    const wSignBack = wSign.clone(); wSignBack.rotation.y = Math.PI; wSignBack.position.z = -0.23; root.add(wSignBack);
+    B.cyl(0.008, 0.008, 0.34, wx - 0.34, 2.52, -0.24, M.steel, {}, 8);
+    B.cyl(0.008, 0.008, 0.34, wx + 0.34, 2.52, -0.24, M.steel, {}, 8);
+  });
+  // 3號櫃檯頂部監視器半球鏡頭
+  B.cyl(0.055, 0.065, 0.028, 0.82, 2.57, -0.18, M.white, {}, 16);
+  B.add(new THREE.SphereGeometry(0.044, 14, 10), M.black, 0.82, 2.54, -0.18);
   // 窗口小號碼牌（客人看的那面）
   WINDOWS_X.forEach((x, i) => {
     const t = signMesh(textTexture(String(i + 1), { w: 128, h: 128, bg: BRAND.red, fg: '#fff', size: 92 }), 0.22, 0.22);
@@ -256,105 +283,223 @@ export function buildBranch(scene) {
 
   // ---------- 我的工作站（3 號櫃檯）----------
   const X = WINDOWS_X[MY_WINDOW];
-  const top = COUNTER_TOP + 0.03;
+  const top = COUNTER_TOP + 0.051; // 檯面頂端精確高度
   const desk = new THREE.Group(); desk.name = '3號櫃檯桌面'; root.add(desk);
   const mk = (geo, mat, x, y, z, id, label, opts = {}) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(X + x, y, z);
+    if (opts.rx) m.rotation.x = opts.rx;
     if (opts.ry) m.rotation.y = opts.ry;
+    if (opts.rz) m.rotation.z = opts.rz;
     m.castShadow = true; m.receiveShadow = true;
     if (id) { m.userData.interact = { id, label }; interact.push(m); }
     desk.add(m);
     return m;
   };
-  // 叫號鈕：紅色大圓鈕
-  mk(new THREE.CylinderGeometry(0.09, 0.1, 0.04, 24), M.darkSteel, -0.66, top + 0.02, 0.54);
-  const callBtn = mk(new THREE.CylinderGeometry(0.065, 0.07, 0.05, 24), std(0xff2a2a, 0.35, 0, { emissive: 0x660000 }), -0.66, top + 0.06, 0.54, 'call', '叫下一號');
-  anchors.callButton = callBtn;
-  // 點鈔機
-  const cm = new THREE.Group(); cm.position.set(X - 0.95, top, 0.2); desk.add(cm);
-  const cmBody = new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.22, 0.3, 2, 0.03), std(0xe7e9ec, 0.4));
-  cmBody.position.y = 0.11; cmBody.castShadow = true; cm.add(cmBody);
-  const cmHop = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 0.12), M.black); cmHop.position.set(0, 0.22, -0.06); cmHop.rotation.x = 0.5; cm.add(cmHop);
-  const cmLed = signMesh(textTexture('0000', { w: 128, h: 48, bg: '#071', fg: '#bfffb0', size: 36 }), 0.12, 0.045);
-  cmLed.position.set(0, 0.16, 0.151); cmLed.rotation.y = 0; cm.add(cmLed);
-  cmBody.userData.interact = { id: 'counter_machine', label: '點鈔（長按 = 超頻）' }; interact.push(cmBody);
+  // 深墨綠銀行櫃員皮革寫字工作軟墊（解決白桌面過曝，讓單據、器具質感大升級）
+  const deskMat = new THREE.Mesh(
+    new THREE.BoxGeometry(0.96, 0.006, 0.54),
+    new THREE.MeshStandardMaterial({ map: tellerDeskMat(), roughness: 0.72 }),
+  );
+  deskMat.position.set(X + 0.02, top + 0.003, 0.28);
+  deskMat.receiveShadow = true;
+  desk.add(deskMat);
+
+  // 桌上型多鍵銀行叫號終端機（取代原本的卡通紅香菇）
+  const caller = new THREE.Group(); caller.position.set(X - 0.65, top, 0.48); caller.rotation.y = 0.16; desk.add(caller);
+  const callerBody = new THREE.Mesh(new RoundedBoxGeometry(0.18, 0.045, 0.22, 2, 0.012), std(0xdde1e6, 0.42));
+  callerBody.position.y = 0.022; callerBody.rotation.x = 0.22; callerBody.castShadow = true; caller.add(callerBody);
+  const callerFace = new THREE.Mesh(new THREE.PlaneGeometry(0.164, 0.202), new THREE.MeshStandardMaterial({ map: keypadCallerTexture(), roughness: 0.45 }));
+  callerFace.position.set(0, 0.046, 0.002); callerFace.rotation.x = -Math.PI / 2 + 0.22; caller.add(callerFace);
+  const callKey = new THREE.Mesh(new RoundedBoxGeometry(0.132, 0.018, 0.044, 2, 0.005), std(0xd7141a, 0.35, 0, { emissive: 0x3a0000 }));
+  callKey.position.set(0, 0.036, 0.072); callKey.rotation.x = 0.22; callKey.castShadow = true; caller.add(callKey);
+  caller.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'call', label: '叫下一號（NEXT）' }; interact.push(o); } });
+  anchors.callButton = callKey;
+
+  // 高細節雙色點鈔機（含進鈔滾輪、透明擋鈔板、散熱孔、液晶螢幕與旁置千鈔磚）
+  const cm = new THREE.Group(); cm.position.set(X - 0.98, top, 0.16); cm.rotation.y = 0.18; desk.add(cm);
+  const cmBody = new THREE.Mesh(new RoundedBoxGeometry(0.32, 0.21, 0.29, 2, 0.024), std(0xdadce0, 0.42));
+  cmBody.position.y = 0.105; cmBody.castShadow = true; cm.add(cmBody);
+  const cmCore = new THREE.Mesh(new BoxGeometryFix(0.24, 0.17, 0.26), std(0x262b31, 0.55));
+  cmCore.position.set(0, 0.125, -0.01); cm.add(cmCore);
+  const cmHop = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.02, 0.12), M.darkSteel);
+  cmHop.position.set(0, 0.22, -0.06); cmHop.rotation.x = 0.48; cm.add(cmHop);
+  // 滾輪與出鈔擋板
+  for (const rz of [-0.02, 0.03, 0.08]) {
+    const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.2, 12), M.rubber);
+    roller.rotation.z = Math.PI / 2; roller.position.set(0, 0.14, rz); cm.add(roller);
+  }
+  const cmGuard = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.07, 0.008), M.glass);
+  cmGuard.position.set(0, 0.11, 0.145); cm.add(cmGuard);
+  const cmLed = signMesh(textTexture('PCS  100', { w: 160, h: 56, bg: '#081d18', fg: '#52ffb8', size: 34, border: '#27594b' }), 0.13, 0.046, { emissive: 0.9 });
+  cmLed.position.set(-0.04, 0.17, 0.148); cm.add(cmLed);
+  for (let b = 0; b < 3; b++) {
+    const btn = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.014, 0.01), std(b === 0 ? 0xd7141a : 0x3b82f6, 0.4));
+    btn.position.set(0.06 + b * 0.028, 0.17, 0.147); cm.add(btn);
+  }
+  cm.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'counter_machine', label: '點鈔機（長按 = 超頻噴鈔）' }; interact.push(o); } });
   anchors.countingMachine = cm;
-  // 印章與印泥（核章＋退件章）
-  const stampGroup = new THREE.Group(); stampGroup.position.set(X - 0.52, top, 0.28); desk.add(stampGroup);
-  const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.025, 20), std(0x8a0d12, 0.6)); pad.position.set(0.09, 0.012, 0.07); stampGroup.add(pad);
-  const stamp = makeStamp(); stamp.position.set(-0.03, 0, 0); stampGroup.add(stamp);
-  stamp.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'stamp', label: '拿核准章' }; interact.push(o); } });
+
+  // 掀蓋式朱紅印泥盒＋核准木章＋紅黑退件方章
+  const stampGroup = new THREE.Group(); stampGroup.position.set(X - 0.50, top + 0.005, 0.24); desk.add(stampGroup);
+  const padCase = new THREE.Mesh(new RoundedBoxGeometry(0.11, 0.022, 0.09, 2, 0.008), std(0x1f2328, 0.45));
+  padCase.position.set(0.08, 0.011, 0.055); padCase.castShadow = true; stampGroup.add(padCase);
+  const padInk = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.008, 0.072), std(0xb51419, 0.7));
+  padInk.position.set(0.08, 0.021, 0.055); stampGroup.add(padInk);
+  const padLid = new THREE.Mesh(new RoundedBoxGeometry(0.11, 0.008, 0.09, 2, 0.006), std(0x2a2f36, 0.4));
+  padLid.position.set(0.08, 0.052, 0.005); padLid.rotation.x = -1.05; stampGroup.add(padLid);
+  const stamp = makeStamp(); stamp.position.set(-0.04, 0, 0); stampGroup.add(stamp);
+  stamp.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'stamp', label: '拿核准圓章' }; interact.push(o); } });
   anchors.stamp = stamp; anchors.stampHome = stampGroup;
-  const rStamp = makeRejectStamp(); rStamp.position.set(0.19, 0, -0.02); stampGroup.add(rStamp);
-  rStamp.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'reject_stamp', label: '拿【退件章】（抓包／蓋臉）' }; interact.push(o); } });
+  const rStamp = makeRejectStamp(); rStamp.position.set(0.20, 0, -0.02); stampGroup.add(rStamp);
+  rStamp.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'reject_stamp', label: '拿【退件方章】（抓包／蓋額頭）' }; interact.push(o); } });
   anchors.rejectStamp = rStamp;
-  // 鵝頸廣播麥克風（全大廳公開處刑／趕人去 ATM）
-  const mic = new THREE.Group(); mic.position.set(X - 0.44, top, 0.52); desk.add(mic);
-  const micBase = new THREE.Mesh(new RoundedBoxGeometry(0.13, 0.035, 0.15, 2, 0.01), std(0x1f2328, 0.45)); micBase.position.y = 0.018; micBase.castShadow = true; mic.add(micBase);
-  const micBtn = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.012, 0.036), std(0xff2a2a, 0.3, 0, { emissive: 0x550000 })); micBtn.position.set(0, 0.038, 0.035); mic.add(micBtn);
-  const micStem = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.009, 0.24, 10), M.darkSteel); micStem.position.set(0, 0.14, -0.03); micStem.rotation.x = -0.32; mic.add(micStem);
-  const micHead = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.03, 6, 12), std(0x2d3138, 0.85)); micHead.position.set(0, 0.25, -0.08); micHead.rotation.x = -0.9; mic.add(micHead);
-  const micTag = signMesh(textTexture('全行廣播', { w: 128, h: 40, bg: '#111', fg: '#ffd21f', size: 26 }), 0.1, 0.03); micTag.position.set(0, 0.038, -0.02); micTag.rotation.x = -Math.PI / 2; mic.add(micTag);
-  mic.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'mic', label: '全大廳廣播（公開處刑／催去ATM）' }; interact.push(o); } });
+
+  // 銀行 12 位數大按鍵計算機（裝飾＋真實桌面密度）
+  const calc = new THREE.Mesh(
+    new THREE.BoxGeometry(0.13, 0.022, 0.17),
+    new THREE.MeshStandardMaterial({ map: calculatorTexture(), roughness: 0.48 }),
+  );
+  calc.position.set(X - 0.16, top + 0.015, 0.20); calc.rotation.y = 0.08; calc.rotation.x = 0.08;
+  calc.castShadow = true; desk.add(calc);
+
+  // 鵝頸廣播麥克風（含金屬防震底座、ON-AIR 紅燈、彎曲鵝頸與防風海綿頭）
+  const mic = new THREE.Group(); mic.position.set(X - 0.42, top + 0.005, 0.49); desk.add(mic);
+  const micBase = new THREE.Mesh(new RoundedBoxGeometry(0.125, 0.032, 0.145, 2, 0.01), std(0x1b1f24, 0.38, 0.3)); micBase.position.y = 0.016; micBase.castShadow = true; mic.add(micBase);
+  const micBtn = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.01, 0.032), std(0xff2a2a, 0.3, 0, { emissive: 0x770000 })); micBtn.position.set(0, 0.035, 0.036); mic.add(micBtn);
+  const micStem = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.23, 10), M.steel); micStem.position.set(0, 0.135, -0.028); micStem.rotation.x = -0.32; mic.add(micStem);
+  const micRing = new THREE.Mesh(new THREE.TorusGeometry(0.013, 0.003, 6, 14), std(0xff2a2a, 0.3, 0, { emissive: 0xaa0000 })); micRing.position.set(0, 0.225, -0.068); micRing.rotation.x = Math.PI / 2 - 0.5; mic.add(micRing);
+  const micHead = new THREE.Mesh(new THREE.CapsuleGeometry(0.017, 0.028, 6, 12), std(0x25282e, 0.92)); micHead.position.set(0, 0.25, -0.082); micHead.rotation.x = -0.88; mic.add(micHead);
+  const micTag = signMesh(textTexture('ON AIR 廣播', { w: 160, h: 44, bg: '#111', fg: '#ffd21f', size: 24, border: '#d7141a' }), 0.105, 0.028); micTag.position.set(0, 0.034, -0.022); micTag.rotation.x = -Math.PI / 2; mic.add(micTag);
+  mic.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'mic', label: '全行廣播（公開處刑／催去ATM）' }; interact.push(o); } });
   anchors.mic = mic;
-  // 甩鍋給 2 號珮珮姐立牌（放在叫號鈕左邊前排，不會被點鈔機擋住視線）
-  const shoveTex = textTexture('👈 請洽 2 號\n資深王牌珮珮姐', { w: 280, h: 128, bg: '#ffd21f', fg: '#15201c', size: 36, border: BRAND.red });
-  const shoveSign = mk(new THREE.BoxGeometry(0.28, 0.14, 0.024), new THREE.MeshStandardMaterial({ map: shoveTex, roughness: 0.55 }), -0.92, top + 0.072, 0.49, 'shove_sign', '把客人推給隔壁 2 號珮珮姐！', { ry: -0.32 });
+
+  // 甩鍋給 2 號珮珮姐壓克力三角桌牌
+  const shoveTex = textTexture('👈 疑難雜症請洽 2 號\n二十年資深王牌珮珮姐', { w: 320, h: 140, bg: '#163f32', fg: '#ffd21f', size: 30, border: '#c9a85c' });
+  const shoveSign = mk(new THREE.BoxGeometry(0.27, 0.125, 0.032), new THREE.MeshStandardMaterial({ map: shoveTex, roughness: 0.42 }), -0.92, top + 0.064, 0.48, 'shove_sign', '甩鍋推給隔壁 2 號珮珮姐！', { ry: -0.32 });
   anchors.shoveSign = shoveSign;
-  // 吃一半的台式排骨便當
-  const bentoDesk = new THREE.Group(); bentoDesk.position.set(X - 1.24, top, 0.44); bentoDesk.rotation.y = 0.25; desk.add(bentoDesk);
+
+  // 吃一半的台式排骨便當（附橡皮筋、竹筷與三色豆）
+  const bentoDesk = new THREE.Group(); bentoDesk.position.set(X - 1.24, top, 0.43); bentoDesk.rotation.y = 0.25; desk.add(bentoDesk);
   const bTray = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.15), std(0xefe0c2, 0.75)); bTray.position.y = 0.02; bTray.castShadow = true; bentoDesk.add(bTray);
-  const bChop = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 0.08), std(0x9c531e, 0.65)); bChop.position.set(-0.02, 0.044, 0.01); bentoDesk.add(bChop);
-  const bEgg = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), std(0x6e3b16, 0.55)); bEgg.scale.set(1.15, 0.8, 1); bEgg.position.set(0.055, 0.044, 0.02); bentoDesk.add(bEgg);
-  const bLidTex = textTexture('阿宏排骨飯', { w: 192, h: 128, bg: '#f5e4c3', fg: '#c4141b', size: 34, border: '#c4141b' });
+  const bRice = new THREE.Mesh(new THREE.BoxGeometry(0.184, 0.01, 0.134), std(0xf8f8f2, 0.85)); bRice.position.y = 0.038; bentoDesk.add(bRice);
+  const bChop = new THREE.Mesh(new RoundedBoxGeometry(0.115, 0.02, 0.075, 2, 0.006), std(0x9c531e, 0.62)); bChop.position.set(-0.02, 0.046, 0.012); bentoDesk.add(bChop);
+  const bEgg = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), std(0x6e3b16, 0.52)); bEgg.scale.set(1.15, 0.8, 1); bEgg.position.set(0.055, 0.046, 0.022); bentoDesk.add(bEgg);
+  for (let i = 0; i < 6; i++) {
+    const bean = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.01, 0.012), std([0xe85d2a, 0xf2c922, 0x4ea832][i % 3], 0.6));
+    bean.position.set(-0.06 + (i % 3) * 0.02, 0.044, -0.042 + Math.floor(i / 3) * 0.016);
+    bentoDesk.add(bean);
+  }
+  const bStick1 = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.004, 0.21, 6), std(0xd9b87c, 0.7));
+  bStick1.rotation.z = Math.PI / 2 - 0.08; bStick1.rotation.y = 0.12; bStick1.position.set(0.01, 0.054, 0.05); bentoDesk.add(bStick1);
+  const bLidTex = textTexture('正宗阿宏排骨飯\nTEL: 2388-5566', { w: 220, h: 148, bg: '#f5e4c3', fg: '#b51419', size: 28, border: '#b51419' });
   const bLid = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.005, 0.15), new THREE.MeshStandardMaterial({ map: bLidTex, roughness: 0.7 }));
-  bLid.position.set(0, 0.068, -0.055); bLid.rotation.x = -0.58; bentoDesk.add(bLid);
+  bLid.position.set(0, 0.07, -0.058); bLid.rotation.x = -0.58; bentoDesk.add(bLid);
   bentoDesk.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'bento', label: '偷吃一口排骨便當（回理智）' }; interact.push(o); } });
   anchors.bento = bentoDesk; anchors.bentoMeat = [bChop, bEgg];
-  // 電腦螢幕＋鍵盤
-  const mon = mk(new THREE.BoxGeometry(0.56, 0.36, 0.03), M.black, 0.55, top + 0.32, 0.25, null, null, { ry: Math.PI - 0.25 });
-  const monScreenTex = canvasTexture(512, 320, () => {});
-  const monScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.32), new THREE.MeshBasicMaterial({ map: monScreenTex }));
-  monScreen.position.set(0, 0, -0.017); monScreen.rotation.y = Math.PI; mon.add(monScreen);
-  mk(new THREE.BoxGeometry(0.04, 0.3, 0.04), M.darkSteel, 0.55, top + 0.12, 0.23);
-  const kb = mk(new THREE.BoxGeometry(0.46, 0.025, 0.16), std(0x2a2e35, 0.6), 0.32, top + 0.012, 0.5, 'keyboard', '打電腦（查資料）', { ry: -0.12 });
+
+  // 電腦螢幕（含細邊框、金屬底座、電源綠燈、高擬真 GBS-400 核心櫃員系統畫面）＋104鍵機械鍵盤＋滑鼠
+  const mon = mk(new RoundedBoxGeometry(0.58, 0.37, 0.032, 2, 0.008), M.black, 0.54, top + 0.31, 0.23, null, null, { ry: Math.PI - 0.24 });
+  const monScreenTex = canvasTexture(640, 400, () => {});
+  const monScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.33), new THREE.MeshBasicMaterial({ map: monScreenTex }));
+  monScreen.position.set(0, 0.004, -0.017); monScreen.rotation.y = Math.PI; mon.add(monScreen);
+  const monLed = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.004, 0.004), new THREE.MeshBasicMaterial({ color: 0x38ef7d }));
+  monLed.position.set(0.23, -0.172, -0.017); mon.add(monLed);
+  mk(new THREE.BoxGeometry(0.05, 0.26, 0.04), M.darkSteel, 0.54, top + 0.13, 0.21, null, null, { ry: -0.24 });
+  mk(new RoundedBoxGeometry(0.22, 0.014, 0.16, 2, 0.005), M.darkSteel, 0.54, top + 0.008, 0.22, null, null, { ry: -0.24 });
+  const kb = mk(
+    new THREE.BoxGeometry(0.45, 0.022, 0.165),
+    [M.black, M.black, new THREE.MeshStandardMaterial({ map: keyboardTexture(), roughness: 0.5 }), M.black, M.black, M.black],
+    0.26, top + 0.016, 0.46, 'keyboard', '操作銀行核心系統（查餘額／印鑑）', { ry: -0.1, rx: 0.05 },
+  );
+  // 滑鼠墊與滾輪滑鼠
+  mk(new THREE.BoxGeometry(0.18, 0.004, 0.2), std(0x1b2420, 0.85), 0.59, top + 0.005, 0.47, null, null, { ry: -0.1 });
+  const mouse = mk(new RoundedBoxGeometry(0.062, 0.028, 0.105, 3, 0.014), std(0x282d34, 0.4), 0.59, top + 0.018, 0.47, null, null, { ry: -0.1 });
+  const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.006, 10), M.steel);
+  wheel.rotation.z = Math.PI / 2; wheel.position.set(0, 0.013, -0.024); mouse.add(wheel);
   anchors.monitor = { mesh: mon, tex: monScreenTex };
-  // 桌上電話
-  const phone = mk(new THREE.BoxGeometry(0.2, 0.06, 0.16), std(0xdfe3e6, 0.5), 1.0, top + 0.03, 0.42, 'phone', '撥電話（通報／找主管）', { ry: -0.3 });
-  mk(new THREE.BoxGeometry(0.2, 0.05, 0.05), std(0x30353b, 0.5), 1.0, top + 0.08, 0.37, null, null, { ry: -0.3 });
-  anchors.phone = phone;
-  // 叫主管鈴（金色服務鈴）
-  const bell = mk(new THREE.SphereGeometry(0.055, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), std(0xd4a63a, 0.25, 0.9), 1.2, top, 0.15, 'boss_bell', '按鈴叫主管出來面對');
-  mk(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 18), M.black, 1.2, top + 0.003, 0.15);
+
+  // 櫃員精神糧食：封口膜微糖微冰珍珠奶茶＋文具筆筒（剪刀、紅藍筆、螢光筆）
+  const boba = new THREE.Group(); boba.position.set(X + 0.16, top + 0.005, 0.14); desk.add(boba);
+  const coaster = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.005, 18), std(0xb88b58, 0.85)); coaster.position.y = 0.003; boba.add(coaster);
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.032, 0.135, 18), std(0xd7ae7e, 0.25, 0, { transparent: true, opacity: 0.88 }));
+  cup.position.y = 0.072; cup.castShadow = true; boba.add(cup);
+  for (let p = 0; p < 12; p++) {
+    const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.0065, 6, 6), std(0x1a110b, 0.3));
+    const a = p * 1.7;
+    pearl.position.set(Math.cos(a) * 0.018, 0.015 + (p % 2) * 0.01, Math.sin(a) * 0.018);
+    boba.add(pearl);
+  }
+  const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.004, 18), std(0xfaf8f2, 0.4)); seal.position.y = 0.141; boba.add(seal);
+  const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.19, 10), M.red); straw.position.set(0.008, 0.11, 0.005); straw.rotation.z = -0.12; boba.add(straw);
+
+  const penCup = new THREE.Group(); penCup.position.set(X + 0.84, top, 0.20); desk.add(penCup);
+  const cupBody = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.105, 16), M.darkSteel); cupBody.position.y = 0.052; cupBody.castShadow = true; penCup.add(cupBody);
+  [[0xd7141a, -0.015, 0.01, 0.14], [0x1f6fd6, 0.014, 0.012, 0.15], [0xf0c419, 0.002, -0.016, 0.135]].forEach(([col, px, pz, ph], idx) => {
+    const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.004, ph, 8), std(col, 0.4));
+    pen.position.set(px, 0.06 + ph * 0.35, pz); pen.rotation.set((idx - 1) * 0.12, 0, (1 - idx) * 0.14); penCup.add(pen);
+  });
+
+  // 商務多鍵桌上電話機（含液晶窗、數字撥號鍵貼圖與聽筒）
+  const phoneGrp = new THREE.Group(); phoneGrp.position.set(X + 1.02, top, 0.42); phoneGrp.rotation.y = -0.32; desk.add(phoneGrp);
+  const phoneTex = textTexture('165 反詐專線\n1 2 3\n4 5 6\n7 8 9', { w: 160, h: 160, bg: '#cfd5dc', fg: '#1e242b', size: 24, border: '#5b6168' });
+  const phoneBase = new THREE.Mesh(new RoundedBoxGeometry(0.19, 0.052, 0.17, 2, 0.012), new THREE.MeshStandardMaterial({ map: phoneTex, roughness: 0.48 }));
+  phoneBase.position.y = 0.026; phoneBase.rotation.x = 0.15; phoneBase.castShadow = true; phoneGrp.add(phoneBase);
+  const handset = new THREE.Mesh(new RoundedBoxGeometry(0.048, 0.036, 0.185, 2, 0.014), std(0x232830, 0.42));
+  handset.position.set(-0.055, 0.062, 0); handset.castShadow = true; phoneGrp.add(handset);
+  phoneGrp.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'phone', label: '商務電話（通報 165／照會主管）' }; interact.push(o); } });
+  anchors.phone = phoneBase;
+
+  // 叫主管鈴（金屬拋光服務按鈴）
+  const bell = mk(new THREE.SphereGeometry(0.052, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), std(0xd9ae42, 0.18, 0.92), 1.22, top, 0.15, 'boss_bell', '按鈴叫林襄理出來面對');
+  mk(new THREE.CylinderGeometry(0.058, 0.062, 0.014, 20), M.black, 1.22, top + 0.005, 0.15);
+  mk(new THREE.SphereGeometry(0.01, 10, 8), M.steel, 1.22, top + 0.056, 0.15);
   anchors.bell = bell;
-  // 暫停服務立牌（擺爛）
-  const pauseTex = textTexture('暫停服務', { w: 256, h: 112, bg: '#fff', fg: BRAND.red, size: 52, border: BRAND.red });
-  const pause = mk(new THREE.BoxGeometry(0.34, 0.15, 0.02), new THREE.MeshStandardMaterial({ map: pauseTex, roughness: 0.6 }), 0.95, top + 0.08, 0.1, 'pause_sign', '放「暫停服務」牌（擺爛）', { ry: 0.25 });
+
+  // 暫停服務立牌（雙色壓克力三角牌）
+  const pauseTex = textTexture('暫停服務\nCLOSED', { w: 256, h: 120, bg: '#fffdf8', fg: BRAND.red, size: 42, border: BRAND.red });
+  const pause = mk(new THREE.BoxGeometry(0.30, 0.135, 0.028), new THREE.MeshStandardMaterial({ map: pauseTex, roughness: 0.45 }), 1.0, top + 0.068, 0.09, 'pause_sign', '擺上「暫停服務」牌（直接擺爛）', { ry: 0.25 });
   anchors.pauseSign = pause;
-  // 現金抽屜（櫃檯櫃員側正面）
-  const drawer = mk(new THREE.BoxGeometry(0.5, 0.12, 0.05), M.steel, 0.15, COUNTER_TOP - 0.12, 0.6, 'drawer', '開現金抽屜');
+
+  // 現金抽屜（含鑰匙孔與金屬把手）
+  const drawer = mk(new THREE.BoxGeometry(0.52, 0.13, 0.045), M.darkSteel, 0.15, COUNTER_TOP - 0.11, 0.61, 'drawer', '拉開出納現金抽屜');
+  mk(new THREE.BoxGeometry(0.16, 0.022, 0.025), M.steel, 0.15, COUNTER_TOP - 0.11, 0.64);
   anchors.drawer = drawer;
-  // 號碼牌捲（可以無限丟）
-  const roll = mk(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 16), std(0xffffff, 0.6), -0.2, top + 0.04, 0.47, 'ticket_roll', '拿號碼牌（右鍵丟）');
-  roll.rotation.z = Math.PI / 2;
-  // 文件放置區：客人把證件、存摺、單據放這裡
-  anchors.docSpot = new THREE.Vector3(X + 0.05, Math.max(top, COUNTER_TOP + 0.05) + 0.004, -0.12); // 要高過櫃檯面板（頂在 1.10）
+
+  // 壓克力號碼牌抽紙座（看得到紅白印刷紙捲與垂出的號碼單，不再是一顆白圓柱）
+  const rollGrp = new THREE.Group(); rollGrp.position.set(X - 0.21, top + 0.005, 0.46); desk.add(rollGrp);
+  const rollStand = new THREE.Mesh(new RoundedBoxGeometry(0.11, 0.022, 0.11, 2, 0.006), M.darkSteel); rollStand.position.y = 0.011; rollGrp.add(rollStand);
+  const rollTex = textTexture('桂圓銀行 號碼牌\nA108   A109   A110', { w: 256, h: 128, bg: '#fff', fg: '#d7141a', size: 28, border: '#d7141a' });
+  const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.078, 20), new THREE.MeshStandardMaterial({ map: rollTex, roughness: 0.55 }));
+  roll.rotation.z = Math.PI / 2; roll.position.y = 0.056; roll.castShadow = true; rollGrp.add(roll);
+  const rollTab = new THREE.Mesh(new THREE.PlaneGeometry(0.072, 0.065), new THREE.MeshStandardMaterial({ map: rollTex, side: THREE.DoubleSide }));
+  rollTab.position.set(0, 0.055, 0.054); rollTab.rotation.x = 0.45; rollGrp.add(rollTab);
+  for (const sx of [-0.046, 0.046]) {
+    const side = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.085, 0.095), M.glass);
+    side.position.set(sx, 0.055, 0); rollGrp.add(side);
+  }
+  rollGrp.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'ticket_roll', label: '抽取號碼牌（右鍵／按鍵丟人）' }; interact.push(o); } });
+
+  // 文件放置區：落在深色大理石遞件盤上，白紙黑底一目了然！
+  anchors.docSpot = new THREE.Vector3(X + 0.04, COUNTER_TOP + 0.062, -0.15);
   anchors.custSpot = new THREE.Vector3(X, 0, -1.05);
   anchors.playerSpot = new THREE.Vector3(X, 0, 1.05);
-  // 信用卡／基金協銷 DM 立架
-  const dmGroup = new THREE.Group(); dmGroup.position.set(X + 0.73, top, 0.46); dmGroup.rotation.y = -0.22; desk.add(dmGroup);
-  const dmStand = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.14, 0.08), M.darkSteel); dmStand.position.y = 0.07; dmStand.castShadow = true; dmGroup.add(dmStand);
-  const dmCardTex = textTexture('尊榮卡・基金\n業績協銷 DM', { w: 192, h: 256, bg: '#ffd21f', fg: '#b5121b', size: 30, border: BRAND.red });
-  const dmCard = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.19, 0.016), new THREE.MeshStandardMaterial({ map: dmCardTex, roughness: 0.5 }));
-  dmCard.position.set(0, 0.12, 0.02); dmCard.rotation.x = -0.2; dmCard.castShadow = true; dmGroup.add(dmCard);
+
+  // 信用卡／基金協銷壓克力三層 DM 立架
+  const dmGroup = new THREE.Group(); dmGroup.position.set(X + 0.76, top, 0.45); dmGroup.rotation.y = -0.24; desk.add(dmGroup);
+  const dmStand = new THREE.Mesh(new RoundedBoxGeometry(0.155, 0.13, 0.085, 2, 0.01), M.darkSteel); dmStand.position.y = 0.065; dmStand.castShadow = true; dmGroup.add(dmStand);
+  const dmFrontGlass = new THREE.Mesh(new THREE.BoxGeometry(0.148, 0.09, 0.008), M.glass); dmFrontGlass.position.set(0, 0.06, 0.044); dmGroup.add(dmFrontGlass);
+  const dmCardTex = textTexture('桂圓無限尊榮卡\n穩賺高息基金 DM\n【拜託幫簽一張】', { w: 220, h: 280, bg: '#163f32', fg: '#ffd21f', size: 28, border: '#c9a85c' });
+  const dmCard = new THREE.Mesh(new THREE.BoxGeometry(0.132, 0.195, 0.018), new THREE.MeshStandardMaterial({ map: dmCardTex, roughness: 0.45 }));
+  dmCard.position.set(0, 0.125, 0.012); dmCard.rotation.x = -0.18; dmCard.castShadow = true; dmGroup.add(dmCard);
   dmGroup.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'dm_rack', label: '硬塞信用卡／基金 DM（衝業績）' }; interact.push(o); } });
   anchors.dmRack = dmGroup;
-  // 員工小抄（動態更新業績進度）
+
+  // 員工小抄（直接貼在螢幕正面左下邊框，不會被螢幕背板擋住）
   const memoTex = canvasTexture(256, 256, () => {});
   drawMemo(memoTex, 0);
-  const memo = signMesh(memoTex, 0.17, 0.17);
-  memo.position.set(X + 0.55 - 0.3, top + 0.42, 0.28); memo.rotation.y = Math.PI - 0.25; root.add(memo);
+  const memo = signMesh(memoTex, 0.135, 0.135);
+  memo.position.set(0.24, -0.145, -0.019); memo.rotation.y = Math.PI; memo.rotation.z = -0.06; mon.add(memo);
   anchors.memoTex = memoTex;
 
   // ---------- 櫃員區後方 ----------
@@ -777,15 +922,75 @@ function scooter(B, M, x, z, k) {
   B.box(0.06, 0.06, 0.55, x - 0.6, 1.2, z, M.darkSteel);
 }
 
-export function drawMonitor(tex, lines, accent = '#1d4a3c') {
+const BoxGeometryFix = THREE.BoxGeometry;
+
+export function drawMonitor(tex, lines, accent = '#133d30') {
   const c = tex.userData.canvas, g = c.getContext('2d');
-  g.fillStyle = '#eef3f0'; g.fillRect(0, 0, c.width, c.height);
-  g.fillStyle = accent; g.fillRect(0, 0, c.width, 44);
-  g.fillStyle = '#fff'; g.font = `900 26px ${FONT}`; g.textBaseline = 'middle'; g.fillText('桂圓銀行 櫃員作業系統 v1.0（請勿關機）', 14, 22);
-  g.fillStyle = '#123'; g.font = `700 24px ${FONT}`;
-  lines.forEach((l, i) => {
-    g.fillStyle = l.startsWith('!') ? '#c4141b' : '#123';
-    g.fillText(l.replace(/^!/, ''), 18, 76 + i * 34);
+  const w = c.width, h = c.height;
+  // 銀行核心終端系統底色
+  g.fillStyle = '#dce4e0'; g.fillRect(0, 0, w, h);
+  // 頂部深綠系統標題列
+  g.fillStyle = accent; g.fillRect(0, 0, w, 46);
+  g.fillStyle = '#38ef7d'; g.beginPath(); g.arc(18, 23, 5, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#fff'; g.font = `900 20px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'left';
+  g.fillText('桂圓銀行 核心櫃員系統 GBS-400', 30, 23);
+  g.fillStyle = '#a7e8cb'; g.font = '700 14px monospace'; g.textAlign = 'right';
+  g.fillText('BR:021  WIN:03  TLR:0382 [ONLINE]', w - 12, 23);
+
+  // 左側金融作業功能列
+  g.fillStyle = '#1f2d28'; g.fillRect(0, 46, 112, h - 76);
+  [['F1 存提匯款', true], ['F2 印鑑核對', false], ['F3 洗錢防制', false], ['F4 協銷名單', false], ['F9 軋票平帳', false]].forEach(([t, on], i) => {
+    const y = 56 + i * 52;
+    g.fillStyle = on ? '#2b6b55' : '#283832';
+    g.fillRect(8, y, 96, 42);
+    if (on) { g.fillStyle = '#ffd21f'; g.fillRect(8, y, 5, 42); }
+    g.fillStyle = on ? '#fff' : '#9bb5ab'; g.font = `800 15px ${FONT}`; g.textAlign = 'left';
+    g.fillText(t, 18, y + 22);
   });
+
+  // 中央主作業區白底卡片
+  g.fillStyle = '#f8faf9'; g.fillRect(122, 56, 366, h - 96);
+  g.strokeStyle = '#b4c5bd'; g.lineWidth = 2; g.strokeRect(122, 56, 366, h - 96);
+  g.fillStyle = '#e7efec'; g.fillRect(124, 58, 362, 30);
+  g.fillStyle = '#183a2e'; g.font = `900 15px ${FONT}`; g.fillText('📋 臨櫃交易主檔 CIF / TRANSACTION', 132, 73);
+
+  lines.forEach((l, i) => {
+    const alert = l.startsWith('!');
+    const yy = 108 + i * 44;
+    if (alert) {
+      g.fillStyle = '#ffe5e7'; g.fillRect(130, yy - 17, 350, 36);
+      g.fillStyle = '#d7141a'; g.fillRect(130, yy - 17, 5, 36);
+    } else if (i % 2 === 1) {
+      g.fillStyle = '#eff4f2'; g.fillRect(130, yy - 17, 350, 36);
+    }
+    g.fillStyle = alert ? '#b80d14' : '#152620';
+    g.font = `${alert ? 900 : 800} 19px ${FONT}`;
+    g.fillText(l.replace(/^!/, ''), 142, yy + 1, 332);
+  });
+
+  // 右側：原留印鑑比對卡
+  g.fillStyle = '#fffdf7'; g.fillRect(496, 56, 134, h - 96);
+  g.strokeStyle = '#b4c5bd'; g.lineWidth = 2; g.strokeRect(496, 56, 134, h - 96);
+  g.fillStyle = '#eae3d0'; g.fillRect(498, 58, 130, 30);
+  g.fillStyle = '#5a4622'; g.font = `900 14px ${FONT}`; g.textAlign = 'center';
+  g.fillText('原留印鑑卡', 563, 73);
+  // 印鑑十字對位格＋朱紅篆章圖樣
+  g.strokeStyle = '#e0d6c0'; g.lineWidth = 1;
+  g.strokeRect(516, 102, 94, 94);
+  g.beginPath(); g.moveTo(563, 102); g.lineTo(563, 196); g.moveTo(516, 149); g.lineTo(610, 149); g.stroke();
+  g.strokeStyle = '#c81e24'; g.lineWidth = 4;
+  g.beginPath(); g.arc(563, 149, 34, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = '#c81e24'; g.font = `900 22px ${FONT}`;
+  g.fillText('原留', 563, 138); g.fillText('印鑑', 563, 164);
+  g.fillStyle = '#246b4b'; g.font = `800 14px ${FONT}`;
+  g.fillText('狀態：有效', 563, 226);
+  g.fillStyle = '#6b7570'; g.font = `700 12px ${FONT}`;
+  g.fillText('雙證件＋原章', 563, 250);
+  g.fillText('塗改一律退件', 563, 272);
+
+  // 底部深色狀態列
+  g.fillStyle = '#141e1a'; g.fillRect(0, h - 30, w, 30);
+  g.fillStyle = '#8fb3a4'; g.font = '700 13px monospace'; g.textAlign = 'left';
+  g.fillText('FISC 金資中心連線正常 (11ms)  ｜  15:30 關門軋帳  ｜  AML 洗錢防制啟用中', 14, h - 15);
   tex.needsUpdate = true;
 }

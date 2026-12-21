@@ -26,14 +26,177 @@ export function canvasTexture(w, h, draw, { repeat = null, srgb = true } = {}) {
 // 亮面白地磚（60cm），有細縫與微微不均的白
 export function floorTiles(repeatX, repeatY) {
   return canvasTexture(256, 256, (g, w, h) => {
-    g.fillStyle = '#f1f0ec'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#e7e5df'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 900; i++) {
-      g.fillStyle = `rgba(${200 + Math.random() * 40},${200 + Math.random() * 40},${195 + Math.random() * 40},0.08)`;
+      g.fillStyle = `rgba(${180 + Math.random() * 45},${180 + Math.random() * 45},${175 + Math.random() * 45},0.10)`;
       g.fillRect(Math.random() * w, Math.random() * h, 6 + Math.random() * 20, 2 + Math.random() * 8);
     }
-    g.strokeStyle = 'rgba(150,150,145,0.55)'; g.lineWidth = 2;
+    g.strokeStyle = 'rgba(135,135,128,0.6)'; g.lineWidth = 2;
     g.strokeRect(1, 1, w - 2, h - 2);
   }, { repeat: [repeatX, repeatY] });
+}
+
+// 櫃檯人造石／米灰花崗岩檯面（不刺眼、有石材細微顆粒與紋路，讓白紙單據清楚跳出來）
+export function counterStone(repeatX = 12, repeatY = 2) {
+  return canvasTexture(256, 256, (g, w, h) => {
+    g.fillStyle = '#cfc9be'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2200; i++) {
+      const v = 165 + Math.floor(Math.random() * 65);
+      const a = 0.08 + Math.random() * 0.14;
+      g.fillStyle = `rgba(${v},${v - 3},${v - 8},${a})`;
+      const s = 1 + Math.random() * 3.2;
+      g.fillRect(Math.random() * w, Math.random() * h, s, s);
+    }
+    g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = 1.2;
+    for (let k = 0; k < 5; k++) {
+      g.beginPath();
+      const y0 = Math.random() * h;
+      g.moveTo(0, y0); g.bezierCurveTo(w * 0.33, y0 + 18, w * 0.66, y0 - 18, w, y0 + 6);
+      g.stroke();
+    }
+  }, { repeat: [repeatX, repeatY] });
+}
+
+// 3號櫃檯深墨綠防滑寫字工作軟墊（讓身分證、傳票、鈔票有極高對比度與真實銀行質感）
+export function tellerDeskMat() {
+  return canvasTexture(640, 400, (g, w, h) => {
+    const grad = g.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#133b2e'); grad.addColorStop(1, '#0e2c22');
+    g.fillStyle = grad; g.fillRect(0, 0, w, h);
+    // 皮革細紋
+    for (let i = 0; i < 1600; i++) {
+      g.fillStyle = `rgba(255,255,255,${Math.random() * 0.035})`;
+      g.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+    }
+    // 切割墊淡格線
+    g.strokeStyle = 'rgba(190, 230, 210, 0.09)'; g.lineWidth = 1;
+    for (let x = 40; x < w - 30; x += 32) { g.beginPath(); g.moveTo(x, 28); g.lineTo(x, h - 28); g.stroke(); }
+    for (let y = 32; y < h - 28; y += 32) { g.beginPath(); g.moveTo(32, y); g.lineTo(w - 32, y); g.stroke(); }
+    // 燙金車縫外框
+    g.strokeStyle = '#c9a85c'; g.lineWidth = 3;
+    g.setLineDash([8, 5]); g.strokeRect(14, 14, w - 28, h - 28); g.setLineDash([]);
+    g.strokeStyle = 'rgba(201,168,92,0.45)'; g.lineWidth = 1.5;
+    g.strokeRect(24, 24, w - 48, h - 48);
+    // 中央單據對齊虛線框
+    g.strokeStyle = 'rgba(255,235,180,0.28)'; g.lineWidth = 2;
+    g.strokeRect(160, 56, 320, 220);
+    g.fillStyle = 'rgba(255,235,180,0.38)'; g.font = `800 16px ${FONT}`; g.textAlign = 'center';
+    g.fillText('憑條／證件核對區 DOCUMENT CHECK ZONE', w / 2, 262);
+    // 右下角燙金銀行壓紋
+    g.textAlign = 'right'; g.fillStyle = '#d8ba73'; g.font = `900 20px ${FONT}`;
+    g.fillText('桂圓銀行 GUIYUAN BANK', w - 36, h - 48);
+    g.font = `700 14px ${FONT}`; g.fillStyle = 'rgba(216,186,115,0.75)';
+    g.fillText('COUNTER NO.03 櫃員專用墊', w - 36, h - 30);
+  });
+}
+
+// 真實銀行 104 鍵機械鍵盤貼圖（含金融快捷色鍵與右側數字區）
+export function keyboardTexture() {
+  return canvasTexture(512, 192, (g, w, h) => {
+    g.fillStyle = '#1f2329'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#323842'; g.lineWidth = 4; g.strokeRect(2, 2, w - 4, h - 4);
+    const drawKey = (x, y, kw, kh, bg = '#343a44', top = '#454d59', label = '') => {
+      g.fillStyle = '#14171b'; g.fillRect(x, y, kw, kh);
+      g.fillStyle = bg; g.fillRect(x + 1, y + 1, kw - 2, kh - 3);
+      g.fillStyle = top; g.fillRect(x + 2, y + 2, kw - 4, kh - 6);
+      if (label) {
+        g.fillStyle = bg === '#d9a520' ? '#111' : '#e6ecf2';
+        g.font = '800 9px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(label, x + kw / 2, y + kh / 2 - 1);
+      }
+    };
+    // 功能鍵列 F1~F12（含銀行專用黃綠紅熱鍵）
+    for (let i = 0; i < 13; i++) {
+      const x = 14 + i * 28 + (i > 0 ? 6 : 0) + (i > 4 ? 6 : 0) + (i > 8 ? 6 : 0);
+      const col = i === 0 ? ['#9e1c20', '#c42228'] : i <= 4 ? ['#1b6349', '#24805f'] : i <= 8 ? ['#b58514', '#d9a520'] : ['#343a44', '#454d59'];
+      drawKey(x, 12, 25, 20, col[0], col[1], i === 0 ? 'ESC' : `F${i}`);
+    }
+    // 主鍵區 5 列
+    const rows = [14, 14, 13, 12];
+    rows.forEach((cnt, r) => {
+      const y = 42 + r * 28;
+      let x = 14;
+      for (let k = 0; k < cnt; k++) {
+        const kw = (r === 0 && k === cnt - 1) ? 42 : (r === 1 && k === 0) ? 36 : (r === 2 && k === cnt - 1) ? 46 : (r === 3 && (k === 0 || k === cnt - 1)) ? 50 : 25;
+        drawKey(x, y, kw, 25);
+        x += kw + 3;
+      }
+    });
+    // 空白鍵列
+    drawKey(14, 154, 34, 26, '#2b3038', '#3a414c', 'CTRL');
+    drawKey(52, 154, 30, 26); drawKey(86, 154, 34, 26, '#2b3038', '#3a414c', 'ALT');
+    drawKey(124, 154, 168, 26, '#343a44', '#48505e', '');
+    drawKey(296, 154, 36, 26); drawKey(336, 154, 58, 26, '#1b6349', '#24805f', 'ENTER');
+    // 右側銀行數字快打區 + 狀態燈
+    [['#38ef7d', 416], ['#38ef7d', 436], ['#445', 456]].forEach(([c, lx]) => {
+      g.fillStyle = c; g.beginPath(); g.arc(lx, 20, 3.5, 0, Math.PI * 2); g.fill();
+    });
+    const numLabels = ['7', '8', '9', '+', '4', '5', '6', '-', '1', '2', '3', 'OK', '0', '00', '.', '⏎'];
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+      const lbl = numLabels[r * 4 + c];
+      const hi = lbl === 'OK' || lbl === '⏎';
+      drawKey(404 + c * 24, 42 + r * 34, 22, 31, hi ? '#b58514' : '#3a404a', hi ? '#e0ab26' : '#4e5663', lbl);
+    }
+  });
+}
+
+// 桌上型多鍵銀行叫號機面板貼圖
+export function keypadCallerTexture() {
+  return canvasTexture(256, 320, (g, w, h) => {
+    g.fillStyle = '#e7e9ec'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#b9bec6'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
+    // 頂部品牌與 LED 視窗
+    g.fillStyle = '#1d4a3c'; g.fillRect(14, 14, w - 28, 26);
+    g.fillStyle = '#fff'; g.font = `900 14px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('GUIYUAN 櫃員叫號終端機', w / 2, 27);
+    g.fillStyle = '#140707'; g.fillRect(18, 46, w - 36, 56);
+    g.strokeStyle = '#444'; g.lineWidth = 3; g.strokeRect(18, 46, w - 36, 56);
+    g.fillStyle = '#ff3030'; g.font = '900 34px monospace'; g.textAlign = 'left';
+    g.fillText('WIN-03', 28, 76);
+    g.font = '700 16px monospace'; g.fillStyle = '#ff9c38'; g.textAlign = 'right';
+    g.fillText('READY', w - 26, 76);
+    // 數字小鍵 1~9
+    const keys = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9']];
+    keys.forEach((row, r) => row.forEach((k, c) => {
+      const x = 20 + c * 50, y = 114 + r * 40;
+      g.fillStyle = '#cfd4dc'; g.fillRect(x, y, 44, 34);
+      g.fillStyle = '#f8f9fb'; g.fillRect(x + 2, y + 2, 40, 28);
+      g.fillStyle = '#222'; g.font = '900 18px monospace'; g.textAlign = 'center'; g.fillText(k, x + 22, y + 17);
+    }));
+    // 右側功能鍵：重呼、轉號
+    [['重呼', '#2b6cb0', 114], ['暫停', '#b7791f', 154], ['查詢', '#4a5568', 194]].forEach(([t, col, y]) => {
+      g.fillStyle = col; g.fillRect(172, y, 64, 34);
+      g.fillStyle = '#fff'; g.font = `900 15px ${FONT}`; g.textAlign = 'center'; g.fillText(t, 204, y + 18);
+    });
+    // 底部超大「下一號 NEXT」主鍵底座區
+    g.fillStyle = '#9b1116'; g.fillRect(18, 240, w - 36, 64);
+    g.fillStyle = '#d7141a'; g.fillRect(22, 243, w - 44, 56);
+    g.fillStyle = '#fff'; g.font = `900 26px ${FONT}`; g.textAlign = 'center';
+    g.fillText('🔔 叫下一號 NEXT', w / 2, 272);
+  });
+}
+
+// 銀行大按鍵 12 位數計算機貼圖
+export function calculatorTexture() {
+  return canvasTexture(192, 256, (g, w, h) => {
+    g.fillStyle = '#2b3036'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#4f2c1d'; g.fillRect(118, 14, 56, 18); // 太陽能板
+    g.fillStyle = '#9ab399'; g.fillRect(16, 40, w - 32, 46);
+    g.strokeStyle = '#181c20'; g.lineWidth = 3; g.strokeRect(16, 40, w - 32, 46);
+    g.fillStyle = '#182419'; g.font = '900 28px monospace'; g.textAlign = 'right'; g.textBaseline = 'middle';
+    g.fillText('0.', w - 24, 65);
+    const btns = [
+      ['MU', 'M-', 'M+', '÷'], ['7', '8', '9', '×'],
+      ['4', '5', '6', '-'], ['1', '2', '3', '+'], ['AC', '0', '00', '='],
+    ];
+    btns.forEach((row, r) => row.forEach((b, c) => {
+      const x = 16 + c * 41, y = 98 + r * 29;
+      g.fillStyle = b === 'AC' ? '#c82829' : (b === '+' || b === '=') ? '#1d6b4f' : '#4a515c';
+      g.fillRect(x, y, 36, 24);
+      g.fillStyle = '#fff'; g.font = '800 13px monospace'; g.textAlign = 'center';
+      g.fillText(b, x + 18, y + 13);
+    }));
+  });
 }
 
 // 櫃員背後的深綠色亮面磁磚牆

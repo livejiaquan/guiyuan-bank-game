@@ -27,16 +27,42 @@ export class Player {
   }
 
   #buildHands() {
-    const skin = new THREE.MeshStandardMaterial({ color: 0xf1c7a5, roughness: 0.6 });
-    const sleeve = new THREE.MeshStandardMaterial({ color: 0xf8f8f6, roughness: 0.7 });
-    const cuff = new THREE.MeshStandardMaterial({ color: 0xd7141a, roughness: 0.5 });
+    const skin = new THREE.MeshStandardMaterial({ color: 0xebb996, roughness: 0.55 });
+    const vest = new THREE.MeshStandardMaterial({ color: 0x153e30, roughness: 0.65 }); // 深墨綠行員西裝袖
+    const cuff = new THREE.MeshStandardMaterial({ color: 0xf3f4f0, roughness: 0.5 });  // 挺括白襯衫袖口
+    const gold = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.25, metalness: 0.85 });
+    const steel = new THREE.MeshStandardMaterial({ color: 0xc8cdd4, roughness: 0.22, metalness: 0.9 });
     const mk = (side) => {
       const g = new THREE.Group();
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.42, 12), sleeve);
-      arm.rotation.x = Math.PI / 2; arm.position.z = 0.2; g.add(arm);
-      const c = new THREE.Mesh(new THREE.TorusGeometry(0.047, 0.012, 6, 14), cuff); c.position.z = -0.01; g.add(c);
-      const palm = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 10), skin); palm.scale.set(1, 0.65, 1.25); palm.position.z = -0.06; g.add(palm);
-      const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.04, 4, 8), skin); thumb.position.set(-side * 0.05, 0.01, -0.05); thumb.rotation.z = side * 0.9; g.add(thumb);
+      // 深綠制服外袖＋白色襯衫內袖口＋金色袖釦
+      const outerArm = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.058, 0.36, 14), vest);
+      outerArm.rotation.x = Math.PI / 2; outerArm.position.z = 0.23; g.add(outerArm);
+      const shirtCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.046, 0.065, 14), cuff);
+      shirtCuff.rotation.x = Math.PI / 2; shirtCuff.position.z = 0.025; g.add(shirtCuff);
+      const button = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.004, 10), gold);
+      button.position.set(side * 0.044, -0.005, 0.025); button.rotation.z = Math.PI / 2; g.add(button);
+      // 左手腕戴銀框手錶
+      if (side < 0) {
+        const strap = new THREE.Mesh(new THREE.TorusGeometry(0.041, 0.007, 6, 16), steel);
+        strap.position.z = -0.01; g.add(strap);
+        const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.008, 16), new THREE.MeshStandardMaterial({ color: 0x162638, roughness: 0.2, metalness: 0.5 }));
+        dial.position.set(0.005, 0.042, -0.01); g.add(dial);
+      }
+      // 手掌與四指分明＋大拇指
+      const palm = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.032, 0.082), skin);
+      palm.position.set(0, -0.004, -0.052); g.add(palm);
+      for (let f = 0; f < 4; f++) {
+        const fx = (f - 1.5) * 0.0185;
+        const flen = [0.046, 0.054, 0.05, 0.038][f];
+        const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.0082, flen, 4, 8), skin);
+        finger.rotation.x = Math.PI / 2 + 0.16;
+        finger.position.set(fx, -0.008, -0.095 - flen * 0.35);
+        g.add(finger);
+      }
+      const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.01, 0.038, 4, 8), skin);
+      thumb.position.set(-side * 0.044, -0.004, -0.052);
+      thumb.rotation.set(0.45, -side * 0.5, side * 0.75);
+      g.add(thumb);
       g.userData.base = new THREE.Vector3(side * 0.24, -0.27, -0.42);
       g.position.copy(g.userData.base);
       g.rotation.set(-0.15, side * -0.12, 0);
@@ -69,6 +95,11 @@ export class Player {
       if (!this.enabled) return;
       if (k === 'e') this.onAction?.('use');
       if (k === 'f') this.onAction?.('throw');
+      if (k === '1') this.onAction?.('quick:call');
+      if (k === '2') this.onAction?.('quick:mic');
+      if (k === '3') this.onAction?.('quick:shove');
+      if (k === '4') this.onAction?.('quick:bento');
+      if (k === '5') this.onAction?.('quick:dm');
       if (k === 'escape') this.onAction?.('pause');
     });
     addEventListener('keyup', (e) => {
@@ -127,12 +158,18 @@ export class Player {
     addEventListener('pointerup', (e) => { if (e.pointerId === lookId) lookId = null; });
     const hold = (id, down, up) => {
       const b = document.getElementById(id);
-      b.addEventListener('pointerdown', (e) => { e.stopPropagation(); down(); });
+      if (!b) return;
+      b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); down(); });
       b.addEventListener('pointerup', () => up?.());
       b.addEventListener('pointerleave', () => up?.());
       b.addEventListener('pointercancel', () => up?.()); // iOS 被系統手勢打斷時也要放開
     };
     hold('tThrow', () => this.onAction?.('throw'));
+    hold('kCall', () => this.onAction?.('quick:call'));
+    hold('kMic', () => this.onAction?.('quick:mic'));
+    hold('kShove', () => this.onAction?.('quick:shove'));
+    hold('kBento', () => this.onAction?.('quick:bento'));
+    hold('kDm', () => this.onAction?.('quick:dm'));
   }
 
   guide(sec) { this.guideT = sec; }
