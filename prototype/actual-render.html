@@ -1,0 +1,104 @@
+<style>
+*{box-sizing:border-box;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+.wrap{max-width:420px;margin:0 auto;background:#e9f5ec;border:3px solid #0a7a43;border-radius:18px;overflow:hidden;color:#123}
+.top{display:flex;gap:6px;align-items:center;background:#0a7a43;color:#fff;padding:8px 10px;font-weight:800;font-size:14px}
+.top .sp{flex:1}.pill{background:#fff;color:#0a7a43;border-radius:999px;padding:2px 8px;font-size:12px}
+.bars{display:flex;gap:8px;padding:8px 10px;background:#fff;font-size:12px;font-weight:700}
+.bar{flex:1}.track{height:8px;background:#ddd;border-radius:99px;overflow:hidden}.fill{height:100%;transition:width .4s}
+.scene{position:relative;height:300px;background:linear-gradient(#dff2e4 0 62%,#cfe6d5 62% 100%);overflow:hidden}
+.sign{position:absolute;left:12px;top:12px;background:#fff;border:3px solid #0a7a43;color:#0a7a43;border-radius:12px;padding:6px 12px;font-weight:900;font-size:20px}
+.sign small{display:block;font-size:10px;letter-spacing:2px}
+.queue{position:absolute;right:12px;top:12px;background:#10241a;color:#39ff88;border-radius:10px;padding:6px 12px;font-family:monospace;font-weight:900;font-size:22px;text-align:center}
+.queue small{display:block;color:#bfffd9;font-size:10px;font-family:sans-serif}
+.shutter{position:absolute;right:0;top:74px;width:110px;height:120px;background:repeating-linear-gradient(#b9c4bd 0 10px,#93a39a 10px 12px);border-left:4px solid #7d8f85}
+.person{position:absolute;bottom:74px;width:104px;text-align:center;transition:transform .35s}
+.customer{left:26px}.teller{right:34px;bottom:86px}
+.head{width:74px;height:74px;margin:0 auto;background:#ffd9b3;border:3px solid #333;border-radius:50%;position:relative}
+.hair{position:absolute;left:6px;right:6px;top:-8px;height:30px;background:#2b2b2b;border-radius:50% 50% 38% 38%}
+.eye{position:absolute;top:34px;width:8px;height:8px;background:#222;border-radius:50%}
+.brow{position:absolute;top:26px;width:20px;height:5px;background:#222;border-radius:9px}
+.mouth{position:absolute;left:50%;bottom:12px;width:24px;height:12px;border:3px solid #8a3b2e;border-top:0;border-radius:0 0 20px 20px;transform:translateX(-50%)}
+.angry .brow.l{left:12px;transform:rotate(24deg)}.angry .brow.r{right:12px;transform:rotate(-24deg)}
+.angry .mouth{border-radius:50%;height:16px;background:#8a3b2e}
+.tired .mouth{border-radius:20px 20px 0 0;border-bottom:0}
+.body{width:78px;height:62px;margin:-4px auto 0;border:3px solid #333;border-radius:18px 18px 0 0}
+.customer .body{background:#315f9e}.teller .body{background:#0a7a43}
+.name{font-size:12px;font-weight:900;background:#fff;border:2px solid #333;border-radius:999px;display:inline-block;padding:1px 8px;margin-top:3px}
+.counter{position:absolute;left:0;right:0;bottom:0;height:78px;background:#0a7a43;border-top:10px solid #e8e2d4}
+.counter:before{content:"桂圓銀行 GUIYUAN BANK";position:absolute;left:16px;bottom:14px;color:#fff;font-weight:900;letter-spacing:1px}
+.machine{position:absolute;left:150px;bottom:64px;width:76px;height:42px;background:#eef1ee;border:3px solid #555;border-radius:8px}
+.machine:before{content:"100000";position:absolute;inset:5px auto auto 8px;background:#10241a;color:#39ff88;font-family:monospace;padding:1px 5px;border-radius:4px}
+.ticket{position:absolute;left:118px;bottom:150px;background:#fff;border:2px dashed #999;padding:3px 7px;font-weight:900;transform:rotate(-8deg);transition:all .45s}
+.ticket.fly{transform:translate(150px,-70px) rotate(320deg);opacity:.2}
+.bubble{margin:10px;background:#fff;border:3px solid #123;border-radius:16px;padding:12px;font-size:19px;font-weight:900;line-height:1.35;min-height:76px}
+.result{margin:0 10px;color:#0a5c33;font-weight:800;min-height:24px;font-size:14px}
+.choices{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:10px}
+button{border:0;border-radius:14px;padding:14px 6px;color:#fff;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+button:active{transform:translateY(3px);box-shadow:none}
+.b1{background:#159947}.b2{background:#f0442e}.b3{background:#2477d6}
+.note{padding:0 12px 12px;font-size:12px;color:#456}
+</style>
+<div class="wrap">
+  <div class="top"><span>桂圓銀行</span><span class="pill" id="clock">14:32</span><span class="sp"></span><span id="count">客人 1/6</span></div>
+  <div class="bars">
+    <div class="bar">理智 <span id="sanv">70</span><div class="track"><div class="fill" id="san" style="width:70%;background:#22b573"></div></div></div>
+    <div class="bar">客訴風險 <span id="riskv">20</span><div class="track"><div class="fill" id="risk" style="width:20%;background:#f0442e"></div></div></div>
+  </div>
+  <div class="scene">
+    <div class="sign">桂圓銀行<small>GUIYUAN BANK</small></div>
+    <div class="queue"><span id="qno">A128</span><small>請至 3 號窗口</small></div>
+    <div class="shutter"></div>
+    <div class="person customer angry" id="customer"><div class="head"><div class="hair"></div><div class="brow l"></div><div class="brow r"></div><div class="eye" style="left:18px"></div><div class="eye" style="right:18px"></div><div class="mouth"></div></div><div class="body"></div><span class="name" id="cname">奧客阿伯</span></div>
+    <div class="ticket" id="ticket">A128</div>
+    <div class="person teller tired"><div class="head"><div class="hair" style="background:#5a3a22"></div><div class="eye" style="left:18px"></div><div class="eye" style="right:18px"></div><div class="mouth"></div></div><div class="body"></div><span class="name">小桂圓（你）</span></div>
+    <div class="machine"></div><div class="counter"></div>
+  </div>
+  <div class="bubble" id="bubble"></div>
+  <div class="result" id="result"></div>
+  <div class="choices" id="choices"></div>
+  <div class="note">這是瀏覽器即時渲染的真實原型畫面：平面色塊＋簡單人物＋UI，不是封面圖。</div>
+</div>
+<script>
+const EVENTS=[
+{q:"A128",name:"奧客阿伯",time:"14:32",text:"為什麼要證件？我本人欸！你看不出來嗎？",c:[["微笑忍耐","你深呼吸，照流程慢慢辦。理智 -8",-8,-5],["丟回號碼牌","號碼牌飛回他臉上。爽！客訴風險 +25",12,25],["叫主管出來","主管小跑步出來擋。理智 +4",4,5]]},
+{q:"A129",name:"裝潢大哥",time:"14:41",text:"我要領 80 萬，裝潢啦。哪間公司？呃……就裝潢公司啊。",c:[["繼續關懷提問","你多問兩句，他開始冒汗。阻詐線索 +1",-4,-8],["直接給他領","點鈔機響得很開心，你心裡毛毛的。",-10,10],["請他打給家人","電話那頭沉默三秒：「媽，那是詐騙。」",10,-15]]},
+{q:"A130",name:"插隊大姐",time:"15:02",text:"我只是問一個問題而已，讓我先啦，很快！",c:[["請她抽號碼牌","全場客人默默點頭。",2,-5],["讓她插隊","後面十雙眼睛盯著你。理智 -12",-12,15],["拉下服務鈴裝忙","你盯著螢幕，假裝系統很忙。",6,5]]},
+{q:"A131",name:"15:29 衝刺哥",time:"15:29",text:"等一下！我存錢很快！真的很快！",c:[["拉下鐵門","鐵門落下，世界安靜了。爽度爆表",15,20],["放他進來","他存了 37 張支票。理智 -15",-15,-5],["裝沒看到","你低頭抓帳，他在門外跳。",8,10]]},
+{q:"A132",name:"常客阿嬤",time:"15:35",text:"妹妹你還沒吃飯齁？這個飯糰給你啦。",c:[["收下飯糰","理智回滿的感覺。",18,-10],["婉拒","阿嬤把飯糰塞進你抽屜。",12,-5],["分給同事","老鳥第一次對你笑。",14,-8]]},
+{q:"結算",name:"主管",time:"15:30+",text:"今天帳差 1 元。大家留下來找。",c:[["翻垃圾桶找","你在廢紙裡找到那 1 元的傳票。",5,-5],["自己貼 1 元","主管點頭，你的尊嚴 -1。",-6,0],["全員加班抓帳","鐵門後，燈還亮著。",-14,5]]}
+];
+let state={i:0,san:70,risk:20};
+async function init(){
+  try{ if(window.hatchWidget){ state=await window.hatchWidget.getState(state); } }catch(e){}
+  render("");
+}
+function save(){ try{ if(window.hatchWidget) window.hatchWidget.setState(state); }catch(e){} }
+function render(msg){
+  const e=EVENTS[state.i%EVENTS.length];
+  document.getElementById('clock').textContent=e.time;
+  document.getElementById('count').textContent='客人 '+(state.i%EVENTS.length+1)+'/'+EVENTS.length;
+  document.getElementById('qno').textContent=e.q;
+  document.getElementById('ticket').textContent=e.q;
+  document.getElementById('ticket').className='ticket';
+  document.getElementById('cname').textContent=e.name;
+  document.getElementById('bubble').textContent='「'+e.text+'」';
+  document.getElementById('result').textContent=msg;
+  document.getElementById('san').style.width=state.san+'%';
+  document.getElementById('risk').style.width=state.risk+'%';
+  document.getElementById('sanv').textContent=state.san;
+  document.getElementById('riskv').textContent=state.risk;
+  const box=document.getElementById('choices'); box.innerHTML='';
+  e.c.forEach((c,idx)=>{
+    const b=document.createElement('button'); b.className='b'+(idx+1); b.textContent=c[0];
+    b.onclick=()=>{
+      if(idx===1) document.getElementById('ticket').classList.add('fly');
+      state.san=Math.max(0,Math.min(100,state.san+c[2]));
+      state.risk=Math.max(0,Math.min(100,state.risk+c[3]));
+      state.i++; save();
+      setTimeout(()=>render(c[1]), idx===1?480:120);
+    };
+    box.appendChild(b);
+  });
+}
+init();
+</script>

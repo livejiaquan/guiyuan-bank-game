@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>15:30 鐵門後：桂圓的一天 — 3D 原型</title>
+<style>
+*{box-sizing:border-box;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b2e1d}
+#app{position:relative;width:100%;height:100dvh}
+canvas{display:block}
+.hud{position:absolute;inset:0;pointer-events:none;color:#123}
+.top{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:flex-start}
+.card{background:rgba(255,255,255,.94);border:3px solid #0a7a43;border-radius:14px;padding:7px 10px;font-weight:900;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.card small{display:block;font-size:11px;color:#567}
+#clock{font-size:24px;color:#0a7a43}
+.bars{flex:1;max-width:340px}
+.bar{font-size:12px;margin:2px 0}.track{height:9px;background:#d9e2dc;border-radius:99px;overflow:hidden}.fill{height:100%;transition:width .35s}
+#bubble{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);width:min(560px,92vw);background:#fff;border:3px solid #123;border-radius:18px;padding:12px 16px;font-size:20px;font-weight:900;line-height:1.35;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+#bubble small{display:block;color:#0a7a43;font-size:13px;margin-bottom:3px}
+#prompt{position:absolute;left:50%;bottom:82px;transform:translateX(-50%);background:#ffd21f;border:3px solid #123;border-radius:999px;padding:7px 16px;font-weight:900}
+#cross{position:absolute;left:50%;top:50%;width:8px;height:8px;border:2px solid #fff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+.controls{position:absolute;left:10px;right:10px;bottom:12px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+.pad{display:grid;grid-template-columns:52px 52px 52px;gap:6px;pointer-events:auto}
+button{pointer-events:auto;border:3px solid #123;border-radius:14px;background:#fff;color:#123;font-weight:900;font-size:16px;padding:12px 10px;box-shadow:0 4px 0 rgba(0,0,0,.3);cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:none}
+.actions{display:flex;gap:8px;pointer-events:auto}
+#act{background:#ffd21f;font-size:19px;padding:16px 20px}
+#throw{background:#f0442e;color:#fff}
+#start{position:absolute;inset:0;background:rgba(4,43,26,.72);display:flex;align-items:center;justify-content:center;pointer-events:auto;z-index:5}
+.panel{background:#fff;border:5px solid #0a7a43;border-radius:24px;padding:26px;width:min(520px,92vw);text-align:center;box-shadow:0 12px 0 rgba(0,0,0,.25)}
+.panel h1{margin:0;color:#0a7a43;font-size:34px}.panel p{font-weight:700;line-height:1.6}
+.panel button{background:#0a7a43;color:#fff;font-size:22px;padding:14px 34px}
+#toast{position:absolute;top:92px;left:50%;transform:translateX(-50%);background:#123;color:#fff;border-radius:999px;padding:8px 16px;font-weight:900;opacity:0;transition:opacity .25s}
+@media(max-width:640px){#bubble{font-size:17px;bottom:132px}.card{padding:5px 7px}#clock{font-size:19px}.bars{display:none}}
+</style></head><body>
+<div id="app">
+<div class="hud">
+  <div class="top">
+    <div class="card"><small>桂圓銀行 GUIYUAN BANK</small><span id="clock">14:32</span></div>
+    <div class="card bars">
+      <div class="bar">理智 <span id="sanv">70</span><div class="track"><div class="fill" id="san" style="width:70%;background:#22b573"></div></div></div>
+      <div class="bar">客訴風險 <span id="riskv">20</span><div class="track"><div class="fill" id="risk" style="width:20%;background:#f0442e"></div></div></div>
+    </div>
+    <div class="card"><small>已服務 / 排隊</small><span id="served">0</span> 人 / <span id="queue">8</span> 人</div>
+  </div>
+  <div id="toast"></div><div id="cross"></div>
+  <div id="bubble"><small id="who">奧客阿伯 A128</small><span id="line">為什麼要證件？我本人欸！</span></div>
+  <div id="prompt">按住 Q 走到工作站，或 WASD 自己走</div>
+  <div class="controls">
+    <div class="pad">
+      <span></span><button data-k="w">▲</button><span></span>
+      <button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button>
+    </div>
+    <div class="actions"><button id="throw">丟號碼牌</button><button id="act">E 操作</button></div>
+  </div>
+  <div id="start"><div class="panel">
+    <h1>15:30 鐵門後</h1><p>桂圓的一天 · 3D 原型<br>你是第一人稱櫃員，在桂圓銀行櫃檯後走動辦業務。<br>WASD 移動 · 拖曳滑鼠轉頭 · 按住 Q 自動走到工作站<br>E 操作 · 右鍵或按鈕丟號碼牌砸摸魚同事</p>
+    <button id="go">開始上班</button>
+  </div></div>
+</div></div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const app=document.getElementById('app');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0xbfe3ff); scene.fog=new THREE.Fog(0xbfe3ff,18,42);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,100);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true; app.prepend(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x6a8f7a,1.5));
+const sun=new THREE.DirectionalLight(0xfff2d8,2.2); sun.position.set(6,10,4); sun.castShadow=true; scene.add(sun);
+const M=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+function box(w,h,d,c,x,y,z,parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m}
+function cyl(rt,rb,h,c,x,y,z,parent=scene){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,20),M(c));m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
+function textPlane(text,w,h,bg,fg,x,y,z,ry=0,fs=64){
+  const cv=document.createElement('canvas');cv.width=1024;cv.height=Math.round(1024*h/w);
+  const g=cv.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,cv.width,cv.height);
+  g.fillStyle=fg;g.font=`900 ${fs}px "PingFang TC","Microsoft JhengHei",sans-serif`;g.textAlign='center';g.textBaseline='middle';
+  const lines=text.split('\n');lines.forEach((s,i)=>g.fillText(s,cv.width/2,cv.height/2+(i-(lines.length-1)/2)*(fs*1.25)));
+  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex}));
+  m.position.set(x,y,z);m.rotation.y=ry;scene.add(m);return m;
+}
+// --- 場景：桂圓銀行分行 ---
+const floor=box(26,.2,24,0xd8d2c4,0,-.1,0); floor.material=M(0xd8d2c4,.95);
+box(26,7,.4,0xf4f7f2,0,3.5,-7);                 // 後牆（街道側開口用招牌遮）
+box(.4,7,24,0xe8f2ea,-8,3.5,0); box(.4,7,24,0xe8f2ea,8,3.5,0);
+box(26,.4,24,0xffffff,0,7,0);
+textPlane('桂圓銀行\nGUIYUAN BANK',7,1.9,'#ffffff','#0a7a43',-3.4,5.2,-6.75,0,92);
+const queueSign=textPlane('A128\n請至 3 號窗口',3.4,1.5,'#10241a','#39ff88',4.2,5.1,-6.75,0,96);
+textPlane('15:30 停止營業',3.2,.8,'#ffffff','#c22',5.6,3.4,-6.75,0,72);
+// 鐵門（右側半開）
+for(let i=0;i<9;i++) box(4.6,.34,.12,i%2?0xb9c4bd:0x9fb0a6,5.6,6.1-i*.36,-6.6);
+// 櫃檯
+box(13,1.15,1.1,0x0a7a43,0,.58,-1.2);
+box(13.3,.16,1.4,0xe8e2d4,0,1.22,-1.2);
+textPlane('桂圓銀行 GUIYUAN BANK',6,.7,'#0a7a43','#ffffff',0,.58,-.62,0,64);
+// 玻璃隔板
+const glass=new THREE.Mesh(new THREE.BoxGeometry(13,1.7,.06),new THREE.MeshPhysicalMaterial({color:0xcfefff,transparent:true,opacity:.28,roughness:.1}));
+glass.position.set(0,2.1,-1.55);scene.add(glass);
+// 工作站：叫號機/點鈔機/印章/補登機
+const stations=[
+ {name:'叫號窗口',x:-3.6,z:.4,label:'叫號'},
+ {name:'問用途',x:-1.2,z:.4,label:'問用途'},
+ {name:'查證件',x:1.2,z:.4,label:'查證件'},
+ {name:'點鈔蓋章',x:3.6,z:.4,label:'點鈔機'},
+];
+stations.forEach((s,i)=>{
+  box(1.5,.95,.8,i%2?0xeef1ee:0xdff2e4,s.x,.48,-.35);
+  box(1.1,.12,.6,0x123524,s.x,1.02,-.35);
+  textPlane(s.label,1.4,.42,'#0a7a43','#ffffff',s.x,1.55,-.1,0,72);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.55,.72,32),new THREE.MeshBasicMaterial({color:0xffd21f,side:THREE.DoubleSide}));
+  ring.rotation.x=-Math.PI/2;ring.position.set(s.x,.03,s.z);scene.add(ring);s.ring=ring;
+});
+// 街道與對街招牌
+box(30,.18,8,0x9aa0a3,0,-.05,-11);
+textPlane('早餐店',4,1,'#ff8a3d','#ffffff',-6,3.4,-14.5,0,110);
+textPlane('24H 便利商店',5,1,'#2477d6','#ffffff',4.5,3.6,-14.5,0,92);
+for(let i=0;i<7;i++){box(2.6,5+((i*37)%4),2,[0xf2d8b3,0xcfe0f2,0xf2c4c4][i%3],-11+i*3.7,2.5,-16)}
+// --- 人物 ---
+function person(shirt,skin=0xffd9b3,hair=0x2b2b2b){
+  const g=new THREE.Group();
+  const body=cyl(.30,.38,1.0,shirt,0,.95,0,g);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.34,24,18),M(skin,.6));head.position.y=1.82;head.castShadow=true;g.add(head);
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.36,24,12,0,Math.PI*2,0,Math.PI*.48),M(hair,.9));cap.position.y=1.90;g.add(cap);
+  [-.12,.12].forEach(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),M(0x181818,.4));e.position.set(x,1.86,.315);g.add(e)});
+  const mouth=box(.16,.035,.02,0x8a3b2e,0,1.68,.33,g);
+  const armL=cyl(.09,.09,.78,shirt,-.44,1.05,0,g);armL.rotation.z=.35;
+  const armR=cyl(.09,.09,.78,shirt,.44,1.05,0,g);armR.rotation.z=-.35;
+  cyl(.13,.15,.55,0x334155,-.17,.28,0,g);cyl(.13,.15,.55,0x334155,.17,.28,0,g);
+  g.userData={armL,armR,head,mouth};return g;
+}
+const shirtColors=[0x315f9e,0xd64545,0xf2b134,0x7c5cbf,0x2a9d8f,0xe76f51,0x4a6fa5,0x95a5a6];
+const customers=[];
+for(let i=0;i<8;i++){
+  const p=person(shirtColors[i], [0xffd9b3,0xf2c49b,0xe8b088][i%3]);
+  p.position.set(-1.2+((i%2)*.9),0,-2.6-Math.floor(i/2)*1.15);
+  p.rotation.y=.12*((i%3)-1);scene.add(p);customers.push(p);
+}
+const coworker=person(0x0a7a43); coworker.position.set(5.4,0,2.6); coworker.rotation.y=-.7; scene.add(coworker);
+box(.34,.5,.05,0x222222,5.05,1.35,2.25).rotation.x=-.5; // 手機
+const boss=person(0x243447); boss.position.set(-5.6,0,3.2); boss.rotation.y=.6; scene.add(boss);
+textPlane('主管辦公室',2.4,.6,'#ffffff','#0a7a43',-5.6,3.1,4.9,Math.PI,72);
+// 玩家的手
+const hand=new THREE.Group();
+const palm=new THREE.Mesh(new THREE.SphereGeometry(.11,16,12),M(0xffd9b3,.6));palm.scale.set(1,.7,1.25);hand.add(palm);
+hand.position.set(.34,-.34,-.62);camera.add(hand);scene.add(camera);
+// --- 遊戲邏輯 ---
+const CUSTOMERS=[
+ {who:'奧客阿伯',line:'為什麼要證件？我本人欸！你看不出來嗎？',san:-6},
+ {who:'裝潢大哥',line:'領 80 萬，裝潢啦。哪間公司？呃……就裝潢公司啊。',san:-4},
+ {who:'插隊大姐',line:'我只是問一個問題，讓我先啦，很快！',san:-5},
+ {who:'存摺阿嬤',line:'妹妹，幫我補登一下，順便看我孫子匯錢沒。',san:3},
+ {who:'真大戶',line:'沒關係，你慢慢來，我不趕。',san:6},
+ {who:'15:29 衝刺哥',line:'等一下！我存錢很快！真的很快！',san:-8},
+ {who:'常客阿嬤',line:'你還沒吃飯齁？這個飯糰給你啦。',san:10},
+ {who:'主管',line:'今天帳差 1 元，大家留下來找。',san:-10},
+];
+const STEPS=['叫號','問用途','查證件','點鈔蓋章'];
+let state={san:70,risk:20,served:0,cust:0,step:0,minutes:14*60+32,playing:false,help:0};
+let player={x:0,z:2.2,yaw:0,pitch:-.05};
+const keys={};let dragging=false,lx=0,ly=0;
+const $=id=>document.getElementById(id);
+let audio=null;
+function beep(f,d=.12,type='sine',g=.12){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+ const o=audio.createOscillator(),v=audio.createGain();o.type=type;o.frequency.value=f;
+ v.gain.setValueAtTime(g,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);
+ o.connect(v).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+function dingdong(){beep(880,.18);setTimeout(()=>beep(659,.28),170)}
+function toast(s){const t=$('toast');t.textContent=s;t.style.opacity=1;setTimeout(()=>t.style.opacity=0,2200)}
+function fmt(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+function render(){
+ $('clock').textContent=fmt(state.minutes);
+ $('san').style.width=state.san+'%';$('sanv').textContent=state.san;
+ $('risk').style.width=state.risk+'%';$('riskv').textContent=state.risk;
+ $('served').textContent=state.served;$('queue').textContent=Math.max(0,8-state.served);
+ const c=CUSTOMERS[state.cust%CUSTOMERS.length];
+ $('who').textContent=c.who+' A'+(128+state.cust);
+ $('line').textContent=c.line;
+ $('prompt').textContent='下一步：'+STEPS[state.step]+'（按住 Q 走過去，E 操作）';
+ stations.forEach((s,i)=>s.ring.material.color.set(i===state.step?0xffd21f:0x9fb8a8));
+}
+function endGame(title,desc){
+ state.playing=false;
+ $('start').style.display='flex';
+ document.querySelector('.panel').innerHTML='<h1>'+title+'</h1><p>'+desc+'<br>已服務 '+state.served+' 人 · 理智 '+state.san+' · 客訴風險 '+state.risk+'</p><button onclick="location.reload()">再上一班</button>';
+}
+function act(){
+ if(!state.playing)return;
+ const s=stations[state.step];
+ const d=Math.hypot(player.x-s.x,player.z-s.z);
+ if(d>1.5){toast('太遠了，先走到「'+s.name+'」工作站');return}
+ if(state.step===0)dingdong(); else if(state.step===3){beep(140,.2,'square',.18);for(let i=0;i<5;i++)setTimeout(()=>beep(1200+Math.random()*600,.05,'square',.05),i*70)}
+ else beep(660,.1);
+ hand.position.y=-.22;setTimeout(()=>hand.position.y=-.34,180);
+ state.step++;state.minutes+=2;
+ if(state.step>=STEPS.length){
+   const c=CUSTOMERS[state.cust%CUSTOMERS.length];
+   state.san=Math.max(0,Math.min(100,state.san+c.san));
+   state.served++;state.cust++;state.step=0;state.minutes+=3;
+   toast('辦好了！下一位 A'+(128+state.cust));
+   customers.forEach((p,i)=>{p.visible=i>=state.served});
+   if(state.served>=8)return endGame('準時下班的普通人','鐵門拉下，帳也抓平了。今天你贏了。');
+ }
+ if(state.san<=0)return endGame('理智斷線','你把號碼牌丟向全世界。明天見。');
+ if(state.minutes>=15*60+30&&state.served<8)return endGame('15:30 鐵門後','鐵門拉下了，但抓帳才剛開始……');
+ render();
+}
+// 丟號碼牌
+let projectile=null;
+function throwTicket(){
+ if(!state.playing||projectile)return;
+ beep(300,.18,'sawtooth',.06);
+ const m=box(.34,.2,.02,0xffffff,player.x,1.55,player.z);
+ const dir=new THREE.Vector3(-Math.sin(player.yaw),.12,-Math.cos(player.yaw));
+ projectile={m,v:dir.multiplyScalar(9),t:0};
+}
+function updateProjectile(dt){
+ if(!projectile)return;
+ projectile.t+=dt;projectile.v.y-=4*dt;
+ projectile.m.position.addScaledVector(projectile.v,dt);
+ projectile.m.rotation.x+=dt*14;projectile.m.rotation.z+=dt*9;
+ const p=projectile.m.position;
+ const hitCoworker=p.distanceTo(new THREE.Vector3(5.4,1.5,2.6))<.75;
+ const hitCustomer=p.distanceTo(new THREE.Vector3(customers[Math.min(state.served,7)].position.x,1.5,customers[Math.min(state.served,7)].position.z))<.75;
+ if(hitCoworker){state.help=15;state.san=Math.min(100,state.san+8);toast('砸中摸魚同事！他願意幫忙 15 秒');beep(990,.2)}
+ else if(hitCustomer){state.risk=Math.min(100,state.risk+25);state.san=Math.max(0,state.san-5);toast('丟到客人！客訴 +1');beep(220,.3,'square',.15)}
+ if(hitCoworker||hitCustomer||projectile.t>1.6||p.y<0){scene.remove(projectile.m);projectile=null;render()}
+}
+// 操作
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')act()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lx=e.clientX;ly=e.clientY});
+addEventListener('pointerup',()=>dragging=false);
+addEventListener('pointermove',e=>{if(!dragging)return;player.yaw-=(e.clientX-lx)*.004;player.pitch=Math.max(-.6,Math.min(.6,player.pitch-(e.clientY-ly)*.003));lx=e.clientX;ly=e.clientY});
+renderer.domElement.addEventListener('contextmenu',e=>{e.preventDefault();throwTicket()});
+document.querySelectorAll('[data-k]').forEach(b=>{
+ const k=b.dataset.k;
+ b.addEventListener('pointerdown',()=>keys[k]=true);b.addEventListener('pointerup',()=>keys[k]=false);b.addEventListener('pointerleave',()=>keys[k]=false);
+});
+$('act').onclick=act;$('throw').onclick=throwTicket;
+$('go').onclick=()=>{state.playing=true;$('start').style.display='none';dingdong();render();toast('開始上班！客人已經排到門外了')};
+let coworkerTimer=0;
+const clockT=new THREE.Clock();
+function loop(){
+ requestAnimationFrame(loop);
+ const dt=Math.min(clockT.getDelta(),.05),t=clockT.elapsedTime;
+ if(state.playing){
+   const speed=state.help>0?4.6:3.4;
+   let mx=0,mz=0;
+   if(keys.w)mz-=1;if(keys.s)mz+=1;if(keys.a)mx-=1;if(keys.d)mx+=1;
+   if(keys.q){const s=stations[state.step];const dx=s.x-player.x,dz=s.z-player.z,d=Math.hypot(dx,dz);
+     if(d>.25){mx=dx/d;mz=dz/d;player.yaw=Math.atan2(-dx,-dz)}}
+   const sin=Math.sin(player.yaw),cos=Math.cos(player.yaw);
+   player.x+=(mx*cos-mz*sin)*speed*dt;
+   player.z+=(mz*cos+mx*sin)*speed*dt;
+   player.x=Math.max(-6.8,Math.min(6.8,player.x));
+   player.z=Math.max(-.1,Math.min(5.6,player.z));
+   if(state.help>0)state.help-=dt;
+   coworkerTimer+=dt;
+   if(coworkerTimer>14){coworkerTimer=0;
+     if(state.help<=0){state.san=Math.max(0,state.san-5);toast('同事：「你抗壓性要再加強欸」理智 -5');render()}}
+ }
+ camera.position.set(player.x,1.68+Math.sin(t*2)*.015,player.z);
+ camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+ customers.forEach((p,i)=>{p.position.y=Math.abs(Math.sin(t*2.2+i))*.035;p.userData.armR.rotation.x=Math.sin(t*3+i)*.25});
+ coworker.userData.head.rotation.x=.45; // 低頭滑手機
+ coworker.userData.armR.rotation.x=-.9+Math.sin(t*7)*.08;
+ boss.userData.armL.rotation.z=.35+Math.sin(t*1.4)*.12;
+ updateProjectile(dt);
+ renderer.render(scene,camera);
+}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+render();loop();
+</script>
+</body></html>
