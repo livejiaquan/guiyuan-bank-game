@@ -802,7 +802,7 @@ export class Shift {
     const free = this.awakened;
     if (free) { this.awakened = false; this.hud.toast('桂圓覺醒：這次不算客訴', 'good'); }
     this.#applyFx(fx, { noComplaint: free });
-    if (Math.random() < 0.35) setTimeout(() => this.voice.say({ group: 'self_fantasy', name: '你（微笑）', interrupt: false }), 2300);
+    if (Math.random() < 0.35) setTimeout(() => this.voice.say({ group: 'self_fantasy', name: '你', interrupt: false }), 2300);
     setTimeout(() => after?.(), 1200);
   }
 
@@ -869,7 +869,7 @@ export class Shift {
       const rusherNear = this.rusher && !this.rusher.flattened && this.rusher.state !== 'waiting' && this.rusher.pos.z < -12.5;
       if (this.minutes >= 15 * 60 + 25 && rusherNear) return; // 交給壓扁判定
       if (this.minutes < 15 * 60 + 28 && (this.earlyGates = (this.earlyGates ?? 0) + 1) > 1) {
-        // 同一招第二次就不好笑了：只有客訴，沒有幻想加分
+        // 同一招第二次就不好笑了：只有客訴，沒有反擊加分
         this.#applyFx({ complaint_risk: 10, boss: -8 });
         this.audio.play('crowd_boo');
         this.hud.toast('大廳一起翻白眼。這招用過了。', 'bad');

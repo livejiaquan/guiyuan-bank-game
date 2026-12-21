@@ -1,4 +1,4 @@
-// HTML 疊層：數值、任務卡、字幕、提示、幻想字卡、面板、開場群組訊息、結局卡。
+// HTML 疊層：數值、任務卡、字幕、提示、名場面字卡、面板、開場群組訊息、結局卡。
 import { drawLogoBadge, FONT } from '../scene/textures.js';
 import { STEP_DEFS } from '../game/events.js';
 
@@ -12,7 +12,7 @@ export const ENDINGS = {
   overnight: { title: '抓帳到天亮', desc: '差的那 1 元始終沒找到。整間分行陪你翻傳票、翻垃圾桶，警衛大哥幫你買了早餐。' },
   quit: { title: '爽快離職', desc: '你推開後門，陽光很刺眼。手機狂震，你把它調成飛航模式。' },
   snap: { title: '理智斷線', desc: '最後一根稻草是一句「你們很涼欸」。你站起來，把整捲號碼牌撒向大廳。' },
-  legendFantasy: { title: '鐵門後的傳說', desc: '你今天做了所有櫃員只敢想的事。沒人相信，因為監視器剛好那天壞了。' },
+  legendFantasy: { title: '鐵門後的傳說', desc: '你今天做了所有櫃員只敢想的事，而且是真的做了。監視器全都錄下來，總行的群組炸了一整晚。' },
   guardian: { title: '阻詐守門人', desc: '你攔下了三筆差點被騙走的錢。阿嬤不知道你救了她，只覺得你很囉嗦。這樣就好。' },
 };
 
@@ -257,7 +257,7 @@ export class Hud {
     g.fillStyle = '#1d4a3c'; g.font = `900 120px ${FONT}`; g.fillText(e.title, 540, 800);
     g.fillStyle = '#333'; g.font = `600 44px ${FONT}`;
     wrap(g, e.desc, 540, 900, 900, 62);
-    const rows = [['服務', s.served], ['理智', Math.round(s.san)], ['客訴', Math.round(s.complaint)], ['幻想反擊', s.fantasyCount], ['阻詐', s.scamsStopped], ['主管好感', Math.round(s.boss)]];
+    const rows = [['服務', s.served], ['理智', Math.round(s.san)], ['客訴', Math.round(s.complaint)], ['反擊次數', s.fantasyCount], ['阻詐', s.scamsStopped], ['主管好感', Math.round(s.boss)]];
     rows.forEach(([k, v], i) => {
       const x = 200 + (i % 3) * 340, y = 1260 + Math.floor(i / 3) * 200;
       g.fillStyle = '#eef3f0'; g.fillRect(x - 150, y - 90, 300, 170);
