@@ -206,8 +206,8 @@ export function buildBranch(scene) {
     return m;
   };
   // 叫號鈕：紅色大圓鈕
-  mk(new THREE.CylinderGeometry(0.09, 0.1, 0.04, 24), M.darkSteel, -0.45, top + 0.02, 0.42);
-  const callBtn = mk(new THREE.CylinderGeometry(0.065, 0.07, 0.05, 24), std(0xff2a2a, 0.35, 0, { emissive: 0x660000 }), -0.45, top + 0.06, 0.42, 'call', '叫下一號');
+  mk(new THREE.CylinderGeometry(0.09, 0.1, 0.04, 24), M.darkSteel, -0.66, top + 0.02, 0.54);
+  const callBtn = mk(new THREE.CylinderGeometry(0.065, 0.07, 0.05, 24), std(0xff2a2a, 0.35, 0, { emissive: 0x660000 }), -0.66, top + 0.06, 0.54, 'call', '叫下一號');
   anchors.callButton = callBtn;
   // 點鈔機
   const cm = new THREE.Group(); cm.position.set(X - 0.95, top, 0.2); desk.add(cm);

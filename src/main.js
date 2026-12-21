@@ -166,7 +166,8 @@ function frame() {
     shift.refreshTargets();
     player.update(state === 'play' ? dt * shift.timeScale : 0, t);
     shift.update(dt, t);
-    camera.fov = THREE.MathUtils.damp(camera.fov, shift.slowmo > 0 ? 58 : 70, 8, dt);
+    const baseFov = camera.userData.fovOverride ?? (innerWidth < innerHeight ? 78 : 70); // 直向手機用廣一點
+    camera.fov = THREE.MathUtils.damp(camera.fov, shift.slowmo > 0 ? baseFov - 12 : baseFov, 8, dt);
     camera.updateProjectionMatrix();
   }
   audio.update?.(dt);
@@ -189,6 +190,7 @@ frame();
 function advance(sec, step = 1 / 30) {
   for (let k = 0; k < sec / step; k++) {
     clock.elapsedTime += step;
+    scene.updateMatrixWorld();
     if (shift && (state === 'play' || state === 'ending')) { shift.refreshTargets(); player.update(step * shift.timeScale, clock.elapsedTime); shift.update(step, clock.elapsedTime); }
   }
 }

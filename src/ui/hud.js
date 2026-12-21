@@ -5,7 +5,7 @@ import { STEP_DEFS } from '../game/events.js';
 const $ = (id) => document.getElementById(id);
 
 export const ENDINGS = {
-  legend: { title: '傳奇桂圓', desc: '帳平、沒客訴、阻詐成功。主管在群組貼了你的照片，配字「大家學起來」。你只想睡覺。' },
+  legend: { title: '傳奇桂圓', desc: '帳平、沒客訴、流程一步都沒漏。主管在群組貼了你的照片，配字「大家學起來」。你只想睡覺。' },
   normal: { title: '準時下班的普通人', desc: '鐵門拉下，帳也平了。今天沒有奇蹟，也沒有災難。這就是最好的一天。' },
   fund: { title: '自己買基金的人', desc: '業績掛蛋，襄理「建議」你先從自己開始。你的薪水轉身變成一張基金對帳單。' },
   fsc: { title: '金管會之友', desc: '客訴信多到可以裝訂成冊。金管會來函，主管約談，你的名字在總行也很有名了。' },
@@ -78,6 +78,18 @@ export class Hud {
     }
     ch.push(`<div class="chip lazy">😴 擺爛：${e.choices.lazy_or_risky?.text ?? '放暫停服務牌'}</div>`);
     $('taskChips').innerHTML = ch.join('');
+  }
+
+  // 15:30 抓帳：沿用任務卡顯示倒數
+  audit(sec, where) {
+    const box = $('task');
+    box.classList.remove('hidden');
+    $('taskNo').textContent = '抓帳';
+    $('taskWho').textContent = `剩 ${Math.max(0, Math.ceil(sec))} 秒`;
+    $('taskTitle').textContent = '帳差 1 元，找到才能下班';
+    $('taskSteps').innerHTML = `<li class="now">👂 跟著「叮」的聲音走</li><li>🔍 低頭看地上、櫃檯下、垃圾桶</li>${where ? `<li class="now">💡 ${where}</li>` : ''}`;
+    $('taskChips').innerHTML = '';
+    this.patience(sec / 75);
   }
 
   patience(v) {

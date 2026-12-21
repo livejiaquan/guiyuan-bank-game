@@ -147,6 +147,7 @@ export class Shift {
     this.money.update(dt);
     this.voice.update(dt);
     this.hud.update(rawDt);
+    this.#tickGate(dt);
     if (this.phase === 'ended') return;
 
     this.#tickService(dt);
@@ -241,9 +242,9 @@ export class Shift {
     }
   }
 
-  #clearItems() {
-    for (const m of this.dynamic) this.scene.remove(m);
-    this.dynamic = [];
+  #clearItems(list = this.dynamic) {
+    for (const m of list) this.scene.remove(m);
+    if (list === this.dynamic) this.dynamic = [];
   }
 
   get step() { return this.svc?.arrived ? this.svc.steps[this.svc.stepIndex] : null; }
@@ -259,7 +260,8 @@ export class Shift {
 
   #finishProfessional() {
     const svc = this.svc, c = svc.customer, e = svc.event;
-    this.#applyFx(e.choices.professional?.fx);
+    { const fx = e.choices.professional?.fx; this.#applyFx(fx && { ...fx, san: Math.round((fx.san || 0) * 0.6) }); }
+    this.#applyFx({ san: 2 }); // 辦完一位的小小成就感，讓純專業路線撐得到 15:30
     this.s.served++;
     this.audio.play('cha_ching');
     this.hud.toast('✔ ' + (e.choices.professional?.text ?? '辦好了'), 'good');
@@ -274,7 +276,9 @@ export class Shift {
   #endService({ angry = false, dazed = false } = {}) {
     const svc = this.svc; if (!svc) return;
     this.svc = null;
-    setTimeout(() => this.#clearItems(), 600);
+    if (this.held && this.held.kind !== 'ticket') this.#drop(); // 客人走了，手上的印章／存摺放回桌上
+    const old = this.dynamic; this.dynamic = [];
+    setTimeout(() => this.#clearItems(old), 600); // 只清這位客人的東西，不會誤刪下一位的單據
     this.crowd.leave(svc.customer, { angry, dazed });
     this.hud.task(null);
     this.hud.stats(this.s);
@@ -284,7 +288,19 @@ export class Shift {
 
   #tickService(dt) {
     const svc = this.svc;
-    if (!svc?.arrived) return;
+    if (svc && !svc.arrived) {
+      // 保險：叫到的人卡住（被鐵門擋、被壓扁）超過 20 秒就當他放棄
+      svc.walkT = (svc.walkT ?? 0) + dt;
+      if (svc.walkT > 20) {
+        this.svc = null;
+        this.hud.task(null);
+        this.hud.toast(`A${svc.customer.number} 過號了`);
+        if (svc.customer.state !== 'leaving_out') this.crowd.leave(svc.customer);
+        if (this.phase === 'closing') this.closingT = 2.5;
+      }
+      return;
+    }
+    if (!svc) return;
     const c = svc.customer;
     if (svc.scamPhone && !svc.phoneSmashed) {
       svc.scamTimer -= dt;
@@ -336,6 +352,7 @@ export class Shift {
 
   #hover() {
     const cam = this.camera;
+    cam.updateMatrixWorld();
     this.ray.setFromCamera({ x: 0, y: 0 }, cam);
     this.ray.far = REACH;
     const objs = [...this.branch.interact, ...this.dynamic];
@@ -344,7 +361,10 @@ export class Shift {
     for (const h of hits) {
       let o = h.object;
       while (o && !o.userData.interact) o = o.parent;
-      if (o?.visible !== false && o) { best = { id: o.userData.interact.id, label: o.userData.interact.label, obj: o, dist: h.distance }; break; }
+      if (!o) continue;
+      let shown = true; for (let q = o; q; q = q.parent) if (q.visible === false) { shown = false; break; }
+      if (!shown) continue; // 拿在手上而隱藏的物件（例如印章）不能再被點到
+      { best = { id: o.userData.interact.id, label: o.userData.interact.label, obj: o, dist: h.distance }; break; }
     }
     // 人：射線打球（頭）
     const people = [];
@@ -409,7 +429,7 @@ export class Shift {
         this.player.playHands('stamp', 0.4);
         this.audio.play('stamp');
         { const mark = makeStampMark(st === 'stamp' ? '已核章' : '桂圓'); const f = svc?.items.form; if (f) { mark.position.set(f.position.x + 0.04 + Math.random() * 0.02, f.position.y + 0.004, f.position.z + 0.05); this.scene.add(mark); this.dynamic.push(mark); } }
-        if (st === 'stamp') this.#advance('蓋好了');
+        if (st === 'stamp') { this.#advance('蓋好了'); this.#drop(); } // 蓋完自動放回，免得下一步按 E 變成蓋客人臉
         else { this.s.accuracy -= 2; this.hud.toast('蓋了一個不用蓋的章（帳務正確度 -2）', 'bad'); }
         return;
       case 'idcard':
@@ -704,30 +724,39 @@ export class Shift {
     const down = g.state.open > 0.5;
     this.audio.play(down ? 'gate_down' : 'gate_up', { at: { x: 0, y: 2.5, z: -13.8 } });
     this.player.playHands('press');
-    const from = g.state.open, to = down ? 0 : 1, dur = down ? 2.6 : 2.0;
+    const from = g.state.open, to = down ? 0 : 1, dur = down ? 1.8 : 2.0;
     this.gateAnim = { from, to, t: 0, dur };
-    const tick = () => {
-      const a = this.gateAnim; if (!a) return;
-      a.t += 1 / 60;
-      g.set(THREE.MathUtils.lerp(a.from, a.to, Math.min(1, a.t / a.dur)));
-      // 鐵門壓到人
-      if (down) for (const c of this.crowd.list) {
-        if (c.flattened) continue;
-        if (Math.abs(c.pos.z + 14) < 0.9 && Math.abs(c.pos.x) < 2.4 && g.state.open < 0.35) this.#flatten(c);
-      }
-      if (a.t < a.dur) requestAnimationFrame(tick); else this.gateAnim = null;
-    };
-    tick();
+    this.gateAnim.down = down; // 由 #tickGate 跟著遊戲時間推進
     if (down && this.phase === 'shift') {
       const rusherNear = this.rusher && !this.rusher.flattened && this.rusher.state !== 'waiting' && this.rusher.pos.z < -12.5;
       if (this.minutes >= 15 * 60 + 25 && rusherNear) return; // 交給壓扁判定
-      if (this.minutes < 15 * 60 + 28) {
+      if (this.minutes < 15 * 60 + 28 && (this.earlyGates = (this.earlyGates ?? 0) + 1) > 1) {
+        // 同一招第二次就不好笑了：只有客訴，沒有幻想加分
+        this.#applyFx({ complaint_risk: 10, boss: -8 });
+        this.audio.play('crowd_boo');
+        this.hud.toast('大廳一起翻白眼。這招用過了。', 'bad');
+        setTimeout(() => { if (this.phase === 'shift' && g.state.open < 0.5) { this.hud.toast('襄理衝出來把鐵門升回去了'); this.#gate(); } }, 4000);
+      } else if (this.minutes < 15 * 60 + 28) {
         this.#fantasy('提早拉鐵門：今天提早下班！（並沒有）', { complaint_risk: 18, boss: -15, san: 10, fun: 15 });
         this.crowd.list.forEach((c) => { if (c.state === 'waiting') { c.person.setExpression('shocked'); c.person.setAction('slam_counter'); setTimeout(() => c.person.setAction(c.idleAction), 3000); } });
         this.audio.play('crowd_boo');
         setTimeout(() => { if (this.phase === 'shift' && g.state.open < 0.5) { this.voice.say({ group: 'boss_hit', index: 0, person: this.boss, name: '林襄理' }); this.hud.toast('襄理衝出來把鐵門升回去了'); this.#gate(); } }, 6500);
       }
     }
+  }
+
+  #tickGate(dt) {
+    const a = this.gateAnim; if (!a) return;
+    const g = this.branch.anchors.gate;
+    a.t += dt;
+    g.set(THREE.MathUtils.lerp(a.from, a.to, Math.min(1, a.t / a.dur)));
+    // 鐵門壓到人
+    if (a.down) for (const c of this.crowd.list) {
+      if (c.flattened) continue;
+      // 判定放寬：門降到頭的高度、人在門口前後 1.4 公尺內就算（衝刺哥跑很快，太嚴格根本壓不到）
+      if (Math.abs(c.pos.z + 14) < 1.4 && Math.abs(c.pos.x) < 2.4 && g.state.open < 0.75) this.#flatten(c);
+    }
+    if (a.t >= a.dur) this.gateAnim = null;
   }
 
   #flatten(c) {
@@ -748,10 +777,10 @@ export class Shift {
     if (this.phase !== 'shift' && this.phase !== 'closing') return;
     this.nagTimer -= dt;
     if (this.nagTimer <= 0 && this.helpTimer <= 0) {
-      this.nagTimer = 24 + Math.random() * 14;
+      this.nagTimer = 30 + Math.random() * 18;
       if (!this.voice.busy) {
         this.voice.say({ group: 'coworker_nag', person: this.coworker, name: '珮珮姐（隔壁 2 號）' });
-        this.#applyFx({ san: this.minutes > 15 * 60 ? -4 : -3 });
+        this.#applyFx({ san: this.minutes > 15 * 60 ? -3 : -2 });
         this.audio.play('phone_buzz', { at: { x: -3, y: 1.2, z: 1 }, volume: 0.6 });
       }
       this.coworker.setAction(Math.random() < 0.35 ? 'nose_pick' : 'phone');
@@ -767,7 +796,7 @@ export class Shift {
         this.bossWalker.yaw = Math.atan2(this.player.pos.x - behind.x, this.player.pos.z - behind.z);
         this.boss.lookAt(this.camera.position);
         this.voice.say({ group: 'boss_patrol', person: this.boss, name: '林襄理（在你背後）' });
-        this.#applyFx({ san: -3 });
+        this.#applyFx({ san: -2 });
         setTimeout(() => { if (this.bossState === 'patrol_wait') { this.boss.lookAt(null); this.#bossReturn(0); } }, 5000);
       }, 'arms_crossed');
     }
@@ -823,6 +852,9 @@ export class Shift {
     glint.position.y = 0.01; coin.add(glint);
     coin.userData.interact = { id: 'coin', label: '撿起 1 元' };
     glint.userData.interact = coin.userData.interact;
+    // 硬幣本體才 2 公分，另外放一顆看不見的大球當點擊範圍，不然準星很難對準
+    const hit = new THREE.Mesh(new THREE.SphereGeometry(0.16 / 2.2, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+    hit.userData.interact = coin.userData.interact; coin.add(hit);
     this.scene.add(coin); this.dynamic.push(coin);
     this.coin = { mesh: coin, spot, glint, ping: 1 };
     this.hud.task(null);
@@ -834,6 +866,7 @@ export class Shift {
     this.coworkerWalker?.update(dt, t);
     if (!this.coin) return;
     this.coin.glint.scale.setScalar(1 + Math.sin(t * 8) * 0.6);
+    if (Math.ceil(this.auditT) !== this.auditShown) { this.auditShown = Math.ceil(this.auditT); this.hud.audit(this.auditT, this.auditT < 30 ? `珮珮姐傳訊息：「好像在${this.coin.spot.where}？」` : ''); }
     this.coin.ping -= dt;
     if (this.coin.ping <= 0) { this.coin.ping = 3.2; this.audio.play('coin_single', { at: this.coin.mesh.position, volume: 1 }); }
     if (Math.floor(this.auditT) % 15 === 0 && Math.floor(this.auditT) !== this.lastAuditToast && this.auditT > 1) {
@@ -849,6 +882,7 @@ export class Shift {
     this.hud.caption(`找到了！在${this.coin.spot.where}`, 2.2);
     this.scene.remove(this.coin.mesh);
     this.coin = null;
+    this.hud.task(null);
     setTimeout(() => this.#end(this.#judge()), 2200);
   }
 
