@@ -1,0 +1,271 @@
+import * as THREE from 'three';
+import { getFaceAtlas, makeStampMaterial } from './faces.js';
+import { resolveLook } from './looks.js';
+import { buildModel, joint, makeParts, HIP_Y, UPPER_ARM, LOWER_ARM } from './model.js';
+import { ACTIONS, actionExpressions, blendPose, rest, samplePose } from './motion.js';
+
+export { ARCHETYPES } from './looks.js';
+
+const BLEND_TIME = 0.2;
+const HIT_TIME = 1.5;
+const DOWN = new THREE.Vector3(0, -1, 0);
+const MAX_YAW = THREE.MathUtils.degToRad(70);
+const MAX_PITCH = THREE.MathUtils.degToRad(30);
+const clamp = THREE.MathUtils.clamp;
+const supportedActions = new Set(ACTIONS);
+
+class Person {
+  constructor(opts) {
+    const look = resolveLook(opts);
+    const seed = opts.seed ?? 0;
+    this.group = new THREE.Group();
+    this.group.name = opts.archetype ?? opts.role ?? 'customer';
+    this.height = look.height;
+    this.radius = 0.274 * look.width;
+    this._phase = ((seed >>> 0) % 163) * 0.39;
+    this._width = look.width;
+    this._offset = joint(this.group);
+    this._visual = joint(this._offset);
+    this._parts = makeParts();
+    this._atlas = getFaceAtlas();
+    this._model = buildModel(this._parts, this._visual, look, opts.role, opts.archetype, this._atlas);
+    this._pose = { ...rest };
+    this._fromPose = { ...rest };
+    this._nextPose = { ...rest };
+    this._action = 'idle';
+    this._actionTime = 0;
+    this._clock = 0;
+    this._expression = this._atlas.expressions.has(look.expression) ? look.expression : 'neutral';
+    this._actionExpression = null;
+    this._mouthOpen = 0;
+    this._target = new THREE.Vector3();
+    this._hasTarget = false;
+    this._yaw = 0;
+    this._pitch = 0;
+    this._hitAge = HIT_TIME;
+    this._hitStrength = 0;
+    this._hitDirection = new THREE.Vector3();
+    this._aim = new THREE.Vector3();
+    this._armRay = new THREE.Vector3();
+    this._elbowPole = new THREE.Vector3();
+    this._segment = new THREE.Vector3();
+    this._stamps = [];
+    this._stampIndex = 0;
+
+    this._applyLimbs(this._pose);
+    const bounds = new THREE.Box3().setFromObject(this._visual, true);
+    this._scaleY = look.height / bounds.max.y;
+    this._depth = 0.92 + look.width * 0.08;
+    this._backDepth = -bounds.min.z * this._depth;
+    this._visual.scale.set(look.width, this._scaleY, this._depth);
+    this._stars = joint(this._model.head);
+    for (let i = 0; i < 3; i++) {
+      this._parts.mesh(this._stars, 'star', i === 1 ? '#ffc94b' : '#ffe788', 0, 0, 0, 0.086, 0.086);
+    }
+    this._stars.visible = false;
+    this._refreshFace();
+  }
+
+  setExpression(name) {
+    if (name === 'talk' || !this._atlas.expressions.has(name)) return;
+    this._expression = name;
+    this._actionExpression = null;
+    this._refreshFace();
+  }
+
+  setMouth(open) {
+    this._mouthOpen = Number.isFinite(open) ? clamp(open, 0, 1) : 0;
+    this._applyMouth();
+  }
+
+  setAction(name) {
+    if (name === this._action || !supportedActions.has(name)) return;
+    Object.assign(this._fromPose, this._pose);
+    this._action = name;
+    this._actionTime = 0;
+    this._actionExpression = actionExpressions.get(name) ?? null;
+    this._refreshFace();
+  }
+
+  lookAt(worldVec3) {
+    this._hasTarget = worldVec3 != null;
+    if (this._hasTarget) this._target.copy(worldVec3);
+  }
+
+  hit(dirVec3, strength = 1) {
+    if (this._disposed || !Number.isFinite(strength) || strength <= 0) return;
+    this._hitStrength = clamp(strength, 0, 3);
+    this._hitAge = 0;
+    this.group.updateWorldMatrix(true, false);
+    this._aim.setFromMatrixPosition(this.group.matrixWorld).add(dirVec3);
+    this.group.worldToLocal(this._aim);
+    this._hitDirection.set(this._aim.x, 0, this._aim.z);
+    if (this._hitDirection.lengthSq() < 1e-7) this._hitDirection.set(0, 0, -1);
+    this._hitDirection.normalize();
+    this._stars.visible = true;
+    this._orbitStars();
+    this._refreshFace();
+  }
+
+  stampFace(text = '退件', color = '#d9141a') {
+    if (this._disposed) return;
+    if (this._stamps.length === 3) this._disposeStamp(this._stamps.shift());
+    const index = this._stampIndex++;
+    const slot = index % 3;
+    const material = makeStampMaterial(String(text), color, index);
+    const stamp = this._parts.mesh(this._model.head, 'plane', material,
+      [-0.073, 0.082, 0][slot], [0.082, 0.063, -0.085][slot], 0.218 + slot * 0.003, 0.161, 0.161);
+    stamp.rotation.z = [0.24, -0.29, 0.13][slot];
+    this._stamps.push(stamp);
+  }
+
+  _disposeStamp(stamp) {
+    stamp.removeFromParent();
+    stamp.material.map.dispose();
+    stamp.material.dispose();
+  }
+
+  clearStamps() {
+    for (const stamp of this._stamps) this._disposeStamp(stamp);
+    this._stamps.length = 0;
+    this._stampIndex = 0;
+  }
+
+  getHeadPosition(target = new THREE.Vector3()) {
+    return this._model.head.getWorldPosition(target);
+  }
+
+  _refreshFace() {
+    const expression = this._hitAge < HIT_TIME ? 'dizzy' : this._actionExpression ?? this._expression;
+    this._face = this._atlas.expressions.get(expression);
+    this._model.eyes.geometry = this._face.eyes;
+    this._applyMouth();
+  }
+
+  _applyMouth() {
+    const open = this._mouthOpen;
+    const talking = open > 0.025;
+    this._model.mouth.geometry = talking ? this._atlas.expressions.get('talk').mouth : this._face.mouth;
+    this._model.mouth.scale.y = 0.0784 * (talking ? 0.29 + 0.91 * open : 1);
+  }
+
+  _orbitStars() {
+    const age = this._hitAge;
+    for (const [i, star] of this._stars.children.entries()) {
+      const angle = i * Math.PI * 2 / 3 + age * 8;
+      star.position.set(0.34 * Math.cos(angle), 0.251 + 0.041 * Math.cos(angle * 2), 0.28 * Math.sin(angle));
+      star.rotation.set(0, Math.sin(angle) * 0.65, -angle);
+    }
+  }
+
+  _applyArm(arm, side, x, y, z) {
+    const { upper, lower, hand } = arm;
+    const ray = this._armRay.set(x, y, z).sub(upper.position);
+    const reach = ray.length();
+    if (reach < 1e-5) ray.set(0, -1, 0);
+    else ray.multiplyScalar(1 / reach);
+    const distance = clamp(reach, 0.006, UPPER_ARM + LOWER_ARM - 0.001);
+    const along = (UPPER_ARM ** 2 - LOWER_ARM ** 2 + distance ** 2) / (2 * distance);
+    const bend = Math.sqrt(Math.max(0, UPPER_ARM ** 2 - along ** 2));
+    // Solve the elbow from two limb lengths, bending down and outward.
+    const pole = this._elbowPole.set(side * 0.60, -0.85, -0.32);
+    pole.addScaledVector(ray, -ray.dot(pole));
+    if (pole.lengthSq() < 1e-6) pole.set(0, 0, 1).addScaledVector(ray, -ray.z);
+    pole.normalize();
+    lower.position.copy(upper.position).addScaledVector(ray, along).addScaledVector(pole, bend);
+    hand.position.copy(upper.position).addScaledVector(ray, distance);
+    upper.quaternion.setFromUnitVectors(DOWN, this._segment.subVectors(lower.position, upper.position).normalize());
+    lower.quaternion.setFromUnitVectors(DOWN, this._segment.subVectors(hand.position, lower.position).normalize());
+  }
+
+  _applyLimbs(pose) {
+    const { arms, legs, phone } = this._model;
+    this._applyArm(arms[0], -1, pose.lx, pose.ly, pose.lz);
+    this._applyArm(arms[1], 1, pose.rx, pose.ry, pose.rz);
+    arms[1].thumb.position.y = 0.019 + pose.scroll * 0.019 * pose.phone;
+    arms[1].hand.rotation.x = pose.phone * 0.22;
+    const finger = arms[1].finger;
+    finger.visible = pose.point + pose.pick > 0.35;
+    finger.position.y = 0.039 * pose.pick;
+    finger.position.z = 0.067 * pose.point - 0.021 * pose.pick;
+    finger.rotation.x = pose.point * Math.PI / 2 - pose.pick * 0.76;
+    phone.visible = pose.phone > 0.4;
+    for (let i = 0; i < legs.length; i++) {
+      const { leg, knee, ankle } = legs[i];
+      leg.rotation.set(i === 0 ? pose.leftLeg : pose.rightLeg, 0, pose.spread * (i === 0 ? -1 : 1));
+      knee.rotation.x = i === 0 ? pose.leftKnee : pose.rightKnee;
+      ankle.rotation.x = -(leg.rotation.x + knee.rotation.x) * 0.78;
+    }
+  }
+
+  _applyHead(pose, dt) {
+    const head = this._model.head;
+    let yaw = pose.turn;
+    let pitch = pose.nod;
+    if (this._hasTarget) {
+      const direction = head.parent.worldToLocal(this._aim.copy(this._target)).sub(head.position);
+      const horizontal = Math.hypot(direction.x, direction.z);
+      if (direction.lengthSq() > 1e-9) {
+        yaw += Math.atan2(direction.x, direction.z);
+        pitch -= Math.atan2(direction.y, horizontal);
+      }
+    }
+    const follow = 1 - Math.exp(-dt * 16);
+    this._yaw += (clamp(yaw, -MAX_YAW, MAX_YAW) - this._yaw) * follow;
+    this._pitch += (clamp(pitch, -MAX_PITCH, MAX_PITCH) - this._pitch) * follow;
+    head.rotation.set(this._pitch, this._yaw, pose.tilt, 'YXZ');
+  }
+
+  update(dt, t) {
+    if (this._disposed || !Number.isFinite(dt) || dt < 0) return;
+    this._clock += dt;
+    this._actionTime += dt;
+    const pose = this._pose;
+    samplePose(this._nextPose, this._action, this._actionTime, t ?? this._clock, this._scaleY, this._phase);
+    blendPose(pose, this._fromPose, this._nextPose, Math.min(1, this._actionTime / BLEND_TIME));
+
+    const { hips, torso } = this._model;
+    const squash = pose.flatten;
+    const fall = pose.fall;
+    const fallLift = -Math.sin(fall) * this._backDepth;
+    this._offset.position.set(0, fallLift, 0);
+    this._offset.rotation.set(fall, 0, 0);
+    this._visual.scale.set(this._width * (1 + squash * 0.37), this._scaleY * (1 - squash * 0.90),
+      this._depth * (1 + squash * 0.55));
+    hips.position.y = HIP_Y + pose.lift * (1 - squash);
+    torso.rotation.set(pose.lean, pose.twist, pose.sway);
+    this._applyLimbs(pose);
+
+    if (this._hitAge < HIT_TIME) {
+      this._hitAge = Math.min(HIT_TIME, this._hitAge + dt);
+      const age = this._hitAge;
+      const fade = (1 - age / HIT_TIME) ** 2 * this._hitStrength;
+      const travel = Math.sin(age / HIT_TIME * Math.PI) * fade * 0.56;
+      const wobble = Math.cos(age * 27) * fade * 0.27;
+      this._offset.position.x = this._hitDirection.x * travel;
+      this._offset.position.z = this._hitDirection.z * travel;
+      this._offset.position.y += Math.abs(Math.sin(age * 13)) * fade * 0.10;
+      torso.rotation.x += this._hitDirection.z * wobble;
+      torso.rotation.z -= this._hitDirection.x * wobble;
+      this._stars.visible = age < HIT_TIME;
+      if (this._stars.visible) this._orbitStars();
+      else this._refreshFace();
+    }
+
+    this._applyHead(pose, dt);
+  }
+
+  dispose() {
+    if (this._disposed) return;
+    this._disposed = true;
+    this.clearStamps();
+    this.group.removeFromParent();
+    this.group.clear();
+    this._parts.release();
+    this._hasTarget = false;
+  }
+}
+
+export function createPerson(opts = {}) {
+  return new Person(opts);
+}

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#183b30">
+  <link rel="icon" href="data:,">
+  <title>桂圓銀行｜角色預覽</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, "Noto Sans TC", sans-serif;
+      color: #183b30;
+      background: #f2f3e8;
+      --line: #d0d8cb;
+      --paper: #fbfcf6;
+      --muted: #52665a;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    button, select, input { font: inherit; }
+    button, select {
+      border: 1px solid var(--line);
+      border-radius: .5rem;
+      background: var(--paper);
+      color: inherit;
+      min-height: 2.6rem;
+    }
+    button { padding: .4rem .75rem; cursor: pointer; }
+    button:hover, select:hover { border-color: #5f8b74; }
+    button:focus-visible, select:focus-visible, input:focus-visible {
+      outline: 2px solid #146f54;
+      outline-offset: 2px;
+    }
+    button[aria-pressed="true"] { background: #d4e7d8; border-color: #3b7960; }
+    .masthead {
+      display: flex;
+      align-items: center;
+      gap: .85rem;
+      min-height: 4rem;
+      padding: .7rem clamp(1rem, 4vw, 3.5rem);
+      background: #183b30;
+      color: #f6f7ea;
+    }
+    .brand { font-weight: 790; letter-spacing: .14em; white-space: nowrap; }
+    h1 {
+      margin: 0;
+      padding-left: .85rem;
+      border-left: 1px solid #6c8e7e;
+      font-size: 1rem;
+      font-weight: 540;
+    }
+    main {
+      max-width: 100rem;
+      margin: auto;
+      padding: clamp(.75rem, 2vw, 1.6rem);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 19rem;
+      align-items: start;
+      gap: 1rem;
+    }
+    .stage, .controls { border: 1px solid var(--line); border-radius: .8rem; overflow: hidden; }
+    .stage { background: #d9e5d9; }
+    .viewport {
+      position: relative;
+      min-height: 25rem;
+      height: clamp(30rem, 72vh, 54rem);
+      overflow: hidden;
+    }
+    canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+    canvas:active { cursor: grabbing; }
+    .stage-footer {
+      min-height: 3rem;
+      padding: .5rem .75rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: .4rem;
+      border-top: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--muted);
+      font-size: .8rem;
+    }
+    .stage-footer button { min-height: 2rem; padding: .25rem .6rem; }
+    .names { position: absolute; inset: 0; pointer-events: none; }
+    .name {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      min-height: 1.6rem;
+      padding: .12rem .38rem;
+      border: 1px solid #a5bbab;
+      background: #f7faf1;
+      border-radius: .3rem;
+      font-weight: 640;
+      font-size: clamp(.65rem, 1.05vw, .82rem);
+      white-space: nowrap;
+    }
+    .name[aria-pressed="true"] { color: #fff; background: #1d513f; border-color: #1d513f; }
+    .controls { background: var(--paper); padding: 1.05rem; }
+    .controls h2 { margin: 0 0 .95rem; font-size: 1.06rem; }
+    .field { margin: 0 0 .85rem; display: grid; gap: .3rem; }
+    .field label { font-size: .82rem; font-weight: 650; }
+    .field select { min-width: 0; width: 100%; padding: .32rem .48rem; }
+    .row, .buttons { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .32rem; }
+    .buttons { grid-template-columns: 1fr 1fr; gap: .45rem; }
+    .row button { font-size: .78rem; }
+    .check { display: flex; align-items: center; gap: .4rem; margin: .85rem 0; font-size: .85rem; }
+    .check input { accent-color: #26624c; }
+    .error { margin: 1rem; position: absolute; inset: 0 auto auto 0; background: var(--paper); padding: .75rem; }
+    @media (max-width: 850px) {
+      main { grid-template-columns: minmax(0, 1fr); }
+      .viewport { min-height: 0; height: clamp(19rem, 53vh, 35rem); }
+      .name:not([aria-pressed="true"]) { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <span class="brand">桂圓銀行</span>
+    <h1>角色預覽</h1>
+  </header>
+  <main>
+    <section class="stage" aria-label="角色展示台">
+      <div class="viewport" id="viewport">
+        <div class="names" id="names"></div>
+        <p class="error" id="error" hidden>無法啟動 3D 預覽，請確認瀏覽器支援 WebGL 2。</p>
+      </div>
+      <div class="stage-footer">
+        <span>拖曳旋轉 · 滾輪或雙指縮放</span>
+        <div>
+          <button id="focus" type="button">聚焦角色</button>
+          <button id="overview" type="button">觀看全員</button>
+        </div>
+      </div>
+    </section>
+    <section class="controls" aria-labelledby="control-title">
+      <h2 id="control-title">角色操控</h2>
+      <div class="field">
+        <label for="person">角色</label>
+        <select id="person"></select>
+      </div>
+      <div class="field">
+        <label for="expression">表情</label>
+        <div class="row">
+          <select id="expression"></select>
+          <button id="next-expression" type="button" aria-label="下一個表情">下一個</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="action">動作</label>
+        <div class="row">
+          <select id="action"></select>
+          <button id="next-action" type="button" aria-label="下一個動作">下一個</button>
+        </div>
+      </div>
+      <label class="check"><input id="all" type="checkbox"> 套用到全員</label>
+      <div class="buttons">
+        <button id="hit" type="button">觸發暈眩</button>
+        <button id="talk" type="button" aria-pressed="false">說話</button>
+        <button id="stamp" type="button">蓋退件章</button>
+        <button id="clear" type="button">清除印章</button>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="./preview-characters.js"></script>
+</body>
+</html>

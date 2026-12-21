@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guiyuan Bank · Audio Preview</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 100%/1.5 system-ui, sans-serif;
+      color: #1a2822;
+      background: #eef3ef;
+    }
+    body { max-width: 62rem; margin: 0 auto; padding: clamp(1rem, 4vw, 3rem); }
+    h1 { margin: 0 0 1.2rem; font-size: clamp(1.6rem, 4vw, 2.4rem); letter-spacing: -.035em; }
+    h2 { margin: 0 0 .65rem; font-size: 1.04rem; }
+    section { padding: 1rem; margin-block: 1rem; border-radius: .75rem; background: #fff; }
+    .controls { display: flex; flex-wrap: wrap; gap: .7rem 1.1rem; align-items: center; }
+    .sounds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .45rem; }
+    button {
+      min-height: 2.75rem;
+      padding: .45rem .75rem;
+      border: 1px solid #b9cbbf;
+      border-radius: .4rem;
+      color: #1d3a2c;
+      background: #f8fbf8;
+      cursor: pointer;
+      font: inherit;
+      transition: background-color .15s;
+    }
+    .sounds button { text-align: left; overflow-wrap: anywhere; font: .84rem ui-monospace, monospace; }
+    button:hover:not(:disabled) { background: #e2f0e6; }
+    #unlock, button[aria-pressed="true"] { background: #14573b; color: white; border-color: #14573b; }
+    #unlock:hover:not(:disabled), button[aria-pressed="true"]:hover { background: #1b6949; }
+    button:disabled { opacity: .52; cursor: default; }
+    :focus-visible { outline: 3px solid #137957; outline-offset: 2px; }
+    label { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+    input { min-height: 2.75rem; max-width: 40vw; accent-color: #14573b; }
+    output { min-width: 3ch; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1><span lang="zh-Hant">桂圓銀行</span> · Audio Preview</h1>
+    <div class="controls">
+      <button id="unlock" type="button">Unlock audio</button>
+      <span id="status" role="status">Unlock audio to start listening.</span>
+    </div>
+    <section aria-labelledby="music-heading">
+      <h2 id="music-heading">Lobby music</h2>
+      <div class="controls">
+        <button id="music" type="button" aria-pressed="false" disabled>Start music</button>
+        <label for="tension">Tension
+          <input id="tension" type="range" min="0" max="100" value="0">
+          <output id="tension-value" for="tension">0%</output>
+        </label>
+      </div>
+    </section>
+    <section aria-labelledby="loops-heading">
+      <h2 id="loops-heading">Loops</h2>
+      <div id="loops" class="sounds"></div>
+    </section>
+    <section aria-labelledby="sounds-heading">
+      <h2 id="sounds-heading">One-shots</h2>
+      <div id="sounds" class="sounds"></div>
+    </section>
+  </main>
+  <script type="module" src="./preview-audio.js"></script>
+</body>
+</html>

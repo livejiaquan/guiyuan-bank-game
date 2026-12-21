@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover,user-scalable=no" />
+  <meta name="theme-color" content="#1d4a3c" />
+  <title>15:30 鐵門後：桂圓的一天</title>
+  <meta name="description" content="下午兩點，大廳坐滿了。你在 3 號櫃檯叫號、查證件、點鈔、蓋章，隔壁珮珮姐在滑團購。忍不住的時候，把號碼牌丟出去。" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='30' fill='%23d7141a'/><circle cx='42' cy='20' r='9' fill='%23c8945a'/><text x='30' y='46' font-size='22' text-anchor='middle' fill='white' font-weight='900'>桂</text></svg>" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+<main id="app" data-view="menu">
+  <canvas id="world" aria-label="桂圓銀行 3 號櫃檯第一人稱視角"></canvas>
+  <div id="tint"></div>
+
+  <!-- 標題 -->
+  <section id="menu" class="screen">
+    <div class="menu-card">
+      <div class="shopline">桂圓銀行・雲朵路分行 <i></i> 下午兩點 <i></i> 大廳客滿</div>
+      <canvas id="logo" width="900" height="360" aria-label="15:30 鐵門後"></canvas>
+      <h2>桂圓的一天</h2>
+      <p class="tagline">兩個人上班，一個人辦業務。</p>
+      <div class="row">
+        <button id="begin" class="primary">開始上班</button>
+        <button id="howto" class="ghost">操作說明</button>
+        <button id="settingsBtn" class="ghost">設定</button>
+      </div>
+      <label class="check"><input type="checkbox" id="skipIntro" /> 略過開場</label>
+      <label class="check"><input type="checkbox" id="chill" /> 下班舒壓模式（反擊不會被客訴）</label>
+      <button id="endingsBtn" class="link">結局紀錄 <b id="endingCount">0/9</b></button>
+      <small class="fiction">虛構銀行，與任何現實金融機構無關。人物皆為虛構，語音為 AI 合成。每班約 12 分鐘。</small>
+    </div>
+  </section>
+
+  <!-- 開場：群組訊息 -->
+  <section id="opening" class="screen">
+    <div id="phoneChat">
+      <div class="chat-head">‹ 雲朵路分行群組（4） ⋯</div>
+      <div class="chat-body" id="chatBody"></div>
+      <div class="chat-foot">＋　輸入訊息　◎</div>
+    </div>
+    <button id="skip" class="corner">空白鍵 略過 ›</button>
+  </section>
+
+  <!-- 遊戲 HUD -->
+  <section id="hud" class="screen">
+    <header class="topbar">
+      <div class="card clockcard"><small>桂圓銀行 3 號櫃檯</small><b id="clock">14:00</b></div>
+      <div class="card stats">
+        <div class="stat"><span>理智</span><div class="track"><i id="sanBar"></i></div><b id="sanVal">70</b></div>
+        <div class="stat"><span>客訴</span><div class="track risk"><i id="riskBar"></i></div><b id="riskVal">10</b></div>
+        <div class="stat"><span>爽度</span><div class="track fun"><i id="funBar"></i></div><b id="funVal">0</b></div>
+      </div>
+      <div class="card queue"><small>已服務／等候</small><b><span id="served">0</span>／<span id="waiting">0</span></b></div>
+    </header>
+    <aside id="task" class="card hidden">
+      <div class="task-head"><b id="taskNo">A101</b> <span id="taskWho">客人</span></div>
+      <div id="taskTitle"></div>
+      <ol id="taskSteps"></ol>
+      <div id="taskChips"></div>
+      <div class="patience"><i id="patienceBar"></i></div>
+    </aside>
+    <div id="cross"></div>
+    <div id="hint"></div>
+    <div id="toasts"></div>
+    <div id="subtitle" class="hidden"><small id="subWho"></small><span id="subText"></span></div>
+    <div id="caption" class="hidden"><small>幻想時間</small><span id="capText"></span></div>
+    <div id="held" class="hidden"></div>
+    <!-- 手機操作 -->
+    <div id="touch">
+      <div id="stick"><i></i></div>
+      <div class="tbtns">
+        <button id="tQ">Q<br><small>自動走</small></button>
+        <button id="tThrow">丟</button>
+        <button id="tAct">E</button>
+      </div>
+    </div>
+    <div id="keys">WASD 移動・滑鼠轉頭・左鍵/E 操作（長按點鈔機）・右鍵/F 丟東西・按住 Q 走到下一步・Esc 暫停</div>
+  </section>
+
+  <!-- 暫停／說明／設定／結局 -->
+  <section id="overlay" class="screen">
+    <div class="panel" id="panel"></div>
+  </section>
+</main>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+{
+  "voices": {
+    "announcer": { "voice": "zh-TW-HsiaoChenNeural", "rate": "-8%", "pitch": "+0Hz" },
+    "coworker": { "voice": "zh-TW-HsiaoYuNeural", "rate": "-12%", "pitch": "-6Hz" },
+    "boss": { "voice": "zh-TW-YunJheNeural", "rate": "+0%", "pitch": "-10Hz" },
+    "guard": { "voice": "zh-TW-YunJheNeural", "rate": "-6%", "pitch": "-22Hz" },
+    "m": { "voice": "zh-TW-YunJheNeural", "rate": "+12%", "pitch": "-18Hz" },
+    "f": { "voice": "zh-TW-HsiaoChenNeural", "rate": "+10%", "pitch": "+6Hz" },
+    "grandma": { "voice": "zh-TW-HsiaoChenNeural", "rate": "-22%", "pitch": "-14Hz" },
+    "young": { "voice": "zh-TW-YunJheNeural", "rate": "+18%", "pitch": "+12Hz" },
+    "scammer": { "voice": "zh-TW-YunJheNeural", "rate": "+22%", "pitch": "-4Hz" },
+    "self": { "voice": "zh-TW-HsiaoYuNeural", "rate": "+5%", "pitch": "+0Hz" }
+  },
+  "lines": {
+    "coworker_nag": { "who": "coworker", "items": [
+      "欸，你那個客人好像在生氣欸，加油喔。",
+      "我在處理很重要的事，等一下。",
+      "你抗壓性要再加強欸，我們以前都一個人顧五個窗口。",
+      "順便幫我叫個便當，排骨的，不要辣。",
+      "這個我不熟欸，你比較會。",
+      "哇，這個團購面膜好便宜喔。",
+      "主管問就說我在對帳。",
+      "你動作可以快一點嗎？我看了都累。",
+      "我腰痛，今天不能彎腰。",
+      "三點半前你要把帳弄好喔，我今天要準時走。",
+      "欸，那個阿伯上次也是你接的吧？緣分欸。",
+      "新人就是要多磨練啦，加油。"
+    ]},
+    "coworker_hit": { "who": "coworker", "items": [
+      "欸！好啦好啦，我幫你！",
+      "痛欸！好，我幫你一下下就好。",
+      "你幹嘛啦！好啦我來弄。"
+    ]},
+    "coworker_done": { "who": "coworker", "items": [
+      "好了，我要回去看我的團購了。",
+      "幫完了喔，這個要記我一筆功勞。"
+    ]},
+    "boss_patrol": { "who": "boss", "items": [
+      "大家記得，服務熱忱！微笑！",
+      "這個月信用卡還差十二張喔，大家加油。",
+      "客人是我們的衣食父母。",
+      "你剛剛那個表情，客人會不舒服喔。",
+      "那個帳，今天一定要平喔。",
+      "我們這間分行，就是一個大家庭。",
+      "下班前寫一下今天的服務心得，三百字。"
+    ]},
+    "boss_hit": { "who": "boss", "items": [
+      "你、你幹什麼！我要記你一筆！",
+      "這……這也是服務熱忱嗎？"
+    ]},
+    "boss_summoned": { "who": "boss", "items": [
+      "先生先生，我是襄理，有什麼我來處理……欸你不要抓我領帶！",
+      "好好好，我來，我來……為什麼是我？"
+    ]},
+    "guard_misc": { "who": "guard", "items": [
+      "號碼牌要抽喔，在門口那台。",
+      "地上剛拖過，小心滑喔。"
+    ]},
+    "guard_protect": { "who": "guard", "items": [
+      "欸欸欸！這個不行喔，那是我們的客人欸！",
+      "不可以這樣啦，人家已經很可憐了。"
+    ]},
+    "guard_gate": { "who": "guard", "items": [
+      "三點半囉，拉鐵門囉！"
+    ]},
+    "cust_angry": { "who": "mf", "items": [
+      "為什麼要證件？我本人欸！",
+      "我等很久了欸！",
+      "叫你們主管出來！",
+      "別家銀行都不用這樣！",
+      "你們效率也太差了吧！",
+      "我的時間很寶貴你知道嗎？",
+      "我跟你們經理很熟喔。"
+    ]},
+    "cust_urgent": { "who": "mf", "items": [
+      "拜託快一點，我真的趕時間。",
+      "那個……可以先幫我嗎？很快的。"
+    ]},
+    "cust_polite": { "who": "mf", "items": [
+      "沒關係，你再幫我看一下就好。",
+      "我知道規定啦，但是……"
+    ]},
+    "cust_sad": { "who": "mf", "items": [
+      "這筆錢真的很重要……",
+      "他說今天一定要匯過去……"
+    ]},
+    "cust_calm": { "who": "mf", "items": [
+      "沒事沒事，我就領一下。",
+      "你慢慢來，我不趕。"
+    ]},
+    "cust_hit": { "who": "mf", "items": [
+      "哎唷！",
+      "你丟我？！",
+      "這是什麼服務啦！"
+    ]},
+    "cust_stamped": { "who": "mf", "items": [
+      "你蓋我臉上幹嘛啦！",
+      "退……退件？我嗎？"
+    ]},
+    "cust_flat": { "who": "mf", "items": [
+      "我……還可以存錢嗎……"
+    ]},
+    "cust_thanks": { "who": "mf", "items": [
+      "謝謝喔，辛苦了。",
+      "好啦，算你厲害。",
+      "下次還找你。"
+    ]},
+    "cust_leave_angry": { "who": "mf", "items": [
+      "我要去別家！",
+      "我要上網罵你們！",
+      "我要打給金管會！"
+    ]},
+    "cust_slam": { "who": "mf", "items": [
+      "到底好了沒啦！",
+      "喂！有人在嗎！"
+    ]},
+    "cust_money_rain": { "who": "mf", "items": [
+      "哇！下錢雨了！"
+    ]},
+    "grandma_snack": { "who": "grandma", "items": [
+      "妹妹啊，你還沒吃飯齁？這個飯糰給你。",
+      "你們好辛苦喔，阿嬤帶了芭樂給你們。"
+    ]},
+    "rusher": { "who": "young", "items": [
+      "等一下！等一下！我存錢很快！真的很快！"
+    ]},
+    "scammer_phone": { "who": "scammer", "items": [
+      "喂？錢領好了沒？快一點喔。",
+      "不要跟行員講是要給我的喔。"
+    ]},
+    "scammer_lost": { "who": "scammer", "items": [
+      "喂？喂？人呢？喂？"
+    ]},
+    "self_fantasy": { "who": "self", "items": [
+      "好的，我幫您處理～",
+      "不好意思，剛剛那是幻覺。",
+      "我們桂圓銀行，以客為尊。"
+    ]}
+  },
+  "announce": { "who": "announcer", "template": "來賓，A{n}號，請到，{w}號櫃檯。", "from": 101, "to": 160, "window": 3 }
+}
