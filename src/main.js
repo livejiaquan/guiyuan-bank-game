@@ -6,6 +6,7 @@ import { Crowd } from './game/crowd.js';
 import { EventDeck } from './game/events.js';
 import { Projectiles, MoneyRain } from './game/props.js';
 import { Shift } from './game/shift.js';
+import { LOW } from './game/quality.js';
 import { GameAudio } from './audio/sfx.js';
 import { VoicePlayer } from './audio/voice.js';
 import { Hud, ENDINGS } from './ui/hud.js';
@@ -14,12 +15,16 @@ const params = new URLSearchParams(location.search);
 const canvas = document.getElementById('world');
 const isTouch = matchMedia('(pointer: coarse)').matches;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouch, powerPreference: 'high-performance', preserveDrawingBuffer: params.has('shot') });
-renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.5 : 1.75));
+renderer.setPixelRatio(Math.min(devicePixelRatio, LOW ? 1.25 : 1.75));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = LOW ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+// 省電模式：場景陰影只在開場和鐵門移動時重算，不是每一格都算
+if (LOW) renderer.shadowMap.autoUpdate = false;
+const refreshShadows = () => { renderer.shadowMap.needsUpdate = true; };
+refreshShadows();
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xbfe1f5);
@@ -96,6 +101,8 @@ function startShift() {
   crowd = new Crowd(scene, branch, deck);
   if (shift) { for (const p of [shift.coworker, shift.boss, shift.guard]) scene.remove(p.group); }
   shift = new Shift({ scene, camera, branch, player, crowd, deck, audio, voice, hud, projectiles, money });
+  shift.onStaticChange = refreshShadows;
+  refreshShadows();
   shift.onEnd = onEnd;
   shift.onPause = pause;
   shift.start({ chill: document.getElementById('chill').checked });
@@ -194,5 +201,5 @@ function advance(sec, step = 1 / 30) {
     if (shift && (state === 'play' || state === 'ending')) { shift.refreshTargets(); player.update(step * shift.timeScale, clock.elapsedTime); shift.update(step, clock.elapsedTime); }
   }
 }
-window.__game = { get shift() { return shift; }, startShift, player, camera, hud, branch, audio, advance, state: () => state };
+window.__game = { get shift() { return shift; }, startShift, player, camera, hud, branch, audio, advance, renderer, scene, state: () => state };
 if (params.get('shot') === 'play') { ready.then(() => startShift()); }

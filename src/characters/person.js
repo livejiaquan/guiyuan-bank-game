@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { getFaceAtlas, makeStampMaterial } from './faces.js';
+import { facePatch } from './head.js';
 import { resolveLook } from './looks.js';
 import { buildModel, joint, makeParts, HIP_Y, UPPER_ARM, LOWER_ARM } from './model.js';
-import { ACTIONS, actionExpressions, blendPose, rest, samplePose } from './motion.js';
+import { ACTIONS, actionExpressions, blendPose, rest, samplePose, sittingDrop } from './motion.js';
 
 export { ARCHETYPES } from './looks.js';
 
@@ -12,7 +13,7 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 const MAX_YAW = THREE.MathUtils.degToRad(70);
 const MAX_PITCH = THREE.MathUtils.degToRad(30);
 const clamp = THREE.MathUtils.clamp;
-const supportedActions = new Set(ACTIONS);
+const supportedActions = new Set([...ACTIONS, 'sit']);
 
 class Person {
   constructor(opts) {
@@ -24,11 +25,12 @@ class Person {
     this.radius = 0.274 * look.width;
     this._phase = ((seed >>> 0) % 163) * 0.39;
     this._width = look.width;
+    this._look = look;
     this._offset = joint(this.group);
     this._visual = joint(this._offset);
     this._parts = makeParts();
     this._atlas = getFaceAtlas();
-    this._model = buildModel(this._parts, this._visual, look, opts.role, opts.archetype, this._atlas);
+    this._model = buildModel(this._parts, this._visual, look, this._atlas);
     this._pose = { ...rest };
     this._fromPose = { ...rest };
     this._nextPose = { ...rest };
@@ -51,16 +53,22 @@ class Person {
     this._segment = new THREE.Vector3();
     this._stamps = [];
     this._stampIndex = 0;
+    this._castShadow = true;
 
+    samplePose(this._pose, 'idle', 0, 0, 1, this._phase, look);
+    this._pose.lift = this._pose.sway = 0;
     this._applyLimbs(this._pose);
+    Object.assign(this._fromPose, this._pose);
     const bounds = new THREE.Box3().setFromObject(this._visual, true);
+    this._parts.mergeRigid(this._model.phone);
+    this._body = this._parts.buildBody(this._visual, bounds);
     this._scaleY = look.height / bounds.max.y;
     this._depth = 0.92 + look.width * 0.08;
     this._backDepth = -bounds.min.z * this._depth;
     this._visual.scale.set(look.width, this._scaleY, this._depth);
     this._stars = joint(this._model.head);
     for (let i = 0; i < 3; i++) {
-      this._parts.mesh(this._stars, 'star', i === 1 ? '#ffc94b' : '#ffe788', 0, 0, 0, 0.086, 0.086);
+      this._parts.dynamicMesh(this._stars, 'star', i === 1 ? '#ffc94b' : '#ffe788', 0, 0, 0, 0.050, 0.050);
     }
     this._stars.visible = false;
     this._refreshFace();
@@ -85,6 +93,13 @@ class Person {
     this._actionTime = 0;
     this._actionExpression = actionExpressions.get(name) ?? null;
     this._refreshFace();
+  }
+
+  setShadow(cast) {
+    this._castShadow = cast;
+    this.group.traverse(node => {
+      if (node.isMesh) node.castShadow = cast;
+    });
   }
 
   lookAt(worldVec3) {
@@ -113,14 +128,17 @@ class Person {
     const index = this._stampIndex++;
     const slot = index % 3;
     const material = makeStampMaterial(String(text), color, index);
-    const stamp = this._parts.mesh(this._model.head, 'plane', material,
-      [-0.073, 0.082, 0][slot], [0.082, 0.063, -0.085][slot], 0.218 + slot * 0.003, 0.161, 0.161);
-    stamp.rotation.z = [0.24, -0.29, 0.13][slot];
+    const masked = this._look.accessories.has('mask');
+    const patch = facePatch([-0.037, 0.037, 0][slot], [0.045, 0.035, masked ? 0.063 : -0.066][slot],
+      0.061, 0.057, [0.24, -0.29, 0.13][slot], 0.006 + slot * 0.001);
+    const stamp = this._parts.mesh(this._model.head, patch, material, 0, 0, 0, 1, 1, 1);
+    stamp.castShadow = this._castShadow;
     this._stamps.push(stamp);
   }
 
   _disposeStamp(stamp) {
     stamp.removeFromParent();
+    stamp.geometry.dispose();
     stamp.material.map.dispose();
     stamp.material.dispose();
   }
@@ -145,15 +163,16 @@ class Person {
   _applyMouth() {
     const open = this._mouthOpen;
     const talking = open > 0.025;
-    this._model.mouth.geometry = talking ? this._atlas.expressions.get('talk').mouth : this._face.mouth;
-    this._model.mouth.scale.y = 0.0784 * (talking ? 0.29 + 0.91 * open : 1);
+    this._model.mouth.geometry = talking
+      ? this._atlas.talkMouths[Math.round(open * (this._atlas.talkMouths.length - 1))]
+      : this._face.mouth;
   }
 
   _orbitStars() {
     const age = this._hitAge;
     for (const [i, star] of this._stars.children.entries()) {
       const angle = i * Math.PI * 2 / 3 + age * 8;
-      star.position.set(0.34 * Math.cos(angle), 0.251 + 0.041 * Math.cos(angle * 2), 0.28 * Math.sin(angle));
+      star.position.set(0.154 * Math.cos(angle), 0.154 + 0.024 * Math.cos(angle * 2), 0.138 * Math.sin(angle));
       star.rotation.set(0, Math.sin(angle) * 0.65, -angle);
     }
   }
@@ -182,14 +201,17 @@ class Person {
     const { arms, legs, phone } = this._model;
     this._applyArm(arms[0], -1, pose.lx, pose.ly, pose.lz);
     this._applyArm(arms[1], 1, pose.rx, pose.ry, pose.rz);
-    arms[1].thumb.position.y = 0.019 + pose.scroll * 0.019 * pose.phone;
-    arms[1].hand.rotation.x = pose.phone * 0.22;
+    arms[1].thumb.position.y = -0.023 + pose.scroll * 0.013 * pose.phone;
+    const wristPitch = pose.palmX + pose.slap * Math.PI / 2;
+    arms[0].hand.rotation.set(wristPitch, 0, pose.leftPalmZ);
+    arms[1].hand.rotation.set(wristPitch - pose.phone * 0.28, -pose.ear * 1.25, pose.rightPalmZ - pose.ear * 0.25);
     const finger = arms[1].finger;
     finger.visible = pose.point + pose.pick > 0.35;
-    finger.position.y = 0.039 * pose.pick;
-    finger.position.z = 0.067 * pose.point - 0.021 * pose.pick;
-    finger.rotation.x = pose.point * Math.PI / 2 - pose.pick * 0.76;
+    finger.position.y = -0.080 * pose.point + 0.026 * pose.pick;
+    finger.position.z = 0.065 * pose.point + 0.021 * pose.pick;
+    finger.rotation.x = pose.point * Math.PI / 2 - pose.pick * 0.60;
     phone.visible = pose.phone > 0.4;
+    phone.rotation.x = -0.28 - (1 - pose.ear) * 0.26;
     for (let i = 0; i < legs.length; i++) {
       const { leg, knee, ankle } = legs[i];
       leg.rotation.set(i === 0 ? pose.leftLeg : pose.rightLeg, 0, pose.spread * (i === 0 ? -1 : 1));
@@ -201,7 +223,7 @@ class Person {
   _applyHead(pose, dt) {
     const head = this._model.head;
     let yaw = pose.turn;
-    let pitch = pose.nod;
+    let pitch = pose.nod - this._look.lean * 0.62;
     if (this._hasTarget) {
       const direction = head.parent.worldToLocal(this._aim.copy(this._target)).sub(head.position);
       const horizontal = Math.hypot(direction.x, direction.z);
@@ -221,7 +243,7 @@ class Person {
     this._clock += dt;
     this._actionTime += dt;
     const pose = this._pose;
-    samplePose(this._nextPose, this._action, this._actionTime, t ?? this._clock, this._scaleY, this._phase);
+    samplePose(this._nextPose, this._action, this._actionTime, t ?? this._clock, this._scaleY, this._phase, this._look);
     blendPose(pose, this._fromPose, this._nextPose, Math.min(1, this._actionTime / BLEND_TIME));
 
     const { hips, torso } = this._model;
@@ -232,7 +254,7 @@ class Person {
     this._offset.rotation.set(fall, 0, 0);
     this._visual.scale.set(this._width * (1 + squash * 0.37), this._scaleY * (1 - squash * 0.90),
       this._depth * (1 + squash * 0.55));
-    hips.position.y = HIP_Y + pose.lift * (1 - squash);
+    hips.position.y = HIP_Y + (pose.lift - sittingDrop(pose.sit)) * (1 - squash);
     torso.rotation.set(pose.lean, pose.twist, pose.sway);
     this._applyLimbs(pose);
 
@@ -253,6 +275,7 @@ class Person {
     }
 
     this._applyHead(pose, dt);
+    this._body.boundingBox = null;
   }
 
   dispose() {
@@ -261,6 +284,7 @@ class Person {
     this.clearStamps();
     this.group.removeFromParent();
     this.group.clear();
+    this._body.skeleton.dispose();
     this._parts.release();
     this._hasTarget = false;
   }

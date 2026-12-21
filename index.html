@@ -46,37 +46,40 @@
   <!-- 遊戲 HUD -->
   <section id="hud" class="screen">
     <header class="topbar">
-      <div class="card clockcard"><small>桂圓銀行 3 號櫃檯</small><b id="clock">14:00</b></div>
-      <div class="card stats">
-        <div class="stat"><span>理智</span><div class="track"><i id="sanBar"></i></div><b id="sanVal">70</b></div>
-        <div class="stat"><span>客訴</span><div class="track risk"><i id="riskBar"></i></div><b id="riskVal">10</b></div>
-        <div class="stat"><span>爽度</span><div class="track fun"><i id="funBar"></i></div><b id="funVal">0</b></div>
+      <div class="pill clock"><b id="clock">14:00</b><small id="clockSub">3 號櫃檯</small></div>
+      <div class="pill meters">
+        <div class="meter"><span class="ic">🧠</span><span class="nm">理智</span><div class="track"><i id="sanBar"></i></div><b id="sanVal">70</b></div>
+        <div class="meter"><span class="ic">📢</span><span class="nm">客訴</span><div class="track risk"><i id="riskBar"></i></div><b id="riskVal">10</b></div>
+        <div class="meter"><span class="ic">😈</span><span class="nm">爽度</span><div class="track fun"><i id="funBar"></i></div><b id="funVal">0</b></div>
       </div>
-      <div class="card queue"><small>已服務／等候</small><b><span id="served">0</span>／<span id="waiting">0</span></b></div>
+      <div class="pill score"><small>好評分</small><b id="score">0</b><small class="q">等 <span id="waiting">0</span> 人・辦完 <span id="served">0</span></small></div>
     </header>
-    <aside id="task" class="card hidden">
-      <div class="task-head"><b id="taskNo">A101</b> <span id="taskWho">客人</span></div>
+    <div id="goal" class="hidden"><span id="goalIcon">👆</span><span id="goalText"></span></div>
+    <aside id="task" class="hidden">
+      <div class="tk-top"><b id="taskNo">A101</b><span id="taskWho">客人</span></div>
       <div id="taskTitle"></div>
-      <ol id="taskSteps"></ol>
-      <div id="taskChips"></div>
+      <div id="taskSteps"></div>
+      <div id="taskBadge"></div>
       <div class="patience"><i id="patienceBar"></i></div>
     </aside>
+    <div id="combo" class="hidden"></div>
+    <div id="pops"></div>
+    <div id="ghost" class="hidden">👆</div>
+    <div id="edge" class="hidden"></div>
     <div id="cross"></div>
     <div id="hint"></div>
     <div id="toasts"></div>
     <div id="subtitle" class="hidden"><small id="subWho"></small><span id="subText"></span></div>
     <div id="caption" class="hidden"><small>幻想時間</small><span id="capText"></span></div>
     <div id="held" class="hidden"></div>
-    <!-- 手機操作 -->
+    <!-- 手機操作：直接點畫面上的東西；左下搖桿走路；右下丟東西 -->
     <div id="touch">
       <div id="stick"><i></i></div>
       <div class="tbtns">
-        <button id="tQ">Q<br><small>自動走</small></button>
-        <button id="tThrow">丟</button>
-        <button id="tAct">E</button>
+        <button id="tThrow"><span>🎯</span><small>丟</small></button>
       </div>
     </div>
-    <div id="keys">WASD 移動・滑鼠轉頭・左鍵/E 操作（長按點鈔機）・右鍵/F 丟東西・按住 Q 走到下一步・Esc 暫停</div>
+    <div id="keys">滑鼠點畫面鎖定・WASD 走路・左鍵點東西（長按點鈔機）・右鍵丟東西・按住 Q 自動走到下一步・Esc 暫停</div>
   </section>
 
   <!-- 暫停／說明／設定／結局 -->

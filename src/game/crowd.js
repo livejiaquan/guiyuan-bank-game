@@ -1,3 +1,4 @@
+import { prepPerson } from './quality.js';
 // 大廳人群：進門、抽號、找位子等、被叫號走到 3 號櫃檯、離開。
 import * as THREE from 'three';
 import { createPerson } from '../characters/person.js';
@@ -12,7 +13,7 @@ export class Customer {
     this.colliders = colliders;
     const female = /阿嬤|阿姨|老闆娘|媽媽|會計姐|護理師/.test(event?.who ?? '') || (!/大叔|阿伯|大哥|老闆|業務/.test(event?.who ?? '') && Math.random() < 0.45);
     this.voice = event?.arch === 'grandma' ? 'grandma' : female ? 'f' : 'm';
-    this.person = createPerson({ seed: seedCounter++, role: 'customer', archetype: event?.arch ?? 'uncle', look: female ? { hair: Math.random() < 0.5 ? 'long' : 'bun' } : undefined });
+    this.person = prepPerson(createPerson({ seed: seedCounter++, role: 'customer', archetype: event?.arch ?? 'uncle', look: female ? { hair: Math.random() < 0.5 ? 'long' : 'bun' } : undefined }));
     this.state = 'outside';
     this.path = [];
     this.speed = 1.25 + Math.random() * 0.35;

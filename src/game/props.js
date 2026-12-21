@@ -52,7 +52,8 @@ export function makeIdCard() {
     g.fillStyle = '#333'; g.font = `700 16px ${FONT}`;
     ['姓名 王小明', '出生 民國○○年', '統一編號 A1234…'].forEach((s, i) => g.fillText(s, 12, 58 + i * 28));
   });
-  const m = new THREE.Mesh(new THREE.BoxGeometry(0.086, 0.003, 0.054), new THREE.MeshStandardMaterial({ map: idTex, roughness: 0.4 }));
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.086, 0.003, 0.054), new THREE.MeshStandardMaterial({ map: idTex, roughness: 0.4, emissive: 0x223344, emissiveIntensity: 0.15 }));
+  m.scale.set(1.9, 1, 1.9); // 實際尺寸在手機上太小，放大到看得到
   m.castShadow = true;
   return m;
 }

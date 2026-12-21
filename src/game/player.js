@@ -1,6 +1,6 @@
 // 第一人稱玩家：鍵鼠／觸控輸入、走動與碰撞、自動走到目標、手部 view model。
 import * as THREE from 'three';
-import { TELLER } from '../scene/branch.js';
+import { TELLER, LOBBY, STAFF_PASS } from '../scene/branch.js';
 
 const EYE = 1.62;
 const RADIUS = 0.28;
@@ -16,6 +16,8 @@ export class Player {
     this.stick = { x: 0, y: 0 };
     this.autoTarget = null; // {pos:Vector3, look:Vector3}
     this.autoHeld = false;
+    this.guideT = 0; // >0：暫時自動轉頭／走到目標（手機換步驟時用）
+    this.onTap = null; // (ndcX, ndcY, clientX, clientY) => 是否點到東西
     this.enabled = false;
     this.bob = 0;
     this.moving = false;
@@ -106,10 +108,17 @@ export class Player {
     stick.addEventListener('pointermove', (e) => { if (e.pointerId === stickId) setStick(e.clientX, e.clientY); });
     const endStick = (e) => { if (e.pointerId === stickId) { stickId = null; this.stick.x = this.stick.y = 0; knob.style.transform = ''; } };
     stick.addEventListener('pointerup', endStick); stick.addEventListener('pointercancel', endStick);
+    let pressId = null;
     dom.addEventListener('pointerdown', (e) => {
       if (!this.isTouch || !this.enabled) return;
-      lookId = e.pointerId; lx = e.clientX; ly = e.clientY;
+      // 先看手指底下有沒有可以點的東西；有就操作，沒有就當成拖曳轉頭
+      const r = dom.getBoundingClientRect();
+      const nx = ((e.clientX - r.left) / r.width) * 2 - 1, ny = -((e.clientY - r.top) / r.height) * 2 + 1;
+      if (this.onTap?.(nx, ny, e.clientX, e.clientY)) { pressId = e.pointerId; return; }
+      lookId = e.pointerId; lx = e.clientX; ly = e.clientY; this.guideT = 0;
     });
+    addEventListener('pointerup', (e) => { if (e.pointerId === pressId) { pressId = null; this.onAction?.('useRelease'); } });
+    addEventListener('pointercancel', (e) => { if (e.pointerId === pressId) { pressId = null; this.onAction?.('useRelease'); } });
     addEventListener('pointermove', (e) => {
       if (e.pointerId !== lookId) return;
       this.look((e.clientX - lx) * 0.005, (e.clientY - ly) * 0.005);
@@ -123,10 +132,10 @@ export class Player {
       b.addEventListener('pointerleave', () => up?.());
       b.addEventListener('pointercancel', () => up?.()); // iOS 被系統手勢打斷時也要放開
     };
-    hold('tAct', () => this.onAction?.('use'), () => this.onAction?.('useRelease'));
     hold('tThrow', () => this.onAction?.('throw'));
-    hold('tQ', () => { this.autoHeld = true; }, () => { this.autoHeld = false; });
   }
+
+  guide(sec) { this.guideT = sec; }
 
   look(dx, dy) {
     this.yaw -= dx;
@@ -137,9 +146,18 @@ export class Player {
     return target.set(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch));
   }
 
+  // 可以走的區域：櫃員區、右邊員工通道、大廳
+  #inside(x, z) {
+    for (const r of [TELLER, STAFF_PASS, LOBBY]) if (x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ) return true;
+    return false;
+  }
+
   #collide(nx, nz) {
-    nx = THREE.MathUtils.clamp(nx, TELLER.minX, TELLER.maxX + 0.2);
-    nz = THREE.MathUtils.clamp(nz, TELLER.minZ, TELLER.maxZ);
+    if (!this.#inside(nx, nz)) {
+      if (this.#inside(nx, this.pos.z)) nz = this.pos.z;
+      else if (this.#inside(this.pos.x, nz)) nx = this.pos.x;
+      else { nx = this.pos.x; nz = this.pos.z; }
+    }
     for (const c of this.colliders) {
       const cx = THREE.MathUtils.clamp(nx, c.minX, c.maxX), cz = THREE.MathUtils.clamp(nz, c.minZ, c.maxZ);
       const dx = nx - cx, dz = nz - cz, d = Math.hypot(dx, dz);
@@ -161,7 +179,9 @@ export class Player {
       if (k.d || k.arrowright) mx += 1;
       mx += this.stick.x; mz += this.stick.y;
     }
-    const auto = this.enabled && (this.keys.q || this.autoHeld) && this.autoTarget;
+    if (this.guideT > 0) this.guideT -= dt;
+    if (Math.hypot(this.stick.x, this.stick.y) > 0.2) this.guideT = 0;
+    const auto = this.enabled && (this.keys.q || this.autoHeld || this.guideT > 0) && this.autoTarget;
     const speed = 2.6;
     let vx = 0, vz = 0;
     if (auto) {
@@ -176,6 +196,8 @@ export class Player {
         const horiz = Math.hypot(l.x - this.pos.x, l.z - this.pos.z);
         const wantPitch = Math.atan2(l.y - EYE, Math.max(0.3, horiz));
         this.pitch += (wantPitch - this.pitch) * Math.min(1, dt * 5);
+        // 手機的短暫自動轉頭：轉到位、也不用走了就停，不要一直鎖住視角
+        if (this.guideT > 0 && d < 0.1 && Math.abs(dy) < 0.03 && Math.abs(wantPitch - this.pitch) < 0.03) this.guideT = 0;
       }
     } else {
       const len = Math.hypot(mx, mz);

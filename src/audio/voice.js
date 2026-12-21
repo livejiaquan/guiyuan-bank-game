@@ -61,7 +61,7 @@ export class VoicePlayer {
   }
 
   // 說一句：回傳 Promise（講完 resolve）。person 可為 null（廣播）。
-  async say({ group, speaker, index, key, text, person = null, name = '', at = null, interrupt = true }) {
+  async say({ group, speaker, index, key, text, display, person = null, name = '', at = null, interrupt = true }) {
     if (!key) {
       const picked = this.pickKey(group, speaker, index);
       if (!picked) return;
@@ -71,7 +71,7 @@ export class VoicePlayer {
     if (this.current && !interrupt) return;
     this.stop();
     const seconds = this.manifest[key]?.seconds ?? Math.max(1.2, text.length * 0.2);
-    this.subtitle?.(name, text, seconds);
+    this.subtitle?.(name, display ?? text, seconds);
     const ctx = this.audio.ctx;
     if (ctx && this.manifest[key]) {
       try {

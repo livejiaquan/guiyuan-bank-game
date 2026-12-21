@@ -2,15 +2,15 @@
 // TODO(待真櫃員校對)：各類業務的步驟順序是遊戲化簡化版，不代表實際作業規範。
 
 export const STEP_DEFS = {
-  ask: { label: '問清楚用途', target: 'customer', icon: '💬' },
-  id: { label: '查證件', target: 'idcard', icon: '🪪' },
-  computer: { label: '電腦查詢', target: 'keyboard', icon: '⌨️' },
+  ask: { label: '問清楚用途', short: '問用途', target: 'customer', icon: '💬' },
+  id: { label: '查證件', short: '證件', target: 'idcard', icon: '🪪' },
+  computer: { label: '電腦查詢', short: '電腦', target: 'keyboard', icon: '⌨️' },
   count: { label: '點鈔', target: 'counter_machine', icon: '💵' },
   stamp: { label: '蓋章', target: 'form', icon: '🔴' },
-  passbook: { label: '補登存摺', target: 'passbook_printer', icon: '📗' },
-  phone: { label: '通報／照會', target: 'phone', icon: '☎️' },
-  drawer: { label: '出納現金', target: 'drawer', icon: '🗄️' },
-  give: { label: '交還客人', target: 'customer', icon: '🤝' },
+  passbook: { label: '補登存摺', short: '補摺', target: 'passbook_printer', icon: '📗' },
+  phone: { label: '通報／照會', short: '通報', target: 'phone', icon: '☎️' },
+  drawer: { label: '出納現金', short: '拿現金', target: 'drawer', icon: '🗄️' },
+  give: { label: '交還客人', short: '交還', target: 'customer', icon: '🤝' },
 };
 
 const BY_CATEGORY = {

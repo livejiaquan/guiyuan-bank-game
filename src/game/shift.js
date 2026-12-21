@@ -1,8 +1,10 @@
+import { prepPerson } from './quality.js';
 // 一班的遊戲邏輯：14:00 → 15:30 叫號辦業務、反擊、同事主管、鐵門、抓帳、結局。
 import * as THREE from 'three';
 import { createPerson } from '../characters/person.js';
-import { WINDOWS_X, COUNTER_TOP, drawMonitor } from '../scene/branch.js';
+import { WINDOWS_X, COUNTER_TOP, drawMonitor, STAFF_PASS } from '../scene/branch.js';
 import { STEP_DEFS, deskItemsFor } from './events.js';
+import { ERRANDS } from './errands.js';
 import { makeTicket, makeStampProp, makePassbook, makeIdCard, makeForm, makeCash, makeCoin, makeStampMark } from './props.js';
 
 const START = 14 * 60, CLOSE = 15 * 60 + 30;
@@ -74,12 +76,66 @@ export class Shift {
     this.#setupStaff();
     this.projectiles.onHit = (p, t, dir) => this.#onHit(p, t, dir);
     this.player.onAction = (a) => this.#onAction(a);
+    this.player.onTap = (nx, ny, cx, cy) => this.tapAt(nx, ny, cx, cy);
     this.voice.subtitle = (who, text, sec) => this.hud.subtitle(who, text, sec);
+    // 下一個要點的東西：發光脈動圈
+    const rc = document.createElement('canvas'); rc.width = rc.height = 128;
+    { const g = rc.getContext('2d'); g.lineWidth = 12; g.strokeStyle = '#ffd21f'; g.shadowColor = '#ffd21f'; g.shadowBlur = 14; g.beginPath(); g.arc(64, 64, 44, 0, Math.PI * 2); g.stroke(); }
+    this.ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(rc), depthTest: false, transparent: true }));
+    this.ring.renderOrder = 20; this.ring.visible = false;
+    this.scene.add(this.ring);
+    this.isTouch = matchMedia('(pointer: coarse)').matches;
+  }
+
+  // 手機：直接點畫面上的東西。回傳 true 表示點到了可以操作的東西
+  tapAt(nx, ny, cx, cy) {
+    if (this.phase === 'ended' || !this.player.enabled) return false;
+    this.#hover({ x: nx, y: ny });
+    if (!this.hover && this.errand && this.#rayHitsErrand({ x: nx, y: ny })) {
+      // 點到遠處的外場任務：自動走過去，到了再處理
+      this.errand.walkUse = true; this.player.guide(30);
+      this.hud.toast('走過去處理…（拉搖桿可以取消）');
+      return true;
+    }
+    if (!this.hover && this.#rayHitsFar({ x: nx, y: ny })) {
+      // 點到看得到、但太遠的東西：先自動走回櫃檯（到了再點一次）
+      this.player.guide(30);
+      this.hud.toast('太遠了，先走過去…');
+      return true;
+    }
+    if (!this.hover) return false;
+    this.lastTap = { x: cx, y: cy };
+    this.#squash(this.hover.obj);
+    this.#use();
+    return true;
+  }
+
+  // 點到的東西壓扁再彈回
+  #squash(obj) {
+    if (!obj?.scale || obj.isObject3D !== true || obj.userData.squashing) return;
+    const base = obj.scale.clone(); obj.userData.squashing = true;
+    const t0 = performance.now();
+    const tick = () => {
+      const k = (performance.now() - t0) / 260;
+      if (k >= 1) { obj.scale.copy(base); obj.userData.squashing = false; return; }
+      const w = Math.sin(k * Math.PI) * (1 - k) * 0.5;
+      obj.scale.set(base.x * (1 + w), base.y * (1 - w), base.z * (1 + w));
+      requestAnimationFrame(tick);
+    };
+    tick();
+  }
+
+  // 在點到的位置（沒有就畫面中央）跳數字
+  #pop(text, kind = '') {
+    const p = this.lastTap ?? { x: innerWidth / 2, y: innerHeight * 0.46 };
+    this.hud.pop(p.x, p.y - 30, text, kind);
   }
 
   // ---------- 開局 ----------
   start({ chill = false } = {}) {
-    this.s = { san: 70, complaint: 10, boss: 50, perf: 0, accuracy: 70, conscience: 50, fun: 0, served: 0, fantasyCount: 0, scamsStopped: 0, chill };
+    this.s = { san: 70, complaint: 10, boss: 50, perf: 0, accuracy: 70, conscience: 50, fun: 0, served: 0, fantasyCount: 0, scamsStopped: 0, chill, score: 0, fakesCaught: 0, bestCombo: 0 };
+    this.throwTaught = false; this.combo = 0; this.stepIdle = 0; this.lastGoalKey = ''; this.fakeIntro = false; this.tutorialPicked = false;
+    this.#clearErrand(); this.errandCd = 40; this.errandsDone = new Set(); this.s.errands = 0;
     this.minutes = START;
     this.phase = 'shift';
     this.svc = null;
@@ -93,7 +149,7 @@ export class Shift {
     this.ended = false;
     this.quitArmed = 0;
     this.crowd.prefill(8);
-    this.player.pos.set(0, 0, 1.05); this.player.yaw = 0; this.player.pitch = -0.2;
+    this.player.pos.set(0, 0, 1.05); this.player.yaw = this.isTouch ? 0.85 : 0; this.player.pitch = this.isTouch ? -0.55 : -0.2; // 手機一開始就看著叫號鈕
     this.player.enabled = true;
     this.branch.anchors.gate.set(1);
     this.#monitor(['等候客人……', '今日業績：信用卡 0/5、基金 0/3', '!系統公告：15:30 前務必完成軋票', '', '提示：按桌上紅色按鈕叫號']);
@@ -104,19 +160,19 @@ export class Shift {
     this.ambience = this.audio.loop?.('amb_lobby', { volume: 0.55 });
     this.street = this.audio.loop?.('amb_street', { at: { x: 0, y: 1.5, z: -15 }, volume: 0.8 });
     this.audio.startMusic?.();
-    this.hud.toast('14:00 開工。大廳已經坐滿了。按紅色按鈕叫號。');
+    this.hud.score(0); this.hud.combo(0);
   }
 
   #setupStaff() {
     const x2 = WINDOWS_X[1];
-    this.coworker = createPerson({ seed: 77, role: 'coworker', archetype: 'office', look: { hair: 'bun' } });
+    this.coworker = prepPerson(createPerson({ seed: 77, role: 'coworker', archetype: 'office', look: { hair: 'bun' } }));
     this.coworker.group.position.set(x2, 0, 1.15);
     this.coworker.group.rotation.y = Math.PI - 0.9; // 側身朝向 3 號，方便你看到她在滑手機
     this.coworker.setAction('phone');
     this.coworker.setExpression('bored');
     this.scene.add(this.coworker.group);
 
-    this.boss = createPerson({ seed: 12, role: 'boss' });
+    this.boss = prepPerson(createPerson({ seed: 12, role: 'boss' }));
     this.boss.group.position.copy(this.branch.anchors.bossOffice);
     this.boss.group.rotation.y = Math.PI;
     this.boss.setAction('arms_crossed');
@@ -124,7 +180,7 @@ export class Shift {
     this.bossWalker = new Walker(this.boss);
     this.bossState = 'office';
 
-    this.guard = createPerson({ seed: 5, role: 'guard' });
+    this.guard = prepPerson(createPerson({ seed: 5, role: 'guard' }));
     this.guard.group.position.set(3.3, 0, -12.7);
     this.guard.group.rotation.y = -0.4;
     this.guard.setAction('arms_crossed');
@@ -151,11 +207,12 @@ export class Shift {
     if (this.phase === 'ended') return;
 
     this.#tickService(dt);
+    this.#tickErrand(dt);
     this.#tickStaff(dt);
     this.#tickArrivals(dt);
     this.#tickHold(t);
     this.#hover();
-    this.#autoTarget();
+    this.#autoTarget(dt);
     if (this.quitArmed > 0) this.quitArmed -= rawDt;
     // 人物看向玩家
     const eye = this.camera.position;
@@ -201,7 +258,12 @@ export class Shift {
     this.player.playHands('press');
     if (!c) { this.hud.toast('大廳沒人了……真的嗎？'); return; }
     this.#leds();
-    setTimeout(() => this.voice.say({ key: `call_${c.number}`, name: '叫號廣播', text: `來賓，A${c.number}號，請到，3號櫃檯。` }), 900);
+    setTimeout(() => this.voice.say({ key: `call_${c.number}`, name: '叫號廣播', text: `來賓，A${c.number}號，請到，3號櫃檯。`, display: `來賓 A${c.number} 號，請到 3 號櫃檯` }), 900);
+    if (this.s.served === 0 && !this.tutorialPicked) {
+      // 第一位當教學：步驟少、不是需要保護的客人
+      this.tutorialPicked = true;
+      for (let i = 0; i < 60; i++) { const e = this.deck.draw(); const st = this.deck.stepsFor(e); if (!e.protected && st.length <= 3 && st.includes('id')) { c.event = e; break; } }
+    }
     this.svc = { customer: c, event: c.event, steps: this.deck.stepsFor(c.event), stepIndex: 0, patience: 1, arrived: false, items: {}, warned: 0, scamPhone: c.event.protected && c.event.cat === '關懷提問與阻詐', phoneSmashed: false };
     if (c.event === RUSHER_EVENT) this.svc.steps = ['ask', 'id', 'count', 'stamp', 'give'];
     c.onAtWindow = () => this.#customerArrived();
@@ -216,6 +278,9 @@ export class Shift {
     c.person.setExpression(EMO_FACE[e.emo] ?? 'neutral');
     c.person.setAction(svc.scamPhone ? 'phone' : 'idle');
     this.#placeItems();
+    this.hud.task(svc);
+    // 第一次遇到可以反擊的客人：教一次「丟」
+    if (!e.protected && this.s.served >= 1 && !this.throwTaught) { this.throwTaught = true; setTimeout(() => this.hud.toast(this.isTouch ? '😈 這位是奧客：右下「丟」可以反擊（會加客訴）' : '😈 這位是奧客：右鍵可以丟東西反擊（會加客訴）', '', 4200), 2500); }
     const group = e.arch === 'rusher' ? 'rusher' : EMO_GROUP[e.emo] ?? 'cust_angry';
     this.voice.say({ group, speaker: c.voice, person: c.person, name: `A${c.number} ${e.who}`, at: this.#head(c) }).then(() => {
       if (this.svc === svc) this.hud.subtitle('狀況', e.text, 6);
@@ -253,7 +318,9 @@ export class Shift {
     const svc = this.svc; if (!svc) return;
     svc.stepIndex++;
     svc.patience = Math.min(1, svc.patience + 0.18);
-    if (msg) this.hud.toast(msg, 'good', 1800);
+    if (msg) this.#pop('✓ ' + msg, 'good');
+    this.audio.play('success', { volume: 0.35 });
+    this.stepIdle = 0;
     this.hud.task(svc);
     if (svc.stepIndex >= svc.steps.length) this.#finishProfessional();
   }
@@ -264,6 +331,15 @@ export class Shift {
     this.#applyFx({ san: 2 }); // 辦完一位的小小成就感，讓純專業路線撐得到 15:30
     this.s.served++;
     this.audio.play('cha_ching');
+    // 小費：越快辦完越多；耐心還剩一半以上算好評，連續好評有加成
+    const good = svc.patience > 0.45;
+    this.combo = good ? this.combo + 1 : 0;
+    this.s.bestCombo = Math.max(this.s.bestCombo, this.combo);
+    const tip = Math.round((60 + 240 * svc.patience) / 10) * 10;
+    const gain = Math.round(tip * (1 + 0.5 * Math.max(0, this.combo - 1)));
+    this.s.score += gain;
+    this.hud.score(this.s.score); this.hud.combo(this.combo);
+    this.hud.pop(innerWidth / 2, innerHeight * 0.38, `+${gain}${good ? '　好評！' : ''}`, good ? '' : 'bad');
     this.hud.toast('✔ ' + (e.choices.professional?.text ?? '辦好了'), 'good');
     if (e.cat === '關懷提問與阻詐') { this.s.scamsStopped++; this.hud.toast('成功攔下一筆可能的詐騙', 'good'); }
     c.person.setExpression('happy'); c.person.setAction('wave');
@@ -275,6 +351,7 @@ export class Shift {
 
   #endService({ angry = false, dazed = false } = {}) {
     const svc = this.svc; if (!svc) return;
+    if (angry) { this.combo = 0; this.hud.combo(0); }
     this.svc = null;
     if (this.held && this.held.kind !== 'ticket') this.#drop(); // 客人走了，手上的印章／存摺放回桌上
     const old = this.dynamic; this.dynamic = [];
@@ -350,12 +427,12 @@ export class Shift {
     if (a === 'use') return this.#use();
   }
 
-  #hover() {
+  #hover(ndc = { x: 0, y: 0 }) {
     const cam = this.camera;
     cam.updateMatrixWorld();
-    this.ray.setFromCamera({ x: 0, y: 0 }, cam);
+    this.ray.setFromCamera(ndc, cam);
     this.ray.far = REACH;
-    const objs = [...this.branch.interact, ...this.dynamic];
+    const objs = [...this.branch.interact, ...this.dynamic, ...(this.errand?.hits ?? [])];
     const hits = this.ray.intersectObjects(objs, true);
     let best = null;
     for (const h of hits) {
@@ -370,6 +447,7 @@ export class Shift {
     const people = [];
     if (this.svc?.customer.state === 'at_window') people.push({ id: 'customer', p: this.svc.customer.person });
     people.push({ id: 'coworker', p: this.coworker }, { id: 'boss', p: this.boss });
+    if (this.errand?.npc) people.push({ id: 'errand', p: this.errand.npc.person });
     for (const pp of people) {
       const head = pp.p.getHeadPosition(new THREE.Vector3());
       const d = this.#raySphere(head, 0.34);
@@ -407,6 +485,7 @@ export class Shift {
       case 'call': return this.svc ? '（先辦完這位）' : '叫下一號';
       case 'gate_switch': return this.branch.anchors.gate.state.open > 0.5 ? '拉下鐵捲門！' : '升起鐵捲門';
       case 'coin': return '撿起 1 元！';
+      case 'errand': return '處理外場狀況';
       default: return h.label;
     }
   }
@@ -465,6 +544,17 @@ export class Shift {
         if (st === 'drawer') return this.#advance('現金點交完成');
         this.hud.toast('抽屜裡有錢，也有一張「別偷看」的便條');
         return;
+      case 'fakebill':
+        this.#clearFakeBill();
+        if (svc) svc.fake = 'caught';
+        this.s.fakesCaught++;
+        this.s.score += 200; this.hud.score(this.s.score);
+        this.audio.play('stamp'); this.audio.play('success');
+        this.player.playHands('grab');
+        this.#pop('抓到偽鈔！+200', 'good');
+        if (this.step === 'count') this.#advance('點鈔完成');
+        return;
+      case 'errand': return this.#doErrand();
       case 'customer': return this.#useCustomer();
       case 'coworker':
         this.voice.say({ group: 'coworker_nag', person: this.coworker, name: '珮珮姐' });
@@ -529,9 +619,51 @@ export class Shift {
     this.audio.play('counting_machine', { at: { x: -0.95, y: 1.2, z: 0.2 } });
     this.player.playHands('count', 0.8);
     const amount = this.svc?.event.amount || '';
-    this.branch.leds.counter && null;
+    const svc = this.svc;
+    if (this.step === 'count' && svc) {
+      // 14:20 以後：點鈔機偶爾抓到疑似偽鈔，要先把那張挑出來
+      if (svc.fake === undefined) svc.fake = this.minutes >= 14 * 60 + 20 && Math.random() < 0.35 ? 'pending' : 'none';
+      if (svc.fake === 'pending') {
+        svc.fake = 'shown';
+        this.audio.play('complaint_alarm', { volume: 0.5 });
+        this.#spawnFakeBill();
+        if (!this.fakeIntro) { this.fakeIntro = true; this.hud.caption('新規定：點鈔機抓到偽鈔，要挑出來！', 2.4); }
+        this.#pop('嗶！疑似偽鈔', 'bad');
+        return;
+      }
+      if (svc.fake === 'shown') {
+        // 沒挑出偽鈔就硬點
+        svc.fake = 'missed';
+        this.#clearFakeBill();
+        this.#applyFx({ accuracy: -12, complaint_risk: 4 });
+        this.combo = 0; this.hud.combo(0);
+        this.#pop('偽鈔混進去了！帳差', 'bad');
+        return this.#advance('');
+      }
+      return this.#advance(`點鈔完成 ${amount}`);
+    }
     if (this.step === 'count') this.#advance(`點鈔完成 ${amount}`);
     else this.hud.toast('點鈔機空轉了一下');
+  }
+
+  #spawnFakeBill() {
+    const f = this.svc?.items.form ?? null;
+    const base = this.branch.anchors.docSpot;
+    const bill = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.01, 0.11), new THREE.MeshStandardMaterial({ color: 0xff3b3b, emissive: 0x881010, roughness: 0.6 }));
+    bill.position.set(base.x - 0.55, base.y + 0.03, base.z + 0.18);
+    bill.rotation.y = 0.4;
+    // 大一點的點擊範圍
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 0.2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+    bill.add(hit);
+    bill.userData.interact = { id: 'fakebill', label: '挑出偽鈔' }; hit.userData.interact = bill.userData.interact;
+    this.scene.add(bill); this.dynamic.push(bill);
+    this.fakeBill = bill;
+  }
+
+  #clearFakeBill() {
+    if (!this.fakeBill) return;
+    this.scene.remove(this.fakeBill); this.dynamic = this.dynamic.filter((m) => m !== this.fakeBill);
+    this.fakeBill = null;
   }
 
   #overdrive() {
@@ -588,6 +720,11 @@ export class Shift {
     if (kind === 'stamp') { setTimeout(() => { this.branch.anchors.stamp.visible = true; }, 2500); }
     if (kind !== 'ticket') this.#clearHeld();
     const dir = this.player.forward();
+    // 自動瞄準：準星附近（約 14 度內）有人就朝他的頭丟，手機上比較丟得中
+    { let best = null, bestA = 0.25; const eye = this.camera.position;
+      const cands = [this.svc?.customer.person, this.errand?.npc?.person, this.coworker, this.boss, ...this.crowd.list.filter((c) => c.state === 'waiting').map((c) => c.person)].filter(Boolean);
+      for (const pp of cands) { const h = pp.getHeadPosition(new THREE.Vector3()); const v = h.sub(eye); const d = v.length(); if (d > 14) continue; const ang = v.normalize().angleTo(dir); if (ang < bestA) { bestA = ang; best = v.clone(); } }
+      if (best) dir.copy(best).add(new THREE.Vector3(0, 0.04, 0)).normalize(); }
     const from = this.camera.position.clone().addScaledVector(dir, 0.35).add(new THREE.Vector3(0, -0.12, 0));
     this.projectiles.throw(mesh, from, dir, { kind, speed: kind === 'stamp' ? 12 : 10 });
     this.player.playHands('throw', 0.32);
@@ -614,6 +751,7 @@ export class Shift {
       this.#fantasy('號碼牌，請收下我的服務熱忱', { san: 12, boss: -12, complaint_risk: 2, fun: 15 });
       return;
     }
+    if (who === 'errand') return this.#hitErrand(dir);
     if (who === 'guard') {
       this.guard.hit(dir, 0.6);
       this.hud.toast('警衛阿龍：「欸！我在站崗耶！」');
@@ -750,6 +888,7 @@ export class Shift {
     const g = this.branch.anchors.gate;
     a.t += dt;
     g.set(THREE.MathUtils.lerp(a.from, a.to, Math.min(1, a.t / a.dur)));
+    this.onStaticChange?.();
     // 鐵門壓到人
     if (a.down) for (const c of this.crowd.list) {
       if (c.flattened) continue;
@@ -941,24 +1080,228 @@ export class Shift {
     this.branch.leds.clock.draw(`115/12/21 ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`);
   }
 
-  #autoTarget() {
+  // 每一格：決定「現在要做什麼」、下一個要點的東西、自動走的目標，並更新提示
+  #autoTarget(dt = 0) {
     const a = this.branch.anchors, p = this.player;
     const desk = a.playerSpot;
-    const at = (obj) => obj.getWorldPosition ? obj.getWorldPosition(new THREE.Vector3()) : obj;
-    let tgt = null;
-    if (this.phase === 'audit') { p.autoTarget = null; return; }
-    const st = this.step, held = this.held?.kind;
-    if (!this.svc) tgt = { pos: desk, look: at(a.callButton) };
-    else if (!this.svc.arrived) tgt = { pos: desk, look: this.#head(this.svc.customer) };
-    else if (st === 'stamp') tgt = { pos: desk, look: held === 'stamp' ? at(this.svc.items.form) : at(a.stamp) };
-    else if (st === 'passbook') tgt = held === 'passbook' ? { pos: new THREE.Vector3(2.6, 0, 3.45), look: new THREE.Vector3(2.6, 0.95, 4.1) } : { pos: desk, look: at(this.svc.items.passbook ?? a.docSpot) };
-    else if (st === 'ask' || st === 'give') tgt = { pos: desk, look: this.#head(this.svc.customer) };
-    else if (st === 'id') tgt = { pos: desk, look: at(this.svc.items.idcard) };
-    else if (st === 'count') tgt = { pos: desk, look: at(a.countingMachine).add(new THREE.Vector3(0, 0.1, 0)) };
-    else if (st === 'computer') tgt = { pos: desk, look: at(this.branch.interact.find((m) => m.userData.interact.id === 'keyboard')) };
-    else if (st === 'phone') tgt = { pos: desk, look: at(a.phone) };
-    else if (st === 'drawer') tgt = { pos: desk, look: at(a.drawer) };
+    const at = (obj) => obj?.getWorldPosition ? obj.getWorldPosition(new THREE.Vector3()) : obj ?? null;
+    const kb = () => this.branch.interact.find((m) => m.userData.interact.id === 'keyboard');
+    let tgt = null, goal = null, icon = '👆', kind = '', mark = null;
+    const st = this.step, held = this.held?.kind, svc = this.svc;
+    if (this.phase === 'audit') {
+      p.autoTarget = null;
+      this.hud.goal('跟著「叮」聲，找出 1 元', '👂', 'alert');
+      this.#mark(null); return;
+    }
+    if (this.phase === 'ended') { this.hud.goal(null); this.#mark(null); return; }
+    if (!svc) {
+      if (this.crowd.waiting.length) { goal = this.s.served === 0 ? '點紅色按鈕，叫第一位客人' : '點紅色按鈕叫下一號'; mark = at(a.callButton); }
+      else { goal = '大廳暫時沒人，喘口氣'; icon = '☕'; kind = 'wait'; }
+      tgt = { pos: desk, look: at(a.callButton) };
+    } else if (!svc.arrived) {
+      goal = `A${svc.customer.number} 走過來了…`; icon = '🚶'; kind = 'wait';
+      tgt = { pos: desk, look: this.#head(svc.customer) };
+    } else if (svc.scamPhone && !svc.phoneSmashed) {
+      goal = '他在跟詐團講電話！按🎯丟他手機'; icon = '📵'; kind = 'alert';
+      mark = this.#head(svc.customer); tgt = { pos: desk, look: mark };
+    } else if (svc.fake === 'shown' && this.fakeBill) {
+      goal = '嗶！點紅色偽鈔挑出來'; icon = '🚨'; kind = 'alert';
+      mark = at(this.fakeBill); tgt = { pos: desk, look: mark };
+    } else if (st === 'stamp') {
+      if (held === 'stamp') { goal = '點單據，蓋章！'; mark = at(svc.items.form); }
+      else { goal = '先拿起印章'; mark = at(a.stamp); }
+      tgt = { pos: desk, look: mark };
+    } else if (st === 'passbook') {
+      if (held === 'passbook') { goal = '拿去後面的補登機'; mark = new THREE.Vector3(2.6, 0.95, 4.1); tgt = { pos: new THREE.Vector3(2.6, 0, 3.45), look: mark }; }
+      else { goal = '拿起客人的存摺'; mark = at(svc.items.passbook ?? a.docSpot); tgt = { pos: desk, look: mark }; }
+    } else if (st === 'ask') { goal = '點客人，問清楚錢要做什麼'; icon = '💬'; mark = this.#head(svc.customer); tgt = { pos: desk, look: mark }; }
+    else if (st === 'give') { goal = '點客人，把東西交還'; icon = '🤝'; mark = this.#head(svc.customer); tgt = { pos: desk, look: mark }; }
+    else if (st === 'id') { goal = '點身分證核對'; icon = '🪪'; mark = at(svc.items.idcard); tgt = { pos: desk, look: mark }; }
+    else if (st === 'count') { goal = '按點鈔機數錢'; icon = '💵'; mark = at(a.countingMachine).add(new THREE.Vector3(0, 0.12, 0)); tgt = { pos: desk, look: mark }; }
+    else if (st === 'computer') { goal = '點鍵盤，電腦查詢'; icon = '⌨️'; mark = at(kb()); tgt = { pos: desk, look: mark }; }
+    else if (st === 'phone') { goal = '點電話，通報主管和 165'; icon = '☎️'; mark = at(a.phone); tgt = { pos: desk, look: mark }; }
+    else if (st === 'drawer') { goal = '點抽屜拿現金'; icon = '🗄️'; mark = at(a.drawer); tgt = { pos: desk, look: mark }; }
+    const er = this.errand;
+    if (er && (!svc || this.#outside())) {
+      const ep = er.spot.clone().setY(er.npc ? 1.25 : 1.0);
+      const out = this.#outside();
+      goal = out ? er.def.goal + (er.npc ? '，點他' : '，點它') : '外場：' + er.def.goal; icon = er.def.icon; kind = 'alert';
+      mark = out || this.camera.position.distanceTo(ep) < 6 ? ep : new THREE.Vector3(STAFF_PASS.minX + 0.5, 1.0, 0.2);
+      tgt = { pos: this.#routeTo(er.stop), look: ep };
+    } else if (this.#outside() || (p.guideT > 5 && p.pos.distanceTo(desk) > 0.3)) {
+      goal = this.#outside() ? '回櫃檯（右邊員工通道）' : '走回 3 號座位'; icon = '↩️'; kind = 'wait';
+      mark = new THREE.Vector3(STAFF_PASS.minX + 0.5, 1.0, 0.2); tgt = { pos: this.#routeTo(desk), look: a.callButton ? at(a.callButton) : null };
+    }
+    if (this.phase === 'closing' && !svc) { goal = '鐵門拉下了，等抓帳…'; icon = '🔒'; kind = 'wait'; mark = null; }
     p.autoTarget = tgt;
+    // 自動走到了就停（免得一直鎖住視角）
+    if (tgt && p.guideT > 1 && !er?.walkUse && Math.hypot(p.pos.x - tgt.pos.x, p.pos.z - tgt.pos.z) < 0.25) p.guideT = 0.4;
+    // 外場任務／回櫃檯：點提示條就自動走過去（手機不用自己找路）
+    let onTap = null;
+    if (er && (!svc || this.#outside())) onTap = () => { er.walkUse = true; p.guide(30); };
+    else if (this.#outside()) onTap = () => p.guide(30);
+    else if (mark && tgt && (!this.markScreen?.onScreen || p.pos.distanceTo(desk) > 0.6)) onTap = () => p.guide(12);
+    this.hud.goal(goal, icon, kind, onTap);
+    // 換到新的一步：手機自動把視線轉過去（玩家不用自己找）
+    if (er?.walkUse && this.camera.position.distanceTo(er.spot.clone().setY(1.6)) < 2.3) { er.walkUse = false; this.player.guideT = 0; this.#doErrand(); }
+    const key = `${er?.def.id ?? ''}:${svc?.customer.number ?? '-'}:${st ?? (svc ? 'walk' : 'idle')}:${held ?? ''}:${svc?.fake ?? ''}`;
+    if (key !== this.lastGoalKey) {
+      this.lastGoalKey = key; this.stepIdle = 0;
+      if (this.isTouch && tgt && mark) p.guide(2.5);
+    }
+    this.stepIdle += dt;
+    this.#mark(mark, this.s.served < 1 || this.stepIdle > 6);
+  }
+
+  // ---------- 外場任務 ----------
+  #outside() { return this.player.pos.z < 0.7; }
+
+  // 走路的下一個點：櫃員區和大廳之間要經過右邊的員工通道
+  #routeTo(dest) {
+    const p = this.player.pos, gx = (STAFF_PASS.minX + STAFF_PASS.maxX) / 2;
+    const meIn = p.z > 0.7, destIn = dest.z > 0.7;
+    if (meIn === destIn) {
+      if (!meIn) return dest.clone().setY(0).add(new THREE.Vector3(0, 0, 0));
+      return dest.clone();
+    }
+    const inner = new THREE.Vector3(gx, 0, 1.05), outer = new THREE.Vector3(gx, 0, -1.35);
+    const inPass = p.x > STAFF_PASS.minX && p.z < 0.9 && p.z > -1.1;
+    if (inPass) return meIn ? outer : inner;
+    const first = meIn ? inner : outer;
+    return Math.hypot(p.x - first.x, p.z - first.z) < 0.25 ? (meIn ? outer : inner) : first;
+  }
+
+  #tickErrand(dt) {
+    if (this.phase !== 'shift') { if (this.errand) this.#clearErrand(); return; }
+    if (!this.errand) {
+      this.errandCd -= dt;
+      if (this.errandCd <= 0 && !this.svc && this.s.served >= 1 && this.minutes < 15 * 60 + 20) this.#startErrand();
+      return;
+    }
+    const er = this.errand;
+    er.t -= dt;
+    er.npc?.update(dt, performance.now() / 1000);
+    if (er.npc) er.npc.person.lookAt(this.camera.position);
+    if (er.t <= 0) {
+      this.#applyFx({ complaint_risk: 5, san: -3 });
+      this.hud.toast(`外場沒人處理：${er.def.goal}（客訴 +5）`, 'bad');
+      this.#clearErrand();
+    }
+  }
+
+  #startErrand() {
+    const pool = ERRANDS.filter((e) => !this.errandsDone.has(e.id));
+    if (!pool.length) { this.errandCd = 9999; return; }
+    const def = pool[Math.floor(Math.random() * pool.length)];
+    const spot = new THREE.Vector3(def.at[0], 0, def.at[1]);
+    const stand = spot.clone();
+    // 玩家走到的位置：在人／機器前面 1.1 公尺（往大廳中間），不要撞進去
+    const toCenter = new THREE.Vector3(-1, 0, -7).sub(spot).setY(0).normalize();
+    const er = { def, spot: stand.clone(), stop: spot.clone().addScaledVector(toCenter, 1.6), t: 70, hits: [] };
+    if (def.npc) {
+      const person = prepPerson(createPerson({ seed: 900 + Math.floor(Math.random() * 99), role: 'customer', archetype: def.npc.archetype }));
+      person.group.position.copy(stand);
+      this.scene.add(person.group);
+      const w = new Walker(person); w.yaw = def.face;
+      person.group.rotation.y = def.face;
+      person.setAction(def.npc.action); person.setExpression(def.npc.expr);
+      er.npc = w;
+    }
+    // 機器或人：都給一個看不見的大點擊範圍
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.9, 1.0), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+    hit.position.copy(spot).setY(0.95);
+    hit.userData.interact = { id: 'errand', label: def.goal };
+    this.scene.add(hit); er.hits.push(hit);
+    this.errand = er;
+    this.refreshTargets();
+    this.audio.play('phone_notify');
+    this.hud.pop(innerWidth / 2, innerHeight * 0.3, `${def.icon} 外場狀況！`, 'bad');
+    this.voice.say({ name: def.line[0], text: def.line[1], at: stand.clone().setY(1.5) });
+  }
+
+  #rayHitsFar(ndc) {
+    this.ray.setFromCamera(ndc, this.camera); this.ray.far = 30;
+    const hit = this.ray.intersectObjects([...this.branch.interact, ...this.dynamic], true).some((h) => { let o = h.object; while (o && !o.userData.interact) o = o.parent; return !!o; });
+    this.ray.far = REACH;
+    return hit;
+  }
+
+  #rayHitsErrand(ndc) {
+    const er = this.errand; if (!er) return false;
+    this.ray.setFromCamera(ndc, this.camera); this.ray.far = 40;
+    const hit = this.ray.intersectObjects(er.hits, false).length > 0;
+    this.ray.far = REACH;
+    return hit;
+  }
+
+  #doErrand(viaFantasy = false) {
+    const er = this.errand; if (!er) return;
+    const d = er.def;
+    this.errandsDone.add(d.id); this.s.errands++;
+    if (!viaFantasy) {
+      this.#applyFx(d.fx);
+      if (d.scam) this.s.scamsStopped++;
+      this.voice.say({ name: d.done[0], text: d.done[1], at: er.spot.clone().setY(1.5) });
+      this.hud.toast('✔ ' + d.toast, 'good', 3200);
+      this.audio.play('cha_ching');
+      this.player.playHands(d.npc ? 'grab' : 'press');
+      if (!d.npc) this.audio.play('stamp');
+      if (er.npc) { er.npc.person.setAction(d.id === 'line_cutter' ? 'shrug' : 'wave'); er.npc.person.setExpression(d.id === 'line_cutter' ? 'bored' : 'happy'); }
+    }
+    this.s.score += d.score; this.hud.score(this.s.score);
+    this.#pop(`+${d.score} 外場支援`, 'good');
+    const old = er;
+    this.errand = null; this.errandCd = 55 + Math.random() * 35;
+    this.refreshTargets();
+    setTimeout(() => this.#clearErrand(old), 2600);
+  }
+
+  #hitErrand(dir) {
+    const er = this.errand; if (!er?.npc) return;
+    const d = er.def, p = er.npc.person;
+    if (!d.canHit) { p.hit?.(dir, 0.4); return this.#protectedPenalty('丟到阿嬤'); }
+    p.hit?.(dir, 1);
+    if (d.canHit === 'phone') {
+      this.s.scamsStopped++;
+      this.#fantasy('詐團電話，我幫你掛了！', { conscience: 8, san: 8, fun: 12, complaint_risk: 2 });
+      this.voice.say({ group: 'scammer_lost', name: '（手機飛出去前）', at: er.spot.clone().setY(1.5) });
+      this.hud.toast(d.toast, 'good', 3200);
+      return this.#doErrand(true);
+    }
+    this.#fantasy(d.fantasy ?? '號碼牌伺候', d.fantasyFx ?? { san: 6, fun: 10, complaint_risk: 3 });
+    p.setAction('stunned'); p.setExpression('dizzy');
+    this.#doErrand(true);
+  }
+
+  #clearErrand(er = this.errand) {
+    if (!er) return;
+    if (er.npc) this.scene.remove(er.npc.person.group);
+    for (const h of er.hits) this.scene.remove(h);
+    if (er === this.errand) { this.errand = null; this.refreshTargets(); }
+  }
+
+  // 3D 發光圈＋教學手指／畫面外箭頭
+  #mark(pos, hand = false) {
+    if (!pos) { this.ring.visible = false; this.hud.pointer(null); this.markScreen = null; return; }
+    const t = performance.now() / 1000;
+    this.ring.visible = true;
+    this.ring.position.copy(pos);
+    const d = this.camera.position.distanceTo(pos);
+    this.ring.scale.setScalar(Math.max(0.16, d * 0.12) * (1 + Math.sin(t * 6) * 0.15));
+    const v = pos.clone().project(this.camera);
+    const behind = v.z > 1;
+    let x = (v.x * 0.5 + 0.5) * innerWidth, y = (-v.y * 0.5 + 0.5) * innerHeight;
+    const m = 40;
+    const onScreen = !behind && x > m && x < innerWidth - m && y > m + 120 && y < innerHeight - 170;
+    this.markScreen = { x, y, onScreen };
+    if (onScreen) { this.hud.pointer({ x, y, onScreen: true }, hand); return; }
+    // 畫面外：在邊緣畫箭頭指過去
+    let dx = x - innerWidth / 2, dy = y - innerHeight / 2;
+    if (behind) { dx = -dx; dy = -dy; }
+    const ang = Math.atan2(dy, dx);
+    const rx = innerWidth / 2 - 50, ry = innerHeight / 2 - 150;
+    const k = Math.min(rx / Math.abs(Math.cos(ang) || 1e-6), ry / Math.abs(Math.sin(ang) || 1e-6));
+    this.hud.pointer({ x: innerWidth / 2 + Math.cos(ang) * k, y: innerHeight / 2 + Math.sin(ang) * k, onScreen: false, angle: ang }, false);
   }
 
   // 截圖／測試用：直接叫號並讓客人瞬間到櫃檯
@@ -971,12 +1314,16 @@ export class Shift {
   }
   debugFantasy() { const c = this.svc?.customer; if (c) this.#onHit({ kind: 'ticket' }, { kind: 'customer', person: c.person, customer: c }, new THREE.Vector3(0, 0, -1)); }
   debugOverdrive() { this.#overdrive(); }
+  debugFake() { const svc = this.svc; if (!svc) return; const i = svc.steps.indexOf('count'); if (i < 0) svc.steps.splice(svc.stepIndex, 0, 'count'); else svc.stepIndex = i; svc.fake = 'shown'; this.#spawnFakeBill(); this.hud.task(svc); }
+  debugErrand(id) { if (this.errand) this.#clearErrand(); const keep = ERRANDS.filter((e) => e.id !== id).map((e) => e.id); this.errandsDone = new Set(keep); this.#startErrand(); this.errandsDone = new Set(); }
+  get errandInfo() { const e = this.errand; return e ? { id: e.def.id, x: e.spot.x, z: e.spot.z } : null; }
   debugAudit() { this.minutes = CLOSE; this.#closeShop(); this.#startAudit(); }
 
   // 給 main 用：丟東西目標清單
   refreshTargets() {
     const t = this.crowd.list.filter((c) => !c.flattened && c.state !== 'outside').map((c) => ({ person: c.person, kind: 'customer', customer: c }));
     t.push({ person: this.coworker, kind: 'coworker' }, { person: this.boss, kind: 'boss' }, { person: this.guard, kind: 'guard' });
+    if (this.errand?.npc) t.push({ person: this.errand.npc.person, kind: 'errand' });
     this.projectiles.targets = t;
   }
 }

@@ -16,6 +16,19 @@ export const ENDINGS = {
   guardian: { title: '阻詐守門人', desc: '你攔下了三筆差點被騙走的錢。阿嬤不知道你救了她，只覺得你很囉嗦。這樣就好。' },
 };
 
+// 星等：業績和客訴決定
+export function stars(s) {
+  const sc = s.score ?? 0;
+  return sc >= 8000 && s.complaint < 40 ? 3 : sc >= 4000 ? 2 : 1;
+}
+
+function nextStarHint(s) {
+  const st = stars(s), sc = s.score ?? 0;
+  if (st === 3) return '三星櫃員。明天襄理會叫你帶新人（你不想）。';
+  if (st === 2) return sc < 8000 ? `再 ${(8000 - sc).toLocaleString()} 好評分就三星：辦快一點、連續好評有加成` : '客訴壓到 40 以下就三星';
+  return `再 ${(4000 - sc).toLocaleString()} 好評分拿第二顆星：照黃色提示辦，越快小費越多`;
+}
+
 export class Hud {
   constructor() {
     this.app = $('app');
@@ -47,11 +60,22 @@ export class Hud {
     set('sanBar', 'sanVal', s.san, false);
     set('riskBar', 'riskVal', s.complaint, true);
     set('funBar', 'funVal', s.fun, true);
+    // 數值變了：在那一條旁邊跳 +N／-N，玩家才知道剛剛發生什麼
+    const prev = this.prevStats; this.prevStats = { san: s.san, complaint: s.complaint, fun: s.fun };
+    if (!prev) return;
+    for (const [k, id, goodUp] of [['san', 'sanVal', true], ['complaint', 'riskVal', false], ['fun', 'funVal', true]]) {
+      const d = Math.round(s[k] - prev[k]);
+      if (Math.abs(d) < 2) continue;
+      const r = $(id).getBoundingClientRect();
+      this.pop(r.right + 22, r.top + r.height / 2, (d > 0 ? '+' : '') + d, (d > 0) === goodUp ? 'good small' : 'bad small');
+    }
   }
 
   clock(min, late) {
     $('clock').textContent = `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(Math.floor(min % 60)).padStart(2, '0')}`;
     $('clock').parentElement.classList.toggle('late', !!late);
+    const left = Math.max(0, Math.ceil(15 * 60 + 30 - min));
+    $('clockSub').textContent = left > 0 ? `關門前 ${left} 分` : '鐵門拉下';
   }
 
   queue(served, waiting) { $('served').textContent = served; $('waiting').textContent = waiting; }
@@ -62,22 +86,69 @@ export class Hud {
     box.classList.remove('hidden');
     const e = svc.event;
     $('taskNo').textContent = 'A' + svc.customer.number;
-    $('taskWho').textContent = `${e.who}・${e.emo}`;
-    $('taskTitle').textContent = e.title + (e.amount ? `（${e.amount}）` : '');
-    $('taskSteps').innerHTML = svc.steps.map((s, i) => {
-      const d = STEP_DEFS[s];
-      const cls = i < svc.stepIndex ? 'done' : i === svc.stepIndex ? 'now' : '';
-      return `<li class="${cls}">${d.icon} ${d.label}</li>`;
+    $('taskWho').textContent = e.who;
+    $('taskTitle').textContent = e.title + (e.amount ? `・${e.amount}` : '');
+    $('taskSteps').innerHTML = svc.steps.map((st, i) => {
+      const d = STEP_DEFS[st];
+      const cls = i < svc.stepIndex ? 'done' : i === svc.stepIndex && svc.arrived ? 'now' : '';
+      return `<span class="step ${cls}">${cls === 'done' ? '' : d.icon}${d.short ?? d.label}</span>`;
     }).join('');
-    const ch = [];
-    if (e.protected) {
-      if (e.cat === '關懷提問與阻詐') ch.push(`<div class="chip fantasy">😈 幻想：電話那頭是詐團——砸掉他的手機</div>`);
-      else ch.push(`<div class="chip safe">😇 這位不能欺負，好好辦</div>`);
+    const b = $('taskBadge');
+    if (e.protected && e.cat === '關懷提問與阻詐') { b.className = 'can'; b.textContent = '📵 可以砸詐團手機'; }
+    else if (e.protected) { b.className = 'safe'; b.textContent = '😇 不能欺負'; }
+    else { b.className = 'can'; b.textContent = '😈 可以反擊'; }
+  }
+
+  // 現在要做什麼（畫面上方大字）。kind: '' | 'wait' | 'alert'
+  goal(text, icon = '👆', kind = '', onTap = null) {
+    const g = $('goal');
+    this.goalTap = onTap;
+    if (!g.dataset.wired) { g.dataset.wired = 1; g.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.goalTap?.(); }); }
+    if (!text) { g.classList.add('hidden'); this.goalText = null; return; }
+    const key = text + kind + (onTap ? 't' : '');
+    if (this.goalText === key) return;
+    this.goalText = key;
+    $('goalText').textContent = text; $('goalIcon').textContent = icon;
+    g.className = kind + (kind === 'wait' ? '' : ' pulse') + (onTap ? ' tap' : '');
+  }
+
+  // 教學手指／畫面外箭頭：screen = {x, y, onScreen, angle}
+  pointer(screen, showHand) {
+    const gh = $('ghost'), ed = $('edge');
+    if (!screen) { gh.classList.add('hidden'); ed.classList.add('hidden'); return; }
+    if (screen.onScreen) {
+      ed.classList.add('hidden');
+      gh.classList.toggle('hidden', !showHand);
+      gh.style.left = screen.x + 'px'; gh.style.top = screen.y + 'px';
     } else {
-      ch.push(`<div class="chip fantasy">😈 幻想：${e.choices.fantasy?.text ?? '丟號碼牌'}</div>`);
+      gh.classList.add('hidden');
+      ed.classList.remove('hidden');
+      ed.style.left = (screen.x - 18) + 'px'; ed.style.top = (screen.y - 20) + 'px';
+      ed.style.transform = `rotate(${screen.angle + Math.PI / 2}rad)`;
     }
-    ch.push(`<div class="chip lazy">😴 擺爛：${e.choices.lazy_or_risky?.text ?? '放暫停服務牌'}</div>`);
-    $('taskChips').innerHTML = ch.join('');
+  }
+
+  // 跳數字（點到的位置往上飄）
+  pop(x, y, text, kind = '') {
+    const d = document.createElement('div');
+    d.className = 'popnum ' + kind; d.textContent = text;
+    d.style.left = x + 'px'; d.style.top = y + 'px';
+    $('pops').appendChild(d);
+    setTimeout(() => d.remove(), 1200);
+  }
+
+  combo(n) {
+    const c = $('combo');
+    if (n < 2) { c.classList.add('hidden'); return; }
+    c.textContent = `連續好評 ×${n}`;
+    c.classList.remove('hidden', 'pop'); void c.offsetWidth; c.classList.add('pop');
+  }
+
+  score(v) {
+    const el = $('score');
+    const old = +el.textContent.replace(/,/g, '') || 0;
+    el.textContent = Math.round(v).toLocaleString();
+    if (v !== old) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
   }
 
   // 15:30 抓帳：沿用任務卡顯示倒數
@@ -87,8 +158,8 @@ export class Hud {
     $('taskNo').textContent = '抓帳';
     $('taskWho').textContent = `剩 ${Math.max(0, Math.ceil(sec))} 秒`;
     $('taskTitle').textContent = '帳差 1 元，找到才能下班';
-    $('taskSteps').innerHTML = `<li class="now">👂 跟著「叮」的聲音走</li><li>🔍 低頭看地上、櫃檯下、垃圾桶</li>${where ? `<li class="now">💡 ${where}</li>` : ''}`;
-    $('taskChips').innerHTML = '';
+    $('taskSteps').innerHTML = `<span class="step now">👂 跟著叮聲走</span><span class="step">🔍 看地上、櫃檯下、垃圾桶</span>`;
+    const b = $('taskBadge'); b.className = 'safe'; b.textContent = where ? '💡 ' + where : '';
     this.patience(sec / 75);
   }
 
@@ -128,7 +199,7 @@ export class Hud {
     this.capTimer = seconds;
   }
 
-  held(text) { const h = $('held'); h.classList.toggle('hidden', !text); h.textContent = text ? '手上：' + text : ''; }
+  held(text) { const h = $('held'); h.classList.toggle('hidden', !text); h.textContent = text ? '✋ 手上：' + text : ''; }
 
   update(dt) {
     if (this.subTimer > 0) { this.subTimer -= dt; if (this.subTimer <= 0) $('subtitle').classList.add('hidden'); }
@@ -139,9 +210,10 @@ export class Hud {
 
   howtoHtml() {
     return `<h1>操作說明</h1>
-      <h3>電腦</h3><p>WASD 移動、滑鼠轉頭（先點一下畫面）。左鍵或 E 操作，右鍵或 F 丟手上的東西（沒拿東西就丟號碼牌）。按住 Q 自動走到下一步。點鈔機按住不放會超頻。Esc 暫停。</p>
-      <h3>手機</h3><p>左下搖桿移動，右半邊滑動轉頭。黃鈕操作、紅鈕丟東西、Q 鈕按住自動走。</p>
-      <h3>怎麼上班</h3><p>按桌上的紅色叫號鈕叫下一號。照右邊任務卡一步步辦完，客人就會滿意離開。客人等太久會拍桌、會客訴。</p>
+      <h3>怎麼上班</h3><p>畫面上方的黃色大字就是「現在要做的事」，發光的東西就是下一個要點的。點紅色叫號鈕叫客人，照號碼單一步步辦完。越快辦完小費越多，連續好評有加成。</p>
+      <h3>走出櫃檯</h3><p>大廳偶爾出狀況：阿嬤補摺卡住、叫號機卡紙、ATM 前有人講詐騙電話、有人插隊。從右邊員工通道走出去處理（手機直接點那個人或機器就會自己走過去）。</p>
+      <h3>手機</h3><p>直接點畫面上的東西。手指在空白處拖曳可以轉頭，左下搖桿可以走路（通常用不到）。右下紅鈕把手上的東西丟出去。</p>
+      <h3>電腦</h3><p>先點一下畫面鎖定滑鼠。WASD 走路、滑鼠轉頭、左鍵或 E 點東西、右鍵或 F 丟東西。按住 Q 自動走到下一步。Esc 暫停。</p>
       <h3>忍不住的時候</h3><p>號碼牌、印章、存摺都能丟。印章拿在手上點客人的臉，可以直接蓋上去。按金色服務鈴叫襄理出來面對。點鈔機按住會噴錢。15:29 有人衝進來，右邊柱子上有鐵捲門開關。<br>反擊很爽，但客訴會漲。阿嬤、移工、快哭出來的人不能欺負；詐騙電話可以。</p>
       <h3>珮珮姐</h3><p>隔壁 2 號櫃檯的老鳥一直在滑手機。丟中她，她會不甘願地幫你一下。</p>`;
   }
@@ -150,12 +222,17 @@ export class Hud {
     const e = ENDINGS[key];
     return `<div class="ending-card">
       <div class="stamp">${s.chill ? '舒壓模式' : '今日結算'}</div>
+      <div class="stars">${'★'.repeat(stars(s))}<i>${'★'.repeat(3 - stars(s))}</i></div>
       <div class="big">${e.title}</div>
       <p>${e.desc}</p>
-      <div class="ending-stats">
-        <div>服務<b>${s.served}</b></div><div>理智<b>${Math.round(s.san)}</b></div><div>客訴<b>${Math.round(s.complaint)}</b></div>
-        <div>幻想反擊<b>${s.fantasyCount}</b></div><div>阻詐<b>${s.scamsStopped}</b></div><div>主管好感<b>${Math.round(s.boss)}</b></div>
+      <div class="ending-stats main">
+        <div>好評分<b>${(s.score ?? 0).toLocaleString()}</b></div><div>辦完客人<b>${s.served}</b></div><div>客訴<b>${Math.round(s.complaint)}</b></div><div>攔下詐騙<b>${s.scamsStopped}</b></div>
       </div>
+      <p class="next">${nextStarHint(s)}</p>
+      <details class="more"><summary>詳細數字</summary><div class="ending-stats">
+        <div>最高連續好評<b>×${s.bestCombo ?? 0}</b></div><div>抓到偽鈔<b>${s.fakesCaught ?? 0}</b></div><div>外場支援<b>${s.errands ?? 0}</b></div>
+        <div>理智<b>${Math.round(s.san)}</b></div><div>反擊次數<b>${s.fantasyCount}</b></div><div>主管好感<b>${Math.round(s.boss)}</b></div>
+      </div></details>
       <p style="font-size:13px;color:#667">已解鎖結局 ${unlocked}/${Object.keys(ENDINGS).length}</p>
       <div class="row"><button class="primary" id="again">再上一班</button><button class="ghost" id="share">下載結局卡</button></div>
     </div>`;
@@ -196,13 +273,11 @@ export class Hud {
   async playOpening(signal) {
     const body = $('chatBody'); body.innerHTML = '';
     const msgs = [
-      { who: '林襄理', av: '#3a4b5c', text: '各位午安～今天中午人比較多，大家辛苦了👍' },
-      { who: '林襄理', av: '#3a4b5c', text: '下午 1、4、5 號窗口要支援總行盤點，櫃檯就 2 號跟 3 號。應該不會太忙。' },
-      { who: '珮珮姐', av: '#d7141a', text: '收到～我腰有點痛，我坐 2 號慢慢來' },
-      { who: '珮珮姐', av: '#d7141a', sticker: '🙏' },
-      { me: true, text: '大廳已經坐滿了……' },
-      { who: '林襄理', av: '#3a4b5c', text: '服務熱忱！微笑！我們是一家人 ❤️' },
+      { who: '林襄理', av: '#3a4b5c', text: '午安～下午人手不夠，櫃檯只開 2 號跟 3 號。' },
+      { who: '珮珮姐', av: '#d7141a', text: '收到～我腰痛，2 號我慢慢來 🙏' },
+      { who: '林襄理', av: '#3a4b5c', text: '@你 3 號櫃檯交給你。15:30 鐵門拉下前，大廳的客人都要辦完！服務熱忱！我們是一家人 ❤️' },
       { who: '警衛阿龍', av: '#2f5a8a', text: '門口又來五個' },
+      { me: true, text: '……（深呼吸）上工。' },
     ];
     for (const m of msgs) {
       if (signal.aborted) return;
@@ -212,7 +287,7 @@ export class Hud {
         ? `<div class="bd"><p>${m.text}</p></div>`
         : `<div class="av" style="background:${m.av}">${m.who[0]}</div><div class="bd"><b>${m.who}</b>${m.sticker ? `<div class="sticker">${m.sticker}</div>` : `<p>${m.text}</p>`}</div>`;
       body.appendChild(d);
-      await sleep(m.me ? 1500 : 1250, signal);
+      await sleep(m.me ? 1300 : 1150, signal);
     }
     await sleep(1200, signal);
   }

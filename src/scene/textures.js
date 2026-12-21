@@ -1,7 +1,7 @@
 // 程式畫的貼圖：地磚、牆磚、木紋、招牌文字、LED 字幕、桂圓銀行 logo。
 import * as THREE from 'three';
 
-export const FONT = '"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
+export const FONT = '"PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",system-ui,sans-serif';
 export const BRAND = {
   red: '#d7141a',
   green: '#1d4a3c',
@@ -138,4 +138,155 @@ export function brandBanner({ w = 1024, h = 256, bg = null, fg = '#fff' } = {}) 
     g.font = `900 ${h * 0.4}px ${FONT}`; g.fillText('桂圓銀行', h * 1.15, h * 0.4);
     g.font = `700 ${h * 0.16}px ${FONT}`; g.fillText('G U I Y U A N   B A N K', h * 1.18, h * 0.76);
   });
+}
+
+// 分行的靜態標示共用一張圖集。預留邊距，避免縮小時取樣到相鄰標示。
+export function branchSigns(staffNames) {
+  const cells = Object.create(null);
+  const gutter = 8;
+  const ink = '#17362e';
+  const paper = '#fffdf5';
+  const tex = canvasTexture(2048, 2048, (g, width, height) => {
+    let x = gutter, y = gutter, rowHeight = 0;
+    const tile = (id, w, h, bg, draw) => {
+      if (x + w + gutter > width) { x = gutter; y += rowHeight + gutter * 2; rowHeight = 0; }
+      if (y + h + gutter > height) throw new Error('分行標示超出圖集尺寸');
+      g.save();
+      g.translate(x, y);
+      if (bg) {
+        g.fillStyle = bg;
+        g.fillRect(-gutter, -gutter, w + gutter * 2, h + gutter * 2);
+      }
+      draw(w, h);
+      g.restore();
+      // Canvas 的 y 向下，Three.js 的 v 向上。
+      cells[id] = [(x + 0.5) / width, 1 - (y + h - 0.5) / height,
+        (x + w - 0.5) / width, 1 - (y + 0.5) / height];
+      x += w + gutter * 2;
+      rowHeight = Math.max(rowHeight, h);
+    };
+    const line = (value, x, y, size, color, maxWidth, font = FONT) => {
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = `800 ${size}px ${font}`;
+      g.fillStyle = color;
+      g.fillText(value, x, y, maxWidth);
+    };
+    const label = (id, value, w, h, size, bg = BRAND.green, color = '#fff') => {
+      tile(id, w, h, bg, () => line(value, w / 2, h / 2, size, color, w - 24));
+    };
+
+    tile('rates', 896, 460, '#101514', (w, h) => {
+      g.fillStyle = '#1d2422';
+      for (let y = 5; y < h; y += 8) for (let x = 5; x < w; x += 8) g.fillRect(x, y, 2, 2);
+      line('外幣匯率', w / 2, 46, 57, '#ffcf68', 340);
+      ['幣別', '即期買入', '即期賣出'].forEach((v, i) => line(v, [138, 414, 711][i], 115, 38, '#a9e8c8', 245));
+      const rates = [
+        ['USD', '31.820', '31.920'], ['JPY', '0.2098', '0.2148'],
+        ['EUR', '34.670', '35.070'], ['CNY', '4.348', '4.408'],
+      ];
+      rates.forEach((row, i) => {
+        const y = 176 + i * 72;
+        g.fillStyle = '#39423d';
+        g.fillRect(32, y - 34, w - 64, 2);
+        row.forEach((v, j) => line(v, [138, 414, 711][j], y, 51, j === 0 ? '#ffd48a' : '#ff674c', 235, 'monospace'));
+      });
+    });
+    tile('fraudPoster', 576, 680, '#aa1520', (w) => {
+      g.strokeStyle = '#fff';
+      g.lineWidth = 5;
+      g.strokeRect(22, 22, 532, 636);
+      ['一聽、', '二掛、', '三查證'].forEach((v, i) => line(v, w / 2, 115 + 112 * i, 99, '#fff', 466));
+      g.fillStyle = '#fff';
+      g.fillRect(60, 407, 456, 2);
+      line('反詐騙專線', w / 2, 464, 54, '#fff', 440);
+      line('165', w / 2, 571, 140, '#fff', 440);
+    });
+    tile('cashPoster', 496, 594, paper, (w) => {
+      g.fillStyle = '#a11925';
+      g.fillRect(0, 0, w, 18);
+      line('臨櫃提領', w / 2, 103, 78, '#9f1d28', 434);
+      line('大額現金，', w / 2, 193, 78, '#9f1d28', 434);
+      g.fillRect(42, 270, w - 84, 3);
+      ['行員會關心', '您的資金用途'].forEach((v, i) => line(v, w / 2, 367 + 96 * i, 63, '#312b29', 432));
+    });
+
+    tile('kiosk', 480, 420, '#e9f2ee', (w) => {
+      g.fillStyle = BRAND.green;
+      g.fillRect(0, 0, w, 77);
+      line('請選擇服務', w / 2, 41, 49, '#fff', 412);
+      ['存提款／匯款', '外匯', '理財／開戶', '企業戶'].forEach((v, i) => {
+        g.fillStyle = '#fff';
+        g.beginPath(); g.roundRect(20, 91 + i * 81, 440, 68, 14); g.fill();
+        line(v, w / 2, 125 + i * 81, 52, ink, 406);
+      });
+    });
+    tile('atmWelcome', 544, 300, '#e6f2ee', (w) => {
+      g.fillStyle = BRAND.green;
+      g.fillRect(0, 0, w, 82);
+      drawLogoBadge(g, 58, 41, 29);
+      line('桂圓銀行', 302, 43, 49, '#fff', 370);
+      line('歡迎使用', w / 2, 154, 65, ink, 488);
+      line('請插入金融卡', w / 2, 239, 53, ink, 488);
+    });
+    tile('atmWarning', 730, 150, '#fff3c8', (w) => {
+      g.fillStyle = '#aa191f';
+      g.fillRect(0, 0, w, 7);
+      line('ATM 不能解除分期付款，', w / 2, 49, 48, '#971925', w - 36);
+      line('叫你操作 ATM 的都是詐騙', w / 2, 106, 48, '#971925', w - 36);
+    });
+
+    label('atmZone', '自動化服務區 24H', 850, 100, 71);
+    label('atm', '自動櫃員機', 320, 73, 54, paper, ink);
+    label('foreignAtm', '外幣提款機', 320, 73, 54, paper, ink);
+    label('passbookAtm', '存摺補登機（自助）', 440, 73, 51, paper, ink);
+    label('passbookWelcome', '請插入存摺', 340, 130, 58, BRAND.greenDeep);
+    label('takeTicket', '請抽號碼牌', 390, 100, 64);
+    tile('ticket', 106, 111, '#fff', (w) => {
+      line('號碼牌', w / 2, 24, 24, ink, 94);
+      line('101', w / 2, 68, 52, '#171917', 94, 'monospace');
+    });
+    tile('accessible', 272, 272, null, (w) => {
+      const c = w / 2;
+      g.fillStyle = '#126347';
+      g.beginPath(); g.arc(c, c, c - 5, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#fff'; g.lineWidth = 4;
+      g.beginPath(); g.arc(c, c, c - 14, 0, Math.PI * 2); g.stroke();
+      line('♥', c, 65, 66, '#fff', 120);
+      line('金融友善', c, 129, 45, '#fff', 210);
+      line('服務', c, 189, 48, '#fff', 155);
+    });
+    label('serviceBell', '愛心服務鈴', 334, 112, 58, '#e6f2ee', ink);
+    label('signature', '請確認金額', 384, 180, 62, '#dff4ef', ink);
+    label('finance', '理財專區 →', 490, 130, 85);
+
+    staffNames.forEach((name, i) => {
+      tile(`teller${i}`, 316, 84, paper, (w, h) => {
+        g.fillStyle = BRAND.green;
+        g.fillRect(0, 0, 10, h);
+        line(name, w / 2 + 5, h / 2, 42, ink, w - 30);
+      });
+    });
+    tile('formExample', 380, 228, paper, (w) => {
+      g.fillStyle = BRAND.green;
+      g.fillRect(0, 0, w, 73);
+      line('填寫範例', w / 2, 36, 51, '#fff', 344);
+      ['戶名：陳小桂', '金額：新臺幣壹仟元'].forEach((v, i) => line(v, w / 2, 115 + i * 60, 36, ink, 344));
+    });
+    [['deposit', '存款憑條', '#f8fcec'], ['withdrawal', '取款憑條', '#fff0ed'], ['remittance', '匯款單', '#edf6ff']]
+      .forEach(([id, title, bg]) => {
+        tile(id, 216, 144, bg, (w) => {
+          line(title, w / 2, 27, 31, ink, w - 18);
+          g.strokeStyle = '#647b74';
+          g.lineWidth = 1.5;
+          g.strokeRect(10, 53, w - 20, 75);
+          g.beginPath();
+          for (const y of [78, 103]) { g.moveTo(10, y); g.lineTo(w - 10, y); }
+          g.moveTo(64, 53); g.lineTo(64, 128); g.stroke();
+          ['戶名', '帳號', '金額'].forEach((v, i) => line(v, 37, 67 + i * 25, 17, ink, 48));
+        });
+      });
+  });
+  tex.name = '分行標示圖集';
+  return { tex, cells };
 }

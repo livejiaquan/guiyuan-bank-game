@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { facePatch } from './head.js';
 
 const INK = '#34252b';
 const TILE = 128;
@@ -54,12 +55,11 @@ function stroke(ctx, x, y, draw, width = 4, color = INK) {
 function drawEyes(ctx, expression, eye, brow) {
   for (const side of [-1, 1]) {
     const x = 64 + side * 27;
-    const y = expression === 'shocked' ? 15 : 25;
+    const y = expression === 'shocked' ? 21 : 30;
     stroke(ctx, x + side * 13, y - brow / 2, path => {
       path.quadraticCurveTo(x, y - 5, x - side * 11, y + brow / 2);
-    }, expression === 'furious' ? 7 : 5);
+    }, expression === 'furious' ? 5 : 4);
 
-    oval(ctx, x + side * 10, 77, 11, 5, expression === 'furious' ? '#e66351' : '#ec9b8b');
     if (expression === 'crying') {
       stroke(ctx, x + side * 6, 63, path => path.lineTo(x + side * 11, 87), 10, '#49bfe4');
       oval(ctx, x + side * 12, 87, 6, 7, '#79d9f5');
@@ -79,10 +79,10 @@ function drawEyes(ctx, expression, eye, brow) {
         stroke(ctx, x - 8, 49, path => path.lineTo(x + 7, 62), 4);
       }
     } else {
-      const ry = { open: 12, wide: 16, half: 6, narrow: 6 }[eye];
-      oval(ctx, x, 56, eye === 'wide' ? 14 : 12, ry + 2, '#fff8e7');
-      oval(ctx, x + (expression === 'smug' ? 4 : 0), 56, eye === 'wide' ? 6 : 7, ry, INK);
-      oval(ctx, x + 2, 53, 2.2, 2.4, '#fff8e7');
+      const ry = { open: 6, wide: 9, half: 4, narrow: 4 }[eye];
+      oval(ctx, x, 56, eye === 'wide' ? 12 : 11, ry + 1, '#fff8e7');
+      oval(ctx, x + (expression === 'smug' ? 4 : 0), 56, 5, ry + 0.5, INK);
+      oval(ctx, x + 1.5, 54, 1.4, 1.4, '#fff8e7');
       if (eye === 'half' || eye === 'narrow') {
         stroke(ctx, x - 12, 51 + side * (eye === 'narrow' ? 3 : 0), path => {
           path.lineTo(x + 12, 51 - side * (eye === 'narrow' ? 3 : 0));
@@ -98,8 +98,8 @@ function drawEyes(ctx, expression, eye, brow) {
 
 function drawMouth(ctx, mouth) {
   if (mouth === 'talk' || mouth === 'gasp' || mouth === 'yell' || mouth === 'grin') {
-    const rx = { talk: 17, gasp: 11, yell: 24, grin: 25 }[mouth];
-    const ry = { talk: 15, gasp: 13, yell: 14, grin: 10 }[mouth];
+    const rx = { talk: 15, gasp: 9, yell: 21, grin: 22 }[mouth];
+    const ry = { talk: 13, gasp: 11, yell: 12, grin: 8 }[mouth];
     oval(ctx, 64, 110, rx, ry, INK);
     oval(ctx, 65, 110 + ry * 0.52, rx * 0.54, ry * 0.33, '#ef8a87');
     if (mouth === 'grin' || mouth === 'yell') {
@@ -114,8 +114,11 @@ function drawMouth(ctx, mouth) {
   }, 5);
 }
 
-function atlasPlane(col, row, firstY, lastY) {
-  const geometry = new THREE.PlaneGeometry(1, 1);
+function atlasPatch(col, row, firstY, lastY, mouthScale = 1) {
+  const eyes = firstY === 0;
+  const geometry = eyes
+    ? facePatch(0, 0.020, 0.154, 0.085, 0, 0.003, 10, 8)
+    : facePatch(0, -0.061, 0.119, 0.039 * mouthScale, 0, 0.003, 8, 5);
   const left = col * TILE;
   const top = row * TILE;
   const uv = geometry.attributes.uv;
@@ -146,13 +149,14 @@ export function getFaceAtlas() {
     }
     ctx.restore();
     expressions.set(expression, {
-      eyes: atlasPlane(col, row, 0, 99),
-      mouth: atlasPlane(col, row, 96, 128),
+      eyes: atlasPatch(col, row, 0, 99),
+      mouth: atlasPatch(col, row, 96, 128),
     });
   });
   const map = textureFrom(ctx);
   return (sharedAtlas = {
     expressions,
+    talkMouths: Array.from({ length: 24 }, (_, i) => atlasPatch(0, 3, 96, 128, 0.29 + 0.91 * i / 23)),
     material: new THREE.MeshStandardMaterial({
       map, alphaTest: 0.35, roughness: 0.84, polygonOffset: true, polygonOffsetFactor: -1,
     }),

@@ -1,4 +1,4 @@
-// 純觸控試玩：模擬 iPhone（沒有鍵盤滑鼠），只用螢幕上的搖桿、拖曳轉頭、Q／E 按鈕玩一班。
+// 純觸控試玩：模擬 iPhone（沒有鍵盤滑鼠），只用手指：點畫面上的東西、拖曳轉頭、搖桿、點上方提示條、丟東西鈕。
 // 注意：引擎是 Chromium 模擬 iPhone 尺寸與觸控，不是真的 Safari。
 // node tools/touchtest.mjs [url] [outDir]
 import { chromium } from 'playwright-core';
@@ -48,25 +48,42 @@ for (let i = 0; i < 25; i++) { await touch('touchMove', [[st[0], st[1] + 40 + (i
 await touch('touchEnd', []);
 s = await state();
 check('左下搖桿可以走路（往後退）', Math.hypot(s.pos[0] - p0[0], s.pos[2] - p0[2]) > 0.2, `${p0} → ${s.pos}`);
-// 只用 Q（自動走＋自動瞄準）＋ E 辦完客人
-const qBtn = await center('#tQ'), eBtn = await center('#tAct');
-const holdQ = async (sec) => { await touch('touchStart', [qBtn]); for (let i = 0; i < sec / 0.1; i++) { await page.evaluate(() => window.__game.advance(0.1)); await wait(10); } await touch('touchEnd', []); };
-let served0 = s.served, presses = 0;
-for (let i = 0; i < 160; i++) {
+// 只靠「點發光的東西」辦完客人：讀遊戲標出來的目標位置，直接用手指點下去
+let served0 = s.served, taps = 0, missed = 0;
+const goalLog = [];
+for (let i = 0; i < 220; i++) {
   s = await state();
   if (s.phase !== 'shift') break;
   if (s.served >= served0 + 2) break;
-  await holdQ(1.2);
-  s = await state();
-  if (s.hover) {
-    // E：點鈔機要長按才會「超頻」，正常辦業務是短按
-    await touch('touchStart', [eBtn]); await wait(80); await touch('touchEnd', []); presses++;
-  }
+  const g = await page.evaluate(() => ({ m: window.__game.shift.markScreen, goal: document.getElementById('goalText').textContent }));
+  if (goalLog[goalLog.length - 1] !== g.goal) goalLog.push(g.goal);
+  if (g.m?.onScreen) {
+    await touch('touchStart', [[g.m.x, g.m.y]]); await wait(70); await touch('touchEnd', []); taps++;
+  } else if (g.m) { missed++; if (await page.evaluate(() => document.getElementById('goal').classList.contains('tap'))) await tap(...(await center('#goal'))); }
   await page.evaluate(() => window.__game.advance(0.6));
+  await wait(20);
 }
 s = await state();
-check('只靠 Q＋E 觸控辦完 2 位客人', s.served >= served0 + 2, `服務 ${served0} → ${s.served}，按了 ${presses} 次 E`);
+check('只靠點發光目標辦完 2 位客人', s.served >= served0 + 2, `服務 ${served0} → ${s.served}，點了 ${taps} 下，目標在畫面外 ${missed} 次`);
+console.log('目標提示順序：' + goalLog.join(' → '));
 if (out) await page.screenshot({ path: `${out}/touch-serve.png` });
+// 外場任務：點上方提示條 → 自動走出櫃檯 → 到了自動處理 → 再點提示條走回櫃檯
+await page.evaluate(() => window.__game.shift.debugErrand('grandma_pb'));
+await page.evaluate(() => window.__game.advance(0.3));
+const e0 = await page.evaluate(() => window.__game.shift.s.errands);
+await tap(...(await center('#goal')));
+let outMax = 0;
+for (let i = 0; i < 60; i++) { await page.evaluate(() => window.__game.advance(0.4)); const z = await page.evaluate(() => window.__game.player.pos.z); outMax = Math.min(outMax, z); if (await page.evaluate((e) => window.__game.shift.s.errands > e, e0)) break; }
+s = await state();
+const e1 = await page.evaluate(() => window.__game.shift.s.errands);
+check('點提示條自動走出櫃檯處理外場任務', e1 > e0, `外場支援 ${e0} → ${e1}，走到 z=${outMax.toFixed(2)}，位置 ${s.pos}`);
+if (out) await page.screenshot({ path: `${out}/touch-errand.png` });
+await page.evaluate(() => window.__game.advance(0.5));
+await tap(...(await center('#goal')));
+for (let i = 0; i < 60; i++) { await page.evaluate(() => window.__game.advance(0.4)); if (await page.evaluate(() => window.__game.player.pos.z > 0.8)) break; }
+s = await state();
+check('點提示條自動走回櫃檯', s.pos[2] > 0.8, `位置 ${s.pos}`);
+await page.evaluate(() => { const g = window.__game; g.player.guideT = 0; g.player.pos.set(0, 0, 1.05); g.player.yaw = 0; g.player.pitch = -0.2; });
 // 丟東西按鈕
 const thrownBefore = await page.evaluate(() => window.__game.shift.projectiles?.list?.length ?? 0);
 await tap(...(await center('#tThrow')));
@@ -86,11 +103,11 @@ const found = await page.evaluate(async () => {
   }
   return null;
 });
-await tap(...eBtn);
+{ const m = await page.evaluate(() => window.__game.shift.markScreen); const r = await page.evaluate(() => { const g = window.__game, c = g.shift.coin?.mesh.position.clone(); if (!c) return null; c.project(g.camera); return [(c.x * 0.5 + 0.5) * innerWidth, (-c.y * 0.5 + 0.5) * innerHeight]; }); if (r) await tap(r[0], r[1]); }
 await page.evaluate(() => window.__game.advance(0.3));
 await wait(4500);
 s = await state();
-check('抓帳用觸控 E 撿硬幣後出現結局', s.view === 'ending' || /今日結算/.test(await page.textContent('#overlay').catch(() => '')), `對準：${found}；view=${s.view}`);
+check('抓帳用觸控點硬幣後出現結局', s.view === 'ending' || /今日結算/.test(await page.textContent('#overlay').catch(() => '')), `對準：${found}；view=${s.view}`);
 if (out) await page.screenshot({ path: `${out}/touch-ending.png` });
 // 結局「再上一班」
 const again = await page.$('#overlay button.primary');
