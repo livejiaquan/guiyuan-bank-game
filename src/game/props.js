@@ -22,13 +22,23 @@ export function makeTicket() {
   return m;
 }
 
-export function makeStampProp() {
+export function makeStampProp({ reject = false } = {}) {
   const g = new THREE.Group();
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.026, 0.09, 12), std(0x7a3b17, 0.5)); handle.position.y = 0.09;
-  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 8), std(0x7a3b17, 0.5)); knob.position.y = 0.14;
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.045, 16), std(0xd9c9a3, 0.6)); base.position.y = 0.025;
-  const ink = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.006, 16), std(0xc4141b, 0.5)); ink.position.y = 0.002;
+  const wood = reject ? 0xb5121b : 0x7a3b17;
+  const body = reject ? 0x22252a : 0xd9c9a3;
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.026, 0.09, 12), std(wood, 0.45)); handle.position.y = 0.09;
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), std(wood, 0.45)); knob.position.y = 0.14;
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.046, 0.048), std(body, 0.55)); base.position.y = 0.025;
+  const ink = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.006, 0.044), std(0xd7141a, 0.5)); ink.position.y = 0.002;
   [handle, knob, base, ink].forEach((m) => { m.castShadow = true; g.add(m); });
+  if (reject) {
+    const tag = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.06, 0.032),
+      new THREE.MeshBasicMaterial({ map: textTexture('退件', { w: 128, h: 64, bg: '#ffd21f', fg: '#b5121b', size: 44 }) }),
+    );
+    tag.position.set(0, 0.028, 0.025);
+    g.add(tag);
+  }
   return g;
 }
 
@@ -42,8 +52,8 @@ export function makePassbook() {
   return m;
 }
 
-let idTex = null;
-export function makeIdCard() {
+let idTex = null, fakeIdTex = null;
+export function makeIdCard({ flaw = false } = {}) {
   idTex ??= canvasTexture(256, 160, (g) => {
     g.fillStyle = '#e9f1f7'; g.fillRect(0, 0, 256, 160);
     g.fillStyle = '#7aa5c9'; g.fillRect(0, 0, 256, 28);
@@ -52,14 +62,24 @@ export function makeIdCard() {
     g.fillStyle = '#333'; g.font = `700 16px ${FONT}`;
     ['姓名 王小明', '出生 民國○○年', '統一編號 A1234…'].forEach((s, i) => g.fillText(s, 12, 58 + i * 28));
   });
-  const m = new THREE.Mesh(new THREE.BoxGeometry(0.086, 0.003, 0.054), new THREE.MeshStandardMaterial({ map: idTex, roughness: 0.4, emissive: 0x223344, emissiveIntensity: 0.15 }));
+  fakeIdTex ??= canvasTexture(256, 160, (g) => {
+    g.fillStyle = '#fff3b0'; g.fillRect(0, 0, 256, 160);
+    g.fillStyle = '#1f7fd6'; g.fillRect(0, 0, 256, 38);
+    g.fillStyle = '#ffd21f'; g.font = `900 22px ${FONT}`; g.fillText('好鄰居超市 買菜會員卡', 10, 27);
+    g.fillStyle = '#48b84a'; g.beginPath(); g.arc(204, 92, 34, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff'; g.font = `900 20px ${FONT}`; g.fillText('高麗菜', 174, 99);
+    g.fillStyle = '#c4141b'; g.font = `900 18px ${FONT}`;
+    ['買菜紅利：87 點', '特價排骨折 5 元', '※ 非法定身分證件'].forEach((s, i) => g.fillText(s, 10, 66 + i * 28));
+  });
+  const tex = flaw ? fakeIdTex : idTex;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.086, 0.003, 0.054), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4, emissive: flaw ? 0x553300 : 0x223344, emissiveIntensity: flaw ? 0.25 : 0.15 }));
   m.scale.set(1.9, 1, 1.9); // 實際尺寸在手機上太小，放大到看得到
   m.castShadow = true;
   return m;
 }
 
-let formTex = null;
-export function makeForm() {
+let formTex = null, badFormTex = null;
+export function makeForm({ flaw = false } = {}) {
   formTex ??= canvasTexture(256, 360, (g) => {
     g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 360);
     g.fillStyle = '#1d4a3c'; g.font = `900 22px ${FONT}`; g.fillText('取款／存款憑條', 40, 34);
@@ -67,9 +87,74 @@ export function makeForm() {
     g.strokeStyle = '#d7141a'; g.strokeRect(170, 270, 60, 60);
     g.fillStyle = '#d7141a'; g.font = `700 12px ${FONT}`; g.fillText('蓋章處', 182, 304);
   });
-  const m = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.002, 0.21), new THREE.MeshStandardMaterial({ map: formTex, roughness: 0.8 }));
+  badFormTex ??= canvasTexture(256, 360, (g) => {
+    g.fillStyle = '#fff9f2'; g.fillRect(0, 0, 256, 360);
+    g.fillStyle = '#1d4a3c'; g.font = `900 22px ${FONT}`; g.fillText('取款／存款憑條', 40, 34);
+    g.strokeStyle = '#9ab'; for (let y = 60; y < 330; y += 30) { g.beginPath(); g.moveTo(16, y); g.lineTo(240, y); g.stroke(); }
+    // 大寫金額亂塗改黑一坨
+    g.fillStyle = '#222'; g.font = `900 22px ${FONT}`; g.fillText('金額：參萬零仟', 20, 114);
+    g.strokeStyle = '#111'; g.lineWidth = 7;
+    for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(76, 98 + k * 6); g.lineTo(222, 118 - k * 5); g.stroke(); }
+    g.fillStyle = '#d7141a'; g.font = `900 24px ${FONT}`; g.fillText('改：三百萬啦！', 36, 154);
+    g.lineWidth = 3; g.strokeStyle = '#d7141a'; g.strokeRect(170, 270, 60, 60);
+    g.font = `900 15px ${FONT}`; g.fillText('沒帶章簽名', 162, 305);
+  });
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.002, 0.21), new THREE.MeshStandardMaterial({ map: flaw ? badFormTex : formTex, roughness: 0.8 }));
   m.receiveShadow = true;
   return m;
+}
+
+let dmTex = null;
+export function makeDmFlyer() {
+  dmTex ??= canvasTexture(160, 240, (g) => {
+    g.fillStyle = '#ffd21f'; g.fillRect(0, 0, 160, 240);
+    g.fillStyle = '#d7141a'; g.fillRect(0, 0, 160, 56);
+    g.fillStyle = '#fff'; g.font = `900 24px ${FONT}`; g.textAlign = 'center'; g.fillText('桂圓尊榮卡', 80, 36);
+    g.fillStyle = '#1d4a3c'; g.font = `900 22px ${FONT}`;
+    g.fillText('穩賺不賠基金', 80, 96);
+    g.font = `800 16px ${FONT}`; g.fillStyle = '#222';
+    g.fillText('年費 $8,800', 80, 134);
+    g.fillText('手續費收滿滿', 80, 162);
+    g.fillStyle = '#d7141a'; g.font = `900 18px ${FONT}`; g.fillText('拜託幫我做業績', 80, 208);
+  });
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.003, 0.16), new THREE.MeshStandardMaterial({ map: dmTex, roughness: 0.5 }));
+  m.castShadow = true;
+  return m;
+}
+
+let bentoLidTex = null;
+export function makeBentoBox({ empty = false } = {}) {
+  bentoLidTex ??= canvasTexture(160, 128, (g) => {
+    g.fillStyle = '#f5e4c3'; g.fillRect(0, 0, 160, 128);
+    g.strokeStyle = '#c4141b'; g.lineWidth = 6; g.strokeRect(8, 8, 144, 112);
+    g.fillStyle = '#c4141b'; g.font = `900 26px ${FONT}`; g.textAlign = 'center';
+    g.fillText('阿宏排骨飯', 80, 54);
+    g.font = `800 16px ${FONT}`; g.fillStyle = '#5a3a1a'; g.fillText('附贈萬惡三色豆', 80, 92);
+  });
+  const g = new THREE.Group();
+  const tray = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.036, 0.14), std(0xefe0c2, 0.75));
+  tray.position.y = 0.018; tray.castShadow = true; g.add(tray);
+  // 白飯底
+  const rice = new THREE.Mesh(new THREE.BoxGeometry(0.164, 0.012, 0.124), std(empty ? 0xd8cbb2 : 0xfafaf5, 0.85));
+  rice.position.y = 0.033; g.add(rice);
+  if (!empty) {
+    // 炸排骨＋滷蛋
+    const chop = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.018, 0.068), std(0x9c531e, 0.65));
+    chop.position.set(-0.02, 0.044, 0.015); chop.rotation.y = 0.15; chop.castShadow = true; g.add(chop);
+    const egg = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), std(0x6e3b16, 0.55));
+    egg.scale.set(1.15, 0.8, 1); egg.position.set(0.052, 0.044, 0.026); g.add(egg);
+  }
+  // 永遠吃不完的三色豆（紅蘿蔔、玉米、青豆）
+  const beanColors = [0xe85d2a, 0xf2c922, 0x4ea832];
+  for (let i = 0; i < 9; i++) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.01, 0.013), std(beanColors[i % 3], 0.6));
+    b.position.set(-0.055 + (i % 3) * 0.022, 0.041, -0.042 + Math.floor(i / 3) * 0.014);
+    g.add(b);
+  }
+  // 微掀開的便當蓋
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(0.182, 0.004, 0.142), new THREE.MeshStandardMaterial({ map: bentoLidTex, roughness: 0.7 }));
+  lid.position.set(0, 0.062, -0.055); lid.rotation.x = -0.62; lid.castShadow = true; g.add(lid);
+  return g;
 }
 
 export function makeCash() {

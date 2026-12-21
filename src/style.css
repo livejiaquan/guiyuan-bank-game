@@ -189,6 +189,10 @@ body.touch #keys { display: none; }
 .ending-card .stars { font-size: 44px; color: #ffb400; -webkit-text-stroke: 2px var(--ink); letter-spacing: .1em; line-height: 1; }
 .ending-card .stars i { font-style: normal; color: #d9dedb; }
 .ending-card .big { font-size: 34px; font-weight: 900; color: var(--green); margin: 4px 0; }
+.cctv-box { margin: 10px auto; background: #111; border: 3px solid var(--ink); border-radius: 12px; padding: 6px 6px 4px; max-width: 420px; box-shadow: 0 4px 0 var(--ink); }
+.cctv-box img { width: 100%; height: auto; display: block; border-radius: 6px; }
+.cctv-box figcaption { color: #ffd21f; font-size: 12px; font-weight: 900; margin-top: 4px; letter-spacing: .06em; }
+.rap-sheet { background: #fff3c8; border: 2px solid var(--red); color: #971925; border-radius: 10px; padding: 7px 10px; font-size: 13px; font-weight: 900; margin: 8px 0; line-height: 1.4; }
 .ending-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 12px 0; }
 .ending-stats div { background: #eef3f0; border-radius: 10px; padding: 6px; font-size: 12px; font-weight: 800; color: #556; }
 .ending-stats b { display: block; font-size: 20px; color: var(--ink); }

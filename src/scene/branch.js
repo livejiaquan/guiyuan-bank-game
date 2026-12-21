@@ -280,12 +280,38 @@ export function buildBranch(scene) {
   cmLed.position.set(0, 0.16, 0.151); cmLed.rotation.y = 0; cm.add(cmLed);
   cmBody.userData.interact = { id: 'counter_machine', label: '點鈔（長按 = 超頻）' }; interact.push(cmBody);
   anchors.countingMachine = cm;
-  // 印章與印泥
-  const stampGroup = new THREE.Group(); stampGroup.position.set(X - 0.48, top, 0.28); desk.add(stampGroup);
-  const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.025, 20), std(0x8a0d12, 0.6)); pad.position.set(0.1, 0.012, 0.06); stampGroup.add(pad);
+  // 印章與印泥（核章＋退件章）
+  const stampGroup = new THREE.Group(); stampGroup.position.set(X - 0.52, top, 0.28); desk.add(stampGroup);
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.025, 20), std(0x8a0d12, 0.6)); pad.position.set(0.09, 0.012, 0.07); stampGroup.add(pad);
   const stamp = makeStamp(); stamp.position.set(-0.03, 0, 0); stampGroup.add(stamp);
-  stamp.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'stamp', label: '拿印章' }; interact.push(o); } });
+  stamp.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'stamp', label: '拿核准章' }; interact.push(o); } });
   anchors.stamp = stamp; anchors.stampHome = stampGroup;
+  const rStamp = makeRejectStamp(); rStamp.position.set(0.19, 0, -0.02); stampGroup.add(rStamp);
+  rStamp.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'reject_stamp', label: '拿【退件章】（抓包／蓋臉）' }; interact.push(o); } });
+  anchors.rejectStamp = rStamp;
+  // 鵝頸廣播麥克風（全大廳公開處刑／趕人去 ATM）
+  const mic = new THREE.Group(); mic.position.set(X - 0.44, top, 0.52); desk.add(mic);
+  const micBase = new THREE.Mesh(new RoundedBoxGeometry(0.13, 0.035, 0.15, 2, 0.01), std(0x1f2328, 0.45)); micBase.position.y = 0.018; micBase.castShadow = true; mic.add(micBase);
+  const micBtn = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.012, 0.036), std(0xff2a2a, 0.3, 0, { emissive: 0x550000 })); micBtn.position.set(0, 0.038, 0.035); mic.add(micBtn);
+  const micStem = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.009, 0.24, 10), M.darkSteel); micStem.position.set(0, 0.14, -0.03); micStem.rotation.x = -0.32; mic.add(micStem);
+  const micHead = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.03, 6, 12), std(0x2d3138, 0.85)); micHead.position.set(0, 0.25, -0.08); micHead.rotation.x = -0.9; mic.add(micHead);
+  const micTag = signMesh(textTexture('全行廣播', { w: 128, h: 40, bg: '#111', fg: '#ffd21f', size: 26 }), 0.1, 0.03); micTag.position.set(0, 0.038, -0.02); micTag.rotation.x = -Math.PI / 2; mic.add(micTag);
+  mic.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'mic', label: '全大廳廣播（公開處刑／催去ATM）' }; interact.push(o); } });
+  anchors.mic = mic;
+  // 甩鍋給 2 號珮珮姐立牌（放在叫號鈕左邊前排，不會被點鈔機擋住視線）
+  const shoveTex = textTexture('👈 請洽 2 號\n資深王牌珮珮姐', { w: 280, h: 128, bg: '#ffd21f', fg: '#15201c', size: 36, border: BRAND.red });
+  const shoveSign = mk(new THREE.BoxGeometry(0.28, 0.14, 0.024), new THREE.MeshStandardMaterial({ map: shoveTex, roughness: 0.55 }), -0.92, top + 0.072, 0.49, 'shove_sign', '把客人推給隔壁 2 號珮珮姐！', { ry: -0.32 });
+  anchors.shoveSign = shoveSign;
+  // 吃一半的台式排骨便當
+  const bentoDesk = new THREE.Group(); bentoDesk.position.set(X - 1.24, top, 0.44); bentoDesk.rotation.y = 0.25; desk.add(bentoDesk);
+  const bTray = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.15), std(0xefe0c2, 0.75)); bTray.position.y = 0.02; bTray.castShadow = true; bentoDesk.add(bTray);
+  const bChop = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 0.08), std(0x9c531e, 0.65)); bChop.position.set(-0.02, 0.044, 0.01); bentoDesk.add(bChop);
+  const bEgg = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), std(0x6e3b16, 0.55)); bEgg.scale.set(1.15, 0.8, 1); bEgg.position.set(0.055, 0.044, 0.02); bentoDesk.add(bEgg);
+  const bLidTex = textTexture('阿宏排骨飯', { w: 192, h: 128, bg: '#f5e4c3', fg: '#c4141b', size: 34, border: '#c4141b' });
+  const bLid = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.005, 0.15), new THREE.MeshStandardMaterial({ map: bLidTex, roughness: 0.7 }));
+  bLid.position.set(0, 0.068, -0.055); bLid.rotation.x = -0.58; bentoDesk.add(bLid);
+  bentoDesk.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'bento', label: '偷吃一口排骨便當（回理智）' }; interact.push(o); } });
+  anchors.bento = bentoDesk; anchors.bentoMeat = [bChop, bEgg];
   // 電腦螢幕＋鍵盤
   const mon = mk(new THREE.BoxGeometry(0.56, 0.36, 0.03), M.black, 0.55, top + 0.32, 0.25, null, null, { ry: Math.PI - 0.25 });
   const monScreenTex = canvasTexture(512, 320, () => {});
@@ -316,9 +342,20 @@ export function buildBranch(scene) {
   anchors.docSpot = new THREE.Vector3(X + 0.05, Math.max(top, COUNTER_TOP + 0.05) + 0.004, -0.12); // 要高過櫃檯面板（頂在 1.10）
   anchors.custSpot = new THREE.Vector3(X, 0, -1.05);
   anchors.playerSpot = new THREE.Vector3(X, 0, 1.05);
-  // 員工小抄
-  const memo = signMesh(textTexture('今日目標\n信用卡 5 張\n基金 3 檔\n微笑 ∞', { w: 256, h: 256, bg: '#fff59a', fg: '#333', size: 40 }), 0.16, 0.16);
+  // 信用卡／基金協銷 DM 立架
+  const dmGroup = new THREE.Group(); dmGroup.position.set(X + 0.73, top, 0.46); dmGroup.rotation.y = -0.22; desk.add(dmGroup);
+  const dmStand = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.14, 0.08), M.darkSteel); dmStand.position.y = 0.07; dmStand.castShadow = true; dmGroup.add(dmStand);
+  const dmCardTex = textTexture('尊榮卡・基金\n業績協銷 DM', { w: 192, h: 256, bg: '#ffd21f', fg: '#b5121b', size: 30, border: BRAND.red });
+  const dmCard = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.19, 0.016), new THREE.MeshStandardMaterial({ map: dmCardTex, roughness: 0.5 }));
+  dmCard.position.set(0, 0.12, 0.02); dmCard.rotation.x = -0.2; dmCard.castShadow = true; dmGroup.add(dmCard);
+  dmGroup.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'dm_rack', label: '硬塞信用卡／基金 DM（衝業績）' }; interact.push(o); } });
+  anchors.dmRack = dmGroup;
+  // 員工小抄（動態更新業績進度）
+  const memoTex = canvasTexture(256, 256, () => {});
+  drawMemo(memoTex, 0);
+  const memo = signMesh(memoTex, 0.17, 0.17);
   memo.position.set(X + 0.55 - 0.3, top + 0.42, 0.28); memo.rotation.y = Math.PI - 0.25; root.add(memo);
+  anchors.memoTex = memoTex;
 
   // ---------- 櫃員區後方 ----------
   // 補登機
@@ -689,6 +726,35 @@ function makeStamp() {
   const ink = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.006, 18), std(0xc4141b, 0.5)); ink.position.y = 0.002;
   for (const m of [handle, knob, base, ink]) { m.castShadow = true; g.add(m); }
   return g;
+}
+
+function makeRejectStamp() {
+  const g = new THREE.Group();
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.028, 0.095, 14), std(0xc4141b, 0.45)); handle.position.y = 0.095;
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.032, 14, 10), std(0xc4141b, 0.45)); knob.position.y = 0.145;
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.048, 0.05), std(0x20242a, 0.5)); base.position.y = 0.025;
+  const tag = signMesh(textTexture('退件', { w: 128, h: 64, bg: '#ffd21f', fg: '#b5121b', size: 44 }), 0.064, 0.034);
+  tag.position.set(0, 0.028, 0.026);
+  for (const m of [handle, knob, base, tag]) { m.castShadow = true; g.add(m); }
+  return g;
+}
+
+export function drawMemo(tex, perf = 0, target = 3) {
+  const c = tex.userData.canvas, g = c.getContext('2d');
+  g.fillStyle = '#fff59a'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#e6d760'; g.fillRect(0, 0, c.width, 36);
+  g.fillStyle = '#15201c'; g.font = `900 26px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText('📌 襄理交代 KPI', 14, 20);
+  const done = perf >= target;
+  g.fillStyle = done ? '#1a8a50' : '#c4141b';
+  g.font = `900 34px ${FONT}`;
+  g.fillText(`協銷業績：${perf}/${target}`, 14, 82);
+  g.fillStyle = '#333'; g.font = `800 22px ${FONT}`;
+  g.fillText(done ? '✓ 已達標免買基金！' : '未達標＝自己買基金', 14, 128);
+  g.fillText('桌面右側塞 DM 推銷', 14, 168);
+  g.fillStyle = '#665'; g.font = `800 20px ${FONT}`;
+  g.fillText('微笑熱忱 ∞（屁啦）', 14, 216);
+  tex.needsUpdate = true;
 }
 
 function plant(B, M, x, z) {

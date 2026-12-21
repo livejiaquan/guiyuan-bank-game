@@ -108,7 +108,7 @@ function startShift() {
   shift.start({ chill: document.getElementById('chill').checked });
   hud.view('play');
   state = 'play';
-  if (!player.isTouch) canvas.requestPointerLock?.();
+  if (!player.isTouch && !params.has('shot')) Promise.resolve(canvas.requestPointerLock?.()).catch(() => {});
 }
 
 function pause() {
@@ -124,7 +124,7 @@ function pause() {
 }
 function resume() {
   state = 'play'; hud.view('play');
-  if (!player.isTouch) canvas.requestPointerLock?.();
+  if (!player.isTouch && !params.has('shot')) Promise.resolve(canvas.requestPointerLock?.()).catch(() => {});
 }
 
 function onEnd(key, s) {
@@ -179,6 +179,7 @@ function frame() {
   }
   audio.update?.(dt);
   renderer.render(scene, camera);
+  shift?.afterRender?.(canvas);
   requestAnimationFrame(frame);
 }
 

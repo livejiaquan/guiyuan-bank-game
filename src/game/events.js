@@ -79,3 +79,134 @@ export function bizOf(e) {
   if (/領|提/.test(t)) return '提款';
   return BIZ_BY_CAT[e?.cat] ?? '臨櫃業務';
 }
+
+const pickHash = (arr, seedStr = '') => {
+  let h = 2166136261;
+  for (let i = 0; i < seedStr.length; i++) h = Math.imul(h ^ seedStr.charCodeAt(i), 16777619);
+  return arr[(h >>> 0) % arr.length];
+};
+
+// 真實銀行反差：穿拖鞋阿伯餘額八千萬最客氣；愛嗆經理的西裝客餘額幾百塊
+export function accountInfoFor(e, seed = 0) {
+  const who = e?.who ?? '', emo = e?.emo ?? '', cat = e?.cat ?? '';
+  const key = `${e?.id ?? ''}:${seed}`;
+  if (who === '真・大戶' || (who === '穿拖鞋的大哥' && !/聲音越來越大|理直氣壯/.test(emo))) {
+    const bal = pickHash(['NT$ 84,260,000', 'NT$ 128,500,000', 'NT$ 56,900,000'], key);
+    return { balance: bal, tag: '★ 鑽石 VIP 大戶（極度客氣）', vip: true, brokeBully: false };
+  }
+  if (who === '帶一疊文件的老闆' && !/聲音越來越大/.test(emo)) {
+    return { balance: pickHash(['NT$ 24,800,000', 'NT$ 39,120,000'], key), tag: '★ 企業實業戶', vip: true, brokeBully: false };
+  }
+  if (who === '餘額幾百卻氣勢很強的客人' || (!e?.protected && /聲音越來越大|理直氣壯|一臉不耐煩/.test(emo) && /奧客|證件|外匯/.test(cat))) {
+    const bal = pickHash(['NT$ 368', 'NT$ 142', 'NT$ 87', 'NT$ 520'], key);
+    return { balance: `${bal}（含活存息 $1）`, tag: '一般活存（愛嗆叫經理出來）', vip: false, brokeBully: true, rawBal: bal };
+  }
+  if (e?.arch === 'grandma' || who === '常客阿嬤') {
+    return { balance: pickHash(['NT$ 3,680,000', 'NT$ 2,150,000'], key), tag: '定存養老本（常客）', vip: false, brokeBully: false };
+  }
+  return {
+    balance: pickHash(['NT$ 186,400', 'NT$ 42,950', 'NT$ 538,000', 'NT$ 91,200', 'NT$ 1,240,000'], key),
+    tag: cat === '關懷提問與阻詐' ? '!系統警示：近期異常大額提匯' : '一般活期儲蓄戶',
+    vip: false,
+    brokeBully: false,
+  };
+}
+
+// 客人一走到窗口直接講的第一人稱台詞（直白、台灣臨櫃味）
+export function openingLineFor(e) {
+  if (!e) return null;
+  if (e.id === 'R1529') return '等一下鐵門不要拉！我存錢、開戶順便換日幣，兩分鐘就好！';
+  const t = e.title ?? '', cat = e.cat ?? '', amt = e.amount || '這筆錢', who = e.who ?? '';
+  const k = e.id ?? t;
+  if (who === '真・大戶' || (who === '穿拖鞋的大哥' && !/聲音越來越大|理直氣壯/.test(e.emo ?? ''))) {
+    return pickHash([
+      `拍謝拍謝剛去買菜穿拖鞋，幫我辦一下${amt}，慢慢來我不趕時間～`,
+      '辛苦你們了今天人這麼多，單子我有先寫好，你看哪裡要補章跟我說。',
+    ], k);
+  }
+  if (cat === '常客溫暖與突發' || (e.arch === 'grandma' && cat !== '關懷提問與阻詐')) {
+    return pickHash([
+      '妹妹啊～幫阿嬤刷一下本子，看這個月老人年金進來了沒？',
+      '你們中午有沒有吃飯？看你忙成這樣，阿嬤不急你慢慢弄喔。',
+    ], k);
+  }
+  if (cat === '關懷提問與阻詐') {
+    if (/裝潢/.test(t)) return `我要領 ${amt} 付家裡裝潢啦！問東問西幹嘛，我領自己的錢還要你管喔？`;
+    if (/買車/.test(t)) return `我要領 ${amt} 買車……沒有啦改裝潢房子！你趕快給我就對了！`;
+    if (/朋友/.test(t)) return `幫我匯 ${amt} 還我朋友！他叫什麼名字你不用管，帳號打進去就對了。`;
+    if (/電話/.test(t)) return `（摀著手機）喂老師你等一下……小姐你就照單子幫我匯 ${amt}，不要多問！`;
+    if (/定存|投資/.test(t)) return `幫我把 ${amt} 定存解掉！飆股群組老師帶單穩賺不賠，晚一分鐘少賺十萬！`;
+    if (/稅金|出金/.test(t)) return `我要匯 ${amt} 繳海外獲利稅金，客服說繳完這筆馬上就能領五百萬出來！`;
+    if (/海關/.test(t)) return `包裹卡在海關啦，不馬上匯 ${amt} 去這個私人帳戶會被沒收！`;
+    if (/感情|海外/.test(t)) return `我要匯 ${amt} 給我國外未婚夫買機票來台灣，我們雖然沒見過面但是真愛！`;
+    return `這筆 ${amt} 很急著要匯出去，對方說不能跟銀行行員講太多！`;
+  }
+  if (cat === '硬幣換鈔與現金') {
+    return pickHash([
+      '這袋豬公零錢我存三年了，裡面混了幾根迴紋針跟鈕扣你順便幫我挑喔！',
+      `我要換 ${amt || '五萬'} 全新百元鈔，連號不要有 4 也不要有 7，我現場一張張檢查！`,
+      '你們點鈔機不準啦！我在家裡自己數明明就多一張一千塊！',
+    ], k);
+  }
+  if (cat === '證件印章與密碼') {
+    return pickHash([
+      '為什麼要雙證件？我就本人站在你面前啊，這裡是銀行還是派出所？！',
+      '不可能！我印章從民國八十年就只有這一顆，一定是你們電腦建檔建錯！',
+      '密碼怎麼可能錯三次被鎖卡？明明就是我生日啊，你們機器爛吃我卡啦！',
+    ], k);
+  }
+  if (cat === '繼承與家庭') {
+    return pickHash([
+      '我爸過世留的錢為什麼要全部兄弟姊妹簽名？我弟十年沒聯絡了你幫我找他啊！',
+      '除戶謄本、印鑑證明這麼多張，別家銀行看訃聞就可以領了就你們最刁難！',
+    ], k);
+  }
+  if (cat === '外匯卡險與業績') {
+    return pickHash([
+      '你們美金匯率怎麼比隔壁貴兩分？手續費都偷藏在匯率裡面騙外行人喔！',
+      '我跟你們經理打高爾夫球的欸，跨行手續費十五塊也要跟我計較喔？',
+    ], k);
+  }
+  if (cat === '開戶與帳戶狀態') {
+    return pickHash([
+      '我開個戶問那麼多幹嘛？我朋友說借他收網拍貨款一個月給我五千塊啊！',
+      '為什麼我帳戶變警示凍結不能領薪水？我只是把提款卡寄給網友抽獎而已啊！',
+    ], k);
+  }
+  return pickHash([
+    '小姐我趕高鐵只剩五分鐘，前面那幾個弄那麼慢，先幫我插隊辦一下會怎樣！',
+    '你們銀行三點半鐵門拉下來就在裡面吹冷氣聊天，上班很涼吼？',
+    '剛剛外面抽號碼牌等超久，全分行只開兩個窗口，隔壁那個還在滑手機！',
+    '上次 3 號櫃檯那個男的明明說不用帶證件就可以辦，你們規定每天改喔！',
+    '我不是計較這三十塊手續費啦，我是奇檬子問題，叫你們主管出來講！',
+  ], k);
+}
+
+// 點客人「問清楚用途」時的直白回嘴
+export function askReplyFor(e) {
+  if (!e) return '快點幫我辦啦！';
+  if (e.cat === '關懷提問與阻詐') {
+    return pickHash([
+      '唉唷就跟你說買裝潢材料了嘛，群組助理叫我絕對不能講投資兩個字……啊不是啦！',
+      '對方是聯合國駐軍工程師啦，他說匯完這筆就會飛來台灣娶我了！',
+      '檢察官在電話裡說偵查不公開，叫我領現金去公園交給車手監管啦！',
+    ], e.id);
+  }
+  return pickHash([
+    '問那麼多幹嘛？錢是我的又不是你的，金管會規定？金管會幾號你叫他跟我講！',
+    '繳卡費跟房租啦，確認完了沒？手腳快一點好不好！',
+    '買東西給家裡用的啦，沒問題就快點幫我蓋章！',
+  ], e.id);
+}
+
+// 公開廣播處刑奧客的直白台詞
+export function roastLineFor(e, num, acct) {
+  if (acct?.brokeBully) {
+    return `全行廣播：3號櫃檯 A${num} 號帳戶餘額 ${acct.rawBal} 元的貴賓，說他跟總經理很熟要求免手續費十五元，請總經理下樓認親～`;
+  }
+  return pickHash([
+    `全行廣播：請大廳排隊的十幾位來賓注意，3號櫃檯 A${num} 號先生說他的時間最寶貴，問大家能不能讓他插隊～`,
+    `全行廣播：3號窗口 A${num} 號客人表示本行三點半就下班很涼，歡迎他明天起留下來陪我們抓帳到晚上九點～`,
+    `全行廣播：3號櫃檯 A${num} 號貴賓沒帶身分證但強調「我就是本人」，請大廳有認識他的人幫忙指認一下～`,
+  ], `${e?.id ?? ''}:${num}`);
+}

@@ -2,11 +2,11 @@ import { prepPerson } from './quality.js';
 // 一班的遊戲邏輯：14:00 → 15:30 叫號辦業務、反擊、同事主管、鐵門、抓帳、結局。
 import * as THREE from 'three';
 import { createPerson } from '../characters/person.js';
-import { WINDOWS_X, COUNTER_TOP, drawMonitor, STAFF_PASS } from '../scene/branch.js';
-import { STEP_DEFS, deskItemsFor, bizOf } from './events.js';
+import { WINDOWS_X, COUNTER_TOP, drawMonitor, drawMemo, STAFF_PASS } from '../scene/branch.js';
+import { STEP_DEFS, deskItemsFor, bizOf, accountInfoFor, openingLineFor, askReplyFor, roastLineFor } from './events.js';
 import { ERRANDS } from './errands.js';
 import { Reactions } from './reactions.js';
-import { makeTicket, makeStampProp, makePassbook, makeIdCard, makeForm, makeCash, makeCoin, makeStampMark } from './props.js';
+import { makeTicket, makeStampProp, makePassbook, makeIdCard, makeForm, makeCash, makeCoin, makeStampMark, makeDmFlyer, makeBentoBox } from './props.js';
 
 const START = 14 * 60, CLOSE = 15 * 60 + 30;
 
@@ -80,7 +80,7 @@ export class Shift {
     this.react = new Reactions(this, {
       applyFx: (fx) => this.#applyFx(fx),
       endService: (o) => this.#endService(o),
-      highlight: (text, fx) => this.#fantasy(text, fx),
+      highlight: (text, fx) => { this.#scheduleSnap(text, 0.15); this.#fantasy(text, fx); },
       monitor: (lines) => this.#monitor(lines),
       leds: () => this.#leds(),
       coworkerHelp: () => { this.helpTimer = 15; this.helpTick = 2; setTimeout(() => this.coworker.setAction('idle'), 1600); },
@@ -145,7 +145,11 @@ export class Shift {
 
   // ---------- 開局 ----------
   start({ chill = false } = {}) {
-    this.s = { san: 70, complaint: 10, boss: 50, perf: 0, accuracy: 70, conscience: 50, fun: 0, served: 0, fantasyCount: 0, scamsStopped: 0, chill, score: 0, fakesCaught: 0, bestCombo: 0 };
+    this.s = {
+      san: 70, complaint: 10, boss: 50, perf: 0, accuracy: 70, conscience: 50, fun: 0,
+      served: 0, fantasyCount: 0, scamsStopped: 0, chill, score: 0, fakesCaught: 0, bestCombo: 0,
+      flawsCaught: 0, roasts: 0, shoves: 0, bentoEaten: 0, dmSold: 0, cctvUrl: null, cctvCaption: '',
+    };
     this.react.reset(); this.combo = 0; this.stepIdle = 0; this.lastGoalKey = ''; this.fakeIntro = false; this.tutorialPicked = false;
     this.#clearErrand(); this.errandCd = 40; this.errandsDone = new Set(); this.s.errands = 0;
     this.minutes = START;
@@ -153,6 +157,13 @@ export class Shift {
     this.svc = null;
     this.held = null;
     this.awakened = false;
+    this.awakenT = 0;
+    this.bentoBites = 3;
+    this.micCd = 0;
+    this.coworkerBusy = 0;
+    this.shoveCount = 0;
+    this.pendingSnap = null;
+    this.afterTimers = [];
     this.nextArrival = 6;
     this.nagTimer = 18;
     this.bossTimer = 45;
@@ -160,11 +171,16 @@ export class Shift {
     this.rusher = null;
     this.ended = false;
     this.quitArmed = 0;
+    if (this.branch.anchors.bento) this.branch.anchors.bento.visible = true;
+    this.branch.anchors.bentoMeat?.forEach((m) => { m.visible = true; });
+    if (this.branch.anchors.stamp) this.branch.anchors.stamp.visible = true;
+    if (this.branch.anchors.rejectStamp) this.branch.anchors.rejectStamp.visible = true;
+    if (this.branch.anchors.memoTex) drawMemo(this.branch.anchors.memoTex, 0);
     this.crowd.prefill(8);
     this.player.pos.set(0, 0, 1.05); this.player.yaw = this.isTouch ? 0.85 : 0; this.player.pitch = this.isTouch ? -0.55 : -0.2; // 手機一開始就看著叫號鈕
     this.player.enabled = true;
     this.branch.anchors.gate.set(1);
-    this.#monitor(['等候客人……', '今日業績：信用卡 0/5、基金 0/3', '!系統公告：15:30 前務必完成軋票', '', '提示：按桌上紅色按鈕叫號']);
+    this.#monitor(['等候客人……', '今日協銷業績：0 / 3（未達標自己買基金）', '!系統公告：注意假證件與塗改憑條', '', '提示：按桌上紅色按鈕叫號']);
     this.#leds();
     this.hud.stats(this.s);
     this.hud.queue(0, this.crowd.waiting.length);
@@ -201,6 +217,25 @@ export class Shift {
 
   // ---------- 每幀 ----------
   update(rawDt, t) {
+    if (this.pendingSnap && this.pendingSnap.t > 0) this.pendingSnap.t -= rawDt;
+    if (this.afterTimers?.length) {
+      for (let i = this.afterTimers.length - 1; i >= 0; i--) {
+        this.afterTimers[i].t -= rawDt;
+        if (this.afterTimers[i].t <= 0) {
+          const fn = this.afterTimers.splice(i, 1)[0].fn;
+          fn?.();
+        }
+      }
+    }
+    if (this.micCd > 0) this.micCd -= rawDt;
+    if (this.awakenT > 0) {
+      this.awakenT -= rawDt;
+      if (this.awakenT <= 0) this.hud.toast('桂圓覺醒結束，恢復社畜狀態');
+    }
+    if (this.coworkerBusy > 0) {
+      this.coworkerBusy -= rawDt;
+      if (this.coworkerBusy <= 0) this.coworker.setAction('phone');
+    }
     if (this.slowmo > 0) { this.slowmo -= rawDt; this.timeScale = this.slowmo > 0 ? 0.28 : 1; if (this.slowmo <= 0) this.audio.play('slowmo_out'); }
     const dt = rawDt * this.timeScale;
     const playing = this.phase !== 'ended';
@@ -277,8 +312,18 @@ export class Shift {
       this.tutorialPicked = true;
       for (let i = 0; i < 60; i++) { const e = this.deck.draw(); const st = this.deck.stepsFor(e); if (!e.protected && st.length <= 3 && st.includes('id')) { c.event = e; break; } }
     }
-    this.svc = { customer: c, event: c.event, steps: this.deck.stepsFor(c.event), stepIndex: 0, patience: 1, arrived: false, items: {}, warned: 0, scamPhone: c.event.protected && c.event.cat === '關懷提問與阻詐', phoneSmashed: false };
-    if (c.event === RUSHER_EVENT) this.svc.steps = ['ask', 'id', 'count', 'stamp', 'give'];
+    const steps = c.event === RUSHER_EVENT ? ['ask', 'id', 'count', 'stamp', 'give'] : this.deck.stepsFor(c.event);
+    const acct = accountInfoFor(c.event, c.number);
+    let flaw = null;
+    if (this.s.served >= 1 && !c.event.protected && c.event !== RUSHER_EVENT && !acct.vip && Math.random() < 0.34) {
+      if (steps.includes('id') && Math.random() < 0.55) flaw = 'supermarket';
+      else if (steps.includes('stamp')) flaw = 'scribble';
+    }
+    this.svc = {
+      customer: c, event: c.event, steps, stepIndex: 0, patience: 1, arrived: false, items: {}, warned: 0,
+      scamPhone: c.event.protected && c.event.cat === '關懷提問與阻詐', phoneSmashed: false,
+      acct, flaw, flawState: flaw ? 'hidden' : 'none', dmPushed: false,
+    };
     c.onAtWindow = () => this.#customerArrived();
     this.hud.task(this.svc);
   }
@@ -292,10 +337,36 @@ export class Shift {
     c.person.setAction(svc.scamPhone ? 'phone' : 'idle');
     this.#placeItems();
     this.hud.task(svc);
-    const group = e.arch === 'rusher' ? 'rusher' : EMO_GROUP[e.emo] ?? 'cust_angry';
-    this.voice.say({ group, speaker: c.voice, person: c.person, name: `A${c.number}`, at: this.#head(c) });
-    this.#monitor([`A${c.number}　${bizOf(e)}`, e.amount ? `金額：${e.amount}` : '', '', '請依流程辦理']);
+    const openLine = openingLineFor(e);
+    if (e.arch === 'rusher') {
+      this.voice.say({ group: 'rusher', speaker: c.voice, person: c.person, name: `A${c.number}`, at: this.#head(c) });
+    } else if (openLine) {
+      this.voice.say({ name: `A${c.number}`, text: openLine, person: c.person, at: this.#head(c) });
+    } else {
+      const group = EMO_GROUP[e.emo] ?? 'cust_angry';
+      this.voice.say({ group, speaker: c.voice, person: c.person, name: `A${c.number}`, at: this.#head(c) });
+    }
+    this.#monitor([
+      `A${c.number}　${bizOf(e)}${e.amount ? '・' + e.amount : ''}`,
+      `存款餘額：${svc.acct.balance}`,
+      svc.acct.tag,
+      `今日協銷業績：${this.s.perf} / 3`,
+    ]);
     if (svc.scamPhone) svc.scamTimer = 7;
+    if (this.step === 'stamp' && svc.flaw === 'scribble' && svc.flawState === 'hidden') this.#revealScribble();
+  }
+
+  #revealScribble() {
+    const svc = this.svc; if (!svc || svc.flaw !== 'scribble' || svc.flawState === 'shown') return;
+    svc.flawState = 'shown';
+    this.audio.play('complaint_alarm', { volume: 0.45 });
+    this.#pop('🚨 憑條金額塗黑亂改！拿退件章', 'bad');
+    this.#monitor([
+      `A${svc.customer.number}　單據異常！`,
+      '!憑條大寫金額塗改（「參萬」塗改「三百萬」）',
+      '!依規定金額塗改無效，不得核章',
+      '👉 請拿【退件章】蓋單據（或蓋他額頭）',
+    ]);
   }
 
   #placeItems() {
@@ -303,11 +374,20 @@ export class Shift {
     const items = deskItemsFor(svc.steps);
     const offs = { form: [0, 0, 0], idcard: [-0.2, 0.004, -0.05], passbook: [0.22, 0.006, -0.05], cash: [-0.36, 0, 0.02] };
     for (const it of items) {
-      const m = { form: makeForm, idcard: makeIdCard, passbook: makePassbook, cash: makeCash }[it]();
+      const m = it === 'idcard'
+        ? makeIdCard({ flaw: svc.flaw === 'supermarket' })
+        : it === 'form'
+          ? makeForm({ flaw: svc.flaw === 'scribble' })
+          : { passbook: makePassbook, cash: makeCash }[it]();
       const o = offs[it];
       m.position.set(base.x + o[0], base.y + o[1], base.z + o[2]);
       m.rotation.y = (Math.random() - 0.5) * 0.3;
-      const label = { form: '單據（拿印章來蓋）', idcard: '查證件', passbook: '拿存摺', cash: '點鈔' }[it];
+      const label = {
+        form: svc.flaw === 'scribble' ? '塗改憑條（拿退件章退回！）' : '單據（拿印章來蓋）',
+        idcard: svc.flaw === 'supermarket' ? '可疑證件（好鄰居買菜卡？！）' : '查證件',
+        passbook: '拿存摺',
+        cash: '點鈔',
+      }[it];
       m.traverse((o2) => { if (o2.isMesh) o2.userData.interact = { id: it, label }; });
       if (m.isMesh) m.userData.interact = { id: it, label };
       this.scene.add(m);
@@ -325,18 +405,35 @@ export class Shift {
 
   #advance(msg) {
     const svc = this.svc; if (!svc) return;
+    if (this.awakenT > 0) {
+      svc.stepIndex = svc.steps.length;
+      svc.patience = 1;
+      this.s.score += 250; this.hud.score(this.s.score);
+      this.#pop('⚡ 覺醒秒辦！+250', 'good');
+      this.audio.play('success', { volume: 0.5 });
+      return this.#finishProfessional();
+    }
     svc.stepIndex++;
     svc.patience = Math.min(1, svc.patience + 0.18);
     if (msg) this.#pop('✓ ' + msg, 'good');
     this.audio.play('success', { volume: 0.35 });
     this.stepIdle = 0;
     this.hud.task(svc);
+    if (this.step === 'stamp' && svc.flaw === 'scribble' && svc.flawState === 'hidden') this.#revealScribble();
     if (svc.stepIndex >= svc.steps.length) this.#finishProfessional();
   }
 
   #finishProfessional() {
     const svc = this.svc, c = svc.customer, e = svc.event;
-    { const fx = e.choices.professional?.fx; this.#applyFx(fx && { ...fx, san: Math.round((fx.san || 0) * 0.6) }); }
+    {
+      const fx = e.choices.professional?.fx;
+      const isSalesCat = e.cat === '外匯卡險與業績';
+      this.#applyFx(fx && {
+        ...fx,
+        san: Math.round((fx.san || 0) * 0.6),
+        performance: isSalesCat ? 1 : 0, // 一般存提款不會自動算協銷業績，要推 DM 或辦卡險才有業績
+      });
+    }
     this.#applyFx({ san: 2 }); // 辦完一位的小小成就感，讓純專業路線撐得到 15:30
     this.s.served++;
     this.audio.play('cha_ching');
@@ -479,18 +576,26 @@ export class Shift {
     const st = this.step, held = this.held?.kind;
     switch (h.id) {
       case 'customer': {
-        if (held === 'stamp') return '蓋章';
+        if (held === 'stamp' || held === 'reject_stamp') return '往他額頭蓋【退件】！';
         if (st === 'ask') return '問用途';
         if (st === 'give') return '交還';
         return '說話';
       }
-      case 'coworker': return '戳珮珮姐';
+      case 'coworker': return this.phase === 'audit' && this.coin?.follow ? '抓珮珮姐討回 100 元！' : '戳珮珮姐';
       case 'boss': return '跟襄理報告';
-      case 'form': return held === 'stamp' ? '蓋章' : '單據（先拿印章）';
-      case 'stamp': return held === 'stamp' ? '放回印章' : '拿印章';
+      case 'form':
+        if (held === 'reject_stamp') return '蓋【退件章】退回！';
+        if (held === 'stamp') return '蓋核准章';
+        return this.svc?.flawState === 'shown' ? '問題單據（先拿退件章！）' : '單據（先拿印章）';
+      case 'stamp': return held === 'stamp' ? '放回核准章' : '拿核准章';
+      case 'reject_stamp': return held === 'reject_stamp' ? '放回退件章' : '拿【退件章】（抓包／蓋臉）';
+      case 'mic': return this.svc?.arrived ? '🎤 全大廳廣播公開處刑！' : '🎤 全行廣播（催客人去ATM／虧珮珮姐）';
+      case 'bento': return this.bentoBites > 0 ? `🍱 偷吃排骨便當（剩 ${this.bentoBites} 口）` : '🍱 拿起三色豆空便當盒（拿去丟人）';
+      case 'shove_sign': return '👉 甩鍋給隔壁 2 號珮珮姐！';
+      case 'dm_rack': return this.svc?.arrived ? '💳 硬塞信用卡／基金 DM（衝業績）' : '💳 拿協銷傳單（可丟人）';
       case 'call': return '叫號';
       case 'gate_switch': return this.branch.anchors.gate.state.open > 0.5 ? '拉下鐵捲門' : '升起鐵捲門';
-      case 'coin': return '撿起 1 元';
+      case 'coin': return this.coin?.follow ? '抓珮珮姐討回 100 元！' : '撿起 1 元';
       case 'errand': return '處理外場狀況';
       default: return h.label;
     }
@@ -507,21 +612,63 @@ export class Shift {
         return;
       case 'stamp':
         if (held === 'stamp') { this.#drop(); return; }
-        return this.#pick('stamp', makeStampProp(), '印章');
+        return this.#pick('stamp', makeStampProp(), '核准章');
+      case 'reject_stamp':
+        if (held === 'reject_stamp') { this.#drop(); return; }
+        return this.#pick('reject_stamp', makeStampProp({ reject: true }), '退件章');
+      case 'mic': return this.#useMic();
+      case 'bento': return this.#useBento();
+      case 'shove_sign': return this.#shoveToCoworker();
+      case 'dm_rack': return this.#pushDm();
       case 'ticket_roll': return this.#pick('ticket', makeTicket(), '號碼牌');
       case 'form':
-        if (held !== 'stamp') { this.hud.toast('先拿印章（點鈔機旁邊那顆）'); return; }
+        if (held !== 'stamp' && held !== 'reject_stamp') {
+          if (svc?.flaw === 'scribble' && svc.flawState === 'hidden') { this.#revealScribble(); return; }
+          this.hud.toast(svc?.flawState === 'shown' ? '單據有問題！拿紅色【退件章】蓋下去' : '先拿印章（點鈔機旁邊）');
+          return;
+        }
         this.player.playHands('stamp', 0.4);
         this.audio.play('stamp');
+        if (held === 'reject_stamp') {
+          const mark = makeStampMark('退件');
+          const f = svc?.items.form;
+          if (f) { mark.position.set(f.position.x + 0.02, f.position.y + 0.005, f.position.z + 0.04); this.scene.add(mark); this.dynamic.push(mark); }
+          this.#drop();
+          return this.#handleRejectForm();
+        }
         { const mark = makeStampMark(st === 'stamp' ? '已核章' : '桂圓'); const f = svc?.items.form; if (f) { mark.position.set(f.position.x + 0.04 + Math.random() * 0.02, f.position.y + 0.004, f.position.z + 0.05); this.scene.add(mark); this.dynamic.push(mark); } }
+        if (svc?.flaw) {
+          this.#applyFx({ accuracy: -16, boss: -4 });
+          this.combo = 0; this.hud.combo(0);
+          this.hud.toast('⚠️ 瑕疵單據也蓋核准？！帳務正確度 -16', 'bad');
+          svc.flaw = null; svc.flawState = 'missed';
+        }
         if (st === 'stamp') { this.#advance('蓋好了'); this.#drop(); } // 蓋完自動放回，免得下一步按 E 變成蓋客人臉
         else { this.s.accuracy -= 2; this.hud.toast('蓋了一個不用蓋的章', 'bad'); }
         return;
       case 'idcard':
-        if (st !== 'id') { this.hud.toast('證件看起來沒問題'); return; }
         this.player.playHands('grab');
         this.audio.play('paper');
-        this.#monitor([`身分核對：A${svc.customer.number}`, '證件照片：本人（大概）', '!提醒：雙證件請一併確認', '', '核對完成']);
+        if (svc?.flaw === 'supermarket') {
+          svc.flawState = 'shown';
+          this.audio.play('complaint_alarm', { volume: 0.5 });
+          this.#monitor([
+            `身分核對：A${svc.customer.number}`,
+            '!抓包：這是【好鄰居超市買菜會員卡】！',
+            '!照片是一顆高麗菜，買菜紅利 87 點',
+            '👉 請拿【退件章】蓋單據（或蓋他臉）退回！',
+          ]);
+          this.#pop('🚨 拿超市買菜卡充數！蓋退件章', 'bad');
+          this.voice.say({ name: `A${svc.customer.number}`, text: '買菜會員卡也有我名字啊！別家銀行都給過啦！', person: svc.customer.person, at: this.#head(svc.customer) });
+          return;
+        }
+        if (st !== 'id') { this.hud.toast('證件看起來沒問題'); return; }
+        this.#monitor([
+          `身分核對：A${svc.customer.number}（本人無誤）`,
+          `存款餘額：${svc.acct.balance}`,
+          svc.acct.tag,
+          '核對完成',
+        ]);
         return this.#advance('證件核對完成');
       case 'passbook':
         this.scene.remove(h.obj); this.dynamic = this.dynamic.filter((m) => m !== h.obj);
@@ -535,8 +682,16 @@ export class Shift {
       case 'keyboard':
         this.audio.play('keyboard');
         this.player.playHands('press', 0.25);
-        if (st !== 'computer') { this.#monitor(['你點開了團購網站', '不行，主管在看', '']); return; }
-        { const e = svc.event; this.#monitor([`客戶查詢：A${svc.customer.number}`, `業務：${bizOf(e)}`, e.cat === '關懷提問與阻詐' ? '!大額現金：請執行關懷提問' : e.clue && !/詐團/.test(e.clue) ? '!注意：' + e.clue : '帳戶狀態：正常', e.cat === '關懷提問與阻詐' ? '!建議：關懷提問並通報' : '', '查詢完成']); }
+        if (st !== 'computer') { this.#monitor(['你偷開了排骨便當團購表', `目前協銷業績：${this.s.perf} / 3`, '不行，林襄理在看']); return; }
+        {
+          const e = svc.event;
+          this.#monitor([
+            `客戶查詢：A${svc.customer.number}（${bizOf(e)}）`,
+            `可用餘額：${svc.acct.balance}`,
+            svc.acct.tag,
+            e.cat === '關懷提問與阻詐' ? '!大額警示：請執行關懷提問並通報165' : svc.flaw ? '!單據異常：請用【退件章】退回' : '帳戶狀態：正常',
+          ]);
+        }
         return this.#advance('查詢完成');
       case 'phone':
         this.audio.play('phone_notify');
@@ -548,7 +703,7 @@ export class Shift {
         this.audio.play('cash_drawer');
         this.player.playHands('grab');
         if (st === 'drawer') return this.#advance('現金點交完成');
-        this.hud.toast('抽屜裡有錢，也有一張「別偷看」的便條');
+        this.hud.toast('抽屜裡有錢，也有一張「帳不平自己賠」的便條');
         return;
       case 'fakebill':
         this.#clearFakeBill();
@@ -563,6 +718,7 @@ export class Shift {
       case 'errand': return this.#doErrand();
       case 'customer': return this.#useCustomer();
       case 'coworker':
+        if (this.phase === 'audit' && this.coin?.follow) return this.#foundCoin();
         this.voice.say({ group: 'coworker_nag', person: this.coworker, name: '珮珮姐' });
         this.#applyFx({ san: -1 });
         return;
@@ -588,25 +744,275 @@ export class Shift {
 
   #useCustomer() {
     const svc = this.svc, c = svc.customer, e = svc.event, st = this.step, held = this.held?.kind;
-    if (held === 'stamp') {
+    if (held === 'stamp' || held === 'reject_stamp') {
       this.player.playHands('stamp', 0.4);
       this.audio.play('stamp_face', { at: this.#head(c) });
       c.person.stampFace('退件');
       c.person.hit(new THREE.Vector3(0, 0, -1), 0.5);
+      this.#scheduleSnap(`把【退件章】直接蓋在 A${c.number} 額頭上`);
+      if (svc?.flaw && !this.react.isFragileCust(c)) {
+        this.s.flawsCaught++; this.s.served++;
+        this.s.score += 420; this.hud.score(this.s.score);
+        this.#drop();
+        this.#pop('💥 物理退件蓋額頭！+420', 'good');
+        return this.#fantasy('單據亂寫？直接蓋額頭退件！', { san: 10, fun: 16, accuracy: 6, complaint_risk: 5 }, () => this.#endService({ dazed: true }));
+      }
       if (!this.react.isFragileCust(c)) this.voice.say({ group: 'cust_stamped', speaker: c.voice, person: c.person, name: `A${c.number}`, at: this.#head(c) });
+      this.#drop();
       return this.react.hitCustomer(c, { atWindow: true, stampFace: true });
     }
     if (st === 'ask') {
-      this.voice.say({ group: EMO_GROUP[e.emo] ?? 'cust_polite', speaker: c.voice, person: c.person, name: `A${c.number}`, at: this.#head(c) });
+      this.voice.say({ name: `A${c.number}`, text: askReplyFor(e), person: c.person, at: this.#head(c) });
       return this.#advance('問完了');
     }
     if (st === 'give') {
       this.player.playHands('grab');
       this.audio.play('paper');
       if (this.held?.kind === 'passbook') this.#clearHeld();
+      if (svc?.flaw) {
+        this.#applyFx({ accuracy: -14 });
+        this.hud.toast('⚠️ 買菜卡沒退件就放行！帳務正確度 -14', 'bad');
+      }
       return this.#advance('交還完成');
     }
     this.react.onPoke(c);
+  }
+
+  // ---------- 新增白目＆真實互動：退件、廣播處刑、吃排骨便當、甩鍋珮珮姐、塞業績DM ----------
+  #handleRejectForm() {
+    const svc = this.svc;
+    if (!svc?.arrived) return;
+    const c = svc.customer;
+    if (svc.flaw) {
+      const fast = svc.flawState === 'hidden';
+      this.s.flawsCaught++;
+      this.s.served++;
+      this.combo++; this.s.bestCombo = Math.max(this.s.bestCombo, this.combo);
+      const pts = fast ? 380 : 260;
+      this.s.score += pts; this.hud.score(this.s.score); this.hud.combo(this.combo);
+      this.#applyFx({ accuracy: 6, san: 5, boss: 3, fun: 6 });
+      this.audio.play('cha_ching');
+      this.#pop(fast ? '👁️ 神眼秒抓包退件！+380' : '✓ 抓包退件！+260', 'good');
+      c.person.setExpression('shocked');
+      this.voice.say({
+        name: `A${c.number}`,
+        text: svc.flaw === 'supermarket' ? '嘖，買菜會員卡不行就不行，我回家拿身分證啦！' : '塗改一下也不給過，我去旁邊重寫一張總行了吧！',
+        person: c.person, at: this.#head(c),
+      });
+      this.#endService({});
+      return;
+    }
+    // 沒瑕疵卻故意蓋退件章找碴
+    if (this.react.isFragileCust(c)) {
+      return this.react.hitCustomer(c, { atWindow: true, stampFace: true });
+    }
+    c.person.setExpression('furious'); c.person.setAction('slam_counter');
+    this.voice.say({ name: `A${c.number}`, text: '我單子明明一字不漏寫對，你給我蓋退件？！你故意找碴喔！', person: c.person, at: this.#head(c) });
+    this.#scheduleSnap(`無故把 A${c.number} 正常單據蓋【退件】趕走`);
+    this.#fantasy('看你不順眼，退件重寫！', { san: 8, fun: 12, complaint_risk: 9, boss: -4 }, () => this.#endService({ angry: true }));
+  }
+
+  #useMic() {
+    if (this.micCd > 0) { this.hud.toast('廣播麥克風冷卻中…'); return; }
+    this.micCd = 10;
+    this.player.playHands('press');
+    this.audio.play('dingdong');
+    const svc = this.svc;
+    if (svc?.arrived) {
+      const c = svc.customer;
+      if (this.react.isFragileCust(c)) {
+        this.voice.say({ name: '3號櫃檯廣播', text: '警衛阿龍請支援 3 號窗口，幫這位貴賓倒杯溫開水～' });
+        svc.patience = Math.min(1, svc.patience + 0.25);
+        this.#applyFx({ conscience: 3, san: 2 });
+        this.#pop('溫馨廣播 +耐心', 'good');
+        return;
+      }
+      this.s.roasts++;
+      const roast = roastLineFor(svc.event, c.number, svc.acct);
+      this.voice.say({ name: '📣 全大廳處刑廣播', text: roast });
+      for (const o of this.crowd.list) {
+        if (o !== c && o.state === 'waiting') {
+          o.person.setExpression('happy');
+          o.person.setAction(Math.random() < 0.5 ? 'clap' : 'cheer');
+          setTimeout(() => { if (o.state === 'waiting') o.person.setAction(o.idleAction ?? 'idle'); }, 4500);
+        }
+      }
+      setTimeout(() => this.audio.play('crowd_cheer'), 650);
+      c.person.setExpression('shocked'); c.person.setAction('stunned');
+      this.#scheduleSnap(`全行廣播公開處刑 A${c.number}（大廳鼓掌）`);
+      setTimeout(() => {
+        if (this.svc === svc) {
+          this.voice.say({ name: `A${c.number}`, text: '你、你廣播那麼大聲幹嘛啦！丟臉死了我不辦了！', person: c.person, at: this.#head(c) });
+        }
+      }, 2400);
+      this.#fantasy('全行廣播公開處刑！社死現場', { san: 14, fun: 20, complaint_risk: 7, boss: -5 }, () => {
+        if (this.svc === svc) this.#endService({ angry: true });
+      });
+      return;
+    }
+    // 窗口沒人：廣播趕人去 ATM 或公開虧珮珮姐
+    const waiting = this.crowd.list.filter((c) => c.state === 'waiting' && !c.event?.protected && c !== this.rusher);
+    if (waiting.length && (!this.lastMicLobby || this.lastMicLobby === 'peipei')) {
+      this.lastMicLobby = 'atm';
+      const target = waiting[waiting.length - 1];
+      this.voice.say({ name: '📣 3號櫃檯廣播', text: '溫馨提醒：領一千塊跟刷存摺不用排半小時，左邊 ATM 不用等喔～' });
+      setTimeout(() => {
+        if (target.state === 'waiting') {
+          this.voice.say({ name: `A${target.number}`, text: '……對吼，那我排屁喔，去按 ATM 好了。', person: target.person, interrupt: false });
+          this.crowd.leave(target);
+          this.hud.queue(this.s.served, this.crowd.waiting.length);
+          this.#pop('成功勸退 1 人去 ATM！', 'good');
+        }
+      }, 2200);
+      this.#applyFx({ san: 5, fun: 8 });
+    } else {
+      this.lastMicLobby = 'peipei';
+      this.s.roasts++;
+      this.voice.say({ name: '📣 3號櫃檯廣播', text: '報告全體來賓：隔壁 2 號櫃檯珮珮姐團購的面膜已經結單了，她現在很有空可以幫忙叫號～' });
+      this.coworker.setExpression('furious'); this.coworker.setAction('angry_point');
+      setTimeout(() => {
+        this.voice.say({ name: '珮珮姐', text: '你廣播屁喔！誰准你講我買面膜的！', person: this.coworker });
+        setTimeout(() => { if (this.coworkerBusy <= 0) this.coworker.setAction('phone'); }, 2600);
+      }, 2500);
+      this.#applyFx({ san: 7, fun: 12, boss: -2 });
+    }
+  }
+
+  #useBento() {
+    if (this.bentoBites <= 0) {
+      if (this.branch.anchors.bento) this.branch.anchors.bento.visible = false;
+      return this.#pick('bento', makeBentoBox({ empty: true }), '三色豆便當盒（拿去丟人）');
+    }
+    this.bentoBites--;
+    this.s.bentoEaten++;
+    if (this.bentoBites === 1 && this.branch.anchors.bentoMeat?.[0]) this.branch.anchors.bentoMeat[0].visible = false;
+    if (this.bentoBites === 0) this.branch.anchors.bentoMeat?.forEach((m) => { m.visible = false; });
+    this.player.playHands('grab', 0.5);
+    this.audio.play('paper');
+    const svc = this.svc;
+    if (this.bossState === 'patrol_wait' || this.bossState === 'summoned') {
+      this.boss.setExpression('furious');
+      this.voice.say({ name: '林襄理', text: '上班時間在櫃檯啃排骨？！你的服務熱忱被你吃下肚了嗎！', person: this.boss });
+      this.#scheduleSnap('在林襄理眼皮底下偷啃排骨便當');
+      this.#applyFx({ san: 8, fun: 14, boss: -10 });
+      this.#pop('當襄理面吃排骨！理智 +8', 'good');
+      return;
+    }
+    if (svc?.arrived) {
+      const c = svc.customer;
+      if (svc.event.arch === 'grandma' || svc.acct?.vip) {
+        svc.patience = Math.min(1, svc.patience + 0.35);
+        this.hud.patience(svc.patience);
+        this.voice.say({ name: `A${c.number}`, text: '哎唷到現在還沒吃午飯喔？快吃快吃，排骨冷掉傷胃，我不急！', person: c.person, at: this.#head(c) });
+        this.#applyFx({ san: 14, conscience: 2 });
+        this.#pop('暖心客人等你吃飯！理智 +14', 'good');
+      } else {
+        c.person.setExpression('furious'); c.person.setAction('slam_counter');
+        this.audio.play('slap', { at: this.#head(c) });
+        svc.patience = Math.max(0.08, svc.patience - 0.25);
+        this.hud.patience(svc.patience);
+        this.voice.say({ name: `A${c.number}`, text: '我在趕時間等你蓋章，你當著我的面吃排骨便當？！', person: c.person, at: this.#head(c) });
+        this.#scheduleSnap(`當著 A${c.number} 的面大口吃排骨便當`);
+        this.#applyFx({ san: 12, fun: 15, complaint_risk: 7 });
+        this.#pop('當奧客面啃排骨！爽 +15', 'good');
+      }
+      return;
+    }
+    this.#applyFx({ san: 10 });
+    this.#pop(`偷咬一口排骨 理智+10（剩 ${this.bentoBites} 口）`, 'good');
+    if (this.bentoBites === 0) this.hud.toast('排骨跟滷蛋吃光了，只剩萬惡三色豆（再點可拿去丟人）');
+  }
+
+  #shoveToCoworker() {
+    const svc = this.svc;
+    if (!svc?.arrived) { this.hud.toast('目前沒客人可以推給珮珮姐'); return; }
+    if (svc.event === RUSHER_EVENT) { this.hud.toast('15:29 衝刺哥死賴在 3 號不肯走！'); return; }
+    if (this.coworkerBusy > 0) { this.hud.toast('珮珮姐還在跟上一個被你推過去的客人吵架！', 'bad'); return; }
+    if (this.shoveCount >= 3) {
+      this.coworker.setExpression('furious'); this.coworker.setAction('angry_point');
+      this.voice.say({ name: '珮珮姐', text: '你今天推幾個過來了？！林襄理～3號都在擺爛推客人啦！', person: this.coworker });
+      this.#applyFx({ boss: -8, san: -2 });
+      return;
+    }
+    this.shoveCount++;
+    this.s.shoves++;
+    this.coworkerBusy = 18;
+    const c = svc.customer;
+    this.player.playHands('press');
+    this.audio.play('dingdong');
+    if (this.held && this.held.kind !== 'ticket') this.#drop();
+    const old = this.dynamic; this.dynamic = [];
+    setTimeout(() => this.#clearItems(old), 500);
+    this.svc = null;
+    this.hud.task(null);
+    this.#scheduleSnap(`把 A${c.number} 甩鍋推去 2 號櫃檯找珮珮姐`);
+    this.#fantasy('禍水東引：請洽隔壁 2 號資深王牌珮珮姐！', { san: 10, fun: 16, complaint_risk: 3, boss: -3 });
+    c.state = 'shoved';
+    c.goTo([new THREE.Vector3(WINDOWS_X[1], 0, -1.05)], () => {
+      c.face(0);
+      c.person.setAction('slam_counter'); c.person.setExpression('furious');
+      this.coworker.setAction('beg'); this.coworker.setExpression('shocked');
+      this.voice.say({ name: `A${c.number}`, text: '小姐！隔壁說你是二十年王牌，快點幫我辦啦！', person: c.person, at: this.#head(c) });
+      setTimeout(() => {
+        this.voice.say({ name: '珮珮姐', text: '欸？！干我屁事啦！我今天腰痛不能打鍵盤耶！', person: this.coworker });
+      }, 2400);
+      setTimeout(() => {
+        if (c.state === 'shoved') this.crowd.leave(c, { angry: true });
+      }, 11000);
+    });
+  }
+
+  #pushDm() {
+    const svc = this.svc;
+    if (!svc?.arrived) {
+      return this.#pick('dm', makeDmFlyer(), '基金信用卡 DM（可丟人）');
+    }
+    if (svc.dmPushed) { this.hud.toast('這位已經推銷過了，再塞會被打'); return; }
+    svc.dmPushed = true;
+    this.player.playHands('grab');
+    this.audio.play('paper');
+    const c = svc.customer;
+    const tr = this.react.custTraits(c);
+    if (svc.acct?.vip) {
+      this.s.perf += 2; this.s.dmSold += 2;
+      this.s.score += 600; this.hud.score(this.s.score);
+      if (this.branch.anchors.memoTex) drawMemo(this.branch.anchors.memoTex, this.s.perf);
+      this.#applyFx({ san: 10, boss: 14 });
+      this.audio.play('cha_ching');
+      c.person.setExpression('happy'); c.person.setAction('wave');
+      this.voice.say({ name: `A${c.number}（鑽石大戶）`, text: '好啊看你年輕人這麼打拚，基金幫我扣十萬，無限卡也順便辦一張！', person: c.person, at: this.#head(c) });
+      this.#pop('💎 大戶阿莎力簽單！業績 +2', 'good');
+      return;
+    }
+    if (this.react.isFragileCust(c)) {
+      this.s.perf += 1; this.s.dmSold += 1;
+      if (this.branch.anchors.memoTex) drawMemo(this.branch.anchors.memoTex, this.s.perf);
+      this.#applyFx({ boss: 5, conscience: -10, san: -3 });
+      this.voice.say({ name: `A${c.number}`, text: '阿嬤看不懂字啦，妹妹你說這個保本不會賠，那阿嬤就幫你簽……', person: c.person, at: this.#head(c) });
+      this.hud.toast('業績 +1，但推銷高風險基金給長輩，良心有點痛（良心 -10）', 'bad', 3500);
+      return;
+    }
+    if (tr.temper >= 0.62) {
+      c.person.setExpression('furious'); c.person.setAction('angry_point');
+      svc.patience = Math.max(0.06, svc.patience - 0.22);
+      this.hud.patience(svc.patience);
+      // 客人把 DM 揉爛丟回你臉上
+      const from = this.#head(c);
+      const dir = this.camera.position.clone().sub(from).normalize();
+      this.projectiles.throw(makeDmFlyer(), from.clone().addScaledVector(dir, 0.5), dir, { kind: 'back', speed: 8.5 });
+      setTimeout(() => { this.player.shake(0.35, 0.06); this.audio.play('hit_soft'); }, 220);
+      this.voice.say({ name: `A${c.number}`, text: '我來辦正事你給我塞信用卡傳單？！還你啦！', person: c.person, at: from });
+      this.#applyFx({ san: -3, complaint_risk: 3, fun: 4 });
+      this.#pop('DM 被揉爛丟回來！', 'bad');
+      return;
+    }
+    this.s.perf += 1; this.s.dmSold += 1;
+    this.s.score += 180; this.hud.score(this.s.score);
+    if (this.branch.anchors.memoTex) drawMemo(this.branch.anchors.memoTex, this.s.perf);
+    this.#applyFx({ boss: 6, san: 2 });
+    this.audio.play('success');
+    this.voice.say({ name: `A${c.number}`, text: '好啦看你被襄理盯得這麼緊，幫你填一張衝個業績。', person: c.person, at: this.#head(c) });
+    this.#pop(`💳 協銷成功！業績 ${this.s.perf}/3`, 'good');
   }
 
   #tickHold() {
@@ -677,6 +1083,7 @@ export class Shift {
     setTimeout(() => this.audio.play('paper_flutter', { at: origin }), 900);
     this.money.burst(origin, 2.4);
     this.player.playHands('count', 1.2);
+    this.#scheduleSnap('點鈔機超頻狂噴千鈔下錢雨', 0.45);
     for (const c of this.crowd.list) if (c.state === 'waiting') { c.person.setAction('cheer'); c.person.setExpression('happy'); setTimeout(() => c.person.setAction(c.idleAction), 4000); }
     setTimeout(() => this.audio.play('crowd_cheer'), 700);
     const svc = this.svc;
@@ -700,11 +1107,14 @@ export class Shift {
     this.player.setHeld(mesh);
     this.player.playHands('grab');
     if (kind === 'stamp') this.branch.anchors.stamp.visible = false;
+    if (kind === 'reject_stamp') this.branch.anchors.rejectStamp.visible = false;
     this.hud.held(name);
   }
 
   #drop() {
     if (this.held?.kind === 'stamp') this.branch.anchors.stamp.visible = true;
+    if (this.held?.kind === 'reject_stamp') this.branch.anchors.rejectStamp.visible = true;
+    if (this.held?.kind === 'bento' && this.branch.anchors.bento) this.branch.anchors.bento.visible = true;
     if (this.held?.kind === 'passbook' && this.svc?.items.passbook) {
       // 放回櫃檯
       const m = makePassbook(); const b = this.branch.anchors.docSpot;
@@ -719,9 +1129,17 @@ export class Shift {
 
   #throw() {
     const kind = this.held?.kind ?? 'ticket';
-    const mesh = kind === 'stamp' ? makeStampProp() : kind === 'passbook' ? makePassbook() : makeTicket();
-    if (kind === 'ticket') mesh.scale.setScalar(1.6);
-    if (kind === 'stamp') { setTimeout(() => { this.branch.anchors.stamp.visible = true; }, 2500); }
+    const mkMesh = () => {
+      if (kind === 'stamp') return makeStampProp();
+      if (kind === 'reject_stamp') return makeStampProp({ reject: true });
+      if (kind === 'passbook') return makePassbook();
+      if (kind === 'dm') return makeDmFlyer();
+      if (kind === 'bento') return makeBentoBox({ empty: true });
+      const t = makeTicket(); t.scale.setScalar(1.6); return t;
+    };
+    if (kind === 'stamp') setTimeout(() => { this.branch.anchors.stamp.visible = true; }, 2500);
+    if (kind === 'reject_stamp') setTimeout(() => { this.branch.anchors.rejectStamp.visible = true; }, 2500);
+    if (kind === 'bento') setTimeout(() => { if (this.branch.anchors.bento) this.branch.anchors.bento.visible = true; }, 3500);
     if (kind !== 'ticket') this.#clearHeld();
     const dir = this.player.forward();
     // 自動瞄準：準星附近（約 14 度內）有人就朝他的頭丟，手機上比較丟得中
@@ -730,10 +1148,21 @@ export class Shift {
       for (const pp of cands) { const h = pp.getHeadPosition(new THREE.Vector3()); const v = h.sub(eye); const d = v.length(); if (d > 14) continue; const ang = v.normalize().angleTo(dir); if (ang < bestA) { bestA = ang; best = v.clone(); } }
       if (best) dir.copy(best).add(new THREE.Vector3(0, 0.04, 0)).normalize(); }
     const from = this.camera.position.clone().addScaledVector(dir, 0.35).add(new THREE.Vector3(0, -0.12, 0));
-    const proj = this.projectiles.throw(mesh, from, dir, { kind, speed: kind === 'stamp' ? 12 : 10 });
+    const hard = kind === 'stamp' || kind === 'reject_stamp' || kind === 'bento';
+    const proj = this.projectiles.throw(mkMesh(), from, dir, { kind: hard ? 'stamp' : kind, speed: hard ? 12 : 10 });
+    // 桂圓覺醒：號碼牌散彈連發 5 張！
+    if (this.awakenT > 0) {
+      const up = new THREE.Vector3(0, 1, 0);
+      for (const ang of [-0.15, -0.075, 0.075, 0.15]) {
+        const extra = makeTicket(); extra.scale.setScalar(1.6);
+        const d2 = dir.clone().applyAxisAngle(up, ang);
+        this.projectiles.throw(extra, from.clone(), d2, { kind: 'ticket', speed: 12.5 });
+      }
+    }
     this.react.onThrow(proj, from, dir, this.projectiles.targets.map((t) => t.person));
     this.player.playHands('throw', 0.32);
     this.audio.play('throw_whoosh');
+    if (kind === 'bento') this.#scheduleSnap('把吃剩的三色豆便當盒砸出去', 0.18);
   }
 
   #onHit(p, target, dir) {
@@ -742,8 +1171,12 @@ export class Shift {
     const hard = p.kind === 'stamp';
     const at = target.person.getHeadPosition(new THREE.Vector3());
     this.audio.play(hard ? 'hit_hard' : 'hit_soft', { at });
-    if (who === 'coworker') { this.coworker.hit(dir, 1); return this.react.hitCoworker(); }
-    if (who === 'boss') { this.boss.hit(dir, 1.2); return this.react.hitBoss(); }
+    if (who === 'coworker') {
+      this.coworker.hit(dir, 1);
+      if (this.phase === 'audit' && this.coin?.follow) return this.#foundCoin();
+      return this.react.hitCoworker();
+    }
+    if (who === 'boss') { this.boss.hit(dir, 1.2); this.#scheduleSnap('拿東西精準砸中林襄理的頭', 0.12); return this.react.hitBoss(); }
     if (who === 'errand') return this.#hitErrand(dir);
     if (who === 'guard') { this.guard.hit(dir, 0.6); return this.react.hitGuard(); }
     // 客人
@@ -777,7 +1210,7 @@ export class Shift {
     if (free) this.awakened = false;
     this.#applyFx(fx, { noComplaint: free });
     if (Math.random() < 0.35) setTimeout(() => this.voice.say({ group: 'self_fantasy', name: '你', interrupt: false }), 2300);
-    setTimeout(() => after?.(), 1200);
+    if (after) this.afterTimers.push({ t: 1.2, fn: after });
   }
 
   #lazy() {
@@ -875,6 +1308,7 @@ export class Shift {
     c.path = []; c.person.setAction('flattened'); c.person.setExpression('dizzy');
     this.audio.play('squash', { at: c.pos }); this.audio.play('slide_whistle_down');
     this.voice.say({ group: 'cust_flat', speaker: c.voice, person: c.person, name: c === this.rusher ? '15:29 衝刺哥' : `A${c.number}` });
+    this.#scheduleSnap(c === this.rusher ? '15:29 拉下鐵捲門把衝刺哥壓成紙片' : `拉下鐵捲門壓扁 A${c.number}`, 0.15);
     if (c === this.rusher) {
       this.#fantasy(RUSHER_EVENT.choices.fantasy.text, RUSHER_EVENT.choices.fantasy.fx);
     } else {
@@ -887,7 +1321,7 @@ export class Shift {
   #tickStaff(dt) {
     if (this.phase !== 'shift' && this.phase !== 'closing') return;
     this.nagTimer -= dt;
-    if (this.nagTimer <= 0 && this.helpTimer <= 0) {
+    if (this.nagTimer <= 0 && this.helpTimer <= 0 && this.coworkerBusy <= 0) {
       this.nagTimer = 30 + Math.random() * 18;
       if (!this.voice.busy) {
         this.voice.say({ group: 'coworker_nag', person: this.coworker, name: '珮珮姐（隔壁 2 號）' });
@@ -947,9 +1381,49 @@ export class Shift {
   #startAudit() {
     if (this.phase === 'audit' || this.phase === 'ended') return;
     this.phase = 'audit';
-    this.auditT = 75;
     this.audio.stopMusic?.();
+    // 零失誤神級桂圓：直接一秒平帳免抓帳！
+    if (this.s.accuracy >= 92 && this.s.served >= 6) {
+      this.coin = null;
+      this.audio.play('cha_ching');
+      this.hud.caption('15:30 帳一次就平！分毫不差！', 2.6);
+      this.hud.toast('零失誤神級平帳！直接加 800 好評分準時下班！', 'good', 3500);
+      this.s.score += 800; this.hud.score(this.s.score);
+      this.voice.say({ name: '珮珮姐', text: '蛤？！你今天帳一秒就平了喔？太扯了吧！', person: this.coworker });
+      this.hud.task(null);
+      setTimeout(() => this.#end(this.#judge()), 2500);
+      return;
+    }
+    this.auditT = 75;
     this.audio.play('complaint_alarm');
+    const chasePeipei = Math.random() < 0.42;
+    if (chasePeipei) {
+      this.hud.caption('帳差 100 元！珮珮姐偷借零錢要落跑了！', 3.0);
+      this.hud.toast('快追上去點珮珮姐（或拿號碼牌砸她）把 100 元討回來！', 'bad', 4500);
+      this.voice.say({ name: '珮珮姐', text: '帳差一百喔？哎呀不管啦我要趕去拿團購面膜，先溜囉～', person: this.coworker, key: null });
+      const w = new Walker(this.coworker); w.speed = 1.45; this.coworkerWalker = w;
+      const loopWalk = () => {
+        if (this.phase !== 'audit' || !this.coin) return;
+        w.go([
+          new THREE.Vector3(5.6, 0, 2.5),
+          new THREE.Vector3(1.8, 0, 3.35),
+          new THREE.Vector3(-2.6, 0, 2.4),
+        ], loopWalk, 'walk');
+      };
+      loopWalk();
+      const bill = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.01, 0.09), new THREE.MeshStandardMaterial({ color: 0xff3b3b, emissive: 0xaa2020 }));
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd21f, transparent: true, opacity: 0.85 }));
+      bill.add(glint);
+      const inter = { id: 'coin', label: '攔住珮珮姐討回 100 元！' };
+      bill.userData.interact = inter; glint.userData.interact = inter;
+      const hit = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+      hit.userData.interact = inter; bill.add(hit);
+      bill.position.copy(this.coworker.group.position).setY(1.05);
+      this.scene.add(bill); this.dynamic.push(bill);
+      this.coin = { mesh: bill, spot: { where: '準備落跑的珮珮姐口袋裡' }, glint, ping: 1.5, follow: this.coworker };
+      this.hud.task(null);
+      return;
+    }
     this.hud.caption('帳差 1 元！75 秒內找出來', 2.8);
     this.hud.toast('仔細聽，硬幣會發出叮的聲音', '', 4000);
     this.voice.say({ name: '珮珮姐', text: '帳差一塊喔，你慢慢找，我先下班囉～', person: this.coworker, key: null });
@@ -971,12 +1445,20 @@ export class Shift {
   }
 
   #tickAudit(dt, t) {
+    if (!this.coin && this.auditT === undefined) return;
     this.auditT -= dt;
     this.hud.clock(CLOSE + (75 - this.auditT) / 2, true);
     this.coworkerWalker?.update(dt, t);
     if (!this.coin) return;
+    if (this.coin.follow) {
+      this.coin.mesh.position.copy(this.coin.follow.group.position).setY(1.05);
+    }
     this.coin.glint.scale.setScalar(1 + Math.sin(t * 8) * 0.6);
-    if (Math.ceil(this.auditT) !== this.auditShown) { this.auditShown = Math.ceil(this.auditT); this.hud.audit(this.auditT, this.auditT < 30 ? `珮珮姐傳訊息：「好像在${this.coin.spot.where}？」` : ''); }
+    if (Math.ceil(this.auditT) !== this.auditShown) {
+      this.auditShown = Math.ceil(this.auditT);
+      const hint = this.coin.follow ? '快攔住正在櫃檯後面繞圈拿包包的珮珮姐！' : (this.auditT < 30 ? `珮珮姐傳訊息：「好像在${this.coin.spot.where}？」` : '');
+      this.hud.audit(this.auditT, hint);
+    }
     this.coin.ping -= dt;
     if (this.coin.ping <= 0) { this.coin.ping = 3.2; this.audio.play('coin_single', { at: this.coin.mesh.position, volume: 1 }); }
     if (Math.floor(this.auditT) % 15 === 0 && Math.floor(this.auditT) !== this.lastAuditToast && this.auditT > 1) {
@@ -988,8 +1470,16 @@ export class Shift {
 
   #foundCoin() {
     if (!this.coin) return;
+    const fromPeipei = !!this.coin.follow;
+    const where = this.coin.spot.where;
     this.audio.play('coin_single'); this.audio.play('success');
-    this.hud.caption(`找到了！在${this.coin.spot.where}`, 2.2);
+    if (fromPeipei) {
+      this.coworkerWalker.path = [];
+      this.coworker.setAction('beg'); this.coworker.setExpression('shocked');
+      this.voice.say({ name: '珮珮姐', text: '哎唷好啦好啦！早上找零錢跟你借一百塊買排骨便當忘了還嘛，兇什麼兇！', person: this.coworker });
+      this.#scheduleSnap('15:30 抓帳攔截偷借 100 元落跑的珮珮姐', 0.1);
+    }
+    this.hud.caption(`平帳了！在${where}`, 2.2);
     this.scene.remove(this.coin.mesh);
     this.coin = null;
     this.hud.task(null);
@@ -998,10 +1488,10 @@ export class Shift {
 
   #judge() {
     const s = this.s;
-    if (s.fantasyCount >= 6) return 'legendFantasy';
+    if (s.fantasyCount >= 5 || (s.roasts ?? 0) + (s.shoves ?? 0) >= 3) return 'legendFantasy';
     if (s.scamsStopped >= 3) return 'guardian';
     if (s.served >= 9 && s.accuracy >= 78 && s.conscience >= 55 && s.complaint < 15) return 'legend'; // 文字寫「沒客訴、流程沒漏」，門檻要對得上
-    if (s.boss <= 25 || s.perf <= 2) return 'fund';
+    if (s.perf < 3 && s.boss < 48) return 'fund';
     return 'normal';
   }
 
@@ -1012,18 +1502,79 @@ export class Shift {
     const add = (k, v) => { s[k] = THREE.MathUtils.clamp(s[k] + (v || 0), 0, 100); };
     add('san', fx.san);
     let cr = fx.complaint_risk || 0;
-    if (cr > 0 && (s.chill || noComplaint)) cr = 0;
+    if (cr > 0 && (s.chill || noComplaint || this.awakenT > 0)) cr = 0;
     add('complaint', cr);
     add('boss', fx.boss); add('accuracy', fx.accuracy); add('conscience', fx.conscience);
-    s.perf += fx.performance || 0;
+    if (fx.performance) {
+      s.perf += fx.performance;
+      if (this.branch.anchors.memoTex) drawMemo(this.branch.anchors.memoTex, s.perf);
+    }
     const stress = Math.max(0, -(fx.san || 0));
-    add('fun', (fx.fun || 0) + stress * 1.5);
-    if (s.fun >= 100 && !this.awakened) { this.awakened = true; s.fun = 30; this.hud.toast('🔥 桂圓覺醒', 'good', 2500); this.audio.play('success'); }
+    if (this.awakenT <= 0) add('fun', (fx.fun || 0) + stress * 1.5);
+    if (s.fun >= 100 && this.awakenT <= 0) {
+      this.awakenT = 8.5;
+      this.awakened = true;
+      s.fun = 0;
+      this.audio.play('counting_machine_overdrive');
+      this.audio.play('fantasy_sting');
+      this.hud.caption('🔥 桂圓覺醒：老子不忍了！', 2.4);
+      this.hud.toast('⚡ 8 秒無雙：免客訴＋號碼牌散彈連發＋一鍵秒辦！', 'good', 3800);
+      this.#scheduleSnap('桂圓覺醒暴走現場', 0.2);
+    }
     if (s.chill) s.san = Math.max(15, s.san);
     this.hud.stats(s);
     if (this.phase === 'ended') return;
     if (s.san <= 0) this.#end('snap');
     else if (s.complaint >= 100) this.#end('fsc');
+  }
+
+  #scheduleSnap(caption, delay = 0.22) {
+    this.pendingSnap = { t: delay, caption };
+  }
+
+  // 在 renderer.render 之後立刻擷取畫面，轉成黑白高反差 CCTV 監視器外流照
+  afterRender(srcCanvas) {
+    if (!this.pendingSnap || this.pendingSnap.t > 0) return;
+    const { caption } = this.pendingSnap;
+    this.pendingSnap = null;
+    try {
+      const w = 640, h = 360;
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d');
+      const sw = srcCanvas.width, sh = srcCanvas.height;
+      const targetAspect = w / h, srcAspect = sw / Math.max(1, sh);
+      let sx = 0, sy = 0, cw = sw, ch = sh;
+      if (srcAspect > targetAspect) { cw = sh * targetAspect; sx = (sw - cw) / 2; }
+      else { ch = sw / targetAspect; sy = (sh - ch) / 2; }
+      g.filter = 'grayscale(100%) contrast(145%) brightness(92%)';
+      g.drawImage(srcCanvas, sx, sy, cw, ch, 0, 0, w, h);
+      g.filter = 'none';
+      // 監視器綠灰暗角與掃描線
+      g.fillStyle = 'rgba(16, 38, 26, 0.18)';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(0, 0, 0, 0.22)';
+      for (let y = 0; y < h; y += 4) g.fillRect(0, y, w, 2);
+      // 四角準星框
+      g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 3;
+      for (const [bx, by, dx, dy] of [[16, 16, 1, 1], [w - 16, 16, -1, 1], [16, h - 16, 1, -1], [w - 16, h - 16, -1, -1]]) {
+        g.beginPath(); g.moveTo(bx, by + dy * 22); g.lineTo(bx, by); g.lineTo(bx + dx * 22, by); g.stroke();
+      }
+      // REC 與時間戳
+      g.fillStyle = 'rgba(0,0,0,0.62)'; g.fillRect(24, 22, 228, 30); g.fillRect(w - 252, 22, 228, 30);
+      g.fillStyle = '#ff2a2a'; g.beginPath(); g.arc(38, 37, 6, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fff'; g.font = '900 17px monospace'; g.textBaseline = 'middle';
+      g.fillText('REC  CAM-03 3號櫃檯', 52, 37);
+      const m = Math.min(this.minutes, CLOSE);
+      const ts = `115/12/21 ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}:${String(Math.floor((m * 60) % 60)).padStart(2, '0')}`;
+      g.fillText(ts, w - 242, 37);
+      if (caption) {
+        g.fillStyle = 'rgba(0,0,0,0.78)'; g.fillRect(0, h - 46, w, 46);
+        g.fillStyle = '#ffd21f'; g.font = '900 20px sans-serif'; g.textAlign = 'center';
+        g.fillText(`【監視器外流】${caption}`, w / 2, h - 22);
+      }
+      this.s.cctvUrl = c.toDataURL('image/jpeg', 0.84);
+      this.s.cctvCaption = caption;
+    } catch { /* WebGL context lost 等極端狀況略過 */ }
   }
 
   #end(key) {
@@ -1061,8 +1612,8 @@ export class Shift {
     const st = this.step, held = this.held?.kind, svc = this.svc;
     if (this.phase === 'audit') {
       p.autoTarget = null;
-      this.hud.goal('跟著「叮」聲，找出 1 元', '👂', 'alert');
-      this.#mark(null); return;
+      this.hud.goal(this.coin?.follow ? '快攔住落跑的珮珮姐討回 100 元！' : '跟著「叮」聲，找出 1 元', this.coin?.follow ? '🏃‍♀️' : '👂', 'alert');
+      this.#mark(this.coin?.follow ? this.coin.mesh.position : null); return;
     }
     if (this.phase === 'ended') { this.hud.goal(null); this.#mark(null); return; }
     if (!svc) {
@@ -1078,6 +1629,10 @@ export class Shift {
     } else if (svc.fake === 'shown' && this.fakeBill) {
       goal = '嗶！點紅色偽鈔挑出來'; icon = '🚨'; kind = 'alert';
       mark = at(this.fakeBill); tgt = { pos: desk, look: mark };
+    } else if (svc.flawState === 'shown') {
+      if (held === 'reject_stamp') { goal = '點單據蓋【退件】（或直接蓋他額頭！）'; icon = '🔴'; kind = 'alert'; mark = at(svc.items.form); }
+      else { goal = '單據有鬼！拿起紅色【退件章】'; icon = '🚨'; kind = 'alert'; mark = at(a.rejectStamp); }
+      tgt = { pos: desk, look: mark };
     } else if (st === 'stamp') {
       if (held === 'stamp') { goal = '點單據，蓋章！'; mark = at(svc.items.form); }
       else { goal = '先拿起印章'; mark = at(a.stamp); }
@@ -1115,7 +1670,7 @@ export class Shift {
     this.hud.goal(goal, icon, kind, onTap);
     // 換到新的一步：手機自動把視線轉過去（玩家不用自己找）
     if (er?.walkUse && this.camera.position.distanceTo(er.spot.clone().setY(1.6)) < 2.3) { er.walkUse = false; this.player.guideT = 0; this.#doErrand(); }
-    const key = `${er?.def.id ?? ''}:${svc?.customer.number ?? '-'}:${st ?? (svc ? 'walk' : 'idle')}:${held ?? ''}:${svc?.fake ?? ''}`;
+    const key = `${er?.def.id ?? ''}:${svc?.customer.number ?? '-'}:${st ?? (svc ? 'walk' : 'idle')}:${held ?? ''}:${svc?.fake ?? ''}:${svc?.flawState ?? ''}`;
     if (key !== this.lastGoalKey) {
       this.lastGoalKey = key; this.stepIdle = 0;
       if (this.isTouch && tgt && mark) p.guide(2.5);

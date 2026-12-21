@@ -207,31 +207,50 @@ export class Hud {
 
   howtoHtml() {
     return `<h1>操作說明</h1>
-      <h3>怎麼上班</h3><p>畫面上方的黃色大字就是「現在要做的事」，發光的東西就是下一個要點的。點紅色叫號鈕叫客人，照號碼單一步步辦完。越快辦完小費越多，連續好評有加成。</p>
-      <h3>走出櫃檯</h3><p>大廳偶爾出狀況：阿嬤補摺卡住、叫號機卡紙、ATM 前有人講詐騙電話、有人插隊。從右邊員工通道走出去處理（手機直接點那個人或機器就會自己走過去）。</p>
-      <h3>手機</h3><p>直接點畫面上的東西。手指在空白處拖曳可以轉頭，左下搖桿可以走路（通常用不到）。右下紅鈕把手上的東西丟出去。</p>
-      <h3>電腦</h3><p>先點一下畫面鎖定滑鼠。WASD 走路、滑鼠轉頭、左鍵或 E 點東西、右鍵或 F 丟東西。按住 Q 自動走到下一步。Esc 暫停。</p>
-      <h3>東西都可以動</h3><p>號碼牌、印章、存摺都能丟，印章也能直接往臉上蓋。金色服務鈴會叫襄理出來。點鈔機按住不放會怎樣，自己試試。鐵捲門開關在右邊柱子上。<br>大廳裡每個人都是活的：你怎麼對他，他就怎麼回你，而且每個人不一樣。</p>
-      <h3>珮珮姐</h3><p>隔壁 2 號櫃檯的老鳥一直在滑手機。丟中她，她會不甘願地幫你一下。</p>`;
+      <h3>怎麼上班（跟抓包）</h3><p>點紅色叫號鈕叫客人，照號碼單一步步辦完。<b>小心客人拿「超市買菜會員卡」當證件，或把憑條金額塗黑亂改！</b>抓包時拿起紅色的<b>【退件章】</b>蓋在單據上（或直接蓋他額頭！）退回。</p>
+      <h3>桌面白目神器</h3><p>
+      ・<b>🎤 全行廣播麥克風</b>：公開廣播處刑愛嗆聲的奧客（大廳會鼓掌），沒客人時廣播還能勸退排隊民眾去按 ATM、或公開虧珮珮姐買面膜。<br>
+      ・<b>👉 請洽 2 號立牌</b>：遇到不想辦的奧客，直接甩鍋推去隔壁 2 號櫃檯讓珮珮姐跟對決。<br>
+      ・<b>🍱 阿宏排骨便當</b>：偷吃回理智；當著奧客或襄理的面啃排骨會引發暴怒，吃剩的三色豆便當盒還能拿去丟人。<br>
+      ・<b>💳 信用卡／基金 DM</b>：塞給客人衝業績（免得下班自己買基金）；塞給穿拖鞋的隱藏億萬大戶有奇效，塞給暴躁奧客會被揉爛丟回來。<br>
+      ・<b>🔥 桂圓覺醒</b>：爽度集滿 100 觸發 8 秒無雙——免客訴、丟號碼牌變散彈連發、點工作站一鍵秒辦！</p>
+      <h3>手機／電腦操作</h3><p>手機直接點畫面上的東西，右下紅鈕丟東西；電腦滑鼠點畫面鎖定，WASD 走路、左鍵或 E 互動、右鍵或 F 丟東西、按住 Q 自動走到下一步。</p>`;
+  }
+
+  rapSheet(s) {
+    const bits = [];
+    if (s.flawsCaught) bits.push(`識破買菜卡／塗改單 ${s.flawsCaught} 件`);
+    if (s.roasts) bits.push(`全行廣播處刑 ${s.roasts} 次`);
+    if (s.shoves) bits.push(`甩鍋給珮珮姐 ${s.shoves} 次`);
+    if (s.bentoEaten) bits.push(`偷啃排骨便當 ${s.bentoEaten} 口`);
+    if (s.dmSold) bits.push(`硬塞協銷成交 ${s.dmSold} 筆`);
+    if (s.fakesCaught) bits.push(`挑出偽鈔 ${s.fakesCaught} 張`);
+    if (s.fantasyCount) bits.push(`物理反擊 ${s.fantasyCount} 次`);
+    return bits.length ? bits.join('・') : '全程乖乖當社畜，一下都沒造反';
   }
 
   endingHtml(key, s, unlocked) {
     const e = ENDINGS[key];
+    const cctv = s.cctvUrl
+      ? `<figure class="cctv-box"><img src="${s.cctvUrl}" alt="分行監視器外流畫面" /><figcaption>📹 總行稽核室調閱畫面</figcaption></figure>`
+      : '';
     return `<div class="ending-card">
       <div class="stamp">${s.chill ? '舒壓模式' : '今日結算'}</div>
       <div class="stars">${'★'.repeat(stars(s))}<i>${'★'.repeat(3 - stars(s))}</i></div>
       <div class="big">${e.title}</div>
       <p>${e.desc}</p>
+      ${cctv}
+      <div class="rap-sheet">📋 今日戰報：${this.rapSheet(s)}</div>
       <div class="ending-stats main">
-        <div>好評分<b>${(s.score ?? 0).toLocaleString()}</b></div><div>辦完客人<b>${s.served}</b></div><div>客訴<b>${Math.round(s.complaint)}</b></div><div>攔下詐騙<b>${s.scamsStopped}</b></div>
+        <div>好評分<b>${(s.score ?? 0).toLocaleString()}</b></div><div>辦完客人<b>${s.served}</b></div><div>客訴<b>${Math.round(s.complaint)}</b></div><div>協銷業績<b>${s.perf ?? 0}/3</b></div>
       </div>
       <p class="next">${nextStarHint(s)}</p>
       <details class="more"><summary>詳細數字</summary><div class="ending-stats">
-        <div>最高連續好評<b>×${s.bestCombo ?? 0}</b></div><div>抓到偽鈔<b>${s.fakesCaught ?? 0}</b></div><div>外場支援<b>${s.errands ?? 0}</b></div>
+        <div>最高連續好評<b>×${s.bestCombo ?? 0}</b></div><div>抓包假單／偽鈔<b>${(s.flawsCaught ?? 0) + (s.fakesCaught ?? 0)}</b></div><div>攔下詐騙<b>${s.scamsStopped}</b></div>
         <div>理智<b>${Math.round(s.san)}</b></div><div>反擊次數<b>${s.fantasyCount}</b></div><div>主管好感<b>${Math.round(s.boss)}</b></div>
       </div></details>
       <p style="font-size:13px;color:#667">已解鎖結局 ${unlocked}/${Object.keys(ENDINGS).length}</p>
-      <div class="row"><button class="primary" id="again">再上一班</button><button class="ghost" id="share">下載結局卡</button></div>
+      <div class="row"><button class="primary" id="again">再上一班</button><button class="ghost" id="share">下載監視器結局卡</button></div>
     </div>`;
   }
 
@@ -241,27 +260,56 @@ export class Hud {
       <div class="row"><button class="ghost" id="closePanel">返回</button></div>`;
   }
 
-  // 結局卡分享圖（9:16）
-  shareImage(key, s) {
+  // 結局卡分享圖（9:16 含黑白監視器外流畫面＋白目戰報）
+  async shareImage(key, s) {
     const e = ENDINGS[key];
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
     const g = c.getContext('2d');
     g.fillStyle = '#fbfbf7'; g.fillRect(0, 0, c.width, c.height);
-    g.fillStyle = '#1d4a3c'; g.fillRect(0, 0, c.width, 520);
-    for (let y = 40; y < 500; y += 44) { g.fillStyle = y % 88 ? '#22574a' : '#1a443a'; g.fillRect(0, y, c.width, 30); }
-    drawLogoBadge(g, 540, 300, 170);
-    g.textAlign = 'center'; g.fillStyle = '#d7141a'; g.font = `900 64px ${FONT}`; g.fillText('15:30 鐵門後', 540, 640);
-    g.fillStyle = '#1d4a3c'; g.font = `900 120px ${FONT}`; g.fillText(e.title, 540, 800);
-    g.fillStyle = '#333'; g.font = `600 44px ${FONT}`;
-    wrap(g, e.desc, 540, 900, 900, 62);
-    const rows = [['服務', s.served], ['理智', Math.round(s.san)], ['客訴', Math.round(s.complaint)], ['反擊次數', s.fantasyCount], ['阻詐', s.scamsStopped], ['主管好感', Math.round(s.boss)]];
+    g.fillStyle = '#1d4a3c'; g.fillRect(0, 0, c.width, 360);
+    for (let y = 24; y < 340; y += 40) { g.fillStyle = y % 80 ? '#22574a' : '#1a443a'; g.fillRect(0, y, c.width, 26); }
+    drawLogoBadge(g, 190, 180, 115);
+    g.textAlign = 'left'; g.fillStyle = '#ffd21f'; g.font = `900 46px ${FONT}`; g.fillText('15:30 鐵門後：桂圓的一天', 340, 145);
+    g.fillStyle = '#fff'; g.font = `900 84px ${FONT}`; g.fillText(e.title, 340, 245);
+
+    let yCursor = 430;
+    if (s.cctvUrl) {
+      try {
+        const img = new Image();
+        img.src = s.cctvUrl;
+        await img.decode();
+        g.save();
+        g.fillStyle = '#111'; g.fillRect(74, 394, 932, 532);
+        g.drawImage(img, 84, 404, 912, 512);
+        g.restore();
+        yCursor = 985;
+      } catch { /* fallback without image */ }
+    } else {
+      yCursor = 500;
+    }
+
+    g.textAlign = 'center';
+    g.fillStyle = '#333'; g.font = `700 40px ${FONT}`;
+    wrap(g, e.desc, 540, yCursor, 920, 56);
+
+    const rapY = yCursor + 150;
+    g.fillStyle = '#fff3c8'; g.fillRect(74, rapY, 932, 130);
+    g.strokeStyle = '#d7141a'; g.lineWidth = 6; g.strokeRect(74, rapY, 932, 130);
+    g.fillStyle = '#b5121b'; g.font = `900 34px ${FONT}`;
+    wrap(g, '📋 今日戰報：' + this.rapSheet(s), 540, rapY + 52, 880, 46);
+
+    const rows = [
+      ['好評分', (s.score ?? 0).toLocaleString()], ['辦完客人', s.served], ['客訴風險', Math.round(s.complaint)],
+      ['反擊次數', s.fantasyCount], ['阻詐成功', s.scamsStopped], ['協銷業績', `${s.perf ?? 0}/3`],
+    ];
+    const gridTop = rapY + 235;
     rows.forEach(([k, v], i) => {
-      const x = 200 + (i % 3) * 340, y = 1260 + Math.floor(i / 3) * 200;
-      g.fillStyle = '#eef3f0'; g.fillRect(x - 150, y - 90, 300, 170);
-      g.fillStyle = '#667'; g.font = `800 40px ${FONT}`; g.fillText(k, x, y - 30);
-      g.fillStyle = '#111'; g.font = `900 76px ${FONT}`; g.fillText(String(v), x, y + 50);
+      const x = 210 + (i % 3) * 330, y = gridTop + Math.floor(i / 3) * 185;
+      g.fillStyle = '#eef3f0'; g.fillRect(x - 148, y - 78, 296, 156);
+      g.fillStyle = '#556'; g.font = `800 36px ${FONT}`; g.fillText(k, x, y - 24);
+      g.fillStyle = '#111'; g.font = `900 66px ${FONT}`; g.fillText(String(v), x, y + 46);
     });
-    g.fillStyle = '#999'; g.font = `600 34px ${FONT}`; g.fillText('虛構銀行，與現實金融機構無關', 540, 1820);
+    g.fillStyle = '#888'; g.font = `600 32px ${FONT}`; g.fillText('虛構銀行，與現實金融機構無關', 540, 1855);
     const a = document.createElement('a');
     a.download = `桂圓的一天-${e.title}.png`; a.href = c.toDataURL('image/png'); a.click();
   }
