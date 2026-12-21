@@ -1,6 +1,8 @@
-# 部署到 GitHub Pages。只在手動觸發時跑（Actions → Deploy to Pages → Run workflow）。
+# 部署到 GitHub Pages：推到 feat/vite-game 就自動部署，也可在 Actions 頁手動觸發。
 name: Deploy to Pages
 on:
+  push:
+    branches: [feat/vite-game]
   workflow_dispatch:
 permissions:
   contents: read
