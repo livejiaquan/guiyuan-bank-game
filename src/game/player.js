@@ -137,6 +137,9 @@ export class Player {
 
   guide(sec) { this.guideT = sec; }
 
+  // 鏡頭小晃（被東西丟到之類）
+  shake(sec = 0.35, amp = 0.05) { this.shakeT = sec; this.shakeAmp = amp; }
+
   look(dx, dy) {
     this.yaw -= dx;
     this.pitch = THREE.MathUtils.clamp(this.pitch - dy, -1.1, 0.9);
@@ -212,6 +215,7 @@ export class Player {
     this.bob += this.moving ? dt * 9 : 0;
 
     this.camera.position.set(this.pos.x, EYE + Math.sin(this.bob) * 0.025, this.pos.z);
+    if (this.shakeT > 0) { this.shakeT -= dt; const a = this.shakeAmp * Math.min(1, this.shakeT * 4); this.camera.position.x += (Math.random() - 0.5) * a; this.camera.position.y += (Math.random() - 0.5) * a; }
     this.camera.rotation.order = 'YXZ';
     this.camera.rotation.set(this.pitch, this.yaw, 0);
     this.#animateHands(dt, t);

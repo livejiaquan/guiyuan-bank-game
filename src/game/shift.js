@@ -3,11 +3,13 @@ import { prepPerson } from './quality.js';
 import * as THREE from 'three';
 import { createPerson } from '../characters/person.js';
 import { WINDOWS_X, COUNTER_TOP, drawMonitor, STAFF_PASS } from '../scene/branch.js';
-import { STEP_DEFS, deskItemsFor } from './events.js';
+import { STEP_DEFS, deskItemsFor, bizOf } from './events.js';
 import { ERRANDS } from './errands.js';
+import { Reactions } from './reactions.js';
 import { makeTicket, makeStampProp, makePassbook, makeIdCard, makeForm, makeCash, makeCoin, makeStampMark } from './props.js';
 
 const START = 14 * 60, CLOSE = 15 * 60 + 30;
+
 const SEC_PER_MIN = 6.6; // 90 遊戲分鐘 ≈ 10 分鐘
 const REACH = 2.5;
 
@@ -74,6 +76,16 @@ export class Shift {
     this.timeScale = 1;
     this.slowmo = 0;
     this.#setupStaff();
+    // 世界對亂玩的反應（個性看不到，只看得到人的反應）
+    this.react = new Reactions(this, {
+      applyFx: (fx) => this.#applyFx(fx),
+      endService: (o) => this.#endService(o),
+      highlight: (text, fx) => this.#fantasy(text, fx),
+      monitor: (lines) => this.#monitor(lines),
+      leds: () => this.#leds(),
+      coworkerHelp: () => { this.helpTimer = 15; this.helpTick = 2; setTimeout(() => this.coworker.setAction('idle'), 1600); },
+      bossReturn: (ms) => this.#bossReturn(ms),
+    });
     this.projectiles.onHit = (p, t, dir) => this.#onHit(p, t, dir);
     this.player.onAction = (a) => this.#onAction(a);
     this.player.onTap = (nx, ny, cx, cy) => this.tapAt(nx, ny, cx, cy);
@@ -134,7 +146,7 @@ export class Shift {
   // ---------- 開局 ----------
   start({ chill = false } = {}) {
     this.s = { san: 70, complaint: 10, boss: 50, perf: 0, accuracy: 70, conscience: 50, fun: 0, served: 0, fantasyCount: 0, scamsStopped: 0, chill, score: 0, fakesCaught: 0, bestCombo: 0 };
-    this.throwTaught = false; this.combo = 0; this.stepIdle = 0; this.lastGoalKey = ''; this.fakeIntro = false; this.tutorialPicked = false;
+    this.react.reset(); this.combo = 0; this.stepIdle = 0; this.lastGoalKey = ''; this.fakeIntro = false; this.tutorialPicked = false;
     this.#clearErrand(); this.errandCd = 40; this.errandsDone = new Set(); this.s.errands = 0;
     this.minutes = START;
     this.phase = 'shift';
@@ -196,6 +208,7 @@ export class Shift {
     if (this.phase === 'audit') this.#tickAudit(dt, t);
 
     this.crowd.update(dt, t);
+    this.react.tick(dt);
     this.coworker.update(dt, t);
     this.bossWalker.update(dt, t);
     this.guard.update(dt, t);
@@ -250,13 +263,13 @@ export class Shift {
 
   // ---------- 叫號與服務 ----------
   #callNext() {
-    if (this.svc) { this.hud.toast('先把這位辦完（或擺爛）'); return; }
     if (this.phase === 'audit') return;
+    if (this.react.onCallPress()) { this.audio.play('number_beep'); this.player.playHands('press'); return; }
     const c = this.crowd.callNext();
     this.audio.play('dingdong');
     this.audio.play('number_beep', { at: { x: 0, y: 3, z: -0.3 } });
     this.player.playHands('press');
-    if (!c) { this.hud.toast('大廳沒人了……真的嗎？'); return; }
+    if (!c) return;
     this.#leds();
     setTimeout(() => this.voice.say({ key: `call_${c.number}`, name: '叫號廣播', text: `來賓，A${c.number}號，請到，3號櫃檯。`, display: `來賓 A${c.number} 號，請到 3 號櫃檯` }), 900);
     if (this.s.served === 0 && !this.tutorialPicked) {
@@ -279,13 +292,9 @@ export class Shift {
     c.person.setAction(svc.scamPhone ? 'phone' : 'idle');
     this.#placeItems();
     this.hud.task(svc);
-    // 第一次遇到可以反擊的客人：教一次「丟」
-    if (!e.protected && this.s.served >= 1 && !this.throwTaught) { this.throwTaught = true; setTimeout(() => this.hud.toast(this.isTouch ? '😈 這位是奧客：右下「丟」可以反擊（會加客訴）' : '😈 這位是奧客：右鍵可以丟東西反擊（會加客訴）', '', 4200), 2500); }
     const group = e.arch === 'rusher' ? 'rusher' : EMO_GROUP[e.emo] ?? 'cust_angry';
-    this.voice.say({ group, speaker: c.voice, person: c.person, name: `A${c.number} ${e.who}`, at: this.#head(c) }).then(() => {
-      if (this.svc === svc) this.hud.subtitle('狀況', e.text, 6);
-    });
-    this.#monitor([`A${c.number}　${e.who}`, `業務：${e.title}`, e.amount ? `金額：${e.amount}` : '', '', '請依流程辦理']);
+    this.voice.say({ group, speaker: c.voice, person: c.person, name: `A${c.number}`, at: this.#head(c) });
+    this.#monitor([`A${c.number}　${bizOf(e)}`, e.amount ? `金額：${e.amount}` : '', '', '請依流程辦理']);
     if (svc.scamPhone) svc.scamTimer = 7;
   }
 
@@ -340,12 +349,11 @@ export class Shift {
     this.s.score += gain;
     this.hud.score(this.s.score); this.hud.combo(this.combo);
     this.hud.pop(innerWidth / 2, innerHeight * 0.38, `+${gain}${good ? '　好評！' : ''}`, good ? '' : 'bad');
-    this.hud.toast('✔ ' + (e.choices.professional?.text ?? '辦好了'), 'good');
-    if (e.cat === '關懷提問與阻詐') { this.s.scamsStopped++; this.hud.toast('成功攔下一筆可能的詐騙', 'good'); }
+    if (e.cat === '關懷提問與阻詐') { this.s.scamsStopped++; this.hud.pop(innerWidth / 2, innerHeight * 0.3, '攔下一筆', 'good'); }
     c.person.setExpression('happy'); c.person.setAction('wave');
     const snack = e.arch === 'grandma' || e.cat === '常客溫暖與突發';
     this.voice.say({ group: snack ? 'grandma_snack' : 'cust_thanks', speaker: c.voice, person: c.person, name: `A${c.number}`, at: this.#head(c) });
-    if (snack) { this.s.san = Math.min(100, this.s.san + 8); this.hud.toast('客人塞了點心給你（理智 +8）', 'good'); }
+    if (snack) { this.s.san = Math.min(100, this.s.san + 8); this.hud.stats(this.s); }
     this.#endService({});
   }
 
@@ -401,7 +409,6 @@ export class Shift {
       this.#applyFx(svc.event.choices.lazy_or_risky?.fx);
       this.#applyFx({ complaint_risk: 8 });
       this.voice.say({ group: 'cust_leave_angry', speaker: c.voice, person: c.person, name: `A${c.number}`, at: this.#head(c) });
-      this.hud.toast(`A${c.number} 等到抓狂，走掉了（客訴 +）`, 'bad');
       this.audio.play('fail');
       this.#endService({ angry: true });
     }
@@ -472,19 +479,18 @@ export class Shift {
     const st = this.step, held = this.held?.kind;
     switch (h.id) {
       case 'customer': {
-        const e = this.svc.event;
-        if (held === 'stamp') return e.protected ? '（不行，這位不能欺負）' : '把章蓋在他臉上！';
-        if (st === 'ask') return '問清楚用途';
-        if (st === 'give') return '交還客人';
-        return '跟客人說話';
+        if (held === 'stamp') return '蓋章';
+        if (st === 'ask') return '問用途';
+        if (st === 'give') return '交還';
+        return '說話';
       }
       case 'coworker': return '戳珮珮姐';
       case 'boss': return '跟襄理報告';
       case 'form': return held === 'stamp' ? '蓋章' : '單據（先拿印章）';
       case 'stamp': return held === 'stamp' ? '放回印章' : '拿印章';
-      case 'call': return this.svc ? '（先辦完這位）' : '叫下一號';
-      case 'gate_switch': return this.branch.anchors.gate.state.open > 0.5 ? '拉下鐵捲門！' : '升起鐵捲門';
-      case 'coin': return '撿起 1 元！';
+      case 'call': return '叫號';
+      case 'gate_switch': return this.branch.anchors.gate.state.open > 0.5 ? '拉下鐵捲門' : '升起鐵捲門';
+      case 'coin': return '撿起 1 元';
       case 'errand': return '處理外場狀況';
       default: return h.label;
     }
@@ -509,7 +515,7 @@ export class Shift {
         this.audio.play('stamp');
         { const mark = makeStampMark(st === 'stamp' ? '已核章' : '桂圓'); const f = svc?.items.form; if (f) { mark.position.set(f.position.x + 0.04 + Math.random() * 0.02, f.position.y + 0.004, f.position.z + 0.05); this.scene.add(mark); this.dynamic.push(mark); } }
         if (st === 'stamp') { this.#advance('蓋好了'); this.#drop(); } // 蓋完自動放回，免得下一步按 E 變成蓋客人臉
-        else { this.s.accuracy -= 2; this.hud.toast('蓋了一個不用蓋的章（帳務正確度 -2）', 'bad'); }
+        else { this.s.accuracy -= 2; this.hud.toast('蓋了一個不用蓋的章', 'bad'); }
         return;
       case 'idcard':
         if (st !== 'id') { this.hud.toast('證件看起來沒問題'); return; }
@@ -530,7 +536,7 @@ export class Shift {
         this.audio.play('keyboard');
         this.player.playHands('press', 0.25);
         if (st !== 'computer') { this.#monitor(['你點開了團購網站', '不行，主管在看', '']); return; }
-        { const e = svc.event; this.#monitor([`客戶查詢：A${svc.customer.number}`, `業務：${e.title}`, e.clue ? '!注意：' + e.clue : '帳戶狀態：正常', e.cat === '關懷提問與阻詐' ? '!建議：關懷提問並通報' : '', '查詢完成']); }
+        { const e = svc.event; this.#monitor([`客戶查詢：A${svc.customer.number}`, `業務：${bizOf(e)}`, e.cat === '關懷提問與阻詐' ? '!大額現金：請執行關懷提問' : e.clue && !/詐團/.test(e.clue) ? '!注意：' + e.clue : '帳戶狀態：正常', e.cat === '關懷提問與阻詐' ? '!建議：關懷提問並通報' : '', '查詢完成']); }
         return this.#advance('查詢完成');
       case 'phone':
         this.audio.play('phone_notify');
@@ -583,18 +589,16 @@ export class Shift {
   #useCustomer() {
     const svc = this.svc, c = svc.customer, e = svc.event, st = this.step, held = this.held?.kind;
     if (held === 'stamp') {
-      if (e.protected) return this.#protectedPenalty('想蓋阿嬤的臉？');
       this.player.playHands('stamp', 0.4);
       this.audio.play('stamp_face', { at: this.#head(c) });
       c.person.stampFace('退件');
       c.person.hit(new THREE.Vector3(0, 0, -1), 0.5);
-      this.voice.say({ group: 'cust_stamped', speaker: c.voice, person: c.person, name: `A${c.number}`, at: this.#head(c) });
-      return this.#fantasy(e.choices.fantasy?.text ?? '把退件章蓋在他臉上', e.choices.fantasy?.fx, () => this.#endService({ dazed: true }));
+      if (!this.react.isFragileCust(c)) this.voice.say({ group: 'cust_stamped', speaker: c.voice, person: c.person, name: `A${c.number}`, at: this.#head(c) });
+      return this.react.hitCustomer(c, { atWindow: true, stampFace: true });
     }
     if (st === 'ask') {
-      this.voice.say({ group: EMO_GROUP[e.emo] ?? 'cust_polite', speaker: c.voice, person: c.person, name: `A${c.number} ${e.who}`, at: this.#head(c) })
-        .then(() => this.hud.subtitle('狀況', e.text, 6));
-      return this.#advance('問完了：' + (e.clue || '用途確認'));
+      this.voice.say({ group: EMO_GROUP[e.emo] ?? 'cust_polite', speaker: c.voice, person: c.person, name: `A${c.number}`, at: this.#head(c) });
+      return this.#advance('問完了');
     }
     if (st === 'give') {
       this.player.playHands('grab');
@@ -602,7 +606,7 @@ export class Shift {
       if (this.held?.kind === 'passbook') this.#clearHeld();
       return this.#advance('交還完成');
     }
-    this.voice.say({ group: EMO_GROUP[e.emo] ?? 'cust_angry', speaker: c.voice, person: c.person, name: `A${c.number}`, at: this.#head(c) });
+    this.react.onPoke(c);
   }
 
   #tickHold() {
@@ -726,37 +730,22 @@ export class Shift {
       for (const pp of cands) { const h = pp.getHeadPosition(new THREE.Vector3()); const v = h.sub(eye); const d = v.length(); if (d > 14) continue; const ang = v.normalize().angleTo(dir); if (ang < bestA) { bestA = ang; best = v.clone(); } }
       if (best) dir.copy(best).add(new THREE.Vector3(0, 0.04, 0)).normalize(); }
     const from = this.camera.position.clone().addScaledVector(dir, 0.35).add(new THREE.Vector3(0, -0.12, 0));
-    this.projectiles.throw(mesh, from, dir, { kind, speed: kind === 'stamp' ? 12 : 10 });
+    const proj = this.projectiles.throw(mesh, from, dir, { kind, speed: kind === 'stamp' ? 12 : 10 });
+    this.react.onThrow(proj, from, dir, this.projectiles.targets.map((t) => t.person));
     this.player.playHands('throw', 0.32);
     this.audio.play('throw_whoosh');
   }
 
   #onHit(p, target, dir) {
+    if (p.kind === 'back') return; // 別人丟回來的，不算你丟的
     const who = target.kind;
     const hard = p.kind === 'stamp';
     const at = target.person.getHeadPosition(new THREE.Vector3());
     this.audio.play(hard ? 'hit_hard' : 'hit_soft', { at });
-    if (who === 'coworker') {
-      this.coworker.hit(dir, 1);
-      this.voice.say({ group: 'coworker_hit', person: this.coworker, name: '珮珮姐' });
-      this.helpTimer = 15; this.helpTick = 2;
-      setTimeout(() => this.coworker.setAction('idle'), 1600);
-      this.#applyFx({ san: 6, fun: 8 });
-      this.hud.toast('砸中珮珮姐！她不甘願地幫你 15 秒', 'good');
-      return;
-    }
-    if (who === 'boss') {
-      this.boss.hit(dir, 1.2);
-      this.voice.say({ group: 'boss_hit', person: this.boss, name: '林襄理' });
-      this.#fantasy('號碼牌，請收下我的服務熱忱', { san: 12, boss: -12, complaint_risk: 2, fun: 15 });
-      return;
-    }
+    if (who === 'coworker') { this.coworker.hit(dir, 1); return this.react.hitCoworker(); }
+    if (who === 'boss') { this.boss.hit(dir, 1.2); return this.react.hitBoss(); }
     if (who === 'errand') return this.#hitErrand(dir);
-    if (who === 'guard') {
-      this.guard.hit(dir, 0.6);
-      this.hud.toast('警衛阿龍：「欸！我在站崗耶！」');
-      return;
-    }
+    if (who === 'guard') { this.guard.hit(dir, 0.6); return this.react.hitGuard(); }
     // 客人
     const c = target.customer;
     const svc = this.svc;
@@ -766,31 +755,16 @@ export class Shift {
       c.person.setAction('stunned'); c.person.setExpression('shocked');
       this.voice.say({ group: 'scammer_lost', name: '（手機飛出去前）', at });
       this.s.scamsStopped++;
-      this.#fantasy('詐團電話，我幫您掛了！', { ...(svc.event.choices.fantasy?.fx ?? {}), conscience: 6, complaint_risk: 2 }, () => {
+      this.react.record('phone_smash', `A${c.number}`);
+      this.#fantasy('詐團電話，掛了', { ...(svc.event.choices.fantasy?.fx ?? {}), conscience: 6, complaint_risk: 2 }, () => {
         c.person.setAction('idle'); c.person.setExpression('sad');
-        this.hud.subtitle('狀況', '客人愣住了。現在可以好好跟他談了。', 4);
       });
       return;
     }
-    if (c.event?.protected) return this.#protectedPenalty('丟到不該丟的人');
     c.person.hit(dir, 1);
-    this.voice.say({ group: 'cust_hit', speaker: c.voice, person: c.person, name: `A${c.number}`, at });
-    if (atWindow) {
-      this.#fantasy(svc.event.choices.fantasy?.text ?? '號碼牌伺候', svc.event.choices.fantasy?.fx, () => this.#endService({ dazed: true }));
-    } else {
-      this.audio.play('crowd_gasp');
-      this.#applyFx({ complaint_risk: 5, san: 3, fun: 6 });
-      this.hud.toast(`砸到在等的 A${c.number}（客訴 +5）`, 'bad');
-    }
-  }
-
-  #protectedPenalty(why) {
-    this.voice.say({ group: 'guard_protect', person: this.guard, name: '警衛阿龍' });
-    this.#applyFx({ complaint_risk: 15, conscience: -12, san: -6 });
-    this.audio.play('crowd_boo');
-    this.hud.toast(`${why}：這位是阿嬤／弱勢／快哭的人，不行（客訴 +15、良心 -12）`, 'bad', 3600);
-    const c = this.svc?.customer;
-    if (c) { c.person.setExpression('crying'); }
+    if (!this.react.isFragileCust(c)) this.voice.say({ group: 'cust_hit', speaker: c.voice, person: c.person, name: `A${c.number}`, at });
+    if (!atWindow) this.audio.play('crowd_gasp');
+    this.react.hitCustomer(c, { atWindow, kind: p.kind });
   }
 
   #fantasy(text, fx, after) {
@@ -800,7 +774,7 @@ export class Shift {
     this.hud.caption(text, 2.6);
     this.audio.play('crowd_gasp');
     const free = this.awakened;
-    if (free) { this.awakened = false; this.hud.toast('桂圓覺醒：這次不算客訴', 'good'); }
+    if (free) this.awakened = false;
     this.#applyFx(fx, { noComplaint: free });
     if (Math.random() < 0.35) setTimeout(() => this.voice.say({ group: 'self_fantasy', name: '你', interrupt: false }), 2300);
     setTimeout(() => after?.(), 1200);
@@ -808,12 +782,11 @@ export class Shift {
 
   #lazy() {
     const svc = this.svc;
-    if (!svc?.arrived) { this.hud.toast('你把暫停服務牌擺正了。很療癒。'); this.audio.play('paper'); return; }
+    if (!svc?.arrived) { this.audio.play('paper'); return; }
     const c = svc.customer;
     this.audio.play('slap', { at: this.#head(c), volume: 0.5 });
     this.#applyFx(svc.event.choices.lazy_or_risky?.fx);
     this.#applyFx({ complaint_risk: 4 });
-    this.hud.toast('😴 ' + (svc.event.choices.lazy_or_risky?.text ?? '暫停服務'), 'bad');
     this.voice.say({ group: 'cust_leave_angry', speaker: c.voice, person: c.person, name: `A${c.number}`, at: this.#head(c) });
     this.#endService({ angry: true });
   }
@@ -821,7 +794,7 @@ export class Shift {
   #summonBoss() {
     this.audio.play('cash_drawer', { volume: 0.4 });
     this.audio.play('number_beep');
-    if (this.bossState !== 'office' && this.bossState !== 'patrol_wait') { this.hud.toast('襄理已經在路上了（假裝在路上）'); return; }
+    if (this.bossState !== 'office' && this.bossState !== 'patrol_wait') return;
     const svc = this.svc;
     this.bossState = 'summoned';
     const spot = new THREE.Vector3(0.95, 0, 0.95);
@@ -838,7 +811,6 @@ export class Shift {
       c.person.setAction('angry_point'); c.person.setExpression('furious');
       this.voice.say({ group: 'boss_summoned', person: this.boss, name: '林襄理' });
       if (e.protected) {
-        this.hud.toast('襄理很溫柔地接手了。今天他是好人。', 'good');
         this.#applyFx({ boss: 2, san: 4 });
         setTimeout(() => { if (this.svc === svc) this.#finishProfessional(); this.#bossReturn(1500); }, 4200);
         return;
@@ -872,13 +844,13 @@ export class Shift {
         // 同一招第二次就不好笑了：只有客訴，沒有反擊加分
         this.#applyFx({ complaint_risk: 10, boss: -8 });
         this.audio.play('crowd_boo');
-        this.hud.toast('大廳一起翻白眼。這招用過了。', 'bad');
-        setTimeout(() => { if (this.phase === 'shift' && g.state.open < 0.5) { this.hud.toast('襄理衝出來把鐵門升回去了'); this.#gate(); } }, 4000);
+        this.react.onGateEarly(true);
+        setTimeout(() => { if (this.phase === 'shift' && g.state.open < 0.5) this.#gate(); }, 4000);
       } else if (this.minutes < 15 * 60 + 28) {
-        this.#fantasy('提早拉鐵門：今天提早下班！（並沒有）', { complaint_risk: 18, boss: -15, san: 10, fun: 15 });
-        this.crowd.list.forEach((c) => { if (c.state === 'waiting') { c.person.setExpression('shocked'); c.person.setAction('slam_counter'); setTimeout(() => c.person.setAction(c.idleAction), 3000); } });
+        this.#fantasy('鐵門在下午拉下來了', { complaint_risk: 18, boss: -15, san: 10, fun: 15 });
         this.audio.play('crowd_boo');
-        setTimeout(() => { if (this.phase === 'shift' && g.state.open < 0.5) { this.voice.say({ group: 'boss_hit', index: 0, person: this.boss, name: '林襄理' }); this.hud.toast('襄理衝出來把鐵門升回去了'); this.#gate(); } }, 6500);
+        this.react.onGateEarly(false);
+        setTimeout(() => { if (this.phase === 'shift' && g.state.open < 0.5) this.#gate(); }, 6500);
       }
     }
   }
@@ -951,7 +923,7 @@ export class Shift {
     c.person.setAction('run');
     c.onArrive = () => { c.state = 'waiting'; c.person.setAction('idle'); };
     this.voice.say({ group: 'rusher', speaker: 'young', person: c.person, name: '15:29 衝刺哥', at: c.pos });
-    this.hud.toast('有人從對街衝過來了！（柱子上有鐵捲門開關）', 'bad', 4000);
+    setTimeout(() => this.voice.say({ name: '警衛阿龍', text: '欸欸欸，對面有人衝過來了！', person: this.guard, interrupt: false }), 2600);
     this.audio.play('slide_whistle_up');
   }
 
@@ -968,7 +940,6 @@ export class Shift {
     }
     if (this.rusher && !this.rusher.flattened && this.rusher.pos.z > -13 && !this.svc) {
       setTimeout(() => { if (!this.svc) this.#callNext(); }, 2500);
-      this.hud.toast('衝刺哥擠進來了。加班確定。', 'bad');
     }
     this.closingT = 4;
   }
@@ -1029,7 +1000,7 @@ export class Shift {
     const s = this.s;
     if (s.fantasyCount >= 6) return 'legendFantasy';
     if (s.scamsStopped >= 3) return 'guardian';
-    if (s.served >= 9 && s.accuracy >= 65 && s.conscience >= 55 && s.complaint < 45) return 'legend';
+    if (s.served >= 9 && s.accuracy >= 78 && s.conscience >= 55 && s.complaint < 15) return 'legend'; // 文字寫「沒客訴、流程沒漏」，門檻要對得上
     if (s.boss <= 25 || s.perf <= 2) return 'fund';
     return 'normal';
   }
@@ -1047,7 +1018,7 @@ export class Shift {
     s.perf += fx.performance || 0;
     const stress = Math.max(0, -(fx.san || 0));
     add('fun', (fx.fun || 0) + stress * 1.5);
-    if (s.fun >= 100 && !this.awakened) { this.awakened = true; s.fun = 30; this.hud.toast('🔥 桂圓覺醒！下一次反擊不算客訴', 'good', 3500); this.audio.play('success'); }
+    if (s.fun >= 100 && !this.awakened) { this.awakened = true; s.fun = 30; this.hud.toast('🔥 桂圓覺醒', 'good', 2500); this.audio.play('success'); }
     if (s.chill) s.san = Math.max(15, s.san);
     this.hud.stats(s);
     if (this.phase === 'ended') return;
@@ -1242,7 +1213,7 @@ export class Shift {
       this.#applyFx(d.fx);
       if (d.scam) this.s.scamsStopped++;
       this.voice.say({ name: d.done[0], text: d.done[1], at: er.spot.clone().setY(1.5) });
-      this.hud.toast('✔ ' + d.toast, 'good', 3200);
+      this.hud.toast('✔ ' + d.toast.replace(/（.*?）/g, ''), 'good', 3200);
       this.audio.play('cha_ching');
       this.player.playHands(d.npc ? 'grab' : 'press');
       if (!d.npc) this.audio.play('stamp');
@@ -1259,7 +1230,7 @@ export class Shift {
   #hitErrand(dir) {
     const er = this.errand; if (!er?.npc) return;
     const d = er.def, p = er.npc.person;
-    if (!d.canHit) { p.hit?.(dir, 0.4); return this.#protectedPenalty('丟到阿嬤'); }
+    if (!d.canHit) { p.hit?.(dir, 0.4); return this.react.hurtPerson(p, d.line[0], er.spot); }
     p.hit?.(dir, 1);
     if (d.canHit === 'phone') {
       this.s.scamsStopped++;

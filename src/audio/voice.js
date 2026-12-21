@@ -62,6 +62,7 @@ export class VoicePlayer {
 
   // 說一句：回傳 Promise（講完 resolve）。person 可為 null（廣播）。
   async say({ group, speaker, index, key, text, display, person = null, name = '', at = null, interrupt = true }) {
+    if (!key && !group && text) key = '__tts'; // 沒預錄的台詞：直接走瀏覽器語音
     if (!key) {
       const picked = this.pickKey(group, speaker, index);
       if (!picked) return;

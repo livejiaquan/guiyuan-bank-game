@@ -1,0 +1,104 @@
+// 亂玩測試：一半時間照流程辦，一半時間亂來（走進大廳、亂丟人跟東西、狂按叫號、白天拉鐵門、辦到一半離開、一直戳客人）。
+// 檢查：沒有 JS 錯誤、能玩到結局、世界回了幾種不同的反應。
+// node tools/monkey.mjs [url] [seed]
+import { chromium } from 'playwright-core';
+const base = process.argv[2] ?? 'http://localhost:5173/';
+const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await (await browser.newContext({ viewport: { width: 640, height: 400 } })).newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+await page.goto(base + '?shot=play', { waitUntil: 'networkidle' });
+await page.waitForFunction(() => window.__game?.shift, null, { timeout: 30000 });
+await page.waitForTimeout(1500);
+
+const tally = {};
+for (let i = 0; i < 5000; i++) {
+  const r = await page.evaluate(() => {
+    const g = window.__game, s = g.shift, p = g.player, V = p.pos.constructor;
+    if (g.state() === 'ending' || s.phase === 'ended') return { done: true };
+    const look = (t) => {
+      const dx = t.x - p.pos.x, dz = t.z - p.pos.z;
+      p.yaw = Math.atan2(-dx, -dz);
+      p.pitch = Math.atan2(t.y - 1.62, Math.max(0.05, Math.hypot(dx, dz)));
+    };
+    const act = () => { g.advance(0.05); const id = s.hover?.id; p.onAction('use'); if (id === 'counter_machine' || id === 'cash') p.onAction('useRelease'); return id; };
+    const mesh = (id) => g.branch.interact.find((m) => m.userData.interact.id === id);
+    const desk = () => { p.pos.set(0, 0, 1.05); };
+    const throwAt = (pt) => { look(pt); g.advance(0.05); p.onAction('throw'); g.advance(0.9); };
+    if (s.phase === 'audit') {
+      const c = s.coin?.mesh.position;
+      if (!c) { g.advance(0.5); return { note: 'audit-wait' }; }
+      const offs = [[0, 0.7], [0.6, 0.5], [-0.6, 0.5], [0, 1.1]];
+      const o = offs[(s._t = ((s._t ?? -1) + 1)) % offs.length];
+      p.pos.set(c.x + o[0], 0, c.z + o[1]); g.advance(0.05); look(c); g.advance(0.05); act(); g.advance(0.3);
+      return { note: 'audit' };
+    }
+    const svc = s.svc;
+    const roll = Math.random();
+    const waiting = s.crowd.list.filter((c) => c.state === 'waiting');
+    if (roll < 0.05 && waiting.length) {
+      // 走進大廳晃到某個客人旁邊
+      const c = waiting[Math.floor(Math.random() * waiting.length)];
+      p.pos.set(c.pos.x + 1.2, 0, Math.min(-1.2, c.pos.z + 0.6)); look(c.pos.clone().setY(1.5)); g.advance(2);
+      return { note: 'lobby' };
+    }
+    if (roll < 0.1) {
+      // 隨便亂丟（人或東西）
+      const ppl = [s.coworker, s.boss, s.guard, ...s.crowd.list.filter((c) => c.state !== 'outside').map((c) => c.person)];
+      if (Math.random() < 0.5 && ppl.length) {
+        const who = ppl[Math.floor(Math.random() * ppl.length)];
+        const h = who.getHeadPosition(new V());
+        p.pos.set(Math.max(-7, Math.min(7, h.x)) + 0.4, 0, h.z > 0 ? 1.2 : Math.min(-1, h.z + 2.5));
+        throwAt(h); return { note: 'throw person' };
+      }
+      desk(); const a = Math.random() * Math.PI * 2;
+      throwAt(new V(p.pos.x + Math.sin(a) * 5, 0.6 + Math.random() * 2, p.pos.z - Math.abs(Math.cos(a)) * 6));
+      return { note: 'throw thing' };
+    }
+    if (roll < 0.13) {
+      // 狂按叫號
+      const b = mesh('call')?.getWorldPosition(new V());
+      if (b) { desk(); look(b); for (let k = 0; k < 4; k++) { act(); g.advance(0.3); } }
+      return { note: 'spam call' };
+    }
+    if (roll < 0.14 && s.minutes < 15 * 60 + 20 && !s.gateAnim) {
+      const sw = mesh('gate_switch').getWorldPosition(new V());
+      p.pos.set(7.6, 0, 1.4); look(sw); act(); g.advance(1); return { note: 'gate' };
+    }
+    if (roll < 0.17 && svc?.arrived) {
+      // 辦到一半跑去後面晃
+      p.pos.set(-2 + Math.random() * 4, 0, 2.8); g.advance(6 + Math.random() * 14); return { note: 'walk away' };
+    }
+    if (roll < 0.2 && svc?.arrived) {
+      desk(); const h = svc.customer.person.getHeadPosition(new V());
+      look(h.clone().setY(h.y - 0.3)); for (let k = 0; k < 3; k++) { act(); g.advance(0.5); }
+      return { note: 'poke' };
+    }
+    // 其他時間：照流程辦
+    const t = p.autoTarget;
+    if (!t) { g.advance(0.5); return { note: 'no target' }; }
+    if (svc && !svc.arrived) { g.advance(0.5); return { note: 'walking' }; }
+    p.pos.x = t.pos.x; p.pos.z = t.pos.z;
+    if (t.look) look(t.look);
+    act(); g.advance(0.35);
+    return { note: 'work' };
+  });
+  if (r.done) break;
+  tally[r.note] = (tally[r.note] ?? 0) + 1;
+  if (i % 60 === 0) {
+    const st = await page.evaluate(() => { const s = window.__game.shift; return `${Math.floor(s.minutes / 60)}:${String(Math.floor(s.minutes % 60)).padStart(2, '0')} ${s.phase} served=${s.s.served} cmp=${Math.round(s.s.complaint)} reactions=${s.reactionLog.length}`; });
+    console.log(`[${i}] ${st}`);
+  }
+  await page.waitForTimeout(20);
+}
+await page.waitForTimeout(2500);
+const res = await page.evaluate(() => {
+  const s = window.__game.shift, log = s.reactionLog;
+  const kinds = {}; for (const r of log) kinds[r.type] = (kinds[r.type] ?? 0) + 1;
+  return { state: window.__game.state(), served: s.s.served, complaint: Math.round(s.s.complaint), ending: (document.querySelector('#overlay')?.innerText || '').replace(/\s+/g, ' ').slice(0, 60), reactions: log.length, distinct: Object.keys(kinds).length, kinds };
+});
+console.log('ACTIONS', JSON.stringify(tally));
+console.log('RESULT', JSON.stringify(res));
+console.log('ERRORS', errors.length ? [...new Set(errors)].slice(0, 15).join('\n') : 'none');
+await browser.close();

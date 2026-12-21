@@ -1,6 +1,6 @@
 // HTML 疊層：數值、任務卡、字幕、提示、名場面字卡、面板、開場群組訊息、結局卡。
 import { drawLogoBadge, FONT } from '../scene/textures.js';
-import { STEP_DEFS } from '../game/events.js';
+import { STEP_DEFS, bizOf } from '../game/events.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -86,17 +86,14 @@ export class Hud {
     box.classList.remove('hidden');
     const e = svc.event;
     $('taskNo').textContent = 'A' + svc.customer.number;
-    $('taskWho').textContent = e.who;
-    $('taskTitle').textContent = e.title + (e.amount ? `・${e.amount}` : '');
+    $('taskWho').textContent = bizOf(e);
+    $('taskTitle').textContent = e.amount ? `金額 ${e.amount}` : '';
     $('taskSteps').innerHTML = svc.steps.map((st, i) => {
       const d = STEP_DEFS[st];
       const cls = i < svc.stepIndex ? 'done' : i === svc.stepIndex && svc.arrived ? 'now' : '';
       return `<span class="step ${cls}">${cls === 'done' ? '' : d.icon}${d.short ?? d.label}</span>`;
     }).join('');
-    const b = $('taskBadge');
-    if (e.protected && e.cat === '關懷提問與阻詐') { b.className = 'can'; b.textContent = '📵 可以砸詐團手機'; }
-    else if (e.protected) { b.className = 'safe'; b.textContent = '😇 不能欺負'; }
-    else { b.className = 'can'; b.textContent = '😈 可以反擊'; }
+    const b = $('taskBadge'); b.className = ''; b.textContent = '';
   }
 
   // 現在要做什麼（畫面上方大字）。kind: '' | 'wait' | 'alert'
@@ -214,7 +211,7 @@ export class Hud {
       <h3>走出櫃檯</h3><p>大廳偶爾出狀況：阿嬤補摺卡住、叫號機卡紙、ATM 前有人講詐騙電話、有人插隊。從右邊員工通道走出去處理（手機直接點那個人或機器就會自己走過去）。</p>
       <h3>手機</h3><p>直接點畫面上的東西。手指在空白處拖曳可以轉頭，左下搖桿可以走路（通常用不到）。右下紅鈕把手上的東西丟出去。</p>
       <h3>電腦</h3><p>先點一下畫面鎖定滑鼠。WASD 走路、滑鼠轉頭、左鍵或 E 點東西、右鍵或 F 丟東西。按住 Q 自動走到下一步。Esc 暫停。</p>
-      <h3>忍不住的時候</h3><p>號碼牌、印章、存摺都能丟。印章拿在手上點客人的臉，可以直接蓋上去。按金色服務鈴叫襄理出來面對。點鈔機按住會噴錢。15:29 有人衝進來，右邊柱子上有鐵捲門開關。<br>反擊很爽，但客訴會漲。阿嬤、移工、快哭出來的人不能欺負；詐騙電話可以。</p>
+      <h3>東西都可以動</h3><p>號碼牌、印章、存摺都能丟，印章也能直接往臉上蓋。金色服務鈴會叫襄理出來。點鈔機按住不放會怎樣，自己試試。鐵捲門開關在右邊柱子上。<br>大廳裡每個人都是活的：你怎麼對他，他就怎麼回你，而且每個人不一樣。</p>
       <h3>珮珮姐</h3><p>隔壁 2 號櫃檯的老鳥一直在滑手機。丟中她，她會不甘願地幫你一下。</p>`;
   }
 

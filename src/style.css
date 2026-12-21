@@ -101,6 +101,7 @@ body:not(.touch) #goal.tap::after { content: '按住 Q 走過去'; }
 .tk-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .tk-top b { background: var(--red); color: #fff; border-radius: 8px; padding: 1px 7px; font-size: 16px; }
 .tk-top span { font-weight: 900; font-size: 15px; line-height: 1.2; }
+#taskTitle:empty { display: none; }
 #taskTitle { font-size: 13px; font-weight: 800; color: #3b4743; margin: 3px 0 5px; line-height: 1.25; }
 #taskSteps { display: flex; flex-wrap: wrap; gap: 4px; }
 .step { display: flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 900; padding: 2px 7px; border-radius: 9px; background: #eef1ef; color: #7a8681; border: 2px solid transparent; }

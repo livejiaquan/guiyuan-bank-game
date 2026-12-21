@@ -64,3 +64,18 @@ export class EventDeck {
     return e;
   }
 }
+
+// 櫃檯真的會看到的業務類別（不是客人的人設）
+const BIZ_BY_CAT = { 關懷提問與阻詐: '提款', 奧客台詞與排隊: '臨櫃業務', 證件印章與密碼: '變更／掛失', 開戶與帳戶狀態: '開戶／帳戶', 存提匯款與票據: '存提匯款', 硬幣換鈔與現金: '換鈔', 繼承與家庭: '繼承', 外匯卡險與業績: '外匯／卡務', 常客溫暖與突發: '臨櫃業務', 職場主管與同事: '臨櫃業務' };
+export function bizOf(e) {
+  const t = e?.title ?? '';
+  if (/外幣|美金|日幣|外匯|結匯/.test(t)) return '外匯';
+  if (/匯款|轉帳|匯/.test(t)) return '匯款';
+  if (/開戶/.test(t)) return '開戶';
+  if (/換鈔|硬幣|零錢|新鈔/.test(t)) return '換鈔';
+  if (/繼承|過世|遺產/.test(t)) return '繼承';
+  if (/補摺|存摺/.test(t)) return '存摺';
+  if (/存/.test(t)) return '存款';
+  if (/領|提/.test(t)) return '提款';
+  return BIZ_BY_CAT[e?.cat] ?? '臨櫃業務';
+}
