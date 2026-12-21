@@ -115,6 +115,11 @@ button { font-family: var(--font); font-weight: 900; cursor: pointer; border: 0;
 #held { position: absolute; right: 16px; bottom: 150px; background: rgba(20,32,28,.85); color: #fff; padding: 6px 12px; border-radius: 10px; font-weight: 900; font-size: 14px; pointer-events: none; }
 #keys { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); color: rgba(255,255,255,.85); font-size: 12px; font-weight: 700; text-shadow: 0 1px 2px #000; pointer-events: none; white-space: nowrap; }
 
+/* HUD 本身不吃觸控／點擊，手指和滑鼠才傳得到底下的 3D 畫面（拖曳轉頭、點畫面鎖定滑鼠） */
+#hud { pointer-events: none; }
+#hud button, #stick { pointer-events: auto; }
+#app { -webkit-touch-callout: none; }
+#touch button, #stick { touch-action: none; -webkit-tap-highlight-color: transparent; }
 #touch { display: none; }
 body.touch #touch { display: block; }
 body.touch #keys { display: none; }
@@ -165,3 +170,4 @@ body.touch #keys { display: none; }
   #subtitle { font-size: 15px; bottom: 168px; padding: 8px 12px; }
   #hint { font-size: 13px; }
 }
+body.touch .kb { display: none; }

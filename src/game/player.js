@@ -121,6 +121,7 @@ export class Player {
       b.addEventListener('pointerdown', (e) => { e.stopPropagation(); down(); });
       b.addEventListener('pointerup', () => up?.());
       b.addEventListener('pointerleave', () => up?.());
+      b.addEventListener('pointercancel', () => up?.()); // iOS 被系統手勢打斷時也要放開
     };
     hold('tAct', () => this.onAction?.('use'), () => this.onAction?.('useRelease'));
     hold('tThrow', () => this.onAction?.('throw'));
