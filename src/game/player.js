@@ -97,9 +97,9 @@ export class Player {
       if (k === 'f') this.onAction?.('throw');
       if (k === '1') this.onAction?.('quick:call');
       if (k === '2') this.onAction?.('quick:mic');
-      if (k === '3') this.onAction?.('quick:shove');
-      if (k === '4') this.onAction?.('quick:bento');
-      if (k === '5') this.onAction?.('quick:dm');
+      if (k === '3') this.onAction?.('quick:pause');
+      if (k === '4') this.onAction?.('quick:drawer');
+      if (k === '5') this.onAction?.('quick:shove');
       if (k === 'escape') this.onAction?.('pause');
     });
     addEventListener('keyup', (e) => {
@@ -167,9 +167,9 @@ export class Player {
     hold('tThrow', () => this.onAction?.('throw'));
     hold('kCall', () => this.onAction?.('quick:call'));
     hold('kMic', () => this.onAction?.('quick:mic'));
+    hold('kPause', () => this.onAction?.('quick:pause'));
+    hold('kDrawer', () => this.onAction?.('quick:drawer'));
     hold('kShove', () => this.onAction?.('quick:shove'));
-    hold('kBento', () => this.onAction?.('quick:bento'));
-    hold('kDm', () => this.onAction?.('quick:dm'));
   }
 
   guide(sec) { this.guideT = sec; }
