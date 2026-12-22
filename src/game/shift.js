@@ -1422,7 +1422,7 @@ export class Shift {
     this.bossWalker.speed = level >= 3 ? 2.0 : 1.5;
     this.boss.setExpression(level >= 3 ? 'angry' : 'forced_smile');
     const behind = this.#behindPlayer();
-    const what = (why?.kind === 'complaint' ? why.text?.split('：').pop() : why?.text) || '';
+    const what = (why?.kind === 'complaint' ? why.text?.split('：').pop() : '') || ''; // 只引用客人講的話，不唸流水帳
     const via = why?.kind === 'complaint' ? (why.via === '0800' ? '剛剛 0800 轉來一通，' : why.via === '當場' ? '剛剛那位客人在門口跟我講，' : `剛剛${why.via}那邊來消息，`) : '我在裡面都聽到了，';
     const lines = {
       1: `${via}說 3 號櫃檯${what ? '「' + what + '」' : '有狀況'}。你注意一下。`,
