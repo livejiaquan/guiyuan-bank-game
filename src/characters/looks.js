@@ -15,6 +15,18 @@ const roles = {
     hair: 'cap', top: 'shirt', topColors: ['#23385a'],
     bottomColor: '#222c43', accessories: [], height: 1.75, width: 1.13,
   },
+  police: {
+    hair: 'cap', plainCapColor: '#192839', top: 'shirt', topColors: ['#22334a'],
+    bottomColor: '#212a38', accessories: [], height: 1.74, width: 1.08,
+  },
+  delivery_drinks: {
+    hair: 'cap', plainCapColor: '#446c63', top: 'polo', topColors: ['#638d7c', '#b97d56'],
+    bottomColor: '#464344', accessories: ['tote'], height: 1.69, width: 1.00,
+  },
+  armored: {
+    hair: 'cap', plainCapColor: '#4a4e53', top: 'shirt', topColors: ['#6b7076'],
+    bottomColor: '#383c43', accessories: [], height: 1.77, width: 1.15,
+  },
 };
 
 const customers = {
