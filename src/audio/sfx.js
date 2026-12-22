@@ -6,6 +6,11 @@ const AMBIENCE = {
   amb_lobby: [0.12, 0.10],
   amb_street: [0.13, 0],
   amb_crowd_angry: [0.06, 0.28],
+  coin_counter: [0.74, 0],
+  atm_card_out: [0.66, 0],
+  microwave_hum: [0.22, 0],
+  alarm_bell: [0.84, 0],
+  crowd_murmur: [0.22, 0],
 }
 
 const QUIET_CHORDS = [
@@ -73,6 +78,7 @@ export class GameAudio {
   #voiceDucking = false
   #musicWanted = false
   #music = null
+  musicEnabled = false
 
   get ctx() {
     return this.#ctx
@@ -315,12 +321,13 @@ export class GameAudio {
   }
 
   startMusic() {
+    if (this.musicEnabled !== true) return
     this.#musicWanted = true
     this.#startMusic()
   }
 
   #startMusic() {
-    if (this.#music || this.#ctx?.state !== 'running' || !this.#musicBuffers.has('hat')) return
+    if (this.musicEnabled !== true || this.#music || this.#ctx?.state !== 'running' || !this.#musicBuffers.has('hat')) return
     const ctx = this.#ctx
     const session = {
       gain: gainNode(ctx, this.#buses.music, 0),

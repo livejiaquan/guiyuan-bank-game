@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-Hant-TW">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Guiyuan Bank · Audio Preview</title>
+  <title>桂圓銀行｜音效試聽</title>
   <style>
     :root {
       color-scheme: light;
@@ -41,29 +41,22 @@
 </head>
 <body>
   <main>
-    <h1><span lang="zh-Hant">桂圓銀行</span> · Audio Preview</h1>
+    <h1>桂圓銀行｜音效試聽</h1>
     <div class="controls">
-      <button id="unlock" type="button">Unlock audio</button>
-      <span id="status" role="status">Unlock audio to start listening.</span>
+      <button id="unlock" type="button">啟用音訊</button>
+      <span id="status" role="status">啟用後即可試聽。循環音效再按一次即可停止。</span>
     </div>
     <section aria-labelledby="music-heading">
-      <h2 id="music-heading">Lobby music</h2>
+      <h2 id="music-heading">背景音樂試聽</h2>
       <div class="controls">
-        <button id="music" type="button" aria-pressed="false" disabled>Start music</button>
-        <label for="tension">Tension
+        <button id="music" type="button" aria-pressed="false" disabled>播放背景音樂</button>
+        <label for="tension">緊張程度
           <input id="tension" type="range" min="0" max="100" value="0">
           <output id="tension-value" for="tension">0%</output>
         </label>
       </div>
     </section>
-    <section aria-labelledby="loops-heading">
-      <h2 id="loops-heading">Loops</h2>
-      <div id="loops" class="sounds"></div>
-    </section>
-    <section aria-labelledby="sounds-heading">
-      <h2 id="sounds-heading">One-shots</h2>
-      <div id="sounds" class="sounds"></div>
-    </section>
+    <div id="sound-groups"></div>
   </main>
   <script type="module" src="./preview-audio.js"></script>
 </body>
