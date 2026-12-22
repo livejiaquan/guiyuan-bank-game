@@ -1590,10 +1590,14 @@ export class Shift {
     const s = this.s, L = this.ledger;
     if (L.count('filmed') >= 2 || L.count('viral') > 0) return 'viral';
     if (Math.max(s.scamsStopped, L.count('scam_stopped')) >= 2) return 'guardian';
-    if (s.served >= 9 && L.complaints.length === 0 && L.count('throw_hit') === 0 && L.count('hurt') === 0) return 'legend';
+    if (s.served >= 9 && L.complaints.length === 0 && this.#hitCount() === 0 && this.#hurtCount() === 0) return 'legend';
     if (s.perf < 3 && (this.bossLevel >= 1 || s.boss < 45)) return 'fund';
     return 'normal';
   }
+
+  // 丟中人、弄哭人的次數：以 ledger 為準，反應紀錄當備援（兩邊記的是同一件事，取大的）
+  #hitCount() { return Math.max(this.ledger.count('throw_hit'), (this.reactionLog ?? []).filter((r) => /^(hit_|coworker_|boss_|guard_)/.test(r.type)).length); }
+  #hurtCount() { return Math.max(this.ledger.count('hurt'), (this.reactionLog ?? []).filter((r) => /^hurt/.test(r.type)).length); }
 
   // 給別的系統直接收班：endNow('arrested')、endNow('fired')
   endNow(key) { this.#end(key); }
@@ -1675,7 +1679,7 @@ export class Shift {
       perf: s.perf,
       bossTalks: L.count('boss_talk'), bossLevel: this.bossLevel,
       police: L.count('police_visit'), alarms: L.count('alarm_false'),
-      hits: L.count('throw_hit'), hurt: L.count('hurt'), filmed: L.count('filmed'),
+      hits: this.#hitCount(), hurt: this.#hurtCount(), filmed: L.count('filmed'),
       scams: Math.max(s.scamsStopped, L.count('scam_stopped')),
       bento: L.count('bento_bite'), microwave: L.count('microwave'), cracker: L.count('cracker'),
       timeline: L.report.filter((e) => e.text && e.kind !== 'served').map((e) => ({ min: e.min, text: e.text, kind: e.kind })),
