@@ -1581,7 +1581,12 @@ export class Shift {
       hits: this.#hitCount(), hurt: this.#hurtCount(), filmed: L.count('filmed'),
       scams: Math.max(s.scamsStopped, L.count('scam_stopped')),
       bento: L.count('bento_bite'), microwave: L.count('microwave'), cracker: L.count('cracker'),
-      timeline: L.report.filter((e) => e.text && e.kind !== 'served').map((e) => ({ min: e.min, text: e.text, kind: e.kind })),
+      // 事件簿：同一件事短時間內一直重複，收成一條「×N」；肚子叫這類小事不列
+      timeline: L.report.filter((e) => e.text && !['served', 'growl', 'w2_served'].includes(e.kind)).reduce((out, e) => {
+        const prev = out.slice(-6).find((o) => o.text === e.text);
+        if (prev) prev.n = (prev.n ?? 1) + 1; else out.push({ min: e.min, text: e.text, kind: e.kind });
+        return out;
+      }, []).map((o) => (o.n ? { ...o, text: `${o.text}（×${o.n}）` } : o)),
     };
     setTimeout(() => this.onEnd?.(key, this.s), 1200);
   }

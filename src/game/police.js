@@ -264,6 +264,12 @@ export class Police {
       return;
     }
     if (this.time - this.lastEsc < 9) return; // 同一件事不重複算
+    if (this.s.minutes - this.lastVisitMin < 5) { // 才剛處理過你：人還在場就再喊一聲，不會連續升級
+      this.lastEsc = this.time;
+      this.stage.watch(o, 5);
+      this.#say(o, NAMES[0], pick(['我還站在這裡喔。', '剛剛才講過，東西放下。', '你是聽不懂是不是？']), false);
+      return;
+    }
     this.lastEsc = this.time;
     this.#cancelJob();
     this.#unfreeze();
