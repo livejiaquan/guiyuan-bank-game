@@ -98,8 +98,8 @@ export class Crowd {
     }
   }
 
-  #spawn(event = this.events.draw()) {
-    const c = new Customer(event, this.nextNumber++, this.colliders);
+  #spawn(event = this.events.draw(), number = this.nextNumber++) {
+    const c = new Customer(event, number, this.colliders);
     this.scene.add(c.person.group);
     this.list.push(c);
     return c;
@@ -123,8 +123,31 @@ export class Crowd {
       c.state = 'waiting';
       c.face(seat.face);
       c.person.setAction(c.idleAction);
+      this.onSeated?.(c);
     }, { run });
     return c;
+  }
+
+  // 不抽號碼的人：回來理論的客人、陪同的家屬、拿橘子來的阿嬤。從街上走進來，state 是 'visitor'，不會被叫號。
+  visitor(arch, { who = '', x = 0 } = {}) {
+    const c = this.#spawn({ arch, who, emo: '裝沒事', cat: '', visitor: true }, 0);
+    c.pos.set(x + (Math.random() - 0.5) * 2, 0, -19.5);
+    c.state = 'visitor';
+    c.label = who;
+    return c;
+  }
+
+  // 讓離開座位的人走回原位（去找警衛、去撿東西之後）
+  sendHome(c, cb) {
+    if (c.state !== 'waiting') return;
+    const seat = c.seat;
+    const to = seat ? seat.pos : c.home ?? c.pos;
+    c.goTo([to], () => {
+      if (c.state !== 'waiting') return;
+      if (seat) c.face(seat.face);
+      c.person.setAction(c.idleAction ?? 'idle');
+      cb?.(c);
+    });
   }
 
   // 叫號：回傳下一位（依號碼）
