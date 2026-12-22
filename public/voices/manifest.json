@@ -44,6 +44,311 @@
 "seconds": 5.69,
 "hash": "06a3c2d4aaa9"
 },
+"boss_summoned_1": {
+"text": "好好好，我來，我來……為什麼是我？",
+"seconds": 4.2,
+"hash": "f1b72ac4e1fa"
+},
+"call2_101": {
+"text": "來賓，A101號，請到，2號櫃檯。",
+"seconds": 4.42,
+"hash": "41cc0bb6bf96"
+},
+"call2_102": {
+"text": "來賓，A102號，請到，2號櫃檯。",
+"seconds": 4.44,
+"hash": "de001c590aa7"
+},
+"call2_103": {
+"text": "來賓，A103號，請到，2號櫃檯。",
+"seconds": 4.46,
+"hash": "c4a71d1eb020"
+},
+"call2_104": {
+"text": "來賓，A104號，請到，2號櫃檯。",
+"seconds": 4.51,
+"hash": "b396aa8226bf"
+},
+"call2_105": {
+"text": "來賓，A105號，請到，2號櫃檯。",
+"seconds": 4.39,
+"hash": "e039057069f5"
+},
+"call2_106": {
+"text": "來賓，A106號，請到，2號櫃檯。",
+"seconds": 4.44,
+"hash": "3f50d9583d95"
+},
+"call2_107": {
+"text": "來賓，A107號，請到，2號櫃檯。",
+"seconds": 4.49,
+"hash": "bbe063262466"
+},
+"call2_108": {
+"text": "來賓，A108號，請到，2號櫃檯。",
+"seconds": 4.46,
+"hash": "ddd160295c15"
+},
+"call2_109": {
+"text": "來賓，A109號，請到，2號櫃檯。",
+"seconds": 4.42,
+"hash": "26619e1441a2"
+},
+"call2_110": {
+"text": "來賓，A110號，請到，2號櫃檯。",
+"seconds": 4.37,
+"hash": "2d0d718c739c"
+},
+"call2_111": {
+"text": "來賓，A111號，請到，2號櫃檯。",
+"seconds": 4.3,
+"hash": "42597d1ba29d"
+},
+"call2_112": {
+"text": "來賓，A112號，請到，2號櫃檯。",
+"seconds": 4.42,
+"hash": "969f23512b54"
+},
+"call2_113": {
+"text": "來賓，A113號，請到，2號櫃檯。",
+"seconds": 4.37,
+"hash": "4e9cb47f5973"
+},
+"call2_114": {
+"text": "來賓，A114號，請到，2號櫃檯。",
+"seconds": 4.39,
+"hash": "005d5dd1751a"
+},
+"call2_115": {
+"text": "來賓，A115號，請到，2號櫃檯。",
+"seconds": 4.37,
+"hash": "9596933b955f"
+},
+"call2_116": {
+"text": "來賓，A116號，請到，2號櫃檯。",
+"seconds": 4.42,
+"hash": "d94276685ee9"
+},
+"call2_117": {
+"text": "來賓，A117號，請到，2號櫃檯。",
+"seconds": 4.39,
+"hash": "ab47ae9e3d9b"
+},
+"call2_118": {
+"text": "來賓，A118號，請到，2號櫃檯。",
+"seconds": 4.32,
+"hash": "be44e9db0751"
+},
+"call2_119": {
+"text": "來賓，A119號，請到，2號櫃檯。",
+"seconds": 4.34,
+"hash": "621094b9f2ec"
+},
+"call2_120": {
+"text": "來賓，A120號，請到，2號櫃檯。",
+"seconds": 4.49,
+"hash": "add261f2b246"
+},
+"call2_121": {
+"text": "來賓，A121號，請到，2號櫃檯。",
+"seconds": 4.46,
+"hash": "e74f5d17decf"
+},
+"call2_122": {
+"text": "來賓，A122號，請到，2號櫃檯。",
+"seconds": 4.46,
+"hash": "3f1c5a33e960"
+},
+"call2_123": {
+"text": "來賓，A123號，請到，2號櫃檯。",
+"seconds": 4.51,
+"hash": "b92b7eab5e83"
+},
+"call2_124": {
+"text": "來賓，A124號，請到，2號櫃檯。",
+"seconds": 4.49,
+"hash": "c8217f637f8c"
+},
+"call2_125": {
+"text": "來賓，A125號，請到，2號櫃檯。",
+"seconds": 4.42,
+"hash": "64bda7645a0a"
+},
+"call2_126": {
+"text": "來賓，A126號，請到，2號櫃檯。",
+"seconds": 4.49,
+"hash": "6cb4eb035075"
+},
+"call2_127": {
+"text": "來賓，A127號，請到，2號櫃檯。",
+"seconds": 4.51,
+"hash": "83cd7b5a2434"
+},
+"call2_128": {
+"text": "來賓，A128號，請到，2號櫃檯。",
+"seconds": 4.49,
+"hash": "1e2726d5485b"
+},
+"call2_129": {
+"text": "來賓，A129號，請到，2號櫃檯。",
+"seconds": 4.46,
+"hash": "713ba5ccb01f"
+},
+"call2_130": {
+"text": "來賓，A130號，請到，2號櫃檯。",
+"seconds": 4.42,
+"hash": "7879b793a6e4"
+},
+"call2_131": {
+"text": "來賓，A131號，請到，2號櫃檯。",
+"seconds": 4.46,
+"hash": "dec792a39b7e"
+},
+"call2_132": {
+"text": "來賓，A132號，請到，2號櫃檯。",
+"seconds": 4.42,
+"hash": "96b976a4ac27"
+},
+"call2_133": {
+"text": "來賓，A133號，請到，2號櫃檯。",
+"seconds": 4.46,
+"hash": "0dbaa9b7f8cc"
+},
+"call2_134": {
+"text": "來賓，A134號，請到，2號櫃檯。",
+"seconds": 4.54,
+"hash": "0d8e84c1178b"
+},
+"call2_135": {
+"text": "來賓，A135號，請到，2號櫃檯。",
+"seconds": 4.46,
+"hash": "6ff58ececb2e"
+},
+"call2_136": {
+"text": "來賓，A136號，請到，2號櫃檯。",
+"seconds": 4.44,
+"hash": "40c66d9f3389"
+},
+"call2_137": {
+"text": "來賓，A137號，請到，2號櫃檯。",
+"seconds": 4.46,
+"hash": "92a6fc9f4a38"
+},
+"call2_138": {
+"text": "來賓，A138號，請到，2號櫃檯。",
+"seconds": 4.42,
+"hash": "05b87288c737"
+},
+"call2_139": {
+"text": "來賓，A139號，請到，2號櫃檯。",
+"seconds": 4.46,
+"hash": "d27fbc690f77"
+},
+"call2_140": {
+"text": "來賓，A140號，請到，2號櫃檯。",
+"seconds": 4.46,
+"hash": "05cccc8d648d"
+},
+"call2_141": {
+"text": "來賓，A141號，請到，2號櫃檯。",
+"seconds": 4.49,
+"hash": "17ccba979ab2"
+},
+"call2_142": {
+"text": "來賓，A142號，請到，2號櫃檯。",
+"seconds": 4.46,
+"hash": "017272426822"
+},
+"call2_143": {
+"text": "來賓，A143號，請到，2號櫃檯。",
+"seconds": 4.54,
+"hash": "4fa0f8d9e159"
+},
+"call2_144": {
+"text": "來賓，A144號，請到，2號櫃檯。",
+"seconds": 4.49,
+"hash": "1c64ac6cfef7"
+},
+"call2_145": {
+"text": "來賓，A145號，請到，2號櫃檯。",
+"seconds": 4.42,
+"hash": "3b761b789db7"
+},
+"call2_146": {
+"text": "來賓，A146號，請到，2號櫃檯。",
+"seconds": 4.49,
+"hash": "017b9c2681bd"
+},
+"call2_147": {
+"text": "來賓，A147號，請到，2號櫃檯。",
+"seconds": 4.46,
+"hash": "dba60cc37ef7"
+},
+"call2_148": {
+"text": "來賓，A148號，請到，2號櫃檯。",
+"seconds": 4.44,
+"hash": "6b71bf939c7b"
+},
+"call2_149": {
+"text": "來賓，A149號，請到，2號櫃檯。",
+"seconds": 4.42,
+"hash": "b8761ae66163"
+},
+"call2_150": {
+"text": "來賓，A150號，請到，2號櫃檯。",
+"seconds": 4.39,
+"hash": "963ec22f9819"
+},
+"call2_151": {
+"text": "來賓，A151號，請到，2號櫃檯。",
+"seconds": 4.42,
+"hash": "e647b3c2b63e"
+},
+"call2_152": {
+"text": "來賓，A152號，請到，2號櫃檯。",
+"seconds": 4.42,
+"hash": "f9238681e4ab"
+},
+"call2_153": {
+"text": "來賓，A153號，請到，2號櫃檯。",
+"seconds": 4.42,
+"hash": "337f7459907c"
+},
+"call2_154": {
+"text": "來賓，A154號，請到，2號櫃檯。",
+"seconds": 4.44,
+"hash": "c11092d4e63d"
+},
+"call2_155": {
+"text": "來賓，A155號，請到，2號櫃檯。",
+"seconds": 4.32,
+"hash": "ef87556f95d2"
+},
+"call2_156": {
+"text": "來賓，A156號，請到，2號櫃檯。",
+"seconds": 4.42,
+"hash": "c01ca5513203"
+},
+"call2_157": {
+"text": "來賓，A157號，請到，2號櫃檯。",
+"seconds": 4.46,
+"hash": "feacd4e5085e"
+},
+"call2_158": {
+"text": "來賓，A158號，請到，2號櫃檯。",
+"seconds": 4.42,
+"hash": "797df00db46b"
+},
+"call2_159": {
+"text": "來賓，A159號，請到，2號櫃檯。",
+"seconds": 4.39,
+"hash": "c0731769ffcf"
+},
+"call2_160": {
+"text": "來賓，A160號，請到，2號櫃檯。",
+"seconds": 4.42,
+"hash": "ac3eb79e05bf"
+},
 "call_101": {
 "text": "來賓，A101號，請到，3號櫃檯。",
 "seconds": 5.14,
@@ -569,6 +874,11 @@
 "seconds": 2.09,
 "hash": "9b352fe44821"
 },
+"cust_leave_angry_1_m": {
+"text": "我要上網罵你們！",
+"seconds": 2.04,
+"hash": "56ae706ef816"
+},
 "cust_leave_angry_2_f": {
 "text": "我要打給金管會！",
 "seconds": 2.14,
@@ -593,6 +903,11 @@
 "text": "沒關係，你再幫我看一下就好。",
 "seconds": 3.31,
 "hash": "abc3e1b96fae"
+},
+"cust_polite_0_m": {
+"text": "沒關係，你再幫我看一下就好。",
+"seconds": 3.24,
+"hash": "1f6b75203e49"
 },
 "cust_polite_1_f": {
 "text": "我知道規定啦，但是……",
@@ -639,20 +954,40 @@
 "seconds": 2.35,
 "hash": "b02e7b1960f6"
 },
+"cust_stamped_0_m": {
+"text": "你蓋我臉上幹嘛啦！",
+"seconds": 2.26,
+"hash": "51d4d51524bb"
+},
 "cust_stamped_1_f": {
 "text": "退……退件？我嗎？",
 "seconds": 2.76,
 "hash": "80b8137944e9"
+},
+"cust_stamped_1_m": {
+"text": "退……退件？我嗎？",
+"seconds": 3.07,
+"hash": "438efec3f2a1"
 },
 "cust_thanks_0_f": {
 "text": "謝謝喔，辛苦了。",
 "seconds": 2.45,
 "hash": "ad9b9370f84c"
 },
+"cust_thanks_0_m": {
+"text": "謝謝喔，辛苦了。",
+"seconds": 2.35,
+"hash": "4bebbd6e3919"
+},
 "cust_thanks_1_f": {
 "text": "好啦，算你厲害。",
 "seconds": 2.45,
 "hash": "b03050e149f3"
+},
+"cust_thanks_1_m": {
+"text": "好啦，算你厲害。",
+"seconds": 2.3,
+"hash": "548ed884a32f"
 },
 "cust_thanks_2_f": {
 "text": "下次還找你。",
@@ -709,6 +1044,11 @@
 "seconds": 3.26,
 "hash": "2b2ec095eeab"
 },
+"guard_protect_0": {
+"text": "欸欸欸！這個不行喔，那是我們的客人欸！",
+"seconds": 5.38,
+"hash": "86a96d3f2796"
+},
 "guard_protect_1": {
 "text": "不可以這樣啦，人家已經很可憐了。",
 "seconds": 3.91,
@@ -738,5 +1078,962 @@
 "text": "我們桂圓銀行，以客為尊。",
 "seconds": 3.65,
 "hash": "60cc5ca1a134"
+},
+"t_107xr7s": {
+"seconds": 3.36
+},
+"t_10ceivk": {
+"seconds": 1.94
+},
+"t_10hye7g": {
+"seconds": 4.2
+},
+"t_10r4u4s": {
+"seconds": 4.06
+},
+"t_10th0fq": {
+"seconds": 5.26
+},
+"t_112ci98": {
+"seconds": 3.5
+},
+"t_113ck5x": {
+"seconds": 8.02
+},
+"t_1149ftu": {
+"seconds": 3.84
+},
+"t_116mo4p": {
+"seconds": 6.46
+},
+"t_11fm0km": {
+"seconds": 3.48
+},
+"t_11x4k68": {
+"seconds": 4.15
+},
+"t_126yffg": {
+"seconds": 3.26
+},
+"t_128w04u": {
+"seconds": 1.7
+},
+"t_12dgn3j": {
+"seconds": 3.24
+},
+"t_12eqfvx": {
+"seconds": 3.98
+},
+"t_12t51mu": {
+"seconds": 3.77
+},
+"t_135zc5t": {
+"seconds": 4.18
+},
+"t_136b6wx": {
+"seconds": 3.77
+},
+"t_139yxxv": {
+"seconds": 3.07
+},
+"t_13fvrrm": {
+"seconds": 1.54
+},
+"t_13w9zkq": {
+"seconds": 2.09
+},
+"t_13x2j7l": {
+"seconds": 1.46
+},
+"t_141yqut": {
+"seconds": 1.25
+},
+"t_148mil4": {
+"seconds": 1.51
+},
+"t_149pj83": {
+"seconds": 3.26
+},
+"t_14dvb5x": {
+"seconds": 5.02
+},
+"t_14n2nv7": {
+"seconds": 4.2
+},
+"t_14rzvr0": {
+"seconds": 5.78
+},
+"t_151umgn": {
+"seconds": 4.1
+},
+"t_152g8lk": {
+"seconds": 0.65
+},
+"t_153ula0": {
+"seconds": 2.98
+},
+"t_154mynp": {
+"seconds": 2.38
+},
+"t_159jxpi": {
+"seconds": 1.03
+},
+"t_15vuhbk": {
+"seconds": 2.4
+},
+"t_162u44x": {
+"seconds": 3.36
+},
+"t_16uwy2": {
+"seconds": 4.01
+},
+"t_16vcyy1": {
+"seconds": 5.38
+},
+"t_16xl652": {
+"seconds": 2.98
+},
+"t_174s1t1": {
+"seconds": 6.84
+},
+"t_17f0j8a": {
+"seconds": 6.26
+},
+"t_17mu5pn": {
+"seconds": 2.62
+},
+"t_17nth7o": {
+"seconds": 8.35
+},
+"t_17pjz85": {
+"seconds": 3.7
+},
+"t_17suotp": {
+"seconds": 2.9
+},
+"t_17vjfz2": {
+"seconds": 1.27
+},
+"t_17xft3z": {
+"seconds": 3.22
+},
+"t_18gpb0o": {
+"seconds": 1.44
+},
+"t_18h2iit": {
+"seconds": 4.15
+},
+"t_18r2uwq": {
+"seconds": 1.18
+},
+"t_18zp3ty": {
+"seconds": 4.9
+},
+"t_19cz48o": {
+"seconds": 1.99
+},
+"t_19gqvqo": {
+"seconds": 4.2
+},
+"t_19tp411": {
+"seconds": 6.72
+},
+"t_1a3sp21": {
+"seconds": 3.14
+},
+"t_1a8bu26": {
+"seconds": 3.05
+},
+"t_1a93vhw": {
+"seconds": 4.46
+},
+"t_1aehybp": {
+"seconds": 6.38
+},
+"t_1ag423x": {
+"seconds": 2.28
+},
+"t_1ag6gwy": {
+"seconds": 4.87
+},
+"t_1b4ty68": {
+"seconds": 1.85
+},
+"t_1ba843g": {
+"seconds": 7.08
+},
+"t_1bmpvy": {
+"seconds": 2.62
+},
+"t_1bp5zfx": {
+"seconds": 4.03
+},
+"t_1c2xrfo": {
+"seconds": 1.49
+},
+"t_1cbmegi": {
+"seconds": 4.2
+},
+"t_1cvtawk": {
+"seconds": 4.25
+},
+"t_1cw52ze": {
+"seconds": 5.18
+},
+"t_1cxen4o": {
+"seconds": 3.05
+},
+"t_1d16cgm": {
+"seconds": 5.18
+},
+"t_1d90ld1": {
+"seconds": 1.85
+},
+"t_1dql93c": {
+"seconds": 3.62
+},
+"t_1dsckxs": {
+"seconds": 0.89
+},
+"t_1dsg8k6": {
+"seconds": 3.94
+},
+"t_1e1ul3y": {
+"seconds": 2.9
+},
+"t_1eauvh1": {
+"seconds": 4.99
+},
+"t_1f3ynce": {
+"seconds": 2.35
+},
+"t_1f68f9l": {
+"seconds": 3.96
+},
+"t_1f84pa4": {
+"seconds": 3.77
+},
+"t_1fiq4yw": {
+"seconds": 3.58
+},
+"t_1fk49tz": {
+"seconds": 4.22
+},
+"t_1g79c6y": {
+"seconds": 4.37
+},
+"t_1gg8jfg": {
+"seconds": 5.42
+},
+"t_1gorm3b": {
+"seconds": 1.85
+},
+"t_1gpnef3": {
+"seconds": 2.38
+},
+"t_1gxmlon": {
+"seconds": 1.85
+},
+"t_1gyoxoe": {
+"seconds": 3.5
+},
+"t_1h72qce": {
+"seconds": 2.95
+},
+"t_1h7tmkw": {
+"seconds": 1.66
+},
+"t_1hjvkpy": {
+"seconds": 3.1
+},
+"t_1i35url": {
+"seconds": 1.99
+},
+"t_1i8l9ip": {
+"seconds": 3.67
+},
+"t_1ie6drc": {
+"seconds": 4.63
+},
+"t_1igqblz": {
+"seconds": 1.01
+},
+"t_1iwtpz": {
+"seconds": 3.22
+},
+"t_1jd5xuc": {
+"seconds": 3.67
+},
+"t_1k1104p": {
+"seconds": 4.25
+},
+"t_1kfeftj": {
+"seconds": 10.34
+},
+"t_1kifnl1": {
+"seconds": 1.01
+},
+"t_1l86w07": {
+"seconds": 1.97
+},
+"t_1ld2zt3": {
+"seconds": 3.17
+},
+"t_1ll0l69": {
+"seconds": 3.26
+},
+"t_1llzk3w": {
+"seconds": 4.7
+},
+"t_1m7uaot": {
+"seconds": 2.04
+},
+"t_1mep188": {
+"seconds": 1.13
+},
+"t_1mybxtg": {
+"seconds": 3.72
+},
+"t_1n03gip": {
+"seconds": 5.06
+},
+"t_1n9dqx8": {
+"seconds": 4.2
+},
+"t_1nlajcl": {
+"seconds": 4.01
+},
+"t_1nq67lz": {
+"seconds": 7.82
+},
+"t_1oarwv0": {
+"seconds": 3.12
+},
+"t_1oc2o69": {
+"seconds": 8.35
+},
+"t_1oh4t67": {
+"seconds": 3.79
+},
+"t_1ou1rq9": {
+"seconds": 4.44
+},
+"t_1pagdhx": {
+"seconds": 5.02
+},
+"t_1pf7tkk": {
+"seconds": 1.8
+},
+"t_1pinjai": {
+"seconds": 2.45
+},
+"t_1pshp13": {
+"seconds": 1.25
+},
+"t_1purshm": {
+"seconds": 1.9
+},
+"t_1q579p4": {
+"seconds": 1.75
+},
+"t_1qacr5x": {
+"seconds": 1.25
+},
+"t_1qax086": {
+"seconds": 1.34
+},
+"t_1qgm9qo": {
+"seconds": 4.54
+},
+"t_1qirrc5": {
+"seconds": 3.07
+},
+"t_1re6tnt": {
+"seconds": 5.33
+},
+"t_1sdx6go": {
+"seconds": 3.24
+},
+"t_1seaa5n": {
+"seconds": 2.21
+},
+"t_1sjmkei": {
+"seconds": 0.91
+},
+"t_1sz2jds": {
+"seconds": 4.46
+},
+"t_1tb6o1i": {
+"seconds": 7.22
+},
+"t_1tj4sk": {
+"seconds": 2.88
+},
+"t_1tk9pwt": {
+"seconds": 3.62
+},
+"t_1to3hsz": {
+"seconds": 3.0
+},
+"t_1tvl5jd": {
+"seconds": 1.25
+},
+"t_1tysznn": {
+"seconds": 4.03
+},
+"t_1u00h4y": {
+"seconds": 4.61
+},
+"t_1u2h8d9": {
+"seconds": 4.34
+},
+"t_1u4soqf": {
+"seconds": 4.3
+},
+"t_1u5ptip": {
+"seconds": 10.1
+},
+"t_1u98z97": {
+"seconds": 1.42
+},
+"t_1uhh1kn": {
+"seconds": 2.71
+},
+"t_1uiaq2x": {
+"seconds": 2.06
+},
+"t_1uml2cd": {
+"seconds": 2.18
+},
+"t_1urj3om": {
+"seconds": 3.74
+},
+"t_1uxhrzp": {
+"seconds": 3.19
+},
+"t_1vn2fpx": {
+"seconds": 2.23
+},
+"t_1vzf5x0": {
+"seconds": 1.7
+},
+"t_1w427sw": {
+"seconds": 1.87
+},
+"t_1w4rhgy": {
+"seconds": 4.58
+},
+"t_1wh73lp": {
+"seconds": 2.33
+},
+"t_1wmw5vy": {
+"seconds": 3.05
+},
+"t_1wnx3yn": {
+"seconds": 3.62
+},
+"t_1wpw3ni": {
+"seconds": 3.53
+},
+"t_1xthv7": {
+"seconds": 6.14
+},
+"t_1xtxw1h": {
+"seconds": 3.89
+},
+"t_1y7yruk": {
+"seconds": 1.75
+},
+"t_1ybyxlv": {
+"seconds": 3.94
+},
+"t_1yl2v8x": {
+"seconds": 3.58
+},
+"t_1yxeog5": {
+"seconds": 3.72
+},
+"t_1z0rr9q": {
+"seconds": 2.52
+},
+"t_24d7tz": {
+"seconds": 6.55
+},
+"t_2b6xh7": {
+"seconds": 3.46
+},
+"t_2heaha": {
+"seconds": 4.06
+},
+"t_2rn8rg": {
+"seconds": 3.41
+},
+"t_2z8431": {
+"seconds": 1.63
+},
+"t_34o0cz": {
+"seconds": 2.59
+},
+"t_38tmda": {
+"seconds": 4.9
+},
+"t_3slvs9": {
+"seconds": 3.58
+},
+"t_3ta1n1": {
+"seconds": 5.45
+},
+"t_3vxxee": {
+"seconds": 1.56
+},
+"t_3ycg7i": {
+"seconds": 2.98
+},
+"t_3yizod": {
+"seconds": 2.06
+},
+"t_5fit29": {
+"seconds": 3.46
+},
+"t_5oc6ii": {
+"seconds": 3.55
+},
+"t_5q73ng": {
+"seconds": 1.8
+},
+"t_62us3a": {
+"seconds": 5.54
+},
+"t_641jx7": {
+"seconds": 1.73
+},
+"t_6537w4": {
+"seconds": 1.56
+},
+"t_6apjsv": {
+"seconds": 3.86
+},
+"t_6ro91m": {
+"seconds": 3.62
+},
+"t_6rvix4": {
+"seconds": 4.2
+},
+"t_7clwuk": {
+"seconds": 2.3
+},
+"t_7dzm7c": {
+"seconds": 1.15
+},
+"t_7kc8z4": {
+"seconds": 1.46
+},
+"t_7loxaz": {
+"seconds": 3.6
+},
+"t_7u5ewy": {
+"seconds": 2.04
+},
+"t_8500u5": {
+"seconds": 2.35
+},
+"t_89muyv": {
+"seconds": 8.33
+},
+"t_8aag2g": {
+"seconds": 5.33
+},
+"t_8ec1iq": {
+"seconds": 1.51
+},
+"t_8epedu": {
+"seconds": 4.13
+},
+"t_8kmoeq": {
+"seconds": 4.08
+},
+"t_8olnpm": {
+"seconds": 10.92
+},
+"t_8op7wr": {
+"seconds": 2.88
+},
+"t_8ux2em": {
+"seconds": 4.08
+},
+"t_8xs798": {
+"seconds": 2.57
+},
+"t_8yx7pa": {
+"seconds": 2.18
+},
+"t_8yzo9l": {
+"seconds": 3.41
+},
+"t_8zdhrm": {
+"seconds": 6.5
+},
+"t_94s82j": {
+"seconds": 7.56
+},
+"t_9cs1yc": {
+"seconds": 3.65
+},
+"t_9egvee": {
+"seconds": 1.49
+},
+"t_9fp7oi": {
+"seconds": 2.74
+},
+"t_9ko1k9": {
+"seconds": 1.99
+},
+"t_9l8nzv": {
+"seconds": 6.79
+},
+"t_a1pzcd": {
+"seconds": 1.32
+},
+"t_acwipb": {
+"seconds": 2.76
+},
+"t_aqo0qc": {
+"seconds": 3.91
+},
+"t_axi8ro": {
+"seconds": 2.14
+},
+"t_b4ed54": {
+"seconds": 1.56
+},
+"t_bac4xe": {
+"seconds": 6.6
+},
+"t_bd89zg": {
+"seconds": 1.66
+},
+"t_bl4e6e": {
+"seconds": 1.75
+},
+"t_c46jvu": {
+"seconds": 2.47
+},
+"t_c55997": {
+"seconds": 2.5
+},
+"t_cfijz3": {
+"seconds": 7.63
+},
+"t_chvqkq": {
+"seconds": 5.04
+},
+"t_cpghac": {
+"seconds": 1.27
+},
+"t_d1hk9": {
+"seconds": 6.29
+},
+"t_dbfppv": {
+"seconds": 4.32
+},
+"t_ds7vlo": {
+"seconds": 6.58
+},
+"t_e4k4b6": {
+"seconds": 2.62
+},
+"t_e8oenf": {
+"seconds": 1.92
+},
+"t_efkkjk": {
+"seconds": 3.38
+},
+"t_ejj4cx": {
+"seconds": 1.1
+},
+"t_ek4tid": {
+"seconds": 4.68
+},
+"t_f3hvpk": {
+"seconds": 3.31
+},
+"t_ftc7b9": {
+"seconds": 4.61
+},
+"t_fwxirk": {
+"seconds": 6.34
+},
+"t_gnptp4": {
+"seconds": 3.77
+},
+"t_gq38pg": {
+"seconds": 2.09
+},
+"t_h58ewc": {
+"seconds": 4.99
+},
+"t_ha4g31": {
+"seconds": 1.9
+},
+"t_hvhye2": {
+"seconds": 4.34
+},
+"t_hyrfk6": {
+"seconds": 3.41
+},
+"t_i2811l": {
+"seconds": 2.11
+},
+"t_ikzayl": {
+"seconds": 1.34
+},
+"t_iugf8w": {
+"seconds": 3.19
+},
+"t_jg2645": {
+"seconds": 1.37
+},
+"t_k0mtys": {
+"seconds": 3.05
+},
+"t_k8sbxy": {
+"seconds": 4.82
+},
+"t_k9z4w4": {
+"seconds": 0.98
+},
+"t_kb5522": {
+"seconds": 4.3
+},
+"t_kj4pgj": {
+"seconds": 1.32
+},
+"t_km6547": {
+"seconds": 1.66
+},
+"t_kqngvu": {
+"seconds": 2.45
+},
+"t_l9d80j": {
+"seconds": 6.22
+},
+"t_lbi9oi": {
+"seconds": 1.56
+},
+"t_lf4l2u": {
+"seconds": 3.24
+},
+"t_lk67d0": {
+"seconds": 6.0
+},
+"t_lzqv1j": {
+"seconds": 5.33
+},
+"t_m4bieq": {
+"seconds": 4.2
+},
+"t_mavlet": {
+"seconds": 5.42
+},
+"t_mdbgdq": {
+"seconds": 3.05
+},
+"t_mjsrp3": {
+"seconds": 1.94
+},
+"t_mppl8y": {
+"seconds": 7.3
+},
+"t_mse6g8": {
+"seconds": 1.27
+},
+"t_n3xv3d": {
+"seconds": 5.86
+},
+"t_nhniu7": {
+"seconds": 1.94
+},
+"t_nlrb7h": {
+"seconds": 0.67
+},
+"t_nwkcz7": {
+"seconds": 2.83
+},
+"t_o05blf": {
+"seconds": 5.98
+},
+"t_odssxu": {
+"seconds": 2.3
+},
+"t_oi33z": {
+"seconds": 1.61
+},
+"t_oyuorg": {
+"seconds": 2.04
+},
+"t_pe4kgp": {
+"seconds": 3.53
+},
+"t_pox1wh": {
+"seconds": 5.57
+},
+"t_psvr14": {
+"seconds": 1.49
+},
+"t_py7yp6": {
+"seconds": 2.62
+},
+"t_q3fq9q": {
+"seconds": 3.82
+},
+"t_qlgbfl": {
+"seconds": 3.58
+},
+"t_qtevub": {
+"seconds": 6.24
+},
+"t_quq7p0": {
+"seconds": 1.78
+},
+"t_r79emw": {
+"seconds": 1.56
+},
+"t_rdp6so": {
+"seconds": 1.58
+},
+"t_rn77h3": {
+"seconds": 5.86
+},
+"t_rvjeby": {
+"seconds": 3.58
+},
+"t_rvl5tq": {
+"seconds": 6.1
+},
+"t_rzgzae": {
+"seconds": 4.06
+},
+"t_s7i9ps": {
+"seconds": 2.18
+},
+"t_s8tr63": {
+"seconds": 3.29
+},
+"t_saiiai": {
+"seconds": 5.26
+},
+"t_sct5bp": {
+"seconds": 3.7
+},
+"t_sknspw": {
+"seconds": 3.48
+},
+"t_sye6pz": {
+"seconds": 1.3
+},
+"t_t2sdnk": {
+"seconds": 2.76
+},
+"t_t575bs": {
+"seconds": 1.85
+},
+"t_tgz87w": {
+"seconds": 2.62
+},
+"t_tq0qre": {
+"seconds": 5.35
+},
+"t_txhw14": {
+"seconds": 4.37
+},
+"t_tynsxk": {
+"seconds": 8.11
+},
+"t_u1ngv7": {
+"seconds": 2.74
+},
+"t_u2npsn": {
+"seconds": 3.6
+},
+"t_u7i28u": {
+"seconds": 1.99
+},
+"t_ufsixi": {
+"seconds": 2.98
+},
+"t_uk9dw3": {
+"seconds": 3.55
+},
+"t_up53uu": {
+"seconds": 3.7
+},
+"t_usrvzg": {
+"seconds": 2.52
+},
+"t_uxu530": {
+"seconds": 0.82
+},
+"t_v1zjru": {
+"seconds": 6.62
+},
+"t_v6vzpb": {
+"seconds": 3.12
+},
+"t_v9qbiy": {
+"seconds": 2.11
+},
+"t_vav664": {
+"seconds": 1.37
+},
+"t_vlxvit": {
+"seconds": 2.11
+},
+"t_vnh3w5": {
+"seconds": 3.26
+},
+"t_vw276f": {
+"seconds": 7.56
+},
+"t_vwhl4r": {
+"seconds": 3.7
+},
+"t_wc443k": {
+"seconds": 8.02
+},
+"t_wo72ec": {
+"seconds": 2.5
+},
+"t_wrv0b7": {
+"seconds": 4.63
+},
+"t_wxng2g": {
+"seconds": 2.81
+},
+"t_xslfxb": {
+"seconds": 2.21
+},
+"t_xxg46g": {
+"seconds": 2.35
+},
+"t_y0lfyi": {
+"seconds": 4.94
+},
+"t_ymqhur": {
+"seconds": 1.27
+},
+"t_z2gu8s": {
+"seconds": 1.94
+},
+"t_z952wk": {
+"seconds": 4.08
+},
+"t_zbh599": {
+"seconds": 3.65
+},
+"t_zlk4in": {
+"seconds": 2.28
+},
+"t_zwkxho": {
+"seconds": 2.3
 }
 }

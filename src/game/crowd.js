@@ -23,6 +23,7 @@ export class Customer {
     const female = /阿嬤|阿姨|老闆娘|媽媽|會計姐|護理師/.test(event?.who ?? '') || (!/大叔|阿伯|大哥|老闆|業務/.test(event?.who ?? '') && Math.random() < 0.45);
     this.voice = event?.arch === 'grandma' ? 'grandma' : female ? 'f' : 'm';
     this.person = prepPerson(createPerson({ seed: seedCounter++, role: 'customer', archetype: event?.arch ?? 'uncle', look: female ? { hair: Math.random() < 0.5 ? 'long' : 'bun' } : undefined }));
+    this.person.voiceId = this.voice; // 直接給文字的台詞用這個人的聲音（audio/voice-id.js）
     this.state = 'outside';
     this.path = [];
     this.speed = 1.25 + Math.random() * 0.35;

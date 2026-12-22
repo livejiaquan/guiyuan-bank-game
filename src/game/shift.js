@@ -214,6 +214,7 @@ export class Shift {
   #setupStaff() {
     const x2 = WINDOWS_X[1];
     this.coworker = prepPerson(createPerson({ seed: 77, role: 'coworker', archetype: 'office', look: { hair: 'bun' } }));
+    this.coworker.voiceId = 'coworker';
     this.coworker.group.position.set(x2, 0, 1.15);
     this.coworker.group.rotation.y = Math.PI - 0.9; // 側身朝向 3 號，方便你看到她在滑手機
     this.coworker.setAction('phone');
@@ -221,6 +222,7 @@ export class Shift {
     this.scene.add(this.coworker.group);
 
     this.boss = prepPerson(createPerson({ seed: 12, role: 'boss' }));
+    this.boss.voiceId = 'boss';
     this.boss.group.position.copy(this.branch.anchors.bossOffice);
     this.boss.group.rotation.y = Math.PI;
     this.boss.setAction('arms_crossed');
@@ -229,6 +231,7 @@ export class Shift {
     this.bossState = 'office';
 
     this.guard = prepPerson(createPerson({ seed: 5, role: 'guard' }));
+    this.guard.voiceId = 'guard';
     this.guard.group.position.set(3.3, 0, -12.7);
     this.guard.group.rotation.y = -0.4;
     this.guard.setAction('arms_crossed');
