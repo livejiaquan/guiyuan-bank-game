@@ -362,3 +362,442 @@ export class MoneyRain {
     if (any || this.emitting > 0) this.mesh.instanceMatrix.needsUpdate = true;
   }
 }
+
+// ---------- 分行日常道具 ----------
+// 尺寸用公尺，桌面道具放在 y=0，標籤與面板朝 +Z。
+const propTextureCache = new Map();
+
+function propTexture(key, create) {
+  if (!propTextureCache.has(key)) propTextureCache.set(key, create());
+  return propTextureCache.get(key);
+}
+
+function propMesh(group, geometry, material, x, y, z) {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  group.add(mesh);
+  return mesh;
+}
+
+function propBox(group, material, width, height, depth, x, y, z) {
+  return propMesh(group, new THREE.BoxGeometry(width, height, depth), material, x, y, z);
+}
+
+function propCylinder(group, material, top, bottom, height, x, y, z, segments = 12) {
+  return propMesh(group, new THREE.CylinderGeometry(top, bottom, height, segments), material, x, y, z);
+}
+
+function propLabel(group, texture, width, height, x, y, z) {
+  const label = propMesh(group, new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ map: texture }), x, y, z);
+  label.castShadow = false;
+  return label;
+}
+
+function bagHandle(halfWidth, rise) {
+  const outline = new THREE.Shape();
+  outline.moveTo(-halfWidth, 0);
+  outline.lineTo(-halfWidth * 0.91, rise * 0.66);
+  outline.quadraticCurveTo(-halfWidth * 0.78, rise, 0, rise);
+  outline.quadraticCurveTo(halfWidth * 0.78, rise, halfWidth * 0.91, rise * 0.66);
+  outline.lineTo(halfWidth, 0);
+  outline.closePath();
+  const hole = new THREE.Path();
+  hole.moveTo(-halfWidth * 0.65, rise * 0.14);
+  hole.lineTo(halfWidth * 0.65, rise * 0.14);
+  hole.quadraticCurveTo(halfWidth * 0.68, rise * 0.76, 0, rise * 0.76);
+  hole.quadraticCurveTo(-halfWidth * 0.68, rise * 0.76, -halfWidth * 0.65, rise * 0.14);
+  outline.holes.push(hole);
+  const geometry = new THREE.ShapeGeometry(outline, 5);
+  const uv = geometry.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, uv.getX(i) / (2 * halfWidth) + 0.5, uv.getY(i) / rise);
+  }
+  return geometry;
+}
+
+export function makeLunchBento({ open = false, bites = 0 } = {}) {
+  const group = new THREE.Group();
+  const paper = std(0xf0d9af, 0.87);
+  propBox(group, paper, 0.19, 0.008, 0.145, 0, 0.004, 0);
+  if (!open) {
+    propBox(group, paper, 0.19, 0.039, 0.145, 0, 0.0275, 0);
+    propBox(group, std(0xd32032), 0.007, 0.042, 0.148, 0, 0.028, 0);
+    const stripes = propTexture('便當提袋', () => canvasTexture(64, 32, (g, w, h) => {
+      g.fillStyle = '#ffd1d7'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#ec4560';
+      for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 6, h);
+    }));
+    const plastic = std(0xffffff, 0.35, { map: stripes, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
+    const bag = propMesh(group, new THREE.CylinderGeometry(1, 1, 0.056, 4, 1, true, Math.PI / 4),
+      plastic, 0, 0.028, 0);
+    bag.scale.set(0.15, 1, 0.12);
+    bag.castShadow = false;
+    const handle = bagHandle(0.079, 0.055);
+    for (const z of [-0.082, 0.082]) propMesh(group, handle, plastic, 0, 0.051, z).castShadow = false;
+    return group;
+  }
+
+  for (const x of [-0.091, 0.091]) propBox(group, paper, 0.008, 0.033, 0.145, x, 0.024, 0);
+  for (const z of [-0.069, 0.069]) propBox(group, paper, 0.174, 0.033, 0.007, 0, 0.024, z);
+  propBox(group, std(0xfffcf1, 0.82), 0.122, 0.026, 0.117, -0.023, 0.021, 0);
+  if (bites < 2) {
+    const pork = propMesh(group, new THREE.DodecahedronGeometry(1), std(0xa45925, 0.84), -0.026, 0.043, 0.019);
+    pork.name = 'porkChop';
+    pork.scale.set(0.06, 0.016, 0.037);
+    pork.rotation.y = -0.2;
+  }
+  if (bites < 1) {
+    const egg = propMesh(group, new THREE.SphereGeometry(0.022, 9, 6), std(0x79441e, 0.52), 0.054, 0.023, 0.031);
+    egg.name = 'braisedEgg';
+    egg.scale.set(0.88, 0.82, 1.05);
+    egg.rotation.y = 0.4;
+  }
+  const vegetables = [[0xd75d32, 0.039, -0.031], [0xffcd3a, 0.064, -0.029], [0x64a344, 0.054, -0.052]];
+  for (const [color, x, z] of vegetables) {
+    const pieces = propMesh(group, new THREE.DodecahedronGeometry(0.015), std(color), x, 0.02, z);
+    pieces.scale.set(1, 0.85, 0.86);
+  }
+  propBox(group, std(0xb59659), 0.027, 0.011, 0.018, 0.064, 0.014, -0.005).rotation.y = -0.25;
+  return group;
+}
+
+export function makeCrackers() {
+  const group = new THREE.Group();
+  const wrapper = std(0xe5b947, 0.44);
+  propBox(group, wrapper, 0.145, 0.03, 0.046, 0, 0.015, 0);
+  for (const x of [-0.077, 0.077]) propBox(group, std(0xc8a04a), 0.014, 0.005, 0.046, x, 0.007, 0);
+  const print = propTexture('蘇打餅乾', () => canvasTexture(256, 80, (g, w, h) => {
+    g.fillStyle = '#f9e8a4'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#216643'; g.fillRect(0, 0, w, 8); g.fillRect(0, h - 8, w, 8);
+    g.font = `900 36px ${FONT}`; g.fillText('蘇打餅乾', 17, 52);
+    g.fillStyle = '#c59436'; g.fillRect(192, 19, 44, 42);
+    g.fillStyle = '#734a26';
+    for (let y = 27; y <= 52; y += 9) {
+      for (let x = 200; x <= 227; x += 9) g.fillRect(x, y, 2, 2);
+    }
+  }));
+  propLabel(group, print, 0.143, 0.044, 0, 0.0301, 0).rotation.x = -Math.PI / 2;
+  return group;
+}
+
+export function makeStomachMeds() {
+  const group = new THREE.Group();
+  propCylinder(group, std(0xe9e3cf), 0.025, 0.027, 0.057, 0, 0.0285, 0);
+  propCylinder(group, std(0x27736c), 0.026, 0.026, 0.014, 0, 0.064, 0, 16);
+  const label = propTexture('胃藥', () => textTexture('胃藥', { w: 128, h: 80, size: 36, bg: '#fffefa', fg: '#27736c' }));
+  propLabel(group, label, 0.042, 0.025, 0, 0.031, 0.027);
+  return group;
+}
+
+export function makePauseSign() {
+  const group = new THREE.Group();
+  const plastic = std(0x245c45);
+  propBox(group, plastic, 0.246, 0.014, 0.063, 0, 0.007, 0);
+  propBox(group, plastic, 0.24, 0.12, 0.012, 0, 0.071, 0.004);
+  const print = propTexture('暫停受理', () => canvasTexture(512, 252, (g, w, h) => {
+    g.fillStyle = '#275a44'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#e7dbc0'; g.lineWidth = 5; g.strokeRect(12, 12, w - 24, h - 24);
+    g.textAlign = 'center'; g.fillStyle = '#fff9e9';
+    g.font = `900 96px ${FONT}`; g.fillText('暫停受理', w / 2, 123);
+    g.font = `700 42px ${FONT}`; g.fillText('請洽其他櫃檯', w / 2, 199);
+  }));
+  propLabel(group, print, 0.231, 0.111, 0, 0.071, 0.0101);
+  return group;
+}
+
+export function makePatrolBox() {
+  const group = new THREE.Group();
+  const enamel = std(0x4f6866, 0.48, { metalness: 0.33 });
+  const steel = std(0xbdc6c4, 0.4, { metalness: 0.56 });
+  propBox(group, enamel, 0.24, 0.161, 0.076, 0, 0.315, 0);
+  propBox(group, enamel, 0.227, 0.146, 0.009, 0, 0.315, 0.04);
+  const boxLabel = propTexture('巡邏箱', () => textTexture('巡邏箱', { w: 256, h: 112, size: 64, bg: '#e6ece5', fg: '#28453d' }));
+  propLabel(group, boxLabel, 0.164, 0.069, 0, 0.332, 0.045);
+  propCylinder(group, steel, 0.011, 0.011, 0.007, 0, 0.272, 0.047).rotation.x = Math.PI / 2;
+  propBox(group, steel, 0.037, 0.046, 0.016, 0, 0.225, 0.017);
+  propBox(group, std(0x765539), 0.164, 0.208, 0.012, 0, 0.104, 0.017);
+  const log = propTexture('巡邏簽到表', () => canvasTexture(256, 320, (g, w, h) => {
+    g.fillStyle = '#f3f0e4'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#283d36'; g.textAlign = 'center';
+    g.font = `900 38px ${FONT}`; g.fillText('巡邏簽到表', w / 2, 63);
+    g.font = `700 22px ${FONT}`; g.fillText('日期　時間　簽名', w / 2, 98);
+    g.fillStyle = '#738781';
+    for (let y = 110; y < h - 10; y += 33) g.fillRect(12, y, w - 24, 2);
+    for (const x of [12, 86, 162, w - 14]) g.fillRect(x, 110, 2, 201);
+  }));
+  propLabel(group, log, 0.149, 0.191, 0, 0.102, 0.0232);
+  propBox(group, steel, 0.055, 0.022, 0.012, 0, 0.198, 0.026);
+  const cordPath = new THREE.QuadraticBezierCurve3(
+    new THREE.Vector3(0.077, 0.219, 0.028),
+    new THREE.Vector3(0.117, 0.121, 0.048),
+    new THREE.Vector3(0.099, 0.109, 0.04),
+  );
+  propMesh(group, new THREE.TubeGeometry(cordPath, 8, 0.0019, 4), std(0x303337), 0, 0, 0);
+  propCylinder(group, std(0x244678), 0.006, 0.004, 0.095, 0.098, 0.062, 0.04).rotation.z = -0.07;
+  return group;
+}
+
+const drinkColors = [0xb6844f, 0x9e502e, 0xb97e42, 0x7a533a];
+const strawColors = [0x277b66, 0xeea140, 0xbf394f, 0x615797];
+
+function drinkParts() {
+  return [
+    { geometry: new THREE.CylinderGeometry(0.041, 0.029, 0.132, 12), material: std(0xffffff, 0.48), x: 0, y: 0.066, color: drinkColors },
+    { geometry: new THREE.CylinderGeometry(0.043, 0.043, 0.005, 12), material: std(0xf2ecdb, 0.42), x: 0, y: 0.1345 },
+    { geometry: new THREE.CylinderGeometry(0.003, 0.003, 0.174, 6), material: std(0xffffff, 0.46), x: 0.027, y: 0.106, angle: -0.15, color: strawColors },
+  ];
+}
+
+export function makeDrinkCup() {
+  const group = new THREE.Group();
+  for (const part of drinkParts()) {
+    if (part.color) part.material.color.setHex(part.color[0]);
+    propMesh(group, part.geometry, part.material, part.x, part.y, 0).rotation.z = part.angle ?? 0;
+  }
+  return group;
+}
+
+export function makeDrinkBag(n = 4) {
+  const group = new THREE.Group();
+  const count = Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : 0;
+  const cols = Math.ceil(Math.sqrt(Math.max(1, count)));
+  const rows = Math.ceil(Math.max(1, count) / cols);
+  const width = cols * 0.093 + 0.018;
+  const depth = rows * 0.093 + 0.018;
+  const plastic = std(0xe2f0ec, 0.3, { side: THREE.DoubleSide, transparent: true, opacity: 0.25, depthWrite: false });
+  propBox(group, plastic, width, 0.005, depth, 0, 0.0025, 0).castShadow = false;
+  const sides = propMesh(group, new THREE.CylinderGeometry(1, 0.97, 0.169, 4, 1, true, Math.PI / 4),
+    plastic, 0, 0.087, 0);
+  sides.scale.set(width / Math.SQRT2, 1, depth / Math.SQRT2);
+  sides.castShadow = false;
+  const handle = bagHandle(width * 0.39, 0.067);
+  for (const z of [-depth / 2, depth / 2]) propMesh(group, handle, plastic, 0, 0.168, z).castShadow = false;
+  if (!count) return group;
+
+  const cupPart = new THREE.Object3D();
+  const color = new THREE.Color();
+  for (const part of drinkParts()) {
+    const instances = new THREE.InstancedMesh(part.geometry, part.material, count);
+    instances.castShadow = true;
+    for (let i = 0; i < count; i++) {
+      const row = Math.floor(i / cols);
+      const cupsInRow = Math.min(cols, count - row * cols);
+      const x = ((i % cols) - (cupsInRow - 1) / 2) * 0.093;
+      const z = (row - (rows - 1) / 2) * 0.093;
+      cupPart.position.set(x + part.x, part.y + 0.005, z);
+      cupPart.rotation.z = part.angle ?? 0;
+      cupPart.updateMatrix();
+      instances.setMatrixAt(i, cupPart.matrix);
+      if (part.color) instances.setColorAt(i, color.setHex(part.color[i % part.color.length]));
+    }
+    group.add(instances);
+  }
+  return group;
+}
+
+export function makeMicrowave() {
+  const group = new THREE.Group();
+  const white = std(0xf3f1e9, 0.43);
+  propBox(group, white, 0.48, 0.267, 0.33, 0, 0.1465, 0);
+  propBox(group, std(0x323637), 0.345, 0.208, 0.015, -0.052, 0.148, 0.169);
+  const windowTexture = propTexture('微波爐窗', () => canvasTexture(256, 160, (g, w, h) => {
+    const glass = g.createLinearGradient(0, 0, w, h);
+    glass.addColorStop(0, '#555b5c'); glass.addColorStop(1, '#262b30');
+    g.fillStyle = glass; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#1a1f22';
+    for (let y = 5; y < h; y += 6) {
+      for (let x = 5; x < w; x += 6) g.fillRect(x, y, 2, 2);
+    }
+  }));
+  const window = propBox(group, std(0xffffff, 0.36, { map: windowTexture, emissive: 0x000000 }),
+    0.316, 0.171, 0.005, -0.057, 0.148, 0.179);
+  group.userData.window = window;
+  propBox(group, white, 0.015, 0.133, 0.017, 0.112, 0.15, 0.185);
+  const display = propTexture('微波爐時間', () => textTexture('0:00', { w: 128, h: 72, size: 38, bg: '#172424', fg: '#a7d7b2' }));
+  propLabel(group, display, 0.07, 0.037, 0.18, 0.219, 0.1651);
+  const knobs = std(0xd3d4ce, 0.42);
+  for (const y of [0.151, 0.084]) propCylinder(group, knobs, 0.023, 0.025, 0.015, 0.18, y, 0.173).rotation.x = Math.PI / 2;
+  for (const x of [-0.192, 0.192]) propBox(group, std(0x383c3c), 0.07, 0.013, 0.258, x, 0.0065, 0);
+  return group;
+}
+
+export function makeOrangeBag() {
+  const group = new THREE.Group();
+  const oranges = [[-0.06, 0.036, 0.04], [0, 0.036, 0.045], [0.058, 0.036, 0.034],
+    [-0.044, 0.036, -0.019], [0.026, 0.036, -0.033], [-0.027, 0.086, 0.012], [0.035, 0.083, -0.014]];
+  const fruitGeometry = new THREE.SphereGeometry(0.035, 9, 6);
+  for (const [i, [x, y, z]] of oranges.entries()) {
+    const fruit = propMesh(group, fruitGeometry, std(i % 2 ? 0xf49822 : 0xe98213, 0.69), x, y, z);
+    fruit.scale.y = 0.94;
+  }
+  const net = propTexture('橘子網袋', () => canvasTexture(256, 128, (g, w, h) => {
+    g.strokeStyle = '#d42b32'; g.lineWidth = 2;
+    for (let x = -h; x < w + h; x += 16) {
+      g.beginPath(); g.moveTo(x, 0); g.lineTo(x + h, h); g.stroke();
+      g.beginPath(); g.moveTo(x, 0); g.lineTo(x - h, h); g.stroke();
+    }
+  }));
+  const sack = propMesh(group, new THREE.SphereGeometry(1, 14, 8),
+    std(0xffffff, 0.78, { map: net, alphaTest: 0.5, side: THREE.DoubleSide }), 0, 0.071, 0.003);
+  sack.scale.set(0.108, 0.071, 0.091);
+  sack.castShadow = false;
+  propCylinder(group, std(0xc91824), 0.01, 0.014, 0.022, 0, 0.146, 0.003, 8);
+  return group;
+}
+
+export function makeCalendarRoll() {
+  const group = new THREE.Group();
+  const paper = std(0xf7eed7, 0.83);
+  propCylinder(group, paper, 0.035, 0.035, 0.346, 0, 0.035, 0, 16).rotation.z = Math.PI / 2;
+  const end = propTexture('日曆卷面', () => canvasTexture(128, 128, (g) => {
+    g.fillStyle = '#e3cfaa'; g.fillRect(0, 0, 128, 128);
+    g.strokeStyle = '#af976e'; g.lineWidth = 2;
+    for (const r of [13, 22, 34, 46, 56]) {
+      g.beginPath(); g.arc(64, 64, r, 0, Math.PI * 2); g.stroke();
+    }
+  }));
+  const endMaterial = new THREE.MeshStandardMaterial({ map: end, roughness: 0.78 });
+  for (const x of [-0.174, 0.174]) {
+    const cap = propMesh(group, new THREE.CircleGeometry(0.034, 16), endMaterial, x, 0.035, 0);
+    cap.rotation.y = Math.sign(x) * Math.PI / 2;
+  }
+  propCylinder(group, std(0x265a45), 0.0358, 0.0358, 0.094, 0, 0.036, 0, 16).rotation.z = Math.PI / 2;
+  const band = propTexture('桂圓銀行日曆束帶', () => textTexture('桂圓銀行', { w: 256, h: 80, size: 50, bg: '#265a45', fg: '#ffedb1' }));
+  propLabel(group, band, 0.092, 0.029, 0, 0.055, 0.0314).rotation.x = -Math.PI / 6;
+  return group;
+}
+
+export function makeRedEnvelopes() {
+  const group = new THREE.Group();
+  const paper = std(0xb91a28, 0.76);
+  for (let i = 0; i < 5; i++) {
+    const envelope = propBox(group, paper, 0.088, 0.003, 0.153, (i - 2) * 0.011, 0.0015 + i * 0.0034, 0);
+    envelope.rotation.y = (i - 2) * 0.18;
+  }
+  const print = propTexture('紅包袋', () => canvasTexture(160, 256, (g, w, h) => {
+    g.fillStyle = '#d12232'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#edb743'; g.lineWidth = 4; g.strokeRect(8, 8, w - 16, h - 16);
+    g.fillStyle = '#ffe286'; g.textAlign = 'center';
+    g.font = `900 78px ${FONT}`; g.fillText('福', w / 2, 144);
+    g.font = `700 25px ${FONT}`; g.fillText('桂圓銀行', w / 2, 207);
+  }));
+  const face = propLabel(group, print, 0.084, 0.148, 0.022, 0.0168, 0);
+  face.rotation.set(-Math.PI / 2, 0, 0.36);
+  return group;
+}
+
+export function makeCoinBag() {
+  const group = new THREE.Group();
+  const sack = propMesh(group, new THREE.SphereGeometry(1, 11, 7), std(0xbc9d70, 0.94), 0, 0.054, 0);
+  sack.scale.set(0.092, 0.054, 0.074);
+  const seam = propMesh(group, new THREE.TorusGeometry(0.072, 0.002, 4, 11), std(0x9a7952, 0.92), 0, 0.019, 0);
+  seam.rotation.x = Math.PI / 2;
+  seam.scale.x = 1.22;
+  propCylinder(group, std(0xbc9d70, 0.94), 0.028, 0.02, 0.049, 0.002, 0.102, 0, 8);
+  propCylinder(group, std(0x664c35, 0.88), 0.027, 0.027, 0.008, 0.002, 0.098, 0, 10);
+  propCylinder(group, std(0x644d37, 0.9), 0.021, 0.019, 0.001, 0.002, 0.127, 0, 9);
+  const metals = [std(0xbebeb7, 0.38, { metalness: 0.73 }), std(0xc9914f, 0.37, { metalness: 0.69 }), std(0xe2c06e, 0.37, { metalness: 0.68 })];
+  const coins = [[0.001, 0.128, 0.005, 0.01], [0.016, 0.129, -0.005, 0.009], [-0.008, 0.129, -0.009, 0.011],
+    [0.085, 0.003, 0.049, 0.012], [0.109, 0.002, 0.063, 0.01], [0.074, 0.002, 0.074, 0.009], [0.099, 0.002, 0.081, 0.011]];
+  for (const [i, [x, y, z, radius]] of coins.entries()) {
+    propCylinder(group, metals[i % metals.length], radius, radius, 0.003, x, y, z);
+  }
+  return group;
+}
+
+export function makeDeskPhone() {
+  const group = new THREE.Group();
+  const body = std(0x272c2d, 0.59);
+  propBox(group, body, 0.198, 0.043, 0.162, 0, 0.0215, 0);
+  const buttons = propTexture('桌上電話鍵盤', () => canvasTexture(160, 192, (g, w, h) => {
+    g.fillStyle = '#343a3c'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#6e8a80'; g.fillRect(16, 10, 128, 35);
+    g.textAlign = 'center'; g.font = '700 20px sans-serif';
+    for (const [i, key] of [...'123456789＊0＃'].entries()) {
+      const x = 12 + (i % 3) * 48;
+      const y = 55 + Math.floor(i / 3) * 33;
+      g.fillStyle = '#656b6b'; g.fillRect(x, y, 41, 28);
+      g.fillStyle = '#f7f5e9'; g.fillText(key, x + 20, y + 22);
+    }
+  }));
+  propLabel(group, buttons, 0.104, 0.126, 0.036, 0.0431, 0.004).rotation.x = -Math.PI / 2;
+  const handset = std(0x141819, 0.45);
+  propBox(group, handset, 0.033, 0.025, 0.13, -0.061, 0.067, 0);
+  for (const z of [-0.059, 0.059]) propBox(group, handset, 0.049, 0.036, 0.038, -0.061, 0.061, z);
+  const lamp = propBox(group, std(0x9a141a, 0.35, { emissive: 0xea1925, emissiveIntensity: 0.22 }),
+    0.023, 0.007, 0.009, 0.073, 0.045, -0.069);
+  group.userData.lamp = lamp;
+  return group;
+}
+
+export function makeAlarmButton() {
+  const group = new THREE.Group();
+  const yellow = std(0xe8b92f, 0.56);
+  propBox(group, yellow, 0.124, 0.045, 0.097, 0, 0.0225, 0);
+  propCylinder(group, std(0x303135), 0.022, 0.022, 0.006, 0, 0.048, -0.013);
+  const red = std(0xce2027, 0.42);
+  propCylinder(group, red, 0.016, 0.015, 0.016, 0, 0.055, -0.013);
+  propCylinder(group, red, 0.031, 0.026, 0.014, 0, 0.067, -0.013);
+  const print = propTexture('警民連線', () => textTexture('警民連線', { w: 256, h: 80, size: 48, bg: '#f4cf4c', fg: '#372a1b' }));
+  propLabel(group, print, 0.108, 0.029, 0, 0.023, 0.0486);
+  return group;
+}
+
+export function makeBillStack(n = 40) {
+  const group = new THREE.Group();
+  const count = Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : 0;
+  if (!count) return group;
+  const height = Math.min(count, 600) * 0.00075;
+  const side = propTexture('繳費單紙邊', () => canvasTexture(128, 128, (g, w, h) => {
+    g.fillStyle = '#f1ecdd'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#c9c2b0';
+    for (let y = 1; y < h; y += 4) g.fillRect(0, y, w, 1);
+  }));
+  const print = propTexture('繳費單', () => canvasTexture(192, 320, (g, w, h) => {
+    g.fillStyle = '#fbf8ec'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#435f67'; g.fillRect(0, 0, w, 56);
+    g.fillStyle = '#fcf8ec'; g.textAlign = 'center';
+    g.font = `900 34px ${FONT}`; g.fillText('繳費單', w / 2, 41);
+    g.fillStyle = '#435f67'; g.font = `700 19px ${FONT}`;
+    g.fillText('本期費用明細', w / 2, 94);
+    for (let y = 109; y <= 220; y += 27) g.fillRect(14, y, w - 28, 2);
+    for (let x = 21; x < w - 20; x += 5) g.fillRect(x, 245, 1 + (x % 3), 42);
+  }));
+  const edge = std(0xffffff, 0.85, { map: count > 1 ? side : null });
+  propBox(group, edge, 0.128, height, 0.208, 0, height / 2, 0);
+  propLabel(group, print, 0.127, 0.207, 0, height + 0.0001, 0).rotation.x = -Math.PI / 2;
+  return group;
+}
+
+export function makeNotebook() {
+  const group = new THREE.Group();
+  const cover = std(0x304e68, 0.75);
+  propBox(group, cover, 0.091, 0.003, 0.139, 0, 0.0015, 0);
+  propBox(group, std(0xf1e9d6, 0.85), 0.086, 0.01, 0.134, 0, 0.008, 0.001);
+  propBox(group, cover, 0.091, 0.003, 0.139, 0, 0.0145, 0);
+  propBox(group, cover, 0.09, 0.014, 0.005, 0, 0.008, -0.067);
+  const print = propTexture('勤務筆記', () => textTexture('勤務筆記', { w: 192, h: 96, size: 33, bg: '#e5ddbb', fg: '#283f55', pad: 12 }));
+  propLabel(group, print, 0.066, 0.032, 0, 0.0161, -0.013).rotation.x = -Math.PI / 2;
+  const pen = propCylinder(group, std(0x1b2434, 0.45), 0.004, 0.003, 0.101, 0.035, 0.02, 0.006, 8);
+  pen.rotation.x = Math.PI / 2;
+  return group;
+}
+
+export function makePhoneProp() {
+  const group = new THREE.Group();
+  propBox(group, std(0x272b31, 0.42), 0.078, 0.15, 0.009, 0, 0.075, 0);
+  const camera = propTexture('錄影手機', () => canvasTexture(128, 256, (g, w, h) => {
+    g.fillStyle = '#11171b'; g.fillRect(0, 0, w, h);
+    const preview = g.createLinearGradient(0, 0, w, h);
+    preview.addColorStop(0, '#52696a'); preview.addColorStop(1, '#203936');
+    g.fillStyle = preview; g.fillRect(0, 29, w, h - 70);
+    g.strokeStyle = '#d8dbd9'; g.lineWidth = 2; g.strokeRect(46, 96, 36, 35);
+    g.fillStyle = '#ec3c47'; g.beginPath(); g.arc(w / 2, h - 20, 12, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#eed8d6'; g.textAlign = 'center'; g.font = `700 16px ${FONT}`; g.fillText('錄影', w / 2, 21);
+  }));
+  propLabel(group, camera, 0.071, 0.144, 0, 0.075, 0.0046);
+  propBox(group, std(0x6d737d, 0.53), 0.004, 0.02, 0.005, 0.039, 0.102, 0);
+  propCylinder(group, std(0x18283f, 0.23), 0.009, 0.009, 0.002, 0.023, 0.132, -0.0055, 10).rotation.x = Math.PI / 2;
+  return group;
+}

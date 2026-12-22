@@ -140,10 +140,12 @@ function addHair(mesh, pivot, look) {
     }
   }
   if (hair === 'cap' || accessories.has('cap')) {
-    const color = kind === 'guard' ? '#253654' : '#825445';
+    const color = look.plainCapColor ?? (kind === 'guard' ? '#253654' : '#825445');
     mesh(pivot, 'rounded', color, 0, 0.098, -0.001, 0.183, 0.078, 0.179);
     mesh(pivot, 'rounded', color, 0, 0.067, 0.088, 0.180, 0.017, 0.098);
-    mesh(pivot, 'detail', '#b5a375', 0, 0.105, 0.087, 0.023, 0.020, 0.009);
+    if (!look.plainCapColor) {
+      mesh(pivot, 'detail', '#b5a375', 0, 0.105, 0.087, 0.023, 0.020, 0.009);
+    }
   }
 }
 

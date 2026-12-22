@@ -1,9 +1,11 @@
-import { HIP_Y, SHOULDER_X, SHOULDER_Y, THIGH } from './model.js';
+import { HIP_Y, SHIN, SHOULDER_X, SHOULDER_Y, THIGH } from './model.js';
 
 const TAU = Math.PI * 2;
 const mix = (a, b, t) => a + (b - a) * t;
 const restX = SHOULDER_X + 0.036;
 const restY = SHOULDER_Y - 0.525;
+const COUNTER_SURFACE = 1.10;
+const TYPING_SURFACE = 0.86;
 
 export const rest = Object.freeze({
   lift: 0, fall: 0, flatten: 0, lean: 0, sway: 0, twist: 0,
@@ -11,6 +13,8 @@ export const rest = Object.freeze({
   lx: -restX, ly: restY, lz: 0.04, rx: restX, ry: restY, rz: 0.04,
   leftLeg: 0, rightLeg: 0, leftKnee: 0, rightKnee: 0,
   spread: 0, phone: 0, scroll: 0, point: 0, pick: 0, ear: 0, slap: 0, sit: 0, palmX: 0, leftPalmZ: 0, rightPalmZ: 0,
+  shoulder: 0, mouth: 0, watch: 0, pen: 0, snack: 0, cup: 0, cupTilt: 0,
+  filming: 0, salute: 0, pickedUp: 0, rightPalmX: 0,
 });
 
 function hands(pose, x, y, z) {
@@ -32,6 +36,28 @@ function gait(pose, time, speed, stride, bounce) {
   pose.rz = 0.03 + swing * stride * 0.36;
   pose.ly = pose.ry = restY + stride * 0.15;
   pose.twist = swing * stride * 0.26;
+}
+
+function easeBetween(time, start, end) {
+  const progress = Math.max(0, Math.min(1, (time - start) / (end - start)));
+  return progress * progress * (3 - 2 * progress);
+}
+
+function gesture(time, start, raised, release, end) {
+  return easeBetween(time, start, raised) * (1 - easeBetween(time, release, end));
+}
+
+function wristHeight(pose, scaleY, look, height, reach) {
+  // Undo the torso pitch and hip drop to meet a surface at a fixed scene height.
+  const lean = pose.lean + look.lean;
+  const hip = HIP_Y + pose.lift - sittingDrop(pose.sit);
+  return (height / scaleY - hip + reach * Math.sin(lean)) / Math.cos(lean);
+}
+
+function crouch(pose, thigh, knee) {
+  pose.leftLeg = pose.rightLeg = -thigh;
+  pose.leftKnee = pose.rightKnee = knee;
+  pose.lift -= THIGH * (1 - Math.cos(thigh)) + SHIN * (1 - Math.cos(knee - thigh));
 }
 
 const motions = {
@@ -186,6 +212,248 @@ const motions = {
     pose.fall = -Math.PI * 0.5 * progress * progress;
     pose.nod = -0.07 * (1 - progress);
   },
+  check_watch(pose, time) {
+    const cycle = time % 2;
+    const check = gesture(cycle, 0.06, 0.36, 1.43, 1.88);
+    const shake = gesture(cycle, 0.75, 0.96, 1.28, 1.51);
+    pose.watch = 1;
+    pose.lx = mix(-restX, 0.025, check);
+    pose.ly = mix(restY, 0.40, check);
+    pose.lz = mix(rest.lz, 0.235, check);
+    pose.leftPalmZ = -0.88 * check;
+    pose.nod += 0.38 * check;
+    pose.turn = check * -0.10 + 0.22 * shake * Math.sin(cycle * TAU * 3.2);
+    pose.lean = 0.065 * check;
+  },
+  tap_counter(pose, time, scaleY, look) {
+    const beat = time * TAU * 4.1;
+    const lift = ((1 - Math.cos(beat)) * 0.5) ** 1.6;
+    const weight = Math.sin(time * TAU * 1.4);
+    pose.lean = 0.12;
+    pose.sway = 0.095 * weight;
+    pose.twist = 0.045 * weight;
+    pose.nod += 0.11 + 0.045 * Math.sin(beat * 0.5);
+    pose.rx = 0.156;
+    pose.rz = 0.31;
+    pose.ry = wristHeight(pose, scaleY, look, COUNTER_SURFACE + 0.045, pose.rz) + 0.056 * lift;
+    pose.rightPalmX = -1.28;
+  },
+  sigh(pose, time) {
+    const cycle = time % 3;
+    const inhale = gesture(cycle, 0.13, 0.93, 1.13, 1.61);
+    const exhale = gesture(cycle, 1.23, 1.81, 2.37, 2.98);
+    pose.shoulder = 0.043 * inhale - 0.021 * exhale;
+    pose.lift += 0.022 * inhale - 0.015 * exhale;
+    pose.lean = -0.075 * inhale + 0.17 * exhale;
+    pose.nod += -0.31 * inhale + 0.36 * exhale;
+    pose.mouth = 0.50 * gesture(cycle, 1.08, 1.38, 1.56, 1.99);
+    hands(pose, restX + 0.023 * inhale, restY + pose.shoulder, rest.lz);
+  },
+  lean_in(pose, time) {
+    const scan = Math.sin(time * TAU * 0.41);
+    pose.lean = 0.35 + 0.035 * Math.cos(time * TAU * 0.82);
+    pose.sway = 0.13 * scan;
+    pose.twist = 0.17 * scan;
+    pose.turn = 0.32 * scan;
+    pose.tilt = -0.13 * scan;
+    pose.nod += 0.085;
+    hands(pose, 0.24, 0.071, 0.16);
+  },
+  hands_hips(pose, time) {
+    const weight = Math.sin(time * TAU * 0.68);
+    hands(pose, 0.173, 0.099, 0.032);
+    pose.leftPalmZ = -0.34;
+    pose.rightPalmZ = 0.34;
+    pose.sway = 0.125 * weight;
+    pose.twist = 0.075 * weight;
+    pose.turn = -0.095 * weight;
+    pose.nod += -0.19;
+  },
+  write(pose, time, scaleY, look) {
+    const cycle = time % 2.4;
+    const stroke = cycle * TAU * 3 / 2.4;
+    const line = Math.sin(cycle * TAU / 2.4);
+    const lift = gesture(cycle, 1.60, 1.80, 1.97, 2.24);
+    pose.pen = 1;
+    pose.lean = 0.23;
+    pose.sway = 0;
+    pose.nod += 0.40;
+    pose.turn = 0.12;
+    pose.lx = -0.17;
+    pose.lz = 0.27;
+    pose.ly = wristHeight(pose, scaleY, look, COUNTER_SURFACE + 0.086, pose.lz);
+    pose.rx = 0.105 + 0.063 * line + 0.017 * Math.sin(stroke);
+    pose.rz = 0.31 + 0.021 * Math.cos(stroke);
+    pose.ry = wristHeight(pose, scaleY, look, COUNTER_SURFACE + 0.126, pose.rz) + 0.036 * lift;
+    pose.rightPalmZ = -0.26;
+  },
+  eat(pose, time) {
+    const cycle = time % 2.6;
+    const bite = gesture(cycle, 0.10, 0.64, 0.85, 1.24);
+    const chew = gesture(cycle, 0.84, 1.11, 1.98, 2.39);
+    const jaw = (1 - Math.cos(cycle * TAU * 4.5)) * 0.5;
+    pose.snack = 1;
+    pose.rx = mix(0.218, 0.038, bite);
+    pose.ry = mix(0.315, 0.654, bite);
+    pose.rz = mix(0.222, 0.182, bite);
+    pose.rightPalmZ = -0.40 * bite;
+    pose.nod += 0.14 * bite + 0.11 * chew * jaw;
+    pose.mouth = 0.48 * chew * jaw + 0.58 * gesture(cycle, 0.38, 0.65, 0.68, 0.86);
+  },
+  drink(pose, time) {
+    const cycle = time % 3.2;
+    const raise = gesture(cycle, 0.23, 0.86, 1.86, 2.52);
+    const sip = gesture(cycle, 0.86, 1.27, 1.80, 2.04);
+    pose.cup = 1;
+    pose.cupTilt = -0.53 * sip;
+    pose.rx = mix(0.235, 0.052, raise);
+    pose.ry = mix(0.335, 0.579, raise) + 0.042 * sip;
+    pose.rz = mix(0.216, 0.186, raise);
+    pose.nod += 0.17 * raise - 0.28 * sip;
+  },
+  talk(pose, time) {
+    const cycle = time % 2.6;
+    const right = gesture(cycle, 0.03, 0.31, 0.61, 1.19);
+    const left = gesture(cycle, 0.87, 1.23, 1.66, 2.35);
+    const cadence = Math.sin(cycle * TAU * 4.5);
+    pose.rx = mix(0.21, 0.405, right);
+    pose.ry = mix(0.14, 0.41 + 0.044 * cadence, right);
+    pose.rz = mix(0.12, 0.30, right);
+    pose.lx = mix(-0.21, -0.37, left);
+    pose.ly = mix(0.14, 0.41 + 0.038 * cadence, left);
+    pose.lz = mix(0.12, 0.32, left);
+    pose.leftPalmZ = 0.90 * left;
+    pose.rightPalmZ = -0.97 * right;
+    pose.palmX = -0.48;
+    pose.turn = 0.10 * right - 0.13 * left;
+    pose.nod += (right + left) * (0.045 + 0.06 * cadence);
+    pose.mouth = Math.max(right, left) * (0.27 + 0.24 * cadence);
+  },
+  sit_type(pose, time, scaleY, look) {
+    sit(pose);
+    const cadence = time * TAU * 5.3;
+    pose.lean = 0.13;
+    pose.nod += 0.28 + Math.sin(time * TAU * 0.62) * 0.10;
+    pose.rz = 0.31 + 0.012 * Math.sin(cadence * 0.49);
+    pose.lz = 0.31 - 0.018 * Math.sin(cadence * 0.49);
+    pose.ry = wristHeight(pose, scaleY, look, TYPING_SURFACE + 0.070, pose.rz)
+      + 0.025 * (1 + Math.sin(cadence));
+    pose.ly = wristHeight(pose, scaleY, look, TYPING_SURFACE + 0.070, pose.lz)
+      + 0.025 * (1 + Math.sin(cadence + 2.4));
+  },
+  bow(pose, time) {
+    const cycle = time % 2.15;
+    const bow = gesture(cycle, 0.15, 0.76, 1.11, 1.88);
+    pose.lean = 0.93 * bow;
+    pose.nod += 0.24 * bow;
+    pose.sway *= 1 - bow;
+    hands(pose, 0.162, 0.038, 0.045 + bow * 0.045);
+  },
+  pick_up(pose, time, scaleY, look) {
+    const cycle = time % 3.1;
+    const reach = gesture(cycle, 0.10, 0.90, 1.12, 1.95);
+    const inspect = gesture(cycle, 1.22, 2.00, 2.52, 3.05);
+    pose.pickedUp = gesture(cycle, 1.03, 1.20, 2.64, 3.05);
+    const thigh = 1.22;
+    const forwardLean = 1.19;
+    const wristY = 0.32;
+    const wristZ = 0.47;
+    const lean = forwardLean + look.lean;
+    // Fit the shin angle to the lowered wrist so shorter avatars stop above the floor.
+    const hipAtReach = 0.14 / scaleY - wristY * Math.cos(lean) + wristZ * Math.sin(lean);
+    const shinCos = 1 - (HIP_Y - hipAtReach - THIGH * (1 - Math.cos(thigh))) / SHIN;
+    const knee = thigh + Math.acos(Math.max(-1, Math.min(1, shinCos)));
+    crouch(pose, thigh * reach, knee * reach);
+    pose.lean = forwardLean * reach + 0.06 * inspect;
+    pose.sway = 0.10 * reach;
+    pose.lz = mix(rest.lz, 0.12, reach);
+    pose.ly = mix(restY, 0.16, reach);
+    pose.rx = mix(mix(restX, 0.165, reach), 0.101, inspect);
+    pose.ry = mix(mix(restY, wristY, reach), 0.44, inspect);
+    pose.rz = mix(mix(rest.rz, wristZ, reach), 0.265, inspect);
+    pose.turn = 0.18 * inspect;
+    pose.nod += -0.13 * reach + 0.46 * inspect;
+    pose.rightPalmX = -lean * reach;
+    pose.rightPalmZ = -0.88 * inspect;
+  },
+  cower(pose, time) {
+    const cycle = time % 1.7;
+    const flinch = gesture(cycle, 0.12, 0.27, 0.31, 0.73);
+    const shake = 0.013 * Math.sin(time * TAU * 7);
+    crouch(pose, 0.57 + 0.24 * flinch, 1.09 + 0.37 * flinch);
+    pose.lean = 0.27 + 0.17 * flinch;
+    pose.sway = 0.075 + 0.15 * flinch + shake;
+    pose.shoulder = 0.026;
+    hands(pose, 0.172 + 0.035 * flinch, 0.688 - 0.025 * flinch, 0.145);
+    pose.ly += shake;
+    pose.ry -= shake;
+    pose.leftPalmZ = 2.40;
+    pose.rightPalmZ = -2.54;
+    pose.nod += 0.26 + 0.11 * flinch;
+    pose.turn = -0.22;
+    pose.spread = 0.12;
+  },
+  film(pose, time) {
+    const aim = Math.sin(time * TAU * 0.57);
+    pose.phone = pose.filming = 1;
+    pose.lean = 0.065;
+    pose.twist = 0.11 * aim;
+    pose.sway = -0.035 * aim;
+    pose.turn = 0.07 * aim;
+    pose.rx = 0.169 + 0.028 * aim;
+    pose.ry = 0.656 + 0.014 * Math.sin(time * TAU * 0.79);
+    pose.rz = 0.47;
+    pose.lx = 0.079 + 0.025 * aim;
+    pose.ly = pose.ry - 0.024;
+    pose.lz = 0.404;
+    pose.leftPalmZ = 0.93;
+    pose.nod += 0.095;
+  },
+  hands_up(pose, time) {
+    const tremble = Math.sin(time * TAU * 6.2);
+    hands(pose, 0.345 + 0.012 * tremble, 0.723 + 0.014 * tremble, 0.15);
+    pose.ry += 0.023 * Math.cos(time * TAU * 6.2);
+    pose.leftPalmZ = -2.78 + 0.08 * tremble;
+    pose.rightPalmZ = 2.78 - 0.08 * tremble;
+    pose.lean = -0.08;
+    pose.nod += -0.10;
+  },
+  salute(pose, time) {
+    const cycle = time % 2.35;
+    const salute = gesture(cycle, 0.12, 0.44, 0.95, 1.27);
+    const flick = gesture(cycle, 0.88, 1.01, 1.10, 1.30);
+    pose.salute = salute;
+    pose.rx = mix(restX, 0.161, salute) + 0.11 * flick;
+    pose.ry = mix(restY, 0.745, salute) + 0.075 * flick;
+    pose.rz = mix(rest.rz, 0.106, salute);
+    pose.rightPalmZ = -1.33 * salute - 0.48 * flick;
+    pose.nod += -0.105 * salute;
+    pose.tilt = -0.10 * salute;
+  },
+  point_down(pose, time, scaleY, look) {
+    const lift = (1 - Math.cos(time * TAU * 1.75)) * 0.5;
+    pose.point = 1;
+    pose.lean = 0.20;
+    pose.rightPalmX = -1.47;
+    pose.rx = 0.138;
+    pose.rz = 0.31 - 0.097 * lift;
+    pose.ry = wristHeight(pose, scaleY, look, COUNTER_SURFACE + 0.12, pose.rz) + 0.16 * lift;
+    pose.nod += 0.28 - 0.15 * lift;
+  },
+  whisper(pose, time) {
+    const cadence = Math.sin(time * TAU * 4);
+    pose.sway = -0.22 + 0.035 * Math.sin(time * TAU * 0.56);
+    pose.lean = 0.16;
+    pose.twist = 0.20;
+    pose.turn = 0.38;
+    pose.tilt = -0.17;
+    pose.nod += 0.06 + 0.035 * cadence;
+    pose.rx = 0.150;
+    pose.ry = 0.625 + 0.010 * cadence;
+    pose.rz = 0.105;
+    pose.rightPalmZ = -2.66;
+    pose.mouth = 0.19 + 0.13 * cadence;
+  },
 };
 
 // Keep the public action list aligned with callers' existing labels.
@@ -204,6 +472,7 @@ export const actionExpressions = new Map([
   ['angry_point', 'angry'], ['slam_counter', 'furious'], ['cheer', 'happy'],
   ['stunned', 'shocked'], ['nose_pick', 'bored'], ['beg', 'sad'], ['dance', 'happy'],
   ['flattened', 'dizzy'], ['hit_react', 'shocked'], ['faint', 'sleepy'],
+  ['sigh', 'bored'], ['bow', 'sad'], ['cower', 'shocked'],
 ]);
 
 const keys = Object.keys(rest);

@@ -373,11 +373,7 @@ function buildArm({ mesh, dynamicMesh }, torso, side, look) {
     mesh(lower, 'tube', shade(sleeve, top === 'vest_uniform' ? 0.88 : 0.74),
       0, -0.231, 0, 0.061, 0.032, 0.063);
   }
-  if (side === -1 && accessories.has('watch')) {
-    mesh(lower, 'tube', '#b59043', 0, -0.228, 0, 0.069, 0.022, 0.066);
-    mesh(lower, 'rounded', '#d4b266', 0, -0.227, 0.033, 0.038, 0.036, 0.015);
-    mesh(lower, 'box', '#53504c', 0, -0.227, 0.041, 0.024, 0.022, 0.003);
-  }
+  if (side === -1 && accessories.has('watch')) addWatch(mesh, lower);
   const hand = joint(torso);
   mesh(hand, 'orb', skin, 0, -0.047, 0.004, 0.073, 0.133, 0.052);
   const thumb = joint(hand, -side * 0.027, -0.023, 0.022);
@@ -387,6 +383,12 @@ function buildArm({ mesh, dynamicMesh }, torso, side, look) {
     : null;
   if (finger) finger.visible = false;
   return { upper, lower, hand, thumb, finger };
+}
+
+function addWatch(mesh, wrist) {
+  mesh(wrist, 'tube', '#b59043', 0, -0.228, 0, 0.069, 0.022, 0.066);
+  mesh(wrist, 'rounded', '#d4b266', 0, -0.227, 0.033, 0.038, 0.036, 0.015);
+  mesh(wrist, 'box', '#53504c', 0, -0.227, 0.041, 0.024, 0.022, 0.003);
 }
 
 function buildLeg(mesh, hips, side, look) {
@@ -456,4 +458,46 @@ export function buildModel(parts, visual, look, faceAtlas) {
   phone.visible = false;
 
   return { hips, torso, head, ...face, arms, legs, phone };
+}
+
+export function buildActionProps({ mesh, mergeRigid }, { arms, phone }, look) {
+  const hand = arms[1].hand;
+  const watch = look.accessories.has('watch') ? null : joint(arms[0].lower);
+  if (watch) addWatch(mesh, watch);
+
+  const pen = joint(hand, -0.020, -0.021, 0.031);
+  pen.rotation.x = -0.37;
+  mesh(pen, 'tube', '#23566e', 0, -0.039, 0, 0.016, 0.119, 0.016);
+  mesh(pen, 'taper', '#202939', 0, -0.106, 0, 0.016, 0.021, 0.016);
+
+  const snack = joint(hand, -0.025, -0.031, 0.046);
+  mesh(snack, 'rounded', '#dda052', 0, 0, 0, 0.066, 0.051, 0.036);
+  mesh(snack, 'rounded', '#f1dba1', 0, -0.003, 0.007, 0.067, 0.012, 0.035);
+
+  const key = joint(hand, -0.038, -0.054, 0.033);
+  key.rotation.z = 0.32;
+  mesh(key, 'rounded', '#315f70', 0, 0.011, 0, 0.046, 0.051, 0.021);
+  mesh(key, 'box', '#b3b9b4', 0, -0.032, 0, 0.015, 0.047, 0.010);
+  mesh(key, 'box', '#aeb1ac', 0.009, -0.048, 0, 0.016, 0.011, 0.010);
+
+  const cup = joint(hand, -0.050, 0.025, 0.032);
+  mesh(cup, 'taper', '#f3e7d3', 0, 0, 0, 0.091, 0.107, 0.091);
+  mesh(cup, 'taper', '#a56b42', 0, 0.005, 0, 0.086, 0.050, 0.086);
+  mesh(cup, 'tube', '#454349', 0, 0.056, 0, 0.097, 0.016, 0.097);
+
+  const recordingScreen = joint(phone, 0, 0, -0.012);
+  mesh(recordingScreen, 'box', '#284e5c', 0, 0, 0, 0.056, 0.107, 0.002);
+  mesh(recordingScreen, 'box', '#91c7c9', 0, 0.012, -0.002, 0.047, 0.055, 0.002);
+  mesh(recordingScreen, 'orb', '#ee6657', 0, -0.033, -0.003, 0.019, 0.019, 0.003);
+
+  const salute = joint(hand, 0, -0.099, 0.009);
+  mesh(salute, 'rounded', look.skin, -0.011, -0.020, 0, 0.019, 0.054, 0.020);
+  mesh(salute, 'rounded', look.skin, 0.010, -0.016, 0, 0.018, 0.047, 0.019);
+
+  for (const prop of [watch, pen, snack, key, cup, recordingScreen, salute]) {
+    if (!prop) continue;
+    mergeRigid(prop);
+    prop.visible = false;
+  }
+  return { watch, pen, snack, key, cup, recordingScreen, salute };
 }
