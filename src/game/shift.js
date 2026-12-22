@@ -6,6 +6,7 @@ import { WINDOWS_X, COUNTER_TOP, drawMonitor, drawMemo, STAFF_PASS } from '../sc
 import { STEP_DEFS, deskItemsFor, bizOf, accountInfoFor, openingLineFor, askReplyFor, roastLineFor } from './events.js';
 import { ERRANDS } from './errands.js';
 import { Reactions } from './reactions.js';
+import { Ledger, witness } from './ledger.js';
 import { makeTicket, makeStampProp, makePassbook, makeIdCard, makeForm, makeCash, makeCoin, makeStampMark, makeDmFlyer, makeBentoBox } from './props.js';
 
 const START = 14 * 60, CLOSE = 15 * 60 + 30;
@@ -75,6 +76,7 @@ export class Shift {
     this.dynamic = []; // 桌上客人的東西（可互動）
     this.timeScale = 1;
     this.slowmo = 0;
+    this.ledger = new Ledger(() => this.minutes ?? START); // 今天真的發生了什麼（取代理智／爽度量表）
     this.#setupStaff();
     // 世界對亂玩的反應（個性看不到，只看得到人的反應）
     this.react = new Reactions(this, {
@@ -150,6 +152,7 @@ export class Shift {
       served: 0, fantasyCount: 0, scamsStopped: 0, chill, score: 0, fakesCaught: 0, bestCombo: 0,
       flawsCaught: 0, roasts: 0, shoves: 0, bentoEaten: 0, dmSold: 0, cctvUrl: null, cctvCaption: '',
     };
+    this.ledger.reset();
     this.react.reset(); this.combo = 0; this.stepIdle = 0; this.lastGoalKey = ''; this.fakeIntro = false; this.tutorialPicked = false;
     this.#clearErrand(); this.errandCd = 40; this.errandsDone = new Set(); this.s.errands = 0;
     this.minutes = START;
@@ -244,6 +247,7 @@ export class Shift {
     if (this.phase === 'audit') this.#tickAudit(dt, t);
 
     this.crowd.update(dt, t);
+    this.ledger.tick();
     this.react.tick(dt);
     this.coworker.update(dt, t);
     this.bossWalker.update(dt, t);
@@ -1600,6 +1604,9 @@ export class Shift {
   }
 
   // ---------- 小工具 ----------
+  // 誰看到了：在場客人記下 saw[act]，輪到他時態度會不一樣
+  witness(act, pos, opts) { return witness(this.crowd, act, pos ?? this.player.pos, opts); }
+
   #head(c) { return c.person.getHeadPosition(new THREE.Vector3()); }
 
   #monitor(lines) { drawMonitor(this.branch.anchors.monitor.tex, lines.filter((l) => l !== undefined)); }
