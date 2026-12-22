@@ -524,15 +524,10 @@ export function buildBranch(scene) {
     B.rbox(1.25, 0.88, 0.55, 0.02, -0.95, 0.44, 4.3, M.white);
     B.box(1.29, 0.04, 0.59, -0.95, 0.9, 4.3, M.darkGranite);
     B.solid(-1.6, -0.3, 3.98, 4.6);
-    const mw = new THREE.Group(); mw.position.set(-1.12, 0.92, 4.28); root.add(mw);
-    const mwBody = new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.29, 0.36, 2, 0.02), std(0xe8e9ea, 0.45)); mwBody.position.y = 0.145; mwBody.castShadow = true; mw.add(mwBody);
-    const mwDoor = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.22, 0.012), std(0x14181c, 0.25, 0.1)); mwDoor.position.set(-0.065, 0.145, -0.185); mw.add(mwDoor);
-    const mwGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.29, 0.18), new THREE.MeshBasicMaterial({ color: 0xffb04a })); mwGlow.position.set(-0.065, 0.145, -0.193); mwGlow.rotation.y = Math.PI; mwGlow.visible = false; mw.add(mwGlow);
-    const mwPanel = signMesh(textTexture('0:00', { w: 96, h: 48, bg: '#06140f', fg: '#52ffb8', size: 34 }), 0.09, 0.045, { emissive: 0.9 }); mwPanel.position.set(0.185, 0.21, -0.182); mwPanel.rotation.y = Math.PI; mw.add(mwPanel);
-    for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.03, 0.008), std(0xb9bec4, 0.5)); b.position.set(0.185, 0.15 - i * 0.045, -0.183); mw.add(b); }
-    mw.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'microwave', label: '微波爐' }; interact.push(o); } });
-    P.microwave = mw; P.glow = mwGlow;
-    P.slot = new THREE.Vector3(-1.185, 0.99, 4.2); // 便當放進微波爐時的位置
+    // 微波爐本體由 lunch.js 放進來（props.js 的模型；這裡不能直接 import props，會循環引用）
+    const mw = new THREE.Group(); mw.position.set(-1.12, 0.92, 4.28); mw.rotation.y = Math.PI; root.add(mw);
+    mw.userData.interact = { id: 'microwave', label: '微波爐' }; interact.push(mw);
+    P.microwave = mw;
     const pot = new THREE.Group(); pot.position.set(-0.5, 0.92, 4.32); root.add(pot);
     const potBody = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.3, 18), std(0xf3efe6, 0.4)); potBody.position.y = 0.15; potBody.castShadow = true; pot.add(potBody);
     const potTop = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.1, 0.06, 18), std(0x8a2a2a, 0.5)); potTop.position.y = 0.33; pot.add(potTop);
@@ -553,27 +548,10 @@ export function buildBranch(scene) {
     B.box(0.3, 0.006, 0.24, tx + 0.02, 0.762, tz - 0.02, std(0xf4e9e9, 0.8), { ry: 0.3 });
     B.box(0.2, 0.04, 0.15, tx + 0.2, 0.78, tz + 0.18, std(0xefe0c2, 0.75), { ry: -0.5 });
     B.box(0.2, 0.04, 0.15, tx + 0.21, 0.82, tz + 0.19, std(0xe9d9b8, 0.75), { ry: -0.3 });
-    const bento = new THREE.Group(); bento.position.set(tx - 0.08, 0.765, tz - 0.12); bento.rotation.y = 0.28; root.add(bento);
-    const bTray = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.15), std(0xefe0c2, 0.75)); bTray.position.y = 0.02; bTray.castShadow = true; bento.add(bTray);
-    const bRice = new THREE.Mesh(new THREE.BoxGeometry(0.184, 0.01, 0.134), std(0xf8f8f2, 0.85)); bRice.position.y = 0.038; bento.add(bRice);
-    const bChop = new THREE.Mesh(new RoundedBoxGeometry(0.115, 0.02, 0.075, 2, 0.006), std(0x9c531e, 0.62)); bChop.position.set(-0.02, 0.046, 0.012); bento.add(bChop);
-    const bChop2 = new THREE.Mesh(new RoundedBoxGeometry(0.05, 0.02, 0.07, 2, 0.006), std(0x9c531e, 0.62)); bChop2.position.set(-0.052, 0.046, 0.012); bChop2.visible = false; bento.add(bChop2);
-    const bEgg = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), std(0x6e3b16, 0.52)); bEgg.scale.set(1.15, 0.8, 1); bEgg.position.set(0.055, 0.046, 0.022); bento.add(bEgg);
-    const beans = [];
-    for (let i = 0; i < 6; i++) {
-      const bean = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.01, 0.012), std([0xe85d2a, 0xf2c922, 0x4ea832][i % 3], 0.6));
-      bean.position.set(-0.06 + (i % 3) * 0.02, 0.044, -0.042 + Math.floor(i / 3) * 0.016);
-      bento.add(bean); beans.push(bean);
-    }
-    const bLidTex = textTexture('正宗阿宏排骨飯\n3 號', { w: 220, h: 148, bg: '#f5e4c3', fg: '#b51419', size: 30, border: '#b51419' });
-    const bLid = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.008, 0.15), [0, 1, 2, 3, 4, 5].map((i) => (i === 2 ? new THREE.MeshStandardMaterial({ map: bLidTex, roughness: 0.7 }) : std(0xf5e4c3, 0.7))));
-    bLid.position.set(0, 0.046, 0); bento.add(bLid);
-    const bBand = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.012, 0.156), std(0xc7a13a, 0.6)); bBand.position.set(0.03, 0.046, 0); bento.add(bBand);
-    const bStick = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.004, 0.21, 6), std(0xd9b87c, 0.7));
-    bStick.rotation.z = Math.PI / 2 - 0.08; bStick.rotation.y = 0.12; bStick.position.set(0.0, 0.058, 0.085); bento.add(bStick);
-    bento.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'lunch_bento', label: '便當' }; interact.push(o); } });
-    P.bento = bento; P.bentoHome = bento.position.clone();
-    P.lid = bLid; P.band = bBand; P.food = [bEgg, bChop, bChop2, ...beans]; P.chop = bChop; P.chop2 = bChop2; P.rice = bRice;
+    // 便當本體由 lunch.js 依狀態換模型（綁著的、打開的、吃到剩幾口）
+    const bento = new THREE.Group(); bento.position.set(tx - 0.08, 0.762, tz - 0.12); bento.rotation.y = 0.28; root.add(bento);
+    bento.userData.interact = { id: 'lunch_bento', label: '便當' }; interact.push(bento);
+    P.bento = bento;
     P.spot = new THREE.Vector3(0.1, 0, 3.3); // 你站著吃的位置
     P.table = new THREE.Vector3(tx, 0.76, tz);
     anchors.pantry = P;
