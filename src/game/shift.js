@@ -1240,7 +1240,7 @@ export class Shift {
     const who = rusher ? '15:29 衝進來的那位' : c.label || `A${c.number}`;
     this.voice.say({ group: 'cust_flat', speaker: c.voice, person: c.person, name: who });
     this.#scheduleSnap(`鐵捲門放下來壓到${who}`, 0.15);
-    this.ledger.log('gate_flatten', `鐵捲門放下來的時候壓到${who}`, { who, boss: rusher ? 1 : 3 });
+    this.ledger.log('gate_flatten', `鐵捲門放下來的時候壓到${who}`, { who, boss: rusher ? 1 : 2 });
     this.witness('hurt', c.pos, { radius: 10, except: c });
     if (!rusher) {
       this.ledger.complaint('被鐵捲門壓到', { who, via: '當場' });
@@ -1848,14 +1848,15 @@ export class Shift {
   debugErrand(id) { if (this.errand) this.#clearErrand(); const keep = ERRANDS.filter((e) => e.id !== id).map((e) => e.id); this.errandsDone = new Set(keep); this.#startErrand(); this.errandsDone = new Set(); }
   get errandInfo() { const e = this.errand; return e ? { id: e.def.id, x: e.spot.x, z: e.spot.z } : null; }
   // 測試用：叫一位指定類型的客人到窗口。arch：客人類型；cat：業務類別；fragile：要不要脆弱的人（預設不要）
-  debugArch(arch, { cat = null, fragile = arch === 'grandma' } = {}) {
+  debugArch(arch, { cat = null, fragile = arch === 'grandma', who = null } = {}) {
     if (this.svc) this.#endService({});
     let e = null;
-    const want = arch === 'delivery' ? 'student' : arch;
+    const recast = arch === 'delivery' && !fragile; // 不脆弱的 delivery ＝ 外送員（由學生類事件改扮）；脆弱的 ＝ 事件庫裡原本的移工
+    const want = recast ? 'student' : arch;
     // 直接從事件庫挑，不經過 deck.draw（那會把「用過的原型」記下來，連續呼叫幾次就抽乾）
-    const pool = this.deck.events.filter((x) => (!cat || x.cat === cat) && (!want || x.arch === want)
-      && (fragile || !(x.protected || /眼眶|快哭/.test(x.emo ?? ''))) && (cat || fragile || x.cat !== '關懷提問與阻詐'));
-    if (pool.length) { const x = pool[Math.floor(Math.random() * pool.length)]; e = arch === 'delivery' ? recastDelivery(x, true) : x; }
+    const pool = this.deck.events.filter((x) => (!cat || x.cat === cat) && (!want || x.arch === want) && (!who || x.who === who)
+      && (fragile === !!(x.protected || x.arch === 'grandma' || /眼眶|快哭/.test(x.emo ?? ''))) && (cat || fragile || x.cat !== '關懷提問與阻詐'));
+    if (pool.length) { const x = pool[Math.floor(Math.random() * pool.length)]; e = recast ? recastDelivery(x, true) : x; }
     if (!e) return null;
     const c = this.crowd.arrive(e); c.path = []; c.onArrive = null; c.state = 'waiting';
     const keep = c.number; c.number = -1;

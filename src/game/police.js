@@ -224,14 +224,14 @@ export class Police {
 
   // ---------- 有人報警 ----------
   // reason：'report'（客人打 110）、'guard'（警衛用對講機）、'hurt'（欺負老人家，jump 直接跳一級）
-  call(reason, { who = '', text = '', jump = 0, delay } = {}) {
+  call(reason, { who = '', text = '', jump = 0, delay, elder = false } = {}) {
     const s = this.s;
     if (s.phase !== 'shift' || this.holding) return;
     if (this.present) return this.incident({ report: true, fragile: jump > 0, who, text });
     if (this.job?.type === 'report') { this.job.call.jump = Math.max(this.job.call.jump ?? 0, jump); return; } // 已經在路上
     const same = this.calls.find((c) => c.type === 'report');
     if (same) { same.jump = Math.max(same.jump ?? 0, jump); return; }
-    this.calls.push({ type: 'report', at: s.minutes + (delay ?? rnd(2, 3.5)), reason, who, text, jump });
+    this.calls.push({ type: 'report', at: s.minutes + (delay ?? rnd(2, 3.5)), reason, who, text, jump, elder });
   }
 
   #report(call) {
@@ -311,7 +311,7 @@ export class Police {
     this.ledger.log('police_visit', `派出所員警到櫃檯前：${why}`, { who: call.who ?? '', level: lv });
     const open = call.assault ? '丟警察，這個叫妨害公務，你知道嗎？'
       : call.onSite ? '我在旁邊看得很清楚。'
-        : call.jump ? '你好，派出所。有人報案，說這邊的行員對客人動手，客人年紀還不小。'
+        : call.jump ? `你好，派出所。有人報案，說這邊的行員對客人動手，${call.elder ? '客人年紀還不小' : '人都被弄哭了'}。`
           : lv === 1 ? '你好，派出所。有民眾報案，說這邊有行員拿東西丟人。3 號櫃檯，是你嗎？' : '派出所。又是 3 號櫃檯。';
     if (lv === 1) {
       job.seq = this.stage.seq([

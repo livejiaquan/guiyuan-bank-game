@@ -378,22 +378,34 @@ export class Reactions {
   }
 
   // 脆弱的人：只有受傷的反應，旁人圍過來，警衛和警察都會來
+  // 他是哪一種不該欺負的人（只決定後果長什麼樣，不顯示）
+  #hurtKind(c) {
+    const e = c.event ?? {};
+    if (e.arch === 'grandma') return 'elder';
+    if (/抱小孩/.test(e.who ?? '')) return 'mom';
+    if (e.arch === 'delivery') return 'migrant';
+    if (e.cat === '關懷提問與阻詐') return 'scam';
+    return 'teary';
+  }
+
   #hurt(c, atWindow, cls = 'light') {
     const p = c.person, name = this.#name(c), s = this.s;
     c.hurt = (c.hurt ?? 0) + 1;
-    p.setExpression('crying'); act(p, c.hurt > 1 || cls === 'heavy' ? 'cower' : 'stunned', c.hurt > 1 ? 'beg' : 'stunned');
-    const grandma = c.event?.arch === 'grandma';
-    this.#later(0.7, () => this.#say(p, name, pickOne(grandma ? HURT.grandma : HURT.other)));
-    this.ledger.log('react', `${name} 哭了，旁邊的人圍過來`, { who: name, verb: 'hurt', boss: 2 });
-    this.#bystanders(c.pos, c);
+    const h = HURT[this.#hurtKind(c)];
+    const again = c.hurt > 1 || cls === 'heavy';
+    p.setExpression('crying'); act(p, again ? 'cower' : h.act, 'stunned');
+    this.#later(0.7, () => this.#say(p, name, h.say[Math.min(c.hurt - 1, h.say.length - 1)]));
+    this.ledger.log('react', h.log.replace('{n}', name), { who: name, verb: 'hurt', boss: 2 });
+    this.#bystanders(c.pos, c, h.by);
     this.#guardComes(c.pos, true);
     s.audio.play('crowd_boo');
-    // 一定有人報警
-    this.#later(2.2, () => s.police?.call('hurt', { who: name, text: `有人報警說行員欺負${grandma ? '老人家' : '客人'}`, jump: 2 }));
-    this.ledger.later(rnd(4, 7), () => this.ledger.complaint(`行員拿東西丟${grandma ? '長者' : '客人'}，當場有人錄影`, { who: name, via: '0800' }), 'hurt0800');
-    if (c.hurt > 1 || cls === 'heavy') {
-      if (atWindow && s.svc?.customer === c) this.#later(2.8, () => { if (s.svc?.customer === c) this.k.endService({ angry: true }); });
-      else if (c.state === 'waiting') this.#later(2.8, () => { if (c.state === 'waiting') s.crowd.leave(c, { angry: true }); });
+    // 有人看不下去報警；欺負老人小孩的，員警來了直接從抄資料開始
+    this.#later(2.2, () => s.police?.call('hurt', { who: name, text: h.police, jump: h.jump || again ? 1 : 0, elder: this.#hurtKind(c) === 'elder' }));
+    this.ledger.later(rnd(4, 7), () => this.ledger.complaint(h.text, { who: name, via: h.via }), 'hurt_later');
+    if (again || h.leave) {
+      const d = h.leave && !again ? 4.2 : 2.8;
+      if (atWindow && s.svc?.customer === c) this.#later(d, () => { if (s.svc?.customer === c) this.k.endService({ angry: true }); });
+      else if (c.state === 'waiting') this.#later(d, () => { if (c.state === 'waiting' && !c.informing) s.crowd.leave(c, { angry: true }); });
     }
   }
 
@@ -403,12 +415,12 @@ export class Reactions {
     this.ledger.log('hurt', `用東西丟中${name}`, { who: name });
     this.ledger.log('react', `${name}哭了，旁邊的人圍過來`, { who: name, verb: 'hurt', boss: 2 });
     this.s.witness('hurt', at, { radius: 9 });
-    this.#later(0.7, () => this.#say(person, name, pickOne(grandma ? HURT.grandma : HURT.other)));
+    this.#later(0.7, () => this.#say(person, name, pickOne((grandma ? HURT.elder : HURT.teary).say)));
     this.#bystanders(at, null);
     this.#guardComes(at, true);
     this.s.audio.play('crowd_boo');
     this.s.police?.incident({ fragile: true, who: name });
-    this.#later(2.2, () => this.s.police?.call('hurt', { who: name, text: '有人報警說行員欺負老人家', jump: 2 }));
+    this.#later(2.2, () => this.s.police?.call('hurt', { who: name, text: '有人報警說行員欺負老人家', jump: 1, elder: grandma }));
   }
 
   #nearest(c, max = 6) {
@@ -416,7 +428,7 @@ export class Reactions {
       .sort((a, b) => a.pos.distanceTo(c.pos) - b.pos.distanceTo(c.pos))[0] ?? null;
   }
 
-  #bystanders(pos, except) {
+  #bystanders(pos, except, lines = LINES.bystander) {
     const near = this.s.crowd.list.filter((o) => o !== except && o.state === 'waiting' && !o.informing && o.pos.distanceTo(pos) < 9)
       .sort((a, b) => a.pos.distanceTo(pos) - b.pos.distanceTo(pos)).slice(0, 3);
     near.forEach((o, i) => {
@@ -428,7 +440,7 @@ export class Reactions {
         o.goTo(this.s.crowd.route(o.pos, to), () => {
           if (o.state !== 'waiting') return;
           o.person.setAction('angry_point');
-          this.#say(o.person, this.#name(o), pickOne(LINES.bystander), { interrupt: false });
+          this.#say(o.person, this.#name(o), pickOne(lines), { interrupt: false });
           this.#later(5, () => this.s.crowd.sendHome(o));
         });
       } else {
