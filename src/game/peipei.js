@@ -571,7 +571,7 @@ export class Peipei {
       { id: 'phone', w: 1.6 },
       { id: 'line', w: 1.1 },
       { id: 'snack', w: 0.9 },
-      { id: 'water', w: 0.8 },
+      { id: 'water', w: this.seated ? 0 : 0.8 },
       { id: 'makeup', w: 0.5 },
     ].filter((o) => o.w > 0 && (o.id === 'call' || o.id !== this.last));
     let r = Math.random() * opts.reduce((a, o) => a + o.w, 0), id = opts[0].id;
@@ -825,6 +825,7 @@ export class Peipei {
       case 'delivery': this.#delivery(); break;
       case 'idle': this.#idle(); break;
       case 'payback': this.payback = true; break;
+      case 'seated': this.seated = !!arg; if (arg) this.wantToilet = false; break; // 測試用：讓她留在座位上
     }
   }
 }

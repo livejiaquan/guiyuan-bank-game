@@ -70,6 +70,8 @@ async function open(seed) {
 }
 
 // 等珮珮姐人在位子上（她可能正好去倒水）
+// 等襄理回到辦公室（上一趟巡櫃走完）
+async function bossHome(T) { for (let i = 0; i < 160; i++) { if (await T.ev(() => window.__game.shift.bossState === 'office')) return true; await T.adv(0.5); } return false; }
 async function peipeiHere(T) { for (let i = 0; i < 120; i++) { if (await T.ev(() => window.__game.shift.peipei.present)) return true; await T.adv(0.5); } return false; }
 // 叫一位客人到 3 號（不是衝刺哥），等他走到
 async function callOne(T) {
@@ -276,16 +278,18 @@ if (want('5')) {
 // ═══ 6. 襄理巡櫃時你不在：她幫你擋／出賣你；整班跑完不出錯 ═══
 if (want('6')) {
   const T = await open(61);
-  await T.ev(() => { const g = window.__game, s = g.shift; s.peipei.debug('mood', 30); g.player.pos.copy(s.lunch.P.spot); s.bossTimer = 0.5; });
+  await bossHome(T); await peipeiHere(T); // 襄理要先回辦公室、她要在座位，這個情境才成立
+  await T.ev(() => { const g = window.__game, s = g.shift; s.peipei.debug('seated', true); s.peipei.debug('mood', 30); g.player.pos.copy(s.lunch.P.spot); s.bossTimer = 0.5; });
   for (let i = 0; i < 80; i++) { await T.adv(0.5); await T.ev(() => { const g = window.__game; g.player.pos.copy(g.shift.lunch.P.spot); }); if ((await T.counts()).peipei_cover) break; }
   check('6 態度好：襄理來你不在，她幫你擋', (await T.counts()).peipei_cover >= 1, await T.ev(() => window.__said.filter((x) => /補傳票/.test(x)).join(' / ')));
   await T.ctx.close();
   const U = await open(62);
-  await U.ev(() => { const g = window.__game, s = g.shift; s.peipei.debug('mood', -30); g.player.pos.copy(s.lunch.P.spot); s.bossTimer = 0.5; });
+  await bossHome(U); await peipeiHere(U); // 襄理要先回辦公室、她要在座位，這個情境才成立
+  await U.ev(() => { const g = window.__game, s = g.shift; s.peipei.debug('seated', true); s.peipei.debug('mood', -30); g.player.pos.copy(s.lunch.P.spot); s.bossTimer = 0.5; });
   for (let i = 0; i < 80; i++) { await U.adv(0.5); await U.ev(() => { const g = window.__game; g.player.pos.copy(g.shift.lunch.P.spot); }); if ((await U.counts()).boss_empty_seat) break; }
   check('6 態度差：她說你在後面吃便當（ledger boss 3）', await U.ev(() => window.__game.shift.ledger.report.some((e) => e.kind === 'boss_empty_seat' && e.boss === 3)), await U.ev(() => window.__said.filter((x) => /吃便當/.test(x)).join(' / ')));
   // 放著跑到 15:30（不操作），確認珮珮姐自己的一天不會卡住或噴錯
-  await U.ev(() => { const g = window.__game; g.player.pos.copy(g.branch.anchors.playerSpot); });
+  await U.ev(() => { const g = window.__game; g.shift.peipei.debug('seated', false); g.player.pos.copy(g.branch.anchors.playerSpot); });
   const states = new Set();
   for (let i = 0; i < 700; i++) { await U.adv(1); states.add(await U.ev(() => window.__game.shift.peipei.state)); if (await U.ev(() => window.__game.shift.phase !== 'shift')) break; }
   const fin = await U.ev(() => { const s = window.__game.shift; return { phase: s.phase, min: s.minutes, w2: s.ledger.counts.w2_served ?? 0, people: s.crowd.list.length, rules: [...new Set(window.__said.filter((x) => x.startsWith('珮珮姐')))].length }; });

@@ -1189,11 +1189,11 @@ export class Shift {
   }
 
   #bossReturn(delay) {
-    setTimeout(() => {
+    this.afterTimers.push({ t: delay / 1000, fn: () => {
       this.boss.setAction('walk'); this.boss.setExpression('bored');
       this.bossWalker.speed = 1.2;
       this.bossWalker.go([new THREE.Vector3(-1, 0, 1.9), this.branch.anchors.bossDoor, this.branch.anchors.bossOffice], () => { this.bossState = 'office'; this.bossWalker.yaw = Math.PI; this.boss.setExpression('forced_smile'); }, 'arms_crossed');
-    }, delay);
+    } });
   }
 
   #gate() {
@@ -1265,7 +1265,7 @@ export class Shift {
         this.bossWalker.yaw = Math.atan2(this.player.pos.x - behind.x, this.player.pos.z - behind.z);
         this.boss.lookAt(this.camera.position);
         this.voice.say({ group: 'boss_patrol', person: this.boss, name: '林襄理' });
-        setTimeout(() => { if (this.bossState === 'patrol_wait') { this.boss.lookAt(null); this.#bossReturn(0); } }, 5000);
+        this.afterTimers.push({ t: 5, fn: () => { if (this.bossState === 'patrol_wait') { this.boss.lookAt(null); this.#bossReturn(0); } } }); // 跟著遊戲時間走
       }, 'arms_crossed');
     }
   }
