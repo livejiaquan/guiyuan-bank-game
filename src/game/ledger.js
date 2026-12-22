@@ -15,7 +15,7 @@ export class Ledger {
     this.queue = []; // 延後的後果 { at, fn, label }
     this.nextCustomer = []; // 下一位客人到窗口時觸發
     this.auditHooks = []; // 15:30 軋帳時觸發
-    this.listeners = []; // (entry) => void，珮珮姐、襄理、警察都可以訂閱
+    this.listeners ??= []; // (entry) => void，珮珮姐、襄理、警察都可以訂閱；reset 不清掉，訂一次整場有效
   }
 
   get now() { return this.clock(); }

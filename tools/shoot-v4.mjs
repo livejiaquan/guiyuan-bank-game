@@ -62,7 +62,7 @@ for (const [name, opt] of Object.entries(views)) {
   await look(5.8, 1.1, -3.2); await adv(0.1); await wait(500);
   await snap('7-lobby-desk');
   // 結局
-  await ev(() => { const s = window.__game.shift; s.s.score = 3400; s.s.bestCombo = 4; s.s.fakesCaught = 1; s.s.errands = 2; s.debugAudit(); });
+  await ev(() => { const s = window.__game.shift; s.s.errands = 2; s.debugAudit(); });
   await adv(1); await wait(3200); await adv(7); await wait(300);
   await ev(() => { const g = window.__game, s = g.shift, P = g.player; const c = s.coin.mesh.position; P.pos.set(c.x + 0.6, 0, c.z + 0.9); const dx = c.x - P.pos.x, dz = c.z - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(c.y - 1.62, Math.hypot(dx, dz)); });
   await adv(0.1);

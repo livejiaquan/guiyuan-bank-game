@@ -87,7 +87,7 @@ for (let i = 0; i < 5000; i++) {
   if (r.done) break;
   tally[r.note] = (tally[r.note] ?? 0) + 1;
   if (i % 60 === 0) {
-    const st = await page.evaluate(() => { const s = window.__game.shift; return `${Math.floor(s.minutes / 60)}:${String(Math.floor(s.minutes % 60)).padStart(2, '0')} ${s.phase} served=${s.s.served} cmp=${Math.round(s.s.complaint)} reactions=${s.reactionLog.length}`; });
+    const st = await page.evaluate(() => { const s = window.__game.shift; return `${Math.floor(s.minutes / 60)}:${String(Math.floor(s.minutes % 60)).padStart(2, '0')} ${s.phase} served=${s.s.served} complaints=${s.ledger.complaints.length} bossLevel=${s.bossLevel} reactions=${s.reactionLog.length}`; });
     console.log(`[${i}] ${st}`);
   }
   await page.waitForTimeout(20);
@@ -96,7 +96,7 @@ await page.waitForTimeout(2500);
 const res = await page.evaluate(() => {
   const s = window.__game.shift, log = s.reactionLog;
   const kinds = {}; for (const r of log) kinds[r.type] = (kinds[r.type] ?? 0) + 1;
-  return { state: window.__game.state(), served: s.s.served, complaint: Math.round(s.s.complaint), ending: (document.querySelector('#overlay')?.innerText || '').replace(/\s+/g, ' ').slice(0, 60), reactions: log.length, distinct: Object.keys(kinds).length, kinds };
+  return { state: window.__game.state(), ending: window.__game.ending, endedAt: Math.floor(s.minutes / 60) + ':' + String(Math.floor(s.minutes % 60)).padStart(2, '0'), served: s.s.served, complaints: s.ledger.complaints.length, bossTalks: s.ledger.count('boss_talk'), ledger: s.ledger.counts, report: (document.querySelector('#overlay')?.innerText || '').replace(/\s+/g, ' ').slice(0, 80), reactions: log.length, distinct: Object.keys(kinds).length, kinds };
 });
 console.log('ACTIONS', JSON.stringify(tally));
 console.log('RESULT', JSON.stringify(res));

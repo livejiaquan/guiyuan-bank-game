@@ -87,7 +87,7 @@ const result = await (async () => {
     if (r.done) break;
     if (r.note !== last && !/walking|empty/.test(r.note)) { last = r.note; }
     if (i % 40 === 0) {
-      const st = await page.evaluate(() => { const s = window.__game.shift; return `${Math.floor(s.minutes / 60)}:${String(Math.floor(s.minutes % 60)).padStart(2, '0')} phase=${s.phase} served=${s.s.served} san=${Math.round(s.s.san)} cmp=${Math.round(s.s.complaint)} fun=${Math.round(s.s.fun)} fx=${s.s.fantasyCount}`; });
+      const st = await page.evaluate(() => { const s = window.__game.shift; return `${Math.floor(s.minutes / 60)}:${String(Math.floor(s.minutes % 60)).padStart(2, '0')} phase=${s.phase} served=${s.s.served} complaints=${s.ledger.complaints.length} bossLevel=${s.bossLevel} log=${s.ledger.timeline.length}`; });
       console.log(`[${i}] ${st} | ${r.note}`);
     }
     await page.waitForTimeout(30);
@@ -95,7 +95,8 @@ const result = await (async () => {
   await page.waitForTimeout(2500);
   return page.evaluate(() => {
     const s = window.__game.shift;
-    return { state: window.__game.state(), phase: s.phase, stats: s.s, ending: (document.querySelector('#overlay')?.innerText || '').replace(/\s+/g, ' ').slice(0, 80) };
+    const f = s.s.facts ?? {};
+    return { state: window.__game.state(), phase: s.phase, ending: window.__game.ending, served: s.s.served, complaints: s.ledger.complaints.map((c) => `${c.via}:${c.text}`), bossTalks: f.bossTalks, cashDiff: f.cashDiff, cashNote: f.cashNote, perf: s.s.perf, counts: s.ledger.counts, report: (document.querySelector('#overlay')?.innerText || '').replace(/\s+/g, ' ').slice(0, 160) };
   });
 })();
 console.log('RESULT', JSON.stringify(result));

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover,user-scalable=no" />
   <meta name="theme-color" content="#1d4a3c" />
   <title>15:30 鐵門後：桂圓的一天</title>
-  <meta name="description" content="下午兩點，大廳坐滿了。你在 3 號櫃檯叫號、查證件、點鈔、蓋章，隔壁珮珮姐在滑團購。忍不住的時候，把號碼牌丟出去。" />
+  <meta name="description" content="下午兩點，大廳坐滿了。你在 3 號櫃檯叫號、查證件、點鈔、蓋章，隔壁珮珮姐在滑團購。桌上的東西都拿得起來，也都丟得出去。" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='30' fill='%23d7141a'/><circle cx='42' cy='20' r='9' fill='%23c8945a'/><text x='30' y='46' font-size='22' text-anchor='middle' fill='white' font-weight='900'>桂</text></svg>" />
   <link rel="stylesheet" href="/src/style.css" />
 </head>
@@ -22,7 +22,7 @@
         <span>GUIYUAN BANK CORE TERMINAL</span>
         <span class="branch-code">BR-021 雲朵路分行</span>
       </div>
-      <div class="shopline">3 號臨櫃窗口 <i></i> 14:00 尖峰時段 <i></i> 等候人數爆滿</div>
+      <div class="shopline">3 號櫃檯 <i></i> 14:00 開始 <i></i> 15:30 拉鐵門</div>
       <canvas id="logo" width="900" height="340" aria-label="15:30 鐵門後"></canvas>
       <h2>桂圓的一天</h2>
       <p class="tagline">「兩個人開櫃，一個人滑團購，一個人撐到三點半。」</p>
@@ -36,15 +36,15 @@
       <div class="menu-grid">
         <button id="howto" class="keycap-btn">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-          <span>櫃員作業手冊</span>
+          <span>怎麼玩</span>
         </button>
         <button id="endingsBtn" class="keycap-btn">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-          <span>人事考績檔案 <b id="endingCount">0/9</b></span>
+          <span>下班紀錄 <b id="endingCount">0/9</b></span>
         </button>
         <button id="settingsBtn" class="keycap-btn">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span>音效設定</span>
+          <span>聲音</span>
         </button>
       </div>
 
@@ -55,7 +55,7 @@
           <i class="sw-slider"></i>
         </label>
         <label class="switch-row">
-          <span class="sw-label">下班無敵舒壓模式 <small>（反擊零客訴）</small></span>
+          <span class="sw-label">襄理今天請假 <small>（怎麼玩都不會被叫回家）</small></span>
           <input type="checkbox" id="chill" />
           <i class="sw-slider"></i>
         </label>
@@ -82,44 +82,21 @@
         <b id="clock">14:00</b>
         <small id="clockSub">關門前 90 分</small>
       </div>
-      <div class="pill meters">
-        <div class="meter">
-          <span class="ic san-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
-          <span class="nm">理智</span>
-          <div class="track"><i id="sanBar"></i></div>
-          <b id="sanVal">70</b>
-        </div>
-        <div class="meter">
-          <span class="ic risk-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
-          <span class="nm">客訴</span>
-          <div class="track risk"><i id="riskBar"></i></div>
-          <b id="riskVal">10</b>
-        </div>
-        <div class="meter">
-          <span class="ic fun-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
-          <span class="nm">覺醒</span>
-          <div class="track fun"><i id="funBar"></i></div>
-          <b id="funVal">0</b>
-        </div>
-      </div>
-      <div class="pill score">
-        <small class="sc-lbl">考績好評</small>
-        <b id="score">0</b>
-        <small class="q">候 <span id="waiting">0</span> ｜ 結 <span id="served">0</span></small>
+      <div class="pill queue">
+        <small>等候</small><b><span id="waiting">0</span> 人</b>
+        <small>已辦 <span id="served">0</span> 位</small>
       </div>
     </header>
 
     <div id="goal" class="hidden"><span id="goalIcon"></span><span id="goalText"></span></div>
 
     <aside id="task" class="hidden">
-      <div class="tk-head"><span>GUIYUAN COUNTER SLIP</span><span>WIN-03</span></div>
+      <div class="tk-head"><span>臨櫃交易單</span><span>3 號櫃檯</span></div>
       <div class="tk-top"><b id="taskNo">A101</b><span id="taskWho">臨櫃業務</span><span id="taskTitle"></span></div>
       <div id="taskSteps"></div>
       <div id="taskBadge"></div>
-      <div class="patience"><i id="patienceBar"></i></div>
     </aside>
 
-    <div id="combo" class="hidden"></div>
     <div id="pops"></div>
     <div id="ghost" class="hidden">
       <svg viewBox="0 0 36 36" width="38" height="38" fill="none"><circle cx="18" cy="18" r="14" stroke="#ffd21f" stroke-width="3" stroke-dasharray="5 4"/><circle cx="18" cy="18" r="5" fill="#ffd21f"/></svg>
@@ -129,7 +106,6 @@
     <div id="hint"></div>
     <div id="toasts"></div>
     <div id="subtitle" class="hidden"><small id="subWho"></small><span id="subText"></span></div>
-    <div id="caption" class="hidden"><small>名場面紀錄</small><span id="capText"></span></div>
     <div id="held" class="hidden"></div>
 
     <!-- 手機搖桿（僅觸控顯示） -->
@@ -137,44 +113,19 @@
       <div id="stick"><i></i></div>
     </div>
 
-    <!-- 3 號櫃檯實體機械戰術按鍵盤（手機與電腦皆可直接按，取代陽春紅圓圈按鈕） -->
-    <div id="consoleDeck" aria-label="3號櫃檯實體控制鍵盤">
-      <div class="deck-plate"><span>COUNTER-03 TACTICAL SWITCHBOARD</span><i class="deck-screw"></i></div>
+    <!-- 櫃檯上的實體按鍵：手機、電腦都可以直接按 -->
+    <div id="consoleDeck" aria-label="3 號櫃檯按鍵">
       <div class="deck-keys">
-        <button type="button" class="hw-key hw-green" id="kCall" title="叫下一號 [1]">
-          <i class="hw-led on"></i><kbd class="hw-hk">1</kbd>
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-          <span>叫下一號</span>
-        </button>
-        <button type="button" class="hw-key" id="kMic" title="全行廣播公開處刑／催去ATM [2]">
-          <i class="hw-led red"></i><kbd class="hw-hk">2</kbd>
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg>
-          <span>全行廣播</span>
-        </button>
-        <button type="button" class="hw-key" id="kShove" title="把客人甩鍋給隔壁 2 號珮珮姐 [3]">
-          <i class="hw-led amber"></i><kbd class="hw-hk">3</kbd>
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/></svg>
-          <span>甩鍋2號</span>
-        </button>
-        <button type="button" class="hw-key" id="kBento" title="偷啃排骨便當／拿空盒砸人 [4]">
-          <i class="hw-led amber"></i><kbd class="hw-hk">4</kbd><em class="hw-badge" id="bentoBadge">×3</em>
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="6" width="18" height="13" rx="2"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="12" y1="6" x2="12" y2="19"/></svg>
-          <span>偷吃便當</span>
-        </button>
-        <button type="button" class="hw-key hw-gold" id="kDm" title="硬塞信用卡／基金 DM 衝業績 [5]">
-          <i class="hw-led on"></i><kbd class="hw-hk">5</kbd><em class="hw-badge" id="dmBadge">0/3</em>
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/></svg>
-          <span>硬塞DM</span>
-        </button>
-        <button type="button" class="hw-key hw-danger" id="tThrow" title="丟出號碼牌／印章／便當盒 [右鍵 / F]">
-          <i class="hw-led red blink"></i><kbd class="hw-hk">F</kbd>
-          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-          <span>直接開丟</span>
-        </button>
+        <button type="button" class="hw-key hw-green" id="kCall"><kbd class="hw-hk">1</kbd><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>叫號</span></button>
+        <button type="button" class="hw-key" id="kMic"><kbd class="hw-hk">2</kbd><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg><span>廣播</span></button>
+        <button type="button" class="hw-key" id="kPause"><kbd class="hw-hk">3</kbd><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="11" rx="1.5"/><line x1="10" y1="8.5" x2="10" y2="12.5"/><line x1="14" y1="8.5" x2="14" y2="12.5"/><line x1="8" y1="20" x2="16" y2="20"/><line x1="12" y1="16" x2="12" y2="20"/></svg><span>暫停受理</span></button>
+        <button type="button" class="hw-key" id="kDrawer"><kbd class="hw-hk">4</kbd><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="10" y1="16" x2="14" y2="16"/></svg><span>抽屜</span></button>
+        <button type="button" class="hw-key" id="kShove"><kbd class="hw-hk">5</kbd><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/></svg><span>請洽 2 號</span></button>
+        <button type="button" class="hw-key hw-danger" id="tThrow"><kbd class="hw-hk">F</kbd><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span>丟</span></button>
       </div>
     </div>
 
-    <div id="keys">WASD 走動 ｜ 左鍵 / E 操作（長按點鈔機超頻）｜ 右鍵 / F 開丟 ｜ 1–5 櫃檯戰術鍵 ｜ 按住 Q 自動對位</div>
+    <div id="keys">WASD 走動 ｜ 左鍵 / E 拿、用 ｜ 右鍵 / F 丟 ｜ 1–5 櫃檯按鍵 ｜ 按住 Q 走到下一步</div>
   </section>
 
   <!-- 暫停／說明／設定／結局 -->
