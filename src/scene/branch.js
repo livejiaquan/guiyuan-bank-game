@@ -10,6 +10,7 @@ import {
   logoTexture, brandBanner, canvasTexture, FONT, branchSigns,
   counterStone, tellerDeskMat, keyboardTexture, keypadCallerTexture, calculatorTexture,
 } from './textures.js';
+import { makePatrolBox, makeAlarmButton } from '../game/props.js';
 
 export const WINDOWS_X = [-6, -3, 0, 3, 6]; // 1~5 號櫃檯
 export const MY_WINDOW = 2; // index → 3 號櫃檯
@@ -432,7 +433,7 @@ export function buildBranch(scene) {
   phoneBase.position.y = 0.026; phoneBase.rotation.x = 0.15; phoneBase.castShadow = true; phoneGrp.add(phoneBase);
   const handset = new THREE.Mesh(new RoundedBoxGeometry(0.048, 0.036, 0.185, 2, 0.014), std(0x232830, 0.42));
   handset.position.set(-0.055, 0.062, 0); handset.castShadow = true; phoneGrp.add(handset);
-  phoneGrp.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'phone', label: '商務電話（通報 165／照會主管）' }; interact.push(o); } });
+  phoneGrp.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'phone', label: '桌上話機（通報 165／請派出所到場）' }; interact.push(o); } });
   anchors.phone = phoneBase;
 
   // 叫主管鈴（金屬拋光服務按鈴）
@@ -748,6 +749,20 @@ export function buildBranch(scene) {
   gswBtn.userData.interact = gswBox.userData.interact; interact.push(gswBtn);
   B.box(0.1, 3.4, 0.3, 8.04, 1.7, 0.75, M.white); // 開關立柱
   B.solid(7.99, 8.09, 0.6, 0.9);
+
+  // ---------- 跟派出所有關的東西 ----------
+  // 巡邏箱：掛在大門右邊的柱子上。員警來巡簽會在裡面的簽到表簽名。
+  const patrolBox = makePatrolBox(); patrolBox.position.set(2.42, 1.04, zFront + 0.14); root.add(patrolBox);
+  const patrolHit = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.5, 0.2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+  patrolHit.position.set(2.42, 1.28, zFront + 0.2); root.add(patrolHit);
+  patrolHit.userData.interact = { id: 'patrol_box', label: '巡邏箱（翻簽到表）' }; interact.push(patrolHit);
+  anchors.patrolBox = patrolBox;
+  // 警民連線按鈕：櫃檯下面、抽屜左邊，客人看不到的地方。
+  const alarmBtn = makeAlarmButton(); alarmBtn.position.set(X - 0.44, COUNTER_TOP - 0.115, 0.635); alarmBtn.rotation.x = Math.PI / 2 - 0.3; root.add(alarmBtn);
+  const alarmHit = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.16, 0.14), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+  alarmHit.position.set(X - 0.44, COUNTER_TOP - 0.11, 0.68); root.add(alarmHit);
+  alarmHit.userData.interact = { id: 'alarm_btn', label: '警民連線按鈕（搶案才按）' }; interact.push(alarmHit);
+  anchors.alarmButton = alarmBtn;
 
   // ---------- 街道 ----------
   B.box(30, 0.12, 4, 0, -0.06, -16.2, M.sidewalk, { shadow: false });

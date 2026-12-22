@@ -6,6 +6,15 @@ import { LOBBY } from '../scene/branch.js';
 
 let seedCounter = 1000;
 
+// 資料裡戴安全帽的客人全是需要保護的移工。另外讓少數一般業務由「外送員」來辦（趕時間、戴安全帽、不是弱勢），
+// 這樣大廳裡才有一個會把東西接住丟回來的人。
+const DELIVERY_CATS = ['硬幣換鈔與現金', '存提匯款與票據', '奧客台詞與排隊', '證件印章與密碼'];
+export function recastDelivery(event, force = false) {
+  if (!event || event.protected || event.visitor) return event;
+  if (!force && (!['student', 'uncle', 'office'].includes(event.arch) || !DELIVERY_CATS.includes(event.cat) || /眼眶|快哭/.test(event.emo ?? '') || Math.random() > 0.14)) return event;
+  return { ...event, arch: 'delivery', who: '外送員' };
+}
+
 export class Customer {
   constructor(event, number, colliders) {
     this.event = event;
@@ -98,8 +107,8 @@ export class Crowd {
     }
   }
 
-  #spawn(event = this.events.draw()) {
-    const c = new Customer(event, this.nextNumber++, this.colliders);
+  #spawn(event = this.events.draw(), number = this.nextNumber++) {
+    const c = new Customer(event, number, this.colliders);
     this.scene.add(c.person.group);
     this.list.push(c);
     return c;
@@ -114,17 +123,49 @@ export class Crowd {
 
   // 有人從街上走進來：門口 → 取號機 → 座位
   arrive(event, { run = false } = {}) {
-    const c = this.#spawn(event);
+    const c = this.#spawn(recastDelivery(event));
     const a = this.branch.anchors;
     c.pos.set((Math.random() - 0.5) * 6, 0, -19.5);
     c.state = 'entering';
     const seat = this.#freeSeat(c);
-    c.goTo([new THREE.Vector3(c.pos.x * 0.3, 0, -16), a.entrance, a.ticketMachine, new THREE.Vector3(seat.pos.x, 0, Math.max(seat.pos.z, -11)), seat.pos], () => {
+    c.goTo([new THREE.Vector3(c.pos.x * 0.3, 0, -16), a.entrance, a.ticketMachine, ...this.route(a.ticketMachine, seat.pos)], () => {
       c.state = 'waiting';
       c.face(seat.face);
       c.person.setAction(c.idleAction);
+      this.onSeated?.(c);
     }, { run });
     return c;
+  }
+
+  // 不抽號碼的人：回來理論的客人、陪同的家屬、拿橘子來的阿嬤。從街上走進來，state 是 'visitor'，不會被叫號。
+  visitor(arch, { who = '', x = 0 } = {}) {
+    const c = this.#spawn({ arch, who, emo: '裝沒事', cat: '', visitor: true }, 0);
+    c.pos.set(x + (Math.random() - 0.5) * 2, 0, -19.5);
+    c.state = 'visitor';
+    c.label = who;
+    return c;
+  }
+
+  // 大廳中間橫著一排長椅（x -2.4～2.5、z -10.3～-9.3）。從櫃檯這側走到門口那側要從兩邊繞，直走會卡在椅子前面。
+  route(from, to) {
+    const crosses = (from.z > -9.6 && to.z < -10.0) || (from.z < -10.0 && to.z > -9.6);
+    if (!crosses) return [to.clone()];
+    const x = from.x > 1.0 || (from.x > -0.5 && to.x > 2.0) ? 2.93 : -2.85;
+    const north = new THREE.Vector3(x, 0, -8.95), south = new THREE.Vector3(x, 0, -10.7);
+    return from.z > to.z ? [north, south, to.clone()] : [south, north, to.clone()];
+  }
+
+  // 讓離開座位的人走回原位（去找警衛、去撿東西之後）
+  sendHome(c, cb) {
+    if (c.state !== 'waiting') return;
+    const seat = c.seat;
+    const to = seat ? seat.pos : c.home ?? c.pos;
+    c.goTo(this.route(c.pos, to), () => {
+      if (c.state !== 'waiting') return;
+      if (seat) c.face(seat.face);
+      c.person.setAction(c.idleAction ?? 'idle');
+      cb?.(c);
+    });
   }
 
   // 叫號：回傳下一位（依號碼）
@@ -168,7 +209,7 @@ export class Crowd {
   update(dt, t) {
     for (const c of this.list) c.update(dt, t);
     // 大門感應：有人靠近就開
-    const near = this.list.some((c) => Math.abs(c.pos.z + 14) < 2.2 && Math.abs(c.pos.x) < 2.6);
+    const near = this.list.some((c) => Math.abs(c.pos.z + 14) < 2.2 && Math.abs(c.pos.x) < 2.6) || !!this.doorWatch?.(); // doorWatch：不在人群名單裡的人（警察、外場的人）也會讓門打開
     const d = this.branch.doors;
     const want = near && this.branch.anchors.gate.state.open > 0.6 ? 1 : 0;
     d.set(THREE.MathUtils.damp(d.open, want, 6, dt));
