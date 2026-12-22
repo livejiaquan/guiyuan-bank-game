@@ -165,7 +165,7 @@ export class Shift {
     };
     this.ledger.reset();
     // 襄理聽得到今天發生的事：客訴、或帶 boss 權重的紀錄，都會讓他走出來
-    this.bossHeat = 0; this.bossLevel = 0; this.bossDue = null; this.bossWhy = null; this.bossBusy = false; this.bossWatch = 0;
+    this.bossHeat = 0; this.bossLevel = 0; this.bossCd = 0; this.bossDue = null; this.bossWhy = null; this.bossBusy = false; this.bossWatch = 0;
     this.bossListener ??= (e) => this.#bossHears(e);
     this.ledger.listeners = (this.ledger.listeners ?? []).filter((f) => f !== this.bossListener);
     this.ledger.on(this.bossListener);
@@ -1282,8 +1282,6 @@ export class Shift {
     if (!w) return;
     this.bossHeat += w;
     this.bossWhy = e;
-    const level = this.bossHeat >= 8 ? 4 : this.bossHeat >= 5 ? 3 : this.bossHeat >= 3 ? 2 : 1;
-    if (level > this.bossLevel && (!this.bossDue || level > this.bossDue.level)) this.bossDue = { level, why: e };
   }
 
   // 回傳 true 表示襄理正在處理這件事，例行巡櫃先不要插進來
@@ -1298,11 +1296,16 @@ export class Shift {
       return true;
     }
     if (this.bossBusy) return true;
-    const due = this.bossDue;
-    if (!due || this.bossState !== 'office' || this.phase !== 'shift') return false;
-    this.bossDue = null; this.bossBusy = true;
-    const level = this.s.chill ? Math.min(due.level, 3) : due.level;
-    this.bossLevel = Math.max(this.bossLevel, level);
+    // 一次只升一級，而且兩次走出來之間要隔一陣子：再怎麼亂玩，也是一階一階被盯上，不會一下就被請回家
+    if (this.bossCd > 0) this.bossCd -= dt;
+    const h = this.bossHeat;
+    const target = h >= 14 ? 4 : h >= 9 ? 3 : h >= 5 ? 2 : h >= 2 ? 1 : 0;
+    if (target <= this.bossLevel || this.bossCd > 0 || this.bossState !== 'office' || this.phase !== 'shift') return false;
+    const due = { level: Math.min(target, this.bossLevel + 1), why: this.bossWhy };
+    if (this.s.chill && due.level > 3) return false;
+    this.bossBusy = true; this.bossCd = 70;
+    const level = due.level;
+    this.bossLevel = level;
     // 先是辦公室的電話響（0800 轉進來、或有人跑去敲他的門）
     const office = this.branch.anchors.bossOffice;
     const ring = SOUND_NAMES.includes('desk_phone_ring') ? 'desk_phone_ring' : 'phone_buzz';
@@ -1313,7 +1316,7 @@ export class Shift {
   }
 
   #bossWalksOut(level, why) {
-    if (this.phase === 'ended' || this.bossState !== 'office') { this.bossBusy = false; this.bossDue ??= { level, why }; return; }
+    if (this.phase === 'ended' || this.bossState !== 'office') { this.bossBusy = false; this.bossLevel = level - 1; this.bossCd = 5; return; }
     this.bossState = 'ladder';
     this.bossWalker.speed = level >= 3 ? 2.0 : 1.5;
     this.boss.setExpression(level >= 3 ? 'angry' : 'forced_smile');
@@ -1622,13 +1625,13 @@ export class Shift {
       goal = `A${svc.customer.number} 走過來了…`; icon = '🚶'; kind = 'wait';
       tgt = { pos: desk, look: this.#head(svc.customer) };
     } else if (svc.scamPhone && !svc.phoneSmashed) {
-      goal = '他在跟詐團講電話！按🎯丟他手機'; icon = '📵'; kind = 'alert';
-      mark = this.#head(svc.customer); tgt = { pos: desk, look: mark };
+      goal = '他邊辦邊講電話，對方一直催。拿話機請派出所來'; icon = '☎️'; kind = 'alert';
+      mark = a.phone ? at(a.phone) : this.#head(svc.customer); tgt = { pos: desk, look: mark };
     } else if (svc.fake === 'shown' && this.fakeBill) {
       goal = '嗶！點紅色偽鈔挑出來'; icon = '🚨'; kind = 'alert';
       mark = at(this.fakeBill); tgt = { pos: desk, look: mark };
     } else if (svc.flawState === 'shown') {
-      if (held === 'reject_stamp') { goal = '點單據蓋【退件】（或直接蓋他額頭！）'; icon = '🔴'; kind = 'alert'; mark = at(svc.items.form); }
+      if (held === 'reject_stamp') { goal = '點單據蓋【退件】'; icon = '🔴'; kind = 'alert'; mark = at(svc.items.form); }
       else { goal = '單據有鬼！拿起紅色【退件章】'; icon = '🚨'; kind = 'alert'; mark = at(a.rejectStamp); }
       tgt = { pos: desk, look: mark };
     } else if (st === 'stamp') {

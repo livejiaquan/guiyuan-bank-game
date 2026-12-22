@@ -58,6 +58,11 @@ export class EventDeck {
       const hot = pool.filter((e) => ['奧客台詞與排隊', '存提匯款與票據', '證件印章與密碼'].includes(e.cat));
       if (hot.length) pool = hot;
     }
+    // 事件庫有將近一半是需要保護的客人；現場抽的時候壓到四分之一左右，防詐案件維持原本的比例
+    if (!cat && Math.random() < 0.5) {
+      const rest = pool.filter((e) => !e.protected || e.cat === '關懷提問與阻詐');
+      if (rest.length) pool = rest;
+    }
     if (!pool.length) pool = this.events;
     const e = pool[Math.floor(Math.random() * pool.length)];
     this.usedCores.add(e.core);

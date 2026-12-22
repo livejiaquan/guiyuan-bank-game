@@ -36,7 +36,7 @@ export class Police {
     this.#removeAll();
     this.stage.reset();
     this.bell?.stop?.(0.1); this.bell = null;
-    this.level = 0; // 0 沒事、1 口頭勸導過、2 抄過資料、3 帶回派出所
+    this.level = 0; this.lastVisitMin = -99; // 0 沒事、1 口頭勸導過、2 抄過資料、3 帶回派出所
     this.job = null; this.calls = [];
     this.present = false; this.holding = false; this.holdSvc = null;
     this.time = 0; this.lastEsc = -99; this.visits = 0; this.alarms = 0; this.hits = 0;
@@ -231,7 +231,8 @@ export class Police {
     if (this.job?.type === 'report') { this.job.call.jump = Math.max(this.job.call.jump ?? 0, jump); return; } // 已經在路上
     const same = this.calls.find((c) => c.type === 'report');
     if (same) { same.jump = Math.max(same.jump ?? 0, jump); return; }
-    this.calls.push({ type: 'report', at: s.minutes + (delay ?? rnd(2, 3.5)), reason, who, text, jump, elder });
+    // 上一趟才剛走，派出所不會馬上又派人：至少隔 5 分鐘（遊戲時間）
+    this.calls.push({ type: 'report', at: Math.max(s.minutes + (delay ?? rnd(2, 3.5)), (this.lastVisitMin ?? -99) + 5), reason, who, text, jump, elder });
   }
 
   #report(call) {
@@ -298,12 +299,14 @@ export class Police {
     ]);
   }
 
-  // 三級：口頭勸導 → 抄資料 → 帶回派出所。欺負老人家、丟警察直接跳一級。
+  // 三級：口頭勸導 → 抄資料 → 帶回派出所。一次升一級。
   #ladder(call) {
     const s = this.s, job = this.job, [a, b] = this.officers;
     if (!a || !job) return;
     this.lastEsc = this.time;
-    this.level = Math.min(3, this.level + 1 + (call.jump ? 1 : 0));
+    // 一次只升一級：再誇張也要第三次到場才帶走，不然亂玩兩三分鐘就結束了
+    this.level = Math.min(3, this.level + 1);
+    this.lastVisitMin = s.minutes;
     const lv = this.level;
     this.visits++;
     for (const o of this.officers) { faceTo(o, s.camera.position); this.stage.watch(o, 30); }
