@@ -1,0 +1,634 @@
+// 派出所。銀行跟警察的往來比想像中多：
+// 巡簽（來巡邏箱簽名、跟警衛打招呼、在門口站幾分鐘）、有人報案（口頭勸導 → 抄資料 → 帶回派出所）、
+// 警民連線誤觸、臨櫃阻詐請員警到場、ATM 車手、櫃檯有人咆哮。
+// 最多同時兩位員警，離開就移除。所有事情記在 ledger，畫面上不跳任何數值。
+// TODO: 待真櫃員校對——以下流程是照新聞稿和公開資料拼的，細節（誰打電話、要不要填表）請真的櫃員看過。
+import * as THREE from 'three';
+import { createPerson } from '../characters/person.js';
+import { prepPerson } from './quality.js';
+import { Stage, act, faceTo } from './stage.js';
+import { OBJ_NAME } from './reaction-tables.js';
+
+const V = (x, z) => new THREE.Vector3(x, 0, z);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const START = 14 * 60;
+const NAMES = ['陳警員', '吳警員'];
+const SPAWN = [V(-0.3, -18.6), V(0.9, -19.4)];
+const DOOR = V(-0.3, -13.2);
+// 大廳中間有一排長椅，走左邊繞過去
+const IN = [V(-2.95, -11.7), V(-2.9, -8.9), V(-1.3, -4.6)];
+const AT_COUNTER = [V(1.05, -1.45), V(1.95, -1.95)];
+const GUARD_SIDE = V(2.3, -12.3);
+export const PATROL_BOX = V(2.42, -13.86); // 巡邏箱掛在大門右邊的柱子上（branch.js 也用這個位置）
+const BOX_STAND = V(2.42, -13.15);
+const WATCH_SPOT = V(1.35, -12.1);
+
+export class Police {
+  constructor(shift, react, kit) {
+    this.s = shift; this.r = react; this.k = kit;
+    this.stage = new Stage();
+    this.officers = [];
+    this.reset();
+  }
+
+  reset() {
+    this.#removeAll();
+    this.stage.reset();
+    this.bell?.stop?.(0.1); this.bell = null;
+    this.level = 0; // 0 沒事、1 口頭勸導過、2 抄過資料、3 帶回派出所
+    this.job = null; this.calls = [];
+    this.present = false; this.holding = false; this.holdSvc = null;
+    this.time = 0; this.lastEsc = -99; this.visits = 0; this.alarms = 0; this.hits = 0;
+    this.frozen = []; this.remarked = {}; this.mule = null;
+    this.forged = false; this.boxLooks = 0; this.signs = ['10:05　陳○成', '12:10　吳○廷'];
+    this.patrols = [START + rnd(15, 24)];
+    if (Math.random() < 0.75) this.patrols.push(START + rnd(50, 62));
+    this.s.crowd.doorWatch = () => this.#nearDoor();
+  }
+
+  get busy() { return !!this.job || this.calls.length > 0; }
+  get onSite() { return this.present; }
+  get ledger() { return this.s.ledger; }
+
+  // ---------- 小工具 ----------
+  #head(p) { return p.getHeadPosition(new THREE.Vector3()); }
+  #say(person, name, text, interrupt = true) { return this.s.voice.say({ name, text, person, at: person ? this.#head(person) : null, interrupt }); }
+  #osay(i, text) { const o = this.officers[i]; if (o) { act(o, 'talk', 'idle'); this.#say(o, NAMES[i], text); } }
+  #guardSay(text) { this.#say(this.s.guard, '警衛阿龍', text, false); }
+  #nearDoor() {
+    const near = (p) => Math.abs(p.z + 14) < 2.4 && Math.abs(p.x) < 2.8;
+    return this.officers.some((o) => near(o.group.position)) || (this.mule ? near(this.mule.walker.person.group.position) : false);
+  }
+
+  #spawn(n = 1) {
+    n = Math.min(2, n);
+    while (this.officers.length < n) {
+      const i = this.officers.length;
+      const o = prepPerson(createPerson({ seed: 4100 + i * 7, role: 'police' }));
+      o.group.position.copy(SPAWN[i]);
+      this.s.scene.add(o.group);
+      this.officers.push(o);
+    }
+    this.s.refreshTargets?.();
+  }
+
+  #remove(o) {
+    this.stage.stop(o);
+    this.s.scene.remove(o.group); o.dispose?.();
+    this.officers = this.officers.filter((x) => x !== o);
+    this.s.refreshTargets?.();
+  }
+  #removeAll() { for (const o of [...this.officers]) this.#remove(o); }
+
+  // 從街上走進來。spots：每位員警最後站的位置；via：進門之後要經過的點
+  #walkIn(spots, { via = IN, speed = 2.0, run = false } = {}, cb) {
+    this.officers.forEach((o, i) => {
+      if (o.group.position.z > -13.4) { // 人已經在裡面了（例如巡簽到一半）
+        this.stage.move(o, [spots[i] ?? spots[0]], speed, i === 0 ? cb : null, 'idle', { run });
+        return;
+      }
+      this.stage.move(o, [DOOR.clone().add(V(i * 0.8, 0))], speed, () => {
+        if (i === 0 && !this.present) { this.present = true; this.s.witness('police', o.group.position, { loud: true }); }
+        this.stage.move(o, [...via.map((p) => p.clone().add(V(i * 0.7, i * 0.5))), spots[i] ?? spots[0]], speed, i === 0 ? cb : null, 'idle', { run });
+      }, 'idle', { run });
+    });
+  }
+
+  // 走出去，出門就移除
+  #leave() {
+    if (this.job) this.job.leaving = true;
+    const list = [...this.officers];
+    if (!list.length) { this.job = null; this.present = false; return; }
+    list.forEach((o, i) => {
+      o.lookAt(null);
+      const far = o.group.position.z > -11;
+      const path = [...(far ? [...IN].reverse() : []), DOOR.clone().add(V(i * 0.7, 0)), SPAWN[i]].map((p) => p.clone());
+      this.stage.move(o, path, 1.7, () => {
+        this.#remove(o);
+        if (!this.officers.length) { this.job = null; this.present = false; }
+      });
+    });
+  }
+
+  #cancelJob() {
+    const j = this.job; if (!j) return;
+    j.seq?.cancel(); try { j.cleanup?.(); } catch (e) { console.error(e); }
+  }
+
+  #abort() {
+    this.#cancelJob();
+    this.#unfreeze();
+    this.bell?.stop?.(0.2); this.bell = null;
+    this.#removeAll();
+    this.job = null; this.present = false; this.holdSvc = null; this.calls = [];
+  }
+
+  tick(dt, t) {
+    this.time += dt;
+    const s = this.s;
+    for (const o of this.officers) o.update(dt, t);
+    if (this.mule) this.mule.walker.update(dt, t);
+    this.stage.tick(dt, s.camera.position);
+    if (s.phase === 'ended') return;
+    if (s.phase === 'audit') { if (this.officers.length || this.job) this.#abort(); return; }
+    if (this.holdSvc) {
+      if (s.svc === this.holdSvc && s.svc.arrived) s.svc.patience = Math.max(s.svc.patience, 0.7); // 等警察來的時候客人不會走
+      else this.holdSvc = null;
+    }
+    if (this.job || s.phase !== 'shift') return;
+    const now = s.minutes;
+    const i = this.calls.findIndex((c) => c.at <= now);
+    if (i >= 0) return this.#run(this.calls.splice(i, 1)[0]);
+    if (this.patrols.length && now >= this.patrols[0]) {
+      this.patrols.shift();
+      if (now < 15 * 60 + 20) this.#patrol();
+    }
+  }
+
+  #run(call) {
+    if (call.type === 'assist') return this.#assist(call.svc);
+    if (call.type === 'rowdy') return this.#rowdy(call.svc);
+    return this.#report(call);
+  }
+
+  // ---------- 巡簽 ----------
+  // 員警來巡邏箱簽名、跟警衛打招呼、在門口站幾分鐘（重點守望）。這段時間你做什麼他都看得到。
+  #patrol() {
+    const s = this.s, g = s.guard;
+    this.#spawn(1);
+    const o = this.officers[0];
+    const job = this.job = { type: 'patrol' };
+    const guardFree = () => !this.r.guardBusy && g.group.position.distanceTo(V(3.3, -12.7)) < 0.6;
+    s.audio.play('walkie_talkie', { at: { x: 0, y: 1.5, z: -14.5 }, volume: 0.7 });
+    job.seq = this.stage.seq([
+      (next) => this.#walkIn([GUARD_SIDE], { via: [], speed: 1.5 }, next),
+      () => {
+        if (!guardFree()) return;
+        faceTo(o, g.group.position); act(o, 'salute', 'wave');
+        this.#say(o, NAMES[0], '學長，巡簽。今天有沒有什麼狀況？');
+      },
+      3.4,
+      () => {
+        if (!guardFree()) return;
+        const rough = this.ledger.count('throw_hit') + this.ledger.count('hurt') > 0;
+        act(g, 'salute', 'wave');
+        this.#guardSay(rough ? '還好啦……就 3 號櫃檯那個，你等一下自己看。' : '都正常，辛苦了。');
+      },
+      3.0,
+      () => { g.setAction('arms_crossed'); },
+      (next) => this.stage.move(o, [BOX_STAND], 1.3, next),
+      () => {
+        faceTo(o, PATROL_BOX); act(o, 'write', 'idle');
+        s.audio.play('pen_scribble', { at: { x: PATROL_BOX.x, y: 1.3, z: PATROL_BOX.z } });
+        const m = s.minutes;
+        this.signs.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}　陳○成`);
+        this.ledger.log('police_patrol', '派出所員警來巡簽，在巡邏箱簽了名');
+      },
+      2.6,
+      (next) => {
+        if (!this.forged || this.remarked.forged) return next();
+        this.remarked.forged = true;
+        this.#say(o, NAMES[0], '……這一格是誰簽的？「桂圓」？學長，有人在亂簽我的表。');
+        this.stage.later(4.2, () => { this.#guardSay('3 號的啦。我等一下跟襄理講。'); });
+        this.ledger.log('patrol_forged_found', '員警發現巡邏簽到表被人亂簽，警衛說是 3 號', { boss: 1 });
+        this.stage.later(7.5, next);
+      },
+      (next) => this.stage.move(o, [WATCH_SPOT], 1.2, next),
+      () => { o.group.rotation.y = 0.12; act(o, 'hands_hips', 'arms_crossed'); },
+      rnd(24, 32), // 重點守望：站著看幾分鐘（遊戲時間約 4 分鐘）
+      () => {
+        if (guardFree()) { faceTo(o, g.group.position); act(o, 'salute', 'wave'); act(g, 'salute', 'wave'); }
+        this.#say(o, NAMES[0], '學長我先走，有事對講機叫。', false);
+      },
+      2.6,
+      () => { g.setAction('arms_crossed'); this.#leave(); },
+    ]);
+  }
+
+  // 玩家去翻巡邏箱：第一次看簽到表，第二次手癢自己簽
+  box() {
+    const s = this.s;
+    s.player.playHands?.('grab');
+    s.audio.play('paper');
+    this.boxLooks++;
+    if (this.boxLooks === 1 || this.forged) {
+      s.hud.toast(`巡邏簽到表：${this.signs.slice(-3).join('／')}${this.forged ? '／桂圓' : ''}`, '', 3600);
+      return;
+    }
+    this.forged = true;
+    s.audio.play('pen_scribble');
+    this.ledger.log('patrol_forged', '在巡邏箱的簽到表上簽了自己的名字');
+    s.hud.toast(`巡邏簽到表：${this.signs.slice(-2).join('／')}／桂圓`, '', 3200); // 不解釋，表上就多了一格
+  }
+
+  // ---------- 有人報警 ----------
+  // reason：'report'（客人打 110）、'guard'（警衛用對講機）、'hurt'（欺負老人家，jump 直接跳一級）
+  call(reason, { who = '', text = '', jump = 0, delay } = {}) {
+    const s = this.s;
+    if (s.phase !== 'shift' || this.holding) return;
+    if (this.present) return this.incident({ report: true, fragile: jump > 0, who, text });
+    if (this.job?.type === 'report') { this.job.call.jump = Math.max(this.job.call.jump ?? 0, jump); return; } // 已經在路上
+    const same = this.calls.find((c) => c.type === 'report');
+    if (same) { same.jump = Math.max(same.jump ?? 0, jump); return; }
+    this.calls.push({ type: 'report', at: s.minutes + (delay ?? rnd(2, 3.5)), reason, who, text, jump });
+  }
+
+  #report(call) {
+    const s = this.s;
+    const job = this.job = { type: 'report', call };
+    s.audio.play('police_siren_far', { at: { x: 4, y: 2, z: -22 } });
+    job.seq = this.stage.seq([
+      3.4,
+      () => {
+        s.audio.play('siren_stop', { at: { x: 0, y: 2, z: -18 }, volume: 0.6 });
+        s.audio.play('walkie_talkie', { at: { x: 0, y: 1.5, z: -15 }, volume: 0.8 });
+        this.#spawn(this.level >= 1 || call.jump ? 2 : 1);
+      },
+      (next) => this.#walkIn(AT_COUNTER, { speed: 2.1 }, next),
+      () => this.#ladder(job.call),
+    ]);
+  }
+
+  // 員警人在現場，親眼看到（或有人當場跟他講）
+  incident({ fragile = false, roast = false, gate = false, report = false, who = '', text = '' } = {}) {
+    if (!this.present || this.holding || !this.officers.length) return;
+    const o = this.officers[0];
+    if (roast || gate) { // 不到報案的程度，唸一句
+      const key = roast ? 'roast' : 'gate';
+      if (this.remarked[key]) return;
+      this.remarked[key] = true;
+      this.stage.later(2.5, () => { if (this.officers.includes(o)) this.#say(o, NAMES[0], roast ? '廣播不是這樣用的吧。' : '營業時間拉鐵門？裡面的人怎麼出去？', false); });
+      this.ledger.log('police_remark', roast ? '員警在場聽到你用廣播唸客人，皺了一下眉頭' : '員警在場看到鐵門被拉下來', { boss: 1 });
+      return;
+    }
+    if (this.time - this.lastEsc < 9) return; // 同一件事不重複算
+    this.lastEsc = this.time;
+    this.#cancelJob();
+    this.#unfreeze();
+    const job = this.job = { type: 'report', call: { onSite: true, jump: fragile ? 1 : 0, who, text: text || (report ? '有人當場跟員警說你丟人' : `員警當場看到你${fragile ? '欺負客人' : '拿東西丟人'}`) } };
+    this.stage.watch(o, 6);
+    this.#say(o, NAMES[0], report ? '怎麼了？誰丟誰？' : pick(['欸欸欸！我人站在這裡你還丟？', '喂！3 號那個，你在幹嘛？']));
+    job.seq = this.stage.seq([
+      1.2,
+      (next) => this.#walkIn(AT_COUNTER, { speed: 2.6 }, next),
+      () => this.#ladder(job.call),
+    ]);
+  }
+
+  // 你丟到警察
+  hit(person, kind, dir) {
+    const i = Math.max(0, this.officers.indexOf(person));
+    person.hit?.(dir, 0.8);
+    this.hits++;
+    this.ledger.log('throw_hit', `用${OBJ_NAME[kind] ?? '東西'}丟中${NAMES[i]}`, { who: 'police', obj: kind, boss: 3 });
+    this.s.witness('throw_hit', person.group.position, { radius: 10 });
+    if (this.holding) return;
+    this.#cancelJob();
+    this.#unfreeze();
+    this.lastEsc = this.time;
+    const job = this.job = { type: 'report', call: { onSite: true, jump: 1, assault: true, text: `拿東西丟${NAMES[i]}` } };
+    this.stage.watch(person, 8);
+    job.seq = this.stage.seq([
+      0.6,
+      () => this.#say(person, NAMES[i], '……你剛剛，是丟我嗎？'),
+      2.8,
+      (next) => this.#walkIn(AT_COUNTER, { speed: 2.4 }, next),
+      () => this.#ladder(job.call),
+    ]);
+  }
+
+  // 三級：口頭勸導 → 抄資料 → 帶回派出所。欺負老人家、丟警察直接跳一級。
+  #ladder(call) {
+    const s = this.s, job = this.job, [a, b] = this.officers;
+    if (!a || !job) return;
+    this.lastEsc = this.time;
+    this.level = Math.min(3, this.level + 1 + (call.jump ? 1 : 0));
+    const lv = this.level;
+    this.visits++;
+    for (const o of this.officers) { faceTo(o, s.camera.position); this.stage.watch(o, 30); }
+    const why = call.text || '有民眾報案說行員拿東西丟人';
+    this.ledger.log('police_visit', `派出所員警到櫃檯前：${why}`, { who: call.who ?? '', level: lv });
+    const open = call.assault ? '丟警察，這個叫妨害公務，你知道嗎？'
+      : call.onSite ? '我在旁邊看得很清楚。'
+        : call.jump ? '你好，派出所。有人報案，說這邊的行員對客人動手，客人年紀還不小。'
+          : lv === 1 ? '你好，派出所。有民眾報案，說這邊有行員拿東西丟人。3 號櫃檯，是你嗎？' : '派出所。又是 3 號櫃檯。';
+    if (lv === 1) {
+      job.seq = this.stage.seq([
+        () => this.#osay(0, open),
+        4.8,
+        () => this.r.bossComes('警察來了', '警察先生不好意思，是我們管教不周，內部一定檢討……', null),
+        () => { act(a, 'point_down', 'talk'); this.#say(a, NAMES[0], '這次先口頭勸導。客人再怎麼樣，東西不能丟，好不好？'); },
+        () => this.ledger.log('police_warn', '員警口頭勸導：客人再怎麼樣，東西不能丟'), // 襄理已經出來鞠躬了，這一筆不再另外算
+        4.8,
+        () => this.#leave(),
+      ]);
+    } else if (lv === 2) {
+      job.seq = this.stage.seq([
+        () => this.#osay(0, open),
+        4.2,
+        () => {
+          act(a, 'write', 'idle');
+          s.audio.play('pen_scribble', { at: this.#head(a) });
+          this.#say(a, NAMES[0], '身分證借我登記一下。姓名、出生年月日，唸給我。');
+          if (b) act(b, 'hands_hips', 'arms_crossed');
+        },
+        () => this.ledger.log('police_id', '員警抄了你的資料，說再一次就請你回派出所', { boss: 2 }),
+        4.8,
+        () => this.r.bossComes('警察第二次來', '是、是，我們一定處理，一定處理……', '（小聲）你到底想怎樣？'),
+        () => this.#osay(0, '我講白一點。再有下一次，就是請你回所裡說明了。'),
+        4.6,
+        () => this.#leave(),
+      ]);
+    } else {
+      this.holding = true;
+      job.seq = this.stage.seq([
+        () => this.#osay(0, open),
+        4.0,
+        () => { act(a, 'point_down', 'angry_point'); this.#say(a, NAMES[0], '東西放著。麻煩你跟我們回派出所，做個筆錄。'); if (b) act(b, 'hands_hips', 'arms_crossed'); },
+        () => this.ledger.log('police_arrest', '被員警帶回派出所做筆錄', { boss: 3 }),
+        4.4,
+        () => { s.endNow?.('arrested'); },
+      ]);
+    }
+  }
+
+  // ---------- 警民連線按鈕 ----------
+  // 櫃檯下面那顆。沒有搶案按下去 = 誤觸：員警還是會衝進來確認，襄理出來鞠躬。
+  alarm() {
+    const s = this.s;
+    if (s.phase !== 'shift' || this.holding || this.job?.type === 'alarm') return;
+    const n = ++this.alarms;
+    s.player.playHands?.('press');
+    this.#cancelJob();
+    this.bell?.stop?.(0.1);
+    this.bell = s.audio.loop?.('alarm_bell', { volume: 0.9 });
+    this.ledger.log('alarm_press', n === 1 ? '按了櫃檯下面的警民連線按鈕，警鈴大響' : `第 ${n} 次按警民連線按鈕`);
+    s.witness('alarm_false', s.player.pos, { loud: true });
+    this.#freeze();
+    const job = this.job = { type: 'alarm', cleanup: () => { this.bell?.stop?.(0.3); this.bell = null; this.#unfreeze(); } };
+    this.stage.later(0.8, () => this.#guardSay('大家先蹲下！不要動！'));
+    const inside = this.present && this.officers.length > 0;
+    job.seq = this.stage.seq([
+      inside ? 0.6 : 2.6,
+      () => { if (!inside) s.audio.play('police_siren_far', { at: { x: 4, y: 2, z: -22 }, volume: 1 }); },
+      inside ? 0.2 : 3.6,
+      () => { if (!inside) s.audio.play('siren_stop', { at: { x: 0, y: 2, z: -18 } }); this.#spawn(2); },
+      (next) => this.#walkIn([V(0.9, -2.3), V(-1.6, -3.5)], { speed: 4.4, run: true }, next),
+      () => {
+        const [a, b] = this.officers;
+        faceTo(a, s.camera.position); act(a, 'angry_point', 'angry_point');
+        if (b) { b.group.rotation.y = Math.PI; act(b, 'hands_hips', 'arms_crossed'); }
+        this.#say(a, NAMES[0], '警察！通通不要動！');
+      },
+      2.8,
+      () => { const b = this.officers[1] ?? this.officers[0]; this.#say(b, NAMES[this.officers.indexOf(b)], '……搶匪呢？'); },
+      2.6,
+      () => {
+        this.bell?.stop?.(0.4); this.bell = null;
+        // 先讓襄理出來鞠躬，再記這一筆（他之後還會找你算）
+        this.r.bossComes('警鈴響了', '誤觸！誤觸！警察先生不好意思，是同仁不小心按到的……', '（小聲）那一顆你也敢按？');
+        this.ledger.log('alarm_false', n === 1 ? '員警衝進來才發現是誤觸，襄理出來鞠躬賠罪' : `第 ${n} 次誤觸警民連線，員警又白跑一趟`, { boss: 2 });
+      },
+      3.4,
+      (next) => {
+        const a = this.officers[0];
+        if (n === 1) {
+          this.#osay(0, '誤觸我們也是要到場確認。那顆不是叫號鈕，下次看清楚。');
+          this.stage.later(4.8, next);
+        } else if (n === 2) {
+          act(a, 'write', 'idle'); s.audio.play('pen_scribble', { at: this.#head(a) });
+          this.#say(a, NAMES[0], '又是這一間。第二次了，這次要寫報告，襄理麻煩在這邊簽名。');
+          this.ledger.log('alarm_report', '第二次誤觸警鈴：員警要求寫報告，襄理在上面簽了名', { boss: 2 }); // 第二次，襄理的火氣加倍
+          this.stage.later(5.4, next);
+        } else {
+          this.#unfreeze();
+          this.#osay(0, '一個下午按三次，這個我沒辦法當誤觸。');
+          this.stage.later(4.0, () => { this.job = { type: 'report', call: {} }; this.#ladder({ onSite: true, text: '一個下午按了三次警民連線' }); });
+        }
+      },
+      () => {
+        this.#unfreeze();
+        const c = s.crowd.list.find((x) => x.state === 'waiting');
+        if (c) this.#say(c.person, this.r.nameOf(c), pick(['嚇死人了啦！', '我以為真的有搶劫……', '我心臟不好捏。']), false);
+        this.#leave();
+      },
+    ]);
+  }
+
+  #freeze() {
+    const s = this.s;
+    this.frozen = s.crowd.list.filter((c) => c.state === 'waiting' || c.state === 'at_window');
+    this.frozen.forEach((c, i) => {
+      if (c.informing) return;
+      c.person.setExpression('shocked');
+      act(c.person, i % 3 === 0 ? 'hands_up' : 'cower', 'stunned');
+    });
+    act(s.guard, 'angry_point', 'arms_crossed');
+  }
+
+  #unfreeze() {
+    const s = this.s;
+    for (const c of this.frozen) {
+      if (c.informing) continue;
+      if (c.state === 'waiting') { c.person.setAction(c.idleAction ?? 'idle'); c.person.setExpression('neutral'); }
+      else if (c.state === 'at_window') c.person.setAction('arms_crossed');
+    }
+    if (this.frozen.length) s.guard.setAction('arms_crossed');
+    this.frozen = [];
+  }
+
+  // ---------- 桌上話機 ----------
+  // 回傳 true 表示這通電話是打給派出所（阻詐護鈔、或有人在櫃檯咆哮）
+  phone(svc) {
+    const s = this.s;
+    if (s.phase !== 'shift' || !svc?.arrived || svc.policeAsked || this.holding) return false;
+    if (this.job || this.calls.some((c) => c.type !== 'report')) return false;
+    const c = svc.customer;
+    const scam = svc.event?.cat === '關懷提問與阻詐' && !svc.phoneSmashed;
+    const rowdy = !scam && !this.r.isFragileCust(c) && ((svc.warned ?? 0) >= 4 || (c.pokes ?? 0) >= 4 || c.rowdy);
+    if (!scam && !rowdy) return false;
+    svc.policeAsked = true;
+    this.holdSvc = svc;
+    s.audio.play('phone_dial');
+    const name = this.r.nameOf(c);
+    if (scam) {
+      this.#say(null, '你（話機）', '派出所你好，桂圓銀行雲朵路分行。有位客人要領比較大筆的現金，想請你們以護鈔名義過來協助。');
+      this.ledger.log('police_called', `打話機請派出所以護鈔名義到場，協助 ${name}`, { who: name });
+    } else {
+      this.#say(null, '你（話機）', '派出所你好，桂圓銀行。櫃檯有客人大聲咆哮、拍桌，麻煩派人過來。');
+      this.ledger.log('police_called', `打話機請派出所來處理在櫃檯拍桌的 ${name}`, { who: name });
+    }
+    this.calls.push({ type: scam ? 'assist' : 'rowdy', at: s.minutes + rnd(1.8, 2.6), svc });
+    return true;
+  }
+
+  #stillHere(svc) { return this.s.svc === svc && svc.arrived && svc.customer.state === 'at_window'; }
+
+  // 臨櫃阻詐：員警到場，耐心解說、舉最近的案例，陪客人當場打電話給家人確認
+  #assist(svc) {
+    const s = this.s, c = svc.customer, p = c.person, name = this.r.nameOf(c);
+    this.#spawn(1);
+    const o = this.officers[0];
+    const job = this.job = { type: 'assist', cleanup: () => { this.holdSvc = null; } };
+    s.audio.play('walkie_talkie', { at: { x: 0, y: 1.5, z: -15 }, volume: 0.7 });
+    const gone = () => {
+      if (this.#stillHere(svc)) return false;
+      job.seq?.cancel(); this.holdSvc = null;
+      this.#say(o, NAMES[0], '客人已經離開了？好，沒事就好。有狀況再打。', false);
+      this.ledger.log('police_visit', '員警到場時客人已經離開');
+      this.stage.later(3, () => this.#leave());
+      return true;
+    };
+    job.seq = this.stage.seq([
+      (next) => this.#walkIn([V(0.95, -1.25)], { speed: 1.9 }, next),
+      () => {
+        if (gone()) return;
+        this.visits++;
+        svc.phoneSmashed = true; // 電話那頭不講了
+        faceTo(o, c.pos); p.setAction('idle'); p.setExpression('sad');
+        this.#osay(0, '您好，我是派出所的。聽說您今天要領比較大筆的現金，我們過來陪您一下。');
+      },
+      4.8,
+      () => { if (gone()) return; this.#osay(0, '電話裡那位，是不是叫您不要跟銀行的人講？會這樣交代的，十個有十個是假的。上禮拜隔壁里才一件，一模一樣。'); },
+      6.4,
+      () => { if (gone()) return; act(o, 'talk', 'idle'); this.#say(o, NAMES[0], '不然這樣，您現在打給家裡的人問一聲，我在旁邊陪您。'); },
+      3.8,
+      () => { if (gone()) return; o.setAction('idle'); p.setAction('phone'); s.audio.play('phone_dial', { at: this.#head(p), volume: 0.6 }); this.#say(p, name, '……喂？你沒事喔？你人在家？……好，好，沒事就好。'); },
+      5.0,
+      () => { if (gone()) return; p.setAction('idle'); p.setExpression('happy'); this.#say(p, name, '那我不領了。……差一點。謝謝你們。'); },
+      3.6,
+      () => {
+        if (gone()) return;
+        const amt = svc.event?.amount ? ` ${svc.event.amount}` : '錢';
+        s.s.scamsStopped++; s.s.served++;
+        this.ledger.log('scam_stopped', `${name} 那筆${amt}沒有匯出去（員警到場，陪他打電話回家確認）`, { who: name });
+        s.witness('kind', c.pos, { radius: 9, except: c });
+        this.holdSvc = null;
+        this.k.endService({});
+        act(o, 'salute', 'wave');
+        this.#say(o, NAMES[0], '辛苦了。以後有這種的，一樣打給我們。', false);
+      },
+      3.0,
+      () => this.#leave(),
+    ]);
+  }
+
+  // 櫃檯有人咆哮：員警警告，客人拿手機錄警察。客人要是被你丟過，他會當場講出來。
+  #rowdy(svc) {
+    const s = this.s, c = svc.customer, p = c.person, name = this.r.nameOf(c);
+    this.#spawn(1);
+    const o = this.officers[0];
+    const job = this.job = { type: 'rowdy', cleanup: () => { this.holdSvc = null; } };
+    const sir = c.voice === 'm' ? '先生' : '小姐';
+    s.audio.play('walkie_talkie', { at: { x: 0, y: 1.5, z: -15 }, volume: 0.7 });
+    const gone = () => {
+      if (this.#stillHere(svc)) return false;
+      job.seq?.cancel(); this.holdSvc = null;
+      this.#say(o, NAMES[0], '人走了？好，那我巡一下就離開。', false);
+      this.ledger.log('police_visit', '員警到場時鬧事的客人已經走了');
+      this.stage.later(3, () => this.#leave());
+      return true;
+    };
+    job.seq = this.stage.seq([
+      (next) => this.#walkIn([V(0.95, -1.25)], { speed: 2.0 }, next),
+      () => {
+        if (gone()) return;
+        this.visits++;
+        faceTo(o, c.pos);
+        this.#osay(0, `${sir}，這裡是公共場所，後面還有人在等。有話好好講。`);
+      },
+      4.2,
+      () => { if (gone()) return; act(p, 'film', 'phone'); p.setExpression('angry'); this.#say(p, name, '警察了不起喔？我錄起來！我要 PO 網！'); },
+      3.6,
+      () => { if (gone()) return; act(o, 'hands_hips', 'arms_crossed'); this.#say(o, NAMES[0], '可以錄，那是你的權利。但是再這樣大聲，我就要請你離開了。'); },
+      4.6,
+      (next) => {
+        if (gone()) return;
+        if ((c.hits ?? 0) > 0) { // 是你先動手的
+          p.setAction('angry_point');
+          this.#say(p, name, '是他先拿東西丟我的！你問他！');
+          this.ledger.log('police_visit', `員警來處理 ${name}，結果 ${name} 說是你先丟他的`, { who: name });
+          this.holdSvc = null;
+          this.stage.later(3.4, () => { this.job = { type: 'report', call: {} }; this.#ladder({ onSite: true, who: name, text: `${name} 當著員警的面說你先拿東西丟他` }); });
+          return;
+        }
+        p.setAction('arms_crossed'); p.setExpression('bored');
+        this.#say(p, name, '……好啦。我小聲一點啦。');
+        svc.patience = Math.max(svc.patience, 0.75); svc.warned = 1;
+        this.ledger.log('police_visit', `員警警告在櫃檯拍桌的 ${name}；他安靜了，但全程拿手機錄警察`, { who: name });
+        s.witness('police', c.pos, { loud: true });
+        this.holdSvc = null;
+        this.stage.later(3.2, next);
+      },
+      () => this.#leave(),
+    ]);
+  }
+
+  // ---------- ATM 車手（外場） ----------
+  // 你走過去關心，警衛用對講機通報，員警在門口把人攔下來。er.npc 是 shift 的 Walker；done() 收掉外場任務。
+  muleReport(er, done) {
+    const s = this.s, w = er.npc, m = w.person;
+    this.#cancelJob();
+    this.mule = { walker: w, done };
+    const job = this.job = { type: 'mule', cleanup: () => this.#muleEnd() };
+    m.lookAt(null);
+    this.#say(null, '你', '先生，機器有問題嗎？需要幫忙嗎？');
+    job.seq = this.stage.seq([
+      2.4,
+      () => { m.setAction('phone'); m.setExpression('shocked'); this.#say(m, '戴安全帽的人', '沒、沒有。我幫朋友領的。'); },
+      3.0,
+      () => {
+        s.audio.play('walkie_talkie', { at: s.guard.group.position });
+        this.#guardSay('學長，桂圓銀行 ATM 這邊有一位，麻煩過來看一下。');
+        this.ledger.log('police_called', 'ATM 前有人戴著安全帽一直換卡領錢，你過去關心，警衛通報派出所');
+      },
+      3.2,
+      () => { this.#spawn(2); w.speed = 0.9; w.go([V(-5.6, -10.4), V(-3.9, -11.3)], null, 'phone'); },
+      (next) => this.#walkIn([V(-3.1, -11.9), V(-2.6, -11.0)], { via: [], speed: 2.2 }, next),
+      () => {
+        const a = this.officers[0];
+        this.visits++;
+        w.path = []; act(m, 'hands_up', 'stunned'); m.setExpression('shocked');
+        faceTo(a, m.group.position);
+        this.#osay(0, '先生不好意思，證件借看一下。口袋那幾張卡，都是你本人的嗎？');
+      },
+      4.8,
+      () => this.#say(m, '戴安全帽的人', '……我只是打工的。他叫我領，我就領。'),
+      3.8,
+      () => {
+        this.#osay(0, '好，那跟我們回去講清楚。');
+        s.s.scamsStopped++;
+        this.ledger.log('scam_stopped', 'ATM 前的車手被員警帶走，身上有六張不同名字的提款卡');
+        this.ledger.log('police_visit', '員警在門口把 ATM 前那個人攔下來帶走');
+        s.witness('police', m.group.position, { loud: true });
+      },
+      3.0,
+      () => {
+        w.speed = 1.6; m.setExpression('sad');
+        w.go([DOOR, V(0.4, -18.9)], () => this.#muleEnd(), 'idle');
+        this.#leave();
+      },
+    ]);
+  }
+
+  // 你拿東西丟他：人跑了
+  muleFled(er, done) {
+    const s = this.s, w = er.npc, m = w.person;
+    this.mule = { walker: w, done };
+    m.lookAt(null); m.setExpression('shocked');
+    this.#say(m, '戴安全帽的人', '靠！');
+    w.speed = 4.6;
+    w.go([V(-5.2, -10.8), V(-2.9, -11.9), DOOR, V(-6, -19)], () => this.#muleEnd(), 'idle');
+    m.setAction('run');
+    this.ledger.log('mule_fled', '拿東西丟 ATM 前那個戴安全帽的，他丟下兩張提款卡跑了', { boss: 1 });
+    s.witness('throw_hit', m.group.position, { radius: 9 });
+    this.stage.later(1.6, () => this.#guardSay('你丟他幹嘛！人跑了啦！我才剛要叫警察！'));
+  }
+
+  #muleEnd() {
+    const mu = this.mule; if (!mu) return;
+    this.mule = null;
+    try { mu.done?.(); } catch (e) { console.error(e); }
+  }
+}
