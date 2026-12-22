@@ -86,27 +86,27 @@ const pickHash = (arr, seedStr = '') => {
   return arr[(h >>> 0) % arr.length];
 };
 
-// 真實銀行反差：穿拖鞋阿伯餘額八千萬最客氣；愛嗆經理的西裝客餘額幾百塊
+// 螢幕上只有核心系統真的會有的欄位（餘額、往來等級、警示註記），不寫這個人是什麼個性
 export function accountInfoFor(e, seed = 0) {
   const who = e?.who ?? '', emo = e?.emo ?? '', cat = e?.cat ?? '';
   const key = `${e?.id ?? ''}:${seed}`;
   if (who === '真・大戶' || (who === '穿拖鞋的大哥' && !/聲音越來越大|理直氣壯/.test(emo))) {
     const bal = pickHash(['NT$ 84,260,000', 'NT$ 128,500,000', 'NT$ 56,900,000'], key);
-    return { balance: bal, tag: '★ 鑽石 VIP 大戶（極度客氣）', vip: true, brokeBully: false };
+    return { balance: bal, tag: '往來等級：VIP', vip: true, brokeBully: false };
   }
   if (who === '帶一疊文件的老闆' && !/聲音越來越大/.test(emo)) {
-    return { balance: pickHash(['NT$ 24,800,000', 'NT$ 39,120,000'], key), tag: '★ 企業實業戶', vip: true, brokeBully: false };
+    return { balance: pickHash(['NT$ 24,800,000', 'NT$ 39,120,000'], key), tag: '往來等級：企金戶', vip: true, brokeBully: false };
   }
   if (who === '餘額幾百卻氣勢很強的客人' || (!e?.protected && /聲音越來越大|理直氣壯|一臉不耐煩/.test(emo) && /奧客|證件|外匯/.test(cat))) {
     const bal = pickHash(['NT$ 368', 'NT$ 142', 'NT$ 87', 'NT$ 520'], key);
-    return { balance: `${bal}（含活存息 $1）`, tag: '一般活存（愛嗆叫經理出來）', vip: false, brokeBully: true, rawBal: bal };
+    return { balance: `${bal}（含活存息 $1）`, tag: '往來等級：一般戶', vip: false, brokeBully: true, rawBal: bal };
   }
   if (e?.arch === 'grandma' || who === '常客阿嬤') {
-    return { balance: pickHash(['NT$ 3,680,000', 'NT$ 2,150,000'], key), tag: '定存養老本（常客）', vip: false, brokeBully: false };
+    return { balance: pickHash(['NT$ 3,680,000', 'NT$ 2,150,000'], key), tag: '往來等級：定存戶', vip: false, brokeBully: false };
   }
   return {
     balance: pickHash(['NT$ 186,400', 'NT$ 42,950', 'NT$ 538,000', 'NT$ 91,200', 'NT$ 1,240,000'], key),
-    tag: cat === '關懷提問與阻詐' ? '!系統警示：近期異常大額提匯' : '一般活期儲蓄戶',
+    tag: cat === '關懷提問與阻詐' ? '!警示：近期異常大額提匯' : '往來等級：一般戶',
     vip: false,
     brokeBully: false,
   };

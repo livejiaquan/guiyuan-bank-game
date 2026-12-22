@@ -1,6 +1,7 @@
-// HTML 疊層：數值、任務卡、字幕、提示、名場面字卡、面板、開場群組訊息、結局卡。
+// HTML 疊層：時鐘、號碼單、字幕、提示、面板、開場群組訊息、下班日報。沒有量表、沒有分數。
 import { drawLogoBadge, FONT } from '../scene/textures.js';
 import { STEP_DEFS, bizOf } from '../game/events.js';
+import { fmtClock } from '../game/ledger.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -20,28 +21,44 @@ const GOAL_ARROW_SVG = '<svg viewBox="0 0 24 24" width="17" height="17" fill="no
 const GOAL_ALERT_SVG = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
 
 export const ENDINGS = {
-  legend: { title: '傳奇桂圓', desc: '帳平、沒客訴、流程一步都沒漏。主管在群組貼了你的照片，配字「大家學起來」。你只想睡覺。' },
-  normal: { title: '準時下班的普通人', desc: '鐵門拉下，帳也平了。今天沒有奇蹟，也沒有災難。這就是最好的一天。' },
-  fund: { title: '自己買基金的人', desc: '業績掛蛋，襄理「建議」你先從自己開始。你的薪水轉身變成一張基金對帳單。' },
-  fsc: { title: '金管會之友', desc: '客訴信多到可以裝訂成冊。金管會來函，主管約談，你的名字在總行也很有名了。' },
-  overnight: { title: '抓帳到天亮', desc: '差的那 1 元始終沒找到。整間分行陪你翻傳票、翻垃圾桶，警衛大哥幫你買了早餐。' },
-  quit: { title: '爽快離職', desc: '你推開後門，陽光很刺眼。手機狂震，你把它調成飛航模式。' },
-  snap: { title: '理智斷線', desc: '最後一根稻草是一句「你們很涼欸」。你站起來，把整捲號碼牌撒向大廳。' },
-  legendFantasy: { title: '鐵門後的傳說', desc: '你今天做了所有櫃員只敢想的事，而且是真的做了。監視器全都錄下來，總行的群組炸了一整晚。' },
-  guardian: { title: '阻詐守門人', desc: '你攔下了三筆差點被騙走的錢。阿嬤不知道你救了她，只覺得你很囉嗦。這樣就好。' },
+  legend: { title: '考績甲等', desc: '辦完的客人沒有一位客訴，帳也對。襄理在群組貼了你的照片，配字「大家學起來」。你只想回家睡覺。' },
+  normal: { title: '準時下班', desc: '鐵門拉下來，帳對完，打卡。今天沒有奇蹟，也沒出大事。' },
+  fund: { title: '自己買基金', desc: '協銷沒到，襄理「建議」你先從自己開始。這個月的薪水有一部分變成基金對帳單。' },
+  guardian: { title: '派出所送來感謝狀', desc: '今天有幾筆錢差點被騙走，卡在你這個窗口沒匯出去。客人只覺得你很囉嗦。派出所說下禮拜來頒感謝狀，要拍照。' },
+  overnight: { title: '抓帳抓到半夜', desc: '差的那筆錢一直沒找到。整間分行陪你翻傳票、翻垃圾桶，警衛大哥出去買了宵夜。' },
+  viral: { title: '上了爆料社團', desc: '有人把影片貼上網，標題是「這家銀行的行員」。晚上總行公關打電話來，問影片裡那個人是不是你。' },
+  fired: { title: '襄理叫你先回家', desc: '還沒三點半，你的抽屜已經清空了。襄理說明天人資會打給你。珮珮姐多了一個窗口要顧。' },
+  arrested: { title: '去派出所做筆錄', desc: '警察很客氣，請你一起回派出所一趟。筆錄做到晚上八點，襄理在外面等到你出來。' },
+  quit: { title: '不幹了', desc: '你推開後門走出去，外面太陽很大。手機一直震，你把它調成飛航模式。' },
 };
 
-// 星等：業績和客訴決定
-export function stars(s) {
-  const sc = s.score ?? 0;
-  return sc >= 8000 && s.complaint < 40 ? 3 : sc >= 4000 ? 2 : 1;
+// 考績：甲乙丙丁，只看今天的事實
+export function grade(key, f) {
+  if (key === 'arrested' || key === 'fired' || key === 'quit') return '丁';
+  const c = f.complaints.length;
+  if (c >= 2 || f.hurt > 0 || key === 'viral' || key === 'overnight') return '丙';
+  if (key === 'legend' || (c === 0 && f.hits === 0 && f.served >= 8)) return '甲';
+  return '乙';
 }
 
-function nextStarHint(s) {
-  const st = stars(s), sc = s.score ?? 0;
-  if (st === 3) return '三星櫃員。明天襄理會叫你帶新人（你不想）。';
-  if (st === 2) return sc < 8000 ? `再 ${(8000 - sc).toLocaleString()} 好評分就三星：辦快一點、連續好評有加成` : '客訴壓到 40 以下就三星';
-  return `再 ${(4000 - sc).toLocaleString()} 好評分拿第二顆星：照黃色提示辦，越快小費越多`;
+const EMPTY_FACTS = { served: 0, complaints: [], cashDiff: null, cashNote: '', auditNotes: [], perf: 0, bossTalks: 0, bossLevel: 0, police: 0, alarms: 0, hits: 0, hurt: 0, filmed: 0, scams: 0, bento: 0, microwave: 0, cracker: 0, timeline: [] };
+const factsOf = (s) => ({ ...EMPTY_FACTS, served: s.served ?? 0, perf: s.perf ?? 0, ...(s.facts ?? {}) });
+const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+
+// 日報上的事實列：[欄位, 內容, 補充小字陣列, 是不是壞事]
+function factRows(f) {
+  const rows = [];
+  rows.push(['辦完', `${f.served} 位`, [], false]);
+  rows.push(['客訴', f.complaints.length ? `${f.complaints.length} 件` : '沒有', f.complaints.map((c) => `${fmtClock(c.min)} ${c.who ? c.who + ' ' : ''}${c.via && c.via !== '當場' ? '（' + c.via + '）' : ''}${c.text}`), f.complaints.length > 0]);
+  const cash = f.cashDiff == null ? '還沒軋帳' : f.cashDiff === 0 ? '帳平' : `差 ${f.cashDiff} 元`;
+  rows.push(['軋帳', cash, [f.cashDiff ? f.cashNote : '', ...f.auditNotes].filter(Boolean), !!f.cashDiff && f.cashNote === '沒找到']);
+  rows.push(['協銷', `${f.perf} / 3`, [], false]);
+  rows.push(['襄理', f.bossTalks ? `走出來 ${f.bossTalks} 次` : '沒為了你走出辦公室', [], f.bossTalks >= 3]);
+  rows.push(['警察', f.police ? `來了 ${f.police} 次` : '沒來', f.alarms ? [`誤觸警鈴 ${f.alarms} 次`] : [], f.police > 0]);
+  if (f.scams) rows.push(['攔下', `${f.scams} 筆沒有匯出去`, [], false]);
+  const lunch = f.bento || f.microwave ? `吃了 ${f.bento} 口・微波 ${f.microwave} 次` : '一口都沒吃到';
+  rows.push(['便當', lunch, f.cracker ? [`蘇打餅 ${f.cracker} 片`] : [], false]);
+  return rows;
 }
 
 export class Hud {
@@ -49,8 +66,7 @@ export class Hud {
     this.app = $('app');
     this.toastBox = $('toasts');
     this.subTimer = 0;
-    this.capTimer = 0;
-  }
+      }
 
   view(v) { this.app.dataset.view = v; }
 
@@ -66,25 +82,12 @@ export class Hud {
     for (let y = 60; y < 330; y += 22) g.fillRect(700, y, 170, 12);
   }
 
-  stats(s) {
-    const set = (bar, val, v, hiBad) => {
-      $(bar).style.width = Math.max(0, Math.min(100, v)) + '%';
-      $(val).textContent = Math.round(v);
-      if (!hiBad) $(bar).style.background = v < 25 ? '#e2403a' : v < 50 ? '#f0a020' : '#2fb36d';
-    };
-    set('sanBar', 'sanVal', s.san, false);
-    set('riskBar', 'riskVal', s.complaint, true);
-    set('funBar', 'funVal', s.fun, true);
-    // 數值變了：在那一條旁邊跳 +N／-N，玩家才知道剛剛發生什麼
-    const prev = this.prevStats; this.prevStats = { san: s.san, complaint: s.complaint, fun: s.fun };
-    if (!prev) return;
-    for (const [k, id, goodUp] of [['san', 'sanVal', true], ['complaint', 'riskVal', false], ['fun', 'funVal', true]]) {
-      const d = Math.round(s[k] - prev[k]);
-      if (Math.abs(d) < 2) continue;
-      const r = $(id).getBoundingClientRect();
-      this.pop(r.right + 22, r.top + r.height / 2, (d > 0 ? '+' : '') + d, (d > 0) === goodUp ? 'good small' : 'bad small');
-    }
-  }
+  // 以前的量表與分數都拿掉了。留著空函式，舊程式呼叫不會出錯。
+  stats() {}
+  score() {}
+  combo() {}
+  patience() {}
+  deckBadges() {}
 
   clock(min, late) {
     $('clock').textContent = `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(Math.floor(min % 60)).padStart(2, '0')}`;
@@ -94,12 +97,6 @@ export class Hud {
   }
 
   queue(served, waiting) { $('served').textContent = served; $('waiting').textContent = waiting; }
-
-  deckBadges(bentoBites = 3, perf = 0) {
-    const b = $('bentoBadge'), d = $('dmBadge');
-    if (b) b.textContent = bentoBites > 0 ? `×${bentoBites}` : '空盒';
-    if (d) d.textContent = perf >= 3 ? '達標' : `${perf}/3`;
-  }
 
   task(svc) {
     const box = $('task');
@@ -148,7 +145,7 @@ export class Hud {
     }
   }
 
-  // 跳數字（點到的位置往上飄）
+  // 流程小確認（點到的位置往上飄的一小行字）
   pop(x, y, text, kind = '') {
     const d = document.createElement('div');
     d.className = 'popnum ' + kind; d.textContent = text;
@@ -157,36 +154,15 @@ export class Hud {
     setTimeout(() => d.remove(), 1200);
   }
 
-  combo(n) {
-    const c = $('combo');
-    if (n < 2) { c.classList.add('hidden'); return; }
-    c.textContent = `連續好評 ×${n}`;
-    c.classList.remove('hidden', 'pop'); void c.offsetWidth; c.classList.add('pop');
-  }
-
-  score(v) {
-    const el = $('score');
-    const old = +el.textContent.replace(/,/g, '') || 0;
-    el.textContent = Math.round(v).toLocaleString();
-    if (v !== old) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
-  }
-
   // 15:30 抓帳：沿用感熱紙交易單顯示倒數
   audit(sec, where) {
     const box = $('task');
     box.classList.remove('hidden');
     $('taskNo').textContent = '軋帳';
     $('taskWho').textContent = `剩 ${Math.max(0, Math.ceil(sec))} 秒`;
-    $('taskTitle').textContent = '帳務不平，找出差額才能下班';
-    $('taskSteps').innerHTML = `<span class="step now">聽硬幣聲或攔截同事</span><span class="step">巡視地板、櫃檯下、垃圾桶</span>`;
+    $('taskTitle').textContent = '帳不平，找到才能下班';
+    $('taskSteps').innerHTML = `<span class="step now">找出差額</span><span class="step">地板、櫃檯下、垃圾桶</span>`;
     const b = $('taskBadge'); b.className = 'safe'; b.textContent = where ? where : '';
-    this.patience(sec / 75);
-  }
-
-  patience(v) {
-    const b = $('patienceBar');
-    b.style.width = Math.max(0, v * 100) + '%';
-    b.style.background = v < 0.25 ? '#e2403a' : v < 0.55 ? '#f0a020' : '#2fb36d';
   }
 
   hint(text, key = 'E') {
@@ -211,128 +187,101 @@ export class Hud {
     this.subTimer = Math.max(2.2, seconds + 1.2);
   }
 
-  caption(text, seconds = 2.4) {
-    $('capText').textContent = text;
-    const c = $('caption');
-    c.classList.add('hidden'); void c.offsetWidth; c.classList.remove('hidden');
-    $('tint').classList.add('on');
-    this.capTimer = seconds;
-  }
+  // 以前是畫面中央的大字卡，現在只是一則普通通知
+  caption(text, seconds = 2.4) { this.toast(text, '', seconds * 1000 + 600); }
 
-  held(text) { const h = $('held'); h.classList.toggle('hidden', !text); h.textContent = text ? '手持物件：' + text : ''; }
+  held(text) { const h = $('held'); h.classList.toggle('hidden', !text); h.textContent = text ? '手上：' + text : ''; }
 
   update(dt) {
     if (this.subTimer > 0) { this.subTimer -= dt; if (this.subTimer <= 0) $('subtitle').classList.add('hidden'); }
-    if (this.capTimer > 0) { this.capTimer -= dt; if (this.capTimer <= 0) { $('caption').classList.add('hidden'); $('tint').classList.remove('on'); } }
   }
 
   panel(html) { $('panel').innerHTML = html; }
 
   howtoHtml() {
-    return `<h1>操作說明</h1>
-      <h3>怎麼上班（跟抓包）</h3><p>點紅色叫號鈕叫客人，照號碼單一步步辦完。<b>小心客人拿「超市買菜會員卡」當證件，或把憑條金額塗黑亂改！</b>抓包時拿起紅色的<b>【退件章】</b>蓋在單據上（或直接蓋他額頭！）退回。</p>
-      <h3>桌面白目神器</h3><p>
-      ・<b>🎤 全行廣播麥克風</b>：公開廣播處刑愛嗆聲的奧客（大廳會鼓掌），沒客人時廣播還能勸退排隊民眾去按 ATM、或公開虧珮珮姐買面膜。<br>
-      ・<b>👉 請洽 2 號立牌</b>：遇到不想辦的奧客，直接甩鍋推去隔壁 2 號櫃檯讓珮珮姐跟對決。<br>
-      ・<b>🍱 阿宏排骨便當</b>：偷吃回理智；當著奧客或襄理的面啃排骨會引發暴怒，吃剩的三色豆便當盒還能拿去丟人。<br>
-      ・<b>💳 信用卡／基金 DM</b>：塞給客人衝業績（免得下班自己買基金）；塞給穿拖鞋的隱藏億萬大戶有奇效，塞給暴躁奧客會被揉爛丟回來。<br>
-      ・<b>🔥 桂圓覺醒</b>：爽度集滿 100 觸發 8 秒無雙——免客訴、丟號碼牌變散彈連發、點工作站一鍵秒辦！</p>
-      <h3>手機／電腦操作</h3><p>手機直接點畫面上的東西，右下紅鈕丟東西；電腦滑鼠點畫面鎖定，WASD 走路、左鍵或 E 互動、右鍵或 F 丟東西、按住 Q 自動走到下一步。</p>`;
-  }
-
-  rapSheet(s) {
-    const bits = [];
-    if (s.flawsCaught) bits.push(`識破買菜卡／塗改單 ${s.flawsCaught} 件`);
-    if (s.roasts) bits.push(`全行廣播處刑 ${s.roasts} 次`);
-    if (s.shoves) bits.push(`甩鍋給珮珮姐 ${s.shoves} 次`);
-    if (s.bentoEaten) bits.push(`偷啃排骨便當 ${s.bentoEaten} 口`);
-    if (s.dmSold) bits.push(`硬塞協銷成交 ${s.dmSold} 筆`);
-    if (s.fakesCaught) bits.push(`挑出偽鈔 ${s.fakesCaught} 張`);
-    if (s.fantasyCount) bits.push(`物理反擊 ${s.fantasyCount} 次`);
-    return bits.length ? bits.join('・') : '全程乖乖當社畜，一下都沒造反';
+    return `<h1>怎麼玩</h1>
+      <p>你是 3 號櫃檯。按叫號，客人走過來，照左上那張單子一步一步辦：看證件、打電腦、點鈔、蓋章、把東西還給他。黃色圈圈是下一個要點的地方。</p>
+      <p>桌上的東西都拿得起來，也都丟得出去。麥克風可以廣播，暫停受理的牌子可以立起來，抽屜可以開，隔壁 2 號是珮珮姐。你也可以走出櫃檯。</p>
+      <p>沒有分數。你做了什麼，分行裡的人都看得到，後果自己會找上門。15:30 拉鐵門、軋帳，下班會拿到一張今天的日報。</p>
+      <h3>操作</h3><p>手機：直接點畫面上的東西，左下搖桿走路，右下是櫃檯按鍵。<br>電腦：點一下畫面鎖定滑鼠，WASD 走路，左鍵或 E 拿和用，右鍵或 F 丟，按住 Q 自動走到下一步。</p>`;
   }
 
   endingHtml(key, s, unlocked) {
-    const e = ENDINGS[key];
+    const e = ENDINGS[key] ?? ENDINGS.normal;
+    const f = factsOf(s);
     const cctv = s.cctvUrl
-      ? `<figure class="cctv-box"><img src="${s.cctvUrl}" alt="分行監視器外流畫面" /><figcaption>📹 總行稽核室調閱畫面</figcaption></figure>`
+      ? `<figure class="cctv-box"><img src="${s.cctvUrl}" alt="3 號櫃檯監視器畫面" /><figcaption>CAM-03 監視器畫面</figcaption></figure>`
       : '';
+    const rows = factRows(f).map(([k, v, sub, bad]) =>
+      `<tr><th>${k}</th><td class="${bad ? 'bad' : ''}">${esc(v)}${sub.map((t) => `<small>${esc(t)}</small>`).join('')}</td></tr>`).join('');
+    const li = (t) => `<li class="k-${t.kind}"><time>${fmtClock(t.min)}</time><span>${esc(t.text)}</span></li>`;
+    const head = f.timeline.slice(0, 12), rest = f.timeline.slice(12);
+    const log = f.timeline.length
+      ? `<ol>${head.map(li).join('')}</ol>${rest.length ? `<details><summary>還有 ${rest.length} 件</summary><ol>${rest.map(li).join('')}</ol></details>` : ''}`
+      : '<p class="none">今天沒有需要寫進日報的事。</p>';
     return `<div class="ending-card">
-      <div class="stamp">${s.chill ? '舒壓模式' : '今日結算'}</div>
-      <div class="stars">${'★'.repeat(stars(s))}<i>${'★'.repeat(3 - stars(s))}</i></div>
-      <div class="big">${e.title}</div>
+      <div class="rp-head"><span>桂圓銀行 雲朵路分行</span><span>3 號櫃檯 營業日報${s.chill ? '（襄理請假）' : ''}</span></div>
+      <div class="rp-title"><div class="big">${e.title}</div><div class="rp-grade"><div><small>考績</small><b>${grade(key, f)}</b></div></div></div>
       <p>${e.desc}</p>
       ${cctv}
-      <div class="rap-sheet">📋 今日戰報：${this.rapSheet(s)}</div>
-      <div class="ending-stats main">
-        <div>好評分<b>${(s.score ?? 0).toLocaleString()}</b></div><div>辦完客人<b>${s.served}</b></div><div>客訴<b>${Math.round(s.complaint)}</b></div><div>協銷業績<b>${s.perf ?? 0}/3</b></div>
-      </div>
-      <p class="next">${nextStarHint(s)}</p>
-      <details class="more"><summary>詳細數字</summary><div class="ending-stats">
-        <div>最高連續好評<b>×${s.bestCombo ?? 0}</b></div><div>抓包假單／偽鈔<b>${(s.flawsCaught ?? 0) + (s.fakesCaught ?? 0)}</b></div><div>攔下詐騙<b>${s.scamsStopped}</b></div>
-        <div>理智<b>${Math.round(s.san)}</b></div><div>反擊次數<b>${s.fantasyCount}</b></div><div>主管好感<b>${Math.round(s.boss)}</b></div>
-      </div></details>
-      <p style="font-size:13px;color:#667">已解鎖結局 ${unlocked}/${Object.keys(ENDINGS).length}</p>
-      <div class="row"><button class="primary" id="again">再上一班</button><button class="ghost" id="share">下載監視器結局卡</button></div>
+      <table class="rp-facts">${rows}</table>
+      <div class="rp-log"><h3>今天的事</h3>${log}</div>
+      <p class="rp-foot">下班紀錄 ${unlocked}/${Object.keys(ENDINGS).length}</p>
+      <div class="row"><button class="primary" id="again">再上一班</button><button class="ghost" id="share">存成圖片</button></div>
     </div>`;
   }
 
   endingsListHtml(unlocked) {
-    return `<h1>結局紀錄</h1><ul class="elist">${Object.entries(ENDINGS).map(([k, e]) =>
-      `<li class="${unlocked.includes(k) ? '' : 'locked'}">${unlocked.includes(k) ? '✅ ' + e.title : '🔒 ？？？'}</li>`).join('')}</ul>
+    return `<h1>下班紀錄</h1><ul class="elist">${Object.entries(ENDINGS).map(([k, e]) =>
+      `<li class="${unlocked.includes(k) ? '' : 'locked'}">${unlocked.includes(k) ? e.title : '？？？'}</li>`).join('')}</ul>
       <div class="row"><button class="ghost" id="closePanel">返回</button></div>`;
   }
 
-  // 結局卡分享圖（9:16 含黑白監視器外流畫面＋白目戰報）
+  // 日報分享圖（9:16）：結局、考績、監視器畫面、事實、今天的事
   async shareImage(key, s) {
-    const e = ENDINGS[key];
+    const e = ENDINGS[key] ?? ENDINGS.normal;
+    const f = factsOf(s);
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
     const g = c.getContext('2d');
     g.fillStyle = '#fbfbf7'; g.fillRect(0, 0, c.width, c.height);
-    g.fillStyle = '#1d4a3c'; g.fillRect(0, 0, c.width, 360);
-    for (let y = 24; y < 340; y += 40) { g.fillStyle = y % 80 ? '#22574a' : '#1a443a'; g.fillRect(0, y, c.width, 26); }
-    drawLogoBadge(g, 190, 180, 115);
-    g.textAlign = 'left'; g.fillStyle = '#ffd21f'; g.font = `900 46px ${FONT}`; g.fillText('15:30 鐵門後：桂圓的一天', 340, 145);
-    g.fillStyle = '#fff'; g.font = `900 84px ${FONT}`; g.fillText(e.title, 340, 245);
+    g.fillStyle = '#1d4a3c'; g.fillRect(0, 0, c.width, 330);
+    for (let y = 24; y < 310; y += 40) { g.fillStyle = y % 80 ? '#22574a' : '#1a443a'; g.fillRect(0, y, c.width, 26); }
+    drawLogoBadge(g, 170, 165, 105);
+    g.textAlign = 'left'; g.fillStyle = '#ffd21f'; g.font = `900 40px ${FONT}`; g.fillText('3 號櫃檯 營業日報', 310, 120);
+    g.fillStyle = '#fff'; g.font = `900 ${e.title.length > 7 ? 64 : 80}px ${FONT}`; g.fillText(e.title, 310, 225);
+    // 考績章
+    g.save(); g.translate(950, 190); g.rotate(-0.14);
+    g.strokeStyle = '#ff6b6b'; g.lineWidth = 8; g.beginPath(); g.arc(0, 0, 78, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#ff8a8a'; g.textAlign = 'center'; g.font = `900 26px ${FONT}`; g.fillText('考績', 0, -34);
+    g.font = `900 78px ${FONT}`; g.fillText(grade(key, f), 0, 44); g.restore();
 
-    let yCursor = 430;
+    let y = 400;
     if (s.cctvUrl) {
       try {
-        const img = new Image();
-        img.src = s.cctvUrl;
-        await img.decode();
-        g.save();
-        g.fillStyle = '#111'; g.fillRect(74, 394, 932, 532);
-        g.drawImage(img, 84, 404, 912, 512);
-        g.restore();
-        yCursor = 985;
-      } catch { /* fallback without image */ }
-    } else {
-      yCursor = 500;
+        const img = new Image(); img.src = s.cctvUrl; await img.decode();
+        g.fillStyle = '#111'; g.fillRect(74, 366, 932, 532);
+        g.drawImage(img, 84, 376, 912, 512);
+        y = 960;
+      } catch { /* 沒有截圖就不放 */ }
     }
+    g.textAlign = 'center'; g.fillStyle = '#333'; g.font = `700 36px ${FONT}`;
+    y = wrap(g, e.desc, 540, y, 920, 52) + 70;
 
-    g.textAlign = 'center';
-    g.fillStyle = '#333'; g.font = `700 40px ${FONT}`;
-    wrap(g, e.desc, 540, yCursor, 920, 56);
-
-    const rapY = yCursor + 150;
-    g.fillStyle = '#fff3c8'; g.fillRect(74, rapY, 932, 130);
-    g.strokeStyle = '#d7141a'; g.lineWidth = 6; g.strokeRect(74, rapY, 932, 130);
-    g.fillStyle = '#b5121b'; g.font = `900 34px ${FONT}`;
-    wrap(g, '📋 今日戰報：' + this.rapSheet(s), 540, rapY + 52, 880, 46);
-
-    const rows = [
-      ['好評分', (s.score ?? 0).toLocaleString()], ['辦完客人', s.served], ['客訴風險', Math.round(s.complaint)],
-      ['反擊次數', s.fantasyCount], ['阻詐成功', s.scamsStopped], ['協銷業績', `${s.perf ?? 0}/3`],
-    ];
-    const gridTop = rapY + 235;
-    rows.forEach(([k, v], i) => {
-      const x = 210 + (i % 3) * 330, y = gridTop + Math.floor(i / 3) * 185;
-      g.fillStyle = '#eef3f0'; g.fillRect(x - 148, y - 78, 296, 156);
-      g.fillStyle = '#556'; g.font = `800 36px ${FONT}`; g.fillText(k, x, y - 24);
-      g.fillStyle = '#111'; g.font = `900 66px ${FONT}`; g.fillText(String(v), x, y + 46);
+    const tiles = factRows(f).filter(([k]) => ['辦完', '客訴', '軋帳', '協銷', '襄理', '警察'].includes(k));
+    tiles.forEach(([k, v], i) => {
+      const x = 210 + (i % 3) * 330, ty = y + Math.floor(i / 3) * 170;
+      g.fillStyle = '#eef3f0'; g.fillRect(x - 152, ty - 70, 304, 148);
+      g.fillStyle = '#556'; g.font = `800 32px ${FONT}`; g.fillText(k, x, ty - 22);
+      g.fillStyle = '#111'; g.font = `900 ${String(v).length > 6 ? 34 : 50}px ${FONT}`; g.fillText(String(v), x, ty + 40);
     });
-    g.fillStyle = '#888'; g.font = `600 32px ${FONT}`; g.fillText('虛構銀行，與現實金融機構無關', 540, 1855);
+    y += 340;
+    g.textAlign = 'left'; g.font = `700 32px ${FONT}`;
+    for (const t of f.timeline.slice(0, Math.max(0, Math.floor((1800 - y) / 50)))) {
+      g.fillStyle = '#6b7a73'; g.fillText(fmtClock(t.min), 84, y);
+      g.fillStyle = '#222'; g.fillText(t.text.length > 24 ? t.text.slice(0, 23) + '…' : t.text, 200, y);
+      y += 50;
+    }
+    g.textAlign = 'center'; g.fillStyle = '#888'; g.font = `600 30px ${FONT}`; g.fillText('虛構銀行，與現實金融機構無關', 540, 1870);
     const a = document.createElement('a');
     a.download = `桂圓的一天-${e.title}.png`; a.href = c.toDataURL('image/png'); a.click();
   }
@@ -367,6 +316,7 @@ function wrap(g, text, x, y, maxW, lh) {
     if (g.measureText(line + ch).width > maxW) { g.fillText(line, x, yy); line = ch; yy += lh; } else line += ch;
   }
   if (line) g.fillText(line, x, yy);
+  return yy;
 }
 
 const sleep = (ms, signal) => new Promise((r) => { const t = setTimeout(r, ms); signal?.addEventListener('abort', () => { clearTimeout(t); r(); }); });

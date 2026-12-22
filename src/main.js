@@ -73,7 +73,7 @@ function menuCamera(dt) {
   camera.rotation.set(-0.08, Math.sin(menuCam.t) * 0.35, 0);
 }
 
-function unlocked() { try { return JSON.parse(localStorage.getItem('guiyuan.endings') || '[]'); } catch { return []; } }
+function unlocked() { try { return JSON.parse(localStorage.getItem('guiyuan.endings') || '[]').filter((k) => k in ENDINGS); } catch { return []; } }
 function saveEnding(k) { const u = new Set(unlocked()); u.add(k); localStorage.setItem('guiyuan.endings', JSON.stringify([...u])); }
 function refreshEndingCount() { document.getElementById('endingCount').textContent = `${unlocked().length}/${Object.keys(ENDINGS).length}`; }
 refreshEndingCount();
@@ -116,8 +116,8 @@ function pause() {
   state = 'paused';
   hud.view('paused');
   document.exitPointerLock?.();
-  hud.panel(`<h1>休息一下</h1><p>主管沒在看。</p>
-    <div class="row"><button class="primary" id="resume">繼續上班</button><button class="ghost" id="howto2">操作說明</button><button class="ghost" id="toMenu">回標題</button></div>`);
+  hud.panel(`<h1>暫停</h1>
+    <div class="row"><button class="primary" id="resume">繼續上班</button><button class="ghost" id="howto2">怎麼玩</button><button class="ghost" id="toMenu">回標題</button></div>`);
   document.getElementById('resume').onclick = resume;
   document.getElementById('howto2').onclick = () => { hud.panel(hud.howtoHtml() + '<div class="row"><button class="primary" id="resume">繼續上班</button></div>'); document.getElementById('resume').onclick = resume; };
   document.getElementById('toMenu').onclick = () => location.reload();
@@ -127,8 +127,9 @@ function resume() {
   if (!player.isTouch && !params.has('shot')) Promise.resolve(canvas.requestPointerLock?.()).catch(() => {});
 }
 
+let lastEnding = null;
 function onEnd(key, s) {
-  state = 'ending';
+  state = 'ending'; lastEnding = key;
   saveEnding(key);
   refreshEndingCount();
   hud.view('ending');
@@ -146,15 +147,14 @@ document.getElementById('howto').onclick = () => {
 };
 document.getElementById('settingsBtn').onclick = () => {
   hud.view('ending');
-  hud.panel(`<h1>設定</h1>
-    <label>音樂<input type="range" id="vMusic" min="0" max="100" value="60"></label>
-    <label>音效<input type="range" id="vSfx" min="0" max="100" value="90"></label>
+  hud.panel(`<h1>聲音</h1>
+    <label>環境與音效<input type="range" id="vSfx" min="0" max="100" value="90"></label>
     <label>語音<input type="range" id="vVoice" min="0" max="100" value="100"></label>
     <p style="font-size:13px;color:#667">語音為 AI 合成（Edge 神經語音，原型暫代）。</p>
     <div class="row"><button class="ghost" id="closePanel">返回</button></div>`);
-  const upd = () => audio.setVolumes({ music: vMusic.value / 100, sfx: vSfx.value / 100, voice: vVoice.value / 100 });
-  const [vMusic, vSfx, vVoice] = ['vMusic', 'vSfx', 'vVoice'].map((id) => document.getElementById(id));
-  [vMusic, vSfx, vVoice].forEach((el) => { el.oninput = upd; });
+  const upd = () => audio.setVolumes({ sfx: vSfx.value / 100, voice: vVoice.value / 100 });
+  const [vSfx, vVoice] = ['vSfx', 'vVoice'].map((id) => document.getElementById(id));
+  [vSfx, vVoice].forEach((el) => { el.oninput = upd; });
   document.getElementById('closePanel').onclick = () => hud.view('menu');
 };
 document.getElementById('endingsBtn').onclick = () => {
@@ -174,7 +174,7 @@ function frame() {
     player.update(state === 'play' ? dt * shift.timeScale : 0, t);
     shift.update(dt, t);
     const baseFov = camera.userData.fovOverride ?? (innerWidth < innerHeight ? 78 : 70); // 直向手機用廣一點
-    camera.fov = THREE.MathUtils.damp(camera.fov, shift.slowmo > 0 ? baseFov - 12 : baseFov, 8, dt);
+    camera.fov = THREE.MathUtils.damp(camera.fov, baseFov, 8, dt);
     camera.updateProjectionMatrix();
   }
   audio.update?.(dt);
@@ -202,5 +202,5 @@ function advance(sec, step = 1 / 30) {
     if (shift && (state === 'play' || state === 'ending')) { shift.refreshTargets(); player.update(step * shift.timeScale, clock.elapsedTime); shift.update(step, clock.elapsedTime); }
   }
 }
-window.__game = { get shift() { return shift; }, startShift, player, camera, hud, branch, audio, advance, renderer, scene, state: () => state };
+window.__game = { get shift() { return shift; }, get ending() { return lastEnding; }, get ledger() { return shift?.ledger; }, startShift, player, camera, hud, branch, audio, advance, renderer, scene, state: () => state };
 if (params.get('shot') === 'play') { ready.then(() => startShift()); }
