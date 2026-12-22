@@ -1,6 +1,7 @@
 // 亂玩測試：一半時間照流程辦，一半時間亂來（走進大廳、亂丟人跟東西、狂按叫號、白天拉鐵門、辦到一半離開、一直戳客人）。
 // 檢查：沒有 JS 錯誤、能玩到結局、世界回了幾種不同的反應。
 // node tools/monkey.mjs [url] [seed]
+// VOICES=1 node tools/monkey.mjs [url]：順便統計「直接給文字」的台詞有幾句對得到預錄音檔（t_<hash>），幾句落到瀏覽器語音。
 import { chromium } from 'playwright-core';
 const base = process.argv[2] ?? 'http://localhost:5173/';
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -11,6 +12,14 @@ page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 await page.goto(base + '?shot=play', { waitUntil: 'networkidle' });
 await page.waitForFunction(() => window.__game?.shift, null, { timeout: 30000 });
 await page.waitForTimeout(1500);
+if (process.env.VOICES) await page.evaluate(() => {
+  const v = window.__game.shift.voice, say = v.say.bind(v);
+  window.__voiceLog = [];
+  v.say = (o) => {
+    if (!o.key && !o.group && o.text) window.__voiceLog.push({ name: o.name ?? '', text: o.text, voice: o.speaker || o.person?.voiceId || '', key: v.keyForText(o.text, o) });
+    return say(o);
+  };
+});
 
 const tally = {};
 for (let i = 0; i < 5000; i++) {
@@ -100,5 +109,16 @@ const res = await page.evaluate(() => {
 });
 console.log('ACTIONS', JSON.stringify(tally));
 console.log('RESULT', JSON.stringify(res));
+if (process.env.VOICES) {
+  const log = await page.evaluate(() => window.__voiceLog);
+  const hits = log.filter((l) => l.key);
+  // 對到的檔案真的抓得到嗎
+  const keys = [...new Set(hits.map((l) => l.key))];
+  const missing = await page.evaluate(async ([b, ks]) => { const bad = []; for (const k of ks) { const r = await fetch(`${b}voices/${k}.mp3`, { method: 'HEAD' }); if (!r.ok || !/audio/.test(r.headers.get('content-type') ?? '')) bad.push(k); } return bad; }, [base, keys]);
+  const miss = {};
+  for (const l of log) if (!l.key) { const k = `${l.voice || '?'}｜${l.name.replace(/\d+/g, 'n')}｜${l.text.replace(/A\d+/g, 'An')}`; miss[k] = (miss[k] ?? 0) + 1; }
+  console.log('VOICE', JSON.stringify({ textLines: log.length, hits: hits.length, rate: log.length ? +(hits.length / log.length).toFixed(3) : null, distinctHitFiles: keys.length, filesMissing: missing.length }));
+  console.log('VOICE_MISS', Object.entries(miss).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n}× ${k}`).join('\n'));
+}
 console.log('ERRORS', errors.length ? [...new Set(errors)].slice(0, 15).join('\n') : 'none');
 await browser.close();

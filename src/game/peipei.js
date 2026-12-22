@@ -42,8 +42,8 @@ export class Talk {
   }
 
   // urgent：立刻講（會打斷別人）。否則等沒人講話再講，等太久就算了。
-  say(who, text, { delay = 0, urgent = false, group = null, ttl = 7, then = null } = {}) {
-    this.q.push({ who, text, delay, urgent, group, ttl, then });
+  say(who, text, { delay = 0, urgent = false, group = null, ttl = 7, then = null, key = null, display = null } = {}) {
+    this.q.push({ who, text, delay, urgent, group, ttl, then, key, display });
   }
 
   tick(dt) {
@@ -60,9 +60,9 @@ export class Talk {
       const w = this.who(it.who);
       if (!w) continue;
       const at = w.person ? w.person.getHeadPosition(new THREE.Vector3()) : null;
-      const o = it.group ? { group: it.group, person: w.person, name: w.name, at } : { text: it.text, person: w.person, name: w.name, at };
+      const o = it.group ? { group: it.group, person: w.person, name: w.name, at } : { text: it.text, key: it.key, display: it.display, person: w.person, name: w.name, at };
       this.s.voice.say({ ...o, interrupt: true });
-      this.log.push({ min: this.s.minutes, name: w.name, text: it.text ?? `[${it.group}]` });
+      this.log.push({ min: this.s.minutes, name: w.name, text: it.display ?? it.text ?? `[${it.group}]` });
       this.gap = Math.min(4.5, 0.6 + (it.text?.length ?? 14) * 0.19);
       if (it.then) for (const n of it.then) this.say(n.who, n.say, { delay: this.gap + (n.delay ?? 0.3), ttl: 9 });
       break; // 一次只開口一句
@@ -454,7 +454,7 @@ export class Peipei {
     c.state = 'w2'; c.own2 = true;
     s.audio.play('queue_chime', { at: { x: X2, y: 3, z: -0.3 } }); s.audio.play('number_beep', { at: { x: X2, y: 3, z: -0.3 }, volume: 0.7 });
     s.branch.leds?.lobby?.draw(`A${c.number}`, '請至 2 號櫃檯');
-    s.talk.say({ person: null, name: '叫號廣播' }, `來賓 A${c.number} 號，請到 2 號櫃檯`, { delay: 0.7, ttl: 4 });
+    s.talk.say({ person: null, name: '叫號廣播' }, `來賓，A${c.number}號，請到，2號櫃檯。`, { delay: 0.7, ttl: 4, key: `call2_${c.number}`, display: `來賓 A${c.number} 號，請到 2 號櫃檯` });
     const p = c.pos, mid = new THREE.Vector3(p.x * 0.6 + X2 * 0.4, 0, Math.max(p.z, -4.2));
     c.goTo([mid, new THREE.Vector3(X2, 0, -2.2), W2], () => { c.face(0); c.w2at = true; });
     this.cust = c; this.#enter('calling', 22);
@@ -518,6 +518,7 @@ export class Peipei {
     if (s.phase !== 'shift' || this.delivery) return;
     if (s.branch.anchors.gate.state.open < 0.5) { s.ledger.later(1, () => this.#delivery()); return; }
     const person = prepPerson(createPerson({ seed: 4242, role: 'delivery_drinks' }));
+    person.voiceId = 'young';
     person.group.position.set(1.5, 0, -19);
     s.scene.add(person.group);
     const mv = new Mover(person);

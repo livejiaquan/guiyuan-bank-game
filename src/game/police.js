@@ -66,6 +66,7 @@ export class Police {
     while (this.officers.length < n) {
       const i = this.officers.length;
       const o = prepPerson(createPerson({ seed: 4100 + i * 7, role: 'police' }));
+      o.voiceId = 'police';
       o.group.position.copy(SPAWN[i]);
       this.s.scene.add(o.group);
       this.officers.push(o);

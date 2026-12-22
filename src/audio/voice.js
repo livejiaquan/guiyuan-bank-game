@@ -1,6 +1,7 @@
 // 預生成台詞播放：mp3 → AudioBuffer，經 voiceBus 輸出；用 AnalyserNode 算音量給嘴型。
 // 檔案缺了就退回瀏覽器 TTS（嘴型用假的開合）。
 import LINES from '../data/lines.json';
+import { voiceIdByName, textKey, VOICE_ALT } from './voice-id.js';
 
 const BASE = import.meta.env.BASE_URL + 'voices/';
 
@@ -32,6 +33,17 @@ export class VoicePlayer {
 
   textOf(group, i) { return LINES.lines[group]?.items[i]; }
 
+  // 直接給文字的台詞：照「誰講的」找預錄檔（t_<hash>），沒有就回傳 null。
+  // 誰講的：指定的 speaker → 那個人自己的聲音（person.voiceId）→ 從名字判斷 → 一般男聲。
+  keyForText(text, { speaker, person, name } = {}) {
+    let id = (LINES.voices[speaker] && speaker) || person?.voiceId || voiceIdByName(name) || 'm';
+    for (; id; id = VOICE_ALT[id]) {
+      const k = textKey(id, text);
+      if (this.manifest[k]) return k;
+    }
+    return null;
+  }
+
   buffer(key) {
     if (!this.cache.has(key)) {
       const ctx = this.audio.ctx;
@@ -62,7 +74,7 @@ export class VoicePlayer {
 
   // 說一句：回傳 Promise（講完 resolve）。person 可為 null（廣播）。
   async say({ group, speaker, index, key, text, display, person = null, name = '', at = null, interrupt = true }) {
-    if (!key && !group && text) key = '__tts'; // 沒預錄的台詞：直接走瀏覽器語音
+    if (!key && !group && text) key = this.keyForText(text, { speaker, person, name }) ?? '__tts'; // 沒預錄到的才走瀏覽器語音
     if (!key) {
       const picked = this.pickKey(group, speaker, index);
       if (!picked) return;

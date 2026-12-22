@@ -4,6 +4,7 @@
     "coworker": { "voice": "zh-TW-HsiaoYuNeural", "rate": "-12%", "pitch": "-6Hz" },
     "boss": { "voice": "zh-TW-YunJheNeural", "rate": "+0%", "pitch": "-10Hz" },
     "guard": { "voice": "zh-TW-YunJheNeural", "rate": "-6%", "pitch": "-22Hz" },
+    "police": { "voice": "zh-TW-YunJheNeural", "rate": "-4%", "pitch": "+2Hz" },
     "m": { "voice": "zh-TW-YunJheNeural", "rate": "+12%", "pitch": "-18Hz" },
     "f": { "voice": "zh-TW-HsiaoChenNeural", "rate": "+10%", "pitch": "+6Hz" },
     "grandma": { "voice": "zh-TW-HsiaoChenNeural", "rate": "-22%", "pitch": "-14Hz" },
