@@ -8,6 +8,8 @@ import { ERRANDS } from './errands.js';
 import { Reactions } from './reactions.js';
 import { Ledger, witness } from './ledger.js';
 import { SOUND_NAMES } from '../audio/sfx.js';
+import { Peipei, Talk } from './peipei.js';
+import { Lunch } from './lunch.js';
 import { makeTicket, makeStampProp, makePassbook, makeIdCard, makeForm, makeCash, makeCoin, makeStampMark, makeDmFlyer, makeBentoBox } from './props.js';
 
 const START = 14 * 60, CLOSE = 15 * 60 + 30;
@@ -181,6 +183,7 @@ export class Shift {
     this.nagTimer = 18;
     this.bossTimer = 45;
     this.helpTimer = 0; this.helpTick = 0;
+    this.talk.reset(); this.peipei.reset(); this.lunch.reset();
     this.rusher = null;
     this.ended = false;
     this.quitArmed = 0;
@@ -225,6 +228,11 @@ export class Shift {
     this.guard.group.rotation.y = -0.4;
     this.guard.setAction('arms_crossed');
     this.scene.add(this.guard.group);
+
+    // 珮珮姐的一天、午餐（WP-C）
+    this.talk = new Talk(this);
+    this.peipei = new Peipei(this, { handOff: () => this.#handOff() });
+    this.lunch = new Lunch(this, { pick: (kind, mesh, name) => this.#pick(kind, mesh, name) });
   }
 
   // ---------- 每幀 ----------
@@ -257,6 +265,7 @@ export class Shift {
     this.crowd.update(dt, t);
     this.ledger.tick();
     this.react.tick(dt);
+    this.talk.tick(dt); this.peipei.tick(dt, t); this.lunch.tick(dt);
     this.coworker.update(dt, t);
     this.bossWalker.update(dt, t);
     this.guard.update(dt, t);
@@ -541,7 +550,7 @@ export class Shift {
         this.audio.play(st === 'count' ? 'counting_machine' : st === 'stamp' ? 'stamp' : 'keyboard', { at: { x: -3, y: 1.1, z: 0.5 } });
         this.#advance(`珮珮姐幫你「${STEP_DEFS[st].label}」`);
       }
-      if (this.helpTimer <= 0) { this.coworker.setAction('phone'); this.voice.say({ group: 'coworker_done', person: this.coworker, name: '珮珮姐', interrupt: false }); }
+      if (this.helpTimer <= 0) this.peipei.helpDone();
     }
   }
 
@@ -553,7 +562,9 @@ export class Shift {
     if (a === 'quick:call') return this.#callNext();
     if (a === 'quick:mic') return this.#useMic();
     if (a === 'quick:shove') return this.#shoveToCoworker();
-    if (a === 'quick:bento') return this.#useBento();
+    if (a === 'quick:pause') return this.lunch.pauseKey();
+    if (a === 'quick:drawer') return this.lunch.useDrawer();
+    if (a === 'quick:bento') return this.lunch.step(); // 舊鍵名：午餐的下一步
     if (a === 'quick:dm') return this.#pushDm();
     if (a === 'useRelease') return this.#release();
     if (a === 'use') return this.#use();
@@ -609,7 +620,7 @@ export class Shift {
         if (st === 'give') return '交還';
         return '說話';
       }
-      case 'coworker': return this.phase === 'audit' && this.coin?.follow ? '抓珮珮姐討回 100 元！' : '戳珮珮姐';
+      case 'coworker': return this.phase === 'audit' && this.coin?.follow ? '抓珮珮姐討回 100 元！' : this.peipei.label();
       case 'boss': return '跟襄理報告';
       case 'form':
         if (held === 'reject_stamp') return '蓋【退件章】退回！';
@@ -618,8 +629,8 @@ export class Shift {
       case 'stamp': return held === 'stamp' ? '放回核准章' : '拿核准章';
       case 'reject_stamp': return held === 'reject_stamp' ? '放回退件章' : '拿【退件章】（抓包／蓋臉）';
       case 'mic': return this.svc?.arrived ? '🎤 全大廳廣播公開處刑！' : '🎤 全行廣播（催客人去ATM／虧珮珮姐）';
-      case 'bento': return this.bentoBites > 0 ? `🍱 偷吃排骨便當（剩 ${this.bentoBites} 口）` : '🍱 拿起三色豆空便當盒（拿去丟人）';
-      case 'shove_sign': return '👉 甩鍋給隔壁 2 號珮珮姐！';
+      case 'shove_sign': return '請客人去 2 號櫃檯';
+      case 'pause_sign': case 'microwave': case 'lunch_bento': case 'snack_drawer': case 'tea_cup': case 'lunch_bill': return this.lunch.label(h.id) ?? h.label;
       case 'dm_rack': return this.svc?.arrived ? '💳 硬塞信用卡／基金 DM（衝業績）' : '💳 拿協銷傳單（可丟人）';
       case 'call': return '叫號';
       case 'gate_switch': return this.branch.anchors.gate.state.open > 0.5 ? '拉下鐵捲門' : '升起鐵捲門';
@@ -645,8 +656,12 @@ export class Shift {
         if (held === 'reject_stamp') { this.#drop(); return; }
         return this.#pick('reject_stamp', makeStampProp({ reject: true }), '退件章');
       case 'mic': return this.#useMic();
-      case 'bento': return this.#useBento();
       case 'shove_sign': return this.#shoveToCoworker();
+      case 'microwave': return this.lunch.useMicrowave();
+      case 'lunch_bento': return this.lunch.useBento();
+      case 'snack_drawer': return this.lunch.useDrawer();
+      case 'tea_cup': return this.lunch.sip();
+      case 'lunch_bill': return this.lunch.useIntruder();
       case 'dm_rack': return this.#pushDm();
       case 'ticket_roll': return this.#pick('ticket', makeTicket(), '號碼牌');
       case 'form':
@@ -747,14 +762,13 @@ export class Shift {
       case 'customer': return this.#useCustomer();
       case 'coworker':
         if (this.phase === 'audit' && this.coin?.follow) return this.#foundCoin();
-        this.voice.say({ group: 'coworker_nag', person: this.coworker, name: '珮珮姐' });
-        this.#applyFx({ san: -1 });
+        this.peipei.onPoke();
         return;
       case 'boss':
         this.voice.say({ group: 'boss_patrol', person: this.boss, name: '林襄理' });
         return;
       case 'boss_bell': return this.#summonBoss();
-      case 'pause_sign': return this.#lazy();
+      case 'pause_sign': return this.lunch.togglePause();
       case 'gate_switch': return this.#gate();
       case 'trash':
         this.audio.play('paper');
@@ -906,89 +920,28 @@ export class Shift {
     }
   }
 
-  #useBento() {
-    if (this.bentoBites <= 0) {
-      if (this.branch.anchors.bento) this.branch.anchors.bento.visible = false;
-      return this.#pick('bento', makeBentoBox({ empty: true }), '三色豆便當盒（拿去丟人）');
-    }
-    this.bentoBites--;
-    this.s.bentoEaten++;
-    this.hud.deckBadges?.(this.bentoBites, this.s.perf);
-    if (this.bentoBites === 1 && this.branch.anchors.bentoMeat?.[0]) this.branch.anchors.bentoMeat[0].visible = false;
-    if (this.bentoBites === 0) this.branch.anchors.bentoMeat?.forEach((m) => { m.visible = false; });
-    this.player.playHands('grab', 0.5);
-    this.audio.play('paper');
-    const svc = this.svc;
-    if (this.bossState === 'patrol_wait' || this.bossState === 'summoned') {
-      this.boss.setExpression('furious');
-      this.voice.say({ name: '林襄理', text: '上班時間在櫃檯啃排骨？！你的服務熱忱被你吃下肚了嗎！', person: this.boss });
-      this.#scheduleSnap('在林襄理眼皮底下偷啃排骨便當');
-      this.#applyFx({ san: 8, fun: 14, boss: -10 });
-      this.#pop('當襄理面吃排骨！理智 +8', 'good');
-      return;
-    }
-    if (svc?.arrived) {
-      const c = svc.customer;
-      if (svc.event.arch === 'grandma' || svc.acct?.vip) {
-        svc.patience = Math.min(1, svc.patience + 0.35);
-        this.hud.patience(svc.patience);
-        this.voice.say({ name: `A${c.number}`, text: '哎唷到現在還沒吃午飯喔？快吃快吃，排骨冷掉傷胃，我不急！', person: c.person, at: this.#head(c) });
-        this.#applyFx({ san: 14, conscience: 2 });
-        this.#pop('暖心客人等你吃飯！理智 +14', 'good');
-      } else {
-        c.person.setExpression('furious'); c.person.setAction('slam_counter');
-        this.audio.play('slap', { at: this.#head(c) });
-        svc.patience = Math.max(0.08, svc.patience - 0.25);
-        this.hud.patience(svc.patience);
-        this.voice.say({ name: `A${c.number}`, text: '我在趕時間等你蓋章，你當著我的面吃排骨便當？！', person: c.person, at: this.#head(c) });
-        this.#scheduleSnap(`當著 A${c.number} 的面大口吃排骨便當`);
-        this.#applyFx({ san: 12, fun: 15, complaint_risk: 7 });
-        this.#pop('當奧客面啃排骨！爽 +15', 'good');
-      }
-      return;
-    }
-    this.#applyFx({ san: 10 });
-    this.#pop(`偷咬一口排骨 理智+10（剩 ${this.bentoBites} 口）`, 'good');
-    if (this.bentoBites === 0) this.hud.toast('排骨跟滷蛋吃光了，只剩萬惡三色豆（再點可拿去丟人）');
-  }
-
+  // 請洽 2 號：客人真的走去 2 號，結果看珮珮姐在做什麼、她怎麼看你
   #shoveToCoworker() {
     const svc = this.svc;
-    if (!svc?.arrived) { this.hud.toast('目前沒客人可以推給珮珮姐'); return; }
-    if (svc.event === RUSHER_EVENT) { this.hud.toast('15:29 衝刺哥死賴在 3 號不肯走！'); return; }
-    if (this.coworkerBusy > 0) { this.hud.toast('珮珮姐還在跟上一個被你推過去的客人吵架！', 'bad'); return; }
-    if (this.shoveCount >= 3) {
-      this.coworker.setExpression('furious'); this.coworker.setAction('angry_point');
-      this.voice.say({ name: '珮珮姐', text: '你今天推幾個過來了？！林襄理～3號都在擺爛推客人啦！', person: this.coworker });
-      this.#applyFx({ boss: -8, san: -2 });
-      return;
-    }
-    this.shoveCount++;
-    this.s.shoves++;
-    this.coworkerBusy = 18;
-    const c = svc.customer;
+    if (!svc?.arrived) return;
+    if (svc.event === RUSHER_EVENT) { this.talk.say(svc.customer, '我不要去 2 號！我就要在這裡辦！', { urgent: true }); return; }
     this.player.playHands('press');
-    this.audio.play('dingdong');
+    if (!this.peipei.tryShove(svc)) return;
+    this.s.shoves++;
+    const c = this.#handOff();
+    if (c) this.peipei.receive(c);
+  }
+
+  // 把正在辦的客人交出去（不算辦完、也不算趕走）；回傳那位客人
+  #handOff() {
+    const svc = this.svc;
+    if (!svc?.arrived) return null;
     if (this.held && this.held.kind !== 'ticket') this.#drop();
     const old = this.dynamic; this.dynamic = [];
     setTimeout(() => this.#clearItems(old), 500);
     this.svc = null;
     this.hud.task(null);
-    this.#scheduleSnap(`把 A${c.number} 甩鍋推去 2 號櫃檯找珮珮姐`);
-    this.#fantasy('禍水東引：請洽隔壁 2 號資深王牌珮珮姐！', { san: 10, fun: 16, complaint_risk: 3, boss: -3 });
-    c.state = 'shoved';
-    c.goTo([new THREE.Vector3(WINDOWS_X[1], 0, -1.05)], () => {
-      c.face(0);
-      c.person.setAction('slam_counter'); c.person.setExpression('furious');
-      this.coworker.setAction('beg'); this.coworker.setExpression('shocked');
-      this.voice.say({ name: `A${c.number}`, text: '小姐！隔壁說你是二十年王牌，快點幫我辦啦！', person: c.person, at: this.#head(c) });
-      setTimeout(() => {
-        this.voice.say({ name: '珮珮姐', text: '欸？！干我屁事啦！我今天腰痛不能打鍵盤耶！', person: this.coworker });
-      }, 2400);
-      setTimeout(() => {
-        if (c.state === 'shoved') this.crowd.leave(c, { angry: true });
-      }, 11000);
-    });
+    return svc.customer;
   }
 
   #pushDm() {
@@ -1347,16 +1300,7 @@ export class Shift {
   // ---------- 同事與主管 ----------
   #tickStaff(dt) {
     if (this.phase !== 'shift' && this.phase !== 'closing') return;
-    this.nagTimer -= dt;
-    if (this.nagTimer <= 0 && this.helpTimer <= 0 && this.coworkerBusy <= 0) {
-      this.nagTimer = 30 + Math.random() * 18;
-      if (!this.voice.busy) {
-        this.voice.say({ group: 'coworker_nag', person: this.coworker, name: '珮珮姐（隔壁 2 號）' });
-        this.#applyFx({ san: this.minutes > 15 * 60 ? -3 : -2 });
-        this.audio.play('phone_buzz', { at: { x: -3, y: 1.2, z: 1 }, volume: 0.6 });
-      }
-      this.coworker.setAction(Math.random() < 0.35 ? 'nose_pick' : 'phone');
-    }
+    // 珮珮姐自己的行程在 peipei.js
     if (this.#tickBossLadder(dt)) return;
     this.bossTimer -= dt;
     if (this.bossTimer <= 0 && this.bossState === 'office') {
@@ -1760,6 +1704,7 @@ export class Shift {
       goal = this.#outside() ? '回櫃檯（右邊員工通道）' : '走回 3 號座位'; icon = '↩️'; kind = 'wait';
       mark = new THREE.Vector3(STAFF_PASS.minX + 0.5, 1.0, 0.2); tgt = { pos: this.#routeTo(desk), look: a.callButton ? at(a.callButton) : null };
     }
+    if (!er && !this.#outside()) { const lg = this.lunch.goal(svc); if (lg) ({ goal, icon, kind, mark, tgt } = lg); } // 午餐流程的指路（WP-C）
     if (this.phase === 'closing' && !svc) { goal = '鐵門拉下了，等抓帳…'; icon = '🔒'; kind = 'wait'; mark = null; }
     p.autoTarget = tgt;
     // 自動走到了就停（免得一直鎖住視角）
