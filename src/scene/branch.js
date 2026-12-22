@@ -375,29 +375,12 @@ export function buildBranch(scene) {
   mic.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'mic', label: '全行廣播（公開處刑／催去ATM）' }; interact.push(o); } });
   anchors.mic = mic;
 
-  // 甩鍋給 2 號珮珮姐壓克力三角桌牌
-  const shoveTex = textTexture('👈 疑難雜症請洽 2 號\n二十年資深王牌珮珮姐', { w: 320, h: 140, bg: '#163f32', fg: '#ffd21f', size: 30, border: '#c9a85c' });
-  const shoveSign = mk(new THREE.BoxGeometry(0.27, 0.125, 0.032), new THREE.MeshStandardMaterial({ map: shoveTex, roughness: 0.42 }), -0.92, top + 0.064, 0.48, 'shove_sign', '甩鍋推給隔壁 2 號珮珮姐！', { ry: -0.32 });
+  // 「本項業務請洽 2 號櫃檯」壓克力桌牌（真的櫃檯會擺的那種）
+  const shoveTex = textTexture('本項業務\n請洽 2 號櫃檯', { w: 320, h: 140, bg: '#fffdf8', fg: BRAND.green, size: 40, border: BRAND.green });
+  const shoveSign = mk(new THREE.BoxGeometry(0.27, 0.125, 0.032), new THREE.MeshStandardMaterial({ map: shoveTex, roughness: 0.42 }), -0.92, top + 0.064, 0.48, 'shove_sign', '請客人去 2 號櫃檯', { ry: -0.32 });
   anchors.shoveSign = shoveSign;
 
-  // 吃一半的台式排骨便當（附橡皮筋、竹筷與三色豆）
-  const bentoDesk = new THREE.Group(); bentoDesk.position.set(X - 1.24, top, 0.43); bentoDesk.rotation.y = 0.25; desk.add(bentoDesk);
-  const bTray = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.15), std(0xefe0c2, 0.75)); bTray.position.y = 0.02; bTray.castShadow = true; bentoDesk.add(bTray);
-  const bRice = new THREE.Mesh(new THREE.BoxGeometry(0.184, 0.01, 0.134), std(0xf8f8f2, 0.85)); bRice.position.y = 0.038; bentoDesk.add(bRice);
-  const bChop = new THREE.Mesh(new RoundedBoxGeometry(0.115, 0.02, 0.075, 2, 0.006), std(0x9c531e, 0.62)); bChop.position.set(-0.02, 0.046, 0.012); bentoDesk.add(bChop);
-  const bEgg = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), std(0x6e3b16, 0.52)); bEgg.scale.set(1.15, 0.8, 1); bEgg.position.set(0.055, 0.046, 0.022); bentoDesk.add(bEgg);
-  for (let i = 0; i < 6; i++) {
-    const bean = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.01, 0.012), std([0xe85d2a, 0xf2c922, 0x4ea832][i % 3], 0.6));
-    bean.position.set(-0.06 + (i % 3) * 0.02, 0.044, -0.042 + Math.floor(i / 3) * 0.016);
-    bentoDesk.add(bean);
-  }
-  const bStick1 = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.004, 0.21, 6), std(0xd9b87c, 0.7));
-  bStick1.rotation.z = Math.PI / 2 - 0.08; bStick1.rotation.y = 0.12; bStick1.position.set(0.01, 0.054, 0.05); bentoDesk.add(bStick1);
-  const bLidTex = textTexture('正宗阿宏排骨飯\nTEL: 2388-5566', { w: 220, h: 148, bg: '#f5e4c3', fg: '#b51419', size: 28, border: '#b51419' });
-  const bLid = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.005, 0.15), new THREE.MeshStandardMaterial({ map: bLidTex, roughness: 0.7 }));
-  bLid.position.set(0, 0.07, -0.058); bLid.rotation.x = -0.58; bentoDesk.add(bLid);
-  bentoDesk.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'bento', label: '偷吃一口排骨便當（回理智）' }; interact.push(o); } });
-  anchors.bento = bentoDesk; anchors.bentoMeat = [bChop, bEgg];
+  // 櫃檯上不放便當（營業廳不能吃東西）。便當在後面茶水間，見下方「茶水間」。
 
   // 電腦螢幕（含細邊框、金屬底座、電源綠燈、高擬真 GBS-400 核心櫃員系統畫面）＋104鍵機械鍵盤＋滑鼠
   const mon = mk(new RoundedBoxGeometry(0.58, 0.37, 0.032, 2, 0.008), M.black, 0.54, top + 0.31, 0.23, null, null, { ry: Math.PI - 0.24 });
@@ -422,6 +405,7 @@ export function buildBranch(scene) {
 
   // 櫃員精神糧食：封口膜微糖微冰珍珠奶茶＋文具筆筒（剪刀、紅藍筆、螢光筆）
   const boba = new THREE.Group(); boba.position.set(X + 0.16, top + 0.005, 0.14); desk.add(boba);
+  boba.visible = false; anchors.teaCup = boba; // 跟了珮珮姐的團購、外送到了才有
   const coaster = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.005, 18), std(0xb88b58, 0.85)); coaster.position.y = 0.003; boba.add(coaster);
   const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.032, 0.135, 18), std(0xd7ae7e, 0.25, 0, { transparent: true, opacity: 0.88 }));
   cup.position.y = 0.072; cup.castShadow = true; boba.add(cup);
@@ -433,6 +417,7 @@ export function buildBranch(scene) {
   }
   const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.004, 18), std(0xfaf8f2, 0.4)); seal.position.y = 0.141; boba.add(seal);
   const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.19, 10), M.red); straw.position.set(0.008, 0.11, 0.005); straw.rotation.z = -0.12; boba.add(straw);
+  boba.traverse((o) => { if (o.isMesh) { o.userData.interact = { id: 'tea_cup', label: '喝一口' }; interact.push(o); } });
 
   const penCup = new THREE.Group(); penCup.position.set(X + 0.84, top, 0.20); desk.add(penCup);
   const cupBody = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.105, 16), M.darkSteel); cupBody.position.y = 0.052; cupBody.castShadow = true; penCup.add(cupBody);
@@ -457,15 +442,21 @@ export function buildBranch(scene) {
   mk(new THREE.SphereGeometry(0.01, 10, 8), M.steel, 1.22, top + 0.056, 0.15);
   anchors.bell = bell;
 
-  // 暫停服務立牌（雙色壓克力三角牌）
-  const pauseTex = textTexture('暫停服務\nCLOSED', { w: 256, h: 120, bg: '#fffdf8', fg: BRAND.red, size: 42, border: BRAND.red });
-  const pause = mk(new THREE.BoxGeometry(0.30, 0.135, 0.028), new THREE.MeshStandardMaterial({ map: pauseTex, roughness: 0.45 }), 1.0, top + 0.068, 0.09, 'pause_sign', '擺上「暫停服務」牌（直接擺爛）', { ry: 0.25 });
+  // 「暫停受理」立牌：平常收在手邊，擺出去就立在客人面前
+  const pauseTex = textTexture('暫停受理\n請洽其他櫃檯', { w: 256, h: 120, bg: '#fffdf8', fg: BRAND.red, size: 38, border: BRAND.red });
+  const pause = mk(new THREE.BoxGeometry(0.30, 0.135, 0.028), new THREE.MeshStandardMaterial({ map: pauseTex, roughness: 0.45 }), 1.0, top + 0.068, 0.09, 'pause_sign', '「暫停受理」牌', { ry: 0.25 });
   anchors.pauseSign = pause;
+  anchors.pauseHome = { pos: pause.position.clone(), ry: 0.25 };
+  anchors.pauseOut = { pos: new THREE.Vector3(X + 0.02, top + 0.068, -0.3), ry: 0 };
 
   // 現金抽屜（含鑰匙孔與金屬把手）
   const drawer = mk(new THREE.BoxGeometry(0.52, 0.13, 0.045), M.darkSteel, 0.15, COUNTER_TOP - 0.11, 0.61, 'drawer', '拉開出納現金抽屜');
   mk(new THREE.BoxGeometry(0.16, 0.022, 0.025), M.steel, 0.15, COUNTER_TOP - 0.11, 0.64);
   anchors.drawer = drawer;
+  // 自己的小抽屜（蘇打餅、胃藥）
+  const snackDrawer = mk(new THREE.BoxGeometry(0.3, 0.11, 0.045), M.wood, -0.42, COUNTER_TOP - 0.11, 0.61, 'snack_drawer', '自己的抽屜');
+  mk(new THREE.BoxGeometry(0.09, 0.018, 0.022), M.steel, -0.42, COUNTER_TOP - 0.11, 0.64);
+  anchors.snackDrawer = snackDrawer;
 
   // 壓克力號碼牌抽紙座（看得到紅白印刷紙捲與垂出的號碼單，不再是一顆白圓柱）
   const rollGrp = new THREE.Group(); rollGrp.position.set(X - 0.21, top + 0.005, 0.46); desk.add(rollGrp);
@@ -526,6 +517,46 @@ export function buildBranch(scene) {
   trash.position.set(1.55, 0.21, 1.3);
   anchors.trash = trash;
   plant(B, M, -8.3, 4.2); plant(B, M, 8.3, 4.2); plant(B, M, 8.2, -13.2); plant(B, M, -8.2, -2); plant(B, M, 8.2, -2);
+
+  // ---------- 茶水間（後牆中間的小角落）：微波爐、熱水瓶、家庭式小圓桌、中午訂的便當 ----------
+  {
+    const P = {};
+    // 流理台＋微波爐＋熱水瓶
+    B.rbox(1.25, 0.88, 0.55, 0.02, -0.95, 0.44, 4.3, M.white);
+    B.box(1.29, 0.04, 0.59, -0.95, 0.9, 4.3, M.darkGranite);
+    B.solid(-1.6, -0.3, 3.98, 4.6);
+    // 微波爐本體由 lunch.js 放進來（props.js 的模型；這裡不能直接 import props，會循環引用）
+    const mw = new THREE.Group(); mw.position.set(-1.12, 0.92, 4.28); mw.rotation.y = Math.PI; root.add(mw);
+    mw.userData.interact = { id: 'microwave', label: '微波爐' }; interact.push(mw);
+    P.microwave = mw;
+    const pot = new THREE.Group(); pot.position.set(-0.5, 0.92, 4.32); root.add(pot);
+    const potBody = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.3, 18), std(0xf3efe6, 0.4)); potBody.position.y = 0.15; potBody.castShadow = true; pot.add(potBody);
+    const potTop = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.1, 0.06, 18), std(0x8a2a2a, 0.5)); potTop.position.y = 0.33; pot.add(potTop);
+    B.cyl(0.035, 0.03, 0.07, -0.28 - 0.1, 0.955, 4.15, M.white, {}, 12);
+    // 牆上的訂便當登記表（保全大哥代訂）
+    const order = signMesh(textTexture('今日便當 阿龍代訂\n排骨 ×4　雞腿 ×2\n3 號：排骨（還沒吃）', { w: 384, h: 256, bg: '#fffdf2', fg: '#22302a', size: 32, border: '#8a8f86' }), 0.5, 0.33);
+    order.position.set(-0.2, 1.75, zBack - 0.11); order.rotation.y = Math.PI; order.rotation.z = 0.03; root.add(order);
+    const sink = signMesh(textTexture('茶水間', { w: 256, h: 96, bg: BRAND.green, fg: '#fff', size: 56 }), 0.5, 0.19);
+    sink.position.set(-0.95, 2.35, zBack - 0.11); sink.rotation.y = Math.PI; root.add(sink);
+    // 家庭式小圓桌＋兩張塑膠椅
+    const tx = 0.95, tz = 3.85;
+    B.cyl(0.46, 0.46, 0.035, tx, 0.74, tz, M.wood, {}, 28);
+    B.cyl(0.04, 0.05, 0.72, tx, 0.36, tz, M.darkSteel, {}, 12);
+    B.cyl(0.24, 0.26, 0.03, tx, 0.015, tz, M.darkSteel, {}, 16);
+    B.solid(tx - 0.42, tx + 0.42, tz - 0.42, tz + 0.42);
+    for (const [sx, sz] of [[tx + 0.62, tz + 0.3], [tx - 0.1, tz + 0.66]]) { B.cyl(0.17, 0.15, 0.44, sx, 0.22, sz, M.red, {}, 14); }
+    // 你的便當：橡皮筋綁著、放在紅白塑膠袋上，旁邊是別人吃完疊起來的空盒
+    B.box(0.3, 0.006, 0.24, tx + 0.02, 0.762, tz - 0.02, std(0xf4e9e9, 0.8), { ry: 0.3 });
+    B.box(0.2, 0.04, 0.15, tx + 0.2, 0.78, tz + 0.18, std(0xefe0c2, 0.75), { ry: -0.5 });
+    B.box(0.2, 0.04, 0.15, tx + 0.21, 0.82, tz + 0.19, std(0xe9d9b8, 0.75), { ry: -0.3 });
+    // 便當本體由 lunch.js 依狀態換模型（綁著的、打開的、吃到剩幾口）
+    const bento = new THREE.Group(); bento.position.set(tx - 0.08, 0.762, tz - 0.12); bento.rotation.y = 0.28; root.add(bento);
+    bento.userData.interact = { id: 'lunch_bento', label: '便當' }; interact.push(bento);
+    P.bento = bento;
+    P.spot = new THREE.Vector3(0.1, 0, 3.3); // 你站著吃的位置
+    P.table = new THREE.Vector3(tx, 0.76, tz);
+    anchors.pantry = P;
+  }
 
   // 主管辦公室（玻璃隔間，左後方）
   const ox0 = -8.8, ox1 = -5.2, oz0 = 2.3;
