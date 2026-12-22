@@ -3,6 +3,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createPerson } from '../src/characters/person.js';
 import { EXPRESSIONS } from '../src/characters/faces.js';
 import { ACTIONS, actionExpressions } from '../src/characters/motion.js';
+import * as props from '../src/game/props.js';
+import { keyboardTexture } from '../src/scene/textures.js';
 
 const $ = id => document.getElementById(id);
 const viewport = $('viewport');
@@ -18,6 +20,38 @@ const expressions = [
 const actions = [
   '待機', '走路', '跑步', '指著罵', '拍櫃檯', '滑手機', '抱胸', '揮手', '歡呼',
   '愣住', '壓扁', '被打反應', '挖鼻孔', '拍手', '拜託', '聳肩', '跳舞', '昏倒',
+];
+const newActions = {
+  check_watch: '看手錶', tap_counter: '敲櫃檯', sigh: '嘆氣', lean_in: '探頭看螢幕',
+  hands_hips: '叉腰', write: '填表', eat: '吃東西', drink: '喝飲料', talk: '聊天',
+  sit_type: '坐著打字', bow: '鞠躬道歉', pick_up: '彎腰撿東西', cower: '抱頭閃躲',
+  film: '用手機錄影', hands_up: '舉起雙手', salute: '抬手打招呼',
+  point_down: '指向櫃檯', whisper: '說悄悄話',
+};
+
+const newRoles = {
+  police: '巡邏員警', delivery_drinks: '飲料外送員', armored: '運鈔保全',
+};
+
+const newProps = [
+  ['紙便當（闔上）', 'makeLunchBento', () => props.makeLunchBento()],
+  ['紙便當（打開）', 'makeLunchBento', () => props.makeLunchBento({ open: true })],
+  ['蘇打餅乾', 'makeCrackers', props.makeCrackers],
+  ['胃藥', 'makeStomachMeds', props.makeStomachMeds],
+  ['暫停受理牌', 'makePauseSign', props.makePauseSign],
+  ['巡邏箱與簽到表', 'makePatrolBox', props.makePatrolBox],
+  ['手搖飲提袋', 'makeDrinkBag', props.makeDrinkBag],
+  ['手搖飲', 'makeDrinkCup', props.makeDrinkCup],
+  ['微波爐', 'makeMicrowave', props.makeMicrowave],
+  ['橘子網袋', 'makeOrangeBag', props.makeOrangeBag],
+  ['桂圓銀行月曆', 'makeCalendarRoll', props.makeCalendarRoll],
+  ['紅包袋', 'makeRedEnvelopes', props.makeRedEnvelopes],
+  ['硬幣布袋', 'makeCoinBag', props.makeCoinBag],
+  ['桌上電話', 'makeDeskPhone', props.makeDeskPhone],
+  ['警民連線按鈕', 'makeAlarmButton', props.makeAlarmButton],
+  ['繳費單', 'makeBillStack', () => props.makeBillStack(100)],
+  ['隨身筆記本', 'makeNotebook', props.makeNotebook],
+  ['手機', 'makePhoneProp', props.makePhoneProp],
 ];
 
 const roster = [
@@ -37,9 +71,9 @@ const roster = [
 ];
 const FRONT_START = 7;
 
-function createRenderer() {
+function createRenderer(alpha = false) {
   try {
-    return new THREE.WebGLRenderer({ antialias: true });
+    return new THREE.WebGLRenderer({ antialias: true, alpha });
   } catch (error) {
     $('error').hidden = false;
     throw error;
@@ -128,7 +162,7 @@ const people = roster.map(([label, role, archetype, expression, action = 'idle']
 });
 
 EXPRESSIONS.forEach((expression, index) => expressionSelect.add(new Option(expressions[index], expression)));
-ACTIONS.forEach((action, index) => actionSelect.add(new Option(actions[index], action)));
+ACTIONS.forEach((action, index) => actionSelect.add(new Option(newActions[action] ?? actions[index] ?? action, action)));
 
 let selected = 0;
 let mode = 'overview';
@@ -231,6 +265,131 @@ selectPerson(9);
 resize();
 new ResizeObserver(resize).observe(viewport);
 
+// One viewport-sized canvas renders only the gallery cards currently in view.
+const galleryRenderer = createRenderer(true);
+galleryRenderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+galleryRenderer.domElement.className = 'gallery-canvas';
+galleryRenderer.domElement.setAttribute('aria-hidden', 'true');
+document.body.append(galleryRenderer.domElement);
+
+function galleryCard(gallery, label, id, object, person) {
+  const card = document.createElement('figure');
+  card.className = 'card';
+  const view = document.createElement('div');
+  view.className = 'card-view';
+  const caption = document.createElement('figcaption');
+  const code = document.createElement('code');
+  code.textContent = id;
+  caption.append(label, code);
+  card.append(view, caption);
+  $(gallery).append(card);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#dce8df');
+  scene.add(object, new THREE.HemisphereLight('#fff9e8', '#8fa9a2', 2.15));
+  const light = new THREE.DirectionalLight('#fff1de', 2.2);
+  light.position.set(-3, 5, 4);
+  scene.add(light);
+
+  const camera = new THREE.PerspectiveCamera(39, 1, 0.003, 20);
+  if (person) {
+    camera.position.set(0.85, 1.48, 2.94);
+    camera.lookAt(0, 0.87, 0.08);
+  } else {
+    const sphere = new THREE.Box3().setFromObject(object).getBoundingSphere(new THREE.Sphere());
+    const ray = new THREE.Vector3(0.32, 0.67, 1).normalize();
+    camera.position.copy(sphere.center).addScaledVector(ray, sphere.radius * 3.5);
+    camera.lookAt(sphere.center);
+  }
+  return { view, scene, camera, person };
+}
+
+function actionFigure(action, label) {
+  const person = createPerson({
+    role: action === 'sit_type' ? 'teller' : 'customer',
+    archetype: action === 'check_watch' ? 'rich' : 'office',
+    seed: 81,
+    look: { accessories: action === 'check_watch' ? ['watch'] : [], expression: 'neutral' },
+  });
+  person.setAction(action);
+  const entry = galleryCard('action-gallery', label, action, person.group, person);
+  if (['tap_counter', 'write', 'point_down', 'lean_in', 'sit_type'].includes(action)) {
+    const typing = action === 'sit_type';
+    const deskY = typing ? 0.86 : 1.10;
+    const deskZ = typing ? 0.56 : 0.53;
+    const deskMaterial = new THREE.MeshStandardMaterial({ color: '#6d927e' });
+    const tabletop = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.045, 0.57),
+      deskMaterial);
+    tabletop.position.set(0, deskY - 0.0225, deskZ);
+    entry.scene.add(tabletop);
+    for (const x of [-0.34, 0.34]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.045, deskY, 0.045), deskMaterial);
+      leg.position.set(x, deskY / 2, deskZ + 0.13);
+      entry.scene.add(leg);
+    }
+    if (typing) {
+      const keyboard = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.13),
+        new THREE.MeshStandardMaterial({ map: keyboardTexture() }));
+      keyboard.rotation.set(-Math.PI / 2, 0, Math.PI);
+      keyboard.position.set(0, deskY + 0.002, 0.39);
+      entry.scene.add(keyboard);
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.46, 0.40), deskMaterial);
+      seat.position.set(0, 0.23, -0.05);
+      entry.scene.add(seat);
+    } else if (action === 'write' || action === 'point_down') {
+      const paper = props.makeForm();
+      paper.scale.x = 1.22;
+      paper.position.set(0.067, deskY + 0.003, 0.42);
+      entry.scene.add(paper);
+    } else if (action === 'lean_in') {
+      const monitorMaterial = new THREE.MeshStandardMaterial({ color: '#344143' });
+      const monitor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.21, 0.035), monitorMaterial);
+      monitor.position.set(-0.16, deskY + 0.19, 0.63);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.02, 0.12), monitorMaterial);
+      base.position.set(-0.16, deskY + 0.01, 0.63);
+      const stem = new THREE.Mesh(new THREE.BoxGeometry(0.033, 0.15, 0.032), monitorMaterial);
+      stem.position.set(-0.16, deskY + 0.075, 0.63);
+      entry.scene.add(monitor, base, stem);
+    }
+  }
+  return entry;
+}
+
+const gallery = [
+  ...Object.entries(newActions).map(([action, label]) => actionFigure(action, label)),
+  ...Object.entries(newRoles).map(([role, label]) => {
+    const person = createPerson({ role, seed: 81 });
+    return galleryCard('role-gallery', label, role, person.group, person);
+  }),
+  ...newProps.map(([label, name, make]) => galleryCard('prop-gallery', label, name, make())),
+];
+
+let galleryWidth = 0;
+let galleryHeight = 0;
+function renderGallery(dt, time) {
+  const w = document.documentElement.clientWidth;
+  const h = document.documentElement.clientHeight;
+  if (w !== galleryWidth || h !== galleryHeight) {
+    galleryWidth = w;
+    galleryHeight = h;
+    galleryRenderer.setSize(w, h);
+  }
+  galleryRenderer.setScissorTest(false);
+  galleryRenderer.setClearColor(0x000000, 0);
+  galleryRenderer.clear();
+  galleryRenderer.setScissorTest(true);
+  for (const { view, scene, camera, person } of gallery) {
+    const { left, right, top, bottom, width, height } = view.getBoundingClientRect();
+    if (bottom <= 0 || top >= h || right <= 0 || left >= w || !height) continue;
+    person?.update(dt, time);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    galleryRenderer.setViewport(left, h - bottom, width, height);
+    galleryRenderer.setScissor(left, h - bottom, width, height);
+    galleryRenderer.render(scene, camera);
+  }
+}
+
 let previous;
 renderer.setAnimationLoop(milliseconds => {
   const time = milliseconds / 1000;
@@ -252,4 +411,5 @@ renderer.setAnimationLoop(milliseconds => {
     }
   }
   renderer.render(scene, camera);
+  renderGallery(dt, time);
 });

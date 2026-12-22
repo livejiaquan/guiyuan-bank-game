@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { getFaceAtlas, makeStampMaterial } from './faces.js';
 import { facePatch } from './head.js';
 import { resolveLook } from './looks.js';
-import { buildModel, joint, makeParts, HIP_Y, UPPER_ARM, LOWER_ARM } from './model.js';
+import { buildActionProps, buildModel, joint, makeParts, HIP_Y, SHOULDER_Y, UPPER_ARM, LOWER_ARM } from './model.js';
 import { ACTIONS, actionExpressions, blendPose, rest, samplePose, sittingDrop } from './motion.js';
 
 export { ARCHETYPES } from './looks.js';
@@ -40,6 +40,7 @@ class Person {
     this._expression = this._atlas.expressions.has(look.expression) ? look.expression : 'neutral';
     this._actionExpression = null;
     this._mouthOpen = 0;
+    this._actionMouth = 0;
     this._target = new THREE.Vector3();
     this._hasTarget = false;
     this._yaw = 0;
@@ -62,6 +63,7 @@ class Person {
     const bounds = new THREE.Box3().setFromObject(this._visual, true);
     this._parts.mergeRigid(this._model.phone);
     this._body = this._parts.buildBody(this._visual, bounds);
+    this._actionProps = buildActionProps(this._parts, this._model, look);
     this._scaleY = look.height / bounds.max.y;
     this._depth = 0.92 + look.width * 0.08;
     this._backDepth = -bounds.min.z * this._depth;
@@ -161,7 +163,7 @@ class Person {
   }
 
   _applyMouth() {
-    const open = this._mouthOpen;
+    const open = Math.max(this._mouthOpen, this._actionMouth);
     const talking = open > 0.025;
     this._model.mouth.geometry = talking
       ? this._atlas.talkMouths[Math.round(open * (this._atlas.talkMouths.length - 1))]
@@ -199,25 +201,40 @@ class Person {
 
   _applyLimbs(pose) {
     const { arms, legs, phone } = this._model;
+    arms[0].upper.position.y = arms[1].upper.position.y = SHOULDER_Y + pose.shoulder;
     this._applyArm(arms[0], -1, pose.lx, pose.ly, pose.lz);
     this._applyArm(arms[1], 1, pose.rx, pose.ry, pose.rz);
     arms[1].thumb.position.y = -0.023 + pose.scroll * 0.013 * pose.phone;
     const wristPitch = pose.palmX + pose.slap * Math.PI / 2;
     arms[0].hand.rotation.set(wristPitch, 0, pose.leftPalmZ);
-    arms[1].hand.rotation.set(wristPitch - pose.phone * 0.28, -pose.ear * 1.25, pose.rightPalmZ - pose.ear * 0.25);
+    arms[1].hand.rotation.set(wristPitch + pose.rightPalmX - pose.phone * 0.28,
+      -pose.ear * 1.25, pose.rightPalmZ - pose.ear * 0.25);
     const finger = arms[1].finger;
     finger.visible = pose.point + pose.pick > 0.35;
     finger.position.y = -0.080 * pose.point + 0.026 * pose.pick;
     finger.position.z = 0.065 * pose.point + 0.021 * pose.pick;
     finger.rotation.x = pose.point * Math.PI / 2 - pose.pick * 0.60;
     phone.visible = pose.phone > 0.4;
-    phone.rotation.x = -0.28 - (1 - pose.ear) * 0.26;
+    phone.rotation.x = -0.28 - (1 - pose.ear) * 0.26 + pose.filming * 0.74;
+    phone.scale.setScalar(1 + pose.filming * 0.26);
     for (let i = 0; i < legs.length; i++) {
       const { leg, knee, ankle } = legs[i];
       leg.rotation.set(i === 0 ? pose.leftLeg : pose.rightLeg, 0, pose.spread * (i === 0 ? -1 : 1));
       knee.rotation.x = i === 0 ? pose.leftKnee : pose.rightKnee;
       ankle.rotation.x = -(leg.rotation.x + knee.rotation.x) * 0.78;
     }
+  }
+
+  _applyActionProps(pose) {
+    const { watch, pen, snack, key, cup, recordingScreen, salute } = this._actionProps;
+    if (watch) watch.visible = pose.watch > 0.5;
+    pen.visible = pose.pen > 0.5;
+    snack.visible = pose.snack > 0.5;
+    key.visible = pose.pickedUp > 0.5;
+    cup.visible = pose.cup > 0.5;
+    cup.rotation.x = pose.cupTilt;
+    recordingScreen.visible = pose.filming > 0.5;
+    salute.visible = pose.salute > 0.65;
   }
 
   _applyHead(pose, dt) {
@@ -257,6 +274,11 @@ class Person {
     hips.position.y = HIP_Y + (pose.lift - sittingDrop(pose.sit)) * (1 - squash);
     torso.rotation.set(pose.lean, pose.twist, pose.sway);
     this._applyLimbs(pose);
+    this._applyActionProps(pose);
+    if (this._actionMouth !== pose.mouth) {
+      this._actionMouth = pose.mouth;
+      this._applyMouth();
+    }
 
     if (this._hitAge < HIT_TIME) {
       this._hitAge = Math.min(HIT_TIME, this._hitAge + dt);

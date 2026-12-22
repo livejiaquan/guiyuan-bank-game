@@ -109,6 +109,18 @@
     .check { display: flex; align-items: center; gap: .4rem; margin: .85rem 0; font-size: .85rem; }
     .check input { accent-color: #26624c; }
     .error { margin: 1rem; position: absolute; inset: 0 auto auto 0; background: var(--paper); padding: .75rem; }
+    .gallery { grid-column: 1 / -1; }
+    .gallery h2 { margin: .5rem 0 .8rem; font-size: 1.15rem; }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+      gap: .7rem;
+    }
+    .card { margin: 0; overflow: hidden; border: 1px solid var(--line); border-radius: .6rem; }
+    .card-view { aspect-ratio: 1; background: #dce8df; }
+    .card figcaption { padding: .45rem .6rem; background: var(--paper); font-weight: 650; font-size: .85rem; }
+    .card code { display: block; color: var(--muted); font-size: .72rem; overflow-wrap: anywhere; }
+    .gallery-canvas { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
     @media (max-width: 850px) {
       main { grid-template-columns: minmax(0, 1fr); }
       .viewport { min-height: 0; height: clamp(19rem, 53vh, 35rem); }
@@ -162,6 +174,18 @@
         <button id="stamp" type="button">蓋退件章</button>
         <button id="clear" type="button">清除印章</button>
       </div>
+    </section>
+    <section class="gallery" aria-labelledby="action-title">
+      <h2 id="action-title">新增動作</h2>
+      <div class="cards" id="action-gallery"></div>
+    </section>
+    <section class="gallery" aria-labelledby="role-title">
+      <h2 id="role-title">新增角色</h2>
+      <div class="cards" id="role-gallery"></div>
+    </section>
+    <section class="gallery" aria-labelledby="prop-title">
+      <h2 id="prop-title">新增道具</h2>
+      <div class="cards" id="prop-gallery"></div>
     </section>
   </main>
   <script type="module" src="./preview-characters.js"></script>
