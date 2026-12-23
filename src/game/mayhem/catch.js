@@ -32,6 +32,12 @@ const SMEAR_SEC = 1.8;          // 便當、飲料糊在鏡頭上多久（不擋
 const SCOLD_GAP = 1.7;          // 第一句罵完隔多久講第二句
 const SETTLE = 4.2;             // 罵完之後開始看你接下來做什麼
 const IGNORE_SEC = 20;          // 完全不理他這麼久，他就去找警衛或襄理
+// 來回對打：他丟回來、快到你面前時按「丟」就接住轟回去，他有機會再接
+const RALLY_WINDOW = 0.45;      // 東西到你面前之前這麼久內按都算（人就在窗口的，從他蓄力的後半段就開始算）
+const RALLY_REACH = 0.8;        // 離你這麼近就接得到（公尺）
+const RALLY_SPEED = 13, RALLY_FASTER = 0.12; // 你轟回去多快；每多一回合雙方都快這個比例
+const RALLY_CATCH = [0.85, 0.72, 0.58, 0.45, 0.3, 0]; // 你第幾次轟回去、他接得住的機率：第 6 次一定接不住
+const RALLY_POWER = 1.9;        // 他沒接到：再輕的東西也打得飛
 const ANY_RATE = 0.5;           // 罵的話有這麼高的機率是「你什麼意思啊？叫你主管出來！小心我報警喔！」，其餘照他是什麼人
 
 // 這些動作中的人才有空接；滑手機、錄影、翻包包、正在演別的反應的都不接
@@ -39,7 +45,7 @@ const CALM = new Set(['idle', 'whisper', 'sit', 'talk', 'ticket', 'peek', 'check
   'sit_talk', 'sit_ticket', 'sit_peek', 'sit_check_watch', 'sit_sigh', 'sit_arms_crossed']);
 const SMEAR = { bento: ['#faf8ee', '#e9e2cf', '#a8622c', '#5aa33a'], lunch: ['#faf8ee', '#e9e2cf', '#a8622c', '#5aa33a'], drink: ['#b98a55', '#a06c3a', '#d9c3a0'], orange: ['#f49822', '#f7b24a'] };
 // 同一時間只有一個人在伸手、拿著、蓄力、丟（看得清楚是誰）；罵完在等你、襄理在賠罪、在講電話的，不擋別人接
-const SHOWING = new Set(['pick', 'reach', 'hold', 'windup']);
+const SHOWING = new Set(['pick', 'reach', 'hold', 'windup', 'returned']);
 const THROWN_BLOCK = 1.2;       // 東西丟出去這麼久之後，才輪得到下一個人接
 const MAX_ACTS = 4;             // 同時最多幾個人的事還沒收場
 const V = (x, z) => new THREE.Vector3(x, 0, z);
@@ -75,7 +81,7 @@ export class Catches {
   // 正在接、丟、罵、理論的時候，旁邊的人先不要閒聊（peipei.js 的 Talk 會看）
   get tense() { return this.acts.some((q) => !q.simple && (SHOWING.has(q.stage) || ['thrown', 'chill', 'bossHere'].includes(q.stage) || (q.stage === 'police' && q.t < 5))); }
   // 全部收掉（換班、測試）
-  clear() { for (const q of this.acts) if (q.mesh) this.m.s.scene.remove(q.mesh); this.acts.length = 0; }
+  clear() { for (const q of this.acts) if (q.mesh) this.m.s.scene.remove(q.mesh); this.acts.length = 0; this.#prompt(false); }
 
   // 每一班重新開始
   reset() {
@@ -120,6 +126,14 @@ export class Catches {
   // Projectiles 問：這樣東西 tt 秒後會到這個人身上，他接不接？（一樣東西只問一次）
   decide(p, target, tt) {
     if (target.kind !== 'customer' || !target.customer) return false;
+    if (p.rally) { // 你轟回去的：他接不接看第幾回合
+      const q = p.rally;
+      if (q.c !== target.customer || q.stage !== 'returned' || q.rally >= RALLY_CATCH.length) return false;
+      if (!(this.force ?? Math.random() < RALLY_CATCH[q.rally - 1])) return false;
+      Object.assign(q, { stage: 'reach', p, t: 0, tt, gripped: false });
+      q.person.setAction('catch_reach'); q.person.setExpression('shocked');
+      return true;
+    }
     const c = target.customer, st = this.stats;
     st.asked++;
     const justCaught = this.lastCaught; this.lastCaught = false;
@@ -151,6 +165,7 @@ export class Catches {
   missed(p) {
     const q = this.acts.find((x) => x.p === p && x.stage === 'reach');
     if (!q) return;
+    if (q.rally) return this.#rallyLost(q);
     this.stats.caught--; this.lastCaught = false;
     this.#end(q);
   }
@@ -165,29 +180,119 @@ export class Catches {
     q.person.setAction('catch_hold'); q.person.setExpression('angry');
     this.#follow(q);
     const at = q.mesh.position;
-    m.sound.one('接住', 'slap', at, { volume: 1, rate: 1.2, force: true, prio: 2 });
+    const n = q.rally ?? 0; // 對打越久：聲音越高、停頓越重
+    m.sound.one('接住', 'slap', at, { volume: 1, rate: 1.2 + n * 0.1, force: true, prio: 2 });
     m.sound.hit(p.K.snd, 'soft', 4, at, { why: '接住' });
-    m.hitStop(0.06);
-    r.ledger.log('catch', `${q.name} 單手接住你丟的${OBJ_NAME[q.kind] ?? '東西'}`, { who: q.name, obj: q.kind });
+    m.hitStop(0.06 + n * 0.015);
+    if (n) { m.flash(at, 0.3 + n * 0.08); m.sparks(at, tmp.set(0, 1, 0), 4 + n * 2, [0xffe788, 0xffffff], 2.4); }
+    else r.ledger.log('catch', `${q.name} 單手接住你丟的${OBJ_NAME[q.kind] ?? '東西'}`, { who: q.name, obj: q.kind });
     this.#wow(q);
   }
 
   // 旁邊的人：「哇」一聲，最近的拍手，愛拍照的舉起手機（都是原本就有的動作，不記事件簿）
   #wow(q) {
     const m = this.m, r = m.react, at = q.c.pos;
-    const near = m.s.crowd.list.filter((o) => o !== q.c && o.state === 'waiting' && !o.informing && !o.path.length && !r.isFragileCust(o) && !m.bodies.busy(o.person) && o.pos.distanceTo(at) < 7)
-      .sort((a, b) => a.pos.distanceTo(at) - b.pos.distanceTo(at)).slice(0, 3);
+    const near = m.s.crowd.list.filter((o) => o !== q.c && o.state === 'waiting' && !o.informing && !o.path.length && !r.isFragileCust(o) && !m.bodies.busy(o.person) && o.pos.distanceTo(at) < 7 + (q.rally ?? 0))
+      .sort((a, b) => a.pos.distanceTo(at) - b.pos.distanceTo(at)).slice(0, 3 + (q.rally ?? 0) * 2);
     if (!near.length) return;
     m.sound.crowd('ooh', near[0].person.getHeadPosition(tmp2));
     near.forEach((o, i) => {
       const p = o.person, film = i > 0 && r.custTraits(o).phoneHappy > 0.62;
       r.stage.watch(p, 3);
-      const doing = film ? 'film' : i === 0 ? 'clap' : null;
+      const doing = film ? 'film' : i === 0 || q.rally > 1 ? 'clap' : null;
       if (!doing) { p.setExpression('shocked'); return; }
       r.later(0.25 + i * 0.2, () => { if (o.state === 'waiting' && !o.informing && !o.path.length && !m.bodies.busy(p)) p.setAction(doing); });
       r.later(2.4 + i * 0.3, () => { if (p.action === doing && o.state === 'waiting') p.setAction(o.idleAction ?? 'idle'); });
     });
-    if (near.length > 1) m.sound.crowd('claps', near[0].person.getHeadPosition(tmp2), { volume: 0.6 });
+    if (near.length > 1) m.sound.crowd('claps', near[0].person.getHeadPosition(tmp2), { volume: Math.min(1, 0.6 + (q.rally ?? 0) * 0.1) });
+  }
+
+  // ---------- 來回對打 ----------
+  // 現在按下去接得到的那一段；沒有就 null
+  #ready() {
+    const m = this.m, cam = m.s.camera.position;
+    return this.acts.find((q) => {
+      if (!q.c || !OBJ[q.kind] || q.c.event?.arch === 'grandma' || q.c.event?.protected || m.react.isFragileCust(q.c)) return false; // 弱勢、長輩不對打
+      if (q.stage === 'windup') {
+        const T = Math.max(0.12, q.mesh.position.distanceTo(cam) / this.#backSpeed(q));
+        return this.#windup(q) - q.t + T <= RALLY_WINDOW && (!q.aim || Math.hypot(q.aim.x - cam.x, q.aim.z - cam.z) < RALLY_REACH);
+      }
+      const p = q.back;
+      if (q.stage !== 'thrown' || q.result || !p || p.dead || p.hit || p.bounces) return false;
+      const dx = cam.x - p.mesh.position.x, dz = cam.z - p.mesh.position.z, v2 = p.v.x ** 2 + p.v.z ** 2 || 1, t = (dx * p.v.x + dz * p.v.z) / v2;
+      return t > -0.03 && t <= RALLY_WINDOW && Math.hypot(dx - p.v.x * t, dz - p.v.z * t) < RALLY_REACH;
+    }) ?? null;
+  }
+  #backSpeed(q) { return BACK_SPEED * (1 + (q.rally ?? 0) * RALLY_FASTER); }
+  #windup(q) { return Math.max(0.36, WINDUP - (q.rally ?? 0) * 0.03); }
+
+  // 按了「丟」。回 true = 這一下是接，不是另外丟東西
+  parry() {
+    const q = this.#ready();
+    if (q) {
+      if (!q.parry) { q.parry = true; this.m.player.playHands('grab', 0.3); this.#prompt(false); }
+      return true;
+    }
+    // 對打到一半按太早、按太晚：不要變成另外丟一張號碼牌
+    return this.acts.some((x) => x.rally && !x.result && (SHOWING.has(x.stage) || x.stage === 'thrown'));
+  }
+
+  // 丟回來的東西到你面前了（Projectiles 每一小步問）：按過就接住、轟回去
+  deflect(p, x, z) {
+    const q = this.acts.find((a) => a.back === p && a.parry && a.stage === 'thrown'), m = this.m, cam = m.s.camera.position;
+    if (!q || Math.hypot(x - cam.x, z - cam.z) > RALLY_REACH) return false;
+    const n = q.rally = (q.rally ?? 0) + 1;
+    const mesh = m.projectiles.detach(p), aim = q.person.getHeadPosition(new THREE.Vector3());
+    const from = cam.clone().add(tmp.copy(aim).sub(cam).setLength(0.45)); from.y -= 0.1;
+    const speed = RALLY_SPEED * (1 + (n - 1) * RALLY_FASTER), T = from.distanceTo(aim) / speed;
+    const np = m.projectiles.throw(mesh, from, tmp.copy(aim).sub(from), { kind: q.kind, speed });
+    np.v.copy(aim).sub(from).divideScalar(T); np.v.y += 0.5 * 9.8 * T;
+    np.K0 = np.K; np.K = { ...np.K, drag: Math.min(np.K.drag, 0.04), flutter: 0, stick: 0 };
+    np.rally = q; np.minPower = RALLY_POWER;
+    this.looseList.push(np);
+    Object.assign(q, { stage: 'returned', t: 0, back: np, parry: false, aim: null, result: null, simple: null, pose: null, lines: q.lines ?? CATCH.scold.any });
+    q.todo.length = 0;
+    m.player.playHands('throw', 0.3);
+    m.player.shake?.(0.12 + n * 0.02, (m.player.isTouch ? 0.008 : 0.014) * (1 + n * 0.15));
+    m.sound.one('轟回去', 'slap', from, { volume: 1, rate: 0.9 + n * 0.1, force: true, prio: 2 });
+    m.sound.hit(np.K.snd, 'hard', 5 + n, from, { why: '轟回去' });
+    m.hitStop(0.05 + n * 0.015);
+    return true;
+  }
+
+  #rallyText(q) { return `與 ${q.name} 互丟${OBJ_NAME[q.kind] ?? '東西'} ${q.rally} 回合`; }
+  // 他沒接到，被打飛。之後怎麼反應、報不報警，照平常被丟中的走
+  #rallyWon(q) {
+    if (!this.#has(q)) return;
+    const m = this.m;
+    m.react.ledger.log('catch_back', `${this.#rallyText(q)}，${q.name} 不敵倒地`, { who: q.name, obj: q.kind, rally: q.rally });
+    m.hitStop(0.1 + q.rally * 0.015); m.punch(2.5 + q.rally * 0.4);
+    this.#wow(q);
+    this.#end(q, true);
+  }
+  // 丟歪了、撞到別的東西：不打了，他站在那裡等你給交代
+  #rallyLost(q) {
+    this.m.react.ledger.log('catch_back', `${this.#rallyText(q)}，最後丟歪了`, { who: q.name, obj: q.kind, rally: q.rally });
+    q.result = 'miss'; q.todo.length = 0;
+    this.#settle(q);
+  }
+
+  // 可以接的那一刻：紅鍵變黃、改寫「接！」，畫面中間也跳一個
+  #prompt(on) {
+    if (on === !!this.prompting) return;
+    this.prompting = on;
+    const btn = document.getElementById('tThrow'), span = btn?.querySelector('span');
+    if (!this.cue) {
+      const st = document.createElement('style');
+      st.textContent = `#tThrow.catch{background:radial-gradient(circle at 35% 28%,#fff6b8 0%,#ffd21f 50%,#e08a00 100%);border-color:#fff;box-shadow:0 5px 0 #8a5200,0 0 0 7px rgba(255,210,31,.45),0 0 30px #ffd21f;transform:scale(1.14)}
+#tThrow.catch span{color:#5c1d08;text-shadow:none}#catchCue{position:fixed;left:50%;top:36%;transform:translate(-50%,-50%) rotate(-4deg);pointer-events:none;z-index:6;font:900 46px/1 var(--font);color:#ffd21f;-webkit-text-stroke:7px #3a1608;paint-order:stroke fill;display:none}`;
+      document.head.appendChild(st);
+      this.cue = document.createElement('div'); this.cue.id = 'catchCue'; this.cue.textContent = '接！';
+      document.body.appendChild(this.cue);
+    }
+    btn?.classList.toggle('catch', on);
+    if (span) span.textContent = on ? '接！' : '丟';
+    this.cue.style.display = on ? 'block' : 'none';
   }
 
   // ---------- 被丟中之後撿起來丟回來（反應表的 throwBack）、把 DM 揉爛丟回來 ----------
@@ -211,6 +316,8 @@ export class Catches {
   update(dt) {
     this.#loose();
     for (const q of [...this.acts]) if (this.#has(q)) this.#step(q, dt);
+    const r = this.acts.length ? this.#ready() : null;
+    this.#prompt(!!r && !r.parry);
   }
 
   #step(q, dt) {
@@ -240,7 +347,7 @@ export class Catches {
         if (m.bodies.busy(person)) return this.#fumble(q);
         keep('catch_hold'); this.#follow(q);
         if (!q.simple) person.lookAt(q.mesh.position);
-        if (q.t >= HOLD) { q.stage = 'windup'; q.t = 0; person.setAction('windup'); person.setExpression(q.simple ? 'angry' : 'furious'); person.lookAt(cam); }
+        if (q.t >= Math.max(0.16, HOLD - (q.rally ?? 0) * 0.03)) { q.stage = 'windup'; q.t = 0; person.setAction('windup'); person.setExpression(q.simple ? 'angry' : 'furious'); person.lookAt(cam); }
         break;
       case 'windup':
         if (m.bodies.busy(person)) return this.#fumble(q);
@@ -248,11 +355,17 @@ export class Catches {
         if (!q.aim) {
           const g = person.group.position, yaw = Math.atan2(cam.x - g.x, cam.z - g.z);
           if (c) c.targetYaw = yaw; else person.group.rotation.y = yaw;
-          if (q.t >= WINDUP - AIM_LOCK) q.aim = cam.clone().setY(cam.y - 0.05); // 瞄好了：之後你走開就丟不中
+          if (q.t >= this.#windup(q) - AIM_LOCK) q.aim = cam.clone().setY(cam.y - 0.05); // 瞄好了：之後你走開就丟不中
         }
-        if (q.t >= WINDUP) this.#release(q);
+        if (q.t >= this.#windup(q)) this.#release(q);
         break;
       case 'thrown': this.#thrown(q); break;
+      case 'returned': { // 你轟回去的在路上
+        const p = q.back;
+        if (p.hits.includes(person)) this.#rallyWon(q);
+        else if (p.dead || p.resting || p.grounded || p.bounces || q.t > 1.5) this.#rallyLost(q);
+        break;
+      }
       case 'wait': this.#wait(q, dt); break;
       case 'boss': if (q.t > 14) this.#end(q); break; // 襄理走到一半被別的事叫走
       default:
@@ -282,8 +395,8 @@ export class Catches {
     const m = this.m, person = q.person, cam = m.s.camera.position;
     const from = q.mesh.position.clone();
     const aim = q.aim ?? cam.clone();
-    const T = Math.max(0.12, from.distanceTo(aim) / BACK_SPEED);
-    const p = m.projectiles.throw(q.mesh, from, tmp.copy(aim).sub(from), { kind: q.kind, speed: BACK_SPEED, back: true, skip: person });
+    const T = Math.max(0.12, from.distanceTo(aim) / this.#backSpeed(q));
+    const p = m.projectiles.throw(q.mesh, from, tmp.copy(aim).sub(from), { kind: q.kind, speed: this.#backSpeed(q), back: true, skip: person });
     p.v.copy(aim).sub(from).divideScalar(T); p.v.y += 0.5 * 9.8 * T;
     // 用力丟回來：紙也是直直飛過來（揉成一團），撞到東西之後才恢復原本飄的樣子
     p.K0 = p.K; p.K = { ...p.K, drag: Math.min(p.K.drag, 0.04), flutter: 0, stick: 0 };
@@ -297,8 +410,8 @@ export class Catches {
       return;
     }
     const arch = r.archOf(q.c);
-    q.lines = Math.random() < ANY_RATE || !CATCH.scold[arch] ? CATCH.scold.any : CATCH.scold[arch];
-    r.say(person, q.name, q.lines[0]); // 丟回來的同時
+    q.lines ??= Math.random() < ANY_RATE || !CATCH.scold[arch] ? CATCH.scold.any : CATCH.scold[arch];
+    if (!q.rally) r.say(person, q.name, q.lines[0]); // 丟回來的同時；對打中就不說話了，專心丟
     q.todo.push(
       { at: 0.45, fn: () => { this.#pose(q, 'scold'); person.lookAt(cam); } },
       { at: SCOLD_GAP, fn: () => r.say(person, q.name, q.lines[1]) },
@@ -315,7 +428,7 @@ export class Catches {
     if (!q.result) return;
     const obj = OBJ_NAME[q.kind] ?? '東西', hit = q.result === 'hit';
     this.stats[hit ? 'backHit' : 'backMiss']++;
-    this.m.react.ledger.log('catch_back', hit ? `${q.name} 接住你丟的${obj}，丟回來正中你額頭` : `${q.name} 接住你丟的${obj}丟回來，被你閃掉了`, { who: q.name, obj: q.kind, hit });
+    this.m.react.ledger.log('catch_back', q.rally ? `${this.#rallyText(q)}，${hit ? '最後正中你額頭' : '最後一下被你閃掉了'}` : hit ? `${q.name} 接住你丟的${obj}，丟回來正中你額頭` : `${q.name} 接住你丟的${obj}丟回來，被你閃掉了`, { who: q.name, obj: q.kind, hit });
   }
 
   // ---------- 之後怎麼收場 ----------
@@ -428,6 +541,7 @@ export class Catches {
     const q = this.#of(c), m = this.m, r = m.react;
     this.#sawMore(c);
     if (!q || q.simple) return false;
+    if (q.stage === 'returned') { this.#rallyWon(q); return false; } // 對打沒接到：打完才算，照平常被丟中的反應走
     if (q.stage === 'reach' || q.stage === 'hold' || q.stage === 'windup') return false; // 還拿在手上就被打到：東西掉了，照一般被丟中處理
     if (q.called) return true;
     q.called = true; q.stage = 'police'; q.t = 0; q.todo.length = 0; q.pose = null; this.#thrown(q);

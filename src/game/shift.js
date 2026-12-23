@@ -613,7 +613,7 @@ export class Shift {
   #onAction(a) {
     if (this.phase === 'ended') return;
     if (a === 'pause' || a === 'unlocked') { this.onPause?.(); return; }
-    if (a === 'throw') return this.#throw();
+    if (a === 'throw') return this.react.mayhem.catches?.parry() || this.#throw(); // 有人正把東西丟回來：這一下是接（mayhem/catch.js）
     if (a === 'quick:call') return this.#callNext();
     if (a === 'quick:mic') return this.#useMic();
     if (a === 'quick:shove') return this.#shoveToCoworker();

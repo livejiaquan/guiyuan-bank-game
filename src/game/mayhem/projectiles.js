@@ -301,6 +301,7 @@ export class Projectiles {
   #player(p, bx, by, bz, sp, C) {
     const P = this.fx.player?.pos;
     if (!P) return false;
+    if (C.deflect(p, bx, bz)) return true; // 你按了「接」
     const dx = bx - P.x, dz = bz - P.z, rr = 0.3 + p.r * 0.5;
     if (dx * dx + dz * dz > rr * rr || by < 1.0 || by > 1.88) return false;
     const dir = tmp.set(p.v.x, 0, p.v.z).normalize().clone();
@@ -342,7 +343,7 @@ export class Projectiles {
       p.direct = p.bounces === 0; // 出手後沒先撞到別的東西就打到人＝直接丟中；彈過來波及的不算（警察看這個決定會不會帶走）
       p.bounces++;
       if (first && p.hits.length < 2 && (p.hits.length === 0 || sp > 4)) {
-        p.hits.push(person); p.hit = true; p.zone = zone; p.power = powerOf(p.kind, sp);
+        p.hits.push(person); p.hit = true; p.zone = zone; p.power = Math.max(p.minPower ?? 0, powerOf(p.kind, sp));
         const allow = this.fx ? this.fx.hitPerson(p, t, dir, sp) : true;
         if (p.K.burst && !p.burst && sp > 2.5) this.#burst(p, dir);
         if (allow !== false && p.K.stick && zone === 'head' && Math.random() < p.K.stick && !p.dead) {
