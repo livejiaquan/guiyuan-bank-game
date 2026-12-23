@@ -114,11 +114,12 @@ group('goat', '山羊', async (page, check) => {
       const e = T.E('goat'), c = e.c;
       if (when !== 'waiting') { T.s.absurd.debugCall(c); await T.adv(4); }
       if (when === 'walkout') { for (let i = 0; i < 6 && T.s.svc; i++) { T.s.absurd.k.advance(); T.g.advance(0.3); } await T.until(() => c.state === 'leaving_out', 10); }
-      const dead = T.kill(c), res = await T.after('goat'); out[when] = { dead, ...res, goat: !!e.goat.parent, knot: !!e.knot, log: T.logs(/absurd_goat/) };
+      T.s.talk.say(c, '測試排隊', { delay: 1.5 }); const dead = T.kill(c), res = await T.after('goat'); out.ghost = (out.ghost ?? 0) + T.said.filter((x) => /測試排隊/.test(x)).length; out[when] = { dead, ...res, goat: !!e.goat.parent, knot: !!e.knot, log: T.logs(/absurd_goat/) };
       out[when].ok = dead && res.gone && res.next && !out[when].goat && !out[when].knot && (when === 'walkout' ? res.out === 'served' : res.out === 'dead');
     }
     return out;
   });
+  check('排隊中的台詞，人倒了就不會再講', r.ghost === 0, r.ghost);
   for (const [w, x] of Object.entries(r.hit)) check(`${w} 打到羊：打不死，馬上暴衝，衝完離場`, x.gs === 'rampage' && x.there && x.end && x.out === 'angry' && x.owner, x);
   for (const w of ['waiting', 'at_window', 'walkout']) check(`${{ waiting: '牽羊的人等叫號', at_window: '牽羊的人在窗口', walkout: '辦完牽羊出門' }[w]}時被打死：羊自己離場、叫得到下一位`, r[w].ok, r[w]);
 });

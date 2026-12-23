@@ -148,7 +148,9 @@ export function mergeDeeds(timeline) {
 }
 export function pickDeeds(timeline, n = 6) {
   const all = mergeDeeds(pairReactions(timeline));
-  const top = all.map((t, i) => ({ t, i, w: t.down ? 100 : t.paired ? 95 : spice(t.kind) })).filter((x) => x.w > 10)
+  // 荒唐事件最多三件，每件保證列一筆（用種類的頭兩段認是哪一件），不會被一長串「誰被山羊打倒」擠掉
+  const met = new Set(), lead = (t) => { const k = /^absurd_[a-z]+/.exec(t.kind ?? '')?.[0]; return !!k && !met.has(k) && !!met.add(k); };
+  const top = all.map((t, i) => ({ t, i, w: lead(t) ? 101 : t.down ? 100 : t.paired ? 95 : spice(t.kind) })).filter((x) => x.w > 10)
     .sort((a, b) => b.w - a.w || a.i - b.i).slice(0, n).sort((a, b) => a.i - b.i).map((x) => x.t);
   return { top, rest: all.filter((t) => !top.includes(t)) };
 }

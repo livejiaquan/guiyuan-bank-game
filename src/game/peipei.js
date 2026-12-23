@@ -32,6 +32,7 @@ export class Talk {
   who(w) {
     const s = this.s;
     if (!w || w === 'peipei') return { person: s.coworker, name: '珮珮姐' };
+    if (w.dead) return null; // 話還在排隊、人已經倒了：不講
     if (w === 'guard') return { person: s.guard, name: '警衛阿龍' };
     if (w === 'boss') return s.bossAway ? null : { person: s.boss, name: '林襄理' }; // 請假那天他的台詞整句略過
     if (w === 'you') return { person: null, name: '你' };
