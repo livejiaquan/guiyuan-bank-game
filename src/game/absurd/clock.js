@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { V, mat, mesh } from './util.js';
 
 const AT = new THREE.Vector3(-3.4, 2.6, 4.5), SPOT = V(-3.75, 3.55);
+const GAZE = new THREE.Vector3(-1.2, 7.5, 4.5); // 客人抬頭看的點：比鐘再高一點，從 3 號看過去才看得出他們在抬頭
 const MAX = 6, STEP = 2, CLOSE = 15 * 60 + 30;
 
 export class Clock {
@@ -24,14 +25,37 @@ export class Clock {
   // 撥時間。負的是往回，整局有上限；回傳真的撥了幾分鐘
   #shift(min) {
     const s = this.s; if (min < 0) min = -Math.min(-min, MAX - this.used); if (!min) return 0;
-    this.used = (this.used ?? 0) + Math.max(0, -min); s.minutes += min; this.ext -= min;
+    this.used = (this.used ?? 0) + Math.max(0, -min); if (min < 0) this.#notice(s.minutes, min); s.minutes += min; this.ext -= min;
     s.audio.play('coin_counter', { at: AT, volume: 0.4 }); s.audio.play('o_click', { at: AT }); this.spin = 0.6; return min;
   }
   used = 0;
 
+  // 玩家多半坐在 3 號、背對那面鐘。撥回去的時候讓他不用回頭也知道：背後「叩叩」兩聲、左上角的時間一分一分倒退、大廳的人一起抬頭看他背後
+  #notice(from, min) {
+    const s = this.s, knock = (v, rate) => s.audio.play('hit_soft', { at: AT, volume: v, rate });
+    knock(1, 1.5); this.a.later(0.22, () => knock(0.9, 1.25));
+    this.rew = { t: 0, from: Math.min(from, CLOSE - 0.01), n: -min };
+    this.gazeT = 3.2;
+    const box = document.getElementById('clock')?.parentElement;
+    if (box) { const big = `scale(${innerWidth < 600 ? 1.12 : 1.55})`; box.style.transformOrigin = '0 0'; // 手機旁邊緊貼著單子，放太大會被蓋住
+      box.animate?.([{ transform: 'scale(1)' }, { transform: big, background: '#c81a1a', offset: 0.12 }, { background: '#2a0d0d', offset: 0.3 }, { background: '#c81a1a', offset: 0.45 }, { background: '#2a0d0d', offset: 0.6 }, { transform: big, background: '#c81a1a', offset: 0.75 }, { transform: 'scale(1)' }], { duration: 2000, easing: 'ease-out' }); }
+  }
+  #tickNotice(dt) {
+    const s = this.s, r = this.rew;
+    if (r) { // 前 1.5 秒左上角慢慢倒著走，走完就是真的時間
+      r.t += dt; const k = Math.min(1, Math.max(0, r.t - 0.3) / 1.2);
+      if (k < 1) s.hud.clock(Math.floor(r.from) - Math.floor(k * (r.n + 0.99)), true); else this.rew = null;
+    }
+    if (this.gazeT > 0) {
+      this.gazeT -= dt;
+      for (const c of s.crowd.list) if (c.pos.z > -13.5 && c !== s.svc?.customer) c.person.lookAt(this.gazeT > 0 ? GAZE : null);
+    }
+    if (this.gazeT > 0 && s.svc?.customer.state === 'at_window') s.svc.customer.person.lookAt(GAZE); // 窗口這位平常看著玩家，這幾秒看玩家背後
+  }
+
   tick(dt) {
     const a = this.a, s = this.s, w = s.bossWalker;
-    this.t += dt; this.#fall(dt);
+    this.t += dt; this.#fall(dt); this.#tickNotice(dt);
     if (this.spin > 0) { // 數字亂跳一下
       this.spin -= dt; const r = () => Math.floor(Math.random() * 10); if (this.spin > 0) s.branch.leds.clock.draw(`115/12/21 15:${r() % 6}${r()}`); else { const m = Math.min(s.minutes, CLOSE); s.branch.leds.clock.draw(`115/12/21 ${Math.floor(m / 60)}:${String(Math.floor(m % 60)).padStart(2, '0')}`); }
     }
@@ -103,7 +127,7 @@ export class Clock {
     if (o === 'stretched' && this.s.bossState === 'clock') this.#leave();
   }
   lingering() { return this.s.phase !== 'ended'; }
-  dispose() { this.#drop(); if (this.s.bossState === 'clock') { this.s.bossState = 'office'; this.s.boss.group.position.copy(this.s.branch.anchors.bossOffice); } this.a.remove(this.drop); if (this.face) this.face.visible = true; this.a.remove(this.fast); this.a.remove(this.slow); }
+  dispose() { if (this.gazeT > 0) for (const c of this.s.crowd.list) c.person.lookAt(null); this.#drop(); if (this.s.bossState === 'clock') { this.s.bossState = 'office'; this.s.boss.group.position.copy(this.s.branch.anchors.bossOffice); } this.a.remove(this.drop); if (this.face) this.face.visible = true; this.a.remove(this.fast); this.a.remove(this.slow); }
 }
 Clock.late = 15 * 60 + 28;
 Clock.needsBoss = true;

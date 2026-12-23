@@ -319,6 +319,10 @@ if (want('clock')) {
   const pulled = () => until(() => window.__t.E('clock')?.pulls >= 1, 30);
   await fresh('clock');
   check('時鐘：襄理把鐘往回撥', await pulled());
+  // 坐在 3 號背對鐘也會發現：左上角時間往回跳、客人抬頭；過幾秒恢復正常
+  await ev(() => { const e = window.__t.E('clock'); e.gazeT = 0; e.pullT = 0; window.__game.shift.minutes = 929.6; });
+  const seen = await ev(() => { const g = window.__game, e = window.__t.E('clock'), hud = []; let up = 0; for (let i = 0; i < 60; i++) { g.advance(0.05, 0.05); const t = document.getElementById('clock').textContent; if (hud.at(-1) !== t) hud.push(t); if (e.gazeT > 0) up = Math.max(up, g.shift.crowd.list.filter((c) => c.person._hasTarget).length); } g.advance(1.5, 0.05); return { hud, up, left: g.shift.crowd.list.filter((c) => c.person._hasTarget && c !== g.shift.svc?.customer).length }; });
+  check('時鐘：背對著鐘也會發現（左上時間倒退、客人抬頭），之後恢復', ['15:29', '15:28', '15:27'].every((x) => seen.hud.includes(x)) && seen.up >= 3 && seen.left === 0, seen);
   await page.keyboard.press('1'); await adv(0.3);
   check('時鐘：撥鐘的時候照樣可以叫號', await ev(() => !!window.__game.shift.svc));
   check('時鐘：放著不管，會撥到上限為止', await until(() => window.__t.A().history.length > 0, 70) && (await outcome('clock')).join() === 'stretched', await logs(/absurd_clock/));
