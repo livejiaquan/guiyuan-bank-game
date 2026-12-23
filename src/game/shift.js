@@ -13,7 +13,7 @@ import { SOUND_NAMES } from '../audio/sfx.js';
 import { Peipei, Talk } from './peipei.js';
 import { Lunch } from './lunch.js';
 import { makeTicket, makeStampProp, makePassbook, makeIdCard, makeForm, makeCash, makeCoin, makeStampMark, makeDmFlyer, makeBentoBox } from './props.js';
-import { wayAround } from '../scene/nav.js';
+import { routeTo } from '../scene/nav.js';
 import { makeCoinBag, makeOrangeBag } from './props.js';
 
 const START = 14 * 60, CLOSE = 15 * 60 + 30;
@@ -1675,7 +1675,7 @@ export class Shift {
     if (this.phase === 'closing' && !svc) { goal = '鐵門拉下了，等抓帳…'; icon = '🔒'; kind = 'wait'; mark = null; }
     p.autoTarget = tgt;
     // 自動走到了就停（免得一直鎖住視角）
-    if (tgt && p.guideT > 1 && !er?.walkUse && Math.hypot(p.pos.x - tgt.pos.x, p.pos.z - tgt.pos.z) < 0.25) p.guideT = 0.4;
+    if (tgt && p.guideT > 1 && !er?.walkUse && !tgt.pos.via && Math.hypot(p.pos.x - tgt.pos.x, p.pos.z - tgt.pos.z) < 0.25) p.guideT = 0.4; // 繞路的中途點（via）不算到
     // 外場任務／回櫃檯：點提示條就自動走過去（手機不用自己找路）
     let onTap = null;
     if (er && (!svc || this.#outside())) onTap = () => { er.walkUse = true; p.guide(30); };
@@ -1696,21 +1696,8 @@ export class Shift {
   // ---------- 外場任務 ----------
   #outside() { return this.player.pos.z < 0.7; }
 
-  // 走路的下一個點：櫃員區和大廳之間要經過右邊的員工通道
-  #routeTo(dest) {
-    const p = this.player.pos, gx = (STAFF_PASS.minX + STAFF_PASS.maxX) / 2;
-    const meIn = p.z > 0.7, destIn = dest.z > 0.7;
-    if (meIn === destIn) {
-      if (!meIn) return wayAround(this.branch.colliders, p, dest.clone().setY(0)); // 大廳裡：繞過沙發和紅龍
-      return dest.clone();
-    }
-    const inner = new THREE.Vector3(gx, 0, 1.05), outer = new THREE.Vector3(gx, 0, -1.35);
-    const inPass = p.x > STAFF_PASS.minX && p.z < 0.9 && p.z > -1.1;
-    if (inPass) return meIn ? outer : inner;
-    const first = meIn ? inner : outer;
-    if (Math.hypot(p.x - first.x, p.z - first.z) < 0.25) return meIn ? outer : inner;
-    return meIn ? first : wayAround(this.branch.colliders, p, first); // 從大廳走回員工通道也要繞
-  }
+  // 走路的下一個點：櫃員區和大廳之間要經過右邊的員工通道，大廳裡繞過家具和紅龍（scene/nav.js）
+  #routeTo(dest) { return routeTo(this.branch.colliders, STAFF_PASS, this.player.pos, dest); }
 
   #tickErrand(dt) {
     if (this.phase !== 'shift') { if (this.errand) this.#clearErrand(); return; }
