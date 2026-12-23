@@ -133,7 +133,7 @@ function onEnd(key, s) {
   saveEnding(key);
   refreshEndingCount();
   hud.view('ending');
-  hud.panel(hud.endingHtml(key, s, unlocked().length));
+  hud.panel(hud.endingHtml(key, s, unlocked().length), 'report');
   document.getElementById('again').onclick = () => { startShift(); };
   document.getElementById('share').onclick = () => hud.shareImage(key, s);
 }

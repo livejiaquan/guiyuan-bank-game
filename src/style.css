@@ -1,5 +1,6 @@
 @import "./ui/hud-top.css";
 @import "./ui/hud-bottom.css";
+@import "./ui/report.css";
 :root {
   --red: #c91820;
   --red-deep: #7f0d12;
@@ -203,41 +204,13 @@ body.touch #touch { display: block; }
 .panel .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
 .panel label { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 10px; margin: 8px 0; font-weight: 800; }
 
-.ending-card { text-align: left; }
-.rp-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 800; color: #6b7a73; letter-spacing: .06em; border-bottom: 2px solid var(--green); padding-bottom: 5px; }
-.rp-title { display: flex; align-items: center; gap: 12px; margin: 12px 0 4px; }
-.rp-title .big { font-size: 28px; font-weight: 900; color: var(--green); line-height: 1.2; flex: 1; }
-.rp-grade { flex: none; width: 64px; height: 64px; border: 3px double var(--red); color: var(--red); border-radius: 50%; display: grid; place-items: center; transform: rotate(-8deg); font-weight: 900; line-height: 1; text-align: center; }
-.rp-grade small { display: block; font-size: 10.5px; letter-spacing: .1em; }
-.rp-grade b { display: block; font-size: 27px; }
-.ending-card > p { margin: 4px 0 10px; font-size: 15.5px; }
-.cctv-box { margin: 10px auto; background: #101412; border: 2px solid #37453f; border-radius: 10px; padding: 6px 6px 5px; max-width: 420px; box-shadow: 0 8px 20px rgba(0,0,0,.35); }
-.cctv-box img { width: 100%; height: auto; display: block; border-radius: 5px; }
-.cctv-box figcaption { color: var(--gold-bright); font-family: var(--mono); font-size: 11.5px; font-weight: 800; margin-top: 5px; letter-spacing: .06em; text-align: center; }
-.rp-facts { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 15px; }
-.rp-facts th { text-align: left; width: 6.2em; padding: 6px 8px; background: #e3ebe7; border: 1px solid #cdd8d2; font-weight: 800; color: #3d4f47; vertical-align: top; white-space: nowrap; }
-.rp-facts td { padding: 6px 8px; border: 1px solid #cdd8d2; font-weight: 700; color: var(--ink); line-height: 1.45; }
-.rp-facts td small { display: block; font-size: 13px; color: #5b6a63; font-weight: 700; }
-.rp-facts td.bad { color: #a3141b; }
-.rp-log h3 { margin: 12px 0 4px; color: var(--green); font-size: 16px; }
-.rp-log ol { list-style: none; margin: 0; padding: 0; }
-.rp-log li { display: grid; grid-template-columns: 3.4em 1fr; gap: 8px; padding: 5px 2px; border-bottom: 1px dashed #cfd6d2; font-size: 14.5px; font-weight: 700; line-height: 1.45; }
-.rp-log li time { font-family: var(--mono); font-weight: 800; color: #6b7a73; }
-.rp-log li.k-complaint, .rp-log li.k-boss_talk, .rp-log li.k-police_visit { color: #a3141b; }
-.rp-log .none { font-size: 14.5px; font-weight: 700; color: #5b6a63; }
-.rp-log details summary { cursor: pointer; font-size: 14px; font-weight: 800; color: #556; padding: 6px 0; }
-.rp-foot { font-size: 13px; color: #667; margin: 10px 0 0; text-align: center; }
-.panel { touch-action: pan-y; overscroll-behavior: contain; }
-.ending-card .row { position: sticky; bottom: -22px; margin: 10px -22px -22px; padding: 12px 14px 16px; background: linear-gradient(180deg, rgba(240,238,228,0), #f0eee4 28%); }
 .elist { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .elist li { background: #e8eeeb; border: 1px solid #d2ddd7; padding: 9px 10px; border-radius: 8px; font-size: 13.5px; font-weight: 800; }
 .elist li.locked { color: #8c9993; }
 
 /* 手機窄螢幕佈局：右下 3×2 緊湊實體機械按鍵盤，不擋櫃檯中央視線 */
 @media (max-width: 740px) {
-  .rp-title .big { font-size: 24px; }
   .panel { padding: 16px 14px; }
-  .ending-card .row { bottom: -16px; margin: 10px -14px -16px; }
   .menu-grid { grid-template-columns: 1fr 1fr; }
   .menu-grid .keycap-btn:last-child { grid-column: span 2; }
 }
