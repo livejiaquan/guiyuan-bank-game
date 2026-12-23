@@ -23,7 +23,9 @@ const HELPERS = () => {
     st() { return { phase: s.phase, enabled: P.enabled, cur: W.cur, cd: W.cd, jam: W.jamT, raise: W.raise, reload: W.reloading, ammo: { ...W.ammo }, refused: A.refused, cops: A.cops.state, list: s.projectiles.list.length, timeline: s.ledger.timeline.slice(-5).map((e) => e.text) }; }, // 沒過的時候印出來看
     alive() { return g.state() === 'play' && s.phase !== 'ended'; },
     // 窗口來一位指定的客人，站好
-    cust(arch = 'uncle', o = { fragile: false }) { const old = s.svc?.customer; if (old) { s.react.k.endService({}); old.pos.set(0, 0, -11.8); } /* 上一位先離開窗口，不然兩個人疊在同一個位置，會打到前面那位 */ s.debugArch(arch, { who: o.fragile === false ? { uncle: '開計程車的大哥', office: '房仲業務' }[arch] : null, ...o }); g.advance(7); // uncle、office 裡有退休阿伯、退休老師（打不死），一般客人要指定
+    // 指定了稱呼、來的卻不是他（有 14% 會改派成外送員，他本來就打得到）：請走換一位
+    cust(arch = 'uncle', o = { fragile: false }) { let c; for (let i = 0; i < 12; i++) { c = this.arrive(arch, o); if (!o.who || !c || c.event.who === o.who) break; } return c; },
+    arrive(arch, o) { const old = s.svc?.customer; if (old) { s.react.k.endService({}); old.pos.set(0, 0, -11.8); } /* 上一位先離開窗口，不然兩個人疊在同一個位置，會打到前面那位 */ s.debugArch(arch, { who: o.fragile === false ? { uncle: '開計程車的大哥', office: '房仲業務' }[arch] : null, ...o }); g.advance(7); // uncle、office 裡有退休阿伯、退休老師（打不死），一般客人要指定
       const c = s.svc?.customer; for (let i = 0; i < 20 && c && s.react.mayhem.bodies.busy(c.person); i++) g.advance(0.5); /* 剛被旁邊倒下的人撞倒：等他站起來 */ P.pos.set(0, 0, 1.05); return c; },
     // 對著 q 用現在手上的武器按一下
     fireAt(q) { this.look(q); g.advance(0.05); this.look(q); /* 站的地方有椅子會被推開一點，站穩了再瞄一次 */ W.debug('ready'); P.onAction('throw'); },
@@ -232,8 +234,11 @@ if (want('catch')) for (const [w, vp] of [['桌機', { width: 1366, height: 768 
     for (const st of ['reach', 'hold', 'windup', 'thrown', 'wait']) {
       const c = start(st); if (!c) { out.stages.push({ st, missing: true }); continue; }
       const name = s.react.nameOf(c), n0 = calls.length, l0 = s.ledger.timeline.length, mesh = C.seq.mesh;
+      // 他準備丟、東西飛回來的時候扳機是停用的（那顆鍵只管接）：先確定真的不會開槍，再看這時候被打死收不收得乾淨
+      const locked = ['windup', 'thrown'].includes(st), sh = W.shots; let quiet = true;
+      if (locked) { T.fireAt(T.head(c)); quiet = W.shots === sh && !c.dead && C.seq?.stage === st; A.hit({ kind: 'customer', customer: c, person: c.person }, { weapon: 'pistol', zone: 'head', dir: new V(0, 0, -1), at: T.head(c), dmg: 2, power: 1.3 }); }
       for (let i = 0; i < 3 && !c.dead; i++) T.fireAt(T.head(c));
-      const row = { st, dead: !!c.dead, left: C.acts.some((q) => q.c === c), dropped: !mesh || C.looseList.some((p) => p.mesh === mesh) };
+      const row = { st, quiet, dead: !!c.dead, left: C.acts.some((q) => q.c === c), dropped: !mesh || C.looseList.some((p) => p.mesh === mesh) };
       g.advance(12);
       const log = s.ledger.timeline.slice(l0), all = s.ledger.timeline.filter((e) => e.text?.includes(name)).map((e) => e.kind);
       row.calls = calls.slice(n0).filter((x) => x.includes(name)); row.tell = log.filter((e) => e.kind === 'complaint' && (e.who === name || e.text.includes(name))).length + (s.react.informer?.c === c ? 1 : 0);
@@ -262,7 +267,7 @@ if (want('catch')) for (const [w, vp] of [['桌機', { width: 1366, height: 768 
     return out;
   });
   console.log(`\n[接住丟回來 × 武器，${w}]`);
-  for (const x of r.stages) check(`${x.st} 的時候被開槍：那一段收掉、東西落地、沒有報警告狀，接住和擊殺都有記`, !x.missing && x.dead && !x.left && x.dropped && !x.calls.length && !x.tell && /wp_kill/.test(x.kinds) && (x.st === 'reach' || /catch/.test(x.kinds)) && (!['thrown', 'wait'].includes(x.st) || /catch_back/.test(x.kinds)), JSON.stringify(x));
+  for (const x of r.stages) check(`${x.st} 的時候被開槍：那一段收掉、東西落地、沒有報警告狀，接住和擊殺都有記`, !x.missing && x.quiet && x.dead && !x.left && x.dropped && !x.calls.length && !x.tell && /wp_kill/.test(x.kinds) && (x.st === 'reach' || /catch/.test(x.kinds)) && (!['thrown', 'wait'].includes(x.st) || /catch_back/.test(x.kinds)), JSON.stringify(x));
   check('拿著槍照樣被丟回來的東西打中', r.armed && r.armedHit);
   check('拿著沒收武器的老師、倒下的人不接東西', /^倒下了/.test(r.keeper) && /^倒下了/.test(r.corpse), `${r.keeper}／${r.corpse}`);
   check('鈴和抽屜互不擋到（準星一次、點擊三處，抽屜開關各一輪）', Object.entries(r.reach).every(([k, v]) => v.every((id) => k.startsWith(id + ' '))), JSON.stringify(r.reach));

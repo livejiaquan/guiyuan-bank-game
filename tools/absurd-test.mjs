@@ -126,7 +126,7 @@ if (want('rocket')) {
   // 撞人：一般客人會倒。前提由測試自己擺：把一位客人請到右邊空走道站著，椅子從 3.5 公尺外正對著衝
   const stand = (prot) => ev((prot) => {
     const g = window.__game, s = g.shift, r = s.absurd.rocket;
-    const c = s.crowd.list.find((x) => x.state === 'waiting' && x !== window.__c && !x.event.protected && !s.react.isFragileCust(x) && !s.react.mayhem.bodies.busy(x.person));
+    const c = s.crowd.list.find((x) => x.state === 'waiting' && x !== window.__c && !x.event.protected && !s.react.mayhem.weapons.after.protects({ kind: 'customer', customer: x, person: x.person }) && !s.react.mayhem.bodies.busy(x.person));
     if (c.seat) { c.seat.taken = null; c.seat = null; }
     c.sit = 0; c.path = []; c.pos.set(6.9, 0, -7.2); if (prot) c.event = { ...c.event, protected: true };
     window.__c = c; r.pos.set(6.9, 0, -3.6); r.vel.set(0, 0, 0); g.player.yaw = 0; g.player.pitch = -0.1; g.advance(0.05);

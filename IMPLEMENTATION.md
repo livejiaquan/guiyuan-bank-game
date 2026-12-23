@@ -132,6 +132,9 @@ node tools/monkey.mjs                    # 整班隨機亂玩
 node tools/chill-test.mjs                # 「襄理今天請假」：亂玩 3 種玩法都玩到打烊、襄理沒出現、警察最多抄資料
 node tools/weapons-test.mjs              # 防身用品：拿用收、弱勢打不死、警衛收屍、員警到場、亂玩能撐多久（約一分鐘）
 node tools/catch-test.mjs                # 客人接住你丟的東西丟回來（約一分鐘）；跟武器接在一起的部分在 weapons-test 的 catch
-node tools/weapons-fps.mjs               # 平常／5 具屍體／加上連發的畫格數對照
+node tools/coin-test.mjs                # 會跑的 1 元
+node tools/absurd-test.mjs              # 八個荒唐事件（ONLY=goat,coins 只跑幾個）
+node tools/combo-test.mjs               # 武器 × 荒唐事件 × 對打接在一起的部分（ONLY=robber,rally 只跑幾個）
+node tools/weapons-fps.mjs               # 平常／5 具屍體／加上連發／零錢倒滿地的畫格數對照，要單獨跑
 ```
 測試的第一個參數都可以帶網址（`playtest.mjs` 是第二個）；需要本機有 Chromium，路徑用 `CHROME` 指定。
