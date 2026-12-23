@@ -115,6 +115,8 @@ export function addFloorReflection(floor, { size = 512, skip = [] } = {}) {
     const target = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate;
     floor.visible = false;
     const hidden = skip.filter((o) => o.visible);
+    // 提示圈、對話框這類貼在畫面上的標記（Sprite）不是場景裡的東西，不該出現在地板倒影裡
+    for (const o of scene.children) if (o.isSprite && o.visible) hidden.push(o);
     for (const o of hidden) o.visible = false;
     renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = false;
     renderer.setRenderTarget(rt);
