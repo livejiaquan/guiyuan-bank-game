@@ -38,6 +38,11 @@ export const GAITS = {
   stroll: { ...NORMAL, stride: 0.86, arm: 0.75, sway: 0.055 },
   heavy: { ...NORMAL, stride: 0.96, bounce: 1.2, arm: 0.85, sway: 0.05, spread: 0.04 },
   boss: { ...NORMAL, stride: 0.9, bounce: 0.8, arm: 0.2, lean: -0.06, sway: 0.04, behind: true },
+  // 行員。襄理：小碎步、身體往前衝、手肘彎起來用力擺（pump），慢慢巡的時候（每秒 1.5 公尺以下）手背在後面；
+  // 珮珮姐：拖著腳、屁股晃、邊走邊滑手機；警衛：挺直、步子平穩
+  manager: { ...NORMAL, stride: 0.80, bounce: 1.15, arm: 1.5, lean: 0.14, sway: 0.022, twist: 0.8, lift: 0.85, behind: 1.5, pump: 0.09 },
+  lazy: { ...NORMAL, stride: 0.80, bounce: 0.45, arm: 0.4, lean: -0.02, sway: 0.075, twist: 1.5, lift: 0.3, spread: 0.015, phone: true },
+  steady: { ...NORMAL, stride: 1.0, bounce: 0.7, arm: 0.85, lean: 0, sway: 0.016, twist: 0.6, lift: 0.95, spread: 0.04 },
 };
 
 const LEG = THIGH + SHIN;
@@ -121,13 +126,21 @@ export function locomote(pose, walk, look) {
   pose.twist += 0.13 * style.twist * swing * Math.min(1, reach * 4) * w;
   pose.nod += (style.nod + (style.phone ? 0.30 : 0)) * w - style.lean * 0.5 * w;
   // 擺手：跟同一邊的腳相反
-  const amount = (0.03 + reach * 0.42) * style.arm * (run ? 1.4 : 1);
-  if (style.behind && !run && freeArm(pose, 'l') && freeArm(pose, 'r')) {
-    pose.lx += (-0.045 - pose.lx) * w; pose.rx += (0.050 - pose.rx) * w;
-    pose.ly += 0.085 * w; pose.ry += 0.075 * w;
-    pose.lz += (-0.150 - pose.lz) * w; pose.rz += (-0.150 - pose.rz) * w;
+  // behind：手背在後面。true 是一直背著；給數字是走得比這個速度慢才背著（快起來就放下來擺手）
+  const hold = style.behind && !run && freeArm(pose, 'l') && freeArm(pose, 'r')
+    ? (style.behind === true ? 1 : smooth((style.behind - (walk.speed ?? 0)) / 0.4)) : 0;
+  const amount = (0.03 + reach * 0.42) * style.arm * (run ? 1.4 : 1) * (1 - hold);
+  if (hold > 0) {
+    const k = w * hold;
+    pose.lx += (-0.045 - pose.lx) * k; pose.rx += (0.050 - pose.rx) * k;
+    pose.ly += 0.085 * k; pose.ry += 0.075 * k;
+    pose.lz += (-0.150 - pose.lz) * k; pose.rz += (-0.150 - pose.rz) * k;
+    if (hold >= 1) return;
+    // 手正要放下來或背回去：兩邊各擺一點，下面不再用「手是不是垂著」判斷
+    pose.lz -= swing * amount; pose.rz += swing * amount;
     return;
   }
+  const pump = style.pump ?? 0;
   if (style.phone && !run && freeArm(pose, 'r')) {
     pose.phone = 1;
     pose.scroll = Math.sin(walk.phase * 9);
@@ -135,12 +148,12 @@ export function locomote(pose, walk, look) {
   }
   if (freeArm(pose, 'l')) {
     pose.lz -= swing * amount;
-    pose.ly += (Math.max(0, -swing) * amount * 0.45 + (run ? 0.20 : 0)) * w;
+    pose.ly += (Math.max(0, -swing) * amount * 0.45 + (run ? 0.20 : pump)) * w;
     pose.lx -= style.spread * 0.6 * w;
   }
   if (freeArm(pose, 'r')) {
     pose.rz += swing * amount;
-    pose.ry += (Math.max(0, swing) * amount * 0.45 + (run ? 0.20 : 0)) * w;
+    pose.ry += (Math.max(0, swing) * amount * 0.45 + (run ? 0.20 : pump)) * w;
     pose.rx += style.spread * 0.6 * w;
   }
 }

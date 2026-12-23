@@ -4,6 +4,7 @@ import { setAtlasScale } from '../characters/atlas.js';
 import * as THREE from 'three';
 import { createPerson } from '../characters/person.js';
 import { LOBBY } from '../scene/branch.js';
+import { walkStep, startWalk, turn } from './walk.js';
 
 let seedCounter = 1000;
 if (LOW) setAtlasScale(0.75); // 省電模式：人物貼圖 2048 → 1536，顯示記憶體少一半
@@ -23,7 +24,6 @@ const PACE = { elder: 0.8, stroll: 0.88, slouch: 0.92, phone: 0.86, heavy: 0.93,
 const FIDGETS = new Set(['idle', 'phone', 'scroll', 'ticket', 'peek', 'rummage', 'check_watch', 'sigh', 'sit',
   'sit_scroll', 'sit_ticket', 'sit_peek', 'sit_rummage', 'sit_check_watch', 'sit_sigh', 'sit_phone', 'sit_arms_crossed']);
 const BAG_PEOPLE = new Set(['grandma', 'auntie', 'accountant', 'rich', 'scam_victim']);
-const turn = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 const ease = (v) => v * v * (3 - 2 * v);
 
 export class Customer {
@@ -78,8 +78,7 @@ export class Customer {
     this.sit = 0; this.sitAt = null;
     this.onArrive = onArrive;
     this.running = run;
-    this.heading = this.person.group.rotation.y;
-    this.best = Infinity; this.stuckT = 0; this.ghostT = 0; this.detoured = false;
+    startWalk(this, this.person.group);
     this.person.setAction(run ? 'run' : 'walk');
   }
 
@@ -106,81 +105,20 @@ export class Customer {
     this.person.update(dt, t);
   }
 
-  // 沿著路線走：起步加速、快到放慢、轉彎走弧線、前面有人就跟著或繞過、太擠就側身
+  // 沿著路線走（走法在 walk.js，跟行員共用）：客人另外會閃人、閃家具，太擠就側身
   #walk(dt, g) {
-    const tgt = this.path[0], last = this.path.length === 1;
-    const dx = tgt.x - g.position.x, dz = tgt.z - g.position.z, d = Math.hypot(dx, dz);
-    if (d < (last ? 0.08 : 0.26)) {
-      this.path.shift();
-      this.best = Infinity; this.stuckT = 0;
-      if (!this.path.length) {
-        this.v = 0;
-        this.person.setAction(this.idleAfter ?? 'idle');
-        const cb = this.onArrive; this.onArrive = null; cb?.(this);
-      }
-      return;
-    }
-    const top = this.speed * (this.running ? 2.2 : 1);
-    const rate = this.running ? 8 : 5.5; // 一秒最多轉幾弧度
     const inside = this.state !== 'outside' && this.state !== 'leaving_out';
-    let want = top;
-    let aim = Math.atan2(dx, dz);
-    let squeeze = 0;
-    // 別的客人：同方向的跟在後面，擋路的從旁邊繞，貼太近就推開
-    let px = 0, pz = 0;
+    const o = this.walkOpts ??= { push: (x, z) => this.#avoid(x, z), around: (from, to) => detour(from, to, this.colliders).slice(0, -1) };
     const people = this.crowd?.list;
-    if (people && !(last && d < 0.6) && !(this.ghostT > 0)) {
-      const hx = Math.sin(this.heading), hz = Math.cos(this.heading);
-      for (const o of this.crowd.extras ? people.concat(this.crowd.extras) : people) {
-        if (o === this || o.sit > 0.5 || o.person?.group.visible === false) continue;
-        const ox = o.pos.x - g.position.x, oz = o.pos.z - g.position.z, od = Math.hypot(ox, oz);
-        if (od > 1.5 || od < 1e-4) continue;
-        const ahead = ox * hx + oz * hz, side = ox * hz - oz * hx; // side > 0：他在我左手邊
-        if (ahead > 0.05 && ahead < 1.25 && Math.abs(side) < 0.52) {
-          const same = o.path?.length && o.v > 0.25 && Math.cos(o.heading - this.heading) > 0.4;
-          if (same) want = Math.min(want, Math.max(0.15, o.v * THREE.MathUtils.clamp((ahead - 0.55) / 0.35, 0, 1.2)));
-          else {
-            const near = 1 - ahead / 1.25, gap = 1 - Math.abs(side) / 0.52;
-            aim += (side > 0 ? -1 : 1) * near * gap * 1.5;
-            want = Math.min(want, top * (1 - 0.5 * near * gap));
-          }
-        }
-        if (od < 0.75 && Math.abs(ahead) < 0.45 && (0.75 - od) / 0.3 > Math.abs(squeeze)) squeeze = (0.75 - od) / 0.3 * (side > 0 ? 1 : -1);
-        if (od < 0.5) { px -= ox / od * (0.5 - od); pz -= oz / od * (0.5 - od); }
-      }
-    }
-    if (this.ghostT > 0) this.ghostT -= dt;
-    const diff = turn(this.heading, aim);
-    // 快到終點、要轉大彎的時候放慢
-    if (last) want = Math.min(want, Math.sqrt(2 * 2.4 * d) + 0.3);
-    want *= THREE.MathUtils.clamp(1.25 - Math.abs(diff) / 1.4, 0.22, 1);
-    if (Math.abs(diff) > 0.35) want = Math.min(want, Math.max(0.3, d * rate * 0.55));
-    this.v += THREE.MathUtils.clamp(want - this.v, -4 * dt, (this.running ? 5 : 2.6) * dt);
-    this.heading += THREE.MathUtils.clamp(diff, -rate * dt, rate * dt);
-    // 最後一小段直接對準，不然會在終點旁邊繞圈
-    const go = last && d < 0.4 ? Math.atan2(dx, dz) : this.heading;
-    const step = Math.min(d, this.v * dt);
-    let nx = g.position.x + Math.sin(go) * step + px * Math.min(1, dt * 6);
-    let nz = g.position.z + Math.cos(go) * step + pz * Math.min(1, dt * 6);
-    if (inside) {
-      const fx = nx, fz = nz;
-      [nx, nz] = this.#avoid(nx, nz);
-      // 貼著家具或紅龍走過去：身體轉一點，側著過
-      const rub = Math.hypot(nx - fx, nz - fz);
-      if (rub > 1e-4 && !squeeze) squeeze = Math.min(1, rub / Math.max(1e-4, step) * 1.6) * (((nx - fx) * Math.cos(go) - (nz - fz) * Math.sin(go)) > 0 ? -1 : 1);
-    }
-    g.position.x = nx; g.position.z = nz;
-    this.squeeze = THREE.MathUtils.damp(this.squeeze ?? 0, THREE.MathUtils.clamp(squeeze, -1, 1), 7, dt);
-    this.targetYaw = this.heading + this.squeeze * 0.85;
-    // 卡住了（被人擋死）：先不管別人直接穿過去，總比永遠走不到好
-    const left = Math.hypot(tgt.x - nx, tgt.z - nz);
-    if (left < this.best - 0.02) { this.best = left; this.stuckT = 0; }
-    else if ((this.stuckT += dt) > 1.2) {
-      // 先看是不是被家具、紅龍擋住：是的話從它的角落繞過去
-      const around = inside ? detour(g.position, tgt, this.colliders).slice(0, -1) : [];
-      if (around.length && !this.detoured) { this.path.unshift(...around); this.detoured = true; } else this.ghostT = 1.6;
-      this.stuckT = 0; this.best = Infinity;
-    }
+    const r = walkStep(this, g, dt, {
+      top: this.speed * (this.running ? 2.2 : 1), fast: this.running,
+      others: people && (this.crowd.extras ? people.concat(this.crowd.extras) : people),
+      push: inside ? o.push : null, around: inside ? o.around : null,
+    });
+    if (r === 2) {
+      this.person.setAction(this.idleAfter ?? 'idle');
+      const cb = this.onArrive; this.onArrive = null; cb?.(this);
+    } else if (r === 0) this.targetYaw = this.heading + this.squeeze * 0.85;
   }
 
   // 等叫號：有椅子就坐下，每隔一陣子換個小動作

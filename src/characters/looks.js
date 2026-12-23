@@ -9,15 +9,15 @@ const uniform = {
 
 const roles = {
   teller: uniform,
-  coworker: { ...uniform, expression: 'bored', feature: 'makeup', gait: 'stroll' },
+  coworker: { ...uniform, expression: 'bored', feature: 'makeup', gait: 'lazy' },
   boss: {
     build: 'belly', hair: 'combover', hairColors: ['#2c292b'], top: 'suit', topColors: ['#30353f', '#383b48'],
     bottomColor: '#30323f', accessories: ['tie', 'glasses'], height: 1.74,
-    width: 1.04, expression: 'forced_smile', feature: 'tired', gait: 'boss',
+    width: 1.04, expression: 'forced_smile', feature: 'tired', gait: 'manager',
   },
   guard: {
     build: 'm', hair: 'cap', top: 'shirt', topColors: ['#23385a'], tucked: true,
-    bottomColor: '#222c43', accessories: [], height: 1.75, width: 1.13, feature: 'stubble', gait: 'heavy',
+    bottomColor: '#222c43', accessories: [], height: 1.75, width: 1.13, feature: 'stubble', gait: 'steady',
   },
   police: {
     build: 'm', hair: 'cap', plainCapColor: '#192839', top: 'shirt', topColors: ['#22334a'], tucked: true,

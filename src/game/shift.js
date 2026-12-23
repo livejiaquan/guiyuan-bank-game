@@ -11,6 +11,7 @@ import { recastDelivery } from './crowd.js';
 import { Ledger, witness } from './ledger.js';
 import { SOUND_NAMES } from '../audio/sfx.js';
 import { Peipei, Talk } from './peipei.js';
+import { Walker } from './walk.js';
 import { Lunch } from './lunch.js';
 import { makeTicket, makeStampProp, makePassbook, makeIdCard, makeForm, makeCash, makeCoin, makeStampMark, makeDmFlyer, makeBentoBox } from './props.js';
 import { makeCoinBag, makeOrangeBag, makeSeal, makeInkPad } from './props.js';
@@ -50,30 +51,6 @@ const COIN_SPOTS = [
   { pos: [6.2, 0.012, 3.9], where: '金庫門前' },
   { pos: [-1.9, 0.012, 0.95], where: '櫃檯下面' },
 ];
-
-class Walker {
-  constructor(person) { this.person = person; this.path = []; this.speed = 1.3; this.cb = null; this.after = 'idle'; }
-  go(points, cb, after = 'idle') { this.path = points.map((p) => p.clone()); this.cb = cb; this.after = after; this.person.setAction('walk'); }
-  update(dt, t) {
-    const g = this.person.group;
-    if (this.path.length) {
-      const tg = this.path[0], dx = tg.x - g.position.x, dz = tg.z - g.position.z, d = Math.hypot(dx, dz);
-      if (d < 0.06) {
-        this.path.shift();
-        if (!this.path.length) { this.person.setAction(this.after); const cb = this.cb; this.cb = null; cb?.(); }
-      } else {
-        const s = Math.min(d, this.speed * dt);
-        g.position.x += (dx / d) * s; g.position.z += (dz / d) * s;
-        this.yaw = Math.atan2(dx, dz);
-      }
-    }
-    if (this.yaw !== undefined) {
-      let dy = this.yaw - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-      g.rotation.y += dy * Math.min(1, dt * 8);
-    }
-    this.person.update(dt, t);
-  }
-}
 
 export class Shift {
   constructor(k) {

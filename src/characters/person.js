@@ -392,6 +392,7 @@ class Person {
     if (distance > 8 * dt + 0.02) distance = 0; // 被瞬間搬到別的地方
     const speed = dt > 0 ? distance / dt : 0;
     this._speed += (speed - this._speed) * (1 - Math.exp(-dt * 12));
+    walk.speed = this._speed;
     const pose = this._pose;
     const moving = this._speed > 0.12 && !pose.sit && !pose.fall && !pose.pickedUp;
     walk.weight += ((moving ? 1 : 0) - walk.weight) * (1 - Math.exp(-dt * (moving ? 9 : 7)));
