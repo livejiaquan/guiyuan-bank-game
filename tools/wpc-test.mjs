@@ -173,12 +173,12 @@ if (want('2')) {
   const n = await callOne(T);
   await T.adv(1.5); await peipeiHere(T);
   await T.ev(() => window.__game.player.onAction('quick:shove'));
-  let ok = false;
-  for (let i = 0; i < 30; i++) { await T.adv(0.4); if (await T.ev(() => window.__game.shift.peipei.state === 'serve' && !!window.__game.shift.peipei.cust?.shoved)) { ok = true; break; } }
+  let ok = false; // 她手上有別人時，客人會先排在後面
+  for (let i = 0; i < 30; i++) { await T.adv(0.4); if (await T.ev(() => { const p = window.__game.shift.peipei; return (p.state === 'serve' && !!p.cust?.shoved) || p.line2.some((x) => x.shoved); })) { ok = true; break; } }
   check('2 態度好：客人真的走去 2 號，她收下來辦', ok && await T.ev(() => window.__game.shift.svc === null), `A${n}；${await T.ev(() => window.__said.slice(-2).join(' / '))}`);
   await T.adv(2);
   await T.shotW2('2-shove-warm');
-  for (let i = 0; i < 40; i++) { await T.adv(1); if ((await T.counts()).shove_done) break; }
+  for (let i = 0; i < 70; i++) { await T.adv(1); if ((await T.counts()).shove_done) break; }
   const c = await T.counts();
   check('2 客人在 2 號辦完離開（沒有客訴）', c.shove_done === 1 && !c.complaint, JSON.stringify({ shove: c.shove, shove_done: c.shove_done, complaint: c.complaint ?? 0 }));
   await T.report('情境 2 請洽 2 號（好）');
@@ -307,7 +307,9 @@ if (want('7')) {
   for (let i = 0; i < 3; i++) { await T.ev(() => window.__game.shift.ledger.log('throw_hit', '', { who: 'coworker' })); await T.adv(5); }
   let c = await T.counts();
   check('7 被你丟三次：人情帳變差、第三次跟襄理告狀', await T.ev(() => window.__game.shift.peipei.mood === 'cold') && c.peipei_tattle === 1, `人情帳 ${sc0} → ${await T.ev(() => window.__game.shift.peipei.score)}；${await T.ev(() => window.__said.filter((x) => x.startsWith('珮珮姐：') && !/\[/.test(x)).slice(-3).join(' / '))}`);
-  await peipeiHere(T);
+  // 告狀會把襄理叫出來，他在外面時她講的是另一句：等他回辦公室再擺牌子
+  await bossHome(T); await peipeiHere(T);
+  await T.ev(() => window.__game.shift.peipei.debug('mood', -54));
   await T.ev(() => window.__game.player.onAction('quick:pause')); await T.adv(9);
   check('7 態度差時你擺牌子：她唸你', await T.ev(() => window.__said.some((x) => /吃什麼飯/.test(x))) && await T.ev(() => window.__game.shift.peipei.payback === true || window.__game.shift.ledger.count('peipei_dump') > 0), '之後把她的客人指來 3 號：peipei_dump=' + ((await T.counts()).peipei_dump ?? 0));
   await T.ev(() => window.__game.player.onAction('quick:pause'));

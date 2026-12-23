@@ -101,7 +101,7 @@ for (let i = 0; i < 5000; i++) {
   }
   await page.waitForTimeout(20);
 }
-await page.waitForTimeout(2500);
+await page.waitForFunction(() => window.__game.state() === 'ending', null, { timeout: 20000 }).catch(() => errors.push('沒有走到結局畫面'));
 const res = await page.evaluate(() => {
   const s = window.__game.shift, log = s.reactionLog;
   const kinds = {}; for (const r of log) kinds[r.type] = (kinds[r.type] ?? 0) + 1;
