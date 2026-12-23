@@ -95,8 +95,8 @@ const WHO = {
   講台語的阿姨: { fabric: 'floralA', trim: '#8f2234' },
   市場攤商老闆娘: { accessories: ['apron', 'sleevelets'], shoes: 'boot', topColors: ['#c9b9a2', '#b8c4b0'], fabric: 'cloth', trim: null, pants: 'cloth' },
   抱小孩的媽媽: { hair: 'ponytail', top: 'tshirt', topColors: ['#e0c9b8', '#b9c9d4', '#d7c7dc'], fabric: 'stripe', trim: null, feature: 'tired', accessories: ['backpack'], gearColor: '#c7a3a0' },
-  聲音很大的大叔: { hair: 'short', feature: 'stubble' },
-  餘額幾百卻氣勢很強的客人: { top: 'shirt', fabric: 'floralB', topColors: ['#ffffff'], trim: '#4a4270', accessories: ['sunglasses'], tucked: false },
+  聲音很大的大叔: { hair: 'short', feature: 'stubble', wig: true },
+  餘額幾百卻氣勢很強的客人: { top: 'shirt', fabric: 'floralB', topColors: ['#ffffff'], trim: '#4a4270', accessories: ['sunglasses'], tucked: false, wig: true },
   開計程車的大哥: { top: 'vest', topColors: ['#6b6a52', '#4e5a66'], fabric: 'cloth', innerColor: '#d9d5c8', innerFabric: 'plaid', hair: 'short', shoes: 'sneaker' },
   穿拖鞋的大哥: { top: 'tank', topColors: ['#f0efe9', '#d8d6cf'], fabric: 'knit', pants: 'shorts', bottomColor: '#4b5a73', shoes: 'slipper', tucked: false },
   退休阿伯: { hair: 'cap', plainCapColor: '#8a2f35', top: 'vest', topColors: ['#7b7459', '#5f6b5a'], fabric: 'cloth', innerColor: '#e6e0d0', innerFabric: 'plaid', feature: 'elder', gait: 'elder', shoes: 'sneaker' },
@@ -170,5 +170,9 @@ export function resolveLook({ seed = 0, role = 'customer', archetype, who, look 
   result.height = Math.min(1.85, Math.max(1.45, result.height));
   result.width = Math.min(1.3, Math.max(0.8, result.width));
   result.accessories = new Set(result.accessories);
+  // 頭上可以被打飛的那一頂（person.detachHeadwear()）。假髮只有短髮的男生戴得起來，底下是地中海
+  const wig = result.wig && !female && (result.hair === 'short' || result.hair === 'flat');
+  result.headwear = result.hair === 'helmet' || result.accessories.has('helmet') ? 'helmet'
+    : result.hair === 'cap' || result.accessories.has('cap') ? 'cap' : wig ? 'wig' : null;
   return result;
 }

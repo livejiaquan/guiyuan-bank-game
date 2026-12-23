@@ -22,6 +22,7 @@ const DAMPING = 8;
 const euler = new THREE.Euler();
 const HANGING = ['umbrella', 'bag', 'sack', 'drink'];
 const quat = new THREE.Quaternion();
+const matrix = new THREE.Matrix4();
 let featureGeometry;
 
 class Person {
@@ -78,12 +79,14 @@ class Person {
     this._rigActive = false;
     this.sitHeight = 0;
     this._carried = new Set();
+    this._bare = false;
     this._rigOut = Object.fromEntries(RIG_PARTS.map(part => [part, new THREE.Vector3()]));
 
     // 綁骨架時手腳都是直的；綁完才擺成站姿
     const bounds = new THREE.Box3().setFromObject(this._visual, true);
     this._parts.mergeRigid(this._model.phone);
     this._body = this._parts.buildBody(this._visual, bounds);
+    this._parts.showPiece(this._body, 'under', false);
     samplePose(this._pose, 'idle', 0, 0, 1, this._phase, look);
     this._pose.lift = this._pose.sway = 0;
     this._applyLimbs(this._pose);
@@ -166,6 +169,41 @@ class Person {
     on ? this._carried.add(name) : this._carried.delete(name);
   }
   has(accessory) { return this._look.accessories.has(accessory); }
+
+  // 現在頭上戴的：'cap' 帽子、'helmet' 安全帽、'wig' 假髮；沒有（或已經被打掉）是 null
+  get headwear() { return this._bare ? null : this._look.headwear ?? null; }
+
+  // 頭上那頂被打飛：頭上的消失，露出底下的頭（帽子、安全帽底下是頭髮，假髮底下是地中海）。
+  // 回傳一個一模一樣的 Mesh（沒有掛在任何東西底下，位置、角度、大小就是還在頭上的樣子，原點在帽子底部中間），
+  // 拿去丟就好；userData.headwear 是哪一種。本來就沒戴或已經掉了回 null。
+  // 幾何是這個人的，他被 dispose() 時一起收掉，不要自己 dispose。
+  detachHeadwear() {
+    const type = this.headwear;
+    if (!type || this._disposed) return null;
+    const loose = this._parts.loosePiece('headwear');
+    if (!loose) return null;
+    this._bare = true;
+    this._parts.showPiece(this._body, 'headwear', false);
+    this._parts.showPiece(this._body, 'under', true);
+    const mesh = new THREE.Mesh(loose.geometry, this._body.material);
+    loose.bone.updateWorldMatrix(true, false);
+    matrix.makeTranslation(loose.offset.x, loose.offset.y, loose.offset.z).premultiply(loose.bone.matrixWorld);
+    matrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
+    mesh.castShadow = this._castShadow;
+    mesh.name = type;
+    mesh.userData.headwear = type;
+    return mesh;
+  }
+
+  // 把被打掉的那一頂戴回去（撿回來、換場景）。真的有戴回去回 true
+  attachHeadwear() {
+    if (!this._bare || this._disposed) return false;
+    this._bare = false;
+    this._parts.showPiece(this._body, 'under', false);
+    this._parts.showPiece(this._body, 'headwear', true);
+    return true;
+  }
+
 
   // 現在走多快（公尺／秒），依實際移動量出來
   get speed() { return this._speed; }
