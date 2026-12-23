@@ -76,31 +76,33 @@ const spice = (kind = '') => (SPICY.find(([, re]) => re.test(kind)) ?? [40])[0];
 // 同一下的紀錄接成一行：丟中某人＋他被打倒＋他的反應 →「用印章丟中 A101，跌坐在地上：說要驗傷，打了 110」。
 // 每一段都是事件簿裡真的有的，只是日報上讀成一句、不重複列；找不到對應的照原樣列。
 export function pairReactions(timeline) {
+  // 交到日報的紀錄只有時間、種類、文字（結算時已經把連續重複的收成「（×N）」），所以人名、東西、次數都從文字認
+  const P = timeline.map((t) => { const m = /^(.*)（×(\d+)）$/.exec(t.text ?? ''); return { text: m ? m[1] : t.text ?? '', n: m ? +m[2] : 1 }; });
   const isHit = (t) => t.kind === 'throw_hit' || t.kind === 'hurt';
-  const target = (t) => /丟中\s*(.+?)(?:（×\d+）)?$/.exec(t.text ?? '')?.[1];
-  const sameHit = (r, name) => isHit(r) && target(r) === name;
+  const hitOf = (k) => (timeline[k] && isHit(timeline[k]) ? /^用(.+?)丟中\s*(.+)$/.exec(P[k].text) : null); // →[, 東西, 誰]
+  const downOf = (k) => (timeline[k]?.kind === 'knockdown' ? /^\s*(.+?)\s*被(?!倒下來的)(.+?)打倒，(.+)$/.exec(P[k].text) : null); // →[, 誰, 東西, 怎麼倒]；被倒下來的人撞倒的不算
   const used = new Set(), merged = new Map();
   timeline.forEach((t, i) => {
-    const name = isHit(t) && target(t);
-    if (!name) return;
-    // 倒地：「A101 被印章打倒，跌坐在地上」只留逗號後面那半句。被倒下來的人撞倒的（by）是另一件事，不併
-    const isDown = (r, k) => r.kind === 'knockdown' && !used.has(k) && !merged.has(k) && r.who === name && !r.by && (!t.obj || !r.obj || r.obj === t.obj);
+    const hit = hitOf(i);
+    if (!hit) return;
+    const [, obj, name] = hit, n = P[i].n;
+    const sameHit = (k) => hitOf(k)?.[2] === name;
+    const isDown = (k) => { const d = downOf(k); return !!d && !used.has(k) && !merged.has(k) && d[1] === name && (obj === '東西' || d[2] === obj) && P[k].n === n; };
     let down = -1;
     // 遊戲是先記倒地、再記丟中，所以先往前找；中間隔著同一個人的另一次丟中就不是這一下的
-    for (let k = i - 1; k >= Math.max(0, i - 2) && down < 0; k--) { if (sameHit(timeline[k], name)) break; if (isDown(timeline[k], k)) down = k; }
+    for (let k = i - 1; k >= Math.max(0, i - 2) && down < 0; k--) { if (sameHit(k)) break; if (isDown(k)) down = k; }
     for (let k = i + 1; k < Math.min(timeline.length, i + 5) && down < 0; k++) {
-      if (sameHit(timeline[k], name)) break;
-      if (isDown(timeline[k], k) && !timeline.slice(k + 1, k + 3).some((r) => sameHit(r, name))) down = k; // 後面緊接著同一個人的丟中：那筆倒地是下一次的
+      if (sameHit(k)) break;
+      if (isDown(k) && !(sameHit(k + 1) || sameHit(k + 2))) down = k; // 後面緊接著同一個人的丟中：那筆倒地是下一次的
     }
-    let text = t.text;
-    if (down >= 0) { used.add(down); const how = /，([^，]+)$/.exec(timeline[down].text ?? '')?.[1]; if (how) text += `，${how}`; }
-    // 反應：之後 4 筆內、同一個名字開頭的那一筆
+    let text = P[i].text;
+    if (down >= 0) { used.add(down); text += `，${downOf(down)[3]}`; }
+    // 反應：之後 4 筆內、同一個名字開頭、次數一樣的那一筆
     let paired = down >= 0;
     for (let j = i + 1; j < Math.min(timeline.length, i + 5 + (down > i ? 1 : 0)); j++) {
-      const r = timeline[j];
-      if (sameHit(r, name)) break; // 同一個人又被丟一次：後面的反應算那一次的
-      if (used.has(j) || r.kind !== 'react' || !r.text?.startsWith(name)) continue;
-      const rest = r.text.slice(name.length).replace(/^[\s，]+/, '');
+      if (sameHit(j)) break; // 同一個人又被丟一次：後面的反應算那一次的
+      if (used.has(j) || timeline[j].kind !== 'react' || !P[j].text.startsWith(name) || P[j].n !== n) continue;
+      const rest = P[j].text.slice(name.length).replace(/^[\s，]+/, '');
       if (!rest) continue;
       used.add(j); text += `：${rest}`; paired = true;
       break;
@@ -109,7 +111,7 @@ export function pairReactions(timeline) {
     // 放在這一下最早那筆的位置（倒地先記的話就是倒地那一格），後面「被倒下來的他撞倒」才會排在他後面
     const at = down >= 0 && down < i ? down : i;
     if (at !== i) { used.delete(at); used.add(i); }
-    merged.set(at, { ...t, text, paired: true, down: down >= 0 });
+    merged.set(at, { ...t, text: n > 1 ? `${text}（×${n}）` : text, paired: true, down: down >= 0 });
   });
   return timeline.flatMap((t, i) => (used.has(i) ? [] : [merged.get(i) ?? t]));
 }
