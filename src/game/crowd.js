@@ -413,9 +413,46 @@ export class Crowd {
     c.idleAfter = 'idle';
     setTimeout(() => {
       c.speed = dazed ? 0.8 : angry ? 1.9 : 1.3;
-      c.goTo([new THREE.Vector3(c.pos.x + (Math.random() - 0.5), 0, -2.4), new THREE.Vector3((Math.random() - 0.5) * 2, 0, -12.5), a.entrance, a.outside, new THREE.Vector3((Math.random() < 0.5 ? -1 : 1) * 14, 0, -19)], () => this.remove(c));
+      c.goTo([...this.#wayOut(c.pos), a.entrance, a.outside, new THREE.Vector3((Math.random() < 0.5 ? -1 : 1) * 14, 0, -19)], () => this.remove(c));
       c.state = 'leaving_out';
     }, dazed ? 1300 : 500);
+  }
+
+  // 離開時在大廳裡走的那一段，走到門口裡面為止。
+  // 人在窗口前、那個窗口有紅龍車道（anchors.queueLanes[窗口] = [入口, …, 出口]，bank 線提供）：沿車道倒著走回入口，靠右走讓出進來的人；
+  // 沒有車道的窗口照舊先退到 z -2.4。之後每一段有家具或紅龍的碰撞框擋著就從角落繞（離開的人走路時不做避障，靠這裡先排好）。
+  #wayOut(from) {
+    const door = new THREE.Vector3((Math.random() - 0.5) * 2, 0, -12.5);
+    const lane = from.z > -2.75 && Object.values(this.branch.anchors.queueLanes ?? {})
+      .filter((l) => l.at(-1).distanceTo(from) < 2.4)
+      .sort((p, q) => p.at(-1).distanceTo(from) - q.at(-1).distanceTo(from))[0];
+    const via = lane ? lane.map((q) => new THREE.Vector3(q.x + 0.45, 0, q.z)).reverse()
+      : from.z > -2.4 ? [new THREE.Vector3(from.x + (Math.random() - 0.5), 0, -2.4)] : [];
+    const path = [];
+    let at = from;
+    for (const q of [...via, door]) { path.push(...this.#around(at, q)); at = q; }
+    return path;
+  }
+
+  // 給不是客人的角色（警察、訪客那種照固定幾個點走的）用：點照舊，但兩點之間有紅龍就從柱子外面繞，點剛好落在紅龍上就挪到旁邊。
+  // 只看紅龍（branch.stanchions.colliders，bank 線提供；沒有就原樣回傳），其他家具他們原本的點就排好了。
+  aroundBelts(from, points) {
+    const belts = this.branch.stanchions?.colliders?.filter((c) => c.minZ > -1e5);
+    if (!belts?.length) return points.map((p) => p.clone());
+    const pad = 0.4;
+    const clear = (p) => {
+      const q = p.clone();
+      for (const c of belts) {
+        if (!(q.x > c.minX - pad && q.x < c.maxX + pad && q.z > c.minZ - pad && q.z < c.maxZ + pad)) continue;
+        const [d, x, z] = [[q.x - (c.minX - pad), c.minX - pad, q.z], [c.maxX + pad - q.x, c.maxX + pad, q.z], [q.z - (c.minZ - pad), q.x, c.minZ - pad], [c.maxZ + pad - q.z, q.x, c.maxZ + pad]].sort((m, n) => m[0] - n[0])[0];
+        if (d >= 0) q.set(x, 0, z);
+      }
+      return q;
+    };
+    const out = [];
+    let at = from;
+    for (const p of points.map(clear)) { out.push(...detour(at, p, belts)); at = p; }
+    return out;
   }
 
   remove(c) {

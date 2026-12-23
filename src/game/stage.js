@@ -24,7 +24,8 @@ export class Stage {
   move(person, points, speed = 1.4, cb = null, after = 'idle', { run = false } = {}) {
     this.movers = this.movers.filter((m) => m.person !== person);
     person.setAction(run ? 'run' : 'walk');
-    const m = { person, path: points.map((p) => p.clone()), speed, cb, after };
+    // route：有設的話（警察那一組設成繞過紅龍），把要走的點先交給它排過
+    const m = { person, path: this.route?.(person.group.position, points) ?? points.map((p) => p.clone()), speed, cb, after };
     this.movers.push(m);
     return m;
   }
