@@ -8,13 +8,13 @@ function bankEnvironment() {
   const s = new THREE.Scene();
   const flat = (hex, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), side: THREE.DoubleSide });
   const put = (w, h, x, y, z, rx, ry, mat) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); s.add(m); };
-  put(18, 19, 0, 0, -4.7, -Math.PI / 2, 0, flat(0xb8b2a4, 0.7));      // 地板
-  put(18, 19, 0, 3.4, -4.7, Math.PI / 2, 0, flat(0xd8d5cc, 0.55));     // 天花板
-  put(19, 3.4, -9, 1.7, -4.7, 0, Math.PI / 2, flat(0xe6e2d8, 0.6));    // 左右牆
-  put(19, 3.4, 9, 1.7, -4.7, 0, -Math.PI / 2, flat(0xe6e2d8, 0.6));
+  put(18, 19, 0, 0, -4.7, -Math.PI / 2, 0, flat(0xc8c6bf, 0.8));      // 地板
+  put(18, 19, 0, 3.4, -4.7, Math.PI / 2, 0, flat(0xe2e1dc, 0.7));      // 天花板
+  put(19, 3.4, -9, 1.7, -4.7, 0, Math.PI / 2, flat(0xecebe6, 0.75));   // 左右牆
+  put(19, 3.4, 9, 1.7, -4.7, 0, -Math.PI / 2, flat(0xecebe6, 0.75));
   put(18, 3.4, 0, 1.7, 4.7, 0, Math.PI, flat(0x1d4a3c, 0.5));          // 綠牆
   put(18, 3.4, 0, 1.7, -14, 0, 0, flat(0xcfe6f5, 1.8));                // 落地窗外的天光
-  const lamp = flat(0xfff6e4, 6);
+  const lamp = flat(0xfbfbff, 6);
   for (const x of [-6, -3, 0, 3, 6]) for (const z of [-11.7, -9.3, -6.9, -4.5, -2.1, 1.5, 3.3]) put(0.6, 0.6, x, 3.38, z, Math.PI / 2, 0, lamp);
   return s;
 }
@@ -22,7 +22,7 @@ function bankEnvironment() {
 export function setupLighting(renderer, scene, { low = false, touch = false } = {}) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping; // 顏色比較不會被洗白：品牌的紅和綠才站得住
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMappingExposure = 1.04;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = low ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   // 省電模式：場景陰影只在開場和鐵門移動時重算，不是每一格都算
@@ -33,12 +33,13 @@ export function setupLighting(renderer, scene, { low = false, touch = false } = 
   scene.environment = pmrem.fromScene(env, 0.02, 0.1, 40).texture;
   env.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
   pmrem.dispose();
-  scene.environmentIntensity = 0.5;
+  scene.environmentIntensity = 0.8;
 
-  // 光量加起來讓白色表面落在不過曝的範圍，烘焙的明暗和陰影才看得出來
-  const hemi = new THREE.HemisphereLight(0xfff7ea, 0xcfc8b8, 0.55);
-  // 主光：從大門那一側斜斜往櫃檯照（像落地窗的天光加天花板燈），人的影子會落在腳前，站在櫃檯裡看得到
-  const key = new THREE.DirectionalLight(0xfff2de, 0.95);
+  // 分行是整片天花板日光燈：光偏白、很平均。牆和天花板的明暗是烘焙的（不吃這裡的燈），
+  // 所以這幾盞主要是在照人、家具和地板：人要從背景跳出來，臉在櫃檯裡看過去要清楚。
+  const hemi = new THREE.HemisphereLight(0xf6f9ff, 0xdedbd2, 1.65);
+  // 主光：從大門那一側斜斜往櫃檯照（落地窗的天光加天花板燈），負責陰影；行員的臉靠它
+  const key = new THREE.DirectionalLight(0xfffaf0, 1.25);
   key.target.position.set(0, 0, -4.6);
   key.position.set(1.5, 9.5, -10.1);
   key.castShadow = true;
@@ -47,11 +48,14 @@ export function setupLighting(renderer, scene, { low = false, touch = false } = 
   Object.assign(key.shadow.camera, { left: -10.5, right: 10.5, top: 10.5, bottom: -10.5, near: 1, far: 24 });
   key.shadow.bias = -0.0006;
   key.shadow.normalBias = 0.02;
+  // 正面補光：從櫃檯這一側往大廳照，不投影。客人面向櫃檯走過來時，臉和表情是亮的
+  const fill = new THREE.DirectionalLight(0xfdfcff, 2.2);
+  fill.position.set(-1.2, 5.2, 7); fill.target.position.set(0, 1.2, -6);
   // 櫃檯桌面的暖光
   const desk = new THREE.PointLight(0xffedd0, 1.1, 6.5, 1.6);
   desk.position.set(0, 2.85, 0.55);
-  scene.add(hemi, key, key.target, desk);
-  return { hemi, key, desk, refreshShadows: () => { renderer.shadowMap.needsUpdate = true; } };
+  scene.add(hemi, key, key.target, fill, fill.target, desk);
+  return { hemi, key, fill, desk, refreshShadows: () => { renderer.shadowMap.needsUpdate = true; } };
 }
 
 // 拋光地磚的倒影：把場景上下顛倒再畫一次到小貼圖，掠射角越大倒影越明顯。只在高畫質開。

@@ -37,7 +37,7 @@ export function buildShell(root, B, M, { low = false } = {}) {
   // ----- 地板 -----
   const tiles = quartzTiles(low ? 256 : 512);
   const floorMat = bakedLit(new THREE.MeshStandardMaterial({ map: tiles.map, roughnessMap: tiles.rough, roughness: 1, metalness: 0, envMapIntensity: 0.55 }));
-  if (low) { floorMat.color.setScalar(1.22); floorMat.envMapIntensity = 0.9; } // 手機沒有倒影那一層，地板自己亮一點
+  if (low) { floorMat.color.setScalar(1.06); floorMat.envMapIntensity = 0.9; } // 手機沒有倒影那一層，地板自己亮一點
   const T = CELL * 2; // 一張貼圖是 2×2 片
   const floor = add(panel(
     [[x0, 0, z0], [x0, 0, z1 + 0.1], [x1, 0, z1 + 0.1], [x1, 0, z0]],
@@ -48,7 +48,7 @@ export function buildShell(root, B, M, { low = false } = {}) {
 
   // ----- 天花板 -----
   const board = ceilingBoard(low ? 64 : 128);
-  const ceilMat = new THREE.MeshBasicMaterial({ map: board, color: 0xfbf9f3 });
+  const ceilMat = new THREE.MeshBasicMaterial({ map: board, color: 0xffffff });
   add(panel(
     [[x0, H, z0], [x1, H, z0], [x1, H, z1 + 0.1], [x0, H, z1 + 0.1]],
     [[x0 / CELL, z0 / CELL], [x1 / CELL, z0 / CELL], [x1 / CELL, z1 / CELL], [x0 / CELL, z1 / CELL]],
@@ -60,7 +60,7 @@ export function buildShell(root, B, M, { low = false } = {}) {
   // ----- 牆 -----
   // 側牆是不反光的白漆，整面的光直接用烘焙的（不吃即時燈光，最省）
   const wall = (lamps, len) => {
-    const m = new THREE.MeshBasicMaterial({ color: 0xf6f2e9 });
+    const m = new THREE.MeshBasicMaterial({ color: 0xfaf9f5 });
     m.map = bakeWall(len, H, lamps, low ? { s: 16 } : {}); m.map.channel = 1;
     return m;
   };

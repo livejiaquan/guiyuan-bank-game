@@ -26,8 +26,8 @@ export function quartzTiles(size = 512) {
   let R = rng(7);
   const map = tiling(canvasTexture(size, size, (g) => {
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-      const v = 212 + Math.floor(R() * 7);
-      g.fillStyle = `rgb(${v},${v - 4},${v - 13})`; g.fillRect(i * s, j * s, s, s);
+      const v = 222 + Math.floor(R() * 6);
+      g.fillStyle = `rgb(${v},${v - 2},${v - 8})`; g.fillRect(i * s, j * s, s, s);
     }
     for (let k = 0; k < 120; k++) {
       const x = R() * size, y = R() * size, r = size * (0.04 + R() * 0.13), dark = R() < 0.55;
@@ -69,7 +69,7 @@ export function quartzTiles(size = 512) {
 export function ceilingBoard(size = 128) {
   const R = rng(3);
   return tiling(canvasTexture(size, size, (g) => {
-    g.fillStyle = '#e4e2da'; g.fillRect(0, 0, size, size);
+    g.fillStyle = '#ecece7'; g.fillRect(0, 0, size, size);
     g.strokeStyle = 'rgba(70,66,58,0.2)'; g.lineWidth = 1;
     for (let k = 0; k < size * 2.2; k++) {
       const x = R() * size, y = R() * size, a = R() * Math.PI, l = 1 + R() * 4;
@@ -158,7 +158,7 @@ export function bakeFloor({ x0, x1, z0, z1, lights, shadows, s = 20 }) {
   const w = Math.round((x1 - x0) * s), h = Math.round((z1 - z0) * s);
   return canvasTexture(w, h, (g) => {
     const X = (x) => (x - x0) * s, Z = (z) => (z - z0) * s;
-    g.fillStyle = '#9c9c9c'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#b6b6b6'; g.fillRect(0, 0, w, h);
     for (const [x, z, r = 2.4, a = 0.5] of lights) {
       const gr = g.createRadialGradient(X(x), Z(z), 0, X(x), Z(z), r * s);
       gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(0.5, `rgba(255,255,255,${a * 0.45})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -180,7 +180,7 @@ export function bakeFloor({ x0, x1, z0, z1, lights, shadows, s = 20 }) {
 }
 
 // 牆面立面圖：lamps = [沿牆位置, 離牆距離]。貼天花板、貼地、牆角變暗；筒燈在牆上打出一朵一朵的光
-export function bakeWall(len, h, lamps, { s = 26, base = 0.5, gain = 0.5 } = {}) {
+export function bakeWall(len, h, lamps, { s = 26, base = 0.64, gain = 0.4 } = {}) {
   const w = Math.round(len * s), hh = Math.round(h * s);
   return canvasTexture(w, hh, (g) => {
     const img = g.createImageData(w, hh), d = img.data;
@@ -212,7 +212,7 @@ export function bakeWall(len, h, lamps, { s = 26, base = 0.5, gain = 0.5 } = {})
 export function bakeCeiling({ x0, x1, z0, z1, glow, s = 10 }) {
   const w = Math.round((x1 - x0) * s), h = Math.round((z1 - z0) * s);
   return canvasTexture(w, h, (g) => {
-    g.fillStyle = '#c2c2c2'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#d2d2d2'; g.fillRect(0, 0, w, h);
     for (const [x, z, r, a] of glow) {
       const cx = (x - x0) * s, cy = (z - z0) * s;
       const gr = g.createRadialGradient(cx, cy, 0, cx, cy, r * s);
