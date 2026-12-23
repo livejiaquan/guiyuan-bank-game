@@ -119,7 +119,7 @@ for (const [view, opt] of Object.entries(views)) {
       T.A.debug('eta', 40); T.adv(1); T.stand(-2.5, -3.2); T.look({ x: 0, y: 0.4, z: -2.6 }); T.adv(0.1);
     });
     await snap('50-police-coming');
-    await ev(() => { T.A.debug('eta', 0); let n = 0; while (!(T.A.cops.state === 'onsite' && window.__game.shift.police.present) && n++ < 300) T.adv(0.1); T.adv(5.5); T.stand(-3.4, -3); T.look({ x: 0.8, y: 1.2, z: -5.2 }); T.adv(0.1); });
+    await ev(() => { T.A.debug('eta', 0); let n = 0; while (!(T.A.cops.state === 'onsite' && window.__game.shift.police.present) && n++ < 300) T.adv(0.1); T.adv(5.5); T.stand(2.6, -2); T.look({ x: 0.6, y: 0.9, z: -4.6 }); T.adv(0.1); });
     await snap('51-police-found');
   });
   await scene('police-clean', async () => {

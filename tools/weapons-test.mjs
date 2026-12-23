@@ -25,7 +25,7 @@ const HELPERS = () => {
     // 窗口來一位指定的客人，站好
     cust(arch = 'uncle', o = { fragile: false }) { const old = s.svc?.customer; if (old) { s.react.k.endService({}); old.pos.set(0, 0, -11.8); } /* 上一位先離開窗口，不然兩個人疊在同一個位置，會打到前面那位 */ s.debugArch(arch, o); g.advance(7); const c = s.svc?.customer; for (let i = 0; i < 20 && c && s.react.mayhem.bodies.busy(c.person); i++) g.advance(0.5); /* 剛被旁邊倒下的人撞倒：等他站起來 */ P.pos.set(0, 0, 1.05); return c; },
     // 對著 q 用現在手上的武器按一下
-    fireAt(q) { this.look(q); g.advance(0.05); W.debug('ready'); P.onAction('throw'); },
+    fireAt(q) { this.look(q); g.advance(0.05); this.look(q); /* 站的地方有椅子會被推開一點，站穩了再瞄一次 */ W.debug('ready'); P.onAction('throw'); },
     // 在大廳裡走到一位客人旁邊，對著他打到倒為止。回傳有沒有倒
     hunt(c, weapon = 'pistol') {
       const n0 = A.count.ended;
