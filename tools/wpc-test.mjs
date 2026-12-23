@@ -282,6 +282,44 @@ if (want('3c')) {
   await T.ctx.close();
 }
 
+// ═══ 3d. 她手上有客人時請人過去：那位排在後面；她把自己的客人指來 3 號之後，要接著辦排隊的那位 ═══
+if (want('3d')) {
+  const T = await open(37);
+  // 前提：一般客人；她心情普通、留在座位上，而且正在辦她自己叫的客人
+  const who = await nextIs(T, 'ordinary');
+  await T.ev(() => { const p = window.__game.shift.peipei; p.debug('mood', 0); p.debug('seated', true); });
+  const n = await callOne(T);
+  check('3d 前提：叫到的是一般客人（不是衝刺型、不是要保護的）', await T.ev(() => { const e = window.__game.shift.svc?.event; return !!e && e.arch !== 'rusher' && !e.protected; }), `A${n} ${who?.id} ${who?.arch}`);
+  await peipeiFree(T);
+  const called = await T.ev(() => window.__game.shift.peipei.debug('call'));
+  for (let i = 0; i < 60; i++) { if (await T.ev(() => { const p = window.__game.shift.peipei; return p.state === 'serve' && !!p.cust?.own2; })) break; await T.adv(0.5); }
+  const own = await T.ev(() => window.__game.shift.peipei.cust?.number ?? null);
+  check('3d 前提：珮珮姐正在辦她自己叫的客人、心情普通，3 號的客人還在', called === true && await T.ev((num) => { const s = window.__game.shift, p = s.peipei; return p.state === 'serve' && !!p.cust?.own2 && !p.cust.shoved && p.line2.length === 0 && p.mood === 'flat' && s.svc?.arrived === true && s.svc.customer.number === num; }, n),
+    await T.ev(() => { const s = window.__game.shift, p = s.peipei; return `她：${p.state}、心情 ${p.mood}、手上 ${p.cust ? 'A' + p.cust.number : '沒人'}；3 號：${s.svc ? 'A' + s.svc.customer.number : '沒人'}`; }));
+  await T.ev(() => window.__game.player.onAction('quick:shove'));
+  for (let i = 0; i < 30; i++) { await T.adv(0.4); if (await T.ev(() => window.__game.shift.peipei.line2.length > 0)) break; }
+  check('3d 她手上有人：請過去的那位排在後面', await T.ev((num) => { const p = window.__game.shift.peipei; return p.line2.length === 1 && p.line2[0].number === num; }, n), await T.ev(() => window.__said.filter((x) => /珮珮/.test(x)).slice(-1).join('')));
+  for (let i = 0; i < 60; i++) { await T.adv(0.5); if ((await T.counts()).peipei_dump) break; }
+  check('3d 她還你一筆：把自己的客人指來 3 號', (await T.counts()).peipei_dump === 1 && await T.ev((o) => window.__game.shift.ledger.report.some((e) => e.kind === 'peipei_dump' && e.who === `A${o}`), own), `她的客人 A${own}`);
+  // 指走那一刻 2 號已經叫過幾次號、辦完幾位（她在這之前自己叫的不算插隊）
+  const calls2 = () => T.ev(() => window.__said.filter((x) => /叫號廣播.*2號櫃檯/.test(x)).length);
+  const at = { calls: await calls2(), served: (await T.counts()).w2_served ?? 0 };
+  // 指走之後馬上看：她要接排隊的那位，不是回去滑手機
+  await T.adv(0.5);
+  check('3d 指走自己的客人後，馬上接排隊的那位（沒有先滑手機）', await T.ev((num) => { const p = window.__game.shift.peipei; return p.state === 'serve' && p.cust?.number === num; }, n),
+    await T.ev(() => { const p = window.__game.shift.peipei; return `她：${p.state}、手上 ${p.cust ? 'A' + p.cust.number : '沒人'}、排隊 ${p.line2.map((c) => 'A' + c.number).join(' ') || '沒人'}`; }));
+  // 請過去的客人她辦 14～20 秒；給 30 秒
+  for (let i = 0; i < 30; i++) { await T.adv(1); if ((await T.counts()).shove_done) break; }
+  await T.shotW2('3d-queued-served');
+  check('3d 排隊的那位接著被辦完（沒有被晾在 2 號）', (await T.counts()).shove_done === 1 && await T.ev((num) => window.__game.shift.ledger.report.some((e) => e.kind === 'shove_done' && e.text.includes(`A${num} `)), n),
+    await T.ev((num) => { const s = window.__game.shift, c = s.crowd.list.find((x) => x.number === num); return c ? `A${num} 還在場內：${c.state}；她：${s.peipei.state}、排隊 ${s.peipei.line2.length} 人` : `A${num} 已離開`; }, n));
+  check('3d 指走之後到辦完之間沒有別的客人插到前面（2 號沒有再叫號、沒有先辦完別人）', ((await T.counts()).w2_served ?? 0) === at.served && await calls2() === at.calls,
+    `指走時 2 號叫過 ${at.calls} 次號、辦完 ${at.served} 位；現在 ${await calls2()} 次、${(await T.counts()).w2_served ?? 0} 位`);
+  check('3d 辦完後 2 號沒有人排著', await T.ev(() => window.__game.shift.peipei.line2.length === 0));
+  await T.report('情境 3d 請洽 2 號（她手上有人 → 排隊 → 還你一筆 → 接著辦）');
+  await T.ctx.close();
+}
+
 // ═══ 4. 珮珮姐辦到一半去洗手間，她的客人轉來 3 號 ═══
 if (want('4')) {
   const T = await open(41);

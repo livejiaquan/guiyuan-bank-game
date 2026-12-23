@@ -478,9 +478,15 @@ export class Peipei {
       c.person.setExpression('happy');
       s.crowd.leave(c);
     }
+    if (!this.#serveQueued()) this.#idle();
+  }
+
+  // 2 號有人排著（被你請過來的）就接下一位；沒人排回傳 false
+  #serveQueued() {
     const nx = this.line2.shift();
-    if (nx && nx.state === 'w2') { nx.goTo([W2], () => { nx.face(0); }); this.#beginServe(nx, rnd(14, 20)); return; }
-    this.#idle();
+    if (!nx || nx.state !== 'w2') return false;
+    nx.goTo([W2], () => { nx.face(0); }); this.#beginServe(nx, rnd(14, 20));
+    return true;
   }
 
   // 把她手上的客人指去 3 號
@@ -497,7 +503,8 @@ export class Peipei {
         this.#sendTo3(c, [new THREE.Vector3(X2 + 1.2, 0, -1.9), new THREE.Vector3(W3.x - 0.6, 0, -1.75)]); c.dumped = true;
         s.ledger.log('peipei_dump', `珮珮姐把她的客人 A${c.number} 指來 3 號`, { who: `A${c.number}` });
       }
-      this.#idle();
+      // 她手上空了：有人排在 2 號就接著辦，不然排隊的人會被晾到她下次自己叫號
+      if (!this.#serveQueued()) this.#idle();
     });
     return true;
   }
