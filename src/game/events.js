@@ -120,6 +120,7 @@ export function accountInfoFor(e, seed = 0) {
 // 客人一走到窗口直接講的第一人稱台詞（直白、台灣臨櫃味）
 export function openingLineFor(e) {
   if (!e) return null;
+  if (e.open) return e.open; // 荒唐事件的客人自己帶開場白
   if (e.id === 'R1529') return '等一下鐵門不要拉！我存錢、開戶順便換日幣，兩分鐘就好！';
   const t = e.title ?? '', cat = e.cat ?? '', amt = e.amount || '這筆錢', who = e.who ?? '';
   const k = e.id ?? t;
@@ -190,6 +191,7 @@ export function openingLineFor(e) {
 // 點客人「問清楚用途」時的直白回嘴
 export function askReplyFor(e) {
   if (!e) return '快點幫我辦啦！';
+  if (e.ask) return e.ask;
   if (e.cat === '關懷提問與阻詐') {
     return pickHash([
       '唉唷就跟你說買裝潢材料了嘛，群組助理叫我絕對不能講投資兩個字……啊不是啦！',

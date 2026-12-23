@@ -204,6 +204,13 @@ export class Shift {
     this.hud.task(null);
     this.ambience = this.audio.loop?.('amb_lobby', { volume: 0.55 });
     this.street = this.audio.loop?.('amb_street', { at: { x: 0, y: 1.5, z: -15 }, volume: 0.8 });
+    // 荒唐突發事件（搶匪抽號碼牌、山羊開戶……）：整包延後載入，不佔首屏
+    import('./absurd/index.js').then((m) => {
+      this.absurd = m.start(this, {
+        pick: (kind, mesh, name) => this.#pick(kind, mesh, name), drop: () => this.#drop(), clearHeld: () => this.#clearHeld(),
+        advance: () => this.#advance(), endService: (o) => this.#endService(o), monitor: (lines) => this.#monitor(lines), callNext: () => this.#callNext(),
+      });
+    });
   }
 
   #setupStaff() {
@@ -281,6 +288,7 @@ export class Shift {
     this.voice.update(dt);
     this.hud.update(rawDt);
     this.#tickGate(dt);
+    this.absurd?.tick(dt, t);
     if (this.phase === 'ended') return;
 
     this.#tickService(dt);
@@ -699,6 +707,7 @@ export class Shift {
 
   #use() {
     const h = this.hover;
+    if (this.absurd?.use(h)) return;
     if (!h) { if (this.held) this.hud.toast('右鍵／F 把手上的東西丟出去'); return; }
     const st = this.step, held = this.held?.kind, svc = this.svc;
     if (this.react.mayhem.use?.(h)) return; // 防身用品抽屜、地上的人（mayhem/weapons.js）
@@ -975,6 +984,7 @@ export class Shift {
   }
 
   #release() {
+    if (this.absurd?.release()) return;
     const h = this.holding; this.holding = null;
     if (!h || h.done) return;
     // 一般點鈔

@@ -877,6 +877,14 @@ const sounds = {
 
 // 亂丟亂砸的撞擊、人聲、環境音另外放一個檔
 const late = mayhemSounds({ clap, whistle, spinningCoin, edge, OH, OO, AH, EH })
+// 荒唐事件用的：滅火器噴氣（循環）、羊叫
+Object.assign(late, {
+  spray_hiss: [0.8, s => s.noise(0, 0.8, 1, { low: 1700, high: 9800, attack: 0.001, release: 0.001, pulse: 41, depth: 0.18 }), true, 0.45],
+  goat_bleat: [0.66, s => { for (let i = 0; i < 6; i++) s.vowel(0.01 + i * 0.09, 0.13, 455 - i * 9, 440 - i * 12, 1, i % 2 ? AH : EH) }, false, 0.6],
+  // 金庫裡的歌聲（自己編的調子，人聲故意走音）和打呼
+  karaoke: [5.92, s => { [60, 64, 67, 69, 67, 64, 62, 60].forEach((m, i) => { const t = i * 0.74, hz = note(m - 7) * (1 + 0.035 * Math.sin(i * 2.3)); electricPiano(s, t, 0.7, m - 12, 0.5); electricPiano(s, t + 0.37, 0.35, m - 5, 0.3); s.noise(t + 0.37, 0.09, 0.2, { low: 2400, high: 8000, decay: 40 }); s.vowel(t, 0.66, hz * 0.94, hz * 1.03, 0.9, [OH, AH, OO, AH][i % 4]) }) }, true, 0.7],
+  snore: [3.2, s => { s.noise(0.1, 1.1, 0.8, { low: 120, high: 900, attack: 0.5, release: 0.2, pulse: 27 }); s.vowel(0.2, 0.9, 62, 74, 0.8, OO); s.noise(1.7, 1.0, 0.35, { low: 700, high: 2600, attack: 0.1, release: 0.7 }) }, true, 0.6],
+})
 Object.assign(sounds, late)
 // 這些不擋「開始上班」：進遊戲之後在背景慢慢算（sfx.js）
 export const LATE_SOUNDS = new Set(Object.keys(late))
