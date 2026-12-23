@@ -1,6 +1,6 @@
 // WP-C 情境測試（珮珮姐、便當、2 號窗口）：手機直式，實際跑完每個情境、各截一張圖、印出 ledger。
 // 引擎是 Chromium 模擬手機尺寸與觸控，不是真的 Safari；語音在無頭瀏覽器播不出來，所以把 voice.say 換成只記錄＋上字幕。
-// node tools/wpc-test.mjs [url] [outDir]　（ONLY=1,5 只跑某幾個情境）
+// node tools/wpc-test.mjs [url] [outDir]　（ONLY=1,5 只跑某幾個情境；SEED=34 把每個情境的亂數種子都換成這個，用來確認不是剛好過）
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -17,6 +17,7 @@ const only = process.env.ONLY?.split(','); // ONLY=1,5 只跑某幾個情境
 const want = (id) => !only || only.includes(id);
 
 async function open(seed) {
+  if (process.env.SEED) seed = +process.env.SEED;
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
@@ -70,14 +71,39 @@ async function open(seed) {
 }
 
 // 等珮珮姐人在位子上（她可能正好去倒水）
+// 讓珮珮姐繼續滑手機（這幾秒她不會自己叫號）。她不在位子上或手上有客人就不動她
+const peipeiHold = (T) => T.ev(() => { const p = window.__game.shift.peipei; if (p.present && !p.cust && p.line2.length === 0) { p.debug('idle'); return true; } return false; });
+// 等珮珮姐人在位子上、而且手上沒有客人，然後讓她滑手機。
+// 用在「請洽 2 號，她直接收下」的情境：她手上有人的話，請過去的那位只會排在後面，是另一種狀況
+async function peipeiFree(T) {
+  for (let i = 0; i < 160; i++) { if (await peipeiHold(T)) return true; await T.adv(0.5); }
+  return false;
+}
 // 等襄理回到辦公室（上一趟巡櫃走完）
 async function bossHome(T) { for (let i = 0; i < 160; i++) { if (await T.ev(() => window.__game.shift.bossState === 'office')) return true; await T.adv(0.5); } return false; }
 async function peipeiHere(T) { for (let i = 0; i < 120; i++) { if (await T.ev(() => window.__game.shift.peipei.present)) return true; await T.adv(0.5); } return false; }
 // 叫一位客人到 3 號（不是衝刺哥），等他走到
-async function callOne(T) {
+// tick：客人走過來的每一步要順便做的事（例如讓珮珮姐繼續滑手機）
+async function callOne(T, tick) {
   await T.ev(() => window.__game.player.onAction('quick:call'));
-  for (let i = 0; i < 60; i++) { await T.adv(0.5); if (await T.ev(() => window.__game.shift.svc?.arrived)) break; }
+  for (let i = 0; i < 60; i++) { await T.adv(0.5); if (tick) await tick(); if (await T.ev(() => window.__game.shift.svc?.arrived)) break; }
   return T.ev(() => { const s = window.__game.shift; return s.svc?.arrived ? s.svc.customer.number : null; });
+}
+// 叫號前先講好下一位是哪一種客人，再走真的叫號流程（不瞬移）。
+// 不設的話，第一位是誰要看亂數抽到哪——而 three.js 每畫到一個新角色就會用掉幾次亂數，
+// 所以只要開場鏡頭、場景或角色數量一改，固定種子抽到的人就跟著換。
+// kind：'ordinary' 一般客人（不是衝刺型、不是要保護的、不是眼眶紅的那種）；'rusher' 衝刺型（設計上就是不肯去 2 號）
+async function nextIs(T, kind) {
+  return T.ev((k) => {
+    const s = window.__game.shift;
+    const c = s.crowd.list.filter((x) => x.state === 'waiting' || x.state === 'entering').sort((x, y) => x.number - y.number)[0];
+    if (!c) return null;
+    const soft = (e) => !!e.protected || e.arch === 'grandma' || /眼眶紅紅的|快哭出來/.test(e.emo ?? '') || e.cat === '關懷提問與阻詐';
+    const ok = k === 'rusher' ? (e) => e.arch === 'rusher' && !soft(e) : (e) => e.arch !== 'rusher' && !soft(e);
+    if (!ok(c.event)) c.event = s.deck.events.find(ok); // 原本就符合的不動；不符合才換成事件庫裡第一筆符合的
+    s.tutorialPicked = true; // 不要「第一位當教學」那次重抽，不然上面設好的又被換掉
+    return { number: c.number, id: c.event.id, arch: c.event.arch, protected: !!c.event.protected };
+  }, kind);
 }
 
 // ═══ 1. 擺牌 → 走到後面 → 微波 → 吃 → 回來 ═══
@@ -189,7 +215,9 @@ if (want('2')) {
 if (want('3')) {
   const T = await open(31);
   await T.ev(() => window.__game.shift.peipei.debug('mood', -30));
+  const who = await nextIs(T, 'ordinary');
   const n = await callOne(T);
+  check('3 前提：叫到的是一般客人（不是衝刺型、不是要保護的）', await T.ev(() => { const e = window.__game.shift.svc?.event; return !!e && e.arch !== 'rusher' && !e.protected; }), `A${n} ${who?.id} ${who?.arch}`);
   await T.adv(1.5); await peipeiHere(T);
   await T.ev(() => window.__game.player.onAction('quick:shove'));
   for (let i = 0; i < 40; i++) { await T.adv(0.4); if ((await T.counts()).bounce) break; }
@@ -213,7 +241,17 @@ if (want('3')) {
 // ═══ 3b. 普通：她收了，但等一下把她的客人指來 3 號 ═══
 if (want('3b')) {
   const T = await open(33);
-  await callOne(T); await T.adv(1.5); await peipeiHere(T);
+  // 這個情境的前提寫清楚：一般客人；她在位子上、手上沒客人、心情普通（不好不壞）。
+  // 先等她有空再叫號，客人走過來這段讓她繼續滑手機——不然客人到了才等她，等太久客人會自己走掉
+  const who = await nextIs(T, 'ordinary');
+  await T.ev(() => window.__game.shift.peipei.debug('mood', 0));
+  await peipeiFree(T);
+  const n = await callOne(T, () => peipeiHold(T));
+  check('3b 前提：叫到的是一般客人（不是衝刺型、不是要保護的）', await T.ev(() => { const e = window.__game.shift.svc?.event; return !!e && e.arch !== 'rusher' && !e.protected; }), `A${n} ${who?.id} ${who?.arch}`);
+  await T.adv(1.5);
+  const free = await peipeiHold(T);
+  check('3b 前提：珮珮姐在位子上、手上沒客人、心情普通，客人還在 3 號', free && await T.ev((num) => { const s = window.__game.shift; return s.peipei.mood === 'flat' && s.svc?.arrived === true && s.svc.customer.number === num; }, n),
+    await T.ev(() => { const s = window.__game.shift, p = s.peipei; return `她：${p.state}、心情 ${p.mood}、手上 ${p.cust ? 'A' + p.cust.number : '沒人'}；3 號：${s.svc ? 'A' + s.svc.customer.number : '沒人'}`; }));
   await T.ev(() => window.__game.player.onAction('quick:shove'));
   for (let i = 0; i < 60; i++) { await T.adv(1); if ((await T.counts()).shove_done) break; }
   check('3b 普通：她碎念但收下、辦完', (await T.counts()).shove_done === 1, await T.ev(() => window.__said.filter((x) => /珮珮/.test(x)).slice(-2).join(' / ')));
@@ -221,6 +259,26 @@ if (want('3b')) {
   for (let i = 0; i < 120; i++) { await T.adv(1); if ((await T.counts()).peipei_dump) break; }
   check('3b 之後她還你一筆：把她的客人指來 3 號', (await T.counts()).peipei_dump === 1, await T.ev(() => window.__said.filter((x) => /3 號比較|隔壁/.test(x)).join(' / ')));
   await T.report('情境 3b 請洽 2 號（普通 → 還你一筆）');
+  await T.ctx.close();
+}
+
+// ═══ 3c. 衝刺型客人：按「請洽 2 號」他不走（刻意設計） ═══
+if (want('3c')) {
+  const T = await open(35);
+  const who = await nextIs(T, 'rusher');
+  const n = await callOne(T);
+  check('3c 前提：叫到的是衝刺型客人', await T.ev(() => window.__game.shift.svc?.event.arch === 'rusher'), `A${n} ${who?.id}`);
+  await T.adv(1.5); await peipeiHere(T);
+  const before = await T.ev(() => window.__said.length);
+  await T.ev(() => window.__game.player.onAction('quick:shove'));
+  await T.adv(3);
+  await T.lookAt([0.55, 1.35, -1.75]); await T.shot('3c-rusher-refuses');
+  const c = await T.counts();
+  check('3c 衝刺型：他留在 3 號，沒有被請走', await T.ev((num) => { const s = window.__game.shift; return s.svc?.arrived === true && s.svc.customer.number === num && s.svc.customer.state === 'at_window'; }, n) && !c.shove && !c.bounce,
+    `次數 ${JSON.stringify({ shove: c.shove ?? 0, bounce: c.bounce ?? 0 })}`);
+  check('3c 衝刺型：他當場說不要去 2 號', await T.ev((b) => window.__said.slice(b).some((x) => /不要去 2 號/.test(x)), before), await T.ev((b) => window.__said.slice(b).join(' / '), before));
+  check('3c 衝刺型：不算推給珮珮姐（她那邊沒有多記一筆）', await T.ev(() => window.__game.shift.peipei.shoves === 0 && window.__game.shift.s.shoves === 0));
+  await T.report('情境 3c 請洽 2 號（衝刺型不走）');
   await T.ctx.close();
 }
 
