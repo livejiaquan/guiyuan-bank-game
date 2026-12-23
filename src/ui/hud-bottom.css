@@ -1,0 +1,148 @@
+/* HUD 下緣：搖桿、叫號機按鍵、「丟」，以及貼著它們的對話。
+   原則：畫面中間留給 3D，會擋到東西的都往最下面一條塞。 */
+
+#hud {
+  --edge: max(10px, env(safe-area-inset-bottom));
+  --ctl-h: 78px;   /* 右下控制區高度：對話框在直式要疊在它上面 */
+  --ctl-w: 438px;  /* 右下控制區寬度：對話框在橫式／電腦要讓到它左邊 */
+}
+
+/* ---------- 叫號機按鍵 ---------- */
+#consoleDeck {
+  position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: var(--edge);
+  display: flex; align-items: flex-end; gap: 10px;
+  pointer-events: none; z-index: 5;
+}
+.deck-keys {
+  display: grid; grid-template-columns: repeat(5, 62px); gap: 5px;
+  padding: 6px 6px 8px; border-radius: 6px;
+  background: linear-gradient(180deg, #55585a 0%, #34363a 100%);
+  border: 1px solid #1e2022;
+  box-shadow: 0 10px 22px rgba(0,0,0,.45), 0 3px 0 #141516, inset 0 1px 0 rgba(255,255,255,.22);
+  pointer-events: auto;
+}
+.hw-key {
+  position: relative; height: 50px; padding: 0 2px; border-radius: 4px;
+  background: linear-gradient(180deg, #f6f2e7 0%, #d9d3c3 100%); color: #26251f;
+  border: 1px solid #8f897a;
+  box-shadow: 0 3px 0 #7d776a, inset 0 1px 0 #fff;
+  display: grid; place-items: center;
+}
+.hw-key span { font: 800 13px/1.15 var(--font); letter-spacing: .01em; white-space: nowrap; }
+.hw-key:hover { filter: brightness(1.05); }
+.hw-key:active { transform: translateY(3px); box-shadow: 0 0 0 #7d776a, inset 0 2px 3px rgba(0,0,0,.25); }
+.hw-key.hw-green { background: linear-gradient(180deg, #46a583 0%, #1f6f54 100%); color: #fff; border-color: #124434; box-shadow: 0 3px 0 #0e3b2c, inset 0 1px 0 rgba(255,255,255,.4); }
+.hw-key.hw-green:active { box-shadow: 0 0 0 #0e3b2c, inset 0 2px 3px rgba(0,0,0,.3); }
+.hw-hk {
+  position: absolute; left: 4px; top: 2px;
+  font: 800 9.5px/1.2 var(--mono); color: rgba(0,0,0,.5);
+}
+.hw-green .hw-hk { color: rgba(255,255,255,.75); }
+body.touch .hw-hk { display: none; }
+
+/* ---------- 「丟」：最常用、最紓壓的一顆，做得最大最紅 ---------- */
+.deck-throw { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#tThrow {
+  position: relative; width: 66px; height: 66px; border-radius: 50%; padding: 0;
+  background: radial-gradient(circle at 35% 28%, #ff8576 0%, #d42c20 52%, #8e160f 100%);
+  border: 3px solid rgba(255,255,255,.28); color: #fff;
+  box-shadow: 0 5px 0 #5c0d08, 0 12px 22px rgba(0,0,0,.5), inset 0 2px 3px rgba(255,255,255,.35);
+  display: grid; place-items: center; pointer-events: auto;
+}
+#tThrow span { font: 900 26px/1 var(--font); text-shadow: 0 2px 0 rgba(0,0,0,.28); }
+#tThrow:hover { filter: brightness(1.07); }
+#tThrow:active { transform: translateY(4px) scale(.97); box-shadow: 0 1px 0 #5c0d08, 0 4px 8px rgba(0,0,0,.5), inset 0 3px 6px rgba(0,0,0,.35); }
+#tThrow .hw-hk { left: 50%; top: 7px; transform: translateX(-50%); color: rgba(255,255,255,.8); }
+/* 按下去會丟什麼：一張小紙條 */
+#held {
+  max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  background: var(--thermal); color: var(--pen); font: 800 12.5px/1.2 var(--font);
+  padding: 3px 7px 4px; transform: rotate(2.5deg);
+  box-shadow: 0 3px 7px rgba(0,0,0,.35);
+}
+#held.empty { color: #77736a; background: #efeadb; }
+
+/* ---------- 搖桿 ---------- */
+#stick {
+  position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: calc(var(--edge) + 6px);
+  width: 104px; height: 104px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(20,22,20,.18) 0%, rgba(20,22,20,.5) 100%);
+  border: 2px solid rgba(255,255,255,.55);
+  box-shadow: 0 4px 12px rgba(0,0,0,.25), inset 0 2px 8px rgba(0,0,0,.35);
+}
+#stick i {
+  position: absolute; left: 50%; top: 50%; width: 42px; height: 42px; margin: -21px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #cfd3cd);
+  box-shadow: 0 4px 10px rgba(0,0,0,.45);
+}
+
+/* ---------- 電腦版按鍵說明：標籤機貼紙 ---------- */
+#keys {
+  position: absolute; left: 12px; bottom: var(--edge);
+  display: flex; flex-wrap: wrap; gap: 5px; max-width: calc(100% - var(--ctl-w) - 40px);
+  pointer-events: none;
+}
+#keys span {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: #121212; color: #fff; font: 800 12.5px/1 var(--font); letter-spacing: .04em;
+  padding: 5px 9px 5px 6px; border-radius: 2px;
+  box-shadow: 0 2px 5px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.14);
+}
+#keys kbd {
+  font: 800 11.5px/1 var(--mono); color: #121212; background: #f1eee4;
+  padding: 3px 5px; border-radius: 2px; min-width: 18px; text-align: center;
+}
+body.touch #keys { display: none; }
+
+/* ---------- 對話：貼著下緣 ---------- */
+#feed {
+  position: absolute; left: 12px; right: calc(var(--ctl-w) + 28px); bottom: calc(var(--edge) + 36px);
+  display: flex; flex-direction: column; align-items: center;
+  pointer-events: none;
+}
+/* 對話：白紙條＋桌上的名牌 */
+#subtitle {
+  position: relative; width: min(560px, 100%);
+  background: var(--thermal); color: var(--pen); border-left: 6px solid var(--form-line);
+  font: 800 17px/1.45 var(--font); padding: 13px 14px 10px;
+  box-shadow: 0 8px 18px rgba(0,0,0,.36);
+}
+#subText { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+#subWho {
+  position: absolute; left: 7px; top: -12px;
+  background: #23201c; color: #f3e7c4; border: 1px solid #6d6046; border-radius: 2px;
+  font: 800 12px/1.2 var(--serif); letter-spacing: .14em; padding: 3px 8px 3px 10px;
+  box-shadow: 0 2px 4px rgba(0,0,0,.4);
+}
+#subWho:empty { display: none; }
+
+/* ---------- 手機橫式（矮螢幕）：按鍵排成 3×2，對話塞在搖桿和按鍵中間 ---------- */
+@media (max-height: 520px) and (min-width: 741px) {
+  #hud { --ctl-w: 292px; --ctl-h: 112px; }
+  .deck-keys { grid-template-columns: repeat(3, 62px); }
+  .hw-key { height: 46px; }
+  #tThrow { width: 78px; height: 78px; }
+  #tThrow span { font-size: 29px; }
+  body.touch #feed { left: 134px; right: calc(var(--ctl-w) + 22px); bottom: var(--edge); }
+  #subtitle { font-size: 15.5px; padding: 11px 12px 8px; }
+  #subText { -webkit-line-clamp: 3; }
+}
+
+/* ---------- 手機直式：叫號鍵最寬放最上面，「丟」在右下角拇指的位置 ---------- */
+@media (max-width: 740px) {
+  #hud { --ctl-h: 160px; --ctl-w: 0px; }
+  #consoleDeck { right: max(6px, env(safe-area-inset-right)); gap: 7px; }
+  .deck-keys { grid-template-columns: repeat(2, 62px); padding: 6px 6px 8px; }
+  .hw-key { height: 44px; }
+  #kCall { grid-column: span 2; }
+  #kCall span { font-size: 15px; letter-spacing: .3em; text-indent: .3em; }
+  #tThrow { width: 82px; height: 82px; }
+  #tThrow span { font-size: 31px; }
+  #stick { bottom: calc(var(--edge) + 4px); }
+  #feed { left: 8px; right: 8px; bottom: calc(var(--edge) + var(--ctl-h) + 12px); }
+  #subtitle { font-size: 16.5px; }
+}
+/* 矮的直式（360×640、Safari 網址列佔掉高度時）：對話最多三行 */
+@media (max-width: 740px) and (max-height: 700px) {
+  #subText { -webkit-line-clamp: 3; }
+}

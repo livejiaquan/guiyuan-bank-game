@@ -76,7 +76,7 @@
 
   <!-- 遊戲 HUD：都是櫃檯上真的會有的東西，盡量小、不擋 3D 畫面 -->
   <section id="hud" class="screen">
-    <!-- 上緣：叫號燈（時間、等候）＋這位客人的號碼牌，下面一張便利貼寫現在要做什麼 -->
+    <!-- 上緣：叫號燈（時間、等候）＋這位客人的號碼牌，下面一張便利貼寫現在要做什麼，再下面是通知 -->
     <div id="hudTop">
       <header class="topbar">
         <div class="led clock">
@@ -91,6 +91,7 @@
         </div></aside>
       </header>
       <div id="goal" class="hidden"><span id="goalIcon"></span><span id="goalText"></span></div>
+      <div id="toasts"></div>
     </div>
 
     <div id="pops"></div>
@@ -100,28 +101,40 @@
     <div id="edge" class="hidden"></div>
     <div id="cross"></div>
     <div id="hint"></div>
-    <div id="toasts"></div>
-    <div id="subtitle" class="hidden"><small id="subWho"></small><span id="subText"></span></div>
-    <div id="held" class="hidden"></div>
+    <!-- 對話：貼著下面的控制區，不蓋住畫面中間要點的東西 -->
+    <div id="feed">
+      <div id="subtitle" class="hidden"><small id="subWho"></small><span id="subText"></span></div>
+    </div>
 
     <!-- 手機搖桿（僅觸控顯示） -->
     <div id="touch">
       <div id="stick"><i></i></div>
     </div>
 
-    <!-- 櫃檯上的實體按鍵：手機、電腦都可以直接按 -->
+    <!-- 桌上的叫號機按鍵＋一顆大大的「丟」。手機、電腦都可以直接按 -->
     <div id="consoleDeck" aria-label="3 號櫃檯按鍵">
       <div class="deck-keys">
-        <button type="button" class="hw-key hw-green" id="kCall"><kbd class="hw-hk">1</kbd><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>叫號</span></button>
-        <button type="button" class="hw-key" id="kMic"><kbd class="hw-hk">2</kbd><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg><span>廣播</span></button>
-        <button type="button" class="hw-key" id="kPause"><kbd class="hw-hk">3</kbd><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="11" rx="1.5"/><line x1="10" y1="8.5" x2="10" y2="12.5"/><line x1="14" y1="8.5" x2="14" y2="12.5"/><line x1="8" y1="20" x2="16" y2="20"/><line x1="12" y1="16" x2="12" y2="20"/></svg><span>暫停受理</span></button>
-        <button type="button" class="hw-key" id="kDrawer"><kbd class="hw-hk">4</kbd><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="10" y1="16" x2="14" y2="16"/></svg><span>抽屜</span></button>
-        <button type="button" class="hw-key" id="kShove"><kbd class="hw-hk">5</kbd><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/></svg><span>請洽 2 號</span></button>
-        <button type="button" class="hw-key hw-danger" id="tThrow"><kbd class="hw-hk">F</kbd><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span>丟</span></button>
+        <button type="button" class="hw-key hw-green" id="kCall"><kbd class="hw-hk">1</kbd><span>叫號</span></button>
+        <button type="button" class="hw-key" id="kMic"><kbd class="hw-hk">2</kbd><span>廣播</span></button>
+        <button type="button" class="hw-key" id="kPause"><kbd class="hw-hk">3</kbd><span>暫停受理</span></button>
+        <button type="button" class="hw-key" id="kDrawer"><kbd class="hw-hk">4</kbd><span>抽屜</span></button>
+        <button type="button" class="hw-key" id="kShove"><kbd class="hw-hk">5</kbd><span>請洽 2 號</span></button>
+      </div>
+      <div class="deck-throw">
+        <div id="held" class="empty">號碼牌</div>
+        <button type="button" id="tThrow" aria-label="丟出手上的東西"><kbd class="hw-hk">F</kbd><span>丟</span></button>
       </div>
     </div>
 
-    <div id="keys">WASD 走動 ｜ 左鍵 / E 拿、用 ｜ 右鍵 / F 丟 ｜ 1–5 櫃檯按鍵 ｜ 按住 Q 走到下一步</div>
+    <!-- 電腦版按鍵說明：像貼在桌邊的標籤機貼紙，黑底白字，疊在什麼上面都看得清楚 -->
+    <div id="keys">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>走動</span>
+      <span><kbd>左鍵</kbd><kbd>E</kbd>拿、用</span>
+      <span><kbd>右鍵</kbd><kbd>F</kbd>丟</span>
+      <span><kbd>1</kbd>–<kbd>5</kbd>櫃檯按鍵</span>
+      <span>按住<kbd>Q</kbd>走到下一步</span>
+      <span><kbd>Esc</kbd>暫停</span>
+    </div>
   </section>
 
   <!-- 暫停／說明／設定／結局 -->

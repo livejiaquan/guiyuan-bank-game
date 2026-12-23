@@ -193,7 +193,7 @@ export class Hud {
     const d = document.createElement('div');
     d.className = 'toast ' + kind; d.textContent = text;
     this.toastBox.appendChild(d);
-    while (this.toastBox.children.length > 4) this.toastBox.firstChild.remove();
+    while (this.toastBox.children.length > 3) this.toastBox.firstChild.remove();
     setTimeout(() => d.remove(), ms);
   }
 
@@ -207,7 +207,8 @@ export class Hud {
   // 以前是畫面中央的大字卡，現在只是一則普通通知
   caption(text, seconds = 2.4) { this.toast(text, '', seconds * 1000 + 600); }
 
-  held(text) { const h = $('held'); h.classList.toggle('hidden', !text); h.textContent = text ? '手上：' + text : ''; }
+  // 「丟」上面那張小標籤：現在按下去會丟什麼。空手時丟的是號碼牌。
+  held(text) { const h = $('held'); h.classList.toggle('empty', !text); h.textContent = text || '號碼牌'; }
 
   update(dt) {
     if (this.subTimer > 0) { this.subTimer -= dt; if (this.subTimer <= 0) $('subtitle').classList.add('hidden'); }
