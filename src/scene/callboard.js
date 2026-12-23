@@ -13,8 +13,9 @@ const RED = '#ff4136', AMBER = '#ffb020', GREEN = '#49e06a';
 export function buildCallBoard(root, B, M, windowsX, top) {
   const tex = canvasTexture(W, H, () => {});
   const g = tex.userData.canvas.getContext('2d');
-  // 沒被叫號系統管的窗口顯示固定狀態；2、3 號顯示正在辦的號碼
-  const state = { 1: '服務中', 2: '', 3: '', 4: '服務中', 5: '暫停' };
+  // 只有 2、3 號有行員，顯示正在辦的號碼；1、4、5 號沒人，跟桌上的「暫停服務」牌子一致
+  const PAUSED = '暫停服務';
+  const state = { 1: PAUSED, 2: '', 3: '', 4: PAUSED, 5: PAUSED };
   let now = { num: '----', win: 3 }, key = '';
 
   const t = (s, x, y, size, color, font = FONT, align = 'center') => {
@@ -33,7 +34,7 @@ export function buildCallBoard(root, B, M, windowsX, top) {
     const others = [1, 2, 3, 4, 5].filter((n) => n !== now.win || now.num === '----');
     others.slice(0, 4).forEach((n, i) => {
       const x = 90 + i * 153, s = state[n] || '請稍候';
-      t(`${n} 號`, x - 34, 172, 20, AMBER); t(s, x + 34, 172, 20, s === '暫停' ? AMBER : /^A/.test(s) ? RED : GREEN);
+      t(`${n} 號`, x - 34, 172, 20, AMBER); t(s, x + 34, 172, s === PAUSED ? 18 : 20, s === PAUSED ? AMBER : /^A/.test(s) ? RED : GREEN);
     });
     // 號碼燈：窗口編號＋號碼或狀態
     for (let n = 1; n <= 5; n++) {
@@ -41,7 +42,7 @@ export function buildCallBoard(root, B, M, windowsX, top) {
       g.fillStyle = '#0c0505'; g.fillRect(x0, BOARD_H, CELL, H - BOARD_H);
       g.fillStyle = '#2a0d0d'; g.fillRect(x0 + 41, BOARD_H + 8, 2, H - BOARD_H - 16);
       t(String(n), x0 + 21, BOARD_H + 34, 42, AMBER, LED);
-      if (/^A/.test(s)) t(s, x0 + 84, BOARD_H + 34, 26, RED, LED); else t(s, x0 + 84, BOARD_H + 34, 21, s === '暫停' ? AMBER : GREEN);
+      if (/^A/.test(s)) t(s, x0 + 84, BOARD_H + 34, 26, RED, LED); else t(s, x0 + 84, BOARD_H + 34, s === PAUSED ? 19 : 21, s === PAUSED ? AMBER : GREEN);
     }
     tex.needsUpdate = true;
   };

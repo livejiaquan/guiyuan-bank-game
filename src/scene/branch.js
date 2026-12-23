@@ -12,7 +12,7 @@ import {
   counterStone, tellerDeskMat, keyboardTexture, keypadCallerTexture, calculatorTexture,
 } from './textures.js';
 import { makePatrolBox, makeAlarmButton } from '../game/props.js';
-import { LOW } from '../game/quality.js';
+import { LOW, REFLECT } from '../game/quality.js';
 import { buildShell } from './shell.js';
 import { beamSeats, seatIsland, pottedPlant } from './furnishing.js';
 import { buildStanchions } from './stanchions.js';
@@ -71,7 +71,7 @@ export function buildBranch(scene) {
 
   // ---------- 地板、天花板、牆、天花板上的燈和設備 ----------
   const zFront = -14, zBack = 4.7;
-  const shell = buildShell(root, B, M, { low: LOW });
+  const shell = buildShell(root, B, M, { low: LOW, reflect: REFLECT });
 
   // 後牆 logo 圓章
   const logo = signMesh(logoTexture(512), 1.3, 1.3, { transparent: true });
@@ -139,10 +139,13 @@ export function buildBranch(scene) {
   const lobbyLed = buildCallBoard(root, B, M, WINDOWS_X, COUNTER_TOP + 0.051);
   // 櫃員側小螢幕（玩家看得到的叫號狀態）
   const tellerLed = ledBoard(512, 200, { size: 92 });
-  const tled = signMesh(tellerLed.tex, 0.62, 0.24, { emissive: 1.2 });
-  tled.position.set(-1.05, COUNTER_TOP + 0.42, 0.18); tled.rotation.y = Math.PI; root.add(tled);
-  B.box(0.66, 0.28, 0.04, -1.05, COUNTER_TOP + 0.42, 0.2, M.black);
-  B.box(0.04, 0.3, 0.04, -1.05, COUNTER_TOP + 0.15, 0.22, M.darkSteel);
+  const tled = signMesh(tellerLed.tex, 0.42, 0.164, { emissive: 1.2 });
+  // 畫面朝櫃員這一側、轉向 3 號座位，縮小並放在點鈔機後上方，從座位看整塊都在畫面裡。
+  // 原本朝大廳，從座位只看到一大塊黑色背板，還被畫面左緣切掉一半。
+  const tledRy = 0.5, tledX = -0.9, tledY = COUNTER_TOP + 0.4, tledZ = -0.03; // 立柱在點鈔機靠大廳那一側
+  tled.position.set(tledX + Math.sin(tledRy) * 0.021, tledY, tledZ + Math.cos(tledRy) * 0.021); tled.rotation.y = tledRy; root.add(tled);
+  B.box(0.45, 0.194, 0.04, tledX, tledY, tledZ, M.black, { ry: tledRy });
+  B.box(0.04, 0.32, 0.04, tledX, COUNTER_TOP + 0.16, tledZ - 0.03, M.darkSteel);
 
   // 窗口暫停服務牌（1、4、5 號：人手不足）
   [0, 3, 4].forEach((i) => {
@@ -155,6 +158,8 @@ export function buildBranch(scene) {
   WINDOWS_X.forEach((x, i) => {
     if (i === MY_WINDOW) return;
     B.box(0.55, 0.36, 0.04, x + 0.5, COUNTER_TOP + 0.3, 0.32, M.black, { ry: Math.PI + 0.2 });
+    // 螢幕畫面朝櫃員側：2 號是珮珮姐的團購表，沒人的窗口是鎖定畫面（圖集裡的靜態格子，不多 draw call）
+    label(i === 1 ? 'screenSheet' : 'screenLock', 0.51, 0.32, x + 0.5 + Math.sin(0.2) * 0.0205, COUNTER_TOP + 0.3, 0.32 + Math.cos(0.2) * 0.0205, { ry: 0.2 });
     B.box(0.45, 0.03, 0.16, x + 0.35, COUNTER_TOP + 0.02, 0.42, M.darkSteel);
     // 櫃員椅
     B.cyl(0.24, 0.24, 0.08, x, 0.55, 1.25, M.black);
@@ -469,6 +474,7 @@ export function buildBranch(scene) {
   B.solid(ox1 - 0.05, ox1 + 0.05, oz0, zBack);
   B.rbox(1.4, 0.75, 0.7, 0.03, -7.2, 0.375, 3.7, M.wood);
   B.box(0.5, 0.32, 0.03, -7.2, 0.95, 3.85, M.black);
+  label('screenCctv', 0.46, 0.2875, -7.2, 0.95, 3.834, lobbyFacing); // 襄理桌上的螢幕：監視器四分割
   const ot = signMesh(textTexture('襄理室', { w: 256, h: 96, bg: '#fff', fg: BRAND.green, size: 56 }), 0.6, 0.22);
   ot.position.set((ox0 + ox1) / 2, 2.35, oz0 - 0.04); ot.rotation.y = Math.PI; root.add(ot);
   const sv = signMesh(textTexture('服務熱忱\n微笑是最好的語言', { w: 512, h: 256, bg: BRAND.red, fg: '#fff', size: 56 }), 1.3, 0.65);

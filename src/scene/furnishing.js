@@ -1,5 +1,7 @@
 // 等候區的排椅和分行常見的盆栽。全部進 Builder 的合併批次，不多 draw call。
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { LOW } from '../game/quality.js';
 import { std } from './builder.js';
 import { rng } from './surfaces.js';
 
@@ -18,12 +20,13 @@ export function beamSeats(B, M, seats, cx, cz, face, n = 3) {
     // 扶手
     B.box(0.028, 0.2, 0.028, ax, 0.5, Z(0.14), M.steel, { shadow: false });
     B.box(0.028, 0.2, 0.028, ax, 0.5, Z(0.48), M.steel, { shadow: false });
-    B.rbox(0.05, 0.03, 0.42, 0.012, ax, 0.61, Z(0.31), M.black, { shadow: false });
+    B.box(0.05, 0.03, 0.42, ax, 0.61, Z(0.31), M.black, { shadow: false });
   }
   for (let i = 0; i < n; i++) {
     const x = cx + (i - (n - 1) / 2) * PITCH;
-    B.rbox(0.5, 0.08, 0.46, 0.03, x, 0.402, Z(0.35), M.redFabric, { rx: -f * 0.05 });
-    B.rbox(0.5, 0.4, 0.065, 0.03, x, 0.72, Z(0.075), M.redFabric, { rx: -f * 0.16 });
+    // 座墊和椅背是圓角方塊；省電模式圓角少切一段（一塊 300 → 108 個三角形）
+    B.add(new RoundedBoxGeometry(0.5, 0.08, 0.46, LOW ? 1 : 2, 0.03), M.redFabric, x, 0.402, Z(0.35), { rx: -f * 0.05 });
+    B.add(new RoundedBoxGeometry(0.5, 0.4, 0.065, LOW ? 1 : 2, 0.03), M.redFabric, x, 0.72, Z(0.075), { rx: -f * 0.16 });
     B.box(0.05, 0.5, 0.022, x, 0.55, Z(0.035), M.steel, { rx: -f * 0.16, shadow: false });
     seats.push({ pos: new THREE.Vector3(x, 0, Z(FRONT + 0.36)), face, taken: null, sit: { x, z: Z(FRONT - 0.2), height: TOP } });
   }

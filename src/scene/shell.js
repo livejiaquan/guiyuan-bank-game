@@ -19,7 +19,7 @@ function panel(corners, uv, uv1) {
   return g;
 }
 
-export function buildShell(root, B, M, { low = false } = {}) {
+export function buildShell(root, B, M, { low = false, reflect = !low } = {}) {
   const { x0, x1, z0, z1, h: H } = ROOM;
   const W = x1 - x0, L = z1 - z0;
   const add = (geo, mat, receive = false) => { const m = new THREE.Mesh(geo, mat); m.receiveShadow = receive; m.matrixAutoUpdate = false; root.add(m); return m; };
@@ -37,7 +37,7 @@ export function buildShell(root, B, M, { low = false } = {}) {
   // ----- 地板 -----
   const tiles = quartzTiles(low ? 256 : 512);
   const floorMat = bakedLit(new THREE.MeshStandardMaterial({ map: tiles.map, roughnessMap: tiles.rough, roughness: 1, metalness: 0, envMapIntensity: 0.55 }));
-  if (low) { floorMat.color.setScalar(1.06); floorMat.envMapIntensity = 0.9; } // 手機沒有倒影那一層，地板自己亮一點
+  if (!reflect) { floorMat.color.setScalar(1.06); floorMat.envMapIntensity = 0.9; } // 中階和手機沒有倒影那一層，地板自己亮一點
   const T = CELL * 2; // 一張貼圖是 2×2 片
   const floor = add(panel(
     [[x0, 0, z0], [x0, 0, z1 + 0.1], [x1, 0, z1 + 0.1], [x1, 0, z0]],

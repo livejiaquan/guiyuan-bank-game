@@ -311,6 +311,7 @@ export function branchSigns(staffNames) {
   const paper = '#fffdf5';
   const tex = canvasTexture(2048, 2048, (g, width, height) => {
     let x = gutter, y = gutter, rowHeight = 0;
+    const used = [];
     const tile = (id, w, h, bg, draw) => {
       if (x + w + gutter > width) { x = gutter; y += rowHeight + gutter * 2; rowHeight = 0; }
       if (y + h + gutter > height) throw new Error('分行標示超出圖集尺寸');
@@ -325,8 +326,21 @@ export function branchSigns(staffNames) {
       // Canvas 的 y 向下，Three.js 的 v 向上。
       cells[id] = [(x + 0.5) / width, 1 - (y + h - 0.5) / height,
         (x + w - 0.5) / width, 1 - (y + 0.5) / height];
+      used.push([x - gutter, y - gutter, x + w + gutter, y + h + gutter]);
       x += w + gutter * 2;
       rowHeight = Math.max(rowHeight, h);
+    };
+    // 排到最後圖集直的方向已經滿了，後加的格子指定位置塞進前面幾列留下的空檔；蓋到別人就丟錯。
+    const place = (id, px, py, w, h, bg, draw) => {
+      const r = [px - gutter, py - gutter, px + w + gutter, py + h + gutter];
+      if (r[0] < 0 || r[1] < 0 || r[2] > width || r[3] > height || used.some((u) => r[0] < u[2] && u[0] < r[2] && r[1] < u[3] && u[1] < r[3])) throw new Error(`分行標示 ${id} 的位置跟別的格子重疊`);
+      used.push(r);
+      g.save(); g.translate(px, py);
+      g.fillStyle = bg; g.fillRect(-gutter, -gutter, w + gutter * 2, h + gutter * 2);
+      g.beginPath(); g.rect(0, 0, w, h); g.clip();
+      g.scale(w / 400, h / 250); draw(400, 250);
+      g.restore();
+      cells[id] = [(px + 0.5) / width, 1 - (py + h - 0.5) / height, (px + w - 0.5) / width, 1 - (py + 0.5) / height];
     };
     const line = (value, x, y, size, color, maxWidth, font = FONT) => {
       g.textAlign = 'center';
@@ -449,6 +463,71 @@ export function branchSigns(staffNames) {
           ['戶名', '帳號', '金額'].forEach((v, i) => line(v, 37, 67 + i * 25, 17, ink, 48));
         });
       });
+
+    // 螢幕畫面（靜態）：沒人的窗口是鎖定畫面，2 號是團購登記表，襄理室是監視器四分割
+    // 都照 400×250 畫，縮成 320×200 放進 atmWarning 和 rates 底下的空檔
+    place('screenLock', 1080, 880, 320, 200, '#0d2a22', (w, h) => {
+      const grad = g.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#12382d'); grad.addColorStop(1, '#0a1f1a');
+      g.fillStyle = grad; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#d8231f'; g.beginPath(); g.arc(w / 2, 78, 30, 0, 7); g.fill();
+      g.fillStyle = '#b9853f'; g.beginPath(); g.arc(w / 2, 78, 13, 0, 7); g.fill();
+      line('桂圓銀行', w / 2, 138, 34, '#fff', w - 40);
+      line('臨櫃作業系統 GBS-400', w / 2, 172, 16, '#9fd3bd', w - 40);
+      g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(w / 2 - 110, 196, 220, 30);
+      line('螢幕已鎖定', w / 2, 211, 17, '#e9f3ee', 200);
+    });
+    place('screenSheet', 1416, 880, 320, 200, '#f4f6f4', (w, h) => {
+      g.fillStyle = '#1f6f43'; g.fillRect(0, 0, w, 30);
+      g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `700 15px ${FONT}`; g.fillStyle = '#fff';
+      g.fillText('12 月團購登記表.xlsx', 10, 16);
+      g.fillStyle = '#e3e9e4'; g.fillRect(0, 30, w, 24);
+      const cols = [10, 150, 230, 310];
+      ['品項', '誰', '數量', '付了沒'].forEach((v, i) => { g.fillStyle = '#333'; g.font = `700 14px ${FONT}`; g.fillText(v, cols[i], 43); });
+      [['鳳梨酥禮盒', '珮珮', '+2', '○'], ['滴雞精', '保全大哥', '+1', '○'], ['芋泥蛋糕', '圓圓', '+1', '還沒'],
+        ['麻油雞麵線', '3 號', '?', '還沒'], ['洗衣精補充包', '珮珮', '+4', '○'], ['堅果', '襄理', '+1', '說要報公帳']]
+        .forEach((row, r) => {
+          const y = 54 + r * 30;
+          g.fillStyle = r % 2 ? '#fff' : '#f0f4f1'; g.fillRect(0, y, w, 30);
+          g.strokeStyle = '#cfd8d2'; g.lineWidth = 1; g.strokeRect(0.5, y + 0.5, w - 1, 30);
+          row.forEach((v, i) => { g.fillStyle = /還沒|公帳/.test(v) ? '#c8231c' : '#222'; g.font = `600 14px ${FONT}`; g.fillText(v, cols[i], y + 16); });
+        });
+      g.fillStyle = '#1f6f43'; g.fillRect(0, h - 16, w, 16);
+    });
+    place('screenCctv', 16, 484, 320, 200, '#05080a', (w, h) => {
+      const pw = w / 2, ph = h / 2;
+      const pane = (i, name, scene) => {
+        const px = (i % 2) * pw, py = (i >> 1) * ph;
+        g.save(); g.translate(px, py); g.beginPath(); g.rect(2, 2, pw - 4, ph - 4); g.clip();
+        g.fillStyle = '#39423f'; g.fillRect(0, 0, pw, ph);
+        g.fillStyle = '#59635f'; g.beginPath(); g.moveTo(0, ph); g.lineTo(pw, ph); g.lineTo(pw * 0.78, ph * 0.42); g.lineTo(pw * 0.22, ph * 0.42); g.fill(); // 地板
+        scene();
+        g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(0, 0, pw, 18);
+        g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = '700 11px monospace'; g.fillStyle = '#e8ece9'; g.fillText(`CAM ${i + 1} ${name}`, 8, 10);
+        g.fillStyle = '#ff3b30'; g.beginPath(); g.arc(pw - 14, 10, 4, 0, 7); g.fill();
+        g.restore();
+      };
+      const man = (x, y, s, c) => { g.fillStyle = c; g.fillRect(x - 4 * s, y - 16 * s, 8 * s, 16 * s); g.beginPath(); g.arc(x, y - 20 * s, 4.5 * s, 0, 7); g.fill(); };
+      pane(0, '櫃檯', () => {
+        g.fillStyle = '#7a5a3a'; g.fillRect(20, 62, pw - 40, 22); g.fillStyle = '#d9dcd9'; g.fillRect(20, 58, pw - 40, 5);
+        g.fillStyle = '#184d3c'; g.fillRect(20, 24, pw - 40, 34);
+        man(70, 60, 1, '#20443a'); man(128, 100, 1.3, '#8a6a52');
+      });
+      pane(1, '大廳', () => {
+        g.fillStyle = '#b3211d'; [[40, 78], [78, 78], [116, 78], [60, 100], [100, 100]].forEach(([x, y]) => g.fillRect(x, y, 26, 9));
+        man(52, 78, 0.9, '#6d7f93'); man(150, 96, 1.2, '#93826b');
+      });
+      pane(2, '大門', () => {
+        g.fillStyle = '#a9c4d6'; g.fillRect(64, 26, 72, 50); g.fillStyle = '#2b302e'; g.fillRect(98, 26, 3, 50); g.fillRect(60, 22, 80, 5);
+        g.fillStyle = '#7a1418'; g.fillRect(74, 86, 52, 12); man(160, 92, 1.1, '#1d2c55');
+      });
+      pane(3, '自動化服務區', () => {
+        g.fillStyle = '#e4e6e3'; [24, 62, 100, 138].forEach((x) => { g.fillRect(x, 34, 30, 50); });
+        g.fillStyle = '#184d3c'; [24, 62, 100, 138].forEach((x) => { g.fillRect(x + 4, 42, 22, 16); });
+        man(77, 104, 1.2, '#7d5f8f');
+      });
+      g.strokeStyle = '#05080a'; g.lineWidth = 4; g.beginPath(); g.moveTo(pw, 0); g.lineTo(pw, h); g.moveTo(0, ph); g.lineTo(w, ph); g.stroke();
+    });
   });
   tex.name = '分行標示圖集';
   return { tex, cells };
