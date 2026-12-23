@@ -6,6 +6,9 @@
 import fs from 'node:fs';
 import { chromium } from 'playwright-core';
 import { renderSounds, SAMPLE_RATE } from '../src/audio/sfx-synthesis.js';
+import { KINDS as THROWN } from '../src/game/mayhem/kinds.js';
+globalThis.location ??= { search: '' }; globalThis.matchMedia ??= () => ({ matches: false });
+const { OBJECT, SURFACE, DRIVE } = await import('../src/audio/impacts.js');
 
 const base = process.argv[2]?.startsWith('http') ? process.argv[2] : 'http://localhost:5304/';
 const outAt = process.argv.indexOf('--out');
@@ -15,16 +18,17 @@ const buffers = new Map();
 for (const [lib, name, samples] of renderSounds()) if (lib === 'sfx') buffers.set(name, samples);
 
 // 把同一個事件觸發的幾層疊起來（照音量、速度；detune 併進速度）
-function mix(plays) {
+function mix(plays, raw = false, distance = false) {
   let len = 0;
   const parts = plays.map((p) => {
     const buf = buffers.get(p.name); if (!buf) return null;
     const rate = p.rate * 2 ** ((p.detune ?? 0) / 1200), start = Math.round((p.dt ?? 0) * SAMPLE_RATE), n = Math.floor(buf.length / rate);
     len = Math.max(len, start + n);
-    return { buf, rate, start, n, vol: p.volume };
+    return { buf, rate, start, n, vol: p.volume * (distance ? p.near ?? 1 : 1) };
   }).filter(Boolean);
   if (!parts.length) return null;
   const out = new Float32Array(len);
+  if (raw) { for (const { buf, rate, start, n, vol } of parts) for (let i = 0; i < n; i++) out[start + i] += (buf[Math.floor(i * rate)] ?? 0) * vol; return out; }
   for (const { buf, rate, start, n, vol } of parts) for (let i = 0; i < n; i++) out[start + i] += (buf[Math.floor(i * rate)] ?? 0) * vol;
   let peak = 0, e = 0;
   for (const v of out) { peak = Math.max(peak, Math.abs(v)); e += v * v; }
@@ -47,7 +51,7 @@ const setup = await page.evaluate(async () => {
   window.__plays = [];
   const orig = g.audio.play.bind(g.audio);
   // 真的有排進 Web Audio 的才算（沒有 buffer 或 context 沒在跑，引擎回的是靜音把手，上面有 setVolume）
-  g.audio.play = (name, opts = {}) => { const h = orig(name, opts); if (!h.setVolume) window.__plays.push({ name, volume: +(opts.volume ?? 1).toFixed(3), rate: +(opts.rate ?? 1).toFixed(3), detune: Math.round(opts.detune ?? 0), t: s.react.mayhem.clock }); return h; };
+  g.audio.play = (name, opts = {}) => { const h = orig(name, opts); if (!h.setVolume) { const P = g.player.pos, a = opts.at, d = a ? Math.hypot(a.x - P.x, (a.y ?? 1.6) - 1.62, a.z - P.z) : 0; window.__plays.push({ name, volume: +(opts.volume ?? 1).toFixed(3), rate: +(opts.rate ?? 1).toFixed(3), detune: Math.round(opts.detune ?? 0), t: s.react.mayhem.clock, near: +(d > 1.5 ? 1.5 / d : 1).toFixed(3) }); } return h; };
   // 報告只看聲音：不要讓警察中途把這一班結束
   s.police.incident = () => {}; s.police.call = () => {}; s.police.hit = () => {};
   g.advance(1);
@@ -119,6 +123,53 @@ for (const t of tests) {
   if (r.error) { rows.push({ t, error: r.error }); continue; }
   rows.push({ t, r, m: mix(r.plays) });
 }
+// 壓力測試：站在大廳，2.8 秒內對著人堆和紅龍連丟 8 樣重的東西，記下這段時間所有進 audio.play 的聲音（含腳步、環境音、旁人反應）
+const stress = await page.evaluate(() => {
+  const g = window.__game, s = g.shift, P = g.player, m = s.react.mayhem, V = P.pos.constructor, Obj = Object.getPrototypeOf(g.scene.constructor);
+  s.projectiles.clear(); g.advance(2);
+  P.pos.set(0.4, 0, -4.4);
+  const heads = s.crowd.list.filter((c) => c.pos.z < -5 && c.pos.z > -11).sort((a, b) => a.pos.distanceTo(P.pos) - b.pos.distanceTo(P.pos)).slice(0, 5).map((c) => c.person.getHeadPosition(new V()));
+  const targets = [...heads.map((h) => [h.x, h.y, h.z]), [-0.8, 0.6, -2.6], [0.8, 0.6, -2.6], [0, 1.2, -9.8]];
+  const kinds = ['coinbag', 'stamp', 'bento', 'calculator', 'folder', 'vouchers', 'orange', 'coinbag'];
+  const t0 = m.clock, n0 = window.__plays.length;
+  kinds.forEach((kind, i) => {
+    const t = targets[i % targets.length], dx = t[0] - P.pos.x, dz = t[2] - P.pos.z;
+    P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(t[1] - 1.62, Math.max(0.05, Math.hypot(dx, dz)));
+    g.advance(0.03, 1 / 30); s.held = { kind, mesh: new Obj() }; P.onAction('throw'); g.advance(0.32, 1 / 30);
+  });
+  g.advance(5, 1 / 30);
+  return { plays: window.__plays.slice(n0).map((p) => ({ ...p, dt: +(p.t - t0).toFixed(3) })), targets: targets.length, people: heads.length, budget: m.sound.budget };
+});
+// 同時最多幾個聲音：每個聲音從開始到播完算一段，看最多幾段重疊
+{
+  const ev = [];
+  for (const p of stress.plays) { const buf = buffers.get(p.name); if (!buf) continue; const d = buf.length / SAMPLE_RATE / (p.rate * 2 ** ((p.detune ?? 0) / 1200)); ev.push([p.dt, 1], [p.dt + d, -1]); }
+  ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  let n = 0; stress.maxVoices = 0; for (const [t, d] of ev) { n += d; if (n > stress.maxVoices) { stress.maxVoices = n; stress.maxAt = t; } }
+}
+// 最大音量：把這段時間的聲音全部疊起來，過跟遊戲一樣的總線（壓縮器 → 限幅器 → 總音量 0.85，數字照 src/audio/sfx.js），看輸出峰值。
+// 算兩次：照玩家實際站的位置算距離衰減；以及完全不衰減（所有聲音都貼在耳邊，最壞情況）
+{
+  const db = (v) => (v > 0 ? (20 * Math.log10(v)).toFixed(1) : '-inf');
+  const bus = async (dry) => {
+    let dryPeak = 0; for (const v of dry) dryPeak = Math.max(dryPeak, Math.abs(v));
+    const wet = await page.evaluate(async ([arr, rate]) => {
+      const ctx = new OfflineAudioContext(1, arr.length, rate);
+      const buf = ctx.createBuffer(1, arr.length, rate); buf.getChannelData(0).set(arr);
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.14;
+      const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08;
+      const master = ctx.createGain(); master.gain.value = 0.85;
+      src.connect(comp); comp.connect(lim); lim.connect(master); master.connect(ctx.destination); src.start();
+      const out = (await ctx.startRendering()).getChannelData(0);
+      let peak = 0, over = 0; for (const v of out) { const a = Math.abs(v); if (a > peak) peak = a; if (a > 1) over++; }
+      return { peak, over, n: out.length };
+    }, [Array.from(dry), SAMPLE_RATE]);
+    return { dry: db(dryPeak), wet: db(wet.peak), over: wet.over, n: wet.n };
+  };
+  stress.real = await bus(mix(stress.plays, true, true));
+  stress.worst = await bus(mix(stress.plays, true, false));
+}
 const amb = await page.evaluate(() => { const g = window.__game; g.advance(140, 1 / 15); return g.shift.react.mayhem.ambience.log; });
 await browser.close();
 
@@ -138,6 +189,30 @@ for (const { t, r, m, error } of rows) {
   const after = tail.length ? [...new Set(tail.map((p) => p.name))].join('、') + `（共 ${tail.length} 聲）` : '';
   L.push(`| ${t.label}${r.fragile ? '（弱勢）' : ''}${r.ok ? '' : ' ⚠沒進 audio.play'} | ${names} | ${after} | ${m?.sec ?? '-'} | ${m?.peak ?? '-'} | ${m?.rms ?? '-'} |`);
 }
+// 東西 × 材質對照表（程式裡的表，不是量出來的）
+{
+  const fam = {};
+  for (const [kind, K] of Object.entries(THROWN)) if (OBJECT[K.snd]) (fam[K.snd] ??= []).push(kind);
+  const surf = Object.keys(SURFACE);
+  const len = (name) => { const b = buffers.get(name); return b ? (b.length / SAMPLE_RATE).toFixed(2) : '?'; };
+  L.push('', '## 東西 × 材質：會疊哪兩層', '', '一次撞擊＝東西自己的聲音＋被打到的面的聲音。格子裡是面那一層的相對音量（面的基本音量 × 這種東西敲得多響）；實際音量再乘上力道和總音量 0.8，每次隨機變速 ±10% 左右。', '',
+    `| 東西的聲音（哪些東西） | 東西那一層 | ${surf.join(' | ')} |`, `|---|---|${surf.map(() => '---').join('|')}|`);
+  for (const [f, kinds] of Object.entries(fam)) {
+    const [names, vol] = OBJECT[f];
+    L.push(`| ${f}（${kinds.join('、')}） | ${names.join('／')} ${vol} | ${surf.map((sf) => (SURFACE[sf][1] * DRIVE[f]).toFixed(2)).join(' | ')} |`);
+  }
+  L.push('', '| 面 | 聲音 | 長度 s |', '|---|---|---|');
+  for (const [sf, [names]] of Object.entries(SURFACE)) L.push(`| ${sf} | ${names.join('、')} | ${names.map(len).join('、')} |`);
+  L.push('', '| 東西 | 聲音 | 長度 s |', '|---|---|---|');
+  for (const [f, [names]] of Object.entries(OBJECT)) L.push(`| ${f} | ${names.join('、')} | ${names.map(len).join('、')} |`);
+}
+L.push('', '## 壓力測試：2.8 秒內連丟 8 樣重的東西', '',
+  `- 丟向 ${stress.people} 個人和紅龍、沙發；之後再等 5 秒。這段時間進 audio.play 的聲音共 ${stress.plays.length} 個（含腳步、環境音、旁人反應）。`,
+  `- 同時最多 ${stress.maxVoices} 個聲音在響（第 ${stress.maxAt?.toFixed(2)} 秒）。引擎上限 24 個，滿了會把最舊的擠掉；亂丟亂砸這套自己的節制是 ${stress.budget} 個以上就開始丟掉小聲的。`,
+  '- 輸出峰值（過跟遊戲一樣的總線：壓縮器 -10 dB／6:1 → 限幅器 -3 dB／20:1 → 總音量 0.85）：', '',
+  '| 怎麼算 | 疊起來（進總線前）峰值 dBFS | 輸出峰值 dBFS | 超過 0 dBFS 的取樣 |', '|---|---|---|---|',
+  `| 照玩家站的位置算距離衰減 | ${stress.real.dry} | ${stress.real.wet} | ${stress.real.over}／${stress.real.n}${stress.real.over ? '（會破音）' : '（沒有破音）'} |`,
+  `| 完全不衰減（全部貼在耳邊，最壞情況） | ${stress.worst.dry} | ${stress.worst.wet} | ${stress.worst.over}／${stress.worst.n}${stress.worst.over ? '（會破音）' : '（沒有破音）'} |`);
 L.push('', '## 分行環境音（放著不動 140 秒）', '', '| 什麼時候響 | 聲音 | 音量 | 次數 |', '|---|---|---|---|');
 const tally = new Map();
 for (const a of amb) { const k = `${a.why}|${a.name}|${a.volume}`; tally.set(k, (tally.get(k) ?? 0) + 1); }

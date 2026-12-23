@@ -4,7 +4,7 @@
 // 這裡每一次要播什麼都記在 log，tools/sound-report.mjs 拿它當「聲音真的有觸發」的證明。
 
 // 東西的聲音家族 → [版本, 基本音量, 基本音高]
-const OBJECT = {
+export const OBJECT = {
   paper: [['o_paper_1', 'o_paper_2'], 0.5, 1],
   book: [['o_book_1', 'o_book_2'], 0.8, 1],
   wood: [['o_wood_1', 'o_wood_2'], 0.95, 1],
@@ -17,7 +17,7 @@ const OBJECT = {
   metal: [['s_metal_1', 's_metal_2'], 0.8, 1.25],
 };
 // 面的聲音 → [版本, 基本音量]
-const SURFACE = {
+export const SURFACE = {
   hard: [['s_hard_1', 's_hard_2'], 0.75],
   glass: [['s_glass_1', 's_glass_2'], 0.9],
   metal: [['s_metal_1', 's_metal_2'], 0.85],
@@ -30,7 +30,7 @@ const SURFACE = {
   helmet: [['s_helmet'], 0.95],
 };
 // 多重的東西才敲得響面：紙打玻璃只有紙的聲音
-const DRIVE = { paper: 0.12, book: 0.7, wood: 1, plastic: 0.8, click: 0.3, coinbag: 1.1, coin: 0.25, food: 0.75, soft: 0.6, metal: 1 };
+export const DRIVE = { paper: 0.12, book: 0.7, wood: 1, plastic: 0.8, click: 0.3, coinbag: 1.1, coin: 0.25, food: 0.75, soft: 0.6, metal: 1 };
 
 import { LOW } from '../game/quality.js';
 
