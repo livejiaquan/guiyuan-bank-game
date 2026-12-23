@@ -45,6 +45,21 @@ const MAX_ACTS = 4;             // 同時最多幾個人的事還沒收場
 const V = (x, z) => new THREE.Vector3(x, 0, z);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion();
+// 怎麼拿：量出東西的大小，最薄的方向朝前、最長的方向朝上（稍微歪一點）；mid 是它的中心
+function gripOf(mesh) {
+  const pos = mesh.position.clone(), rot = mesh.quaternion.clone();
+  mesh.position.set(0, 0, 0); mesh.quaternion.identity(); mesh.updateWorldMatrix(true, true);
+  const box = new THREE.Box3().setFromObject(mesh);
+  mesh.position.copy(pos); mesh.quaternion.copy(rot);
+  if (box.isEmpty()) return { quat: new THREE.Quaternion(), mid: new THREE.Vector3() };
+  const size = box.getSize(new THREE.Vector3()).toArray(), [a, b, c] = [0, 1, 2].sort((i, j) => size[i] - size[j]);
+  const to = []; to[a] = new THREE.Vector3(0, 0, 1); to[c] = new THREE.Vector3(0, c === 2 ? -1 : 1, 0); // 平放的紙、便當：靠近自己的那一邊朝下，字才是正的
+ to[b] = new THREE.Vector3(1, 0, 0);
+  if (tmp.crossVectors(to[0], to[1]).dot(to[2]) < 0) to[b].negate();
+  const quat = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(...to));
+  return { quat: quat.premultiply(turn.setFromAxisAngle(tmp.set(0, 0, 1), -0.3)), mid: box.getCenter(new THREE.Vector3()) };
+}
 
 export class Catches {
   constructor(mayhem) { this.m = mayhem; this.acts = []; this.looseList = []; this.lookahead = LOOKAHEAD; this.reach = REACH; this.reset(); }
@@ -57,6 +72,8 @@ export class Catches {
   #drop(q) { const i = this.acts.indexOf(q); if (i >= 0) this.acts.splice(i, 1); }
   // 有人正在接、正要丟，或還沒收場的太多了：先不要輪到別人
   get showing() { return this.acts.length >= MAX_ACTS || this.acts.some((q) => SHOWING.has(q.stage) || (q.stage === 'thrown' && q.t < THROWN_BLOCK)); }
+  // 正在接、丟、罵、理論的時候，旁邊的人先不要閒聊（peipei.js 的 Talk 會看）
+  get tense() { return this.acts.some((q) => !q.simple && (SHOWING.has(q.stage) || ['thrown', 'chill', 'bossHere'].includes(q.stage) || (q.stage === 'police' && q.t < 5))); }
   // 全部收掉（換班、測試）
   clear() { for (const q of this.acts) if (q.mesh) this.m.s.scene.remove(q.mesh); this.acts.length = 0; }
 
@@ -244,10 +261,13 @@ export class Catches {
 
   #pose(q, action) { q.pose = action; q.person.setAction(action); }
 
-  // 東西擺在他手上
+  // 東西擺在他掌心前面：最寬的那一面朝前、長的那一邊朝上，看得出來他拿著什麼
   #follow(q) {
-    const person = q.person, yaw = person.group.rotation.y;
-    person.getHandPosition(q.mesh.position).add(tmp.set(Math.sin(yaw) * 0.05, -0.02, Math.cos(yaw) * 0.05));
+    const person = q.person, yaw = person.group.rotation.y, mesh = q.mesh;
+    q.grip ??= gripOf(mesh);
+    turn.setFromAxisAngle(UP, yaw).multiply(q.grip.quat);
+    if (q.gripped) mesh.quaternion.copy(turn); else { mesh.quaternion.slerp(turn, 0.35); q.gripped = mesh.quaternion.angleTo(turn) < 0.1; }
+    person.getHandPosition(mesh.position).add(tmp.set(Math.sin(yaw) * 0.07, 0.035, Math.cos(yaw) * 0.07)).sub(tmp.copy(q.grip.mid).applyQuaternion(mesh.quaternion));
   }
 
   // 拿著的時候又被別的東西打到：東西掉在地上
@@ -260,7 +280,7 @@ export class Catches {
 
   #release(q) {
     const m = this.m, person = q.person, cam = m.s.camera.position;
-    const from = person.getHandPosition(new THREE.Vector3());
+    const from = q.mesh.position.clone();
     const aim = q.aim ?? cam.clone();
     const T = Math.max(0.12, from.distanceTo(aim) / BACK_SPEED);
     const p = m.projectiles.throw(q.mesh, from, tmp.copy(aim).sub(from), { kind: q.kind, speed: BACK_SPEED, back: true, skip: person });
@@ -273,14 +293,14 @@ export class Catches {
     const r = m.react;
     if (q.simple) {
       if (q.simple.say) r.say(person, q.name, q.simple.say);
-      q.todo.push({ at: 0.5, fn: () => this.#pose(q, 'angry_point') }, { at: 1.9, fn: () => this.#end(q) });
+      q.todo.push({ at: 0.5, fn: () => this.#pose(q, 'scold') }, { at: 1.9, fn: () => this.#end(q) });
       return;
     }
     const arch = r.archOf(q.c);
     q.lines = Math.random() < ANY_RATE || !CATCH.scold[arch] ? CATCH.scold.any : CATCH.scold[arch];
     r.say(person, q.name, q.lines[0]); // 丟回來的同時
     q.todo.push(
-      { at: 0.45, fn: () => { this.#pose(q, 'angry_point'); person.lookAt(cam); } },
+      { at: 0.45, fn: () => { this.#pose(q, 'scold'); person.lookAt(cam); } },
       { at: SCOLD_GAP, fn: () => r.say(person, q.name, q.lines[1]) },
       { at: SETTLE, fn: () => this.#settle(q) },
     );
@@ -362,7 +382,7 @@ export class Catches {
       s.voice.subtitle?.('珮珮姐', '襄理今天請假，鈴按了沒有人出來', 2.6);
       m.sound.vocal('mutter', true, s.coworker.group.position, { volume: 0.9 });
       q.todo.push(
-        { at: 2.4, fn: () => { this.#pose(q, 'angry_point'); person.setExpression('furious'); r.say(person, q.name, CATCH.noBoss[0]); } },
+        { at: 2.4, fn: () => { this.#pose(q, 'scold'); person.setExpression('furious'); r.say(person, q.name, CATCH.noBoss[0]); } },
         { at: 5.6, fn: () => {
           r.ledger.log('catch_talk', `${q.name} 要找主管，珮珮姐說襄理今天請假，他改口說要報警`, { who: q.name });
           this.#settle(q); // 之後照樣看你做什麼：繼續做事他就算了，再丟他才真的報警

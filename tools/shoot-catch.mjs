@@ -65,7 +65,7 @@ for (const [view, opt] of Object.entries(views)) {
   // 按鈴叫襄理，退到看得到襄理和客人的位置
   await until("q?.stage === 'wait'", 6);
   await ev(([m]) => { { const g = window.__game; g.shift.hover = { id: 'boss_bell' }; g.player.onAction('use'); } const P = window.__game.player; P.pos.set(m ? -1.3 : -0.9, 0, m ? 3.1 : 2.3); const dx = (m ? 0.55 : 0.5) - P.pos.x, dz = -0.05 - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = -0.1; }, [view === 'mobile']);
-  await step('7-boss', "q?.stage === 'bossHere' && q.t >= 1.3", 20);
+  await step('7-boss', "q?.stage === 'bossHere' && q.t >= 0.9", 20);
   const info = await ev(() => { const g = window.__game, C = g.shift.react.mayhem.catches; return { stats: C.stats, ledger: g.ledger.timeline.filter((e) => /^catch|complaint|boss_out/.test(e.kind)).map((e) => `${e.kind}: ${e.text}`) }; });
   console.log(view, JSON.stringify(info, null, 1));
   await ctx.close();

@@ -256,6 +256,14 @@ const motions = {
     pose.ry = 0.48 + Math.sin(time * 9) * 0.036;
     pose.rz = 0.449 + Math.sin(time * 9) * 0.045;
   },
+  // 指著你的臉罵（angry_point 指得比較低，隔著櫃檯會被檯面擋住）
+  scold(pose, time) {
+    pose.point = 1;
+    pose.lean = 0.12;
+    pose.nod = -0.1 + Math.sin(time * 11) * 0.07;
+    pose.lx = -0.205; pose.ly = 0.056; pose.lz = 0.084;
+    pose.rx = 0.24; pose.ry = 0.66 + Math.sin(time * 9) * 0.03; pose.rz = 0.42 + Math.sin(time * 9) * 0.045;
+  },
   slam_counter(pose, time, scaleY, look) {
     const beat = (time * 1.36) % 1;
     const drop = Math.min(1, Math.max(0, (beat - 0.46) / 0.12));
@@ -641,8 +649,9 @@ Object.assign(motions, {
   // 蓄力：東西舉到頭後面、肩膀往後轉、左手往前平衡
   windup(pose, time) {
     const k = easeBetween(time, 0, 0.3);
-    pose.rx = 0.26; pose.ry = mix(0.63, 0.80, k); pose.rz = mix(0.30, -0.16, k);
-    pose.twist = 0.55 * k;
+    pose.rx = mix(0.16, 0.36, k); pose.ry = mix(0.58, 0.86, k); pose.rz = mix(0.30, -0.02, k);
+    pose.twist = 0.32 * k;
+    pose.rightPalmX = -1.25;
     pose.lean = -0.14 * k;
     pose.lx = -0.10; pose.ly = mix(restY, 0.40, k); pose.lz = mix(0.04, 0.36, k);
     pose.nod = -0.08;
