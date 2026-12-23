@@ -269,6 +269,7 @@ export class Projectiles {
       if (vn < 0) { p.v.x -= 1.4 * vn * nx; p.v.z -= 1.4 * vn * nz; }
       p.v.x *= 0.4; p.v.z *= 0.4; p.v.y = Math.max(p.v.y * 0.3, 0) + rnd(1.2, 2.4);
       p.spin.set(rnd(-12, 12), rnd(-12, 12), rnd(-12, 12));
+      p.direct = p.bounces === 0; // 出手後沒先撞到別的東西就打到人＝直接丟中；彈過來波及的不算（警察看這個決定會不會帶走）
       p.bounces++;
       if (first && p.hits.length < 2 && (p.hits.length === 0 || sp > 4)) {
         p.hits.push(person); p.hit = true; p.zone = zone; p.power = powerOf(p.kind, sp);

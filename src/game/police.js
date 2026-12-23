@@ -24,6 +24,15 @@ export const PATROL_BOX = V(2.42, -13.86); // 巡邏箱掛在大門右邊的柱�
 const BOX_STAND = V(2.42, -13.15);
 const WATCH_SPOT = V(1.35, -12.1);
 
+// ---------- 節奏：亂玩多久會被帶走 ----------
+// 員警處理過你一次（口頭勸導／抄資料）之後，要隔這麼久才會再處理一次：
+// 再派人來要等、人在現場看到也只是再喊一聲。一趟只升一級，所以最快也要第三趟才帶走。
+// 單位是遊戲分鐘（一班 90 遊戲分鐘 = 594 秒，1 遊戲分鐘 = 6.6 秒）；20 就是 132 秒。
+const VISIT_GAP_MIN = 20;
+// 只砸東西、沒有直接丟中人：最多到這一級（2 = 抄資料），不會被帶走。
+// 「直接丟中」是出手後沒先撞到別的東西就打到人；彈開波及的不算。弱勢的人被打到（彈到的也算）、蓋章在額頭、鐵門壓到人都算對人動手。
+const PROPERTY_MAX_LEVEL = 2;
+
 export class Police {
   constructor(shift, react, kit) {
     this.s = shift; this.r = react; this.k = kit;
@@ -37,6 +46,7 @@ export class Police {
     this.stage.reset();
     this.bell?.stop?.(0.1); this.bell = null;
     this.level = 0; this.lastVisitMin = -99; // 0 沒事、1 口頭勸導過、2 抄過資料、3 帶回派出所
+    this.struck = false; // 今天有沒有對人動手（見 PROPERTY_MAX_LEVEL）
     this.job = null; this.calls = [];
     this.present = false; this.holding = false; this.holdSvc = null;
     this.time = 0; this.lastEsc = -99; this.visits = 0; this.alarms = 0; this.hits = 0;
@@ -139,7 +149,8 @@ export class Police {
     }
     if (this.job || s.phase !== 'shift') return;
     const now = s.minutes;
-    const i = this.calls.findIndex((c) => c.at <= now);
+    // 報案排好時間之後，員警可能又在現場處理過你一次（巡簽時看到、被你丟到）：出發前再看一次間隔，不然會連續兩趟
+    const i = this.calls.findIndex((c) => c.at <= now && (c.type !== 'report' || now - this.lastVisitMin >= VISIT_GAP_MIN));
     if (i >= 0) return this.#run(this.calls.splice(i, 1)[0]);
     if (this.patrols.length && now >= this.patrols[0]) {
       this.patrols.shift();
@@ -223,17 +234,25 @@ export class Police {
     s.hud.toast(`巡邏簽到表：${this.signs.slice(-2).join('／')}／桂圓`, '', 3200); // 不解釋，表上就多了一格
   }
 
+  // 今天對人動手了（直接丟中、蓋章在額頭、弄哭弱勢的人、鐵門壓到人）：之後警察可以一路處理到帶走
+  struckPerson() { this.struck = true; }
+
   // ---------- 有人報警 ----------
   // reason：'report'（客人打 110）、'guard'（警衛用對講機）、'hurt'（欺負老人家，jump 直接跳一級）
   call(reason, { who = '', text = '', jump = 0, delay, elder = false } = {}) {
     const s = this.s;
+    if (reason === 'hurt') this.struck = true;
     if (s.phase !== 'shift' || this.holding) return;
-    if (this.present) return this.incident({ report: true, fragile: jump > 0, who, text });
+    if (this.present) {
+      const soon = s.minutes - this.lastVisitMin < VISIT_GAP_MIN; // 這一趟已經處理過你，現場只會再喊一聲
+      this.incident({ report: true, fragile: jump > 0, who, text });
+      if (!(reason === 'hurt' && soon)) return; // 欺負弱勢的報案不會因為間隔拉長就不見：照樣排下一趟
+    }
     if (this.job?.type === 'report') { this.job.call.jump = Math.max(this.job.call.jump ?? 0, jump); return; } // 已經在路上
     const same = this.calls.find((c) => c.type === 'report');
     if (same) { same.jump = Math.max(same.jump ?? 0, jump); return; }
-    // 上一趟才剛走，派出所不會馬上又派人：至少隔 5 分鐘（遊戲時間）
-    this.calls.push({ type: 'report', at: Math.max(s.minutes + (delay ?? rnd(2, 3.5)), (this.lastVisitMin ?? -99) + 5), reason, who, text, jump, elder });
+    // 上一趟才剛走，派出所不會馬上又派人：至少隔 VISIT_GAP_MIN（遊戲時間）
+    this.calls.push({ type: 'report', at: Math.max(s.minutes + (delay ?? rnd(2, 3.5)), (this.lastVisitMin ?? -99) + VISIT_GAP_MIN), reason, who, text, jump, elder });
   }
 
   #report(call) {
@@ -265,7 +284,7 @@ export class Police {
       return;
     }
     if (this.time - this.lastEsc < 9) return; // 同一件事不重複算
-    if (this.s.minutes - this.lastVisitMin < 5) { // 才剛處理過你：人還在場就再喊一聲，不會連續升級
+    if (this.s.minutes - this.lastVisitMin < VISIT_GAP_MIN) { // 才剛處理過你：人還在場就再喊一聲，不會連續升級
       this.lastEsc = this.time;
       this.stage.watch(o, 5);
       this.#say(o, NAMES[0], pick(['我還站在這裡喔。', '剛剛才講過，東西放下。', '你是聽不懂是不是？']), false);
@@ -284,14 +303,25 @@ export class Police {
     ]);
   }
 
-  // 你丟到警察
-  hit(person, kind, dir) {
+  // 你丟到警察。direct：出手後直接丟中（false 是別的地方彈過去波及到的）
+  hit(person, kind, dir, direct = true) {
     const i = Math.max(0, this.officers.indexOf(person));
     person.hit?.(dir, 0.8);
+    if (!direct) { // 彈過去的不算故意丟警察：當成他人在現場看到你亂丟
+      this.ledger.log('throw_hit', `丟出去的${OBJ_NAME[kind] ?? '東西'}彈到${NAMES[i]}身上`, { who: 'police', obj: kind, boss: 1 });
+      this.s.witness('throw_hit', person.group.position, { radius: 10 });
+      return this.incident({ who: NAMES[i] });
+    }
+    this.struck = true;
     this.hits++;
     this.ledger.log('throw_hit', `用${OBJ_NAME[kind] ?? '東西'}丟中${NAMES[i]}`, { who: 'police', obj: kind, boss: 3 });
     this.s.witness('throw_hit', person.group.position, { radius: 10 });
     if (this.holding) return;
+    if (this.s.minutes - this.lastVisitMin < VISIT_GAP_MIN) { // 這一趟已經處理過你：一趟只升一級，這筆記著，下一趟再算
+      if (this.time - this.lastEsc >= 9) { this.lastEsc = this.time; this.stage.watch(person, 8); this.#say(person, NAMES[i], '……你剛剛，是丟我嗎？', false); }
+      if (this.s.phase === 'shift' && !this.calls.some((c) => c.type === 'report')) this.calls.push({ type: 'report', at: this.lastVisitMin + VISIT_GAP_MIN, reason: 'report', who: NAMES[i], text: `拿東西丟${NAMES[i]}`, jump: 1, assault: true });
+      return;
+    }
     this.#cancelJob();
     this.#unfreeze();
     this.lastEsc = this.time;
@@ -311,8 +341,8 @@ export class Police {
     const s = this.s, job = this.job, [a, b] = this.officers;
     if (!a || !job) return;
     this.lastEsc = this.time;
-    // 一次只升一級：再誇張也要第三次到場才帶走，不然亂玩兩三分鐘就結束了
-    this.level = Math.min(3, this.level + 1);
+    // 一次只升一級：再誇張也要第三次到場才帶走，不然亂玩兩三分鐘就結束了。沒對人動手的話停在抄資料
+    this.level = Math.min(this.struck ? 3 : PROPERTY_MAX_LEVEL, this.level + 1);
     this.lastVisitMin = s.minutes;
     const lv = this.level;
     this.visits++;
