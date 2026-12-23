@@ -135,6 +135,8 @@ class Person {
   }
 
   hit(dirVec3, strength = 1) {
+    // 這一下實際多重（紙片輕、印章重）由 mayhem/bodies.js 先算好放在 hitScale，用一次就清掉
+    if (this.hitScale !== undefined) { strength *= this.hitScale; this.hitScale = undefined; }
     if (this._disposed || !Number.isFinite(strength) || strength <= 0) return;
     this._hitStrength = clamp(strength, 0, 3);
     this._hitAge = 0;

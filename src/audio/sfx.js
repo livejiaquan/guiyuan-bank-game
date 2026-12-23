@@ -1,10 +1,11 @@
-import { MUSIC_PITCH, SAMPLE_RATE, renderSounds } from './sfx-synthesis.js'
+import { MUSIC_PITCH, SAMPLE_RATE, renderSounds, LATE_SOUNDS } from './sfx-synthesis.js'
 export { SOUND_NAMES } from './sfx-synthesis.js'
 
 const MAX_VOICES = 24
 const AMBIENCE = {
   amb_lobby: [0.12, 0.10],
   amb_street: [0.13, 0],
+  amb_aircon: [0.07, 0],
   amb_crowd_angry: [0.06, 0.28],
   coin_counter: [0.74, 0],
   atm_card_out: [0.66, 0],
@@ -131,16 +132,29 @@ export class GameAudio {
 
   async #prepare() {
     let chunkStarted = performance.now()
-    for (const [library, name, samples] of renderSounds()) {
+    const store = ([library, name, samples]) => {
       const buffer = this.#ctx.createBuffer(1, samples.length, SAMPLE_RATE)
       buffer.getChannelData(0).set(samples)
       const cache = library === 'sfx' ? this.#buffers : this.#musicBuffers
       cache.set(name, buffer)
+    }
+    // 第一批：原本就有的聲音，算完才進遊戲
+    for (const item of renderSounds(undefined, (name, library) => library !== 'sfx' || !LATE_SOUNDS.has(name))) {
+      store(item)
       if (performance.now() - chunkStarted >= 10) {
         await new Promise(resolve => setTimeout(resolve, 0))
         chunkStarted = performance.now()
       }
     }
+    // 第二批：亂丟亂砸的撞擊聲、人聲、環境音。不擋開場，在背景一次算一點（還沒算好的先不出聲）
+    this.lateReady = (async () => {
+      for (const item of renderSounds(undefined, (name, library) => library === 'sfx' && LATE_SOUNDS.has(name))) {
+        store(item)
+        // 一格最多算一個，讓開場的語音和畫面先跑
+        await new Promise(resolve => setTimeout(resolve, 16))
+      }
+      return true
+    })()
   }
 
   setListener(object3D) {

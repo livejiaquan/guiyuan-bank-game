@@ -21,7 +21,6 @@ const START = 14 * 60, CLOSE = 15 * 60 + 30;
 
 const SEC_PER_MIN = 6.6; // 90 遊戲分鐘 ≈ 10 分鐘
 const REACH = 2.5;
-const HEAVY_THROWN = new Set(['stamp', 'reject_stamp', 'bento', 'lunch', 'coinbag']); // 丟到會痛的
 
 const EMO_GROUP = {
   聲音越來越大: 'cust_angry', 理直氣壯: 'cust_angry', 一臉不耐煩: 'cust_angry',
@@ -683,6 +682,7 @@ export class Shift {
     const h = this.hover;
     if (!h) { if (this.held) this.hud.toast('右鍵／F 把手上的東西丟出去'); return; }
     const st = this.step, held = this.held?.kind, svc = this.svc;
+    { const g = this.react.mayhem.take(h.id); if (g) return this.#pick(g.kind, g.mesh, g.name); } // 計算機、原子筆、傳票、文件夾、立牌……
     switch (h.id) {
       case 'call': return this.#callNext();
       case 'counter_machine': case 'cash':
@@ -1043,6 +1043,7 @@ export class Shift {
   }
 
   #drop() {
+    this.react.mayhem.putBack(this.held?.kind);
     if (this.held?.kind === 'stamp') this.branch.anchors.stamp.visible = true;
     if (this.held?.kind === 'reject_stamp') this.branch.anchors.rejectStamp.visible = true;
     if (this.held?.kind === 'bento' && this.branch.anchors.bento) this.branch.anchors.bento.visible = true;
@@ -1061,6 +1062,7 @@ export class Shift {
   #throw() {
     const kind = this.held?.kind ?? 'ticket';
     const mkMesh = () => {
+      const own = this.react.mayhem.meshFor(kind); if (own) return own;
       if (kind === 'stamp') return makeStampProp();
       if (kind === 'reject_stamp') return makeStampProp({ reject: true });
       if (kind === 'passbook') return makePassbook();
@@ -1075,22 +1077,20 @@ export class Shift {
     if (kind === 'bento') setTimeout(() => { if (this.branch.anchors.bento) this.branch.anchors.bento.visible = true; }, 3500);
     if (kind !== 'ticket') this.#clearHeld();
     const dir = this.player.forward();
+    let aim = null;
     // 自動瞄準：準星附近（約 14 度內）有人就朝他的頭丟，手機上比較丟得中
     { let best = null, bestA = 0.25; const eye = this.camera.position;
       const cands = [this.svc?.customer.person, this.errand?.npc?.person, this.coworker, this.boss, this.guard, ...this.police.officers, ...this.crowd.list.filter((c) => c.state === 'waiting' || c.state === 'visitor').map((c) => c.person)].filter(Boolean);
-      for (const pp of cands) { const h = pp.getHeadPosition(new THREE.Vector3()); const v = h.sub(eye); const d = v.length(); if (d > 14) continue; const ang = v.normalize().angleTo(dir); if (ang < bestA) { bestA = ang; best = v.clone(); } }
+      for (const pp of cands) { const h = pp.getHeadPosition(new THREE.Vector3()); const v = h.clone().sub(eye); const d = v.length(); if (d > 14) continue; const ang = v.normalize().angleTo(dir); if (ang < bestA) { bestA = ang; best = v.clone(); aim = h; } }
       if (best) dir.copy(best).add(new THREE.Vector3(0, 0.04, 0)).normalize(); }
     const from = this.camera.position.clone().addScaledVector(dir, 0.35).add(new THREE.Vector3(0, -0.12, 0));
-    const hard = HEAVY_THROWN.has(kind);
-    const proj = this.projectiles.throw(mkMesh(), from, dir, { kind, speed: hard ? 12 : 10 });
-    this.react.onThrow(proj, from, dir, this.projectiles.targets.map((t) => t.person));
+    const proj = this.projectiles.throw(mkMesh(), from, dir, { kind, aim }); // 速度、重量、聲音看東西（mayhem/kinds.js）；撞到什麼由真的碰撞決定
     // 把客人自己的東西（存摺、零錢袋）丟出去：他會急著去撿，撿回來放回櫃檯
     if ((kind === 'passbook' || kind === 'coinbag') && this.svc?.arrived) {
       const svc = this.svc;
       this.react.onOwnedThrown(svc.customer, proj, kind, () => this.#returnOwned(svc, kind));
     }
     this.player.playHands('throw', 0.32);
-    this.audio.play('throw_whoosh');
   }
 
   // 被丟出去的存摺／零錢袋撿回來了，放回櫃檯
@@ -1107,7 +1107,6 @@ export class Shift {
     if (p.kind === 'back') return; // 別人丟回來的，不算你丟的
     const who = target.kind, kind = p.kind;
     const at = target.person.getHeadPosition(new THREE.Vector3());
-    this.audio.play(HEAVY_THROWN.has(kind) ? 'hit_hard' : 'hit_soft', { at });
     if (who === 'coworker') {
       this.coworker.hit(dir, 1);
       if (this.phase === 'audit' && this.coin?.follow) return this.#foundCoin();

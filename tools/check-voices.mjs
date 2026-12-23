@@ -56,7 +56,9 @@ for (const voice of ['coworker', 'boss', 'guard', 'police', 'announcer', 'f', 'm
     const person = NAME_PERSON(voice);
     function NAME_PERSON(id) { const s = window.__game.shift; return { coworker: s.coworker, boss: s.boss, guard: s.guard }[id] ?? (name ? null : { voiceId: id, setMouth() {} }); }
     v.say({ name: name ?? 'A101', text, person });
-    await new Promise((res) => setTimeout(res, 700));
+    // 等到真的開始播（預錄檔要先下載、解碼；機器很忙的時候會超過 0.7 秒），最多等 8 秒
+    for (let i = 0; i < 160 && !v.current; i++) await new Promise((res) => setTimeout(res, 50));
+    await new Promise((res) => setTimeout(res, 100));
     const c = v.current;
     return { playing: !!c?.src, fake: !!c?.fake, dur: c?.src?.buffer?.duration ?? null };
   }, [voice, NAME[voice] ?? null, it.text]);
