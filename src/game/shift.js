@@ -167,6 +167,7 @@ export class Shift {
     this.phase = 'shift';
     this.svc = null;
     this.held = null;
+    this.thrownFx = []; // 剛丟出去、畫面上還在從手滑進飛行路線的東西
     this.awakened = false;
     this.awakenT = 0;
     this.bentoBites = 3;
@@ -275,6 +276,7 @@ export class Shift {
     this.bossWalker.update(dt, t);
     this.guard.update(dt, t);
     this.projectiles.update(dt);
+    this.#thrownFx();
     this.money.update(dt);
     this.voice.update(dt);
     this.hud.update(rawDt);
@@ -1075,6 +1077,20 @@ export class Shift {
 
   #clearHeld() { this.held = null; this.player.setHeld(null); this.hud.held(null); }
 
+  // 剛丟出去的東西：畫面上從手的位置出發，飛 0.6 公尺內併進真正的路線，同時從七成大小長回原本大小。
+  // 撞到東西、停下來或被收掉就直接歸位。只動模型，不動 proj.mesh（真正的位置）
+  #thrownFx() {
+    for (let i = this.thrownFx.length - 1; i >= 0; i--) {
+      const f = this.thrownFx[i], m = f.proj.mesh;
+      const k = f.proj.dead || f.proj.hit || f.proj.resting || f.proj.bounces > 0 ? 1 : Math.min(1, m.position.distanceTo(f.from) / 0.6);
+      const e = (1 - k) ** 2;
+      // 偏移是世界座標的；holder 會轉、可能被縮放，換回它自己的座標
+      f.inner.position.copy(f.off).multiplyScalar(e).applyQuaternion(m.quaternion.clone().invert()).divide(m.scale);
+      f.inner.scale.setScalar(1 - 0.3 * e);
+      if (k >= 1) this.thrownFx.splice(i, 1);
+    }
+  }
+
   #throw() {
     const kind = this.held?.kind ?? 'ticket';
     const mkMesh = () => {
@@ -1100,7 +1116,14 @@ export class Shift {
       for (const pp of cands) { const h = pp.getHeadPosition(new THREE.Vector3()); const v = h.clone().sub(eye); const d = v.length(); if (d > 14) continue; const ang = v.normalize().angleTo(dir); if (ang < bestA) { bestA = ang; best = v.clone(); aim = h; } }
       if (best) dir.copy(best).add(new THREE.Vector3(0, 0.04, 0)).normalize(); }
     const from = this.camera.position.clone().addScaledVector(dir, 0.35).add(new THREE.Vector3(0, -0.12, 0));
-    const proj = this.projectiles.throw(mkMesh(), from, dir, { kind, aim }); // 速度、重量、聲音看東西（mayhem/kinds.js）；撞到什麼由真的碰撞決定
+    // 東西真正的起點在鏡頭正前方 35 公分，照實畫的話丟出去第一格會把畫面中間整個蓋住。
+    // 飛行和碰撞照舊（外層 holder 才是真正的位置，準星打到哪裡不變）；只有裡面的模型在頭 0.6 公尺從右手的位置滑進飛行路線
+    const holder = new THREE.Group(), inner = mkMesh(); holder.add(inner);
+    // 物理會讀、會改 proj.mesh 的旋轉和縮放：模型原本帶的都搬到外層，內層歸零，飛起來才跟沒包這一層時一模一樣
+    holder.rotation.copy(inner.rotation); holder.scale.copy(inner.scale); inner.rotation.set(0, 0, 0); inner.scale.set(1, 1, 1);
+    const proj = this.projectiles.throw(holder, from, dir, { kind, aim }); // 速度、重量、聲音看東西（mayhem/kinds.js）；撞到什麼由真的碰撞決定
+    this.thrownFx.push({ proj, inner, from: from.clone(), off: this.player.holdSlot.getWorldPosition(new THREE.Vector3()).sub(from) });
+    this.#thrownFx();
     // 把客人自己的東西（存摺、零錢袋）丟出去：他會急著去撿，撿回來放回櫃檯
     if ((kind === 'passbook' || kind === 'coinbag') && this.svc?.arrived) {
       const svc = this.svc;
