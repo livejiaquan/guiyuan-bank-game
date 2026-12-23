@@ -53,6 +53,92 @@ LINES.goat = {
   bored: ['m', '等太久了，牠會餓。走了。'],
 };
 
+LINES.coins = {
+  in: ['m', '我要存錢，三十萬。都一塊的。'],
+  guard: ['guard', '先生，先抽號碼牌。'],
+  oh: ['m', '……沒關係，都是一塊的，很好數。'],
+  peipei: ['coworker', '這個算 3 號的喔。'],
+  slip: ['guard', '小心地滑喔。'],
+  open: ['m', '在地上那些，你幫我數一下。'],
+  ask: ['m', '存小豬存的，存了三十年。'],
+  time: ['mf', '請問現在幾點？'],
+  lost: ['m', '你剛剛數到哪？'],
+  done: ['m', '少一塊。沒關係，我找一下。'],
+  w2: ['coworker', '一塊的喔？我手痛。'],
+  reject: ['m', '換成大鈔再來喔？也是要先數啊。'],
+  blow1: ['m', '欸欸欸！那是錢欸！'],
+  blow2: ['m', '我的一塊！'],
+  bored: ['m', '我自己撿比較快。……少三塊。'],
+};
+
+LINES.boba = {
+  first: ['mf', '我是要領錢欸。'],
+  sip: ['mf', '……微糖。'],
+  free: ['mf', '那台有珍奶喔？'],
+  guard: ['guard', '珍奶請排隊，領錢的走旁邊。'],
+  slip: ['guard', '小心地滑喔。'],
+  more: ['mf', '可以少冰嗎？'],
+  next: ['mf', '換這台了，來來來。'],
+  me: ['coworker', '幫我拿一杯，去冰。'],
+  hotline: ['m', '珍奶的話，工程師馬上到。'],
+  eng1: ['m', '甜度跑掉了。'],
+  eng2: ['m', '好了，半糖。'],
+  out: ['mf', '蛤，賣完了喔。'],
+};
+
+LINES.vault = {
+  hear: ['coworker', '金庫怎麼有人在唱歌？'],
+  hear2: ['coworker', '金庫怎麼有人在打呼？'],
+  hear3: ['coworker', '那個金庫你先不要開喔。'],
+  caught: ['boss', '我在盤點。'],
+  sleep: ['boss', '業績……再五件……'],
+  boxes: ['coworker', '那個是大家團購的啦！'],
+  jam: ['coworker', '卡到蛋捲了，再推一下。'],
+  shut: ['boss', '門帶上，謝謝。'],
+  shut2: ['boss', '燈也關一下。'],
+  thanks: ['coworker', '你什麼都沒看到喔。'],
+  chorus: ['boss', '來，副歌你的。'],
+  score: ['boss', '這台機器不準。'],
+  five: ['boss', '再五分鐘就好。'],
+  pay: ['coworker', '一箱三百五，記你帳上。'],
+  count: ['boss', '剛剛在盤點。'],
+  fan: ['mf', '唱得不錯欸。'],
+  shh: ['mf', '噓，有人在睡覺。'],
+  sale: ['f', '團購到貨，請到金庫領取。'],
+  unpaid: ['coworker', '那個都還沒收錢啦！'],
+  mine: ['coworker', '那些我下班就搬走。'],
+};
+
+LINES.temple = {
+  open: ['m', '土地公要開戶。'],
+  ask: ['m', '香油錢啦，放廟裡會被老鼠咬。'],
+  neighbor: ['mf', '土地公好。'],
+  peipei: ['coworker', '本人有到，可以辦啊。'],
+  need: ['m', '祂不方便親簽，用擲筊可以嗎？'],
+  one: ['m', '一個了，還要兩個。'],
+  yes: ['m', '三個聖筊，祂同意了。'],
+  laugh: ['m', '你條款唸太快，祂聽不懂。'],
+  no: ['m', '祂說利息太低。'],
+  card: ['m', '信用卡喔？我問祂。'],
+  cardno: ['m', '祂說不用。'],
+  turn: ['m', '你看，祂有在保佑。'],
+  done: ['m', '存摺祂說放我這裡就好。'],
+  reject: ['m', '生日喔？我回去問祂。'],
+  bored: ['m', '祂說改天再來。'],
+};
+
+LINES.clock = {
+  pull: ['boss', '還沒三點半，大家繼續。'],
+  peipei: ['coworker', '剛剛不是二十九分了嗎？'],
+  cust: ['mf', '我的手錶是不是快了？'],
+  dark: ['guard', '襄理，外面天快黑了。'],
+  fine: ['boss', '好啦，差兩件算了。'],
+  hey: ['boss', '欸，你動到鐘了。'],
+  team: ['boss', '你也差兩件喔？'],
+  broken: ['guard', '鐘壞了，那就下班了喔。'],
+  no: ['boss', '我還差兩件啊。'],
+};
+
 export const T = (key) => {
   const [g, k] = key.split('.');
   return LINES[g]?.[k]?.[1] ?? key;

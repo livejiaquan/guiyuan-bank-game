@@ -18,11 +18,17 @@ import { V, GUARD_HOME } from './util.js';
 import { Robber } from './robber.js';
 import { Rocket } from './rocket.js';
 import { Goat } from './goat.js';
+import { Boba } from './boba.js';
+import { Coins } from './coins.js';
+import { Vault } from './vault.js';
+import { Temple } from './temple.js';
+import { Clock } from './clock.js';
+import { Slick } from './slick.js';
 import { OBJ_NAME } from '../reaction-tables.js';
 
-const EVENTS = { robber: Robber, goat: Goat };
+const EVENTS = { robber: Robber, goat: Goat, boba: Boba, coins: Coins, vault: Vault, temple: Temple, clock: Clock };
 // 事件簿寫「被○○打倒」時用的名字
-Object.assign(OBJ_NAME, { chair: '辦公椅', goat: '山羊', extinguisher: '滅火器' });
+Object.assign(OBJ_NAME, { chair: '辦公椅', goat: '山羊', extinguisher: '滅火器', boba: '地上的珍珠奶茶', coin1: '地上的一元硬幣' });
 const KEY = 'guiyuan.absurd.last';
 const HIT_MAT = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
 let current = null;
@@ -46,6 +52,7 @@ class Absurd {
     this.hits = new Set(); // 加進 branch.interact 的東西
     this.actors = new Set(); // 不在人群名單裡的人（自己要 update）
     this.toys = [];
+    this.slick = new Slick(this); // 地上會滑的範圍
     this.plan = this.#plan();
     this.rocket = new Rocket(this); this.toys.push(this.rocket); // 辦公椅和滅火器：每一班都在，不用等事件
   }
@@ -103,7 +110,7 @@ class Absurd {
       for (const p of this.plan) {
         if (p.started) continue;
         const E = EVENTS[p.name];
-        const due = E.late ? s.minutes >= E.late : this.clock >= p.at;
+        const due = E.late && !p.forced ? s.minutes >= E.late : this.clock >= p.at;
         if (!due) continue;
         if (!E.late && s.minutes > 15 * 60 + 12) { p.started = true; continue; } // 快打烊了，不開新的
         if (E.prototype.exclusive && this.busy) continue; // 前一個要到窗口辦的還沒收場，等它
@@ -118,6 +125,20 @@ class Absurd {
       if (ev.over && !ev.lingering?.()) { this.active.splice(i, 1); try { ev.dispose?.(); } catch (e) { console.error(e); } }
     }
     for (const toy of this.toys) toy.tick(dt, t);
+    this.slick.tick(dt);
+    this.#unstick(dt);
+  }
+
+  // 事件的客人走不到目的地就當作到了（大廳坐滿時的臨時站位有可能剛好落在紅龍柱裡，永遠走不到，事件就卡住）
+  #unstick(dt) {
+    for (const c of this.s.crowd.list) {
+      if (!c.abOwner || !c.path.length || (c.state !== 'entering' && c.state !== 'ab_scene')) { c.abStuck = 0; continue; }
+      c.abAt ??= c.pos.clone();
+      if (c.pos.distanceTo(c.abAt) > 0.12) { c.abAt.copy(c.pos); c.abStuck = 0; } else if ((c.abStuck = (c.abStuck ?? 0) + dt) > 3 && !this.s.react.mayhem.bodies?.busy(c.person)) {
+        c.abStuck = 0; c.path = []; c.person.setAction('idle');
+        const cb = c.onArrive; c.onArrive = null; cb?.(c);
+      }
+    }
   }
 
   // 事件帶來的客人被叫到號、走到窗口、離開窗口：轉給那個事件
