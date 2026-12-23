@@ -342,9 +342,11 @@ export function buildBranch(scene) {
   anchors.phone = phoneBase;
 
   // 叫主管鈴（金屬拋光服務按鈴）
-  const bell = mk(new THREE.SphereGeometry(0.052, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), std(0xd9ae42, 0.18, 0.92), 1.22, top, 0.15, 'boss_bell', '按鈴叫林襄理出來面對');
-  mk(new THREE.CylinderGeometry(0.058, 0.062, 0.014, 20), M.black, 1.22, top + 0.005, 0.15);
-  mk(new THREE.SphereGeometry(0.01, 10, 8), M.steel, 1.22, top + 0.056, 0.15);
+  // 擺在滑鼠墊右邊、伸手就按得到的地方：原本在右後角 (1.22, 0.15)，從位子上看過去整顆被 DM 架擋住，準星和手機點擊都只點得到 DM 架
+  const BELL_X = 0.8, BELL_Z = 0.49;
+  const bell = mk(new THREE.SphereGeometry(0.052, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), std(0xd9ae42, 0.18, 0.92), BELL_X, top, BELL_Z, 'boss_bell', '按鈴叫林襄理出來面對');
+  mk(new THREE.CylinderGeometry(0.058, 0.062, 0.014, 20), M.black, BELL_X, top + 0.005, BELL_Z);
+  mk(new THREE.SphereGeometry(0.01, 10, 8), M.steel, BELL_X, top + 0.056, BELL_Z);
   anchors.bell = bell;
 
   // 「暫停受理」立牌：平常收在手邊，擺出去就立在客人面前
@@ -383,7 +385,7 @@ export function buildBranch(scene) {
   anchors.playerSpot = new THREE.Vector3(X, 0, 1.05);
 
   // 信用卡／基金協銷壓克力三層 DM 立架
-  const dmGroup = new THREE.Group(); dmGroup.position.set(X + 0.76, top, 0.45); dmGroup.rotation.y = -0.24; desk.add(dmGroup);
+  const dmGroup = new THREE.Group(); dmGroup.position.set(X + 1.22, top, 0.16); dmGroup.rotation.y = -0.62; desk.add(dmGroup); // 比鈴高，放右後角（鈴原本的位置）照樣看得到、點得到
   const dmStand = new THREE.Mesh(new RoundedBoxGeometry(0.155, 0.13, 0.085, 2, 0.01), M.darkSteel); dmStand.position.y = 0.065; dmStand.castShadow = true; dmGroup.add(dmStand);
   const dmFrontGlass = new THREE.Mesh(new THREE.BoxGeometry(0.148, 0.09, 0.008), M.glass); dmFrontGlass.position.set(0, 0.06, 0.044); dmGroup.add(dmFrontGlass);
   const dmCardTex = textTexture('桂圓無限尊榮卡\n穩賺高息基金 DM\n【拜託幫簽一張】', { w: 220, h: 280, bg: '#163f32', fg: '#ffd21f', size: 28, border: '#c9a85c' });
