@@ -312,8 +312,9 @@ export class Hud {
     g.fillRect(60, 134, W - 120, 6);
     // 下場＋考績章
     g.textAlign = 'left'; g.fillStyle = '#6b675c'; g.font = `700 32px ${FONT}`; g.fillText('今天的下場', 64, 214);
-    g.fillStyle = INK; g.font = `900 ${e.title.length > 7 ? 86 : 104}px ${SERIF}`; g.fillText(e.title, 60, 322);
-    g.save(); g.translate(908, 262); g.rotate(-0.19); g.globalAlpha = 0.88;
+    // 章蓋在右上角，底緣到 y≈363；標題 7 個字以上縮小、說明文字從 y=412 起，都不會被章壓到
+    g.fillStyle = INK; g.font = `900 ${e.title.length >= 7 ? 86 : 104}px ${SERIF}`; g.fillText(e.title, 60, 322);
+    g.save(); g.translate(908, 246); g.rotate(-0.19); g.globalAlpha = 0.88;
     g.strokeStyle = RED; g.fillStyle = RED; g.lineWidth = 9; g.beginPath(); g.arc(0, 0, 112, 0, Math.PI * 2); g.stroke();
     g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 98, 0, Math.PI * 2); g.stroke();
     g.textAlign = 'center'; g.font = `900 26px ${FONT}`; g.fillText('考　績', 0, -58);
@@ -321,12 +322,12 @@ export class Hud {
     g.font = `800 22px ${FONT}`; g.fillText(rocDate(), 0, 82); g.restore();
     // 一句話
     g.textAlign = 'left'; g.fillStyle = '#33403a'; g.font = `600 36px ${FONT}`;
-    let y = wrap(g, e.desc, 64, 400, W - 128, 54) + 64;
+    let y = wrap(g, e.desc, 64, 412, W - 128, 54) + 60;
     // 夾著的監視器照片
     if (s.cctvUrl) {
       try {
         const img = new Image(); img.src = s.cctvUrl; await img.decode();
-        const pw = 640, ph = Math.round(pw * img.height / img.width);
+        const pw = 600, ph = Math.round(pw * img.height / img.width);
         g.save(); g.translate(W / 2, y + ph / 2 + 20); g.rotate(0.022);
         g.shadowColor = 'rgba(0,0,0,0.3)'; g.shadowBlur = 26; g.shadowOffsetY = 10;
         g.fillStyle = '#fff'; g.fillRect(-pw / 2 - 16, -ph / 2 - 16, pw + 32, ph + 76);
@@ -334,13 +335,13 @@ export class Hud {
         g.drawImage(img, -pw / 2, -ph / 2, pw, ph);
         g.fillStyle = '#555'; g.textAlign = 'center'; g.font = `700 26px ${FONT}`; g.fillText('CAM-03　監視器畫面', 0, ph / 2 + 42);
         g.restore();
-        y += ph + 142;
+        y += ph + 134;
       } catch { /* 沒有截圖就不放 */ }
     } else y += 22;
     // 今天幹的好事
     g.textAlign = 'left'; g.fillStyle = GREEN; g.font = `900 40px ${SERIF}`; g.fillText('今天幹的好事', 64, y);
-    g.fillRect(60, y + 16, W - 120, 3); y += 70;
-    const gy = H - 490, lh = 58; // 下面的格子、便條固定貼底；中間這段有幾行放幾行
+    g.fillRect(60, y + 16, W - 120, 3); y += 66;
+    const gy = H - 490, lh = 56; // 下面的格子、便條固定貼底；中間這段有幾行放幾行
     const room = Math.max(0, Math.floor((gy - 30 - y) / lh) + 1);
     const { top } = pickDeeds(f.timeline, Math.min(room, 10));
     g.font = `700 34px ${FONT}`;
