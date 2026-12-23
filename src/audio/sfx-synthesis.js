@@ -1,3 +1,5 @@
+import { mayhemSounds, MAYHEM_SOFT } from './sfx-mayhem.js'
+
 export const SAMPLE_RATE = 32000
 const TAU = 2 * Math.PI
 const sineTable = Float32Array.from({ length: 4096 }, (_, i) => Math.sin(i * TAU / 4096))
@@ -873,6 +875,12 @@ const sounds = {
   }, true],
 }
 
+// 亂丟亂砸的撞擊、人聲、環境音另外放一個檔
+const late = mayhemSounds({ clap, whistle, spinningCoin, edge, OH, OO, AH, EH })
+Object.assign(sounds, late)
+// 這些不擋「開始上班」：進遊戲之後在背景慢慢算（sfx.js）
+export const LATE_SOUNDS = new Set(Object.keys(late))
+
 export const SOUND_NAMES = Object.freeze(Object.keys(sounds))
 
 export const MUSIC_PITCH = Object.freeze({ piano: 60, bass: 36 })
@@ -895,12 +903,14 @@ const softSpectrum = new Set([
   'amb_lobby', 'amb_street', 'amb_crowd_angry', 'crowd_gasp', 'crowd_cheer', 'crowd_boo',
   'applause', 'gate_down', 'gate_up', 'coins', 'ending_jingle',
   'queue_chime', 'microwave_hum', 'stomach_growl', 'water_dispenser', 'police_siren_far',
-  'garbage_truck', 'chair_roll', 'crowd_murmur', 'thud_body',
+  'garbage_truck', 'chair_roll', 'crowd_murmur', 'thud_body', ...MAYHEM_SOFT,
 ])
 
-export function* renderSounds(seed = 0x47554959) {
+// only：只算哪些（給 sfx.js 分兩批用）；不給就全部
+export function* renderSounds(seed = 0x47554959, only = null) {
   for (const [library, definitions] of [['sfx', sounds], ['music', music]]) {
     for (const [name, [duration, build, loop, level]] of Object.entries(definitions)) {
+      if (only && !only(name, library)) continue
       let soundSeed = seed
       for (const char of name) soundSeed = Math.imul(soundSeed ^ char.charCodeAt(0), 16777619)
       const rate = softSpectrum.has(name) ? SAMPLE_RATE / 2 : SAMPLE_RATE
