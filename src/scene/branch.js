@@ -18,6 +18,7 @@ import { beamSeats, seatIsland, pottedPlant } from './furnishing.js';
 import { buildStanchions } from './stanchions.js';
 import { dressBranch } from './dressing.js';
 import { buildCallBoard } from './callboard.js';
+import { buildStreet } from './street.js';
 import { weave } from './surfaces.js';
 
 export const WINDOWS_X = [-6, -3, 0, 3, 6]; // 1~5 號櫃檯
@@ -649,26 +650,8 @@ export function buildBranch(scene) {
   alarmHit.userData.interact = { id: 'alarm_btn', label: '警民連線按鈕（搶案才按）' }; interact.push(alarmHit);
   anchors.alarmButton = alarmBtn;
 
-  // ---------- 街道 ----------
-  B.box(30, 0.12, 4, 0, -0.06, -16.2, M.sidewalk, { shadow: false });
-  B.box(40, 0.1, 9, 0, -0.1, -22.7, M.asphalt, { shadow: false });
-  for (let x = -18; x < 18; x += 3) B.box(1.6, 0.01, 0.15, x, -0.04, -22.7, std(0xf5f5f0, 0.8), { shadow: false });
-  // 機車停一排
-  for (let k = 0; k < 7; k++) scooter(B, M, -9 + k * 1.1 + (k > 3 ? 6 : 0), -17.2, k);
-  // 對街店面（虛構招牌）
-  const shops = [
-    { name: '阿姐早餐', bg: '#ff8a1f', x: -11 },
-    { name: '好鄰居便利商店', bg: '#1f7fd6', x: -3.5 },
-    { name: '雲朵巷手搖飲', bg: '#5a3b8c', x: 4 },
-    { name: '雲朵豆漿', bg: '#d61f2b', x: 11.5 },
-  ];
-  shops.forEach((s, k) => {
-    B.box(7.2, 9 + (k % 2) * 2, 3, s.x, 4.5 + (k % 2), -28.5, std([0xeadfcf, 0xd9dde2, 0xe6d2c6, 0xdfe4d6][k], 0.9));
-    B.box(6.8, 2.6, 0.1, s.x, 1.3, -26.95, std(0x2b3440, 0.3, 0, { emissive: 0x1a2430, emissiveIntensity: 0.6 }));
-    const sign = signMesh(textTexture(s.name, { w: 512, h: 128, bg: s.bg, fg: '#fff', size: 72 }), 6, 1.4, { emissive: 0.6 });
-    sign.position.set(s.x, 3.4, -26.9); root.add(sign);
-    for (let f = 0; f < 3; f++) for (let wx = -2; wx <= 2; wx += 2) B.box(1.2, 1.0, 0.05, s.x + wx, 5.5 + f * 1.8, -26.95, std(0x9cc3d8, 0.15, 0.2));
-  });
+  // ---------- 街道：騎樓、馬路、機車、對街店面（street.js，整條街一個批次） ----------
+  buildStreet(root, B, { low: LOW });
   // 天空
   const sky = new THREE.Mesh(new THREE.SphereGeometry(80, 16, 8), new THREE.MeshBasicMaterial({ color: 0xbfe1f5, side: THREE.BackSide, fog: false }));
   root.add(sky);
@@ -844,17 +827,6 @@ export function drawMemo(tex, perf = 0, target = 3) {
   g.fillStyle = '#665'; g.font = `800 20px ${FONT}`;
   g.fillText('微笑熱忱 ∞（屁啦）', 14, 216);
   tex.needsUpdate = true;
-}
-
-function scooter(B, M, x, z, k) {
-  const colors = [0xd7141a, 0xf2f2f2, 0x1f6fd6, 0x222222, 0xf0c419, 0x2fa36b, 0x9a9a9a];
-  const c = std(colors[k % colors.length], 0.4, 0.2);
-  B.rbox(0.42, 0.45, 1.3, 0.12, x, 0.5, z, c, { ry: Math.PI / 2 + 0.15 });
-  B.rbox(0.3, 0.12, 0.65, 0.05, x, 0.78, z, M.rubber, { ry: Math.PI / 2 + 0.15 });
-  B.cyl(0.22, 0.22, 0.1, x - 0.55, 0.22, z, M.rubber, { rz: Math.PI / 2, ry: 0.15 }, 14);
-  B.cyl(0.22, 0.22, 0.1, x + 0.55, 0.22, z, M.rubber, { rz: Math.PI / 2, ry: 0.15 }, 14);
-  B.box(0.06, 0.5, 0.06, x - 0.6, 0.95, z, M.darkSteel);
-  B.box(0.06, 0.06, 0.55, x - 0.6, 1.2, z, M.darkSteel);
 }
 
 const BoxGeometryFix = THREE.BoxGeometry;
