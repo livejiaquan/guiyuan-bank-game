@@ -71,7 +71,22 @@ const SPICY = [
   [10, /^(pause_|microwave|bento|tea_|cracker|mic_test|cash_ok)/],
 ];
 const spice = (kind = '') => (SPICY.find(([, re]) => re.test(kind)) ?? [40])[0];
-const BAD_KINDS = /^(complaint|boss_talk|boss_summon|police_visit|police_arrest|hurt|viral|filmed)$/;
+// 日報上的字色只有一條規則，面板和分享圖共用：出包（後果找上門、漏接、帳不對）紅字，其他——你做的事和好事——黑字。
+const OOPS_KINDS = new RegExp('^(' + [
+  'complaint', 'boss_talk', 'boss_out', 'boss_empty_seat', 'caught_eating', // 客訴、被襄理唸
+  'peipei_tattle', 'peipei_callout', 'guard_report', 'informer_told', 'comeback', // 被告狀、被找上門
+  'police_warn', 'police_id', 'police_arrest', 'patrol_forged_found', 'alarm_false', 'alarm_report', // 驚動警察
+  'hurt', 'filmed', 'viral', 'gate_flatten', // 有人受傷、被拍、被壓到
+  'bounce', 'shove_fail', 'left_waiting', 'away', 'away_cut_in', 'pause_ignored', // 客人被晾著、被踢皮球
+  'flaw_missed', 'cash_diff', 'cash_lost', // 沒看出問題、帳不平
+].join('|') + ')$');
+export function isOops(t) {
+  if (OOPS_KINDS.test(t.kind ?? '')) return true;
+  // 同一個種類裡有好有壞的，看內容：警察是來抓車手還是來找你；旁人的反應是不是鬧大了
+  if (t.kind === 'police_visit') return /是你先丟|到櫃檯前/.test(t.text ?? '');
+  if (t.kind === 'react') return /哭了|喊警衛/.test(t.text ?? '');
+  return false;
+}
 // 同一件事出現好幾次（例如襄理一天出來三趟）收成一行：留第一次的時間，後面標次數。
 // 只整理顯示，不動事件簿。shift 那邊已經把「連著發生」的收成「（×N）」，這裡把隔開的也併進去。
 export function mergeDeeds(timeline) {
@@ -269,7 +284,7 @@ export class Hud {
       : '';
     const rows = factRows(f).map(([k, v, sub, bad]) =>
       `<tr><th>${k}</th><td class="${bad ? 'bad' : ''}">${esc(v)}${sub.map((t) => `<small>${esc(t)}</small>`).join('')}</td></tr>`).join('');
-    const li = (t) => `<li class="${BAD_KINDS.test(t.kind) ? 'bad' : ''}"><time>${fmtClock(t.min)}</time><span>${esc(t.text)}</span></li>`;
+    const li = (t) => `<li class="${isOops(t) ? 'bad' : ''}"><time>${fmtClock(t.min)}</time><span>${esc(t.text)}</span></li>`;
     const { top, rest } = pickDeeds(f.timeline);
     const deeds = top.length ? `<ol>${top.map(li).join('')}</ol>` : '<p class="none">今天沒有需要寫進日報的事。</p>';
     const more = rest.length ? `<details class="rp-more"><summary>其他紀錄 ${rest.length} 件</summary><ol>${rest.map(li).join('')}</ol></details>` : '';
@@ -359,7 +374,7 @@ export class Hud {
     g.font = `700 34px ${FONT}`;
     for (const t of top) {
       g.fillStyle = '#6b675c'; g.fillText(fmtClock(t.min), 64, y);
-      g.fillStyle = BAD_KINDS.test(t.kind) ? '#a51d15' : INK;
+      g.fillStyle = isOops(t) ? '#a51d15' : INK;
       let text = t.text; while (g.measureText(text).width > W - 64 - 190 && text.length > 4) text = text.slice(0, -2) + '…';
       g.fillText(text, 190, y);
       y += lh;
