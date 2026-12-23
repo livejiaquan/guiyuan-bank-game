@@ -36,28 +36,52 @@ function buildChair(paper) {
   }
   // 椅背後面貼的紀錄紙
   paper.position.set(0, 0.88, 0.292); paper.rotation.x = 0.1; g.add(paper);
-  // 坐在上面的人的腿（第一人稱往下看看得到自己坐在椅子上）；沒人坐的時候藏起來
-  const legs = new THREE.Group(), pants = mat(0x153e30, 0.7), shoe = mat(0x16181b, 0.5);
-  for (const x of [-0.11, 0.11]) {
-    legs.add(mesh(new THREE.BoxGeometry(0.14, 0.13, 0.46), pants, x, 0.58, -0.2));
-    legs.add(mesh(new THREE.BoxGeometry(0.12, 0.4, 0.12), pants, x, 0.36, -0.42));
-    legs.add(mesh(new THREE.BoxGeometry(0.11, 0.07, 0.24), shoe, x, 0.14, -0.5));
+  // 坐在上面的時候才看得到：往前伸直的腿、皮鞋、加長的扶手。
+  // 第一人稱平視只看得到 30 度以下的一點點，照真的比例做整張椅子都在畫面外，所以腳抬高往前伸（像坐雪橇）、扶手拉長
+  const legs = new THREE.Group(), pants = mat(0x343b47, 0.8), sock = mat(0xf4f1e6, 0.8), shoe = mat(0x15171a, 0.28), sole = mat(0x8a5a34, 0.8);
+  for (const x of [-1, 1]) {
+    const leg = mesh(new THREE.CylinderGeometry(0.058, 0.09, 0.85, 14), pants, x * 0.115, 0.545, -0.5); leg.rotation.x = -Math.PI / 2; legs.add(leg);
+    const ankle = mesh(new THREE.CylinderGeometry(0.043, 0.043, 0.1, 12), sock, x * 0.115, 0.545, -0.96); ankle.rotation.x = -Math.PI / 2; legs.add(ankle);
+    // 皮鞋：腳跟朝下、鞋尖朝上往外開
+    const foot = new THREE.Group(); foot.position.set(x * 0.118, 0.53, -1.03); foot.rotation.set(0.95, x * -0.1, x * -0.3, 'ZYX');
+    const heel = mesh(new THREE.SphereGeometry(0.058, 14, 10), shoe, 0, 0.01, 0.01), toe = mesh(new THREE.SphereGeometry(0.062, 14, 10), shoe, 0, 0, -0.15);
+    toe.scale.set(1, 0.75, 1.55); foot.add(heel, toe, mesh(new THREE.BoxGeometry(0.1, 0.02, 0.27), sole, 0, -0.05, -0.1));
+    for (const z of [-0.07, -0.1, -0.13]) foot.add(mesh(new THREE.BoxGeometry(0.05, 0.008, 0.01), sock, 0, 0.052, z)); // 鞋帶
+    legs.add(foot);
+    legs.add(mesh(new THREE.BoxGeometry(0.085, 0.045, 0.62), plastic, x * 0.285, 0.75, -0.5), mesh(new THREE.BoxGeometry(0.035, 0.2, 0.035), steel, x * 0.285, 0.64, -0.35));
   }
   legs.visible = false; g.add(legs); g.userData.legs = legs;
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;
 }
 
+let gaugeTex = null, labelTex = null;
 function buildExtinguisher() {
   const g = new THREE.Group();
-  const red = mat(0xc81a1a, 0.35, 0.3), black = mat(0x1c1c1e, 0.6);
-  g.add(mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.4, 16), red, 0, 0.2, 0));
-  g.add(mesh(new THREE.SphereGeometry(0.07, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), red, 0, 0.4, 0));
-  g.add(mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.06, 8), black, 0, 0.48, 0));
-  g.add(mesh(new THREE.BoxGeometry(0.03, 0.02, 0.13), black, 0, 0.52, 0.03));
-  const hose = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.26, 6), black, 0.075, 0.33, 0); g.add(hose);
-  g.add(mesh(new THREE.CylinderGeometry(0.02, 0.012, 0.07, 8), black, 0.075, 0.19, 0));
-  g.add(mesh(new THREE.CylinderGeometry(0.0705, 0.0705, 0.12, 16), mat(0xf4f1e6, 0.6), 0, 0.22, 0)); // 標籤
+  const red = mat(0xd01414, 0.3, 0.15), black = mat(0x1c1c1e, 0.5), steel = mat(0xc9ccd2, 0.3, 0.8);
+  const cyl = (r1, r2, h, m, x, y, z, rx = 0, rz = 0) => { const o = mesh(new THREE.CylinderGeometry(r1, r2, h, 18), m, x, y, z); o.rotation.set(rx, 0, rz); g.add(o); return o; };
+  cyl(0.08, 0.08, 0.36, red, 0, 0.19, 0);
+  const dome = mesh(new THREE.SphereGeometry(0.08, 18, 10), red, 0, 0.37, 0); dome.scale.y = 0.75; g.add(dome);
+  cyl(0.082, 0.082, 0.025, black, 0, 0.012, 0);
+  // 瓶身標籤
+  labelTex ??= canvasTex(256, 128, (c) => { c.fillStyle = '#fffdf2'; c.fillRect(0, 0, 256, 128); c.fillStyle = '#d01414'; c.fillRect(0, 0, 256, 14); c.fillRect(0, 114, 256, 14); c.textAlign = 'center'; c.font = `900 58px ${FONT}`; c.fillText('滅火器', 128, 84); });
+  const label = mesh(new THREE.CylinderGeometry(0.081, 0.081, 0.13, 18, 1, true, -0.95, 1.9), new THREE.MeshStandardMaterial({ map: labelTex, roughness: 0.6 }), 0, 0.2, 0); g.add(label);
+  // 閥頭、上下兩片握把、插銷
+  cyl(0.026, 0.03, 0.06, steel, 0, 0.455, 0);
+  const lever = mesh(new THREE.BoxGeometry(0.032, 0.014, 0.17), black, 0, 0.535, 0.05); lever.rotation.x = -0.28; g.add(lever);
+  g.add(mesh(new THREE.BoxGeometry(0.032, 0.016, 0.15), black, 0, 0.488, 0.05));
+  // 壓力表：白底、綠色區、指針，朝著拿的人
+  gaugeTex ??= canvasTex(128, 128, (c) => {
+    c.fillStyle = '#fff'; c.fillRect(0, 0, 128, 128); c.lineWidth = 20;
+    for (const [col, a, b] of [['#d01414', 0.8, 1.25], ['#1c9c4a', 1.25, 1.75], ['#e0a000', 1.75, 2.2]]) { c.strokeStyle = col; c.beginPath(); c.arc(64, 64, 42, Math.PI * a, Math.PI * b); c.stroke(); }
+    c.strokeStyle = '#111'; c.lineWidth = 8; c.beginPath(); c.moveTo(64, 74); c.lineTo(70, 26); c.stroke();
+  });
+  cyl(0.037, 0.037, 0.022, black, 0, 0.43, 0.075, Math.PI / 2);
+  const face = mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.004, 20), new THREE.MeshBasicMaterial({ map: gaugeTex, toneMapped: false }), 0, 0.43, 0.087); face.rotation.set(Math.PI / 2, Math.PI / 2, 0); g.add(face);
+  // 皮管從閥頭彎出來，接黑色喇叭噴嘴，朝前
+  const hose = [[-0.02, 0.46, -0.01], [-0.09, 0.47, -0.02], [-0.135, 0.42, -0.04], [-0.14, 0.36, -0.08]].map((q) => new THREE.Vector3(...q));
+  for (let i = 0; i < 3; i++) { const d = hose[i + 1].clone().sub(hose[i]), o = cyl(0.013, 0.013, d.length() + 0.012, black, 0, 0, 0); o.position.copy(hose[i]).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); }
+  cyl(0.042, 0.015, 0.16, black, -0.14, 0.35, -0.16, -Math.PI / 2 + 0.15);
   return g;
 }
 
@@ -176,6 +200,7 @@ export class Rocket {
   tick(dt, t) {
     const s = this.s, P = s.player;
     this.#tickExt();
+    if (this.ext === 'held' && this.#holding()) s.held.mesh.position.x = s.camera.aspect < 1 ? -0.11 : 0; // 直式手機視野窄：往中間靠才看得到整支
     if (this.riding && (s.phase === 'ended' || !P.enabled)) this.#dismount();
     if (this.thrust && !this.#holding()) this.thrust = false;
     const fwd = v3.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)).clone();
@@ -427,10 +452,10 @@ export class Rocket {
   }
 }
 
-// 拿在手上的滅火器（原點在握把附近，比放在地上的小一點才不會擋畫面）
+// 拿在手上的滅火器：瓶身在手的前面、整支露出來（垂在手下面會被袖子擋住）
 function buildHeld() {
   const g = buildExtinguisher();
-  g.scale.setScalar(0.42);
-  const w = new THREE.Group(); g.position.set(0.02, -0.17, 0); w.add(g);
+  g.scale.setScalar(0.62);
+  const w = new THREE.Group(); g.position.set(-0.03, -0.12, -0.07); g.rotation.set(0.08, 0.2, 0.06); w.add(g);
   return w;
 }
