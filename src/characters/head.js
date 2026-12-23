@@ -4,8 +4,8 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 const SIDES = 16;
 const TAU = 2 * Math.PI;
 const PROFILE = [
-  [-0.122, 0, 0, 0.023], [-0.113, 0.042, 0.041, 0.026],
-  [-0.087, 0.065, 0.064, 0.013], [-0.046, 0.080, 0.080, 0.004],
+  [-0.122, 0, 0, 0.023], [-0.114, 0.046, 0.042, 0.026],
+  [-0.088, 0.069, 0.065, 0.013], [-0.046, 0.082, 0.080, 0.004],
   [0.004, 0.089, 0.083, 0], [0.045, 0.088, 0.078, 0],
   [0.083, 0.074, 0.066, -0.004], [0.111, 0.051, 0.049, -0.007],
   [0.123, 0, 0, -0.011],
@@ -18,7 +18,7 @@ function headPoint([y, rx, rz, z], i) {
   return [rx * Math.sin(angle), y, z + rz * depth];
 }
 
-function ringMesh(points, sides) {
+function ringMesh(points, sides, merge = true) {
   const indices = [];
   for (let offset = 0; offset + sides < points.length; offset += sides) {
     for (let i = 0; i < sides; i++) {
@@ -30,11 +30,14 @@ function ringMesh(points, sides) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(points.flat(), 3));
   geometry.setIndex(indices);
-  const indexed = mergeVertices(geometry);
+  const indexed = merge ? mergeVertices(geometry) : geometry;
   indexed.computeVertexNormals();
-  geometry.dispose();
+  if (merge) geometry.dispose();
   return indexed;
 }
+
+const tint = new THREE.Color();
+const shade = (color, amount) => '#' + tint.set(color).multiplyScalar(amount).getHexString();
 
 const head = ringMesh(PROFILE.flatMap(ring => Array.from({ length: SIDES }, (_, i) => headPoint(ring, i))), SIDES);
 const vertices = head.attributes.position;
@@ -73,78 +76,117 @@ export function facePatch(x, y, width, height, angle = 0, clearance = 0.003, col
   return patch;
 }
 
+// 頭髮外殼：從頭頂往下包，髮際線的高低照髮型變。每一欄深淺不同，看起來像一束一束的頭髮。
 function hairShell(style) {
   const points = [];
-  // The front hairline ends high and the shell wraps down towards the nape.
-  for (const step of [1, 0.77, 0.52, 0.26, 0]) {
+  const tones = [];
+  const big = style === 'helmet';
+  const puff = style === 'perm' ? 1.10 : style === 'flat' ? 1.02 : 1.06;
+  for (const step of [1, 0.9, 0.72, 0.5, 0.26, 0]) {
     for (let i = 0; i < SIDES; i++) {
       const a = i * TAU / SIDES;
       const front = Math.cos(a);
+      const side = Math.abs(Math.sin(a));
       let edge = 1.74 - 0.53 * front;
-      if (style === 'short') edge += 0.13 * Math.sin(a * 2) * Math.max(0, front);
-      if (style === 'long') edge += 0.36 * (1 - Math.max(0, front));
-      if (style === 'flat') edge = 1.62 - 0.38 * front;
-      if (style === 'helmet') edge = 1.78 - 0.57 * front;
-      const theta = step * edge;
+      if (style === 'short') edge += 0.20 * Math.sin(a + 0.7) * Math.max(0, front) + 0.30 * side ** 6 * (front > -0.2);
+      if (style === 'long' || style === 'bob') edge += 0.42 * (1 - Math.max(0, front)) + 0.50 * side ** 3;
+      if (style === 'long') edge += 0.20 * Math.max(0, -front);
+      if (style === 'bangs') edge += 0.30 * Math.max(0, front) ** 2 * (1 + 0.25 * Math.cos(a * 9)) + 0.30 * side ** 4;
+      if (style === 'flat') edge = 1.62 - 0.38 * front + 0.16 * side ** 6;
+      if (style === 'perm') edge += 0.10 * Math.cos(a * 7);
+      if (big) edge = 1.78 - 0.57 * front;
+      const theta = step * Math.min(edge, 2.75);
       const frontDepth = front > 0 ? front ** 0.67 : front;
-      const helmet = style === 'helmet';
       points.push([
-        (helmet ? 0.104 : 0.095) * Math.sin(a) * Math.sin(theta),
-        0.025 + (helmet ? 0.120 : 0.109) * Math.cos(theta),
-        -0.004 + (helmet ? 0.102 : 0.096) * frontDepth * Math.sin(theta),
+        (big ? 0.104 : 0.094 * puff) * Math.sin(a) * Math.sin(theta),
+        0.025 + (big ? 0.120 : 0.104 * puff) * Math.cos(theta),
+        -0.004 + (big ? 0.102 : 0.094 * puff) * frontDepth * Math.sin(theta),
       ]);
+      tones.push(big ? 1 : (1 + 0.13 * Math.sin(i * 2.4 + 1) + 0.07 * Math.sin(i * 5.3)) * (step === 1 ? 0.84 : 1 + 0.10 * (1 - step)));
     }
   }
-  return ringMesh(points, SIDES);
+  const geometry = ringMesh(points, SIDES, false);
+  geometry.setAttribute('tone', new THREE.Float32BufferAttribute(tones, 1));
+  return geometry;
 }
 
-const hairGeometry = Object.fromEntries(['short', 'long', 'flat', 'helmet'].map(name => [name, hairShell(name)]));
+const hairGeometry = Object.fromEntries(['short', 'long', 'bob', 'bangs', 'flat', 'perm', 'helmet'].map(name => [name, hairShell(name)]));
+const SHELL = { long: 'long', bob: 'bob', ponytail: 'bangs', bun: 'bangs', perm: 'perm', flat: 'flat', spiky: 'flat', cap: 'flat' };
 
 function addHair(mesh, pivot, look) {
   const { hair, hairColor, accessories, kind } = look;
+  const dark = shade(hairColor, 0.82);
   if (hair === 'helmet' || accessories.has('helmet')) {
-    const color = look.topColor === '#6d8596' ? '#657682' : '#a69864';
+    const color = look.helmetColor ?? '#a69864';
     mesh(pivot, hairGeometry.helmet, color, 0, 0, 0, 1, 1, 1);
     mesh(pivot, 'rounded', '#4c5054', 0, 0.064, 0.070, 0.179, 0.027, 0.086);
+    mesh(pivot, 'box', shade(color, 0.7), 0, 0.090, -0.004, 0.030, 0.090, 0.200);
     for (const side of [-1, 1]) {
       mesh(pivot, 'box', '#42464a', side * 0.081, -0.047, 0.025, 0.012, 0.099, 0.011)
         .rotation.set(-0.41, 0, side * -0.20);
     }
     return;
   }
-  if (hair === 'bald') {
-    mesh(pivot, 'orb', hairColor, 0, 0.017, -0.046, 0.170, 0.102, 0.088);
+  if (hair === 'bald' || hair === 'combover') {
+    // 地中海：只剩兩側和後面一圈
+    mesh(pivot, 'orb', hairColor, 0, 0.017, -0.046, 0.176, 0.102, 0.092);
     for (const side of [-1, 1]) {
-      mesh(pivot, 'orb', hairColor, side * 0.075, 0.017, -0.021, 0.034, 0.091, 0.098);
+      mesh(pivot, 'orb', hairColor, side * 0.078, 0.017, -0.018, 0.034, 0.091, 0.104);
+    }
+    if (hair === 'combover') {
+      // 條碼頭：幾撮頭髮從旁邊梳過去
+      for (let i = 0; i < 5; i++) {
+        const z = -0.050 + i * 0.026;
+        const top = 0.118 * Math.sqrt(1 - (z / 0.105) ** 2);
+        mesh(pivot, 'box', i % 2 ? dark : hairColor, 0, top + 0.004, z, 0.150, 0.004, 0.012).rotation.z = 0.10;
+        mesh(pivot, 'box', hairColor, -0.072, top - 0.022, z, 0.050, 0.004, 0.012).rotation.z = 0.95;
+      }
     }
   } else {
-    const shell = hair === 'long' ? 'long' : hair === 'flat' || hair === 'spiky' || hair === 'cap' ? 'flat' : 'short';
-    mesh(pivot, hairGeometry[shell], hairColor, 0, 0, 0, 1, 1, 1);
+    mesh(pivot, hairGeometry[SHELL[hair] ?? 'short'], hairColor, 0, 0, 0, 1, 1, 1);
     if (hair === 'perm') {
-      for (const [y, rx, rz, count] of [[0.071, 0.078, 0.071, 10], [0.112, 0.050, 0.042, 6], [0.037, 0.081, 0.072, 6]]) {
+      // 小捲：一顆一顆疊上去，深淺交錯
+      for (const [y, rx, rz, count] of [[0.078, 0.084, 0.078, 11], [0.118, 0.054, 0.046, 7], [0.036, 0.088, 0.078, 7], [0.136, 0, 0, 1]]) {
         for (let i = 0; i < count; i++) {
-          const a = y > 0.05 ? (i + 0.25) * TAU / count : 0.92 + i * (TAU - 1.84) / (count - 1);
-          const size = 0.051 + 0.006 * Math.sin(i * 4 + y * 19);
-          mesh(pivot, 'detail', hairColor, rx * Math.sin(a), y + 0.006 * Math.sin(i * 3),
-            -0.005 + rz * Math.cos(a), size, size * 1.1, size);
+          const a = y > 0.05 ? (i + 0.25) * TAU / count : 0.95 + i * (TAU - 1.9) / (count - 1);
+          const size = 0.052 + 0.008 * Math.sin(i * 4 + y * 19);
+          mesh(pivot, 'orb', (i + count) % 3 ? hairColor : dark, rx * Math.sin(a), y + 0.006 * Math.sin(i * 3),
+            -0.005 + rz * Math.cos(a), size, size, size);
         }
       }
     } else if (hair === 'bun' || hair === 'ponytail') {
       const tail = hair === 'ponytail';
-      mesh(pivot, 'detail', '#584843', 0, 0.004, -0.093, 0.039, 0.039, 0.032);
-      mesh(pivot, 'orb', hairColor, 0.005, tail ? -0.058 : 0.001, tail ? -0.100 : -0.113,
-        tail ? 0.061 : 0.078, tail ? 0.143 : 0.066, tail ? 0.057 : 0.058).rotation.x = -0.19;
+      mesh(pivot, 'detail', look.tieColor ?? '#584843', 0, tail ? 0.030 : 0.060, tail ? -0.100 : -0.096, 0.040, 0.040, 0.032);
+      mesh(pivot, 'orb', hairColor, 0, tail ? -0.040 : 0.070, tail ? -0.118 : -0.118,
+        tail ? 0.058 : 0.078, tail ? 0.170 : 0.070, tail ? 0.056 : 0.066).rotation.x = tail ? -0.26 : 0;
+    } else if (hair === 'long') {
+      // 長髮披在背後和肩膀前面
+      mesh(pivot, 'rounded', hairColor, 0, -0.090, -0.062, 0.170, 0.200, 0.066);
+      for (const side of [-1, 1]) mesh(pivot, 'orb', dark, side * 0.078, -0.080, 0.006, 0.040, 0.180, 0.070);
     } else if (hair === 'short') {
-      mesh(pivot, 'orb', hairColor, -0.025, 0.095, 0.050, 0.107, 0.056, 0.086)
+      mesh(pivot, 'orb', hairColor, -0.022, 0.104, 0.046, 0.120, 0.060, 0.096)
         .rotation.z = kind === 'boss' ? 0.40 : 0.24;
+    } else if (hair === 'spiky') {
+      for (let i = 0; i < 7; i++) {
+        const a = i * 0.9;
+        mesh(pivot, 'taper', i % 2 ? dark : hairColor, 0.05 * Math.sin(a), 0.128, 0.02 + 0.05 * Math.cos(a), 0.040, 0.050, 0.040)
+          .rotation.set(0.5 * Math.cos(a), 0, -0.5 * Math.sin(a));
+      }
+    }
+    if (hair === 'long' || hair === 'bob' || hair === 'bun' || hair === 'ponytail') {
+      // 瀏海：往兩邊撥
+      for (const side of [-1, 1]) {
+        mesh(pivot, 'orb', side > 0 ? hairColor : dark, side * 0.040, 0.092, 0.060, 0.094, 0.052, 0.070)
+          .rotation.z = -side * 0.55;
+      }
     }
   }
   if (hair === 'cap' || accessories.has('cap')) {
     const color = look.plainCapColor ?? (kind === 'guard' ? '#253654' : '#825445');
-    mesh(pivot, 'rounded', color, 0, 0.098, -0.001, 0.183, 0.078, 0.179);
-    mesh(pivot, 'rounded', color, 0, 0.067, 0.088, 0.180, 0.017, 0.098);
+    mesh(pivot, 'rounded', color, 0, 0.098, -0.001, 0.190, 0.082, 0.186);
+    mesh(pivot, 'rounded', shade(color, 0.85), 0, 0.068, 0.092, 0.184, 0.016, 0.104);
     if (!look.plainCapColor) {
-      mesh(pivot, 'detail', '#b5a375', 0, 0.105, 0.087, 0.023, 0.020, 0.009);
+      mesh(pivot, 'detail', '#b5a375', 0, 0.105, 0.092, 0.023, 0.020, 0.009);
     }
   }
 }
@@ -167,19 +209,24 @@ function addGlasses(mesh, pivot, sun, raised, grandma) {
   mesh(pivot, 'box', frame, 0, y + 0.007, faceDepth(0, y) + 0.011, 0.023, 0.005, 0.007);
 }
 
-export function addHead(mesh, pivot, look, atlas) {
+export function addHead(mesh, pivot, look, atlas, feature) {
   const { skin, accessories, kind } = look;
   mesh(pivot, head, skin, 0, 0, 0, 1, 1, 1);
+  const flush = shade(skin, 0.90);
   for (const side of [-1, 1]) {
-    mesh(pivot, 'orb', skin, side * 0.086, -0.019, -0.006, 0.029, 0.052, 0.033)
+    mesh(pivot, 'orb', flush, side * 0.088, -0.014, -0.004, 0.028, 0.052, 0.034)
       .rotation.z = -side * 0.13;
   }
+  if (feature) mesh(pivot, feature.patch, skin, 0, 0, 0, 1, 1, 1).userData.print = feature.print;
   addHair(mesh, pivot, look);
   const face = atlas.expressions.get(look.expression) ?? atlas.expressions.get('neutral');
   const eyes = mesh(pivot, face.eyes, atlas.material, 0, 0, 0, 1, 1, 1);
   const mouth = mesh(pivot, face.mouth, atlas.material, 0, 0, 0, 1, 1, 1);
-  eyes.castShadow = mouth.castShadow = false;
-  mesh(pivot, 'orb', skin, 0, -0.020, 0.084, 0.035, 0.051, 0.039).rotation.x = -0.18;
+  const lids = mesh(pivot, atlas.lids, atlas.lidMaterial(skin), 0, 0, 0, 1, 1, 1);
+  lids.visible = false;
+  eyes.castShadow = mouth.castShadow = lids.castShadow = false;
+  // 鼻子：小小一顆，顏色比臉深一點才看得出來
+  mesh(pivot, 'orb', flush, 0, -0.022, 0.086, 0.026, 0.036, 0.030).rotation.x = -0.18;
 
   if (accessories.has('glasses') || accessories.has('sunglasses')) {
     const sun = accessories.has('sunglasses') && !accessories.has('glasses');
@@ -201,5 +248,5 @@ export function addHead(mesh, pivot, look, atlas) {
         .rotation.z = -0.22;
     }
   }
-  return { eyes, mouth };
+  return { eyes, mouth, lids };
 }

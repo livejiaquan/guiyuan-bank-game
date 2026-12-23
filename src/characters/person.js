@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getFaceAtlas, makeStampMaterial } from './faces.js';
+import { featurePatch, featurePrint, getFaceAtlas, makeStampMaterial } from './faces.js';
 import { facePatch } from './head.js';
 import { resolveLook } from './looks.js';
 import { buildActionProps, buildModel, joint, makeParts, HIP_Y, SHOULDER_Y, UPPER_ARM, LOWER_ARM } from './model.js';
@@ -14,6 +14,7 @@ const MAX_YAW = THREE.MathUtils.degToRad(70);
 const MAX_PITCH = THREE.MathUtils.degToRad(30);
 const clamp = THREE.MathUtils.clamp;
 const supportedActions = new Set([...ACTIONS, 'sit']);
+let featureGeometry;
 
 class Person {
   constructor(opts) {
@@ -30,7 +31,8 @@ class Person {
     this._visual = joint(this._offset);
     this._parts = makeParts();
     this._atlas = getFaceAtlas();
-    this._model = buildModel(this._parts, this._visual, look, this._atlas);
+    const feature = look.feature && { patch: (featureGeometry ??= featurePatch()), print: featurePrint(look.feature) };
+    this._model = buildModel(this._parts, this._visual, look, this._atlas, feature);
     this._pose = { ...rest };
     this._fromPose = { ...rest };
     this._nextPose = { ...rest };
@@ -56,13 +58,14 @@ class Person {
     this._stampIndex = 0;
     this._castShadow = true;
 
+    // 綁骨架時手腳都是直的；綁完才擺成站姿
+    const bounds = new THREE.Box3().setFromObject(this._visual, true);
+    this._parts.mergeRigid(this._model.phone);
+    this._body = this._parts.buildBody(this._visual, bounds);
     samplePose(this._pose, 'idle', 0, 0, 1, this._phase, look);
     this._pose.lift = this._pose.sway = 0;
     this._applyLimbs(this._pose);
     Object.assign(this._fromPose, this._pose);
-    const bounds = new THREE.Box3().setFromObject(this._visual, true);
-    this._parts.mergeRigid(this._model.phone);
-    this._body = this._parts.buildBody(this._visual, bounds);
     this._actionProps = buildActionProps(this._parts, this._model, look);
     this._scaleY = look.height / bounds.max.y;
     this._depth = 0.92 + look.width * 0.08;

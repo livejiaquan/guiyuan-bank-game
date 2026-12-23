@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { facePatch } from './head.js';
+import { atlasTexture, mapUV, onPaint, SIZE } from './atlas.js';
 
 const INK = '#34252b';
-const TILE = 128;
-const ATLAS = 512;
+const TILE = 160;
+const COLS = 6;
+const UNIT = TILE / 128; // 臉都用 128 見方的座標畫，再放大到一格
 const styles = {
   neutral:      ['open',   0,   'soft'],
   angry:        ['narrow', 9,   'frown'],
@@ -20,6 +22,18 @@ const styles = {
 };
 
 export const EXPRESSIONS = Object.freeze(Object.keys(styles));
+// 臉上的特徵（皺紋、鬍渣、腮紅、黑眼圈、眼影），烤進身體那一個網格裡，不另外多畫一次
+export const FEATURES = ['elder', 'stubble', 'blush', 'tired', 'makeup'];
+const tiles = [...EXPRESSIONS, 'talk', 'lids', ...FEATURES];
+const tileAt = name => {
+  const i = tiles.indexOf(name);
+  return [(i % COLS) * TILE, Math.floor(i / COLS) * TILE];
+};
+export const featurePrint = name => [...tileAt(name), TILE, TILE];
+// 整張臉對到一格：寬 0.16、高 0.17，中心在鼻子上面一點
+export const featurePatch = () => facePatch(0, -0.012, 0.160, 0.170, 0, 0.002, 14, 14);
+const fx = x => 64 + x / 0.160 * 128;
+const fy = y => (0.073 - y) / 0.170 * 128;
 
 function canvas2D(width, height = width) {
   const canvas = document.createElement('canvas');
@@ -55,44 +69,54 @@ function stroke(ctx, x, y, draw, width = 4, color = INK) {
 function drawEyes(ctx, expression, eye, brow) {
   for (const side of [-1, 1]) {
     const x = 64 + side * 27;
-    const y = expression === 'shocked' ? 21 : 30;
-    stroke(ctx, x + side * 13, y - brow / 2, path => {
-      path.quadraticCurveTo(x, y - 5, x - side * 11, y + brow / 2);
-    }, expression === 'furious' ? 5 : 4);
+    const y = expression === 'shocked' ? 22 : 32;
+    stroke(ctx, x + side * 14, y - brow / 2, path => {
+      path.quadraticCurveTo(x, y - 6, x - side * 12, y + brow / 2);
+    }, expression === 'furious' ? 6.5 : 5.5);
 
     if (expression === 'crying') {
-      stroke(ctx, x + side * 6, 63, path => path.lineTo(x + side * 11, 87), 10, '#49bfe4');
-      oval(ctx, x + side * 12, 87, 6, 7, '#79d9f5');
+      stroke(ctx, x + side * 6, 66, path => path.lineTo(x + side * 11, 90), 10, '#49bfe4');
+      oval(ctx, x + side * 12, 90, 6, 7, '#79d9f5');
     }
 
     if (eye === 'swirl') {
-      stroke(ctx, x + 12, 54, path => {
-        path.bezierCurveTo(x + 12, 72, x - 15, 71, x - 11, 51);
-        path.bezierCurveTo(x - 7, 38, x + 11, 46, x + 6, 58);
-        path.quadraticCurveTo(x + 2, 65, x - 2, 56);
+      stroke(ctx, x + 12, 56, path => {
+        path.bezierCurveTo(x + 12, 74, x - 15, 73, x - 11, 53);
+        path.bezierCurveTo(x - 7, 40, x + 11, 48, x + 6, 60);
+        path.quadraticCurveTo(x + 2, 67, x - 2, 58);
       }, 4);
     } else if (eye === 'arc' || eye === 'lid' || eye === 'shut') {
-      stroke(ctx, x - 11, 59, path => {
-        path.quadraticCurveTo(x, eye === 'arc' ? 38 : 69, x + 11, 59);
-      }, 5);
+      stroke(ctx, x - 15, 63, path => {
+        path.quadraticCurveTo(x, eye === 'arc' ? 40 : 76, x + 15, 63);
+      }, 6);
       if (eye === 'shut') {
-        stroke(ctx, x - 8, 49, path => path.lineTo(x + 7, 62), 4);
+        stroke(ctx, x - 8, 51, path => path.lineTo(x + 7, 64), 4);
       }
     } else {
-      const ry = { open: 6, wide: 9, half: 4, narrow: 4 }[eye];
-      oval(ctx, x, 56, eye === 'wide' ? 12 : 11, ry + 1, '#fff8e7');
-      oval(ctx, x + (expression === 'smug' ? 4 : 0), 56, 5, ry + 0.5, INK);
-      oval(ctx, x + 1.5, 54, 1.4, 1.4, '#fff8e7');
+      // 眼白、有顏色的虹膜、瞳孔、反光，上緣一道深色眼線
+      const ry = { open: 13, wide: 16, half: 10, narrow: 8.5 }[eye];
+      const gaze = expression === 'smug' ? 5 : 0;
+      oval(ctx, x, 60, 17.5, ry + 0.5, INK);
+      oval(ctx, x, 61, 15.8, ry - 1.2, '#fffaf0');
+      ctx.save();
+      ctx.beginPath(); ctx.ellipse(x, 61, 15.8, ry - 1.2, 0, 0, 7); ctx.clip();
+      oval(ctx, x + gaze, 60.5, 10, 11, '#5a3a26');
+      oval(ctx, x + gaze, 60.5, 5.4, 6, '#1c1316');
+      oval(ctx, x + gaze + 4, 55.5, 3.3, 3.3, '#fffaf0');
       if (eye === 'half' || eye === 'narrow') {
-        stroke(ctx, x - 12, 51 + side * (eye === 'narrow' ? 3 : 0), path => {
-          path.lineTo(x + 12, 51 - side * (eye === 'narrow' ? 3 : 0));
-        }, 4);
+        // 眼皮蓋下來
+        ctx.fillStyle = INK;
+        ctx.beginPath();
+        ctx.moveTo(x - 19, 40); ctx.lineTo(x + 19, 40);
+        ctx.lineTo(x + 19, 56 - side * (eye === 'narrow' ? 5 : 0)); ctx.lineTo(x - 19, 56 + side * (eye === 'narrow' ? 5 : 0));
+        ctx.fill();
       }
+      ctx.restore();
     }
   }
   if (expression === 'forced_smile') {
-    oval(ctx, 112, 35, 5, 10, '#57c8e4');
-    oval(ctx, 111, 32, 1.7, 3, '#c2f2f6');
+    oval(ctx, 112, 37, 5, 10, '#57c8e4');
+    oval(ctx, 111, 34, 1.7, 3, '#c2f2f6');
   }
 }
 
@@ -114,52 +138,97 @@ function drawMouth(ctx, mouth) {
   }, 5);
 }
 
-function atlasPatch(col, row, firstY, lastY, mouthScale = 1) {
+// 這些顏色會再乘上膚色，所以畫的是「比皮膚深多少、偏什麼色」
+function drawFeature(ctx, name) {
+  for (const side of [-1, 1]) {
+    const line = (points, width, color = '#c59f93') => stroke(ctx, fx(side * points[0]), fy(points[1]), path => {
+      for (let i = 2; i < points.length; i += 4) path.quadraticCurveTo(fx(side * points[i]), fy(points[i + 1]), fx(side * points[i + 2]), fy(points[i + 3]));
+    }, width, color);
+    if (name === 'elder') {
+      line([0.004, 0.060, 0.020, 0.064, 0.040, 0.058], 2.2);
+      line([0.004, 0.050, 0.022, 0.054, 0.044, 0.048], 2.2);
+      line([0.058, 0.020, 0.066, 0.022, 0.071, 0.026], 2);
+      line([0.058, 0.014, 0.066, 0.012, 0.072, 0.008], 2);
+      line([0.016, -0.026, 0.030, -0.036, 0.034, -0.056], 2.6);
+      line([0.026, -0.003, 0.036, -0.010, 0.050, -0.006], 2.4, '#d2aca4');
+      oval(ctx, fx(side * 0.052), fy(-0.030 - side * 0.006), 3, 2.4, '#c9a48f');
+    } else if (name === 'stubble') {
+      ctx.fillStyle = '#e2dde4';
+      ctx.beginPath();
+      ctx.moveTo(fx(0), fy(-0.040)); ctx.quadraticCurveTo(fx(side * 0.030), fy(-0.038), fx(side * 0.040), fy(-0.056));
+      ctx.quadraticCurveTo(fx(side * 0.062), fy(-0.040), fx(side * 0.066), fy(-0.012));
+      ctx.quadraticCurveTo(fx(side * 0.074), fy(-0.060), fx(side * 0.052), fy(-0.090));
+      ctx.quadraticCurveTo(fx(side * 0.030), fy(-0.104), fx(0), fy(-0.104));
+      ctx.fill();
+    } else if (name === 'blush') {
+      oval(ctx, fx(side * 0.050), fy(-0.030), 10, 6, '#fbd0c8');
+    } else if (name === 'tired') {
+      line([0.016, -0.014, 0.034, -0.024, 0.050, -0.012], 2.6, '#d4bcc4');
+    } else {
+      oval(ctx, fx(side * 0.0335), fy(0.016), 19, 15, '#b7c6e2');
+      oval(ctx, fx(side * 0.050), fy(-0.030), 10, 6, '#f7b9b4');
+    }
+  }
+}
+
+onPaint((ctx) => {
+  for (const name of tiles) {
+    const [x, y] = tileAt(name);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(UNIT, UNIT);
+    if (styles[name]) {
+      const [eye, brow, mouth] = styles[name];
+      drawEyes(ctx, name, eye, brow);
+      drawMouth(ctx, mouth);
+    } else if (name === 'talk') {
+      drawMouth(ctx, 'talk');
+    } else if (name === 'lids') {
+      // 眨眼：白色會被材質染成膚色，蓋住眼白，留一道睫毛
+      for (const side of [-1, 1]) {
+        const x2 = 64 + side * 27;
+        oval(ctx, x2, 60, 19.5, 18, '#ffffff');
+        stroke(ctx, x2 - 15, 64, path => path.quadraticCurveTo(x2, 73, x2 + 15, 64), 5);
+      }
+    } else {
+      drawFeature(ctx, name);
+    }
+    ctx.restore();
+  }
+});
+
+function atlasPatch(name, firstY, lastY, mouthScale = 1, clearance = 0.003) {
   const eyes = firstY === 0;
   const geometry = eyes
-    ? facePatch(0, 0.020, 0.154, 0.085, 0, 0.003, 10, 8)
-    : facePatch(0, -0.061, 0.119, 0.039 * mouthScale, 0, 0.003, 8, 5);
-  const left = col * TILE;
-  const top = row * TILE;
-  const uv = geometry.attributes.uv;
-  for (let i = 0; i < uv.count; i++) {
-    const x = left + 0.5 + uv.getX(i) * (TILE - 1);
-    const y = top + lastY - 0.5 - uv.getY(i) * (lastY - firstY - 1);
-    uv.setXY(i, x / ATLAS, 1 - y / ATLAS);
-  }
-  return geometry;
+    ? facePatch(0, 0.020, 0.154, 0.085, 0, clearance, 10, 8)
+    : facePatch(0, -0.061, 0.119, 0.039 * mouthScale, 0, clearance, 8, 5);
+  const [left, top] = tileAt(name);
+  return mapUV(geometry, left + 0.5, top + firstY * UNIT + 0.5, TILE - 1, (lastY - firstY) * UNIT - 1);
 }
 
 let sharedAtlas;
+const lidMaterials = new Map();
 export function getFaceAtlas() {
   if (sharedAtlas) return sharedAtlas;
-  const ctx = canvas2D(ATLAS);
+  const map = atlasTexture();
   const expressions = new Map();
-  [...EXPRESSIONS, 'talk'].forEach((expression, i) => {
-    const col = i % 4;
-    const row = Math.floor(i / 4);
-    ctx.save();
-    ctx.translate(col * TILE, row * TILE);
-    if (expression !== 'talk') {
-      const [eye, brow, mouth] = styles[expression];
-      drawEyes(ctx, expression, eye, brow);
-      drawMouth(ctx, mouth);
-    } else {
-      drawMouth(ctx, 'talk');
-    }
-    ctx.restore();
+  for (const expression of [...EXPRESSIONS, 'talk']) {
     expressions.set(expression, {
-      eyes: atlasPatch(col, row, 0, 99),
-      mouth: atlasPatch(col, row, 96, 128),
+      eyes: atlasPatch(expression, 0, 99),
+      mouth: atlasPatch(expression, 96, 128),
     });
-  });
-  const map = textureFrom(ctx);
+  }
+  const decal = { map, alphaTest: 0.35, roughness: 0.84, polygonOffset: true, polygonOffsetFactor: -1 };
   return (sharedAtlas = {
     expressions,
-    talkMouths: Array.from({ length: 24 }, (_, i) => atlasPatch(0, 3, 96, 128, 0.29 + 0.91 * i / 23)),
-    material: new THREE.MeshStandardMaterial({
-      map, alphaTest: 0.35, roughness: 0.84, polygonOffset: true, polygonOffsetFactor: -1,
-    }),
+    talkMouths: Array.from({ length: 24 }, (_, i) => atlasPatch('talk', 96, 128, 0.29 + 0.91 * i / 23)),
+    material: new THREE.MeshStandardMaterial(decal),
+    lids: atlasPatch('lids', 0, 99, 1, 0.005),
+    // 眼皮要跟膚色一樣：每種膚色共用一個材質
+    lidMaterial(skin) {
+      if (!lidMaterials.has(skin)) lidMaterials.set(skin, new THREE.MeshStandardMaterial({ ...decal, color: skin, polygonOffsetFactor: -2 }));
+      return lidMaterials.get(skin);
+    },
   });
 }
 
