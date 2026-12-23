@@ -79,7 +79,7 @@ for (const [view, opt] of Object.entries(views)) {
 
   // 躺在地上的人（號碼牌蓋臉）
   await scene('body', async () => {
-    await ev(() => { const c = T.cust(); T.stand(0, 1.05); T.W.debug('equip', 'pistol'); T.look(T.head(c)); T.adv(0.2); T.fire(); T.adv(3.2); T.stand(1.3, -4.2); const b = T.A.corpses[0]; T.look({ x: b.proxy.position.x, y: 0.2, z: b.proxy.position.z }); T.adv(0.2); });
+    await ev(() => { const c = T.cust(); T.stand(0, 1.05); T.W.debug('equip', 'pistol'); T.look(T.head(c)); T.adv(0.2); T.fire(); T.adv(3.2); const b = T.A.corpses[0], q = b.proxy.position; T.W.debug('equip', null); T.stand(q.x + 2.3, Math.max(-13, q.z - 2.6)); T.look({ x: q.x, y: 0.5, z: q.z }); T.adv(0.2); });
     await snap('20-body');
     await ev(() => { const b = T.A.corpses[0]; T.stand(b.proxy.position.x + 0.9, b.proxy.position.z - 0.3); T.look({ x: b.proxy.position.x, y: 0.1, z: b.proxy.position.z - 0.6 }); T.adv(0.2); });
     await snap('21-body-close');

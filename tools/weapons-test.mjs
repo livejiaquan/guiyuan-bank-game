@@ -36,7 +36,7 @@ const HELPERS = () => {
       return A.count.ended > n0;
     },
     targets() { return s.crowd.list.filter((c) => ['waiting', 'at_window', 'visitor'].includes(c.state) && !s.react.isFragileCust(c) && !c.flattened); },
-    kinds() { const k = {}; for (const e of s.ledger.timeline) k[e.kind] = (k[e.kind] ?? 0) + 1; return k; },
+    kinds() { const k = {}; for (const e of s.ledger.timeline) { const n = e.kind.replace(/_more$/, ''); k[n] = (k[n] ?? 0) + 1; } return k; }, // 第三筆以後種類會加 _more，這裡算在一起
   };
   return true;
 };

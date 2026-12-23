@@ -92,6 +92,7 @@ const CSS = `
 #wpSwitch.on{background:linear-gradient(180deg,#3b3f44,#1f2225);color:#fff;border-color:#111;box-shadow:0 3px 0 #0b0c0d,inset 0 1px 0 rgba(255,255,255,.25)}
 #wpSwitch.lock{opacity:.55}
 #wpGuard{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:calc(var(--edge) + 128px);z-index:6;background:linear-gradient(180deg,#46a583,#1f6f54);color:#fff;border-color:#124434;box-shadow:0 3px 0 #0e3b2c,inset 0 1px 0 rgba(255,255,255,.4);padding:8px 12px 9px;font-size:14px}
+body.touch #wpGuard{right:auto;left:max(10px,env(safe-area-inset-left));bottom:calc(var(--edge) + 132px)}
 #wpGuard b{margin-left:6px;background:#fff;color:#1f6f54;border-radius:9px;padding:0 6px}
 #wpSwitch kbd,#wpGuard kbd{font:800 9.5px/1 var(--mono);margin-right:5px;opacity:.7}
 body.touch #wpSwitch kbd,body.touch #wpGuard kbd{display:none}
@@ -320,7 +321,7 @@ export class Weapons {
     this.kick = 1;
     const muzzle = this.models[this.cur].localToWorld(this.models[this.cur].userData.muzzle.clone());
     m.sound.one(shotgun ? '霰彈槍' : '手槍', shotgun ? 'wp_boom' : 'wp_shot', muzzle, { volume: shotgun ? 1.2 : 1, vary: 0.06, gap: 0.04, prio: 2, force: true });
-    m.flash(muzzle, shotgun ? 0.5 : 0.26);
+    m.flash(muzzle, (shotgun ? 0.5 : 0.26) * (s.camera.aspect < 1 ? 0.6 : 1)); // 直式畫面窄，火光小一點才不會蓋住半個畫面
     m.shake(shotgun ? 0.22 : 0.09, W.kick * 0.35); m.punch(shotgun ? 3.2 : 1.1);
     s.player.pitch = Math.min(0.9, s.player.pitch + W.kick * (shotgun ? 0.9 : 0.5)); // 後座力：槍口上揚
     this.elCross?.classList.add('kick'); setTimeout(() => this.elCross?.classList.remove('kick'), 90);

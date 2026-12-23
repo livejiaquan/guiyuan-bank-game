@@ -30,6 +30,7 @@ const MAX_WET = 4; // 「小心地滑」最多留幾個
 const LOBBY = { minX: -8.2, maxX: 8.2, minZ: -13.2, maxZ: -1.25 };
 const GUARD_HOME = new THREE.Vector3(3.3, 0, -12.7);
 const BACK = [new THREE.Vector3(8.38, 0, -1.5), new THREE.Vector3(8.38, 0, 0.95), new THREE.Vector3(7.1, 0, 3.5)]; // 推進後面：右邊員工通道 → 金庫門口
+const REPEATS = new Set(['wp_kill', 'wp_cart', 'wp_hide', 'wp_staff', 'wp_property', 'wp_whip', 'wp_confiscate', 'wp_police_clean', 'wp_police_scold', 'wp_boss', 'wp_report']);
 const NAMES = { whip: '小皮鞭', knife: '拆信刀', pistol: '手槍', shotgun: '霰彈槍' };
 const SURFACE = { glass: '玻璃', screen: '螢幕', metal: '機台', wood: '木作', tile: '地板', hard: '牆面' };
 
@@ -95,7 +96,7 @@ function makeFaceTicket(number) {
 
 export class Aftermath {
   constructor(mayhem, weapons) {
-    this.m = mayhem; this.w = weapons;
+    this.m = mayhem; this.w = weapons; this.logN = {};
     this.corpses = []; this.wet = []; this.cart = null; this.proxyGeo = new THREE.BoxGeometry(0.8, 0.5, 1.2);
     this.proxyMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
   }
@@ -110,13 +111,15 @@ export class Aftermath {
     this.cops = { state: 'idle', t: 0, eta: 0, left: -999, siren: false, scold: -999, caught: false };
     this.count = { ended: 0, kept: 0, hid: 0, shots: 0, visits: 0 };
     this.haulI = Math.floor(Math.random() * 8); this.bossI = 0; this.bossCd = 0; this.sayCd = 0; this.panicCd = 0; this.propCd = {}; this.newT = 0; this.refused = 0;
-    this.patrolSaid = false; this.jamLogged = false; this.granny = null;
+    this.patrolSaid = false; this.jamLogged = false; this.granny = null; this.logN = {};
+    this.grannyProp?.parent?.remove(this.grannyProp); this.grannyProp = null;
   }
 
   #later(t, fn) { this.timers.push({ t, fn }); }
   #say(person, name, text, speaker, interrupt = true) { if (!person?.group?.parent) return; this.s.voice.say({ name, text, person, speaker, at: person.getHeadPosition(new THREE.Vector3()), interrupt }); }
   #name(c) { return this.m.react.nameOf?.(c) ?? `A${c.number}`; }
-  #log(kind, text, extra) { this.s.ledger.log(kind, text, extra); }
+  // 同一種事記到第三筆以後種類加 _more：事件簿照記，日報「今天幹的好事」只把前兩筆排在最上面，才不會整排都是同一件事
+  #log(kind, text, extra) { const n = this.logN[kind] = (this.logN[kind] ?? 0) + 1; this.s.ledger.log(n > 2 && REPEATS.has(kind) ? kind + '_more' : kind, text, extra); }
 
   // ---------- 誰打不下去 ----------
   protects(t) {
@@ -133,6 +136,10 @@ export class Aftermath {
       this.#say(c.person, this.#name(c), lines('grandma')[this.refused % 2], 'grandma');
       this.m.sound.one('武器:被沒收', 'o_soft', undefined, { volume: 0.9, force: true });
       this.#later(2.2, () => { if (!c.dead && c.person.action === 'angry_point') c.person.setAction(c.state === 'at_window' ? 'idle' : c.idleAction ?? 'idle'); });
+      // 東西真的在阿嬤手上：舉在胸前，隔著櫃檯也看得到
+      this.grannyProp?.parent?.remove(this.grannyProp);
+      const prop = this.grannyProp = this.w.models[weapon].clone(); prop.visible = true;
+      prop.scale.multiplyScalar(1.5); prop.position.set(0.02, (c.person.height ?? 1.5) * 0.84, 0.26); prop.rotation.set(0.5, Math.PI / 2, 0.15); c.person.group.add(prop);
       this.w.confiscate(CONFISCATE_SEC); this.granny = c;
       s.hud.toast(`${NAMES[weapon]}被阿嬤沒收了，${CONFISCATE_SEC} 秒後才會放回抽屜`, '', 3600);
       this.#log('wp_confiscate', `${this.#name(c)} 沒收行員的${NAMES[weapon]}，代為保管`, { who: this.#name(c) });
@@ -147,6 +154,7 @@ export class Aftermath {
   returned() {
     this.s.hud.toast('阿嬤把東西放回抽屜了');
     const c = this.granny; this.granny = null;
+    this.grannyProp?.parent?.remove(this.grannyProp); this.grannyProp = null;
     if (c && !c.dead && this.s.crowd.list.includes(c)) this.#say(c.person, this.#name(c), lines('grandma')[2], 'grandma');
   }
 
@@ -458,7 +466,7 @@ export class Aftermath {
     if (k.state === 'onsite' && this.s.police.present) return { goal: n ? `員警在看了，還有 ${n} 具沒處理` : '員警在巡，裝沒事', icon: '🚨', kind: 'alert', onTap: null };
     return null;
   }
-  facts() { const c = this.count; return c.ended || c.shots ? { ...c, left: this.visible() } : null; }
+  facts() { const c = this.count, used = this.w.shots ?? 0; return c.ended || used ? { ...c, shots: used, left: this.visible() } : null; }
 
   // ---------- 叫警衛處理 ----------
   callGuard(byPlayer = false) {
@@ -509,7 +517,7 @@ export class Aftermath {
         let stand = null, best = 1e9;
         for (let i = 0; i < 12; i++) {
           const a = i / 12 * Math.PI * 2, x = at.x + Math.sin(a) * 1.9, z = at.z + Math.cos(a) * 1.9;
-          if (!this.#free(x, z, 0.3) || !this.#free(at.x + Math.sin(a) * 0.75, at.z + Math.cos(a) * 0.75, 0.42)) continue;
+          if (!this.#free(x, z, 0.5) || !this.#free(at.x + Math.sin(a) * 0.75, at.z + Math.cos(a) * 0.75, 0.42)) continue;
           const d = Math.hypot(x - gp.x, z - gp.z); if (d < best) { best = d; stand = new THREE.Vector3(x, 0, z); }
         }
         stand ??= new THREE.Vector3(THREE.MathUtils.clamp(at.x, LOBBY.minX, LOBBY.maxX), 0, THREE.MathUtils.clamp(at.z - 1.9, LOBBY.minZ, LOBBY.maxZ));
