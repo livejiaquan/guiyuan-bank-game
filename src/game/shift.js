@@ -13,6 +13,7 @@ import { SOUND_NAMES } from '../audio/sfx.js';
 import { Peipei, Talk } from './peipei.js';
 import { Lunch } from './lunch.js';
 import { makeTicket, makeStampProp, makePassbook, makeIdCard, makeForm, makeCash, makeCoin, makeStampMark, makeDmFlyer, makeBentoBox } from './props.js';
+import { wayAround } from '../scene/nav.js';
 import { makeCoinBag, makeOrangeBag } from './props.js';
 
 const START = 14 * 60, CLOSE = 15 * 60 + 30;
@@ -1700,14 +1701,15 @@ export class Shift {
     const p = this.player.pos, gx = (STAFF_PASS.minX + STAFF_PASS.maxX) / 2;
     const meIn = p.z > 0.7, destIn = dest.z > 0.7;
     if (meIn === destIn) {
-      if (!meIn) return dest.clone().setY(0).add(new THREE.Vector3(0, 0, 0));
+      if (!meIn) return wayAround(this.branch.colliders, p, dest.clone().setY(0)); // 大廳裡：繞過沙發和紅龍
       return dest.clone();
     }
     const inner = new THREE.Vector3(gx, 0, 1.05), outer = new THREE.Vector3(gx, 0, -1.35);
     const inPass = p.x > STAFF_PASS.minX && p.z < 0.9 && p.z > -1.1;
     if (inPass) return meIn ? outer : inner;
     const first = meIn ? inner : outer;
-    return Math.hypot(p.x - first.x, p.z - first.z) < 0.25 ? (meIn ? outer : inner) : first;
+    if (Math.hypot(p.x - first.x, p.z - first.z) < 0.25) return meIn ? outer : inner;
+    return meIn ? first : wayAround(this.branch.colliders, p, first); // 從大廳走回員工通道也要繞
   }
 
   #tickErrand(dt) {
