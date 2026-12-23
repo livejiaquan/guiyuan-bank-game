@@ -116,11 +116,13 @@ if (want('1')) {
   }
   c = await T.counts();
   check('1 一口一口吃完（5 口）', c.bento_bite === 5 && c.bento_done === 1, `bento_bite=${c.bento_bite}，其中用手指點便當 ${tapped} 次`);
-  check('1 吃飯時牌子擺著，還是有人把繳費單塞過來', (c.pause_intrude ?? 0) + (c.pause_wait ?? 0) >= 1, `pause_intrude=${c.pause_intrude ?? 0} pause_wait=${c.pause_wait ?? 0}`);
   check('1 吃完提示回去收牌子', /牌子/.test(await T.goal()), await T.goal());
   await T.tapMark();
   for (let i = 0; i < 40; i++) { await T.adv(0.3); if (await T.ev(() => window.__game.shift.lunch.atDesk && window.__game.player.pos.distanceTo(window.__game.branch.anchors.playerSpot) < 0.3)) break; }
   check('1 自動走回 3 號座位', await T.ev(() => window.__game.shift.lunch.atDesk));
+  // 塞單子的人座位有遠有近，可能你吃完他才走到：牌子還擺著，最多再等 20 秒
+  for (let i = 0; i < 40; i++) { c = await T.counts(); if (c.pause_intrude || c.pause_wait) break; await T.adv(0.5); }
+  check('1 牌子擺著，還是有人把繳費單塞過來', (c.pause_intrude ?? 0) + (c.pause_wait ?? 0) >= 1, `pause_intrude=${c.pause_intrude ?? 0} pause_wait=${c.pause_wait ?? 0}`);
   // 如果還有人把單子塞在牌子上：收下（手還油油的）
   let it = await T.ev(() => { const i = window.__game.shift.lunch.intruder; return i ? { stage: i.stage, kind: i.kind, bill: i.bill?.position.toArray() ?? null } : null; });
   if (!it || it.stage !== 1) { for (let i = 0; i < 160; i++) { await T.adv(0.5); it = await T.ev(() => { const i2 = window.__game.shift.lunch.intruder; return i2 ? { stage: i2.stage, kind: i2.kind, bill: i2.bill?.position.toArray() ?? null } : null; }); if (it?.stage === 1 && it.bill) break; } }
