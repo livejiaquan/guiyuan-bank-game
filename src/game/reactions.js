@@ -32,10 +32,11 @@ export class Reactions {
     this.stage.route = (from, points) => shift.crowd?.aroundBelts?.(from, points); // 警衛照固定路線走的時候繞過紅龍（people 線的 crowd 有提供才有作用）
     // 亂丟亂砸的碰撞、聲音、打擊感：另外一包，開始上班才載（不佔首屏）。還沒載到之前東西照丟，只是只會碰地板和檯面。
     // 場景只有一份，所以總管跟著 projectiles 活著，每一班重新接上。
+    shift.projectiles.latest = this; // 最新的一班：分塊還在載就又開了一班時，舊班的回呼可能比較晚到，不能把總管綁回去
     this.mayhem = shift.projectiles.fx?.rebind(shift, this) ?? NO_MAYHEM;
     if (this.mayhem === NO_MAYHEM) {
       import('./mayhem/mayhem.js').then(({ Mayhem }) => {
-        if (shift.react !== this) return; // 這一班已經換掉了
+        if (shift.projectiles.latest !== this) return; // 這一班已經換掉了
         this.mayhem = shift.projectiles.fx?.rebind(shift, this) ?? new Mayhem(shift, this);
       }).catch((e) => console.warn('[mayhem] 載入失敗，維持簡單版', e));
     }
