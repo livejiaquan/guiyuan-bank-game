@@ -27,8 +27,11 @@ await wait(2000);
 check('偵測為觸控裝置', await page.evaluate(() => document.body.classList.contains('touch')));
 // 開始上班 → 開場群組訊息 → 略過
 await tap(...(await center('#begin')));
-await wait(1500);
-check('點「開始上班」進入開場', (await state()).view === 'opening', (await state()).view);
+// 換頁為止都等（上限 5 秒）；機器忙的時候固定等 1.5 秒會不夠
+const tapAt = Date.now();
+while ((await state()).view !== 'opening' && Date.now() - tapAt < 5000) await wait(50);
+const opened = Date.now() - tapAt;
+check('點「開始上班」進入開場', (await state()).view === 'opening', `${(await state()).view}，等了 ${opened} 毫秒`);
 const skipText = await page.textContent('#skip');
 await tap(...(await center('#skip')));
 await wait(2500);
