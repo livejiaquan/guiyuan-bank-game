@@ -186,7 +186,8 @@ export class Shift {
     if (this.branch.anchors.memoTex) drawMemo(this.branch.anchors.memoTex, 0);
     this.crowd.prefill(8);
     // 電腦版開場稍微往左下看：叫號鈕要露在畫面裡，不能壓在最下面那排按鍵說明底下
-    this.player.pos.set(0, 0, 1.05); this.player.yaw = this.isTouch ? 0 : 0.16; this.player.pitch = this.isTouch ? -0.2 : -0.32;
+    // 手機開場視線壓到 -0.27：頭上的 3 號窗口吊牌整個在畫面外（-0.2 的時候下半截卡在畫面上緣，被叫號燈切一半）
+    this.player.pos.set(0, 0, 1.05); this.player.yaw = this.isTouch ? 0 : 0.16; this.player.pitch = this.isTouch ? -0.27 : -0.32;
     this.introT = this.isTouch ? 1.6 : 0; // 手機開場先正對大廳（看得到客人和櫃檯）停一下，再把視線帶到叫號鈕
     this.player.enabled = true;
     this.branch.anchors.gate.set(1);
