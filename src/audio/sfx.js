@@ -115,7 +115,16 @@ export class GameAudio {
     compressor.attack.value = 0.003
     compressor.release.value = 0.14
     const master = gainNode(ctx, ctx.destination, this.#volumes.master)
-    compressor.connect(master)
+    // 最後一道限幅：一堆聲音同一瞬間疊上來時，壓縮器來不及反應的那幾毫秒不要破音
+    // （tools/sound-report.mjs 的壓力測試用同一組數字，改這裡要一起改）
+    const limiter = ctx.createDynamicsCompressor()
+    limiter.threshold.value = -3
+    limiter.knee.value = 0
+    limiter.ratio.value = 20
+    limiter.attack.value = 0.001
+    limiter.release.value = 0.08
+    compressor.connect(limiter)
+    limiter.connect(master)
 
     const manualDuck = gainNode(ctx, compressor)
     const voiceDuck = gainNode(ctx, manualDuck)
