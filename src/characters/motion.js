@@ -41,7 +41,7 @@ export const GAITS = {
   // 行員。襄理：小碎步、身體往前衝、手肘彎起來用力擺（pump），慢慢巡的時候（每秒 1.5 公尺以下）手背在後面；
   // 珮珮姐：拖著腳、屁股晃、邊走邊滑手機；警衛：挺直、步子平穩
   manager: { ...NORMAL, stride: 0.80, bounce: 1.15, arm: 1.5, lean: 0.14, sway: 0.022, twist: 0.8, lift: 0.85, behind: 1.5, pump: 0.09 },
-  lazy: { ...NORMAL, stride: 0.80, bounce: 0.45, arm: 0.4, lean: -0.02, sway: 0.075, twist: 1.5, lift: 0.3, spread: 0.015, phone: true },
+  lazy: { ...NORMAL, stride: 0.80, bounce: 0.45, arm: 0.4, lean: -0.02, sway: 0.075, twist: 1.5, lift: 0.3, spread: 0.015, nod: 0.12, phone: true },
   steady: { ...NORMAL, stride: 1.0, bounce: 0.7, arm: 0.85, lean: 0, sway: 0.016, twist: 0.6, lift: 0.95, spread: 0.04 },
 };
 
