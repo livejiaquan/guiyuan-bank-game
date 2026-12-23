@@ -14,6 +14,7 @@ import {
 import { makePatrolBox, makeAlarmButton } from '../game/props.js';
 import { LOW } from '../game/quality.js';
 import { buildShell } from './shell.js';
+import { buildStanchions } from './stanchions.js';
 
 export const WINDOWS_X = [-6, -3, 0, 3, 6]; // 1~5 號櫃檯
 export const MY_WINDOW = 2; // index → 3 號櫃檯
@@ -514,12 +515,9 @@ export function buildBranch(scene) {
   }
   B.solid(-2.4, 2.5, -10.3, -9.3);
   anchors.seats = sofaSpots;
-  // 排隊紅龍柱
-  for (let k = 0; k < 4; k++) {
-    B.cyl(0.05, 0.05, 0.95, -2.2 + k * 1.4, 0.475, -2.6, M.steel);
-    B.cyl(0.16, 0.18, 0.04, -2.2 + k * 1.4, 0.02, -2.6, M.steel);
-    if (k < 3) B.box(1.35, 0.05, 0.01, -1.5 + k * 1.4, 0.85, -2.6, M.red);
-  }
+  // 排隊紅龍柱：每根、每段都是獨立物件（stanchions.js）
+  const stanchions = buildStanchions(root, B, { low: LOW });
+  anchors.queueLanes = stanchions.lanes; // 窗口編號 → 依序 [入口, …轉折, 出口]；沒列到的窗口沒有車道
   // 取號機
   const kioskX = -5.6, kioskZ = -12.4;
   B.rbox(0.66, 0.075, 0.48, 0.026, kioskX, 0.038, kioskZ, M.darkSteel);
@@ -690,6 +688,7 @@ export function buildBranch(scene) {
 
   return {
     root, interact, anchors, colliders: B.colliders, floor: shell.floor,
+    stanchions, // 紅龍柱和帶子，介面說明在 stanchions.js 開頭
     leds: { lobby: lobbyLed, teller: tellerLed, clock: clockLed, counter: cmLed },
     doors: {
       left: doorL, right: doorR, open: 0,
