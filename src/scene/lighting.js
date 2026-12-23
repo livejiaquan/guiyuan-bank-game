@@ -55,7 +55,8 @@ export function setupLighting(renderer, scene, { low = false, touch = false } = 
 }
 
 // 拋光地磚的倒影：把場景上下顛倒再畫一次到小貼圖，掠射角越大倒影越明顯。只在高畫質開。
-export function addFloorReflection(floor, { size = 512 } = {}) {
+// skip：倒影裡不用畫的小東西（桌上的文具、小標示）。倒影本來就糊，少畫這些看不出來，draw call 少很多
+export function addFloorReflection(floor, { size = 512, skip = [] } = {}) {
   const rt = new THREE.WebGLRenderTarget(size, size, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.SRGBColorSpace });
   const cam = new THREE.PerspectiveCamera();
   const texMat = new THREE.Matrix4();
@@ -105,12 +106,15 @@ export function addFloorReflection(floor, { size = 512 } = {}) {
 
     const target = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate;
     floor.visible = false;
+    const hidden = skip.filter((o) => o.visible);
+    for (const o of hidden) o.visible = false;
     renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = false;
     renderer.setRenderTarget(rt);
     renderer.render(scene, cam);
     renderer.setRenderTarget(target);
     renderer.shadowMap.autoUpdate = auto; renderer.shadowMap.needsUpdate = need;
     floor.visible = true;
+    for (const o of hidden) o.visible = true;
     busy = false;
   };
   return rt;

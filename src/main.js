@@ -28,7 +28,7 @@ const { refreshShadows } = setupLighting(renderer, scene, { low: LOW, touch: isT
 refreshShadows();
 
 const branch = buildBranch(scene);
-if (!LOW) addFloorReflection(branch.floor);
+if (!LOW) addFloorReflection(branch.floor, { skip: branch.mirrorSkip });
 const hud = new Hud();
 hud.drawLogo();
 const audio = new GameAudio();

@@ -146,7 +146,7 @@ export function dressBranch(root, B, M) {
     for (const dx of [-0.45, 0.45]) { B.cyl(0.006, 0.006, 0.05, wx + dx, 0.97, -0.46, M.steel, { rx: Math.PI / 2 }, 6); B.cyl(0.006, 0.006, 0.035, wx + dx, 0.955, -0.485, M.steel, {}, 6); }
     // 窗口號碼燈：架在左邊玻璃上緣
     B.box(0.012, 0.16, 0.012, wx - 1.06, TOP + 0.84, -0.26, M.steel, { shadow: false });
-    B.box(0.27, 0.17, 0.06, wx - 1.06, TOP + 0.99, -0.26, M.black, { shadow: false });
+    B.box(0.27, 0.17, 0.05, wx - 1.06, TOP + 0.99, -0.262, M.whiteMatte, { shadow: false });
     print(`led${i + 1}`, 0.25, 0.15, wx - 1.06, TOP + 0.99, -0.291, N);
     // 玻璃上緣的不鏽鋼壓條
     for (const s of [-1, 1]) B.box(0.57, 0.012, 0.022, wx + s * 1.06, TOP + 0.76, -0.26, M.steel, { shadow: false });

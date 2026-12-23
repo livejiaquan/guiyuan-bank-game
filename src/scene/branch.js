@@ -688,11 +688,21 @@ export function buildBranch(scene) {
 
   shell.bake(B.shadows);
   B.finish();
+  // 地板倒影不用畫的東西：玩家桌上那一堆、比 1.2 公尺小的零散物件，還有合併後仍然很小的批次（細部零件）。
+  // 會發光的（燈板、螢幕）留著，倒影裡看得到的主要就是它們。
+  const box = new THREE.Box3(), size = new THREE.Vector3();
+  const mirrorSkip = root.children.filter((o) => {
+    if (o === shell.floor) return false;
+    if (o === desk) return true;
+    if (o.isMesh && o.matrixAutoUpdate === false) return o.geometry.attributes.position.count < 900 && !o.material.isMeshBasicMaterial;
+    return box.setFromObject(o).getSize(size).length() < 1.2;
+  });
 
   return {
     root, interact, anchors, colliders: B.colliders, floor: shell.floor,
     stanchions, // 紅龍柱和帶子，介面說明在 stanchions.js 開頭
     breakables, // 可以被拿起來砸的小東西，格式說明在 dressing.js 開頭
+    mirrorSkip,
     leds: { lobby: lobbyLed, teller: tellerLed, clock: clockLed, counter: cmLed },
     doors: {
       left: doorL, right: doorR, open: 0,
