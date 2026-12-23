@@ -13,7 +13,7 @@ const roles = {
   boss: {
     build: 'belly', hair: 'combover', hairColors: ['#2c292b'], top: 'suit', topColors: ['#30353f', '#383b48'],
     bottomColor: '#30323f', accessories: ['tie', 'glasses'], height: 1.74,
-    width: 1.04, expression: 'forced_smile', feature: 'tired', gait: 'manager',
+    width: 1.04, expression: 'forced_smile', feature: 'tired', gait: 'manager', wig: true,
   },
   guard: {
     build: 'm', hair: 'cap', top: 'shirt', topColors: ['#23385a'], tucked: true,
@@ -170,9 +170,11 @@ export function resolveLook({ seed = 0, role = 'customer', archetype, who, look 
   result.height = Math.min(1.85, Math.max(1.45, result.height));
   result.width = Math.min(1.3, Math.max(0.8, result.width));
   result.accessories = new Set(result.accessories);
-  // 頭上可以被打飛的那一頂（person.detachHeadwear()）。假髮只有短髮的男生戴得起來，底下是地中海
-  const wig = result.wig && !female && (result.hair === 'short' || result.hair === 'flat');
-  result.headwear = result.hair === 'helmet' || result.accessories.has('helmet') ? 'helmet'
-    : result.hair === 'cap' || result.accessories.has('cap') ? 'cap' : wig ? 'wig' : null;
+  // 頭上可以被打飛的那一頂（person.detachHeadwear()）。大叔類有一半戴假髮（林襄理一定戴）：平常看起來有頭髮，
+  // 底下是地中海。女生、長輩和需要保護的客人（crowd.js 傳 wig: false）不戴。用掉的是種子最後一個亂數，別的長相不受影響
+  const hat = ['helmet', 'cap'].find(item => result.hair === item || result.accessories.has(item));
+  const wig = !hat && !female && result.feature !== 'elder' && (result.wig ?? (/uncle|rich/.test(kind) && random() < 0.5));
+  if (wig && result.hair !== 'flat') result.hair = 'short';
+  result.headwear = hat ?? (wig ? 'wig' : null);
   return result;
 }

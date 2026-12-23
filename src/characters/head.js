@@ -124,18 +124,29 @@ function addFringe(mesh, pivot, hairColor) {
 // 帽子、安全帽、假髮是可以被打飛的（person.detachHeadwear()）：這些零件標成 headwear，
 // 戴著的時候看不到、拿掉才露出來的頭髮標成 under。
 function addHair(plain, pivot, look) {
-  const { hair, hairColor, accessories, kind } = look;
+  const { hair, accessories, kind } = look;
+  const wig = look.headwear === 'wig';
+  // 假髮比本人的髮色（眉毛、鬍渣、底下那一圈）黑一截，也比頭大一點：仔細看才看得出來
+  const hairColor = wig ? shade(look.hairColor, 0.6) : look.hairColor;
   const dark = shade(hairColor, 0.82);
-  const tagged = piece => (...args) => {
-    const part = plain(...args);
-    part.userData.piece = piece;
+  // 頭上那一頂掛在自己的骨頭上，戴歪的時候轉這根就好
+  const hat = look.headwear && pivot.add(new THREE.Object3D()).children.at(-1);
+  const wear = (_, ...args) => {
+    const part = plain(hat, ...args);
+    part.userData.piece = 'headwear';
     return part;
   };
-  const wear = tagged('headwear');
-  const under = tagged('under');
+  const under = (...args) => {
+    const part = plain(...args);
+    part.userData.piece = 'under';
+    return part;
+  };
   // 假髮：整頂頭髮是戴上去的，底下是地中海
-  const mesh = look.headwear === 'wig' ? wear : plain;
-  if (look.headwear === 'wig') addFringe(under, pivot, shade(hairColor, 1.12));
+  const mesh = wig ? wear : plain;
+  if (wig) {
+    hat.scale.set(1.05, 1.02, 1.05);
+    addFringe(under, pivot, look.hairColor);
+  }
   if (hair === 'helmet' || accessories.has('helmet')) {
     const color = look.helmetColor ?? '#a69864';
     wear(pivot, hairGeometry.helmet, color, 0, 0, 0, 1, 1, 1);

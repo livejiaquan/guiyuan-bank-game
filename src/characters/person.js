@@ -224,6 +224,8 @@ class Person {
     this._bare = false;
     this._parts.showPiece(this._body, 'under', false);
     this._parts.showPiece(this._body, 'headwear', true);
+    // 假髮自己戴回去會歪一點
+    if (this._look.headwear === 'wig') this._parts.loosePiece('headwear').bone.rotation.set(0.05, 0.4, -0.13);
     return true;
   }
 
