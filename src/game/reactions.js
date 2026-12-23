@@ -92,6 +92,10 @@ export class Reactions {
   #move(person, points, speed, cb, after = 'idle') { return this.stage.move(person, points, speed, cb, after); }
   #name(c) { return c.label || `A${c.number}`; }
   nameOf(c) { return this.#name(c); }
+  // mayhem/catch.js（客人接住丟回來那一段）要用的幾個入口
+  say(person, name, text, o) { return this.#say(person, name, text, o); }
+  later(sec, fn) { return this.#later(sec, fn); }
+  guardReport(by, o) { return this.#guardReport(by, o); }
   // 小搗蛋第一次襄理不會知道，同一招玩第二次才記他一筆（他的耐性整班只有那麼多）
   #again(kind) { return this.ledger.count(kind) >= 1 ? { boss: 1 } : {}; }
   #fill(text, c, kind) { return text.replace('{n}', this.#name(c)).replace('{o}', OBJ_NAME[kind] ?? '東西'); }
@@ -160,6 +164,7 @@ export class Reactions {
     if (fragile || stampFace) this.s.police?.struckPerson?.(); // 弱勢的人被打到（彈到的也算）、蓋章在額頭：都算對人動手
     this.s.police?.incident({ fragile, heavy: hard, who: name });
     if (kind === 'coinbag') this.#coinsSpill(c);
+    if (this.mayhem.catches?.hitAgain(c)) return; // 剛接住丟回來、還在氣頭上又被丟：這次真的報警
     if (c.informing) return this.#informerHit(c);
     if (fragile) return this.#hurt(c, atWindow, cls);
     const row = HIT[arch][cls];
@@ -223,9 +228,13 @@ export class Reactions {
         break;
       case 'throwBack':
         p.setExpression(cell.happy ? 'happy' : 'angry');
-        this.#takeProj(proj);
-        this.#later(0.5, () => { this.#throwBack(p); this.#say(p, name, cell.say); });
-        rest(2.4); log(); patience(cell.happy ? 0 : 0.1);
+        // 撿起打到他的那個東西，蓄力丟回來（跟接住丟回來同一套，躲得掉）；那一包還沒載到才用舊的紙團
+        if (!this.mayhem.catches?.pickAndThrow(c, proj, { say: cell.say })) {
+          this.#takeProj(proj);
+          this.#later(0.5, () => { this.#throwBack(p); this.#say(p, name, cell.say); });
+          rest(2.4);
+        }
+        log(); patience(cell.happy ? 0 : 0.1);
         break;
       case 'encore': // 還想要
         act(p, 'clap', 'cheer'); p.setExpression('happy');
@@ -712,6 +721,7 @@ export class Reactions {
     const dir = eye.clone().sub(from).normalize();
     from.addScaledVector(dir, 0.55);
     const m = makeTicket(); m.scale.setScalar(1.6);
+    if (this.mayhem.catches?.throwFrom(person, m, 'back', { c: this.s.crowd.list.find((x) => x.person === person) })) return; // 蓄力、出手、打不打得中都走 mayhem/catch.js
     this.s.projectiles.throw(m, from, dir.clone().setY(dir.y - 0.08), { kind: 'back', speed: 8 });
     person.setAction('angry_point');
     this.s.audio.play('throw_whoosh', { at: from });
@@ -820,6 +830,7 @@ export class Reactions {
   onImpact(proj, hit) {
     const s = this.s;
     if (proj.kind === 'back') return;
+    const back = proj.back; // 客人丟回來的：螢幕、玻璃照樣有反應，但不是你砸的
     const pt = new THREE.Vector3(hit.x, hit.y, hit.z);
     const at = (x, z, r) => Math.hypot(pt.x - x, pt.z - z) < r;
     let type = 'obj_thud';
@@ -830,6 +841,11 @@ export class Reactions {
     else if (at(-5.6, -12.4, 0.8)) type = 'obj_kiosk';
     else if (at(8.49, -11.25, 0.9)) type = 'obj_water';
     else if (pt.y > 1.7 && Math.abs(pt.z) > 8.5) type = 'obj_wall';
+    if (back) {
+      if (type === 'obj_monitor') { this.ledger.log('catch_stray', '客人丟回來的東西砸到你的螢幕，畫面跳出系統錯誤'); this.k.monitor(['!系統錯誤 0x3A', '偵測到外力撞擊', '', '請洽資訊室分機 1234']); }
+      else if (type === 'obj_glass' && pt.z > -1 && pt.z < 1.2) this.ledger.log('catch_stray', '客人丟回來的東西砸在櫃檯玻璃上');
+      return;
+    }
     // 撞擊聲由 mayhem 依「東西 × 材質」處理，這裡只管後果
     switch (type) {
       case 'obj_monitor':

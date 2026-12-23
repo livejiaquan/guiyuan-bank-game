@@ -420,14 +420,15 @@ const tableOnly = [];
 (function walk(v, keys, idx = 0) {
   if (typeof v === 'string') {
     const k = keys.at(-1);
-    if (!['say', 'line', 'by'].includes(k) && !['LINES', 'CAUGHT'].includes(keys[0])) return;
+    if (!['say', 'line', 'by'].includes(k) && !['LINES', 'CAUGHT', 'CATCH'].includes(keys[0])) return;
+    if (keys[0] === 'CATCH' && keys[1] === 'boss') { add(v, ['boss'], 'reaction-tables.js'); return; } // 接住丟回來那一段，襄理出來講的兩句
     const staff = keys[0] === 'STAFF';
     if (!out.has(v.trim()) && !v.includes('{')) tableOnly.push(`${keys.join('.')}: ${v}`);
     // 同一個人被丟第一、二、三次各一句：越後面越少人聽到，預算不夠時先砍第三次的
     add(v, staff ? [keys[1]] : custVoices(keys), 'reaction-tables.js', staff ? null : keys[0] === 'HIT' ? 5 + Math.min(idx, 2) / 10 : 5);
   } else if (Array.isArray(v)) v.forEach((x, i) => walk(x, keys, i));
   else if (v && typeof v === 'object') for (const k in v) if (!SKIP_KEYS.has(k)) walk(v[k], [...keys, k], idx);
-})({ HIT: tables.HIT, HURT: tables.HURT, ROAST: tables.ROAST, REJECT: tables.REJECT, CAUGHT: tables.CAUGHT, DM: tables.DM, STAFF: tables.STAFF, ARRIVAL: tables.ARRIVAL, LINES: tables.LINES }, []);
+})({ HIT: tables.HIT, HURT: tables.HURT, ROAST: tables.ROAST, REJECT: tables.REJECT, CAUGHT: tables.CAUGHT, DM: tables.DM, STAFF: tables.STAFF, ARRIVAL: tables.ARRIVAL, LINES: tables.LINES, CATCH: tables.CATCH }, []);
 
 const { ERRANDS } = await import(pathToFileURL(path.join(GAME, 'errands.js')));
 for (const d of ERRANDS) for (const pair of [d.line, d.done]) if (pair) { const id = voiceIdByName(pair[0]); add(pair[1], id ? [id] : CUSTOMER, 'errands.js'); }

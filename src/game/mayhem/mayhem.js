@@ -10,6 +10,7 @@ import { Impacts } from '../../audio/impacts.js';
 import { Ambience } from '../../audio/ambience.js';
 import { kindOf } from './kinds.js';
 import { makeStampMark } from '../props.js';
+import { Catches } from './catch.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const DUST = { hard: [0xe9e6de, 0xcfcac0], glass: [0xdff3f7, 0xffffff], metal: [0xdadde0, 0xffffff], wood: [0xc79a62, 0xa77a45], soft: [0xd94a44, 0xf0ebe2], tile: [0xf3f1ec, 0xdad6cd], screen: [0x2c3138, 0x7fd0ff] };
@@ -38,6 +39,7 @@ export class Mayhem {
     this.bodies = new Bodies(this);
     this.breakables = new Breakables(this);
     this.ambience = new Ambience(shift);
+    this.catches = new Catches(this); // 客人接住丟回來
     this.fx = { frozen: false }; // 截圖工具用：frozen 時不動
     this.stop = 0; this.stopCd = 0;
     this.streak = 0; this.streakT = 0;
@@ -260,6 +262,7 @@ export class Mayhem {
     if (this.streakT > 0) { this.streakT -= dt; if (this.streakT <= 0) this.streak = 0; }
     if (this.timers?.length) for (let i = this.timers.length - 1; i >= 0; i--) { const q = this.timers[i]; q.t -= dt; if (q.t <= 0) { this.timers.splice(i, 1); q.fn(); } }
     this.bodies.update(dt);
+    this.catches.update(dt);
     this.breakables.update(dt);
     this.ambience.update(dt);
     // 壓扁回彈
@@ -287,6 +290,9 @@ export class Mayhem {
   meshFor(kind) { return this.breakables.meshFor(kind); }
   // 手上的東西放下來（沒丟）
   putBack(kind) { this.breakables.release(kind, false); }
+  // 客人丟回來、掉在桌上地上的東西：準星對得到的那些模型；撿起來回 { kind, mesh, name }
+  loose() { return this.catches.looseMeshes; }
+  takeLoose(obj) { return this.catches.takeLoose(obj); }
 
   // 每一班都會重新 new Shift／Reactions，但場景和這個總管只有一份
   rebind(shift, react) {
@@ -297,6 +303,7 @@ export class Mayhem {
     for (const m of this.marks) shift.scene.remove(m);
     this.marks.length = 0; this.streak = 0; this.stop = 0; this.timers = [];
     this.breakables.reset();
+    this.catches.reset();
     return this;
   }
 }
