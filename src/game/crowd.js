@@ -2,7 +2,7 @@ import { prepPerson } from './quality.js';
 // 大廳人群：進門、抽號、找位子等、被叫號走到 3 號櫃檯、離開。
 import * as THREE from 'three';
 import { createPerson } from '../characters/person.js';
-import { LOBBY } from '../scene/branch.js';
+import { LOBBY, WINDOWS_X } from '../scene/branch.js';
 
 let seedCounter = 1000;
 
@@ -171,14 +171,21 @@ export class Crowd {
     return from.z > to.z ? [north, south, to.clone()] : [south, north, to.clone()];
   }
 
-  // 走到某個窗口前（3 號、2 號共用）：還在門外的先進門，繞過長椅和圓沙發，最後從 z -2.2 正面走上去
+  // 走到某個窗口前（3 號、2 號共用）：還在門外的先進門，繞過長椅和圓沙發，最後從 z -2.2 正面走上去。
+  // 窗口前面有紅龍車道的（anchors.queueLanes[窗口編號] = [入口, …轉折, 出口]）就從車道口進去、沿著車道走到出口；
+  // 人已經站在比某個點更靠櫃檯的位置，那個點就跳過，不會往回走。沒有車道的窗口照舊。
   pathToWindow(from, spot) {
     const a = this.branch.anchors;
     const pre = from.z < a.entrance.z - 0.7 ? [a.entrance.clone()] : []; // 還在門牆外面
     const p = pre[0] ?? from;
-    const mid = new THREE.Vector3(p.x * 0.6 + spot.x * 0.4, 0, Math.max(p.z, -4.2));
-    const front = new THREE.Vector3(spot.x, 0, -2.2);
-    return [...pre, ...this.#around(p, mid), ...this.#around(mid, front), spot.clone()];
+    const lane = a.queueLanes?.[WINDOWS_X.findIndex((x) => Math.abs(x - spot.x) < 0.6) + 1];
+    const via = lane
+      ? lane.filter((q, i) => i === lane.length - 1 || q.z > p.z + 0.3)
+      : [new THREE.Vector3(p.x * 0.6 + spot.x * 0.4, 0, Math.max(p.z, -4.2)), new THREE.Vector3(spot.x, 0, -2.2)];
+    const path = [...pre];
+    let at = p;
+    for (const q of via) { path.push(...this.#around(at, q)); at = q; }
+    return [...path, spot.clone()];
   }
 
   // 兩點之間有家具擋著就從它的角落繞：挑總路程最短、而且走得到的那個角

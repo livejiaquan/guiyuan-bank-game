@@ -1,5 +1,6 @@
 // 整班流量測試：照畫面提示辦業務，每個動作之間停「真人的反應時間」，跑完 14:00～結局。
-// 檢查：叫到的人都走得到窗口（沒有人過號，含從大廳各處走過來）、2 號叫的人也走得到、沒有 JS 錯誤。順便印出調平衡要看的數字。
+// 檢查：叫到的人都走得到窗口（沒有人過號，含從大廳各處走過來）、2 號叫的人也走得到、沒有 JS 錯誤；
+// 玩家每次外場任務和走回櫃檯都不超過 4 分鐘遊戲時間、速度 2.5 那局至少辦完 12 位。順便印出調平衡要看的數字。
 // node tools/shift-sim.mjs [url] [每個動作停幾秒，逗號分隔，一個數字跑一局]
 import { chromium } from 'playwright-core';
 const base = process.argv[2] ?? 'http://localhost:5173/';
@@ -15,7 +16,7 @@ async function run(pace, checkWalk) {
   await page.waitForFunction(() => window.__game?.shift?.phase === 'shift', null, { timeout: 60000 });
   await page.evaluate(() => {
     const s = window.__game.shift, toast = s.hud.toast.bind(s.hud);
-    window.__sim = { missed: [], waits: [], stuck2: 0, last2: null };
+    window.__sim = { missed: [], waits: [], stuck2: 0, last2: null, trips: [], tk: null };
     s.hud.toast = (t, ...a) => { if (/過號/.test(t)) window.__sim.missed.push(`${Math.floor(s.minutes / 60)}:${String(Math.floor(s.minutes % 60)).padStart(2, '0')} ${t}（${window.__sim.track}）`); return toast(t, ...a); };
   });
   if (checkWalk) {
@@ -46,30 +47,46 @@ async function run(pace, checkWalk) {
     r = await page.evaluate((pace) => {
       const g = window.__game, s = g.shift, P = g.player, sim = window.__sim;
       for (let k = 0; k < 3; k++) {
-        if (g.state() === 'ending' || s.phase === 'ended') return { done: true };
+        if (g.state() === 'ending' || s.phase === 'ended') { trip(null); return { done: true }; }
         if (s.phase === 'audit') {
+          trip(null);
           const c = s.coin?.mesh.position; if (!c) { g.advance(0.5); continue; }
           const o = [[0, 0.7], [0.6, 0.5], [-0.6, 0.5], [0, 1.1], [0.8, 0], [-0.8, 0]][(sim.a = (sim.a ?? -1) + 1) % 6];
           P.pos.set(c.x + o[0], 0, c.z + o[1]); aim(c); g.advance(0.05); P.onAction('use'); g.advance(0.3); continue;
         }
         sim.waits.push(s.crowd.waiting.length);
+        trip(s.errand ? 'errand' : P.pos.z < 0.7 ? 'back' : null, s.errand?.def.id);
         const p2 = s.peipei; // 2 號叫了人，等到逾時都沒走到
         if (p2.state === 'calling') sim.last2 = p2.cust; else { if (sim.last2 && p2.state !== 'serve' && !sim.last2.w2at) sim.stuck2++; sim.last2 = null; }
         const svc = s.svc, t = P.autoTarget;
         if (svc && !svc.arrived) { const c = svc.customer, xz = (v) => `${v.x.toFixed(1)},${v.z.toFixed(1)}`; if (sim.who !== c) { sim.who = c; sim.from = xz(c.pos); sim.trail = []; } sim.trail.push(`${(svc.walkT ?? 0).toFixed(0)}s:${xz(c.pos)}`); sim.track = `從 ${sim.from} 走到 ${xz(c.pos)}，下一點 ${c.path[0] ? xz(c.path[0]) : '無'}，${c.state}；軌跡 ${sim.trail.join(' ')}`; }
         if (!t || (svc && !svc.arrived) || (!svc && !s.crowd.waiting.length && !s.errand)) { g.advance(0.5); continue; }
-        P.pos.x = t.pos.x; P.pos.z = t.pos.z; if (t.look) aim(t.look);
+        // 走過去：autoTarget 可能只是繞路的中途點，一路跳到不再換點為止，每跳一段算走路的時間（速度 2.6）
+        for (let h = 0, q = t; h < 16 && q; h++, q = P.autoTarget) {
+          const d = Math.hypot(q.pos.x - P.pos.x, q.pos.z - P.pos.z);
+          P.pos.x = q.pos.x; P.pos.z = q.pos.z;
+          if (d < 0.3) break;
+          g.advance(Math.min(8, d / 2.6));
+        }
+        if (t.look) aim(t.look);
         g.advance(0.05); const id = s.hover?.id; P.onAction('use'); if (id === 'counter_machine' || id === 'cash') P.onAction('useRelease');
         g.advance(pace);
       }
       return {};
+      // 外場任務、走回櫃檯各花多久（遊戲分鐘）：狀態一換就結算上一段
+      function trip(kind, id = '') {
+        if (kind === sim.tk) return;
+        if (sim.tk) sim.trips.push({ kind: sim.tk, id: sim.tid, min: +(s.minutes - sim.tm).toFixed(1) });
+        sim.tk = kind; sim.tid = id; sim.tm = s.minutes;
+      }
       function aim(q) { const dx = q.x - P.pos.x, dz = q.z - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(q.y - 1.62, Math.max(0.05, Math.hypot(dx, dz))); }
     }, pace);
   } while (!r.done && Date.now() - t0 < 170000);
   await page.waitForTimeout(1600);
   const out = await page.evaluate(() => {
     const g = window.__game, s = g.shift, L = s.ledger, m = window.__sim, w = m.waits;
-    return { ended: s.phase === 'ended', ending: g.ending, served: s.s.served, missed: m.missed, stuck2: m.stuck2, own2: L.count('w2_served'), complaints: L.complaints.length, scams: Math.max(s.s.scamsStopped, L.count('scam_stopped')), perf: s.s.perf, acc: s.s.accuracy, boss: s.s.boss, bossTalks: L.count('boss_talk'), queueAvg: +(w.reduce((a, b) => a + b, 0) / w.length).toFixed(1), queueMax: Math.max(...w), queueEmpty: +(w.filter((x) => !x).length / w.length).toFixed(2) };
+    const T = (k) => m.trips.filter((t) => t.kind === k).map((t) => t.min);
+    return { ended: s.phase === 'ended', ending: g.ending, served: s.s.served, errandMin: T('errand'), backMin: T('back'), slowTrips: m.trips.filter((t) => t.min > 4).map((t) => `${t.kind === 'errand' ? '外場 ' + t.id : '回櫃檯'} ${t.min} 分`), missed: m.missed, stuck2: m.stuck2, own2: L.count('w2_served'), complaints: L.complaints.length, scams: Math.max(s.s.scamsStopped, L.count('scam_stopped')), perf: s.s.perf, acc: s.s.accuracy, boss: s.s.boss, bossTalks: L.count('boss_talk'), queueAvg: +(w.reduce((a, b) => a + b, 0) / w.length).toFixed(1), queueMax: Math.max(...w), queueEmpty: +(w.filter((x) => !x).length / w.length).toFixed(2) };
   });
   await browser.close();
   return { pace, sec: Math.round((Date.now() - t0) / 1000), ...out };
@@ -78,6 +95,10 @@ async function run(pace, checkWalk) {
 const res = await Promise.all(paces.map((p, i) => run(p, i === 0)));
 for (const r of res) console.log(JSON.stringify(r));
 console.log(`走位：${walk.n} 條路線，${walk.bad.length} 條走不到或太慢`, walk.bad.slice(0, 12).join('；'));
-const bad = res.filter((r) => !r.ended || r.missed.length || r.stuck2);
-console.log(bad.length || walk.bad.length || errors.length ? `FAIL ${bad.length} 局有問題；錯誤：${errors.slice(0, 5).join(' / ') || '無'}` : `PASS ${res.length} 局都走到結局，沒有人過號`);
+// 外場任務或走回櫃檯超過 4 分鐘遊戲時間（正常約 1 分鐘）＝自動走路卡住；速度 2.5 一班正常辦 20 位上下，少於 12 位也算壞
+const why = (r) => [!r.ended && '沒走到結局', r.missed.length && `過號 ${r.missed.length}`, r.stuck2 && `2 號叫不到人 ${r.stuck2}`,
+  r.slowTrips.length && `走太久：${r.slowTrips.join('、')}`, r.pace === 2.5 && r.served < 12 && `只辦完 ${r.served} 位`].filter(Boolean);
+for (const r of res) console.log(`速度 ${r.pace}：辦完 ${r.served} 位，結局 ${r.ending}，外場 ${r.errandMin.length} 次最久 ${Math.max(0, ...r.errandMin)} 分，回櫃檯 ${r.backMin.length} 次最久 ${Math.max(0, ...r.backMin)} 分${why(r).length ? '　✗ ' + why(r).join('；') : ''}`);
+const bad = res.filter((r) => why(r).length);
+console.log(bad.length || walk.bad.length || errors.length ? `FAIL ${bad.length} 局有問題；錯誤：${errors.slice(0, 5).join(' / ') || '無'}` : `PASS ${res.length} 局都走到結局，沒有人過號，外場和回櫃檯都沒有卡住`);
 process.exit(bad.length || walk.bad.length || errors.length ? 1 : 0);

@@ -1,16 +1,25 @@
 // 桂圓銀行分行：全部用程式拼出來。
 // 參考台灣大型銀行分行常見樣子：亮白地磚與牆、櫃員背後深綠亮面磁磚牆、紅色窗口號碼橫帶、
-// 紅色圓章 logo、白色弧形櫃檯配木紋隔板與玻璃、大廳紅色圓沙發、紅色 LED 日期鐘、天花板圓形燈槽。
+// 紅色圓章 logo、白色弧形櫃檯配木紋隔板與玻璃、大廳紅色排椅、紅色 LED 日期鐘、天花板圓形燈槽。
 // 座標：公尺，y 朝上。櫃檯沿 z=0，櫃員區 z>0（玩家），大廳 z<0，大門在 z=-14，街道更遠。
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { Builder, std, signMesh, atlasPlane, rod } from './builder.js';
 import {
-  BRAND, floorTiles, greenTiles, woodGrain, ceilingTiles, textTexture, ledBoard,
+  BRAND, woodGrain, textTexture, ledBoard,
   logoTexture, brandBanner, canvasTexture, FONT, branchSigns,
   counterStone, tellerDeskMat, keyboardTexture, keypadCallerTexture, calculatorTexture,
 } from './textures.js';
 import { makePatrolBox, makeAlarmButton } from '../game/props.js';
+import { LOW } from '../game/quality.js';
+import { buildShell } from './shell.js';
+import { beamSeats, seatIsland, pottedPlant } from './furnishing.js';
+import { buildStanchions } from './stanchions.js';
+import { dressBranch } from './dressing.js';
+import { buildCallBoard } from './callboard.js';
+import { buildStreet } from './street.js';
+import { weave } from './surfaces.js';
 
 export const WINDOWS_X = [-6, -3, 0, 3, 6]; // 1~5 號櫃檯
 export const MY_WINDOW = 2; // index → 3 號櫃檯
@@ -19,83 +28,6 @@ export const LOBBY = { minX: -8.6, maxX: 8.6, minZ: -13.6, maxZ: -0.9 };
 export const TELLER = { minX: -8.5, maxX: 8.5, minZ: 0.75, maxZ: 4.3 };
 const COUNTER_RIGHT = 8.08;
 export const STAFF_PASS = { minX: 8.24, maxX: 8.52, minZ: -1.2, maxZ: 1.0 };
-
-class Builder {
-  constructor(root) {
-    this.root = root;
-    this.batches = new Map(); // material -> geometries
-    this.colliders = []; // 玩家 XZ 碰撞盒 {minX,maxX,minZ,maxZ}
-  }
-  add(geo, mat, x, y, z, { rx = 0, ry = 0, rz = 0, s = null, batch = true, shadow = true } = {}) {
-    if (!batch) {
-      const m = new THREE.Mesh(geo, mat);
-      m.position.set(x, y, z); m.rotation.set(rx, ry, rz);
-      if (s) m.scale.set(...s);
-      m.castShadow = shadow; m.receiveShadow = true;
-      this.root.add(m);
-      return m;
-    }
-    const g = geo.index ? geo.toNonIndexed() : geo.clone();
-    const mtx = new THREE.Matrix4().compose(
-      new THREE.Vector3(x, y, z),
-      new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)),
-      s ? new THREE.Vector3(...s) : new THREE.Vector3(1, 1, 1),
-    );
-    g.applyMatrix4(mtx);
-    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
-    if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
-    if (!this.batches.has(mat)) this.batches.set(mat, { geometries: [], shadow: false });
-    const batchData = this.batches.get(mat);
-    batchData.geometries.push(g);
-    batchData.shadow ||= shadow;
-    return null;
-  }
-  box(w, h, d, x, y, z, mat, o = {}) { return this.add(new THREE.BoxGeometry(w, h, d), mat, x, y, z, o); }
-  rbox(w, h, d, r, x, y, z, mat, o = {}) { return this.add(new RoundedBoxGeometry(w, h, d, 2, r), mat, x, y, z, o); }
-  cyl(rt, rb, h, x, y, z, mat, o = {}, seg = 24) { return this.add(new THREE.CylinderGeometry(rt, rb, h, seg), mat, x, y, z, o); }
-  plane(w, h, x, y, z, mat, o = {}) { return this.add(new THREE.PlaneGeometry(w, h), mat, x, y, z, { shadow: false, ...o }); }
-  solid(minX, maxX, minZ, maxZ) { this.colliders.push({ minX, maxX, minZ, maxZ }); }
-  finish() {
-    for (const [mat, { geometries: geos, shadow }] of this.batches) {
-      const merged = mergeGeometries(geos, false);
-      const m = new THREE.Mesh(merged, mat);
-      m.castShadow = shadow && !mat.transparent; m.receiveShadow = true;
-      m.matrixAutoUpdate = false;
-      this.root.add(m);
-      geos.forEach((g) => g.dispose());
-    }
-    this.batches.clear();
-  }
-}
-
-const std = (color, roughness = 0.7, metalness = 0, extra = {}) =>
-  new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
-
-function signMesh(tex, w, h, { emissive = 0, transparent = false } = {}) {
-  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, transparent, emissive: emissive ? 0xffffff : 0, emissiveMap: emissive ? tex : null, emissiveIntensity: emissive });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-  return m;
-}
-
-function atlasPlane(w, h, [u0, v0, u1, v1]) {
-  const plane = new THREE.PlaneGeometry(w, h);
-  const uv = plane.attributes.uv;
-  for (let i = 0; i < uv.count; i++) {
-    uv.setXY(i, uv.getX(i) ? u1 : u0, uv.getY(i) ? v1 : v0);
-  }
-  return plane;
-}
-
-function rod(B, mat, from, to, radius) {
-  const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to);
-  const delta = b.clone().sub(a);
-  const rotation = new THREE.Euler().setFromQuaternion(
-    new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.clone().normalize()),
-  );
-  const center = a.lerp(b, 0.5);
-  B.cyl(radius, radius, delta.length(), center.x, center.y, center.z, mat,
-    { rx: rotation.x, ry: rotation.y, rz: rotation.z }, 8);
-}
 
 export function buildBranch(scene) {
   const root = new THREE.Group();
@@ -107,16 +39,13 @@ export function buildBranch(scene) {
 
   // ---------- 材質 ----------
   const M = {
-    floor: std(0xffffff, 0.22, 0, { map: floorTiles(18, 30), envMapIntensity: 0.65 }),
     counterTop: std(0xffffff, 0.38, 0.04, { map: counterStone(14, 2), envMapIntensity: 0.45 }),
     darkGranite: std(0x232927, 0.28, 0.08),
     white: std(0xeeede8, 0.42),
     whiteMatte: std(0xe9e8e3, 0.85),
-    ceiling: std(0xffffff, 0.95, 0, { map: ceilingTiles(9, 15) }),
-    green: std(0xffffff, 0.18, 0.05, { map: greenTiles(9, 2) }),
     greenFlat: std(BRAND.green, 0.4),
     red: std(BRAND.red, 0.45),
-    redFabric: std(0xc8121a, 0.95),
+    redFabric: std(0xffffff, 0.95, 0, { map: weave('#c8121a') }),
     wood: std(0xffffff, 0.55, 0, { map: woodGrain(1, 1) }),
     steel: std(0xc9ccd0, 0.32, 0.85),
     darkSteel: std(0x5b6168, 0.4, 0.7),
@@ -140,41 +69,15 @@ export function buildBranch(scene) {
   const west = { ry: Math.PI / 2 }, east = { ry: -Math.PI / 2 };
   const lobbyFacing = { ry: Math.PI };
 
-  // ---------- 地板、天花板、牆 ----------
-  const W = 17.6, zFront = -14, zBack = 4.7, L = zBack - zFront;
-  B.box(W, 0.1, L, 0, -0.05, (zFront + zBack) / 2, M.floor, { shadow: false });
-  B.box(W, 0.1, L, 0, 3.45, (zFront + zBack) / 2, M.ceiling, { shadow: false });
-  // 側牆
-  B.box(0.2, 3.5, L, -8.9, 1.75, (zFront + zBack) / 2, M.whiteMatte);
-  B.box(0.2, 3.5, L, 8.9, 1.75, (zFront + zBack) / 2, M.whiteMatte);
-  // 櫃員後牆：深綠磁磚
-  B.box(W, 3.5, 0.2, 0, 1.75, zBack, M.green);
-  // 牆腳白色踢腳
-  B.box(W, 0.12, 0.05, 0, 0.06, zBack - 0.12, M.white);
+  // ---------- 地板、天花板、牆、天花板上的燈和設備 ----------
+  const zFront = -14, zBack = 4.7;
+  const shell = buildShell(root, B, M, { low: LOW });
 
-  // 後牆 logo 圓章（像參考照片中央那顆紅章）
+  // 後牆 logo 圓章
   const logo = signMesh(logoTexture(512), 1.3, 1.3, { transparent: true });
   logo.material.alphaTest = 0.5;
   logo.position.set(0, 2.35, zBack - 0.11); logo.rotation.y = Math.PI;
   root.add(logo);
-
-  // 天花板：嵌燈、大廳圓形燈槽
-  const downlight = new THREE.CircleGeometry(0.09, 16);
-  const trim = new THREE.CircleGeometry(0.124, 16);
-  const ceilingFacing = { rx: Math.PI / 2, shadow: false };
-  for (const x of [-7.7, -5.3, 5.3, 7.7]) {
-    for (const z of [-12.5, -10.1, -7.7, -5.3, -2.9, -0.5, 2]) {
-      B.add(trim, M.white, x, 3.396, z, ceilingFacing);
-      B.add(downlight, M.light, x, 3.39, z, ceilingFacing);
-    }
-  }
-  for (const z of [-12, -3, 1.5, 3.5]) for (const x of [-3, 0, 3]) {
-    B.box(0.94, 0.025, 0.4, x, 3.394, z, M.white, { shadow: false });
-    B.plane(0.86, 0.32, x, 3.38, z, M.light, ceilingFacing);
-  }
-  const cove = new THREE.TorusGeometry(3.2, 0.12, 8, 64);
-  B.add(cove, M.light, 0, 3.3, -7.5, { rx: Math.PI / 2, shadow: false });
-  B.add(new THREE.TorusGeometry(3.45, 0.18, 8, 64), M.white, 0, 3.22, -7.5, { rx: Math.PI / 2 });
 
   // ---------- 櫃檯 ----------
   // 米灰花崗石檯面＋胡桃木前緣防撞邊＋深色石材遞件凹盤＋半高防搶玻璃隔屏
@@ -219,24 +122,21 @@ export function buildBranch(scene) {
     t.rotation.y = 0; root.add(t);
   });
   // 櫃檯正面品牌字
-  const front = signMesh(brandBanner({ fg: BRAND.green }), 2.6, 0.65, { transparent: true });
+  const front = signMesh(brandBanner({ fg: '#f6efe0' }), 2.2, 0.55, { transparent: true });
   front.material.alphaTest = 0.3;
-  front.position.set(0, 0.55, -0.43); root.add(front);
+  front.position.set(0, 0.57, -0.442); root.add(front);
 
   // 紅色橫帶與窗口號碼（大廳看得到；從櫃員側看是背面，所以兩面都貼）
-  B.box(16.6, 0.26, 0.14, 0, 2.72, -0.25, M.red);
-  B.box(16.6, 0.6, 0.12, 0, 3.15, -0.25, M.whiteMatte);
+  B.box(16.6, 0.26, 0.14, 0, 2.72, -0.25, M.red, { shadow: false });
+  B.box(16.6, 0.6, 0.12, 0, 3.15, -0.25, M.whiteMatte, { shadow: false });
   WINDOWS_X.forEach((x, i) => {
     const tex = textTexture(String(i + 1), { w: 128, h: 96, bg: null, fg: '#fff', size: 78 });
     const n = signMesh(tex, 0.36, 0.27, { transparent: true });
     n.position.set(x, 2.72, -0.33); root.add(n);
   });
 
-  // 叫號 LED（大廳側，掛在橫帶上方）
-  const lobbyLed = ledBoard(640, 200, { size: 104 });
-  const led = signMesh(lobbyLed.tex, 1.8, 0.5, { emissive: 1.2 });
-  led.position.set(0, 3.13, -0.32); root.add(led);
-  B.box(1.9, 0.56, 0.1, 0, 3.13, -0.28, M.black);
+  // 叫號顯示器（大廳側，掛在橫帶上方）和各窗口的號碼燈，跟叫號連動（callboard.js）
+  const lobbyLed = buildCallBoard(root, B, M, WINDOWS_X, COUNTER_TOP + 0.051);
   // 櫃員側小螢幕（玩家看得到的叫號狀態）
   const tellerLed = ledBoard(512, 200, { size: 92 });
   const tled = signMesh(tellerLed.tex, 0.62, 0.24, { emissive: 1.2 });
@@ -516,7 +416,9 @@ export function buildBranch(scene) {
   const trash = mk(new THREE.CylinderGeometry(0.17, 0.14, 0.42, 18), std(0x6b7178, 0.6), 1.55, 0.21, 1.25, 'trash', '翻垃圾桶');
   trash.position.set(1.55, 0.21, 1.3);
   anchors.trash = trash;
-  plant(B, M, -8.3, 4.2); plant(B, M, 8.3, 4.2); plant(B, M, 8.2, -13.2); plant(B, M, -8.2, -2); plant(B, M, 8.2, -2);
+  // 盆栽：行員區角落放虎尾蘭，大廳放發財樹（furnishing.js）
+  pottedPlant(B, M, -8.3, 4.2, 'snake', 11); pottedPlant(B, M, 8.3, 4.2, 'snake', 12);
+  pottedPlant(B, M, 8.2, -13.2, 'money', 13); pottedPlant(B, M, -8.2, -2, 'money', 14); pottedPlant(B, M, 8.2, -2, 'money', 15);
 
   // ---------- 茶水間（後牆中間的小角落）：微波爐、熱水瓶、家庭式小圓桌、中午訂的便當 ----------
   {
@@ -584,7 +486,7 @@ export function buildBranch(scene) {
   anchors.backDoor = door;
 
   // 左端封住，右端接到大廳的員工通道。
-  B.solid(-8.9, -8.3, -0.6, 0.8);
+  B.solid(-8.9, -8.3, -0.6, 0.8, { shadow: false });
 
   // 紅色 LED 日期時鐘（櫃員後牆，玩家回頭看得到；大廳右牆也一個）
   const clockLed = ledBoard(768, 160, { size: 96 });
@@ -595,34 +497,17 @@ export function buildBranch(scene) {
   B.box(0.05, 0.42, 1.7, 8.8, 2.5, -4, std(0xf4f4f2, 0.4));
 
   // ---------- 大廳 ----------
-  // 紅色圓沙發（中間有圓柱靠背）
+  // 等候區：紅色排椅（furnishing.js）。兩組背靠背的三人座，後面一排面向櫃檯
   const sofaSpots = [];
-  const roundSofa = (cx, cz) => {
-    B.cyl(1.05, 1.05, 0.42, cx, 0.21, cz, M.redFabric, {}, 32);
-    B.cyl(1.07, 1.07, 0.06, cx, 0.03, cz, M.white, {}, 32);
-    B.cyl(0.32, 0.45, 0.65, cx, 0.74, cz, M.redFabric, {}, 24);
-    B.solid(cx - 1.05, cx + 1.05, cz - 1.05, cz + 1.05);
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * Math.PI * 2 + 0.3;
-      sofaSpots.push({ pos: new THREE.Vector3(cx + Math.cos(a) * 1.4, 0, cz + Math.sin(a) * 1.4), face: Math.atan2(Math.cos(a), Math.sin(a)), taken: null });
-    }
-  };
-  roundSofa(-4.2, -6.4); roundSofa(4.4, -8.6);
-  // 波浪紅長椅
-  for (let k = 0; k < 5; k++) {
-    const x = -1.8 + k * 0.95, z = -9.8 + Math.sin(k * 0.9) * 0.35;
-    B.rbox(0.95, 0.4, 0.7, 0.12, x, 0.3, z, M.redFabric, { ry: Math.cos(k * 0.9) * 0.3 });
-    B.box(0.04, 0.1, 0.04, x, 0.05, z, M.steel);
-    sofaSpots.push({ pos: new THREE.Vector3(x, 0, z + 0.75), face: 0, taken: null });
+  seatIsland(B, M, sofaSpots, -4.2, -6.4); seatIsland(B, M, sofaSpots, 4.4, -8.6);
+  {
+    const a = beamSeats(B, M, sofaSpots, -1.05, -10.08, 0), b = beamSeats(B, M, sofaSpots, 1.15, -10.08, 0);
+    B.solid(a.minX, b.maxX, -10.12, -9.5);
   }
-  B.solid(-2.4, 2.5, -10.3, -9.3);
   anchors.seats = sofaSpots;
-  // 排隊紅龍柱
-  for (let k = 0; k < 4; k++) {
-    B.cyl(0.05, 0.05, 0.95, -2.2 + k * 1.4, 0.475, -2.6, M.steel);
-    B.cyl(0.16, 0.18, 0.04, -2.2 + k * 1.4, 0.02, -2.6, M.steel);
-    if (k < 3) B.box(1.35, 0.05, 0.01, -1.5 + k * 1.4, 0.85, -2.6, M.red);
-  }
+  // 排隊紅龍柱：每根、每段都是獨立物件（stanchions.js）
+  const stanchions = buildStanchions(root, B, { low: LOW });
+  anchors.queueLanes = stanchions.lanes; // 窗口編號 → 依序 [入口, …轉折, 出口]；沒列到的窗口沒有車道
   // 取號機
   const kioskX = -5.6, kioskZ = -12.4;
   B.rbox(0.66, 0.075, 0.48, 0.026, kioskX, 0.038, kioskZ, M.darkSteel);
@@ -691,15 +576,16 @@ export function buildBranch(scene) {
   B.rbox(0.085, 0.43, 1.54, 0.029, 8.745, 2.58, -2.47, M.greenFlat);
   label('finance', 1.46, 0.387, 8.701, 2.58, -2.47, east);
   addLobbyFixtures(B, M);
+  const breakables = dressBranch(root, B, M); // 告示、消防、後場擺設，和拿得起來的小東西
 
   // ---------- 門面、自動門、鐵捲門 ----------
   // 前牆：兩側玻璃落地窗＋中間自動門
   B.box(6.4, 3.5, 0.15, -5.6, 1.75, zFront, M.glass, { shadow: false });
   B.box(6.4, 3.5, 0.15, 5.6, 1.75, zFront, M.glass, { shadow: false });
   for (const x of [-8.8, -2.4, 2.4, 8.8]) B.box(0.15, 3.5, 0.2, x, 1.75, zFront, M.steel);
-  B.box(4.8, 0.7, 0.3, 0, 3.1, zFront, M.whiteMatte);
-  B.solid(-8.9, -2.35, zFront - 0.2, zFront + 0.15);
-  B.solid(2.35, 8.9, zFront - 0.2, zFront + 0.15);
+  B.box(4.8, 0.7, 0.3, 0, 3.1, zFront, M.whiteMatte, { shadow: false });
+  B.solid(-8.9, -2.35, zFront - 0.2, zFront + 0.15, { shadow: false });
+  B.solid(2.35, 8.9, zFront - 0.2, zFront + 0.15, { shadow: false });
   // 窗上貼字
   const winText = signMesh(textTexture('營業時間 09:00–15:30', { w: 512, h: 64, bg: null, fg: '#ffffff', size: 40 }), 2.4, 0.3, { transparent: true });
   winText.position.set(-5.6, 2.3, zFront + 0.09); winText.rotation.y = Math.PI; root.add(winText);
@@ -764,34 +650,29 @@ export function buildBranch(scene) {
   alarmHit.userData.interact = { id: 'alarm_btn', label: '警民連線按鈕（搶案才按）' }; interact.push(alarmHit);
   anchors.alarmButton = alarmBtn;
 
-  // ---------- 街道 ----------
-  B.box(30, 0.12, 4, 0, -0.06, -16.2, M.sidewalk, { shadow: false });
-  B.box(40, 0.1, 9, 0, -0.1, -22.7, M.asphalt, { shadow: false });
-  for (let x = -18; x < 18; x += 3) B.box(1.6, 0.01, 0.15, x, -0.04, -22.7, std(0xf5f5f0, 0.8), { shadow: false });
-  // 機車停一排
-  for (let k = 0; k < 7; k++) scooter(B, M, -9 + k * 1.1 + (k > 3 ? 6 : 0), -17.2, k);
-  // 對街店面（虛構招牌）
-  const shops = [
-    { name: '阿姐早餐', bg: '#ff8a1f', x: -11 },
-    { name: '好鄰居便利商店', bg: '#1f7fd6', x: -3.5 },
-    { name: '雲朵巷手搖飲', bg: '#5a3b8c', x: 4 },
-    { name: '雲朵豆漿', bg: '#d61f2b', x: 11.5 },
-  ];
-  shops.forEach((s, k) => {
-    B.box(7.2, 9 + (k % 2) * 2, 3, s.x, 4.5 + (k % 2), -28.5, std([0xeadfcf, 0xd9dde2, 0xe6d2c6, 0xdfe4d6][k], 0.9));
-    B.box(6.8, 2.6, 0.1, s.x, 1.3, -26.95, std(0x2b3440, 0.3, 0, { emissive: 0x1a2430, emissiveIntensity: 0.6 }));
-    const sign = signMesh(textTexture(s.name, { w: 512, h: 128, bg: s.bg, fg: '#fff', size: 72 }), 6, 1.4, { emissive: 0.6 });
-    sign.position.set(s.x, 3.4, -26.9); root.add(sign);
-    for (let f = 0; f < 3; f++) for (let wx = -2; wx <= 2; wx += 2) B.box(1.2, 1.0, 0.05, s.x + wx, 5.5 + f * 1.8, -26.95, std(0x9cc3d8, 0.15, 0.2));
-  });
+  // ---------- 街道：騎樓、馬路、機車、對街店面（street.js，整條街一個批次） ----------
+  buildStreet(root, B, { low: LOW });
   // 天空
   const sky = new THREE.Mesh(new THREE.SphereGeometry(80, 16, 8), new THREE.MeshBasicMaterial({ color: 0xbfe1f5, side: THREE.BackSide, fog: false }));
   root.add(sky);
 
+  shell.bake(B.shadows);
   B.finish();
+  // 地板倒影不用畫的東西：玩家桌上那一堆、比 1.2 公尺小的零散物件，還有合併後仍然很小的批次（細部零件）。
+  // 會發光的（燈板、螢幕）留著，倒影裡看得到的主要就是它們。
+  const box = new THREE.Box3(), size = new THREE.Vector3();
+  const mirrorSkip = root.children.filter((o) => {
+    if (o === shell.floor) return false;
+    if (o === desk) return true;
+    if (o.isMesh && o.matrixAutoUpdate === false) return o.geometry.attributes.position.count < 900 && !o.material.isMeshBasicMaterial;
+    return box.setFromObject(o).getSize(size).length() < 1.2;
+  });
 
   return {
-    root, interact, anchors, colliders: B.colliders,
+    root, interact, anchors, colliders: B.colliders, floor: shell.floor,
+    stanchions, // 紅龍柱和帶子，介面說明在 stanchions.js 開頭
+    breakables, // 可以被拿起來砸的小東西，格式說明在 dressing.js 開頭
+    mirrorSkip,
     leds: { lobby: lobbyLed, teller: tellerLed, clock: clockLed, counter: cmLed },
     doors: {
       left: doorL, right: doorR, open: 0,
@@ -946,26 +827,6 @@ export function drawMemo(tex, perf = 0, target = 3) {
   g.fillStyle = '#665'; g.font = `800 20px ${FONT}`;
   g.fillText('微笑熱忱 ∞（屁啦）', 14, 216);
   tex.needsUpdate = true;
-}
-
-function plant(B, M, x, z) {
-  B.cyl(0.25, 0.2, 0.5, x, 0.25, z, M.pot);
-  for (let k = 0; k < 7; k++) {
-    const a = k * 0.9;
-    B.add(new THREE.SphereGeometry(0.22, 8, 6), M.plant, x + Math.cos(a) * 0.15, 0.75 + (k % 3) * 0.22, z + Math.sin(a) * 0.15, { s: [1, 1.6, 0.6], ry: a });
-  }
-  B.solid(x - 0.3, x + 0.3, z - 0.3, z + 0.3);
-}
-
-function scooter(B, M, x, z, k) {
-  const colors = [0xd7141a, 0xf2f2f2, 0x1f6fd6, 0x222222, 0xf0c419, 0x2fa36b, 0x9a9a9a];
-  const c = std(colors[k % colors.length], 0.4, 0.2);
-  B.rbox(0.42, 0.45, 1.3, 0.12, x, 0.5, z, c, { ry: Math.PI / 2 + 0.15 });
-  B.rbox(0.3, 0.12, 0.65, 0.05, x, 0.78, z, M.rubber, { ry: Math.PI / 2 + 0.15 });
-  B.cyl(0.22, 0.22, 0.1, x - 0.55, 0.22, z, M.rubber, { rz: Math.PI / 2, ry: 0.15 }, 14);
-  B.cyl(0.22, 0.22, 0.1, x + 0.55, 0.22, z, M.rubber, { rz: Math.PI / 2, ry: 0.15 }, 14);
-  B.box(0.06, 0.5, 0.06, x - 0.6, 0.95, z, M.darkSteel);
-  B.box(0.06, 0.06, 0.55, x - 0.6, 1.2, z, M.darkSteel);
 }
 
 const BoxGeometryFix = THREE.BoxGeometry;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildBranch } from './scene/branch.js';
+import { setupLighting, addFloorReflection } from './scene/lighting.js';
 import { Player } from './game/player.js';
 import { Crowd } from './game/crowd.js';
 import { EventDeck } from './game/events.js';
@@ -16,41 +16,19 @@ const canvas = document.getElementById('world');
 const isTouch = matchMedia('(pointer: coarse)').matches;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouch, powerPreference: 'high-performance', preserveDrawingBuffer: params.has('shot') });
 renderer.setPixelRatio(Math.min(devicePixelRatio, LOW ? 1.25 : 1.75));
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.96;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = LOW ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
-// 省電模式：場景陰影只在開場和鐵門移動時重算，不是每一格都算
-if (LOW) renderer.shadowMap.autoUpdate = false;
-const refreshShadows = () => { renderer.shadowMap.needsUpdate = true; };
-refreshShadows();
-
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xbfe1f5);
 scene.fog = new THREE.Fog(0xdfeaf0, 30, 70);
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.55;
 
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 140);
 scene.add(camera);
 
-// 燈光：天花板嵌燈的柔光＋一盞投影燈（避免桌面純白過曝，保留立體陰影與細節層次）
-scene.add(new THREE.HemisphereLight(0xf7f9fc, 0xb8c0bc, 1.02));
-const key = new THREE.DirectionalLight(0xfff4e2, 1.38);
-key.position.set(4, 9, -3);
-key.target.position.set(0, 0, -3);
-key.castShadow = true;
-key.shadow.mapSize.set(isTouch ? 1024 : 2048, isTouch ? 1024 : 2048);
-Object.assign(key.shadow.camera, { left: -10, right: 10, top: 10, bottom: -12, near: 1, far: 30 });
-key.shadow.bias = -0.0005;
-scene.add(key, key.target);
-const deskLight = new THREE.PointLight(0xfff0d6, 2.2, 6.5, 1.6);
-deskLight.position.set(0, 2.85, 0.55);
-scene.add(deskLight);
+// 燈光、環境反射、陰影設定都在 scene/lighting.js
+const { refreshShadows } = setupLighting(renderer, scene, { low: LOW, touch: isTouch });
+refreshShadows();
 
 const branch = buildBranch(scene);
+if (!LOW) addFloorReflection(branch.floor, { skip: branch.mirrorSkip });
 const hud = new Hud();
 const audio = new GameAudio();
 const voice = new VoicePlayer(audio);
