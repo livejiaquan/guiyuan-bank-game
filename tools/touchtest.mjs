@@ -93,7 +93,7 @@ const thrownAfter = await page.evaluate(() => window.__game.shift.projectiles?.l
 check('「丟」按鈕會丟出東西', thrownAfter > thrownBefore, `${thrownBefore} → ${thrownAfter}`);
 // 長按 E 在點鈔機上 = 超頻
 // 跳到 15:30 抓帳，用觸控找硬幣
-await page.evaluate(() => { const s2 = window.__game.shift; s2.debugAudit(); window.__game.advance(0.5); });
+await page.evaluate(() => { const s2 = window.__game.shift; s2.coinRuns = false; s2.debugAudit(); window.__game.advance(0.5); });
 const found = await page.evaluate(async () => {
   const g = window.__game, s2 = g.shift, P = g.player, c = s2.coin.mesh.position;
   for (const [dx, dz] of [[0, 0.7], [0.6, 0.5], [-0.6, 0.5], [0, 1.1], [0.8, 0], [-0.8, 0]]) {

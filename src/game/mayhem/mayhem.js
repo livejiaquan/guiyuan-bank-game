@@ -11,6 +11,7 @@ import { Ambience } from '../../audio/ambience.js';
 import { kindOf } from './kinds.js';
 import { makeStampMark } from '../props.js';
 import { Catches } from './catch.js';
+import { CoinRun } from './coinrun.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const DUST = { hard: [0xe9e6de, 0xcfcac0], glass: [0xdff3f7, 0xffffff], metal: [0xdadde0, 0xffffff], wood: [0xc79a62, 0xa77a45], soft: [0xd94a44, 0xf0ebe2], tile: [0xf3f1ec, 0xdad6cd], screen: [0x2c3138, 0x7fd0ff] };
@@ -263,6 +264,7 @@ export class Mayhem {
     if (this.timers?.length) for (let i = this.timers.length - 1; i >= 0; i--) { const q = this.timers[i]; q.t -= dt; if (q.t <= 0) { this.timers.splice(i, 1); q.fn(); } }
     this.bodies.update(dt);
     this.catches.update(dt);
+    if (this.coinRun && !this.coinRun.update(dt)) this.coinRun = null;
     this.breakables.update(dt);
     this.ambience.update(dt);
     // 壓扁回彈
@@ -292,11 +294,13 @@ export class Mayhem {
   putBack(kind) { this.breakables.release(kind, false); }
   // 客人丟回來、掉在桌上地上的東西：準星對得到的那些模型；撿起來回 { kind, mesh, name }
   loose() { return this.catches.looseMeshes; }
+  // 軋帳：會跑的 1 元。回傳 shift.coin 要的那包
+  runCoin(found) { this.coinRun = new CoinRun(this, found); return this.coinRun.coin; }
   takeLoose(obj) { return this.catches.takeLoose(obj); }
 
   // 每一班都會重新 new Shift／Reactions，但場景和這個總管只有一份
   rebind(shift, react) {
-    this.bodies.clear(); this.ambience.stop();
+    this.bodies.clear(); this.ambience.stop(); this.coinRun = null;
     this.s = shift; this.react = react; this.player = shift.player;
     this.sound.audio = shift.audio; this.ambience.s = shift;
     this.projectiles.clear();

@@ -1436,7 +1436,7 @@ export class Shift {
       return;
     }
     this.auditT = 75;
-    const chasePeipei = Math.random() < 0.42;
+    const chasePeipei = !this.coinRuns && Math.random() < 0.42; // coinRuns：測試用，true 一定會跑、false 一定不跑
     this.s.cashDiff = chasePeipei ? 100 : 1; this.s.cashNote = '還在找';
     this.ledger.log('cash_diff', `軋帳，帳差 ${this.s.cashDiff} 元`);
     if (chasePeipei) {
@@ -1470,6 +1470,11 @@ export class Shift {
     // 珮珮姐下班
     const w = new Walker(this.coworker); this.coworkerWalker = w;
     setTimeout(() => w.go([new THREE.Vector3(-3, 0, 2.2), new THREE.Vector3(6, 0, 2.6), new THREE.Vector3(8.6, 0, 2.6)], () => { this.coworker.group.visible = false; }), 2500);
+    // 一半機率：那 1 元長腳在大廳亂跑（mayhem/coinrun.js）
+    if (this.coinRuns ?? Math.random() < 0.5) {
+      this.coin = this.react.mayhem.runCoin?.(() => this.#foundCoin());
+      if (this.coin) { this.scene.add(this.coin.mesh); this.dynamic.push(this.coin.mesh); this.hud.task(null); return; }
+    }
     const spot = COIN_SPOTS[Math.floor(Math.random() * COIN_SPOTS.length)];
     const coin = makeCoin(); coin.position.set(...spot.pos); coin.scale.setScalar(2.2);
     const glint = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff3a0, transparent: true, opacity: 0.8 }));
@@ -1496,7 +1501,7 @@ export class Shift {
     this.coin.glint.scale.setScalar(1 + Math.sin(t * 8) * 0.6);
     if (Math.ceil(this.auditT) !== this.auditShown) {
       this.auditShown = Math.ceil(this.auditT);
-      const hint = this.coin.follow ? '快攔住正在櫃檯後面繞圈拿包包的珮珮姐！' : (this.auditT < 30 ? `珮珮姐傳訊息：「好像在${this.coin.spot.where}？」` : '');
+      const hint = this.coin.follow ? '快攔住正在櫃檯後面繞圈拿包包的珮珮姐！' : (this.auditT < 30 ? `珮珮姐傳訊息：「好像在${this.coin.spot.where}？」` : this.coin.hint ?? '');
       this.hud.audit(this.auditT, hint);
     }
     this.coin.ping -= dt;
@@ -1513,8 +1518,8 @@ export class Shift {
     const fromPeipei = !!this.coin.follow;
     const where = this.coin.spot.where;
     this.audio.play('coin_single');
-    this.s.cashNote = fromPeipei ? '珮珮姐早上借的，討回來了' : `在${where}找到了`;
-    this.ledger.log('cash_found', fromPeipei ? '帳差的 100 元是珮珮姐早上借去買便當的' : `差的 1 元在${where}`);
+    this.s.cashNote = fromPeipei ? '珮珮姐早上借的，討回來了' : this.coin.note ?? `在${where}找到了`;
+    this.ledger.log('cash_found', fromPeipei ? '帳差的 100 元是珮珮姐早上借去買便當的' : this.coin.log ?? `差的 1 元在${where}`);
     if (fromPeipei) {
       this.coworkerWalker.path = [];
       this.coworker.setAction('beg'); this.coworker.setExpression('shocked');
@@ -1662,8 +1667,8 @@ export class Shift {
     const st = this.step, held = this.held?.kind, svc = this.svc;
     if (this.phase === 'audit') {
       p.autoTarget = null;
-      this.hud.goal(this.coin?.follow ? '快攔住落跑的珮珮姐討回 100 元！' : '跟著「叮」聲，找出 1 元', this.coin?.follow ? '🏃‍♀️' : '👂', 'alert');
-      this.#mark(this.coin?.follow ? this.coin.mesh.position : null); return;
+      this.hud.goal(this.coin?.follow ? '快攔住落跑的珮珮姐討回 100 元！' : this.coin?.goal ?? '跟著「叮」聲，找出 1 元', this.coin?.follow ? '🏃‍♀️' : '👂', 'alert');
+      this.#mark(this.coin?.follow ? this.coin.mesh.position : this.coin?.run?.mark ?? null); return;
     }
     if (this.phase === 'ended') { this.hud.goal(null); this.#mark(null); return; }
     if (!svc) {

@@ -32,7 +32,7 @@ if (what === 'rally') {
   await shot('rally-1-cue', "document.querySelector('#tThrow span').textContent === '接！' && q.stage === 'thrown'", 5);
   await shot('rally-2-return', "q.rally === 1 && q.back && q.back.mesh.position.distanceTo(g.camera.position) > 0.8", 2, press);
   await shot('rally-3-again', "q.rally >= 2 && q.stage === 'windup' && q.t > 0.15", 6, press);
-  await shot('rally-4-down', "g.ledger.timeline.some((e) => /不敵倒地/.test(e.text)) && (window.__n = (window.__n ?? 0) + 1) > 9", 9, press + ' if (q.rally >= 3) C.force = false;');
+  await shot('rally-4-down', "g.ledger.timeline.some((e) => /不敵倒地/.test(e.text)) && (window.__n = (window.__n ?? 0) + 1) > 15", 9, press + ' if (q.rally >= 3) C.force = false;');
 } else {
   // 站到離它幾步的地方看著它
   const look = 'const c = s.coin?.mesh.position; if (c) { const P = g.player, dx = c.x - P.pos.x, dz = c.z - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(c.y - 1.62, Math.hypot(dx, dz)); }';
@@ -40,7 +40,7 @@ if (what === 'rally') {
   await shot('coin-1-run', 's.coin.run.t > 0.7 && s.coin.run.rest <= 0', 4, look);
   await until('s.coin.run.t > 32', 40);
   await page.evaluate(() => { const g = window.__game, c = g.shift.coin.mesh.position; const f = [[0, 1.4], [1.4, 0], [-1.4, 0], [0, -1.4]].find(([x, z]) => c.z + z < -1 && !g.branch.colliders.some((b) => c.x + x > b.minX - 0.4 && c.x + x < b.maxX + 0.4 && c.z + z > b.minZ - 0.4 && c.z + z < b.maxZ + 0.4)) ?? [0, 1.4]; g.player.pos.set(c.x + f[0], 0, c.z + f[1]); });
-  await shot('coin-2-tired', 's.coin.run.t > 32.5', 3, look);
+  await shot('coin-2-tired', 's.coin.run.t > 32.5 && s.coin.run.rest > 0 && s.coin.run.rest < 0.4', 7, look);
 }
 await browser.close();
 if (errors.length) { console.log(errors.join('\n')); process.exit(1); }
