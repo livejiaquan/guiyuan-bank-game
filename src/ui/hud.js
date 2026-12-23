@@ -1,5 +1,5 @@
 // HTML 疊層：時鐘、號碼單、字幕、提示、面板、開場群組訊息、下班日報。沒有量表、沒有分數。
-import { drawLogoBadge, FONT } from '../scene/textures.js';
+import { FONT } from '../scene/textures.js';
 import { STEP_DEFS, bizOf } from '../game/events.js';
 import { fmtClock } from '../game/ledger.js';
 
@@ -105,18 +105,6 @@ export class Hud {
       }
 
   view(v) { this.app.dataset.view = v; }
-
-  drawLogo() {
-    const c = $('logo'), g = c.getContext('2d');
-    g.clearRect(0, 0, c.width, c.height);
-    drawLogoBadge(g, 150, 180, 120);
-    g.fillStyle = '#1d4a3c'; g.textBaseline = 'middle';
-    g.font = `900 150px ${FONT}`; g.fillText('15:30', 300, 130);
-    g.fillStyle = '#d7141a'; g.font = `900 104px ${FONT}`; g.fillText('鐵門後', 310, 270);
-    // 鐵捲門條紋
-    g.fillStyle = 'rgba(29,74,60,0.18)';
-    for (let y = 60; y < 330; y += 22) g.fillRect(700, y, 170, 12);
-  }
 
   // 以前的量表與分數都拿掉了。留著空函式，舊程式呼叫不會出錯。
   stats() {}
@@ -255,10 +243,10 @@ export class Hud {
 
   howtoHtml() {
     return `<h1>怎麼玩</h1>
-      <p>你是 3 號櫃檯。按叫號，客人走過來，照左上那張單子一步一步辦：看證件、打電腦、點鈔、蓋章、把東西還給他。黃色圈圈是下一個要點的地方。</p>
+      <p>你是 3 號櫃檯。按叫號，客人走過來，照上面那張號碼牌一步一步辦：看證件、打電腦、點鈔、蓋章、把東西還給他。黃色圈圈是下一個要點的地方。</p>
       <p>桌上的東西都拿得起來，也都丟得出去。麥克風可以廣播，暫停受理的牌子可以立起來，抽屜可以開，隔壁 2 號是珮珮姐。你也可以走出櫃檯。</p>
       <p>沒有分數。你做了什麼，分行裡的人都看得到，後果自己會找上門。15:30 拉鐵門、軋帳，下班會拿到一張今天的日報。</p>
-      <h3>操作</h3><p>手機：直接點畫面上的東西，左下搖桿走路，右下是櫃檯按鍵。<br>電腦：點一下畫面鎖定滑鼠，WASD 走路，左鍵或 E 拿和用，右鍵或 F 丟，按住 Q 自動走到下一步。</p>`;
+      <h3>操作</h3><p>手機：直接點畫面上的東西，左下搖桿走路，右下是櫃檯按鍵，紅色那顆是丟。<br>電腦：點一下畫面鎖定滑鼠，WASD 走路，左鍵或 E 拿和用，右鍵或 F 丟，按住 Q 自動走到下一步。</p>`;
   }
 
   endingHtml(key, s, unlocked) {
@@ -295,9 +283,16 @@ export class Hud {
     </div>`;
   }
 
+  // 下班紀錄：存摺內頁。上過的班印出來，還沒遇到的是空白行。
   endingsListHtml(unlocked) {
-    return `<h1>下班紀錄</h1><ul class="elist">${Object.entries(ENDINGS).map(([k, e]) =>
-      `<li class="${unlocked.includes(k) ? '' : 'locked'}">${unlocked.includes(k) ? e.title : '？？？'}</li>`).join('')}</ul>
+    const all = Object.entries(ENDINGS);
+    const rows = all.map(([k, e], i) => {
+      const on = unlocked.includes(k);
+      return `<tr class="${on ? '' : 'locked'}"><td>${String(i + 1).padStart(2, '0')}</td><td>${on ? e.title : '＊＊＊＊＊＊'}</td><td>${on ? '<i>已登摺</i>' : '未登摺'}</td></tr>`;
+    }).join('');
+    return `<div class="pb-head"><b>下班紀錄</b><span>桂圓銀行　綜合存款存摺</span></div>
+      <table class="pb"><thead><tr><th>行次</th><th>摘要</th><th>備註</th></tr></thead><tbody>${rows}</tbody></table>
+      <p class="pb-foot">已登摺 ${unlocked.length} 筆，共 ${all.length} 筆</p>
       <div class="row"><button class="ghost" id="closePanel">返回</button></div>`;
   }
 

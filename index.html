@@ -15,56 +15,35 @@
   <div id="tint"></div>
 
   <!-- 標題：桂圓銀行員工值勤終端／識別證質感 -->
+  <!-- 標題：一張抽出來的號碼牌，背景就是分行大廳 -->
   <section id="menu" class="screen">
-    <div class="menu-card">
-      <div class="menu-topbar">
-        <span class="led-dot"></span>
-        <span>GUIYUAN BANK CORE TERMINAL</span>
-        <span class="branch-code">BR-021 雲朵路分行</span>
+    <div class="menu-ticket" aria-label="15:30 鐵門後：桂圓的一天">
+      <div class="mt-bank"><i></i>桂圓銀行　雲朵路分行</div>
+      <div class="mt-rule"></div>
+      <div class="mt-lbl">您的號碼</div>
+      <h1 class="mt-no">15:30</h1>
+      <div class="mt-aft">鐵門後</div>
+      <h2 class="mt-name">桂圓的一天</h2>
+      <div class="mt-rule"></div>
+      <div class="mt-meta"><span>3 號櫃檯</span><span>14:00 開門・15:30 拉鐵門</span></div>
+      <p class="mt-tag">兩個人開櫃，一個人滑團購，<br>一個人撐到三點半。</p>
+    </div>
+
+    <div class="menu-actions">
+      <div class="menu-keys">
+        <button id="begin" class="primary punch"><span>打卡上櫃</span><small>14:00 – 15:30</small></button>
+        <button id="howto" class="sq-key"><b>？</b><span>怎麼玩</span></button>
+        <button id="endingsBtn" class="sq-key"><b id="endingCount">0/9</b><span>下班紀錄</span></button>
+        <button id="settingsBtn" class="sq-key"><b>♪</b><span>聲音</span></button>
       </div>
-      <div class="shopline">3 號櫃檯 <i></i> 14:00 開始 <i></i> 15:30 拉鐵門</div>
-      <canvas id="logo" width="900" height="340" aria-label="15:30 鐵門後"></canvas>
-      <h2>桂圓的一天</h2>
-      <p class="tagline">「兩個人開櫃，一個人滑團購，一個人撐到三點半。」</p>
-
-      <button id="begin" class="primary menu-main-btn">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="13" y2="13"/><circle cx="16.5" cy="14.5" r="2"/></svg>
-        <span>打卡上櫃值勤</span>
-        <small>14:00 – 15:30</small>
-      </button>
-
-      <div class="menu-grid">
-        <button id="howto" class="keycap-btn">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-          <span>怎麼玩</span>
-        </button>
-        <button id="endingsBtn" class="keycap-btn">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-          <span>下班紀錄 <b id="endingCount">0/9</b></span>
-        </button>
-        <button id="settingsBtn" class="keycap-btn">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span>聲音</span>
-        </button>
-      </div>
-
-      <div class="menu-switches">
-        <label class="switch-row">
-          <span class="sw-label">略過分行群組開場</span>
-          <input type="checkbox" id="skipIntro" />
-          <i class="sw-slider"></i>
-        </label>
-        <label class="switch-row">
-          <span class="sw-label">襄理今天請假 <small>（怎麼玩都不會被叫回家）</small></span>
-          <input type="checkbox" id="chill" />
-          <i class="sw-slider"></i>
-        </label>
+      <div class="menu-opts">
+        <label><input type="checkbox" id="skipIntro" /><i></i><span>略過群組開場</span></label>
+        <label><input type="checkbox" id="chill" /><i></i><span>襄理今天請假<small>怎麼玩都不會被叫回家</small></span></label>
       </div>
       <small class="fiction">本作品純屬虛構，與任何現實金融機構無關｜語音為 AI 合成</small>
     </div>
   </section>
 
-  <!-- 開場：群組訊息 -->
   <section id="opening" class="screen">
     <div id="phoneChat">
       <div class="chat-head">‹ 雲朵路分行公務群（4） ⋯</div>

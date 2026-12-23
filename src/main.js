@@ -52,7 +52,6 @@ scene.add(deskLight);
 
 const branch = buildBranch(scene);
 const hud = new Hud();
-hud.drawLogo();
 const audio = new GameAudio();
 const voice = new VoicePlayer(audio);
 const deck = new EventDeck();
@@ -117,7 +116,7 @@ function pause() {
   hud.view('paused');
   document.exitPointerLock?.();
   hud.panel(`<h1>暫停</h1>
-    <div class="row"><button class="primary" id="resume">繼續上班</button><button class="ghost" id="howto2">怎麼玩</button><button class="ghost" id="toMenu">回標題</button></div>`);
+    <div class="row"><button class="primary" id="resume">繼續上班</button><button class="ghost" id="howto2">怎麼玩</button><button class="ghost" id="toMenu">回標題</button></div>`, 'slim');
   document.getElementById('resume').onclick = resume;
   document.getElementById('howto2').onclick = () => { hud.panel(hud.howtoHtml() + '<div class="row"><button class="primary" id="resume">繼續上班</button></div>'); document.getElementById('resume').onclick = resume; };
   document.getElementById('toMenu').onclick = () => location.reload();
@@ -150,7 +149,7 @@ document.getElementById('settingsBtn').onclick = () => {
   hud.panel(`<h1>聲音</h1>
     <label>環境與音效<input type="range" id="vSfx" min="0" max="100" value="90"></label>
     <label>語音<input type="range" id="vVoice" min="0" max="100" value="100"></label>
-    <p style="font-size:13px;color:#667">語音為 AI 合成（Edge 神經語音，原型暫代）。</p>
+    <p class="fine">語音為 AI 合成（Edge 神經語音，原型暫代）。</p>
     <div class="row"><button class="ghost" id="closePanel">返回</button></div>`);
   const upd = () => audio.setVolumes({ sfx: vSfx.value / 100, voice: vVoice.value / 100 });
   const [vSfx, vVoice] = ['vSfx', 'vVoice'].map((id) => document.getElementById(id));
@@ -159,7 +158,7 @@ document.getElementById('settingsBtn').onclick = () => {
 };
 document.getElementById('endingsBtn').onclick = () => {
   hud.view('ending');
-  hud.panel(hud.endingsListHtml(unlocked()));
+  hud.panel(hud.endingsListHtml(unlocked()), 'passbook');
   document.getElementById('closePanel').onclick = () => hud.view('menu');
 };
 
