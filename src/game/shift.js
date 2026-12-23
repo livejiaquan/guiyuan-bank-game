@@ -198,7 +198,8 @@ export class Shift {
     if (this.branch.anchors.rejectStamp) this.branch.anchors.rejectStamp.visible = true;
     if (this.branch.anchors.memoTex) drawMemo(this.branch.anchors.memoTex, 0);
     this.crowd.prefill(8);
-    this.player.pos.set(0, 0, 1.05); this.player.yaw = this.isTouch ? 0.85 : 0; this.player.pitch = this.isTouch ? -0.55 : -0.2; // 手機一開始就看著叫號鈕
+    this.player.pos.set(0, 0, 1.05); this.player.yaw = 0; this.player.pitch = -0.2;
+    this.introT = this.isTouch ? 1.6 : 0; // 手機開場先正對大廳（看得到客人和櫃檯）停一下，再把視線帶到叫號鈕
     this.player.enabled = true;
     this.branch.anchors.gate.set(1);
     this.#monitor(['桂圓銀行 臨櫃作業系統', '3 號櫃檯　待叫號', '今日協銷：0 / 3', '!公告：注意證件真偽與憑條塗改']);
@@ -1631,7 +1632,8 @@ export class Shift {
     if (!svc) {
       if (this.crowd.waiting.length) { goal = this.s.served === 0 ? '點紅色按鈕，叫第一位客人' : '點紅色按鈕叫下一號'; mark = at(a.callButton); }
       else { goal = '大廳暫時沒人，喘口氣'; icon = '☕'; kind = 'wait'; }
-      tgt = { pos: desk, look: at(a.callButton) };
+      // 手機直式視野窄：看叫號鈕時視線抬高一點，按鈕落在左下，上半還看得到大廳
+      tgt = { pos: desk, look: this.isTouch ? at(a.callButton).add(new THREE.Vector3(0.03, 0.12, -0.15)) : at(a.callButton) };
     } else if (!svc.arrived) {
       goal = `A${svc.customer.number} 走過來了…`; icon = '🚶'; kind = 'wait';
       tgt = { pos: desk, look: this.#head(svc.customer) };
@@ -1684,9 +1686,11 @@ export class Shift {
     // 換到新的一步：手機自動把視線轉過去（玩家不用自己找）
     if (er?.walkUse && this.camera.position.distanceTo(er.spot.clone().setY(1.6)) < 2.3) { er.walkUse = false; this.player.guideT = 0; this.#doErrand(); }
     const key = `${er?.def.id ?? ''}:${svc?.customer.number ?? '-'}:${st ?? (svc ? 'walk' : 'idle')}:${held ?? ''}:${svc?.fake ?? ''}:${svc?.flawState ?? ''}`;
-    if (key !== this.lastGoalKey) {
+    if (this.introT > 0) this.introT -= dt;
+    else if (key !== this.lastGoalKey) {
       this.lastGoalKey = key; this.stepIdle = 0;
-      if (this.isTouch && tgt && mark) p.guide(2.5);
+      // 叫了號、客人還在走過來：手機也把視線轉向他，不要一直盯著叫號鈕
+      if (this.isTouch && tgt && (mark || (svc && !svc.arrived))) p.guide(2.5);
     }
     this.stepIdle += dt;
     this.#mark(mark, this.s.served < 1 || this.stepIdle > 6);
