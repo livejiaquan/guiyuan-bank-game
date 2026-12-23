@@ -434,7 +434,7 @@ for (const d of ERRANDS) for (const pair of [d.line, d.done]) if (pair) { const 
 
 // 防身用品那一包：第一格是聲音（cust = 客人，男女各一份），後面是台詞
 const { WEAPON_LINES } = await import(pathToFileURL(path.join(GAME, 'mayhem', 'weapon-lines.js')));
-for (const [id, ...texts] of Object.values(WEAPON_LINES)) for (const t of texts) add(t, id === 'cust' ? CUSTOMER : [id], 'weapon-lines.js', id === 'cust' ? 5 : null);
+for (const [id, ...texts] of Object.values(WEAPON_LINES)) for (const t of texts) add(t, id === 'cust' ? CUSTOMER : [id], 'weapon-lines.js', PRI[id] ?? 5);
 
 // ---------- 3. 開場白、問用途的回嘴：事件庫每一筆實際跑一次 ----------
 const ev_ = await import(pathToFileURL(path.join(GAME, 'events.js')));
