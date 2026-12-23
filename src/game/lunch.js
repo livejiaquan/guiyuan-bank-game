@@ -259,8 +259,7 @@ export class Lunch {
     const kind = kindOf(c);
     const it = { c, kind, t: 0, stage: 0, bill: null, hit: null };
     this.intruder = it;
-    const p = c.pos, spot = a.custSpot;
-    c.goTo([new THREE.Vector3(p.x * 0.6 + spot.x * 0.4, 0, Math.max(p.z, -4.2)), new THREE.Vector3(spot.x, 0, -2.2), spot], () => {
+    c.goTo(s.crowd.pathToWindow(c.pos, a.custSpot), () => {
       if (this.intruder !== it) return;
       c.state = 'waiting'; // 站在窗口前：你按叫號，叫到的就是他
       c.face(0); it.stage = 1; it.t = 0;

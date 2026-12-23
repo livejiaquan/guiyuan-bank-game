@@ -84,6 +84,21 @@ export class Customer {
   }
 }
 
+// 線段 a→b 會不會穿過家具（四周多留 pad）。起點本來就貼著家具（坐在椅子上、正從旁邊擦過）時，改用小一點的 pad 看。
+function crosses(a, b, c, pad = 0.31) {
+  if (pad > 0.1 && boxDist(a, c) < pad + 0.02) pad = 0.1;
+  const x0 = c.minX - pad, x1 = c.maxX + pad, z0 = c.minZ - pad, z1 = c.maxZ + pad;
+  if (a.x > x0 && a.x < x1 && a.z > z0 && a.z < z1) return false;
+  let t0 = 0, t1 = 1;
+  for (const [p, d, lo, hi] of [[a.x, b.x - a.x, x0, x1], [a.z, b.z - a.z, z0, z1]]) {
+    if (Math.abs(d) < 1e-6) { if (p <= lo || p >= hi) return false; continue; }
+    const u = (lo - p) / d, v = (hi - p) / d;
+    t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v));
+  }
+  return t0 < t1;
+}
+const boxDist = (p, c) => Math.hypot(p.x - THREE.MathUtils.clamp(p.x, c.minX, c.maxX), p.z - THREE.MathUtils.clamp(p.z, c.minZ, c.maxZ));
+
 export class Crowd {
   constructor(scene, branch, events) {
     this.scene = scene;
@@ -156,6 +171,29 @@ export class Crowd {
     return from.z > to.z ? [north, south, to.clone()] : [south, north, to.clone()];
   }
 
+  // 走到某個窗口前（3 號、2 號共用）：還在門外的先進門，繞過長椅和圓沙發，最後從 z -2.2 正面走上去
+  pathToWindow(from, spot) {
+    const a = this.branch.anchors;
+    const pre = from.z < a.entrance.z - 0.7 ? [a.entrance.clone()] : []; // 還在門牆外面
+    const p = pre[0] ?? from;
+    const mid = new THREE.Vector3(p.x * 0.6 + spot.x * 0.4, 0, Math.max(p.z, -4.2));
+    const front = new THREE.Vector3(spot.x, 0, -2.2);
+    return [...pre, ...this.#around(p, mid), ...this.#around(mid, front), spot.clone()];
+  }
+
+  // 兩點之間有家具擋著就從它的角落繞：挑總路程最短、而且走得到的那個角
+  #around(from, to, depth = 4) {
+    const hit = depth > 0 && this.colliders.filter((c) => crosses(from, to, c)).sort((a, b) => boxDist(from, a) - boxDist(from, b))[0];
+    if (!hit) return [to.clone()];
+    const m = 0.42;
+    const corner = [[hit.minX - m, hit.minZ - m], [hit.maxX + m, hit.minZ - m], [hit.minX - m, hit.maxZ + m], [hit.maxX + m, hit.maxZ + m]]
+      .map(([x, z]) => new THREE.Vector3(x, 0, z))
+      .filter((v) => v.distanceTo(from) > 0.1 && !crosses(from, v, hit))
+      .sort((a, b) => a.distanceTo(from) + a.distanceTo(to) - b.distanceTo(from) - b.distanceTo(to))[0];
+    if (!corner) return [to.clone()];
+    return [corner, ...this.#around(corner, to, depth - 1)];
+  }
+
   // 讓離開座位的人走回原位（去找警衛、去撿東西之後）
   sendHome(c, cb) {
     if (c.state !== 'waiting') return;
@@ -177,11 +215,7 @@ export class Crowd {
     this.calledNumber = c.number;
     c.state = 'called';
     if (c.seat) { c.seat.taken = null; c.seat = null; }
-    const a = this.branch.anchors;
-    const spot = a.custSpot;
-    const p = c.pos;
-    const mid = new THREE.Vector3(p.x * 0.6 + spot.x * 0.4, 0, Math.max(p.z, -4.2));
-    c.goTo([mid, new THREE.Vector3(spot.x, 0, -2.2), spot], () => {
+    c.goTo(this.pathToWindow(c.pos, this.branch.anchors.custSpot), () => {
       c.state = 'at_window';
       c.face(0);
       c.onAtWindow?.(c);
@@ -192,6 +226,7 @@ export class Crowd {
   leave(c, { angry = false, dazed = false } = {}) {
     if (c.seat) { c.seat.taken = null; c.seat = null; }
     c.state = 'leaving';
+    c.path = []; c.onArrive = null; // 還在走去座位的人也停下來，不然走到了會變回「等候中」又被叫號
     const a = this.branch.anchors;
     c.idleAfter = 'idle';
     setTimeout(() => {

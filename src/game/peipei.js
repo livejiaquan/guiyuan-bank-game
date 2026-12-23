@@ -455,8 +455,7 @@ export class Peipei {
     s.audio.play('queue_chime', { at: { x: X2, y: 3, z: -0.3 } }); s.audio.play('number_beep', { at: { x: X2, y: 3, z: -0.3 }, volume: 0.7 });
     s.branch.leds?.lobby?.draw(`A${c.number}`, '請至 2 號櫃檯');
     s.talk.say({ person: null, name: '叫號廣播' }, `來賓，A${c.number}號，請到，2號櫃檯。`, { delay: 0.7, ttl: 4, key: `call2_${c.number}`, display: `來賓 A${c.number} 號，請到 2 號櫃檯` });
-    const p = c.pos, mid = new THREE.Vector3(p.x * 0.6 + X2 * 0.4, 0, Math.max(p.z, -4.2));
-    c.goTo([mid, new THREE.Vector3(X2, 0, -2.2), W2], () => { c.face(0); c.w2at = true; });
+    c.goTo(s.crowd.pathToWindow(c.pos, W2), () => { c.face(0); c.w2at = true; });
     this.cust = c; this.#enter('calling', 22);
     this.p.setAction('idle'); this.mv.yaw = WIN_YAW;
     return true;
