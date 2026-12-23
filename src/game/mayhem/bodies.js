@@ -4,11 +4,12 @@
 // ★ 跟人物模型有接觸的地方全部在這個檔（其他 mayhem 檔案只叫 Bodies 的方法）。
 // 人物模型有給的接點就用（people 線，說明在 src/characters/person.js）：
 //   person.nudge(部位, x, y, z)、person.rig[部位].rotation：頭、身體、手、腳各自彈一下／多轉一點
-//   person.carry(名字, false)：手上的東西被打掉（這裡另外生一個掉在地上，過幾秒他自己彎腰撿回來）
+//   person.dropCarried()：手上的東西全部掉出來，回傳一模一樣的 Mesh（userData.carry 是名字）。掉在地上，過幾秒他自己彎腰撿回來（carry(名字, true)）
+//   person.detachHeadwear()／attachHeadwear()：帽子、安全帽、假髮飛掉（userData.headwear 是哪一種），過幾秒自己撿起來戴回去
+//   這些 Mesh 的幾何和材質是那個人的，這裡只負責丟出去和收掉，不 dispose。
+// 沒有上面這幾個方法的人物照舊：手上的東西用 carry(名字, false) 加 props.js 另外做一個掉在地上，帽子另外做一頂飛出去。
 // 還沒有的接點（有了會優先用，下面的暫時做法就自動停用）：
 //   person.playTumble(type, dirWorld, power) → 回傳秒數。type：flinch｜stagger｜hop｜spin｜rock｜pratfall｜flat｜trip｜chair
-//   person.detachHeadwear() → 回傳拿下來的帽子／假髮 Object3D，沒有就回 null
-//   person.dropCarried() → 回傳掉出來的 Object3D 陣列
 // 暫時做法用到的內部欄位：person._offset（整個人的位移／旋轉）、_action、_pose.sit、_look、_carried、_backDepth、_model.hips、_scaleY、update()。
 import * as THREE from 'three';
 import { LOW } from '../quality.js';
@@ -22,6 +23,16 @@ const GOODS = {
   umbrella: ['umbrella', () => Props.makeUmbrella?.(), true], bag: ['tote', () => Props.makeEcoBag?.(), true],
   sack: ['coinbag', () => Props.makeCoinBag?.(), true], drink: ['drink', () => Props.makeDrinkCup?.(), false],
 };
+// dropCarried() 掉出來的東西（mesh.userData.carry）→ [算哪一種（kinds.js：多重、多彈、什麼聲音、會不會散開）, 會不會撿回來, 另外調整]
+// 存摺和公文袋是紙、零錢袋是一袋硬幣（落地會灑出來）、雨傘是塑膠桿、環保袋是軟的、飲料會潑出來所以不撿。
+// 手機、號碼牌、筆、零食、咖啡杯是做動作時才拿在手上的，換下一個動作會自己再拿出來，所以不用撿。
+const CARRY = {
+  docs: ['passbook', true], envelope: ['envelope', true], umbrella: ['umbrella', true], bag: ['tote', true], sack: ['coinbag', true], drink: ['drink', false],
+  phone: ['phone', false], ticket: ['ticket', false], pen: ['pen', false], snack: ['snack', false], cup: ['drink', false, { m: 0.08, burst: null }],
+};
+// 頭上飛掉的那一頂（mesh.userData.headwear）：帽子用 kinds.js 的 hat；安全帽是硬的、重的；假髮更輕、更會飄
+const HEADWEAR = { helmet: { m: 0.35, e: 0.38, drag: 0.1, flutter: 0, snd: 'plastic' }, wig: { m: 0.03, e: 0.05, drag: 1.3, flutter: 0.5 } };
+const FLAT = [0, 0, 0]; // people 給的 Mesh 原點在底部、最薄的一面朝下：停下來就是平放
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -96,8 +107,10 @@ export class Bodies {
     this.#jolt(person, zone, dirWorld, strength, type);
     // 帽子假髮飛掉、身上東西掉出來
     if ((zone === 'head' && power > 0.5) || DOWN.has(type)) this.#hat(person, dirWorld, power);
-    if (power >= 0.55) this.#goods(person, dirWorld);
-    if (power >= 0.9 && type !== 'chair' && type !== 'rock') this.#drops(person, dirWorld);
+    const dropped = power >= 0.55 ? this.#goods(person, dirWorld) : 0;
+    // 力道夠大：硬幣、紙張噴出來。手上有東西的人已經掉了一地，這裡只補少量（號碼牌、手機那些做動作才拿的不算）
+    // （坐在排椅上被打到往後仰的也會噴；只有辦公椅上轉圈的不噴）
+    if (power >= 0.9 && type !== 'chair') this.#drops(person, dirWorld, dropped > 0 || this.pickups.some((k) => k.person === person && k.name in GOODS));
     if (DOWN.has(type)) this.m.react?.knockedDown?.(person, type, by); // 整個人倒到地上：事件簿記一筆
     return type;
   }
@@ -293,14 +306,21 @@ export class Bodies {
   #hat(person, dir, power) {
     const memo = this.#memo(person);
     if (memo.hatGone) return;
-    let mesh = person.detachHeadwear?.() ?? null;
-    if (!mesh && typeof person.detachHeadwear !== 'function') mesh = this.#standInHat(person);
+    // 人物有 detachHeadwear()：頭上那頂真的拿下來（底下露出頭髮或地中海），回來的 Mesh 已經在頭上的位置
+    const real = typeof person.detachHeadwear === 'function';
+    const mesh = real ? person.detachHeadwear() : this.#standInHat(person);
     if (!mesh) return;
     memo.hatGone = true;
     const head = this.#head(person);
-    if (!mesh.parent) mesh.position.copy(head).add(v1.set(0, 0.1, 0));
-    const vel = new THREE.Vector3(dir.x * rnd(1.4, 2.4) + rnd(-0.6, 0.6), rnd(3, 4.4) + power * 0.4, dir.z * rnd(1.4, 2.4) + rnd(-0.6, 0.6));
-    this.m.projectiles.spawn('hat', mesh.position.clone(), vel, { mesh, spin: 9 });
+    if (!real) mesh.position.copy(head).add(v1.set(0, 0.1, 0));
+    // 真的拿下來的等一下要自己撿，不要飛太遠
+    const far = real ? [1.0, 1.7] : [1.4, 2.4];
+    const vel = new THREE.Vector3(dir.x * rnd(...far) + rnd(-0.6, 0.6), rnd(3, 4.4) + power * 0.4, dir.z * rnd(...far) + rnd(-0.6, 0.6));
+    const p = this.m.projectiles.spawn('hat', mesh.position.clone(), vel, { mesh, spin: 9, ttl: real ? 45 : undefined });
+    if (real) {
+      p.K = { ...p.K, ...HEADWEAR[mesh.userData.headwear], lie: FLAT };
+      this.pickups.push({ person, hat: true, back: true, p, at: this.m.clock + rnd(3, 5), t: -1 });
+    }
     this.m.sound.one('帽子飛掉', 'slide_whistle_up', head, { volume: 0.32, rate: 1.5, gap: 0.6 });
   }
 
@@ -316,27 +336,22 @@ export class Bodies {
   }
 
   // ---------- 身上的東西掉滿地 ----------
-  #drops(person, dir) {
+  // few：這個人手上的東西剛掉了一地（#goods），這裡只補少量；空手的人照原本的量
+  #drops(person, dir, few = false) {
     const memo = this.#memo(person), now = this.m.clock;
     if (now < (memo.dropAt ?? -99)) return;
     memo.dropAt = now + 7;
     const P = this.m.projectiles;
     const from = person.group.position.clone().setY(person.height * 0.55);
-    const carried = person.dropCarried?.();
-    if (carried) {
-      for (const mesh of carried) P.spawn('phone', mesh.position.clone(), this.#fling(dir), { mesh });
-      return;
-    }
-    if (typeof person.dropCarried === 'function') return;
-    // 暫時示意：看這個人身上帶什麼，掉出對應的小東西
+    // 看這個人身上帶什麼，口袋和包包裡噴出對應的小東西
     const acc = person._look?.accessories ?? new Set();
-    const n = LOW ? 0.5 : 1;
+    const n = (LOW ? 0.5 : 1) * (few ? 0.35 : 1);
     const coins = (k) => { for (let i = 0; i < Math.ceil(k * n); i++) P.spawn('coin', from, this.#fling(dir), { pool: 'coin', color: [0xd9b44a, 0xc9c9c2, 0xc9914f][i % 3] }); };
     const sheets = (k) => { for (let i = 0; i < Math.ceil(k * n); i++) P.spawn('sheet', from, this.#fling(dir, 1.4), { pool: 'sheet', color: 0xfbf7ee }).mesh.rotation.set(rnd(-1, 1), rnd(0, 6), rnd(-1, 1)); };
     const one = (kind, mesh) => P.spawn(kind, from, this.#fling(dir), { mesh });
-    if (acc.has('phone')) one('phone', makeLoosePhone());
+    if (acc.has('phone') && !few) one('phone', makeLoosePhone());
     if (acc.has('files')) sheets(7);
-    if (acc.has('tote') || acc.has('bag')) { coins(4); for (let i = 0; i < 2; i++) P.spawn('orange1', from, this.#fling(dir), { pool: 'ball', color: 0xf49822, scale: 0.035 }); }
+    if (acc.has('tote') || acc.has('bag')) { coins(4); for (let i = 0; i < (few ? 0 : 2); i++) P.spawn('orange1', from, this.#fling(dir), { pool: 'ball', color: 0xf49822, scale: 0.035 }); }
     if (acc.has('fannypack') || acc.has('watch')) coins(7);
     if (acc.has('lanyard') || acc.has('tie')) one('pen', makePen(acc.has('tie') ? 0x1c1c1c : 0x1d3f8a));
     if (acc.has('tie')) sheets(4);
@@ -345,24 +360,52 @@ export class Bodies {
   }
 
   // ---------- 手上拿的東西被打掉，過幾秒自己彎腰撿回來 ----------
+  // 回傳掉了幾樣（只算存摺、公文袋、雨傘、環保袋、零錢袋、飲料這些一直拿著的）
   #goods(person, dir) {
-    const held = person._carried;
-    if (!held?.size || typeof person.carry !== 'function') return;
+    if (typeof person.carry !== 'function') return 0;
     const P = this.m.projectiles, now = this.m.clock;
     const from = person.group.position.clone().setY(person.group.position.y + (person.height ?? 1.6) * 0.5);
-    let n = 0;
-    for (const name of [...held]) {
-      const [kind, make, back] = GOODS[name] ?? [];
-      const mesh = make?.();
-      if (!mesh) continue;
-      person.carry(name, false);
-      // 掉在腳邊，不要飛太遠（等一下要撿）
-      const p = P.spawn(kind, from, new THREE.Vector3(dir.x * rnd(0.3, 0.9) + rnd(-0.5, 0.5), rnd(1.2, 2.2), dir.z * rnd(0.3, 0.9) + rnd(-0.5, 0.5)), { mesh, spin: 5, ttl: 45 });
+    let n = 0, hard = false;
+    // 掉在腳邊，不要飛太遠（等一下要撿）
+    const land = (name, kind, mesh, back, at) => {
+      const p = P.spawn(kind, at, new THREE.Vector3(dir.x * rnd(0.3, 0.9) + rnd(-0.5, 0.5), rnd(1.2, 2.2), dir.z * rnd(0.3, 0.9) + rnd(-0.5, 0.5)), { mesh, spin: 5, ttl: 45 });
       p.hit = true; // 不是玩家丟的，砸到別人不算
-      if (back) this.pickups.push({ person, name, p, at: now + rnd(3.5, 5.5), t: -1 });
-      n++;
+      this.pickups.push({ person, name, back, p, at: now + rnd(3.5, 5.5), t: -1 });
+      if (name in GOODS) n++;
+      if (!/paper|book|soft/.test(p.K.snd)) hard = true;
+      return p;
+    };
+    if (typeof person.dropCarried === 'function') {
+      // 人物自己把手上的東西交出來：每一樣照它是什麼來算重量和聲音
+      for (const mesh of person.dropCarried()) {
+        const name = mesh.userData.carry;
+        const [kind, back, tweak] = CARRY[name] ?? ['phone', false];
+        const p = land(name, kind, mesh, back, mesh.position.clone());
+        p.K = { ...p.K, ...tweak, lie: FLAT };
+        if (kind === 'coinbag') { // 零錢袋一掉就灑出幾枚（不等它落地夠重才散開，那樣有時候一枚都沒有）
+          p.burst = true;
+          for (let i = 0; i < (LOW ? 3 : 6); i++) P.spawn('coin', p.mesh.position, this.#fling(dir, 0.6), { pool: 'coin', color: [0xd9b44a, 0xc9c9c2, 0xc9914f][i % 3] });
+        }
+      }
+    } else {
+      // 沒有 dropCarried() 的人物：手上的收起來，另外用 props.js 做一個掉在地上
+      for (const name of [...(person._carried ?? [])]) {
+        const [kind, make, back] = GOODS[name] ?? [];
+        const mesh = make?.();
+        if (!mesh) continue;
+        person.carry(name, false);
+        land(name, kind, mesh, back, from);
+      }
     }
-    if (n) this.m.sound.one('手上的東西掉了', 'clatter_small', from, { volume: 0.5 });
+    if (hard) this.m.sound.one('手上的東西掉了', 'clatter_small', from, { volume: 0.5 }); // 紙和布袋落地自己有聲音，不用這一聲
+    return n;
+  }
+
+  // 掉的東西回到他身上：帽子假髮戴回去、手上的拿回來
+  #giveBack(k) {
+    const p = k.person;
+    if (!p.group.parent || !k.back) return;
+    if (k.hat) { if (p.attachHeadwear?.()) this.#memo(p).hatGone = false; } else p.carry(k.name, true);
   }
 
   #pickups(dt) {
@@ -372,15 +415,17 @@ export class Bodies {
       const here = !!p.group.parent, onFloor = P.list.includes(k.p);
       if (k.t < 0) {
         // 人走了、東西被收走了：算了。走到窗口辦事（東西本來就會放到檯面上）或等太久：地上那個收掉，手上的照常
-        const atWindow = svc?.customer?.person === p && svc.arrived;
+        // 帽子假髮不管在不在窗口都要戴回去
+        const atWindow = !k.hat && svc?.customer?.person === p && svc.arrived;
         if (!here || !onFloor || atWindow || now > k.at + 10) {
           if (onFloor) P.remove(k.p);
-          if (here && !atWindow) p.carry(k.name, true);
+          if (!atWindow) this.#giveBack(k);
           this.pickups.splice(i, 1); continue;
         }
+        if (!k.back) continue; // 不撿的（潑掉的飲料、手機那些）：留在地上，人走了或時間到再收
         if (now < k.at || this.active.has(p) || !k.p.resting || (p.speed ?? 0) > 0.3) continue;
         const g = p.group.position, m = k.p.mesh.position;
-        if (Math.hypot(g.x - m.x, g.z - m.z) > 1.5) continue; // 太遠：等他走近或等到時間到
+        if (Math.hypot(g.x - m.x, g.z - m.z) > (k.hat ? 1.9 : 1.5)) continue; // 太遠：等他走近或等到時間到
         k.t = 0;
       }
       k.t += dt;
@@ -389,11 +434,11 @@ export class Bodies {
       if (!k.got && u > 0.5) {
         k.got = true;
         if (onFloor) P.remove(k.p);
-        if (here) { p.carry(k.name, true); this.m.sound.one('撿起來', 'cloth_rustle', p.group.position, { volume: 0.45 }); }
+        if (here) { this.#giveBack(k); this.m.sound.one('撿起來', 'cloth_rustle', p.group.position, { volume: 0.45 }); }
       }
       if (u >= 1 || this.active.has(p)) {
         if (rig) { rig.torso.rotation.x = 0; rig.armR.rotation.x = 0; rig.head.rotation.x = 0; }
-        if (!k.got && here) { if (onFloor) P.remove(k.p); p.carry(k.name, true); } // 彎腰到一半又被打：東西還是算拿回來了
+        if (!k.got && here) { if (onFloor) P.remove(k.p); this.#giveBack(k); } // 彎腰到一半又被打：東西還是算拿回來了
         this.pickups.splice(i, 1);
       }
     }
