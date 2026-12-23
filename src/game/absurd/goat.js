@@ -3,6 +3,7 @@
 // 玩家可以：趁牠沒吃掉單子趕快辦完、餵牠 DM 讓牠安靜、把繩子放掉、蓋退件章。放著不管：阿伯等到羊餓了就走。
 // 羊不會受傷：打牠、撞牠只會惹牠生氣。弱勢客人牠不頂，會繞開。
 import * as THREE from 'three';
+import { wayAround } from '../../scene/nav.js';
 import { LOBBY } from '../../scene/branch.js';
 import { makeForm, makeDmFlyer, makePassbook, makeStampMark } from '../props.js';
 import { V, mat, mesh, canvasTex, flatSheet, clamp, rnd, FONT } from './util.js';
@@ -194,7 +195,7 @@ export class Goat {
     this.#tickFlying();
     if (this.gs === 'rampage') this.#rampage(dt);
     else if (!here) { // 阿伯已經出門：羊跟出去
-      this.#walkTo(V(0.4, -17.5), 2.4, dt);
+      this.#walkTo(this.gp.z > -12.9 ? wayAround(s.crowd.colliders, this.gp, DOOR, R) : V(0.4, -17.5), 2.4, dt); // 沒有人牽的時候自己繞過長椅和紅龍
       if (this.gp.z < -15.5) { this.#removeGoat(); if (!this.over) { a.log('goat', '牧場主人攜山羊離開營業廳'); a.finish(this, 'gone'); } return; }
     } else if (this.gs === 'window') {
       let d = this.#walkTo(WINDOW_AT, 2.2, dt, 0.3);
@@ -418,6 +419,18 @@ export class Goat {
       this.#bonk(2);
     }
   }
+  // 防身用品：打不死，被打到就暴衝（weapons.js 的 #strike）
+  thing() { return this.goatGone ? null : { at: hitAt.set(this.gp.x + Math.sin(this.heading) * 0.12, 0.55 + this.rear * 0.4, this.gp.z + Math.cos(this.heading) * 0.12), r: 0.42, aim: true }; }
+  struck() {
+    if (this.gs === 'rampage') { this.shakeT = 0.4; this.#bleat(1, 0.75); this.rampT = Math.min(this.rampT, 14); return; } // 已經在衝了：再多衝一陣子
+    this.angry = 2; this.shakeT = 0.5; this.#loose('shot');
+  }
+  // 牽牠的人倒下了：牠嚇到衝一輪，然後自己走出去
+  onDead() {
+    this.svc = null; this.#clearKnot();
+    if (!this.over) this.a.log('goat', `牧場主人服務提前終止，山羊乙隻（耳標 ${TAG}）申請開戶案併案結束${this.#ate()}`);
+    if (this.gs !== 'rampage' && !this.goatGone) this.#loose('owner');
+  }
   #bonk(n) {
     const s = this.s;
     this.shakeT = 0.5; this.angry += n;
@@ -546,7 +559,7 @@ export class Goat {
     const posts = Math.max(0, this.#downPosts() - this.posts0);
     const hit = this.hitN;
     const bits = [posts && `撞倒紅龍柱 ${posts} 支`, hit > 0 && `頂撞來賓及同仁 ${hit} 人`].filter(Boolean);
-    a.log('goat_loose', `山羊（耳標 ${TAG}）${this.why === 'rope' ? '牽繩經行員解開後' : '受驚後掙脫牽繩'}於營業廳奔跑${bits.length ? '，' + bits.join('、') : ''}，經飼主帶回${this.#ate()}`, { boss: 2 });
+    a.log('goat_loose', `山羊（耳標 ${TAG}）${{ rope: '牽繩經行員解開後', shot: '遭防身用品擊中未受傷，受驚後', owner: '因飼主倒地受驚，' }[this.why] ?? '受驚後掙脫牽繩'}於營業廳奔跑${bits.length ? '，' + bits.join('、') : ''}，${s.crowd.list.includes(c) ? '經飼主帶回' : '之後自行離開營業廳'}${this.#ate()}`, { boss: 2 });
     this.gs = 'lead'; this.caught = false; this.leaving = true;
     if (s.crowd.list.includes(c)) {
       const en = s.branch.anchors.entrance;
@@ -562,4 +575,5 @@ export class Goat {
   dispose() { this.#clearKnot(); if (!this.goatGone) this.#removeGoat(); }
 }
 Goat.prototype.exclusive = true;
-const v = new THREE.Vector3();
+const DOOR = V(0.4, -13.3);
+const v = new THREE.Vector3(), hitAt = new THREE.Vector3();

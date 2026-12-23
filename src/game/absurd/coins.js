@@ -162,7 +162,7 @@ export class Coins {
     if (this.phase !== 'in') return;
     this.phase = 'stop';
     c.face(0); c.person.setAction('idle');
-    a.seq([
+    this.lines = a.seq([
       0.5, () => { a.say(c, 'coins.in'); },
       2.2, () => { a.say('guard', 'coins.guard'); if (!s.react.guardBusy) s.guard.setAction('point_down'); },
       1.7, () => { if (!s.react.guardBusy) s.guard.setAction('arms_crossed'); c.face(Math.PI); this.phase = 'tip'; this.tipT = 0; s.audio.play('chair_creak', { at: this.cart.position, volume: 1, rate: 0.7 }); }, // 回頭，手一放
@@ -223,6 +223,7 @@ export class Coins {
     if ((this.phase === 'in' || this.phase === 'stop') && s.crowd.list.includes(c)) { // 推著走；停下來時車頭轉向櫃檯
       const f = c.person.group.rotation.y;
       this.cart.position.set(c.pos.x + Math.sin(f) * 0.95, 0, c.pos.z + Math.cos(f) * 0.95); this.cart.rotation.y = f;
+      if (this.phase === 'in') s.react.mayhem.weapons?.after.shove(this.cart.position, 0.75);
       const P = c.person; P.rig?.armL?.rotation && (P.rig.armL.rotation.x = -0.9, P.rig.armR.rotation.x = -0.9);
       this.rollT -= dt; if (this.rollT <= 0 && this.phase === 'in') { this.rollT = 0.5; s.audio.play('chair_roll', { at: this.cart.position, volume: 1, rate: 0.6 }); }
     } else if (c.person.rig?.armL?.rotation && !this.armsDown) { this.armsDown = true; c.person.rig.armL.rotation.x = c.person.rig.armR.rotation.x = 0; }
@@ -273,6 +274,9 @@ export class Coins {
     a.say('guard', 'coins.slip');
     a.later(1.6, () => { a.guardHome(); });
   }
+
+  // 倒零錢的人倒下了：硬幣照樣收回推車，推車推出去
+  onDead() { this.svc = null; this.#end('dead', `存戶服務提前終止，一元硬幣 300,000 枚由警衛代為清點裝車，暫存騎樓${this.#falls()}`); }
 
   #falls() { const n = this.patch?.falls ?? 0; return n ? `；期間來賓及同仁滑倒 ${n} 人次` : ''; }
 
@@ -332,6 +336,7 @@ export class Coins {
   #end(outcome, text, extra = {}, delay = 1.5) {
     const a = this.a; if (this.over) return;
     this.ended = true;
+    if (this.phase === 'in' || this.phase === 'stop') this.lines?.cancel(); // 還沒倒出來：不倒了
     a.log('coins', text, extra);
     a.finish(this, outcome);
     a.later(delay, () => { if (this.phase === 'done') return; a.slick.remove(this.patch); this.phase = 'gather'; this.cart.userData.tip.rotation.x = 0; this.sea.gather(this.cart.position, 3.2); this.gT = 0; this.s.audio.play('coins', { at: this.cart.position, volume: 0.9 }); a.later(1.6, () => this.s.audio.play('coins', { at: this.cart.position, volume: 0.8, rate: 1.2 })); });
@@ -341,7 +346,13 @@ export class Coins {
     const c = this.c, a = this.a;
     // 警衛把推車推出去：推車自己滑到門口外面
     const from = this.cart.position.clone(), g = this.cart; let t = 0;
-    const step = () => { t += 0.05; const k = Math.min(1, t / 5); g.rotation.y = Math.PI; g.position.set(from.x + (3.0 - from.x) * Math.min(1, k * 2.5) * (k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45), 0, from.z + (-18.5 - from.z) * k); if (k < 1) a.later(0.05, step); else this.swept = true; };
+    const step = () => {
+      const s = this.s; // 前面站著員警、警衛、玩家：等一下再過（最多等 6 秒）；躺在路上的人頂到旁邊
+      s.react.mayhem.weapons?.after.shove(g.position, 0.75);
+      const stop = [...s.police.officers, s.guard, ...a.actors].some((p) => p.group.position.z < g.position.z && p.group.position.distanceTo(g.position) < 1.1);
+      if (stop && (this.waited = (this.waited ?? 0) + 0.05) < 6) { a.later(0.05, step); return; }
+      // 先繞過長椅，再從大門中間出去
+      t += 0.05; const k = Math.min(1, t / 5), z = from.z + (-18.5 - from.z) * k, out = Math.min(1, Math.max(0, (-10.6 - z) / 2.6)); g.rotation.y = Math.PI; g.position.set(from.x + (3.0 - from.x) * Math.min(1, k * 2.5) + (1.1 - 3.0) * out, 0, z); if (k < 1) a.later(0.05, step); else this.swept = true; };
     step(); void c;
   }
   lingering() { return !this.swept; }

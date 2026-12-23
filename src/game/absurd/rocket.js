@@ -304,7 +304,7 @@ export class Rocket {
     const s = this.s, r = s.react, out = [];
     for (const c of s.crowd.list) {
       if (c.state === 'outside' || c.pos.z < -14.2) continue;
-      out.push({ person: c.person, pos: c.pos, fragile: !!c.event?.protected || r.isFragileCust(c), c });
+      out.push({ person: c.person, pos: c.pos, fragile: r.mayhem.weapons?.after.protects({ kind: 'customer', customer: c, person: c.person }) ?? (!!c.event?.protected || r.isFragileCust(c)), c }); // 跟武器用同一個「碰不得」
     }
     for (const p of [s.guard, s.coworker, s.bossAway ? null : s.boss, ...s.police.officers, ...this.a.actors]) if (p) out.push({ person: p, pos: p.group.position, fragile: false });
     if (s.errand?.npc) out.push({ person: s.errand.npc.person, pos: s.errand.npc.person.group.position, fragile: true });

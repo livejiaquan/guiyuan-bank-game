@@ -66,6 +66,7 @@ function factRows(f) {
 const SPICY = [
   [96, /^wp_(kill|cart|hide|police_clean|confiscate|staff)$/], // 防身用品（同一種只有前兩筆叫這個名字，見 mayhem/cleanup.js）
   [100, /^(police_arrest|viral|hurt|knockdown|rice_face|gate_flatten|phone_smash)$/], // knockdown：有人被打倒在地上
+  [95, /^absurd_/], // 荒唐事件：一班最多三件，各一兩筆
   [98, /^catch_back$/], // 客人接住你丟的東西丟回來（有沒有打中你）
   [92, /^(obj_monitor|obj_glass|obj_atm|obj_kiosk|obj_water|guard_tidy)$/], // 砸到東西、紅龍被撞倒由警衛扶起來
   [90, /^(throw_hit|throw_owned|poke|reject_spite|mic_roast|mic_peipei|jelly|grease_slip|alarm_false)$/],

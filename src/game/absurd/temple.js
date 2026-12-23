@@ -78,7 +78,7 @@ export class Temple {
     this.#blocks(dt);
     // 神像：抱在胸前走；到窗口請到檯面上
     const st = this.statue;
-    if (this.onDesk) { const to = v.set(-0.46, 1.08, -0.34); st.position.lerp(to, Math.min(1, dt * 6)); st.rotation.y += (0.32 - st.rotation.y) * Math.min(1, dt * 6); } else if (here) {
+    if (this.goHome !== undefined) this.#float(dt); else if (this.onDesk) { const to = v.set(-0.46, 1.08, -0.34); st.position.lerp(to, Math.min(1, dt * 6)); st.rotation.y += (0.32 - st.rotation.y) * Math.min(1, dt * 6); } else if (here) {
       const f = c.person.group.rotation.y, d = 0.3; st.position.set(c.pos.x + Math.sin(f) * d, (c.sit > 0.5 ? 0.72 : 0.92) + Math.sin(t * 2) * 0.004, c.pos.z + Math.cos(f) * d); st.rotation.y = f;
       const rig = c.person.rig; if (rig?.armL && !this.arms) { this.arms = true; c.person.nudge('armL', 0.01, 0, 0); } if (rig) { rig.armL.rotation.set(-0.95, 0, -0.18); rig.armR.rotation.set(-0.95, 0, 0.18); c.person._rigActive = true; }
     }
@@ -89,6 +89,33 @@ export class Temple {
       if (this.waitT > 6 && !this.hi) { this.hi = true; const n = a.near(c.pos, 5, 1)[0]; if (n) { n.person.setAction('bow'); a.say(n, 'temple.neighbor', { urgent: false }); a.later(3, () => { if (n.state === 'waiting') n.person.setAction(n.idleAction); }); } }
       if (this.waitT > 170 || (s.phase !== 'shift' && this.waitT > 2)) { a.say(c, 'temple.bored'); a.later(2.5, () => s.crowd.leave(c)); this.#end('bored', '福德正神由廟方陪同到行欲辦理開戶，候位期間經擲筊決定改日再來'); }
     }
+  }
+
+  // 抱神像的人倒下了：神像不會掉，自己飄回門口（沒有人敢去搬）
+  onDead() {
+    this.svc = null; this.onDesk = false; this.a.unhit(this.hitS); this.#armsDown();
+    for (const b of this.pair ?? []) this.a.remove(b); this.a.remove(this.hitB); this.pair = null;
+    this.goHome = 0;
+    this.#end('dead', '廟方人員服務提前終止，福德正神未受影響，自行離開營業廳');
+  }
+  #float(dt) {
+    const st = this.statue, p = st.position, en = this.s.branch.anchors.entrance; this.goHome += dt;
+    if (this.goHome < 1.5) { p.y += (1.75 - p.y) * Math.min(1, dt * 2.5); return; } // 先升到大家頭上
+    const to = p.z > en.z + 0.3 ? v.set(en.x, 2.15, en.z) : v.set(en.x, 2.15, -19), d = v2.copy(to).sub(p), len = d.length();
+    if (len > 0.05) { p.addScaledVector(d, Math.min(1, dt * 2.2 / len)); st.rotation.y = Math.atan2(d.x, d.z); }
+    if (p.z < -18.5) this.away = true;
+  }
+  // 防身用品四種都打不到祂：往祂那邊去的，轉彎打到襄理（襄理不在就是警衛）
+  thing() { return this.statue.parent && !this.away ? { at: hitAt.copy(this.statue.position).setY(this.statue.position.y + 0.2), r: 0.26 } : null; }
+  struck(h) {
+    const s = this.s, m = s.react.mayhem, boss = !s.bossAway && s.boss.group.visible && s.bossState !== 'vault', who = boss ? s.boss : s.guard;
+    const head = who.getHeadPosition(new THREE.Vector3()), from = h.at.clone(), up = from.clone().lerp(head, 0.5).setY(3.1);
+    s.audio.play('sting_tada', { volume: 0.35, rate: 1.3 }); m.sparks(from, v.set(0, 1, 0), 8, [0xffe788, 0xffc94b], 2.6);
+    h.tracer(from, up); this.a.later(0.08, () => h.tracer(up, head));
+    this.a.later(0.16, () => m.weapons.after.hit({ kind: boss ? 'boss' : 'guard', person: who }, { weapon: h.weapon, zone: 'head', dir: head.clone().sub(up).normalize(), at: head, dmg: 1, power: h.W.power }));
+    this.turned++;
+    if (this.turned <= 2) this.a.log('temple_turn', `行員使用${h.name}，於福德正神前轉向，擊中${boss ? '襄理' : '警衛'}`, { boss: 1 });
+    if (this.turned === 1) this.a.say(this.c, 'temple.turn', { delay: 1.2 });
   }
 
   // ---------- 往祂那邊丟的東西會轉彎 ----------
@@ -194,9 +221,9 @@ export class Temple {
     else this.#end('ignored', `福德正神申請開戶，擲筊 ${this.casts} 次未取得共識，改日再辦`);
   }
   #end(o, text) { if (this.over) return; this.ended = true; this.a.log('temple', text); this.a.finish(this, o); }
-  lingering() { return this.s.crowd.list.includes(this.c); }
+  lingering() { return this.goHome !== undefined ? !this.away : this.s.crowd.list.includes(this.c); }
   dispose() { this.a.unhit(this.hitS); this.a.remove(this.statue); for (const b of this.pair ?? []) this.a.remove(b); this.a.remove(this.hitB); for (const f of this.fly) this.a.remove(f.mesh); }
 }
 Temple.prototype.exclusive = true;
 const HOME_Y = 1.125, BX = 0.13, BZ = 0.08;
-const v = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
+const v = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), hitAt = new THREE.Vector3();

@@ -6,6 +6,7 @@ import { createPerson } from '../characters/person.js';
 import { LOBBY, WINDOWS_X } from '../scene/branch.js';
 import { walkStep, startWalk, turn } from './walk.js';
 import { COUNTER_TOP } from '../scene/branch.js';
+import { wayAround } from '../scene/nav.js';
 
 let seedCounter = 1000;
 if (LOW) setAtlasScale(0.75); // 省電模式：人物貼圖 2048 → 1536，顯示記憶體少一半
@@ -356,6 +357,7 @@ export class Crowd {
   }
 
   leave(c, { angry = false, dazed = false } = {}) {
+    if (c.dead) return; // 已經躺下了
     if (c.seat) { c.seat.taken = null; c.seat = null; }
     c.state = 'leaving';
     c.path = []; c.onArrive = null; // 還在走去座位的人也停下來，不然走到了會變回「等候中」又被叫號
@@ -386,7 +388,22 @@ export class Crowd {
 
   // 給不是客人的角色（警察、訪客那種照固定幾個點走的）用：點照舊，但兩點之間有紅龍就從柱子外面繞，點剛好落在紅龍上就挪到旁邊。
   // 只看紅龍（branch.stanchions.colliders，bank 線提供；沒有就原樣回傳），其他家具他們原本的點就排好了。
-  aroundBelts(from, points) {
+  aroundBelts(from, points) { return this.#aroundBodies(from, this.#aroundBelts(from, points)); }
+  // 路上躺著人：那一段改走繞過家具、紅龍和地上的人的路；要站的地方剛好躺著人就站旁邊。bodies 由 mayhem/cleanup.js 的 boxes() 提供
+  #aroundBodies(from, points) {
+    const bodies = this.bodies?.() ?? []; if (!bodies.length) return points;
+    const all = [...this.colliders, ...bodies], pad = 0.3;
+    const inside = (p, L) => L.some((c) => p.x > c.minX - pad && p.x < c.maxX + pad && p.z > c.minZ - pad && p.z < c.maxZ + pad);
+    const out = []; let at = from;
+    for (const p of points) {
+      let to = p;
+      if (inside(p, bodies)) search: for (let r = 0.4; r < 2.6; r += 0.3) for (let i = 0; i < 12; i++) { const q = new THREE.Vector3(p.x + Math.sin(i / 6 * Math.PI) * r, 0, p.z + Math.cos(i / 6 * Math.PI) * r); if (q.z < -1.1 && q.z > -13.2 && Math.abs(q.x) < 8.2 && !inside(q, all)) { to = q; break search; } }
+      if (bodies.some((c) => crosses(at, to, c))) for (let i = 0, a = at; i < 10; i++) { const q = wayAround(all, a, to, 0.3); if (q === to) break; out.push(q.clone()); a = q; }
+      out.push(to.clone()); at = to;
+    }
+    return out;
+  }
+  #aroundBelts(from, points) {
     const belts = this.branch.stanchions?.colliders?.filter((c) => c.minZ > -1e5);
     if (!belts?.length) return points.map((p) => p.clone());
     const pad = 0.4;

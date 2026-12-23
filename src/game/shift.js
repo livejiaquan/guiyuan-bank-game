@@ -621,7 +621,7 @@ export class Shift {
   #onAction(a) {
     if (this.phase === 'ended') return;
     if (a === 'pause' || a === 'unlocked') { this.onPause?.(); return; }
-    if (this.react.mayhem.act?.(a)) return; // 手上拿著防身用品：F／紅色大鍵是用它（mayhem/weapons.js）
+    if (this.react.mayhem.act?.(a)) return; // 手上拿著防身用品：F／紅色大鍵是用它；東西正飛回來的時候一樣是接（mayhem/weapons.js）
     if (a === 'throw') return this.react.mayhem.catches?.parry() || this.#throw(); // 有人正把東西丟回來：這一下是接（mayhem/catch.js）
     if (a === 'quick:call') return this.#callNext();
     if (a === 'quick:mic') return this.#useMic();
@@ -1964,5 +1964,7 @@ export class Shift {
     if (this.errand?.npc) t.push({ person: this.errand.npc.person, kind: 'errand' });
     for (const o of this.police?.officers ?? []) t.push({ person: o, kind: 'police' });
     this.projectiles.targets = t;
+    // 客人走路要繞開的人：行員之外，在場的員警、荒唐事件的人也算
+    this.crowd.extras = [this.guard, this.boss, this.coworker, ...(this.police?.officers ?? []), ...(this.absurd?.actors ?? [])].map((p) => ({ pos: p.group.position, person: p }));
   }
 }

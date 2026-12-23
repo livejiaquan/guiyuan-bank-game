@@ -7,8 +7,11 @@
 //   events.js  事件物件可以自己帶開場白（open）和「問用途」的回話（ask）
 //   網址 ?absurd=robber 直接觸發某一個（逗號可以排好幾個；?absurd=none 這一班不出事件）
 //
-// 給之後武器線接的介面：每個事件有 actors()（回傳 [{ person, role, customer? }]）和 onWeapon?(kind, actor)，
-// 例如搶匪看到玩家也拿槍。這一版還沒有人呼叫。
+// 跟武器（mayhem/weapons.js、cleanup.js）的接點：
+//   extras()    不在人群名單裡、但打得到的人（陪搶匪的員警、珍奶工程師）
+//   things()    打不死但會有反應的東西：事件的 thing() 回 { at, r }，被打到呼叫 struck()（羊、神像）
+//   onDead()    事件帶來的客人倒下了，由事件自己收場；倒下的人之後歸 cleanup.js 管（收屍、拖走）
+//   handOver()  員警看到你開槍，不陪搶匪等了，交給 police.js
 import * as THREE from 'three';
 import { Stage } from '../stage.js';
 import { prepPerson } from '../quality.js';
@@ -118,6 +121,7 @@ class Absurd {
         this.begin(p.name);
       }
     }
+    this.#watchDead();
     this.#watchSvc();
     for (let i = this.active.length - 1; i >= 0; i--) {
       const ev = this.active[i];
@@ -128,6 +132,19 @@ class Absurd {
     this.slick.tick(dt);
     this.#unstick(dt);
   }
+
+  // 事件帶來的客人被防身用品放倒：一個人只通知一次，事件自己收場
+  #watchDead() {
+    for (const ev of this.active) {
+      const c = ev.c; if (!c?.dead || c.abDead) continue;
+      c.abDead = true;
+      try { ev.onDead?.(c); } catch (e) { console.error('[absurd]', ev.name, e); }
+      this.finish(ev, 'dead');
+    }
+  }
+  extras() { return this.active.flatMap((e) => e.extras?.() ?? []); }
+  things() { const out = []; for (const e of this.active) { const q = e.thing?.(); if (q) out.push({ thing: e, ...q }); } return out; }
+  handOver() { return this.active.flatMap((e) => e.handOver?.() ?? []); }
 
   // 事件的客人走不到目的地就當作到了（大廳坐滿時的臨時站位有可能剛好落在紅龍柱裡，永遠走不到，事件就卡住）
   #unstick(dt) {
@@ -160,7 +177,7 @@ class Absurd {
     }
     if (this.mySvc && s.svc !== this.mySvc) {
       const old = this.mySvc; this.mySvc = null;
-      old.ab.onSvcEnd?.(old, old.stepIndex >= old.steps.length);
+      if (!old.customer.dead) old.ab.onSvcEnd?.(old, old.stepIndex >= old.steps.length);
     }
   }
 
@@ -180,7 +197,7 @@ class Absurd {
 
   // ---------- 事件共用的小工具 ----------
   // 說一句。who：'peipei'｜'guard'｜'boss'｜Customer｜{ person, name }；key 是 lines.js 的鍵
-  say(who, key, { urgent = true, delay = 0 } = {}) { this.s.talk.say(who, T(key), { urgent, delay, ttl: 9 }); }
+  say(who, key, { urgent = true, delay = 0 } = {}) { if (who?.dead) return; this.s.talk.say(who, T(key), { urgent, delay, ttl: 9 }); }
   // 記進事件簿（日報會列出來）。公文語氣。
   log(kind, text, extra = {}) { return this.s.ledger.log(`absurd_${kind}`, text, extra); }
   later(sec, fn) { return this.stage.later(sec, fn); }

@@ -37,6 +37,7 @@ const RALLY_WINDOW = 0.45;      // 東西到你面前之前這麼久內按都算
 const RALLY_REACH = 0.8;        // 離你這麼近就接得到（公尺）
 const RALLY_SPEED = 13, RALLY_FASTER = 0.12; // 你轟回去多快；每多一回合雙方都快這個比例
 const RALLY_CATCH = [0.85, 0.72, 0.58, 0.45, 0.3, 0]; // 你第幾次轟回去、他接得住的機率：第 6 次一定接不住
+const GUN_LOCK = 0.35;          // 拿著防身用品時：從他蓄力到東西落地（或被你接走），再過這麼久扳機才恢復
 const RALLY_POWER = 1.9;        // 他沒接到：再輕的東西也打得飛
 const ANY_RATE = 0.5;           // 罵的話有這麼高的機率是「你什麼意思啊？叫你主管出來！小心我報警喔！」，其餘照他是什麼人
 
@@ -86,6 +87,7 @@ export class Catches {
   // 每一班重新開始
   reset() {
     this.clear();
+    this.lockT = 0; this.#prompt(false);
     this.since = 0; // 連續幾次沒被接
     this.lastCaught = false;
     this.looseList.length = 0;
@@ -172,6 +174,14 @@ export class Catches {
     const q = this.#of(c), s = this.m.s;
     if (!q) return;
     q.todo.length = 0; q.pose = null;
+    if (q.rally && !q.result) { // 對打到一半：記一筆就收掉，飛在路上的東西變成普通的東西
+      this.m.react.ledger.log('catch_back', `${this.#rallyText(q)}，${q.name} 中途退出`, { who: q.name, obj: q.kind, rally: q.rally });
+      if (q.stage === 'reach') q.p.catcher = null;
+      if (q.back) q.back.rally = null;
+      q.result = 'cut';
+      if (q.mesh) this.#fumble(q); else this.#end(q);
+      return;
+    }
     if (q.stage === 'reach') { q.p.catcher = null; this.missed(q.p); return; }
     if (q.mesh) { this.#fumble(q); return; }
     if (q.stage === 'thrown' && !q.simple) { // 已經丟出來了：事件簿照記
@@ -232,10 +242,15 @@ export class Catches {
 
   // ---------- 來回對打 ----------
   // 現在按下去接得到的那一段；沒有就 null
+  #canRally(q) { return !!q.c && !!OBJ[q.kind] && q.c.event?.arch !== 'grandma' && !q.c.event?.protected && !this.m.react.isFragileCust(q.c); } // 弱勢、長輩不對打
+  // 正要丟、或已經往你這邊飛（還沒落地、沒打中）
+  #incoming(q) { const p = q.back; return this.#canRally(q) && (q.stage === 'windup' || (q.stage === 'thrown' && !q.result && !!p && !p.dead && !p.hit && !p.bounces)); }
+  // 武器那邊問：現在紅鍵是「接」不是「開槍」（weapons.js 的 act、update）
+  get gunLock() { return this.lockT > 0; }
   #ready() {
     const m = this.m, cam = m.s.camera.position;
     return this.acts.find((q) => {
-      if (!q.c || !OBJ[q.kind] || q.c.event?.arch === 'grandma' || q.c.event?.protected || m.react.isFragileCust(q.c)) return false; // 弱勢、長輩不對打
+      if (!this.#canRally(q)) return false;
       if (q.stage === 'windup') {
         const T = Math.max(0.12, q.mesh.position.distanceTo(cam) / this.#backSpeed(q));
         return this.#windup(q) - q.t + T <= RALLY_WINDOW && (!q.aim || Math.hypot(q.aim.x - cam.x, q.aim.z - cam.z) < RALLY_REACH);
@@ -314,7 +329,7 @@ export class Catches {
       document.body.appendChild(this.cue);
     }
     btn?.classList.toggle('catch', on);
-    if (span) span.textContent = on ? '接！' : '丟';
+    if (this.m.weapons) this.m.weapons.label(); else if (span) span.textContent = on ? '接！' : '丟'; // 手上拿著武器的話，接完要變回「開槍」
     this.cue.style.display = on ? 'block' : 'none';
   }
 
@@ -342,6 +357,7 @@ export class Catches {
     for (const q of [...this.acts]) if (this.#has(q)) this.#step(q, dt);
     const r = this.acts.length ? this.#ready() : null;
     this.#prompt(!!r && !r.parry);
+    this.lockT = this.acts.some((q) => this.#incoming(q)) ? GUN_LOCK : Math.max(0, (this.lockT ?? 0) - dt);
   }
 
   #step(q, dt) {

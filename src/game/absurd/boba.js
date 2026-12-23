@@ -85,6 +85,7 @@ export class Boba {
   tick(dt) {
     const a = this.a, s = this.s;
     this.t += dt;
+    if (this.eng && this.engC?.dead) this.#engDead();
     if (this.on) this.flow += dt;
     this.#fluid(dt);
     if (this.on) { const p = this.puddles.at(-1); if (p.r < 1.5) { p.r += dt * 0.1; p.m.scale.setScalar(p.r); p.patch.r = p.r * 0.72; } }
@@ -169,22 +170,27 @@ export class Boba {
     const a = this.a, s = this.s; if (this.over || !this.on) return;
     const p = this.eng = a.actor({ seed: 881, role: 'customer', archetype: 'delivery', who: '開計程車的大哥' }, 'm'); p.sure = true;
     p.group.position.set(1, 0, -18);
+    // 他不在人群名單裡：給武器那邊一個看起來像客人的東西（cleanup.js 的 #hitCustomer、#kill 用）
+    this.engC = { person: p, pos: p.group.position, abOwner: this, abName: '維修工程師', event: { who: '維修工程師', arch: 'delivery' }, voice: 'm', number: 0, state: 'visitor', path: [], sit: 0, goTo() {}, flee: () => this.#engOut() };
     const w = { person: p, name: '維修工程師' }, en = s.branch.anchors.entrance, z = ATMS[this.at];
     a.move(p, [en, V(-4.6, -11.0), V(-6.9, z - 0.7)], 2.2, () => {
       if (this.over) return this.#engOut();
       p.group.rotation.y = -Math.PI / 2 + 0.6; p.carry?.('drink', true); p.setAction('drink');
-      a.seq([2.4, () => { p.setAction('talk'); a.say(w, 'boba.eng1'); }, 2.6, () => { p.group.rotation.y = -Math.PI / 2; p.setAction('slam_counter'); s.audio.play('o_wood_1', { at: p.group.position }); s.audio.play('hit_hard', { at: p.group.position, volume: 0.6 }); },
+      this.engSeq = a.seq([2.4, () => { p.setAction('talk'); a.say(w, 'boba.eng1'); }, 2.6, () => { p.group.rotation.y = -Math.PI / 2; p.setAction('slam_counter'); s.audio.play('o_wood_1', { at: p.group.position }); s.audio.play('hit_hard', { at: p.group.position, volume: 0.6 }); },
         1.2, () => { p.setAction('drink'); }, 2.2, () => { p.setAction('talk'); a.say(w, 'boba.eng2'); this.#stop('repaired'); }, 2.6, () => this.#engOut()]);
     }, 'idle', { run: false });
   }
-  #engOut() { const p = this.eng; if (!p) return; this.a.move(p, [V(-4.6, -11), this.s.branch.anchors.entrance, V(2, -18.5)], 1.7, () => { this.a.dismiss(p); this.eng = null; }, 'idle'); }
+  extras() { return this.engC && !this.engC.dead && this.eng ? [{ person: this.eng, kind: 'customer', customer: this.engC }] : []; }
+  // 工程師倒下了：機器沒修好，照原本的樣子噴到珍珠用完
+  #engDead() { const p = this.eng; this.engSeq?.cancel(); this.a.stage.stop(p); this.a.actors.delete(p); this.eng = null; this.engDown = true; }
+  #engOut() { const p = this.eng; if (!p || p.leaving) return; p.leaving = true; this.engSeq?.cancel(); this.a.move(p, [V(-4.6, -11), this.s.branch.anchors.entrance, V(2, -18.5)], 1.7, () => { this.a.dismiss(p); this.eng = null; }, 'idle'); }
 
   #stop(outcome) {
     const a = this.a, s = this.s; if (this.over) return;
     this.on = false; this.all = false; this.loop?.stop?.(0.4);
     a.unhit(this.hitAtm); a.unhit(this.hitCup);
     const falls = this.puddles.reduce((n, p) => n + p.patch.falls, 0);
-    const tail = `${this.served + this.cups ? `，其間供應來賓及同仁 ${this.served + this.cups} 杯` : ''}${falls ? `，滑倒 ${falls} 人次` : ''}`;
+    const tail = `${this.served + this.cups ? `，其間供應來賓及同仁 ${this.served + this.cups} 杯` : ''}${falls ? `，滑倒 ${falls} 人次` : ''}${this.engDown ? '；到場工程師服務提前終止' : ''}`;
     if (outcome === 'repaired') { this.#show(['1 提款　2 轉帳', '3 珍奶（半糖）']); a.log('boba', `自動櫃員機吐出珍珠奶茶，經工程師到場試飲並校正甜度後恢復正常${tail}`); }
     else {
       this.#show(['今日售完', '明日請早'], ATMS[this.at], '#7a1418', '#fff');

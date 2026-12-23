@@ -116,14 +116,16 @@ export class Robber {
     for (const o of lookers) { o.person.lookAt(a.head(c)); a.later(2.6, () => o.person.lookAt(null)); }
     a.later(2.0, () => { if (lookers[0] && !this.gone) a.say(lookers[0], 'robber.queue'); });
     const g = a.guardTake();
+    this.shouted = true;
     const goKiosk = () => {
-      if (this.gone) return;
+      if (this.gone || this.phase !== 'rush') return; // 看到你拿槍，已經自己去抽號碼牌了
       a.say(c, 'robber.oh');
       c.person.setExpression('neutral');
       a.later(1.2, () => this.#toKiosk());
     };
     if (g) {
       a.move(g, [c.pos.clone().add(V(0.95, -0.7))], 2.2, () => {
+        if (this.gone) { a.guardHome(); return; }
         g.group.rotation.y = Math.atan2(c.pos.x - g.group.position.x, c.pos.z - g.group.position.z);
         g.setAction('point_down'); g.setAction('talk');
         a.say('guard', 'robber.guard');
@@ -137,7 +139,7 @@ export class Robber {
 
   #toKiosk() {
     const s = this.s, c = this.c, k = s.branch.anchors.ticketMachine;
-    if (this.gone) return;
+    if (this.gone || this.phase !== 'rush') return;
     this.phase = 'kiosk';
     c.goTo(s.crowd.route(c.pos, k), () => {
       s.audio.play('ticket_print', { at: { x: k.x, y: 1.1, z: k.z } });
@@ -166,6 +168,7 @@ export class Robber {
     if (this.over || this.gone || !c) return;
     if (!s.crowd.list.includes(c)) { this.#left('gone'); return; } // 被別的系統帶走（打烊散場、被打跑）
     if (c.state === 'leaving' || c.state === 'leaving_out') { if (!this.rejected && s.svc?.customer !== c && this.a.mySvc?.customer !== c) this.#left('gone'); return; }
+    this.#seeGun();
     if (this.second && this.phase === 'rush' && c.state === 'waiting') this.phase = 'wait';
     if (this.phase === 'wait' && c.state === 'waiting') {
       this.waitT += dt;
@@ -186,6 +189,39 @@ export class Robber {
       }
     }
   }
+
+  // 看到你手上也有槍：以為是同行。不喊了，乖乖去抽號碼牌、坐好等叫號
+  #seeGun() {
+    const a = this.a, s = this.s, c = this.c, gun = s.react.mayhem.weapons?.cur;
+    if (this.too || (gun !== 'pistol' && gun !== 'shotgun') || s.react.mayhem.bodies.busy(c.person)) return;
+    const shouting = c.state === 'ab_scene' && this.phase === 'rush' && this.shouted, waiting = c.state === 'waiting', window = s.svc?.customer === c && s.svc.arrived;
+    if (!(shouting || waiting || window) || c.pos.distanceTo(s.player.pos) > 11) return;
+    this.too = true;
+    a.stage.watch(c.person, 3);
+    c.person.setExpression('shocked');
+    if (shouting) c.person.setAction('hands_up');
+    a.say(c, 'robber.too');
+    a.log('robber_too', `來賓 ${a.nameOf(c)} 見行員亦持有防身用品，誤認為同業，改為安靜候位`);
+    a.later(2.6, () => { if (c.dead || this.gone) return; c.person.setExpression('neutral'); if (shouting && this.phase === 'rush') this.#toKiosk(); });
+  }
+
+  // 他倒下了：陪他等的員警收隊（看到是你開槍的話，會先由 handOver 交給派出所那邊）
+  onDead() {
+    this.gone = true;
+    this.alarmSeq?.cancel();
+    this.#escort();
+    if (!this.over) this.a.log('robber', '表明搶劫之來賓服務提前終止，搶案結案，存款餘額 87 元未提領');
+  }
+  extras() { return this.officers.filter((o) => o.state !== 'done').map((o) => ({ person: o.p, kind: 'police' })); }
+  handOver() {
+    const list = this.officers.filter((o) => o.state !== 'done' && o.p.group.position.z > -13.4);
+    if (!list.length) return [];
+    this.alarmSeq?.cancel();
+    for (const o of list) { this.#standUp(o); o.state = 'done'; this.a.stage.stop(o.p); this.a.actors.delete(o.p); o.p.setAction('idle'); }
+    this.officers = this.officers.filter((o) => !list.includes(o));
+    return list.map((o) => o.p);
+  }
+  #standUp(o) { if (!o.seat) return; o.p.group.position.set(o.seat.pos.x, 0, o.seat.pos.z); o.p.sitHeight = 0; o.seat.taken = null; o.seat = null; }
 
   // ---------- 輪到他 ----------
   onCalled(svc) {
@@ -301,7 +337,7 @@ export class Robber {
     }
     const [o1, o2] = this.officers;
     const en = s.branch.anchors.entrance;
-    a.seq([
+    this.alarmSeq = a.seq([
       2.2,
       (next) => {
         const to = atWindow() ? V(0.9, -2.6) : c.pos.clone().add(V(0.2, -1.2));
@@ -322,7 +358,7 @@ export class Robber {
           o.state = 'kiosk';
           a.move(o.p, s.crowd.route(o.p.group.position, k.clone().add(V(o.i * 0.5, 0.3))), 1.5, () => {
             s.audio.play('ticket_print', { at: { x: k.x, y: 1.1, z: k.z } });
-            a.later(1 + o.i * 0.6, () => this.#sit(o));
+            a.later(1 + o.i * 0.6, () => { if (o.state === 'kiosk') this.#sit(o); });
           }, 'ticket');
         }
       },
@@ -356,12 +392,12 @@ export class Robber {
     const live = this.officers.filter((o) => o.state !== 'out' && o.state !== 'done');
     if (!live.length) return;
     for (const o of live) {
-      if (o.seat) { o.p.group.position.set(o.seat.pos.x, 0, o.seat.pos.z); o.p.sitHeight = 0; o.seat.taken = null; o.seat = null; }
+      this.#standUp(o);
       o.state = 'out';
       const en = s.branch.anchors.entrance;
-      a.later(0.8 + o.i * 0.5, () => a.move(o.p, [...s.crowd.route(o.p.group.position, V(o.i ? 0.7 : -0.7, -12.4)), en, V(o.i ? 1.2 : -1.2, -18.5)], 1.6, null, 'idle'));
+      a.later(0.8 + o.i * 0.5, () => o.state === 'out' && a.move(o.p, [...s.crowd.route(o.p.group.position, V(o.i ? 0.7 : -0.7, -12.4)), en, V(o.i ? 1.2 : -1.2, -18.5)], 1.6, null, 'idle'));
     }
-    a.say({ person: live[0].p, name: '陳警員' }, 'robber.police3', { delay: 0.6 });
+    if (!this.c?.dead) a.say({ person: live[0].p, name: '陳警員' }, 'robber.police3', { delay: 0.6 });
     if (this.c && s.crowd.list.includes(this.c)) a.say(this.c, 'robber.ok', { delay: 2.2, urgent: false });
   }
 

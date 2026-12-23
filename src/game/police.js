@@ -366,6 +366,12 @@ export class Police {
     return true;
   }
 
+  // 接手已經在大廳裡的員警（荒唐事件「搶匪」按警鈴叫來的那兩位）
+  adopt(people) {
+    for (const o of people) if (this.officers.length < 2) { o.voiceId = 'police'; this.officers.push(o); }
+    this.present = this.officers.length > 0; this.s.refreshTargets?.();
+  }
+
   // 三級：口頭勸導 → 抄資料 → 帶回派出所。一次升一級。
   #ladder(call) {
     const s = this.s, job = this.job, [a, b] = this.officers;

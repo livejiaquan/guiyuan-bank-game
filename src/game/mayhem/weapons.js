@@ -168,8 +168,7 @@ export class Weapons {
       sw.classList.toggle('on', !!W); sw.classList.toggle('lock', this.lockT > 0);
       sw.lastElementChild.textContent = this.lockT > 0 ? `保管中 ${Math.ceil(this.lockT)}` : W ? '換武器' : '武器';
     }
-    const span = this.elThrow?.querySelector('span');
-    if (span) { span.textContent = W ? W.verb : '丟'; span.classList.toggle('two', W?.verb.length > 1); this.elThrow.setAttribute('aria-label', W ? W.verb : '丟出手上的東西'); }
+    this.label();
     const held = document.getElementById('held');
     if (held) {
       if (W) { if (!held.dataset.wp) { held.dataset.wp = '1'; held.dataset.was = held.textContent; held.dataset.wasEmpty = held.classList.contains('empty') ? '1' : ''; } held.classList.remove('empty'); held.textContent = W.mag ? `${W.name} ${this.reloading > 0 ? '換彈' : this.ammo[this.cur]}` : W.name; }
@@ -178,6 +177,14 @@ export class Weapons {
     this.elCross?.classList.toggle('hidden', !W);
     const n = this.after.pending();
     if (this.elGuard) { this.elGuard.classList.toggle('hidden', n === 0); this.elGuard.lastElementChild.textContent = n; }
+  }
+
+  // 紅鍵上的字：東西正飛回來是「接！」，其他時候是手上那把的動作
+  label() {
+    const span = this.elThrow?.querySelector('span'), W = WEAPONS[this.cur]; if (!span) return;
+    const text = this.m.catches?.prompting ? '接！' : W ? W.verb : '丟';
+    span.textContent = text; span.classList.toggle('two', text.length > 1);
+    this.elThrow.setAttribute('aria-label', text === '接！' ? '接住' : W ? W.verb : '丟出手上的東西');
   }
 
   // ---------- 拿、換、收 ----------
@@ -227,7 +234,10 @@ export class Weapons {
 
   // shift.js 的 #onAction 先問這裡。回 true = 這一下我處理掉了
   act(a) {
-    if (a === 'throw' && this.cur) { this.fire(); return true; }
+    if (a === 'throw' && this.cur) {
+      if (this.m.catches.gunLock) { this.m.catches.parry(); this.trigger = false; } else this.fire(); // 有東西飛回來：整段時間這顆鍵只管接，按早了也不會開槍
+      return true;
+    }
     if (a === 'useRelease') return this.after.release();
     return false;
   }
@@ -239,12 +249,22 @@ export class Weapons {
     const cam = s.camera, o = cam.getWorldPosition(new THREE.Vector3()), d = s.player.forward(new THREE.Vector3()).normalize();
     this.#assist(o, d, W);
     const hit = this.#trace(o, d, W.reach, W.melee);
+    if (hit?.thing) { this.#strike(W, o, d, hit); return; }
     // 弱勢的人：這一下打不出去（卡彈、打結、被阿嬤沒收）
     if (hit?.target && this.after.protects(hit.target)) { this.cd = 0.5; this.jamT = this.after.refuse(hit.target, this.cur, hit) ?? 0; this.#hud(); return; }
     this.cd = W.cd; this.shots++;
     if (W.mode === 'lash') this.#lash(W, o, d, hit);
     else if (W.mode === 'stab') this.#stab(W, o, d, hit);
     else this.#shoot(W, o, d, hit);
+  }
+
+  // 打到羊、神像：打不死，怎麼反應由那個事件決定（absurd/goat.js、temple.js 的 struck）
+  #strike(W, o, d, hit) {
+    const m = this.m;
+    this.cd = W.cd; this.shots++;
+    if (W.melee) { this.swing = 1; m.sound.one(W.name, W.snd[0], hit.at, { volume: W.snd[1], vary: 0.12, gap: 0.05, prio: 2, force: true }); m.shake(...W.shake); m.sparks(hit.at, d, 4, [0xffffff, 0xffe788], 2.2); }
+    else this.#shoot(W, o, d, hit);
+    hit.thing.struck({ weapon: this.cur, name: W.name, W, at: hit.at, dir: d, tracer: (a, b) => this.#tracer(a, b) });
   }
 
   #lash(W, o, d, hit) {
@@ -283,7 +303,7 @@ export class Weapons {
     if (W.shell) { v2.set(1.6, 2.2, 0.2).applyQuaternion(s.camera.quaternion); m.projectiles.spawn('coin', muzzle.clone().addScaledVector(d, -0.12), v2, { pool: 'coin', color: 0xd9b44a }); }
     // 打到誰：中間那一發加上散開的幾發，同一個人只算一次
     const rays = [{ d, hit }];
-    if (W.pellets) for (let i = 1; i < W.pellets; i++) {
+    if (W.pellets && !hit?.thing) for (let i = 1; i < W.pellets; i++) {
       const q = d.clone().add(v1.set(rnd(-1, 1), rnd(-0.6, 0.6), rnd(-1, 1)).multiplyScalar(W.spread)).normalize();
       rays.push({ d: q, hit: this.#trace(o, q, W.reach, false) });
     }
@@ -291,7 +311,7 @@ export class Weapons {
     for (const r of rays) {
       const h = r.hit;
       this.#tracer(muzzle, h ? h.at : o.clone().addScaledVector(r.d, W.reach));
-      if (!h) continue;
+      if (!h || h.thing) continue;
       if (h.target) {
         if (done.has(h.target.person)) continue; done.add(h.target.person);
         if (this.after.protects(h.target)) continue; // 流彈碰不到弱勢的人
@@ -320,17 +340,23 @@ export class Weapons {
     this.reloadCue = W.reload * 0.55;
   }
 
+  #targets() { const x = this.m.s.absurd?.extras(); return x?.length ? [...this.m.projectiles.targets, ...x] : this.m.projectiles.targets; }
   // 準星附近有人：把方向帶過去（手機帶得多一點）
   #assist(o, d, W) {
     const lim = this.s.player.isTouch ? AIM_ASSIST.touch : AIM_ASSIST.mouse;
     let best = null, bestA = lim;
-    for (const t of this.m.projectiles.targets) {
+    for (const t of this.#targets()) {
       const p = t.person; if (!p.group.visible) continue;
       const down = this.m.bodies.isDown(p);
       const q = down ? v1.copy(this.m.bodies.at(p, v3) ?? p.group.position).setY(0.25) : p.getHeadPosition(v1).setY(p.getHeadPosition(v3).y - (W.melee ? 0.25 : 0.02));
       const to = v2.copy(q).sub(o), dist = to.length(); if (dist > W.reach + 0.5 || dist < 0.2) continue;
       const a = Math.acos(Math.min(1, to.normalize().dot(d)));
       if (a < bestA) { bestA = a; best = to.clone(); }
+    }
+    for (const q of this.m.s.absurd?.things() ?? []) { // 羊也算（神像不算：不幫忙瞄祂）
+      if (!q.aim) continue;
+      const to = v2.copy(q.at).sub(o), dist = to.length(); if (dist > W.reach + 0.5 || dist < 0.2) continue;
+      const a = Math.acos(Math.min(1, to.normalize().dot(d))); if (a < bestA) { bestA = a; best = to.clone(); }
     }
     if (best) d.copy(best);
   }
@@ -344,7 +370,7 @@ export class Weapons {
       if (h) { wd = h.t * reach; wall = { name: h.name, nx: h.nx, ny: h.ny, nz: h.nz, at: new THREE.Vector3(h.x, h.y, h.z), dist: wd }; }
     }
     let best = null, bd = wd;
-    for (const t of m.projectiles.targets) {
+    for (const t of this.#targets()) {
       const p = t.person; if (!p.group.visible) continue;
       const g = m.bodies.at(p, v3) ?? p.group.position, H = p.height ?? 1.65, r = (p.radius ?? 0.3) + 0.04;
       if (m.bodies.isDown(p)) { // 躺在地上的：一顆貼地的球
@@ -365,6 +391,7 @@ export class Weapons {
       const y = o.y + d.y * tb;
       if (tb < bd && y > g.y - 0.02 && y < top) { bd = tb; best = { target: t, zone: y < g.y + H * 0.45 ? 'legs' : 'body' }; }
     }
+    for (const q of this.m.s.absurd?.things() ?? []) { const t = this.#sphere(o, d, q.at, q.r); if (t !== null && t < bd) { bd = t; best = { thing: q.thing }; } }
     if (best) { best.dist = bd; best.at = o.clone().addScaledVector(d, bd); return best; }
     return wall;
   }
@@ -439,6 +466,7 @@ export class Weapons {
       if (this.reloadCue > 0 && this.reloading <= this.reloadCue) { this.reloadCue = 0; this.m.sound.one('換彈:塞', W.reloadSnd ?? 'o_soft', undefined, { volume: 0.5, rate: 1.3, force: true }); }
       if (this.reloading <= 0) { this.ammo[this.cur] = W.mag; this.m.sound.one('換彈:好', 'o_click', undefined, { volume: 0.9, rate: 1.1, force: true }); this.#hud(); }
     }
+    if (this.m.catches.gunLock) this.trigger = false; // 按著連發的，接完要重新按
     if (this.trigger && p.enabled && this.cd <= 0) this.fire();
     // 手上的樣子：拿出來、後座力、揮／刺、換彈
     this.raise = Math.min(1, this.raise + raw * 6);

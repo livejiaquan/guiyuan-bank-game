@@ -107,6 +107,7 @@ export class Aftermath {
   get s() { return this.m.s; }
 
   rebind() {
+    if (this.s.crowd) this.s.crowd.bodies = () => this.boxes();
     for (const c of [...this.corpses]) this.#drop(c);
     for (const w of this.wet) w.parent?.remove(w);
     this.wet.length = 0;
@@ -121,7 +122,7 @@ export class Aftermath {
 
   #later(t, fn) { this.timers.push({ t, fn }); }
   #say(person, name, text, speaker, interrupt = true) { if (!person?.group?.parent) return; this.s.voice.say({ name, text, person, speaker, at: person.getHeadPosition(new THREE.Vector3()), interrupt }); }
-  #name(c) { return this.m.react.nameOf?.(c) ?? `A${c.number}`; }
+  #name(c) { return c.abName ?? this.m.react.nameOf?.(c) ?? `A${c.number}`; }
   // 同一種事記到第三筆以後種類加 _more：事件簿照記，日報「今天幹的好事」只把前兩筆排在最上面，才不會整排都是同一件事
   #log(kind, text, extra) { const n = this.logN[kind] = (this.logN[kind] ?? 0) + 1; this.s.ledger.log(n > 2 && REPEATS.has(kind) ? kind + '_more' : kind, text, extra); }
 
@@ -129,6 +130,7 @@ export class Aftermath {
   protects(t) {
     if (t.kind !== 'customer' && t.kind !== 'errand') return false;
     const c = t.customer, def = this.s.errand?.def, look = t.person._look;
+    if (c?.abOwner) return false; // 荒唐事件帶來的人（稱呼有「阿伯」的也是壯年）：打得到，收場由那個事件接（absurd/index.js 的 #watchDead）
     if (look?.feature === 'elder' || look?.build === 'elder' || GUARDED_ARCH.has(look?.kind)) return true; // 長相是長輩、阿嬤、被騙的人（大廳訪客、外場任務也一樣）
     if (t.kind === 'errand') return !def?.canHit || !!def.scam || GUARDED_WHO.test(def.npc?.who ?? '');
     return !!c.flattened || GUARDED_WHO.test(`${c.event?.who ?? ''}${c.label ?? ''}`) || GUARDED_ARCH.has(c.event?.arch) || !!c.event?.protected || !!this.m.react.isFragileCust(c);
@@ -142,7 +144,7 @@ export class Aftermath {
       this.m.catches.cut(c); // 本來要丟回來、在罵你的，先騰出手
       c.person.setAction('angry_point');
       this.keeper = teacher ? '老師' : '阿嬤';
-      if (teacher) this.#caption(c, '這個沒收。下課再來找我拿。'); else this.#say(c.person, this.#name(c), lines('grandma')[this.refused % 2], 'grandma');
+      this.#say(c.person, this.#name(c), teacher ? lines('teacher')[0] : lines('grandma')[this.refused % 2], teacher ? c.voice : 'grandma');
       this.m.sound.one('武器:被沒收', 'o_soft', undefined, { volume: 0.9, force: true });
       this.#later(3.6, () => { if (!c.dead && c.person.action === 'angry_point') c.person.setAction(c.state === 'at_window' ? 'idle' : c.idleAction ?? 'idle'); });
       // 東西真的在阿嬤手上：先舉起來給你看，手放下就跟著收到櫃檯底下
@@ -165,13 +167,11 @@ export class Aftermath {
     if (!prop?.parent || !hand) return;
     hand.getWorldPosition(v2); prop.position.copy(p.group.worldToLocal(v2)); prop.position.y += 0.05; prop.position.z += 0.03;
   }
-  // 退休老師的話沒有錄音：只上字幕，配一聲咕噥
-  #caption(c, text) { this.s.voice.subtitle?.(this.#name(c), text, 3); this.m.sound.vocal('mutter', c.voice !== 'm', c.pos, { volume: 0.8 }); }
   returned() {
     this.s.hud.toast(`${this.keeper}把東西放回抽屜了`);
     const c = this.granny; this.granny = null;
     this.grannyProp?.parent?.remove(this.grannyProp); this.grannyProp = null;
-    if (c && !c.dead && this.s.crowd.list.includes(c)) { if (this.keeper === '老師') this.#caption(c, '拿去。下不為例。'); else this.#say(c.person, this.#name(c), lines('grandma')[2], 'grandma'); }
+    if (c && !c.dead && this.s.crowd.list.includes(c)) { const T = this.keeper === '老師'; this.#say(c.person, this.#name(c), T ? lines('teacher')[1] : lines('grandma')[2], T ? c.voice : 'grandma'); }
   }
 
   // ---------- 打到人 ----------
@@ -329,6 +329,32 @@ export class Aftermath {
     if (corpse.p.group.parent) { corpse.p.group.parent.remove(corpse.p.group); try { corpse.p.dispose?.(); } catch { /* 已經收掉了 */ } }
     if (this.drag === corpse) this.drag = null;
   }
+  // 躺在地上的人各佔哪一塊（給 crowd.aroundBelts：員警、警衛推車、荒唐事件的人繞過去，不踩過去）
+  boxes() {
+    const out = [];
+    for (const c of this.corpses) {
+      if (c.state !== 'floor' && c.state !== 'fall') continue;
+      const g = c.p.group.position, m = this.#center(c, v1), hx = m.x * 2 - g.x, hz = m.z * 2 - g.z;
+      out.push({ minX: Math.min(g.x, hx) - 0.2, maxX: Math.max(g.x, hx) + 0.2, minZ: Math.min(g.z, hz) - 0.2, maxZ: Math.max(g.z, hz) + 0.2 });
+    }
+    return out;
+  }
+  // 別的推車（零錢那台）推過來：把躺在路上的人往旁邊頂開
+  shove(at, r) {
+    for (const c of this.corpses) {
+      if (c.state !== 'floor') continue;
+      const g = c.p.group.position, m = this.#center(c, new THREE.Vector3()), dx = (m.x - g.x) * 2, dz = (m.z - g.z) * 2;
+      const k = THREE.MathUtils.clamp(((at.x - g.x) * dx + (at.z - g.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+      const ox = g.x + dx * k - at.x, oz = g.z + dz * k - at.z, d = Math.hypot(ox, oz) || 1e-3, push = r - d;
+      if (push <= 0) continue;
+      const a0 = Math.atan2(ox, oz), a = [0, 0.8, -0.8, 1.5, -1.5, 2.2, -2.2].map((q) => a0 + q).find((q) => { const x = Math.sin(q) * push, z = Math.cos(q) * push; return this.#free(m.x + x, m.z + z, 0.25) && Math.min(g.z, g.z + dz) + z > LOBBY.minZ; }) ?? 0; // 都沒空位（門口）：往大廳裡面推
+      g.x = THREE.MathUtils.clamp(g.x + Math.sin(a) * push, LOBBY.minX, LOBBY.maxX); g.z = THREE.MathUtils.clamp(g.z + Math.cos(a) * push, LOBBY.minZ, LOBBY.maxZ);
+      this.m.sound.one('頂開', 'cloth_rustle', g, { volume: 0.5, gap: 0.6 });
+      this.#place(c);
+    }
+  }
+  // 抓帳差的時候地上的人不能點：1 元跑過去才不會點到他們
+  #unclick() { const L = this.s.branch.interact; for (const c of this.corpses) { const k = c.proxy ? L.indexOf(c.proxy) : -1; if (k >= 0) L.splice(k, 1); } }
   #seen(c) { return c.state !== 'gone' && !c.hidden && c.state !== 'cart'; }
   visible() { return this.corpses.filter((c) => this.#seen(c) || (c.state === 'cart' && !this.cart?.userData.cloth.visible)).length; }
   // 地上還有幾位等著處理（給 HUD 的按鈕）
@@ -337,7 +363,8 @@ export class Aftermath {
   // ---------- 旁邊的人 ----------
   #flee(c) {
     const s = this.s;
-    if (c.dead || !s.crowd.list.includes(c) || c.state === 'leaving' || c.state === 'leaving_out') return;
+    if (c.dead || (!c.flee && !s.crowd.list.includes(c)) || c.state === 'leaving' || c.state === 'leaving_out') return;
+    if (c.flee) return c.flee(); // 不在人群名單裡的人（工程師）：自己知道怎麼走
     this.m.catches.cut(c);
     if (s.svc?.customer === c) s.react.k.endService({ angry: true }); else s.crowd.leave(c, { angry: true });
     c.person.setExpression('shocked');
@@ -350,7 +377,7 @@ export class Aftermath {
     if (loud) m.sound.one('大廳驚呼', 'crowd_gasp', undefined, { volume: 0.5, gap: 4 });
     let talker = null;
     for (const c of [...s.crowd.list]) {
-      if (c === victim || c.dead || c.flattened || R.isFragileCust(c) || c.informing) continue;
+      if (c === victim || c.dead || c.flattened || R.isFragileCust(c) || c.informing || c.abOwner) continue; // 荒唐事件的人是來辦事的，不會被嚇走
       if (!['waiting', 'entering', 'visitor', 'called', 'at_window'].includes(c.state)) continue;
       const d = c.pos.distanceTo(at);
       if (!loud && d > 7) continue;
@@ -426,6 +453,7 @@ export class Aftermath {
   // 開了一槍（很大聲）
   shot(weapon, at) {
     this.count.shots++;
+    this.#adopt();
     this.#panic(at, { loud: true });
     if (this.s.police.present) return this.#caught('saw');
     this.#report();
@@ -434,6 +462,7 @@ export class Aftermath {
   // ---------- 報警、員警到場 ----------
   #report() {
     const s = this.s, k = this.cops;
+    this.#adopt();
     if (s.police.present) return this.#caught('saw');
     if (k.state !== 'idle' || s.phase !== 'shift') return;
     k.state = 'called'; k.t = rnd(...REPORT_DELAY);
@@ -441,6 +470,7 @@ export class Aftermath {
   // 在員警面前開槍、對員警開槍
   #caught(why) {
     const s = this.s, k = this.cops;
+    this.#adopt();
     if (k.caught || s.phase !== 'shift') return;
     if (s.bossAway && this.clock - k.scold < SCOLD_GAP) return;
     k.caught = true;
@@ -451,6 +481,8 @@ export class Aftermath {
     }, { force: true });
     if (!ok) k.caught = false; else k.state = 'onsite';
   }
+  // 被警鈴叫來、正在陪搶匪等叫號的員警（absurd/robber.js）：看到你開槍就不陪了，由派出所那一套接手處理你
+  #adopt() { const s = this.s; if (s.phase === 'shift' && !s.police.officers.length) { const list = s.absurd?.handOver() ?? []; if (list.length) s.police.adopt(list); } }
   // 「襄理今天請假」：只唸不抓
   #scold(P) {
     const k = this.cops, C = lines('copChill');
@@ -696,6 +728,7 @@ export class Aftermath {
       }
       if (!s.player.enabled) this.release();
     }
+    if (s.phase === 'audit') this.#unclick();
     this.#holdProp();
     this.#tickJob(dt);
     if ((this.newT -= dt) <= 0) { this.newT = 0.7; this.#newcomers(); if (this.count.ended && s.crowd.waiting.length < REFILL_BELOW && s.nextArrival > REFILL[1]) s.nextArrival = rnd(...REFILL); }

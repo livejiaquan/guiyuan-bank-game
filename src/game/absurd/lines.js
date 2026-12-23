@@ -21,6 +21,7 @@ export const LINES = {
     police2: ['police', '那你先辦，辦完跟我們走。'],
     police3: ['police', '辦好了？走。'],
     ok: ['m', '好。'],
+    too: ['m', '……你也是來搶的？'],
     peipei: ['coworker', '他有抽號碼牌喔，要照順序。'],
   },
 };
