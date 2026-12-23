@@ -9,7 +9,7 @@ import { powerOf } from './kinds.js';
 // ---------- 可以調的數字 ----------
 const LOOKAHEAD = 0.4;   // 東西到他身上之前最多幾秒決定接不接（人在窗口、飛不到這麼久的，出手那一刻就決定）
 const REACH = 0.2;              // 伸手至少要這麼久：太近來不及的話，東西最後那一小段會慢一點
-const BASE = 0.14;              // 合格的人接一樣普通的東西：接住的機率
+const BASE = 0.24;              // 合格的人接一樣普通的東西：接住的機率
 const TEMPER_UP = 0.10;         // 火氣大的最多再加這麼多（照脾氣 0～1 的比例）
 const YOUNG_UP = 0.07;          // 學生
 const DELIVERY_UP = 0.10;       // 外送員
@@ -35,20 +35,34 @@ const IGNORE_SEC = 20;          // 完全不理他這麼久，他就去找警衛
 const ANY_RATE = 0.5;           // 罵的話有這麼高的機率是「你什麼意思啊？叫你主管出來！小心我報警喔！」，其餘照他是什麼人
 
 // 這些動作中的人才有空接；滑手機、錄影、翻包包、正在演別的反應的都不接
-const CALM = new Set(['idle', 'sit', 'talk', 'ticket', 'peek', 'check_watch', 'sigh', 'arms_crossed', 'tap_counter', 'lean_in', 'hands_hips',
+const CALM = new Set(['idle', 'whisper', 'sit', 'talk', 'ticket', 'peek', 'check_watch', 'sigh', 'arms_crossed', 'tap_counter', 'lean_in', 'hands_hips',
   'sit_talk', 'sit_ticket', 'sit_peek', 'sit_check_watch', 'sit_sigh', 'sit_arms_crossed']);
 const SMEAR = { bento: ['#faf8ee', '#e9e2cf', '#a8622c', '#5aa33a'], lunch: ['#faf8ee', '#e9e2cf', '#a8622c', '#5aa33a'], drink: ['#b98a55', '#a06c3a', '#d9c3a0'], orange: ['#f49822', '#f7b24a'] };
+// 同一時間只有一個人在伸手、拿著、蓄力、丟（看得清楚是誰）；罵完在等你、襄理在賠罪、在講電話的，不擋別人接
+const SHOWING = new Set(['pick', 'reach', 'hold', 'windup']);
+const THROWN_BLOCK = 1.2;       // 東西丟出去這麼久之後，才輪得到下一個人接
+const MAX_ACTS = 4;             // 同時最多幾個人的事還沒收場
 const V = (x, z) => new THREE.Vector3(x, 0, z);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
 
 export class Catches {
-  constructor(mayhem) { this.m = mayhem; this.seq = null; this.looseList = []; this.lookahead = LOOKAHEAD; this.reach = REACH; this.reset(); }
+  constructor(mayhem) { this.m = mayhem; this.acts = []; this.looseList = []; this.lookahead = LOOKAHEAD; this.reach = REACH; this.reset(); }
+
+  // 最新的那一段（之前的人可能還在等你給交代，都在 acts 裡）
+  get seq() { return this.acts[this.acts.length - 1] ?? null; }
+  #has(q) { return this.acts.includes(q); }
+  #of(c) { return this.acts.find((q) => q.c === c); }
+  #start(q) { this.acts.push(q); return q; }
+  #drop(q) { const i = this.acts.indexOf(q); if (i >= 0) this.acts.splice(i, 1); }
+  // 有人正在接、正要丟，或還沒收場的太多了：先不要輪到別人
+  get showing() { return this.acts.length >= MAX_ACTS || this.acts.some((q) => SHOWING.has(q.stage) || (q.stage === 'thrown' && q.t < THROWN_BLOCK)); }
+  // 全部收掉（換班、測試）
+  clear() { for (const q of this.acts) if (q.mesh) this.m.s.scene.remove(q.mesh); this.acts.length = 0; }
 
   // 每一班重新開始
   reset() {
-    if (this.seq?.mesh) this.m.s.scene.remove(this.seq.mesh);
-    this.seq = null;
+    this.clear();
     this.since = 0; // 連續幾次沒被接
     this.lastCaught = false;
     this.looseList.length = 0;
@@ -69,17 +83,22 @@ export class Catches {
     return Math.min(P_MAX, p);
   }
 
-  eligible(p, c) {
+  // 他為什麼接不了這樣東西；接得了回傳 null
+  whyNot(p, c) {
     const person = c.person, r = this.m.react, s = this.m.s;
-    if (this.seq || p.owned || !OBJ[p.kind] || NO_CATCH.has(p.kind)) return false;
-    if (c.event?.arch === 'grandma' || c.event?.protected || r.isFragileCust(c)) return false; // 長輩、弱勢的人不走這一段
+    if (p.owned || !OBJ[p.kind] || NO_CATCH.has(p.kind)) return '這樣東西不能接';
+    if (c.event?.arch === 'grandma' || c.event?.protected || r.isFragileCust(c)) return '弱勢長輩'; // 長輩、弱勢的人不走這一段
+    if (this.#of(c)) return '他自己還沒收場';
+    if (this.showing) return '別人正在接或正要丟';
     const atWindow = c.state === 'at_window' && s.svc?.customer === c && s.svc.arrived;
-    if (!(c.state === 'waiting' || atWindow) || c.informing || c.path.length) return false;
-    if (this.m.bodies.busy(person) || !CALM.has(person.action) || (person.action === 'idle' && person.has('phone'))) return false;
-    if (person.holding('sack') || person.holding('drink')) return false; // 右手拿著東西
+    if (!(c.state === 'waiting' || atWindow) || c.informing || c.path.length) return '在走路';
+    if (this.m.bodies.busy(person)) return '正在被打的反應';
+    if (!CALM.has(person.action) || (person.action === 'idle' && person.has('phone'))) return `在${person.action}`;
+    if (person.holding('sack') || person.holding('drink')) return '右手拿著東西';
     const yaw = person.group.rotation.y, hs = Math.hypot(p.v.x, p.v.z) || 1;
-    return -(Math.sin(yaw) * p.v.x + Math.cos(yaw) * p.v.z) / hs > FACING; // 背對、側對的看不到
+    return -(Math.sin(yaw) * p.v.x + Math.cos(yaw) * p.v.z) / hs > FACING ? null : '背對'; // 背對、側對的看不到
   }
+  eligible(p, c) { return !this.whyNot(p, c); }
 
   // Projectiles 問：這樣東西 tt 秒後會到這個人身上，他接不接？（一樣東西只問一次）
   decide(p, target, tt) {
@@ -96,15 +115,15 @@ export class Catches {
     if (!yes) { this.since++; return false; }
     this.since = 0; this.lastCaught = true; st.caught++;
     const person = c.person;
-    this.seq = { c, person, p, kind: p.kind, name: this.m.react.nameOf(c), stage: 'reach', t: 0, tt, todo: [], mesh: null };
+    this.#start({ c, person, p, kind: p.kind, name: this.m.react.nameOf(c), stage: 'reach', t: 0, tt, todo: [], mesh: null });
     person.setAction('catch_reach'); person.setExpression('shocked');
     return true;
   }
 
   // 東西要飛到哪裡：他舉起來的那隻手（手還在往上舉的時候，用舉好之後大概的位置）
   handOf(target, out) {
-    const q = this.seq;
-    if (!q || q.person !== target.person || q.stage !== 'reach') return null;
+    const q = this.acts.find((x) => x.person === target.person && x.stage === 'reach');
+    if (!q) return null;
     const person = q.person;
     if (q.t > 0.2) return person.getHandPosition(out);
     const yaw = person.group.rotation.y;
@@ -113,16 +132,17 @@ export class Catches {
 
   // 沒接到（東西先撞到別的、或飛過頭）
   missed(p) {
-    const q = this.seq;
-    if (!q || q.p !== p || q.stage !== 'reach') return;
+    const q = this.acts.find((x) => x.p === p && x.stage === 'reach');
+    if (!q) return;
     this.stats.caught--; this.lastCaught = false;
     this.#end(q);
   }
 
   // 接住了
   caught(p) {
-    const q = this.seq, m = this.m, r = m.react;
-    if (!q || q.p !== p) return;
+    const q = this.acts.find((x) => x.p === p && x.stage === 'reach'), m = this.m, r = m.react;
+    if (!q) return;
+    this.#sawMore(q.c);
     q.mesh = m.projectiles.detach(p);
     q.stage = 'hold'; q.t = 0;
     q.person.setAction('catch_hold'); q.person.setExpression('angry');
@@ -156,29 +176,31 @@ export class Catches {
   // ---------- 被丟中之後撿起來丟回來（反應表的 throwBack）、把 DM 揉爛丟回來 ----------
   // 用同一套蓄力、出手、躲不躲得掉；只是沒有接住那一下，也不接後面的告狀流程。
   pickAndThrow(c, proj, { say = null } = {}) {
-    if (this.seq || !proj?.mesh || proj.dead) return false;
+    if (this.showing || this.#of(c) || !proj?.mesh || proj.dead) return false;
     // 被打到那一下先縮完（東西照樣掉下去），再把它撿起來
-    this.seq = { c, person: c.person, kind: proj.kind, name: this.m.react.nameOf(c), stage: 'pick', t: 0, todo: [], mesh: null, simple: { say, proj } };
+    this.#start({ c, person: c.person, kind: proj.kind, name: this.m.react.nameOf(c), stage: 'pick', t: 0, todo: [], mesh: null, simple: { say, proj } });
     return true;
   }
   throwFrom(person, mesh, kind, { c = null, say = null } = {}) {
-    if (this.seq) return false;
+    if (this.showing || (c && this.#of(c))) return false;
     this.m.s.scene.add(mesh);
-    this.seq = { c, person, kind, name: c ? this.m.react.nameOf(c) : '', stage: 'hold', t: HOLD - 0.12, todo: [], mesh, simple: { say } };
+    const q = this.#start({ c, person, kind, name: c ? this.m.react.nameOf(c) : '', stage: 'hold', t: HOLD - 0.12, todo: [], mesh, simple: { say } });
     person.setAction('catch_hold');
-    this.#follow(this.seq);
+    this.#follow(q);
     return true;
   }
 
   // ---------- 每幀 ----------
   update(dt) {
     this.#loose();
-    const q = this.seq;
-    if (!q) return;
+    for (const q of [...this.acts]) if (this.#has(q)) this.#step(q, dt);
+  }
+
+  #step(q, dt) {
     const { c, person } = q, m = this.m, s = m.s, cam = s.camera.position;
     if (!person.group.parent || person._disposed) return this.#end(q, true);
     q.t += dt;
-    for (let i = q.todo.length - 1; i >= 0; i--) if (q.t >= q.todo[i].at) { const fn = q.todo.splice(i, 1)[0].fn; fn(); if (this.seq !== q) return; }
+    for (let i = q.todo.length - 1; i >= 0; i--) if (q.t >= q.todo[i].at) { const fn = q.todo.splice(i, 1)[0].fn; fn(); if (!this.#has(q)) return; }
     const keep = (action) => { if (person.action !== action) person.setAction(action); };
     // 這一段指定的姿勢（指著你罵、講電話）不讓別的東西蓋掉，例如窗口客人等太久會自己看錶、敲桌子
     if (q.pose && person.action !== q.pose && !m.bodies.busy(person)) person.setAction(q.pose);
@@ -315,7 +337,7 @@ export class Catches {
     if (c.state === 'waiting' && !r.informer) {
       const toBoss = !s.bossAway && Math.random() < 0.5;
       r.ledger.log('catch_end', `${q.name} ${why}，自己走去找${toBoss ? '襄理' : '警衛'}告狀`, { who: q.name });
-      this.seq = null; person.lookAt(null);
+      this.#drop(q); person.lookAt(null);
       r.startInformer(c, { toBoss });
       return;
     }
@@ -329,8 +351,9 @@ export class Catches {
 
   // 你按鈴叫襄理（shift.js 的鈴會先問這裡）。回 true = 這邊接手
   onBell() {
-    const q = this.seq, m = this.m, s = m.s, r = m.react;
-    if (!q || q.simple || q.belled || !(q.stage === 'wait' || (q.stage === 'thrown' && q.t > 0.6))) return false;
+    const m = this.m, s = m.s, r = m.react;
+    const q = this.acts.findLast((x) => !x.simple && !x.belled && (x.stage === 'wait' || (x.stage === 'thrown' && x.t > 0.6)));
+    if (!q) return false;
     const { c, person } = q;
     if (s.bossAway) {
       // 襄理請假：珮珮姐代答（字幕就是原本按鈴那一句），他改口說要報警
@@ -354,7 +377,7 @@ export class Catches {
     r.ledger.log('boss_out', '林襄理跑出來賠罪（客人被丟，要找主管）');
     this.#pose(q, 'angry_point');
     s.bossWalker.go([s.branch.anchors.bossDoor, V(-1, 1.9), V(0.95, 0.95)], () => {
-      if (this.seq !== q) return r.k.bossReturn(0);
+      if (!this.#has(q)) return r.k.bossReturn(0);
       s.bossWalker.yaw = Math.PI;
       q.stage = 'bossHere'; q.t = 0;
       // 先鞠躬道歉 → 客人指著東西告狀 → 襄理轉頭念你 → 客人氣消一些
@@ -377,11 +400,14 @@ export class Catches {
     return true;
   }
 
+  // 還在等你給交代的人，看到你又去丟別人：不等了，馬上去告狀
+  #sawMore(c) { for (const q of this.acts) if (q.c !== c && q.stage === 'wait') { q.idle = IGNORE_SEC; q.sawMore = true; } }
+
   // 這個人又被你丟中（reactions.js 的 hitCustomer 會先問）。回 true = 這邊接手：他真的打 110
   hitAgain(c) {
-    const q = this.seq, m = this.m, r = m.react;
+    const q = this.#of(c), m = this.m, r = m.react;
+    this.#sawMore(c);
     if (!q || q.simple) return false;
-    if (q.c !== c) { if (q.stage === 'wait') { q.idle = IGNORE_SEC; q.sawMore = true; } return false; } // 他還在等你給交代，你卻去丟別人：不等了，馬上去告狀
     if (q.stage === 'reach' || q.stage === 'hold' || q.stage === 'windup') return false; // 還拿在手上就被打到：東西掉了，照一般被丟中處理
     if (q.called) return true;
     q.called = true; q.stage = 'police'; q.t = 0; q.todo.length = 0; q.pose = null; this.#thrown(q);
@@ -399,8 +425,8 @@ export class Catches {
 
   // 這一段結束：他回去做原本的事（坐著等的會自己坐回去）
   #end(q, gone = false) {
-    if (this.seq !== q) return;
-    this.seq = null;
+    if (!this.#has(q)) return;
+    this.#drop(q);
     if (q.mesh) { this.m.s.scene.remove(q.mesh); q.mesh = null; }
     if (gone) return;
     const { c, person } = q, s = this.m.s;

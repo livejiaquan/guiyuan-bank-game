@@ -3,7 +3,7 @@
 //    坐著的也會接、反應表的 throwBack 走同一套；四種後續都走得到（按鈴、繼續做事、又丟他、20 秒不理）。
 // 2. 襄理請假模式：按鈴由珮珮姐代答、他改口說要報警、沒有襄理出場；再照平常那樣亂丟 6 分鐘，量接住的比例、
 //    不連續接兩次、連七次沒人接下一個合格的一定接。
-// node tools/catch-test.mjs [baseUrl=http://localhost:5173/]
+// node tools/catch-test.mjs [baseUrl=http://localhost:5173/]　（SEED=2 換一組亂數；ONLY=chill 只跑請假模式和接住比例）
 import { chromium } from 'playwright-core';
 
 const base = process.argv[2] ?? 'http://localhost:5173/';
@@ -14,10 +14,10 @@ const check = (name, ok, detail = '') => checks.push([name, !!ok, detail]);
 
 async function open(chill) {
   const ctx = await browser.newContext({ viewport: { width: 640, height: 360 } });
-  await ctx.addInitScript(() => { // 固定亂數
-    let a = 0x2f6e2b1;
+  await ctx.addInitScript((seed) => { // 固定亂數
+    let a = (0x2f6e2b1 + seed * 7919) | 0;
     Math.random = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  });
+  }, +(process.env.SEED ?? 0));
   const page = await ctx.newPage();
   page.on('pageerror', (e) => { if (!/Pointer Lock/.test(e.message)) errors.push(`${chill ? '請假' : '一般'}：${e.message}`); });
   await page.goto(base + '?shot=play&quality=low', { waitUntil: 'networkidle' });
@@ -56,7 +56,7 @@ async function open(chill) {
         return false;
       },
       // 清掉上一段留下的狀態，下一段才不會互相影響
-      clean() { const s = T.s, C = T.C; if (C.seq) { C.seq.todo.length = 0; if (C.seq.mesh) s.scene.remove(C.seq.mesh); C.seq = null; } C.force = null; C.lastCaught = false; s.projectiles.clear(); C.looseList.length = 0; s.react.informer = null; },
+      clean() { const s = T.s, C = T.C; C.clear(); C.force = null; C.lastCaught = false; s.projectiles.clear(); C.looseList.length = 0; s.react.informer = null; },
       // 強制接住，演到丟回來罵完、開始看你做什麼
       toWait(kind, c) { const C = T.C; C.force = true; const p = T.s.debugThrow(kind, c); const ok = T.until(() => C.seq?.stage === 'wait', 12); C.force = null; return ok && p; },
     };
@@ -71,7 +71,7 @@ async function open(chill) {
 }
 
 // ---------- 1. 一般模式 ----------
-{
+if (process.env.ONLY !== 'chill') {
   const page = await open(false);
   const r = await page.evaluate(() => {
     const g = window.__game, T = window.__t, s = T.s, C = T.C, P = g.player, out = {};
@@ -172,6 +172,21 @@ async function open(chill) {
       out.others = { found: !!other, end: T.kinds(/^catch_end$/).slice(-1) };
       T.until(() => !C.seq, 6); T.clean(); }
 
+    // 窗口這位罵完還在等你，丟大廳的人照樣接得到；窗口這位看到了，馬上去告狀，兩邊都各自收場
+    { const c = T.call('uncle'); T.toWait('ticket', c); const first = C.acts[0];
+      const o = s.crowd.list.find((x) => { if (x.state !== 'waiting' || x.path.length) return false; const y = x.person.group.rotation.y; x.person.setAction(x.sit > 0.5 ? 'sit' : 'idle'); return C.eligible({ kind: 'ticket', v: new T.V(-Math.sin(y), 0, -Math.cos(y)) }, x); });
+      out.overlap = { found: !!o };
+      if (o) {
+        const y = o.person.group.rotation.y; P.pos.set(o.pos.x + Math.sin(y) * 2.5, 0, o.pos.z + Math.cos(y) * 2.5); g.advance(0.05);
+        C.force = true; s.debugThrow('ticket', o);
+        const held = T.until(() => C.seq?.c === o && C.seq.stage === 'hold', 3), both = C.acts.length === 2 && C.acts.includes(first); C.force = null;
+        const thrown = T.until(() => C.acts.some((q) => q.c === o && q.stage === 'thrown'), 3);
+        T.until(() => !C.acts.includes(first), 8);
+        const told = T.kinds(/^catch_end$/).some((x) => /看你還在丟別人/.test(x) && x.includes(first.name));
+        out.overlap = { found: true, held, both, thrown, told, done: T.until(() => !C.acts.length, 40) };
+      }
+      T.clean(); }
+
     // 弱勢、阿嬤：硬要他接也不接（放最後：丟他們會把警察引來）
     { let n = 0; const before = C.stats.caught;
       for (const [arch, opts] of [['grandma', {}], ['uncle', { fragile: true }], ['auntie', { fragile: true }]]) {
@@ -200,6 +215,7 @@ async function open(chill) {
   check('坐著等的晾 20 秒：自己走去告狀', r.ignoreSeated?.informer === 1 && /自己走去找/.test(r.ignoreSeated.end[0] ?? ''), r.ignoreSeated?.end?.[0] ?? '');
   check('又丟他：真的打 110，報案提到丟東西', r.again.ok && r.again.calls.length === 1 && /^report:.*丟/.test(r.again.calls[0]) && r.again.hitsAdded === 1 && r.again.said.length === 1 && /110/.test(r.again.end[0] ?? ''), `${r.again.calls[0] ?? '沒報案'}`);
   check('他在等你交代、你去丟別人：馬上喊警衛', r.others.found && /看你還在丟別人/.test(r.others.end[0] ?? ''), r.others.end[0] ?? '');
+  check('一個人還在等交代，別人照樣能接，兩邊各自收場', r.overlap.held && r.overlap.both && r.overlap.thrown && r.overlap.told && r.overlap.done, JSON.stringify(r.overlap));
   check('弱勢、阿嬤不接', r.fragile.throws >= 6 && r.fragile.caught === 0, `硬要他接丟 ${r.fragile.throws} 次，接住 ${r.fragile.caught} 次`);
   await page.context().close();
 }
@@ -226,11 +242,11 @@ async function open(chill) {
   // 分批跑，每批之間回到瀏覽器一下：離開的客人是靠真實時間的計時器起步的，一口氣快轉他們會卡在窗口前面擋住。
   await page.evaluate(() => {
     const T = window.__t, s = T.s, C = T.C, decide = C.decide.bind(C);
-    const R = T.rate = { seq: [], why: {}, throws: 0 }, CALM = ['idle', 'sit', 'talk', 'ticket', 'peek', 'check_watch', 'sigh', 'arms_crossed', 'tap_counter', 'lean_in', 'hands_hips'];
+    const R = T.rate = { seq: [], why: {}, throws: 0 };
     C.decide = (p, t, tt) => {
       const c = t.customer, el = t.kind === 'customer' && C.eligible(p, c), since = C.since, was = C.lastCaught;
       if (t.kind === 'customer') { // 不合格是為什麼（只是印出來看，不影響判定）
-        const k = el ? '合格' : C.seq ? '有人正在演' : s.react.isFragileCust(c) || c.event?.arch === 'grandma' || c.event?.protected ? '弱勢長輩' : (c.state !== 'waiting' && c.state !== 'at_window') || c.path.length ? '在走路' : s.react.mayhem.bodies.busy(c.person) ? '正在被打的反應' : !CALM.includes(c.person.action.replace(/^sit_/, '')) ? `在${c.person.action}` : '背對或手上有東西';
+        const k = (C.whyNot(p, c) ?? '合格') + (c === s.svc?.customer ? '（窗口）' : '');
         R.why[k] = (R.why[k] ?? 0) + 1;
       }
       const yes = decide(p, t, tt); if (t.kind === 'customer') R.seq.push({ el, yes, since, was }); return yes;
