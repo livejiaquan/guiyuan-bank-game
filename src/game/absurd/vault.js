@@ -50,8 +50,8 @@ export class Vault {
     cut(s); // 先把牆的材質換好，開門那一刻才不會頓
     this.hitDoor = a.add(a.hitBox(1.7, 1.8, 0.3, 'vault', '打開金庫')); this.hitDoor.position.set(C.x, C.y, 4.3);
     // 門縫透出來的光
-    const glow = new THREE.Mesh(new THREE.RingGeometry(0.93, 1.16, 48), new THREE.MeshBasicMaterial({ color: this.kind === 'karaoke' ? 0xff4fd0 : 0xffd27a, transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false }));
-    glow.position.set(C.x, C.y, C.z - 0.03); glow.rotation.y = Math.PI; this.glow = a.add(glow);
+    const glow = new THREE.Mesh(new THREE.TorusGeometry(1.03, 0.1, 4, 48), new THREE.MeshBasicMaterial({ color: this.kind === 'karaoke' ? 0xff4fd0 : 0xffd27a, transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false }));
+    glow.position.set(C.x, C.y, C.z - 0.03); glow.rotation.y = Math.PI; glow.scale.z = 0.05; this.glow = a.add(glow);
     this.#box();
     if (this.kind === 'karaoke') this.#karaoke(); else if (this.kind === 'nap') this.#nap(); else this.#stock();
     if (this.kind !== 'stock') this.#bossIn();
@@ -73,7 +73,7 @@ export class Vault {
 
   #karaoke() {
     this.#texPlane(1.5, 0.84, board(640, 360, '#10204a', [['家己的分行', 70, 44, '#ffe066'], ['作詞 林襄理　作曲 林襄理', 118, 24, '#cfd8ff'], ['業績～　就像海浪～', 220, 52, '#ffffff'], ['一去～　不回頭～', 292, 52, '#5ad1ff']]), C.x - 0.62, 1.75, 7.7);
-    this.ball = this.put(new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.15, flatShading: true, emissive: 0x556677 }))); this.ball.position.set(C.x + 0.55, 1.88, 6.3);
+    this.ball = this.put(new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 7), new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.15, flatShading: true, emissive: 0x556677 }))); this.ball.position.set(C.x + 0.55, 1.88, 6.3);
     for (let i = 0; i < 14; i++) { // 牆上轉來轉去的光點
       const d = new THREE.Mesh(new THREE.CircleGeometry(0.09, 12), new THREE.MeshBasicMaterial({ color: [0xff5bd1, 0x5bd1ff, 0xffe45b, 0x7bff8a][i % 4], transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
       d.rotation.y = Math.PI; this.put(d); this.lights.push(d);
@@ -181,8 +181,8 @@ export class Vault {
   #look() {
     const a = this.a, s = this.s; this.#swing(true);
     if (this.seen) return; this.seen = true; this.t = 0;
-    this.join = a.add(a.hitBox(1.0, 1.1, 0.2, 'join', { karaoke: '一起唱', nap: '叫他起床', stock: '拿一箱' }[this.kind])); this.join.position.set(C.x, 1.15, 4.12);
-    a.unhit(this.hitDoor); a.later(0.9, () => { if (!this.over) { this.hitDoor.position.set(7.65, C.y, 4.0); this.hitDoor.scale.set(0.42, 1, 1); a.hit(this.hitDoor, 'vault', '把門關回去（沒看到）'); } });
+    this.join = a.add(a.hitBox(1.0, 1.1, 0.2, 'join', { karaoke: '一起唱', nap: '叫他起床', stock: '拿一箱' }[this.kind])); this.join.position.set(C.x, 1.15, 4.12); this.join.updateMatrixWorld();
+    a.unhit(this.hitDoor); a.later(0.9, () => { if (!this.over) { a.remove(this.hitDoor); this.hitDoor = a.add(a.hitBox(0.7, 1.8, 0.3, 'vault', '把門關回去（沒看到）')); this.hitDoor.position.set(7.65, C.y, 4.0); } });
     if (this.kind === 'stock') {
       this.boxes.forEach((b, i) => { b.t = -0.25 - i * 0.07; b.v.set(rnd(-0.9, 0.9), rnd(0.2, 1.4), -rnd(1.6, 3.6)); b.w.set(-rnd(3, 7), 0, rnd(-4, 4)); b.up = i > 6 ? 0.34 : 0; });
       for (const b of this.boxes) { const go = b.t; b.t = -1; a.later(-go, () => { b.t = 0; }); }

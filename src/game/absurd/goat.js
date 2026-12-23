@@ -464,12 +464,15 @@ export class Goat {
       return;
     }
     // 找下一個要頂的：紅龍柱、不是弱勢的人
-    if (!this.target || this.targetT > 4) {
+    if (!this.target || this.targetT > 1.6) {
+      if (this.target) this.done.add(this.target.key); // 追了半天頂不到：換一個
+      const frail = s.crowd.list.filter((o) => o.event?.protected || s.react.isFragileCust(o));
+      const beside = (p) => frail.some((o) => Math.hypot(o.pos.x - p.x, o.pos.z - p.z) < 1.15); // 旁邊有弱勢客人就不挑，不然會一直被推開
       const cands = [];
       for (const p of m.breakables?.posts ?? []) if (p.state === 'up' && !this.done.has(p)) cands.push({ pos: p.home, post: p, key: p });
       for (const o of s.crowd.list) {
         if (o === c || this.done.has(o) || o.pos.z < -13.4 || o.pos.z > -1.6 || !['waiting', 'visitor', 'entering', 'leaving_out'].includes(o.state)) continue;
-        if (o.event?.protected || s.react.isFragileCust(o) || m.bodies?.busy(o.person)) continue;
+        if (o.event?.protected || s.react.isFragileCust(o) || m.bodies?.busy(o.person) || beside(o.pos)) continue;
         cands.push({ pos: o.pos, person: o.person, key: o });
       }
       if (!this.done.has(s.guard) && !s.react.guardBusy) cands.push({ pos: s.guard.group.position, person: s.guard, key: s.guard });

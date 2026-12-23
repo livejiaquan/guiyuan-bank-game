@@ -35,6 +35,8 @@ async function fresh(force, { boss = true } = {}) {
     s.voice.say = (o) => { window.__said.push(`${o.name ?? ''}：${o.text ?? `[${o.group}]`}`); };
     s.errandCd = 1e9; s.introT = 0; // 這支測試不測外場任務、不要開場帶鏡頭
     g.player.pos.set(0, 0, 1.05); g.player.yaw = 0; g.player.pitch = -0.12;
+    // 測試快轉時不一定有畫到畫面，點擊範圍的位置要自己更新
+    const adv0 = g.advance; if (!g.advAb) { g.advAb = true; g.advance = (...a) => { adv0(...a); g.scene.updateMatrixWorld(); }; }
     // 小工具
     window.__t = {
       A: () => s.absurd, E: (n) => s.absurd.find(n),
@@ -182,8 +184,8 @@ if (want('goat')) {
   check('山羊：衝撞完由阿伯帶走，事件收場', await until(() => window.__t.A().history.length > 0, 60) && (await outcome('goat')).join() === 'loose', await logs(/absurd_goat_loose/));
   // 拿東西丟牠：牠不會受傷，只會生氣
   await fresh('goat'); await seated('goat'); await adv(2);
-  for (let i = 0; i < 2; i++) { // 直接朝牠丟一顆印章（不經過「自動瞄準人」那一段）
-    await ev(() => { const g = window.__game, s = g.shift, e = window.__t.E('goat'); const V = g.camera.position.constructor; const to = new V(e.gp.x + Math.sin(e.heading) * 0.2, 0.55, e.gp.z + Math.cos(e.heading) * 0.2), from = new V(to.x + 1.4, 1.3, to.z + 1.4); const m = s.branch.anchors.stamp.clone(); m.visible = true; s.projectiles.throw(m, from, to.clone().sub(from).normalize(), { kind: 'stamp', aim: to }); });
+  for (let i = 0; i < 2; i++) { // 直接朝牠丟一顆印章（不經過「自動瞄準人」那一段）。從正上方丟：旁邊坐著的客人才不會擋到
+    await ev(() => { const g = window.__game, s = g.shift, e = window.__t.E('goat'); const V = g.camera.position.constructor; const to = new V(e.gp.x + Math.sin(e.heading) * 0.2, 0.55, e.gp.z + Math.cos(e.heading) * 0.2), from = new V(to.x + 0.05, 2.3, to.z + 0.05); const m = s.branch.anchors.stamp.clone(); m.visible = true; s.projectiles.throw(m, from, to.clone().sub(from).normalize(), { kind: 'stamp', aim: to }); });
     await adv(1.2, 1 / 60);
   }
   const mad = await ev(() => { const e = window.__t.E('goat'); return { angry: e.angry, gs: e.gs, there: !!e.goat.parent }; });

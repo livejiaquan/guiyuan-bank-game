@@ -28,10 +28,21 @@ function buildStatue() {
 }
 // 筊：一面平一面凸的半月形
 function buildBlock() {
-  const sh = new THREE.Shape(); sh.moveTo(-0.055, 0); sh.quadraticCurveTo(0, 0.062, 0.055, 0); sh.quadraticCurveTo(0, 0.022, -0.055, 0);
-  const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.008, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.008, bevelSegments: 3, curveSegments: 14 }); geo.translate(0, -0.026, -0.004);
-  const g = new THREE.Group(), o = new THREE.Mesh(geo, mat(0xb02a1c, 0.35)); o.castShadow = true; o.rotation.x = -Math.PI / 2; g.add(o); // 凸面朝上
-  const flat = new THREE.Mesh(new THREE.ShapeGeometry(sh, 14), mat(0xf0c79a, 0.8, 0, { side: THREE.DoubleSide })); flat.geometry.translate(0, -0.026, 0); flat.rotation.x = -Math.PI / 2; flat.position.y = -0.0135; flat.scale.setScalar(1.12); g.add(flat); // 平面（木頭色）
+  const NU = 16, NV = 8, pos = [], idx = [];
+  // 沿著彎月走，每一段的截面是半圓（凸面朝上），兩頭收尖
+  for (let i = 0; i <= NU; i++) {
+    const u = i / NU * 2 - 1, w = 0.019 * Math.sqrt(Math.max(0, 1 - u * u)) + 0.0004, z = -0.034 * (1 - u * u) + 0.018;
+    for (let j = 0; j <= NV; j++) { const a = j / NV * Math.PI; pos.push(u * 0.06, Math.sin(a) * w * 0.95, z + Math.cos(a) * w); }
+  }
+  for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) { const a = i * (NV + 1) + j, b = a + NV + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const flat = []; // 底下那一面是平的（木頭色）
+  for (let i = 0; i < NU; i++) { const a = i * (NV + 1), b = a + NV + 1; flat.push(a, a + NV, b, b, a + NV, b + NV); }
+  const g = new THREE.Group();
+  for (const [ix, m] of [[idx, mat(0xb02a1c, 0.35, 0, { side: THREE.DoubleSide })], [flat, mat(0xf0c79a, 0.8, 0, { side: THREE.DoubleSide })]]) {
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(ix);
+    const q = ix === flat ? geo.toNonIndexed() : geo; q.computeVertexNormals();
+    const o = new THREE.Mesh(q, m); o.position.y = -0.009; o.castShadow = true; g.add(o);
+  }
   return g;
 }
 const idTex = () => canvasTex(344, 216, (g, w, h) => {
