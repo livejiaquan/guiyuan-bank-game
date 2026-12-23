@@ -303,6 +303,8 @@ export class Police {
     ]);
   }
 
+  nameOf(person) { const i = this.officers.indexOf(person); return i >= 0 ? NAMES[i] : null; }
+
   // 你丟到警察。direct：出手後直接丟中（false 是別的地方彈過去波及到的）
   hit(person, kind, dir, direct = true) {
     const i = Math.max(0, this.officers.indexOf(person));

@@ -77,8 +77,8 @@ export class Bodies {
     return power > 1.9 && Math.random() < 0.4 ? 'flat' : 'pratfall';
   }
 
-  // 被打到（或被旁邊倒下來的人撞到）。info：{ female, depth 連鎖第幾層 }
-  react(person, { zone = 'body', power = 1, dir, type = null, info = {} } = {}) {
+  // 被打到（或被旁邊倒下來的人撞到）。info：{ female, depth 連鎖第幾層 }　by：{ obj 丟過來的東西 } 或 { person 倒下來撞到他的人 }，倒地時記事件簿用
+  react(person, { zone = 'body', power = 1, dir, type = null, info = {}, by = null } = {}) {
     const d = v1.copy(dir).setY(0); if (d.lengthSq() < 1e-6) d.set(0, 0, -1); d.normalize();
     const dirWorld = d.clone();
     const already = this.active.get(person);
@@ -98,6 +98,7 @@ export class Bodies {
     if ((zone === 'head' && power > 0.5) || DOWN.has(type)) this.#hat(person, dirWorld, power);
     if (power >= 0.55) this.#goods(person, dirWorld);
     if (power >= 0.9 && type !== 'chair' && type !== 'rock') this.#drops(person, dirWorld);
+    if (DOWN.has(type)) this.m.react?.knockedDown?.(person, type, by); // 整個人倒到地上：事件簿記一筆
     return type;
   }
 
@@ -281,7 +282,7 @@ export class Bodies {
       const big = st.strength > 0.6 && depth < 2;
       this.queue.push({ t: 0.08, fn: () => {
         const info = { ...this.m.infoOf(t), depth };
-        this.react(o, { zone: 'body', power: big ? 1.2 : 0.6, dir, type: big ? 'pratfall' : 'stagger', info });
+        this.react(o, { zone: 'body', power: big ? 1.2 : 0.6, dir, type: big ? 'pratfall' : 'stagger', info, by: { person: st.person } });
         this.m.sound.body('soft', 'body', 0.6, g.clone().setY(1), {});
         this.m.sound.vocal('grunt', info.female, this.#head(o), { pitch: info.pitch });
       } });
