@@ -12,7 +12,7 @@ import {
   counterStone, tellerDeskMat, keyboardTexture, keypadCallerTexture, calculatorTexture,
 } from './textures.js';
 import { makePatrolBox, makeAlarmButton } from '../game/props.js';
-import { LOW } from '../game/quality.js';
+import { LOW, REFLECT } from '../game/quality.js';
 import { buildShell } from './shell.js';
 import { beamSeats, seatIsland, pottedPlant } from './furnishing.js';
 import { buildStanchions } from './stanchions.js';
@@ -71,7 +71,7 @@ export function buildBranch(scene) {
 
   // ---------- 地板、天花板、牆、天花板上的燈和設備 ----------
   const zFront = -14, zBack = 4.7;
-  const shell = buildShell(root, B, M, { low: LOW });
+  const shell = buildShell(root, B, M, { low: LOW, reflect: REFLECT });
 
   // 後牆 logo 圓章
   const logo = signMesh(logoTexture(512), 1.3, 1.3, { transparent: true });

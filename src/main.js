@@ -6,7 +6,7 @@ import { Crowd } from './game/crowd.js';
 import { EventDeck } from './game/events.js';
 import { Projectiles, MoneyRain } from './game/props.js';
 import { Shift } from './game/shift.js';
-import { LOW } from './game/quality.js';
+import { LOW, QUALITY, REFLECT } from './game/quality.js';
 import { GameAudio } from './audio/sfx.js';
 import { VoicePlayer } from './audio/voice.js';
 import { Hud, ENDINGS } from './ui/hud.js';
@@ -15,7 +15,7 @@ const params = new URLSearchParams(location.search);
 const canvas = document.getElementById('world');
 const isTouch = matchMedia('(pointer: coarse)').matches;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouch, powerPreference: 'high-performance', preserveDrawingBuffer: params.has('shot') });
-renderer.setPixelRatio(Math.min(devicePixelRatio, LOW ? 1.25 : 1.75));
+renderer.setPixelRatio(Math.min(devicePixelRatio, LOW ? 1.25 : QUALITY === 'mid' ? 1.5 : 1.75));
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xbfe1f5);
 scene.fog = new THREE.Fog(0xdfeaf0, 30, 70);
@@ -28,7 +28,7 @@ const { refreshShadows } = setupLighting(renderer, scene, { low: LOW, touch: isT
 refreshShadows();
 
 const branch = buildBranch(scene);
-if (!LOW) addFloorReflection(branch.floor, { skip: branch.mirrorSkip });
+if (REFLECT) addFloorReflection(branch.floor, { skip: branch.mirrorSkip }); // 只有高畫質畫地板倒影（quality.js）
 const hud = new Hud();
 hud.drawLogo();
 const audio = new GameAudio();
