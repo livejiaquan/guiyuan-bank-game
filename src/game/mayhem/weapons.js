@@ -6,18 +6,10 @@
 import * as THREE from 'three';
 import { LOW } from '../quality.js';
 import { Aftermath } from './cleanup.js';
+import { WEAPONS, ORDER, makeModels, mat, box } from './weapon-table.js';
 
 // ---------- 數字都在這裡 ----------
-// cd 兩下之間最短間隔（秒）、reach 打得到多遠（公尺）、dmg 一下扣幾格（客人 2 格）、head 打頭扣幾格、
-// mag 一個彈匣幾發、reload 換彈幾秒、kick 後座力、power 交給倒地系統的力道
-export const WEAPONS = {
-  whip: { name: '小皮鞭', verb: '抽', cd: 0.24, reach: 3.6, melee: true, dmg: 0, power: 0.7 },
-  knife: { name: '拆信刀', verb: '捅', cd: 0.5, reach: 2.8, melee: true, dmg: 1, power: 1 },
-  pistol: { name: '手槍', verb: '開槍', cd: 0.3, reach: 40, dmg: 1, head: 2, mag: 8, reload: 1.5, kick: 0.05, power: 1.3, loud: true },
-  shotgun: { name: '霰彈槍', verb: '開槍', cd: 1.1, reach: 20, dmg: 2, head: 2, mag: 2, reload: 1.9, kick: 0.13, power: 2.4, pellets: 8, spread: 0.075, loud: true },
-};
-export const ORDER = ['whip', 'knife', 'pistol', 'shotgun'];
-const SHOTGUN_FULL = 9; // 霰彈槍這個距離以內一槍倒，再遠只算一格
+// 每一把武器的數字、聲音、模型在 weapon-table.js，加新武器只要改那張表
 const AIM_ASSIST = { touch: 0.15, mouse: 0.03 }; // 準星離人多近（弧度）會自動帶過去
 const SWITCH_KEY = 'r'; // 切換武器（輪一圈回到空手）
 const GUARD_KEY = 'g'; // 叫警衛處理
@@ -30,45 +22,6 @@ const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3
 const UP = new THREE.Vector3(0, 1, 0);
 const DUST = { hard: [0xe9e6de, 0xcfcac0], glass: [0xdff3f7, 0xffffff], metal: [0xffe9a8, 0xffffff], wood: [0xc79a62, 0xa77a45], soft: [0xf0ebe2, 0xd9d3c3], tile: [0xf3f1ec, 0xdad6cd], screen: [0x2c3138, 0x7fd0ff] };
 
-const mat = (color, rough = 0.5, metal = 0) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
-const box = (w, h, d, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); return o; };
-const cyl = (r1, r2, len, m, x = 0, y = 0, z = 0, seg = 10) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, len, seg), m); o.rotation.x = Math.PI / 2; o.position.set(x, y, z); return o; };
-
-// ---------- 模型（-Z 是槍口／刀尖的方向，原點在握把） ----------
-function makeModels() {
-  const steel = mat(0x3a3f45, 0.35, 0.7), green = mat(0x1f7a55, 0.55), white = mat(0xf2f0e8, 0.5), brass = mat(0xd4af37, 0.3, 0.8), wood = mat(0x8a5a33, 0.6), red = mat(0xc22a22, 0.5), dark = mat(0x23262a, 0.6);
-  // 手槍：方方的滑套、綠色握把、白色貼條（像行裡的財產標籤）
-  const pistol = new THREE.Group();
-  pistol.add(box(0.034, 0.042, 0.19, steel, 0, 0.05, -0.06), box(0.03, 0.1, 0.045, green, 0, -0.01, 0.01), box(0.036, 0.012, 0.05, white, 0, 0.05, -0.03),
-    cyl(0.009, 0.009, 0.03, dark, 0, 0.052, -0.165), box(0.008, 0.03, 0.05, steel, 0, 0.018, -0.04));
-  pistol.userData.muzzle = new THREE.Vector3(0, 0.052, -0.19);
-  // 霰彈槍：兩根管子、木頭槍托
-  const shotgun = new THREE.Group();
-  shotgun.add(cyl(0.016, 0.016, 0.5, steel, -0.017, 0.045, -0.28), cyl(0.016, 0.016, 0.5, steel, 0.017, 0.045, -0.28), box(0.06, 0.05, 0.16, wood, 0, 0.03, -0.16),
-    box(0.05, 0.06, 0.12, steel, 0, 0.04, -0.03), box(0.042, 0.075, 0.2, wood, 0, 0.0, 0.11), box(0.062, 0.014, 0.06, white, 0, 0.068, -0.03));
-  shotgun.userData.muzzle = new THREE.Vector3(0, 0.045, -0.54);
-  // 拆信刀：黃銅刀身、綠色刀柄
-  const knife = new THREE.Group();
-  const blade = new THREE.Mesh(new THREE.CylinderGeometry(0.001, 0.014, 0.19, 4), brass); blade.rotation.set(-Math.PI / 2, 0, 0); blade.scale.z = 0.22; blade.position.set(0, 0.02, -0.16);
-  knife.add(blade, box(0.05, 0.008, 0.012, brass, 0, 0.02, -0.06), box(0.022, 0.018, 0.1, green, 0, 0.02, 0));
-  knife.userData.muzzle = new THREE.Vector3(0, 0.02, -0.26);
-  // 小皮鞭：握把加一節一節的鞭子
-  const whip = new THREE.Group();
-  whip.add(cyl(0.014, 0.012, 0.13, red, 0, 0.02, 0.0), cyl(0.017, 0.017, 0.016, brass, 0, 0.02, -0.066));
-  const lash = [];
-  let parent = whip, z = -0.075;
-  for (let i = 0; i < 7; i++) {
-    const seg = new THREE.Group(); seg.position.set(0, i ? 0 : 0.02, z); parent.add(seg);
-    const len = 0.1;
-    seg.add(cyl(0.007 - i * 0.0007, 0.0065 - i * 0.0007, len, dark, 0, 0, -len / 2, 6));
-    lash.push(seg); parent = seg; z = -len;
-  }
-  whip.userData.lash = lash; whip.userData.muzzle = new THREE.Vector3(0, 0.02, -0.6);
-  whip.scale.setScalar(1.5); knife.scale.setScalar(1.5);
-  const all = { whip, knife, pistol, shotgun };
-  for (const g of Object.values(all)) g.traverse((o) => { if (o.isMesh) o.renderOrder = 10; });
-  return all;
-}
 
 function holeTexture(glass) {
   const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -97,6 +50,7 @@ body.touch #wpGuard{right:auto;left:max(10px,env(safe-area-inset-left));bottom:c
 #wpSwitch kbd,#wpGuard kbd{font:800 9.5px/1 var(--mono);margin-right:5px;opacity:.7}
 body.touch #wpSwitch kbd,body.touch #wpGuard kbd{display:none}
 #wpSwitch.hidden,#wpGuard.hidden,#wpCross.hidden{display:none}
+body #tThrow span.two{font-size:22px}
 #wpCross{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none;z-index:4;transition:transform .08s}
 #wpCross i{position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.55)}
 #wpCross i:nth-child(1),#wpCross i:nth-child(2){left:16px;width:2px;height:9px}#wpCross i:nth-child(2){bottom:0}
@@ -113,7 +67,7 @@ export class Weapons {
     for (const g of Object.values(this.models)) { g.visible = false; this.view.add(g); }
     mayhem.s.camera.add(this.view);
     this.cur = null; this.unlocked = false; this.hinted = false;
-    this.ammo = { pistol: WEAPONS.pistol.mag, shotgun: WEAPONS.shotgun.mag };
+    this.ammo = {};
     this.holes = []; this.tracers = [];
     this.holeMat = { hard: new THREE.MeshBasicMaterial({ map: holeTexture(false), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), glass: new THREE.MeshBasicMaterial({ map: holeTexture(true), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }) };
     this.holeGeo = new THREE.PlaneGeometry(0.09, 0.09);
@@ -131,7 +85,7 @@ export class Weapons {
   rebind() {
     this.#equip(null, true);
     this.cd = 0; this.reloading = 0; this.lockT = 0; this.jamT = 0; this.kick = 0; this.swing = 0; this.raise = 0; this.trigger = false; this.shots = 0;
-    this.ammo.pistol = WEAPONS.pistol.mag; this.ammo.shotgun = WEAPONS.shotgun.mag;
+    for (const k of ORDER) if (WEAPONS[k].mag) this.ammo[k] = WEAPONS[k].mag;
     for (const h of this.holes) h.parent?.remove(h); this.holes.length = 0;
     this.#setDrawer(false, true);
     this.after.rebind();
@@ -155,9 +109,9 @@ export class Weapons {
     ORDER.forEach((k, i) => {
       const o = this.models[k].clone(true);
       o.traverse((q) => { if (q.isMesh) { q.renderOrder = 0; q.userData.interact = { id: 'wp:' + k, label: `拿${WEAPONS[k].name}` }; } });
-      o.scale.setScalar(k === 'shotgun' ? 0.42 : k === 'whip' ? 0.45 : 0.85);
+      o.scale.setScalar(WEAPONS[k].tray.scale);
       o.rotation.set(0, 0, Math.PI / 2); // 側躺在盤子裡
-      o.position.set(-0.165 + i * 0.105, 0.035, k === 'shotgun' ? 0.11 : k === 'whip' ? 0.1 : 0.06);
+      o.position.set(ORDER.length > 1 ? -0.165 + i * 0.315 / (ORDER.length - 1) : 0, 0.035, WEAPONS[k].tray.z); // 幾把都平均排開
       o.visible = false; tray.add(o);
       this.inTray[k] = o;
     });
@@ -212,10 +166,10 @@ export class Weapons {
     if (sw) {
       sw.classList.toggle('hidden', !this.unlocked);
       sw.classList.toggle('on', !!W); sw.classList.toggle('lock', this.lockT > 0);
-      sw.lastElementChild.textContent = this.lockT > 0 ? `保管中 ${Math.ceil(this.lockT)}` : W ? W.name : '武器';
+      sw.lastElementChild.textContent = this.lockT > 0 ? `保管中 ${Math.ceil(this.lockT)}` : W ? '換武器' : '武器';
     }
     const span = this.elThrow?.querySelector('span');
-    if (span) { span.textContent = W ? (W.verb.length > 1 ? '開' : W.verb) : '丟'; this.elThrow.setAttribute('aria-label', W ? W.verb : '丟出手上的東西'); }
+    if (span) { span.textContent = W ? W.verb : '丟'; span.classList.toggle('two', W?.verb.length > 1); this.elThrow.setAttribute('aria-label', W ? W.verb : '丟出手上的東西'); }
     const held = document.getElementById('held');
     if (held) {
       if (W) { if (!held.dataset.wp) { held.dataset.wp = '1'; held.dataset.was = held.textContent; held.dataset.wasEmpty = held.classList.contains('empty') ? '1' : ''; } held.classList.remove('empty'); held.textContent = W.mag ? `${W.name} ${this.reloading > 0 ? '換彈' : this.ammo[this.cur]}` : W.name; }
@@ -288,20 +242,20 @@ export class Weapons {
     // 弱勢的人：這一下打不出去（卡彈、打結、被阿嬤沒收）
     if (hit?.target && this.after.protects(hit.target)) { this.cd = 0.5; this.jamT = this.after.refuse(hit.target, this.cur, hit) ?? 0; this.#hud(); return; }
     this.cd = W.cd; this.shots++;
-    if (this.cur === 'whip') return this.#whip(W, o, d, hit);
-    if (this.cur === 'knife') return this.#stab(W, o, d, hit);
-    this.#shoot(W, o, d, hit);
+    if (W.mode === 'lash') this.#lash(W, o, d, hit);
+    else if (W.mode === 'stab') this.#stab(W, o, d, hit);
+    else this.#shoot(W, o, d, hit);
   }
 
-  #whip(W, o, d, hit) {
+  #lash(W, o, d, hit) {
     const m = this.m;
     this.swing = 1;
     const at = hit?.target ? hit.at : o.clone().addScaledVector(d, Math.min(W.reach, 2.6));
-    m.sound.one('皮鞭', 'wp_whip', at, { volume: hit?.target ? 1 : 0.7, vary: 0.12, gap: 0.05, prio: 2, force: true });
-    m.shake(0.06, 0.006);
+    m.sound.one(W.name, W.snd[0], at, { volume: W.snd[1] * (hit?.target ? 1 : 0.7), vary: 0.12, gap: 0.05, prio: 2, force: true });
+    m.shake(...W.shake);
     if (!hit?.target) { m.breakables.pushAt(at, d.clone().setY(0).normalize(), 0.35, 2.5); return; }
     m.flash(at, 0.3); m.sparks(at, d, 4, [0xffffff, 0xffe788], 2.2);
-    this.after.hit(hit.target, { weapon: 'whip', zone: hit.zone, dir: d, at, dmg: 0, power: W.power });
+    this.after.hit(hit.target, { weapon: this.cur, zone: hit.zone, dir: d, at, dmg: W.dmg, power: W.power });
   }
 
   #stab(W, o, d, hit) {
@@ -309,24 +263,24 @@ export class Weapons {
     this.swing = 1;
     m.sound.whoosh(0.05, o);
     if (!hit?.target) return;
-    m.sound.one('拆信刀', 'wp_stab', hit.at, { volume: 1, prio: 2, force: true });
-    m.hitStop(0.09); m.shake(0.12, 0.02); m.punch(1.4);
-    this.#spray(hit.at, d, 'knife');
-    this.after.hit(hit.target, { weapon: 'knife', zone: hit.zone, dir: d, at: hit.at, dmg: W.dmg, power: W.power });
+    m.sound.one(W.name, W.snd[0], hit.at, { volume: W.snd[1], prio: 2, force: true });
+    m.hitStop(W.stop); m.shake(...W.shake); m.punch(W.punch);
+    this.#spray(hit.at, d, W.spray);
+    this.after.hit(hit.target, { weapon: this.cur, zone: hit.zone, dir: d, at: hit.at, dmg: W.dmg, power: W.power });
   }
 
   #shoot(W, o, d, hit) {
-    const m = this.m, s = this.s, shotgun = this.cur === 'shotgun';
+    const m = this.m, s = this.s;
     this.ammo[this.cur]--;
     this.kick = 1;
     const muzzle = this.models[this.cur].localToWorld(this.models[this.cur].userData.muzzle.clone());
-    m.sound.one(shotgun ? '霰彈槍' : '手槍', shotgun ? 'wp_boom' : 'wp_shot', muzzle, { volume: shotgun ? 1.2 : 1, vary: 0.06, gap: 0.04, prio: 2, force: true });
-    m.flash(muzzle, (shotgun ? 0.5 : 0.26) * (s.camera.aspect < 1 ? 0.6 : 1)); // 直式畫面窄，火光小一點才不會蓋住半個畫面
-    m.shake(shotgun ? 0.22 : 0.09, W.kick * 0.35); m.punch(shotgun ? 3.2 : 1.1);
-    s.player.pitch = Math.min(0.9, s.player.pitch + W.kick * (shotgun ? 0.9 : 0.5)); // 後座力：槍口上揚
+    m.sound.one(W.name, W.snd[0], muzzle, { volume: W.snd[1], vary: 0.06, gap: 0.04, prio: 2, force: true });
+    m.flash(muzzle, W.flash * (s.camera.aspect < 1 ? 0.6 : 1)); // 直式畫面窄，火光小一點才不會蓋住半個畫面
+    m.shake(...W.shake); m.punch(W.punch);
+    s.player.pitch = Math.min(0.9, s.player.pitch + W.kick * W.aim); // 後座力：槍口上揚
     this.elCross?.classList.add('kick'); setTimeout(() => this.elCross?.classList.remove('kick'), 90);
     // 彈殼：手槍退一枚硬幣；霰彈槍等換彈再掉
-    if (!shotgun) { v2.set(1.6, 2.2, 0.2).applyQuaternion(s.camera.quaternion); m.projectiles.spawn('coin', muzzle.clone().addScaledVector(d, -0.12), v2, { pool: 'coin', color: 0xd9b44a }); }
+    if (W.shell) { v2.set(1.6, 2.2, 0.2).applyQuaternion(s.camera.quaternion); m.projectiles.spawn('coin', muzzle.clone().addScaledVector(d, -0.12), v2, { pool: 'coin', color: 0xd9b44a }); }
     // 打到誰：中間那一發加上散開的幾發，同一個人只算一次
     const rays = [{ d, hit }];
     if (W.pellets) for (let i = 1; i < W.pellets; i++) {
@@ -341,28 +295,28 @@ export class Weapons {
       if (h.target) {
         if (done.has(h.target.person)) continue; done.add(h.target.person);
         if (this.after.protects(h.target)) continue; // 流彈碰不到弱勢的人
-        const close = !shotgun || h.dist <= SHOTGUN_FULL;
+        const close = !W.near || h.dist <= W.near;
         const dmg = h.zone === 'head' ? W.head : close ? W.dmg : 1;
-        m.flash(h.at, shotgun ? 0.5 : 0.34);
-        this.#spray(h.at, r.d, this.cur);
-        this.after.hit(h.target, { weapon: this.cur, zone: h.zone, dir: r.d, at: h.at, dmg, power: W.power, fling: shotgun && close });
+        m.flash(h.at, W.hitFlash);
+        this.#spray(h.at, r.d, W.spray);
+        this.after.hit(h.target, { weapon: this.cur, zone: h.zone, dir: r.d, at: h.at, dmg, power: W.power, fling: !!W.near && close });
       } else this.#wall(h, r.d, walls++ < 3);
     }
-    if (done.size) m.hitStop(shotgun ? 0.11 : 0.07);
+    if (done.size) m.hitStop(W.stop);
     this.after.shot(this.cur, muzzle);
     if (this.ammo[this.cur] <= 0) this.#reload(W);
     this.#hud();
   }
 
-  // 換彈：手槍塞一捲硬幣進去、霰彈槍塞兩顆桂圓乾。子彈不限，只是要等一下
+  // 換彈（塞什麼進去寫在資料表）。子彈不限，只是要等一下
   #reload(W) {
     const s = this.s, m = this.m;
     this.reloading = W.reload;
-    if (!this.reloadHint) { this.reloadHint = true; s.hud.toast(this.cur === 'pistol' ? '換彈：塞一捲 50 元硬幣進去' : '換彈：塞兩顆桂圓乾進去'); }
+    if (W.reloadText && !(this.reloadHint ??= {})[this.cur]) { this.reloadHint[this.cur] = true; s.hud.toast(W.reloadText); }
     const at = this.view.getWorldPosition(new THREE.Vector3());
     m.sound.one('換彈:退', 'o_click', at, { volume: 0.8, rate: 0.7, force: true });
     // 空的硬幣紙捲（或兩個空殼）掉在地上
-    for (let i = 0; i < (this.cur === 'pistol' ? 1 : 2); i++) m.projectiles.spawn(this.cur === 'pistol' ? 'sheet' : 'bit', at, v2.set(rnd(-0.6, 0.6), 0.8, rnd(-0.6, 0.6)), this.cur === 'pistol' ? { pool: 'sheet', color: 0xe9dcc0 } : { pool: 'bit', color: 0x6b3f22, scale: 0.016, ttl: 6 });
+    if (W.reloadDrop) { const [n, kind, opt] = W.reloadDrop; for (let i = 0; i < n; i++) m.projectiles.spawn(kind, at, v2.set(rnd(-0.6, 0.6), 0.8, rnd(-0.6, 0.6)), { ...opt }); }
     this.reloadCue = W.reload * 0.55;
   }
 
@@ -423,8 +377,8 @@ export class Weapons {
   }
 
   // 打到人噴出來的東西：鈔票、號碼牌、紙屑、硬幣（沒有血）
-  #spray(at, d, weapon) {
-    const P = this.m.projectiles, n = (weapon === 'shotgun' ? 12 : weapon === 'pistol' ? 6 : 4) * (LOW ? 0.5 : 1);
+  #spray(at, d, amount) {
+    const P = this.m.projectiles, n = amount * (LOW ? 0.5 : 1);
     const bills = [0x8fc7a4, 0x9db7e0, 0xf1d9a0, 0xfdf6f4];
     for (let i = 0; i < n; i++) {
       v2.set(d.x * rnd(0.5, 2.5) + rnd(-1.4, 1.4), rnd(1.2, 3.6), d.z * rnd(0.5, 2.5) + rnd(-1.4, 1.4));
@@ -482,34 +436,34 @@ export class Weapons {
     const W = WEAPONS[this.cur];
     if (this.reloading > 0) {
       this.reloading -= dt;
-      if (this.reloadCue > 0 && this.reloading <= this.reloadCue) { this.reloadCue = 0; this.m.sound.one('換彈:塞', this.cur === 'pistol' ? 'coin_spill' : 'o_soft', undefined, { volume: 0.5, rate: 1.3, force: true }); }
+      if (this.reloadCue > 0 && this.reloading <= this.reloadCue) { this.reloadCue = 0; this.m.sound.one('換彈:塞', W.reloadSnd ?? 'o_soft', undefined, { volume: 0.5, rate: 1.3, force: true }); }
       if (this.reloading <= 0) { this.ammo[this.cur] = W.mag; this.m.sound.one('換彈:好', 'o_click', undefined, { volume: 0.9, rate: 1.1, force: true }); this.#hud(); }
     }
     if (this.trigger && p.enabled && this.cd <= 0) this.fire();
     // 手上的樣子：拿出來、後座力、揮／刺、換彈
     this.raise = Math.min(1, this.raise + raw * 6);
-    this.kick = Math.max(0, this.kick - raw * (this.cur === 'shotgun' ? 3.2 : 7));
-    this.swing = Math.max(0, this.swing - raw / (this.cur === 'whip' ? 0.22 : 0.3));
+    this.kick = Math.max(0, this.kick - raw * (W.settle ?? 7));
+    this.swing = Math.max(0, this.swing - raw / (W.mode === 'lash' ? 0.22 : 0.3));
     const narrow = s.camera.aspect < 1, v = this.view;
     const k = this.kick * this.kick, sw = Math.sin((1 - this.swing) * Math.PI) * (this.swing > 0 ? 1 : 0);
     const rl = this.reloading > 0 ? Math.sin(Math.min(1, (W.reload - this.reloading) / W.reload) * Math.PI) : 0;
     const jam = this.jamT > 0 ? Math.sin(this.jamT * 30) * 0.02 : 0;
     v.position.set((narrow ? 0.085 : 0.17) + jam, (narrow ? -0.2 : -0.15) - (1 - this.raise) * 0.3 - rl * 0.1 + (p.moving ? Math.sin(p.bob) * 0.006 : 0), (narrow ? -0.5 : -0.46) + k * (W.kick ?? 0) * 2.2);
-    v.rotation.set(k * (this.cur === 'shotgun' ? 0.5 : 0.35) + rl * 0.9, 0.06, rl * 0.5);
+    v.rotation.set(k * (W.tilt ?? 0.35) + rl * 0.9, 0.06, rl * 0.5);
     if (W.melee) { v.position.x -= 0.03; v.position.y += 0.02; }
-    if (this.cur === 'knife') { v.position.z -= sw * 0.28; v.position.x -= sw * 0.1; v.rotation.y += sw * 0.25; v.rotation.x += 0.12; }
-    if (this.cur === 'whip') {
+    if (W.mode === 'stab') { v.position.z -= sw * 0.28; v.position.x -= sw * 0.1; v.rotation.y += sw * 0.25; v.rotation.x += 0.12; }
+    if (W.mode === 'lash') {
       // 先往上舉、再往前甩出去：甩出去那一瞬間鞭子是直的，其他時候垂著
       const u = this.swing > 0 ? 1 - this.swing : 1, up = u < 0.3 ? u / 0.3 : u < 0.55 ? 1 - (u - 0.3) / 0.25 * 1.25 : -0.25 * (1 - (u - 0.55) / 0.45);
       const out = this.swing > 0 ? Math.max(0, 1 - Math.abs(u - 0.5) / 0.3) : 0;
       v.rotation.x += 0.25 + up * 0.85; v.position.y += Math.max(0, up) * 0.08; v.position.z -= out * 0.12;
-      const lash = this.models.whip.userData.lash, curl = 0.42 * (1 - out), wave = this.swing > 0 ? Math.sin(this.swing * 9) * 0.12 : Math.sin(performance.now() / 400) * 0.03;
+      const lash = this.models[this.cur].userData.lash ?? [], curl = 0.42 * (1 - out), wave = this.swing > 0 ? Math.sin(this.swing * 9) * 0.12 : Math.sin(performance.now() / 400) * 0.03;
       lash.forEach((seg, i) => { seg.rotation.x = -curl * (i ? 1 : 0.4) + wave * (i / lash.length); });
     }
     // 右手握著（電腦看得到手；手機直式手本來就在畫面外）
     const hr = p.handR;
     if (hr) { hr.position.set(v.position.x + 0.028, v.position.y - 0.03, v.position.z + 0.075); hr.rotation.set(0.15 + v.rotation.x, -0.1, -1.25); }
-    if (this.cur === 'shotgun' && p.handL) { p.handL.position.set(v.position.x - 0.06, v.position.y - 0.01, v.position.z - 0.2); p.handL.rotation.set(0.1 + v.rotation.x, 0.5, 1.2); }
+    if (W.both && p.handL) { p.handL.position.set(v.position.x - 0.06, v.position.y - 0.01, v.position.z - 0.2); p.handL.rotation.set(0.1 + v.rotation.x, 0.5, 1.2); }
     else if (p.handL) p.handL.rotation.set(-0.15, 0.12, 0);
     // 準星：對到人變黃，對到打不下去的人變灰
     if ((this.crossT = (this.crossT ?? 0) - raw) <= 0) {

@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { LOW } from '../quality.js';
 import { WEAPON_LINES as L } from './weapon-lines.js';
 import { wetFloorSign } from './breakables.js';
+import { WEAPONS } from './weapon-table.js';
 
 // ---------- 數字都在這裡（時間單位：遊戲秒，一班 594 秒） ----------
 const HP = 2; // 客人幾格：拆信刀一下一格、手槍打身體一格打頭兩格、霰彈槍近距離兩格
@@ -25,13 +26,13 @@ const CART_SPEED = 3.4, CART_MAX = 2; // 推車多快、一車疊幾位
 const LOAD_SEC = 0.9, COVER_SEC = 0.5, MOP_SEC = 1.0;
 const DRAG_HOLD = 0.3; // 按住互動多久變成拖著走
 const HIDE_PLANTS = [[8.2, -13.2], [-8.2, -2], [8.2, -2]], HIDE_R = 1.4; // 大廳三盆發財樹；櫃檯後面（z > 0.7）也算藏好
+const REFILL_BELOW = 5, REFILL = [4, 8]; // 動過手之後，等候的人少於幾位就加快補人（幾秒來一位）
 const BOSS_GAP = 90; // 襄理出來看一次之後隔多久才會再出來
 const MAX_WET = 4; // 「小心地滑」最多留幾個
 const LOBBY = { minX: -8.2, maxX: 8.2, minZ: -13.2, maxZ: -1.25 };
 const GUARD_HOME = new THREE.Vector3(3.3, 0, -12.7);
 const BACK = [new THREE.Vector3(8.38, 0, -1.5), new THREE.Vector3(8.38, 0, 0.95), new THREE.Vector3(7.1, 0, 3.5)]; // 推進後面：右邊員工通道 → 金庫門口
 const REPEATS = new Set(['wp_kill', 'wp_cart', 'wp_hide', 'wp_staff', 'wp_property', 'wp_whip', 'wp_confiscate', 'wp_police_clean', 'wp_police_scold', 'wp_boss', 'wp_report']);
-const NAMES = { whip: '小皮鞭', knife: '拆信刀', pistol: '手槍', shotgun: '霰彈槍' };
 const SURFACE = { glass: '玻璃', screen: '螢幕', metal: '機台', wood: '木作', tile: '地板', hard: '牆面' };
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -136,16 +137,16 @@ export class Aftermath {
       this.#say(c.person, this.#name(c), lines('grandma')[this.refused % 2], 'grandma');
       this.m.sound.one('武器:被沒收', 'o_soft', undefined, { volume: 0.9, force: true });
       this.#later(2.2, () => { if (!c.dead && c.person.action === 'angry_point') c.person.setAction(c.state === 'at_window' ? 'idle' : c.idleAction ?? 'idle'); });
-      // 東西真的在阿嬤手上：舉在胸前，隔著櫃檯也看得到
+      // 東西真的在阿嬤手上：舉在臉旁邊，隔著櫃檯也看得到，不擋到臉
       this.grannyProp?.parent?.remove(this.grannyProp);
       const prop = this.grannyProp = this.w.models[weapon].clone(); prop.visible = true;
-      prop.scale.multiplyScalar(1.5); prop.position.set(0.02, (c.person.height ?? 1.5) * 0.84, 0.26); prop.rotation.set(0.5, Math.PI / 2, 0.15); c.person.group.add(prop);
+      prop.scale.multiplyScalar(1.5); prop.position.set(-0.36, (c.person.height ?? 1.5) * 0.74, 0.3); prop.rotation.set(1.1, Math.PI / 2, 0); c.person.group.add(prop);
       this.w.confiscate(CONFISCATE_SEC); this.granny = c;
-      s.hud.toast(`${NAMES[weapon]}被阿嬤沒收了，${CONFISCATE_SEC} 秒後才會放回抽屜`, '', 3600);
-      this.#log('wp_confiscate', `${this.#name(c)} 沒收行員的${NAMES[weapon]}，代為保管`, { who: this.#name(c) });
+      s.hud.toast(`${WEAPONS[weapon].name}被阿嬤沒收了，${CONFISCATE_SEC} 秒後才會放回抽屜`, '', 3600);
+      this.#log('wp_confiscate', `${this.#name(c)} 沒收行員的${WEAPONS[weapon].name}，代為保管`, { who: this.#name(c) });
       return 0;
     }
-    s.hud.toast(weapon === 'whip' ? '皮鞭打結了，解開中…' : weapon === 'knife' ? '拆信刀彎掉了，扳回來中…' : '卡彈了。（槍口不肯對著他）');
+    s.hud.toast(WEAPONS[weapon].jam);
     this.m.sound.one('武器:卡住', 'o_click', undefined, { volume: 0.9, rate: 0.7, force: true });
     this.#later(0.25, () => this.m.sound.one('武器:卡住', 'sting_boing', undefined, { volume: 0.3, rate: 1.4, gap: 1 }));
     if (!this.jamLogged) { this.jamLogged = true; this.#log('wp_jam', '防身用品對著需要關懷的客人時故障，未造成影響'); }
@@ -171,19 +172,19 @@ export class Aftermath {
     const who = t.kind === 'boss' ? '林襄理' : t.kind === 'coworker' ? '珮珮姐' : t.kind === 'guard' ? '警衛阿龍' : '外場的人';
     m.sound.vocal('yelp', info.female, h.at, { pitch: info.pitch });
     if (m.bodies.isDown(p)) { m.bodies.react(p, { zone: h.zone, power: h.power, dir: h.dir, info }); return; }
-    const hard = h.weapon !== 'whip' && !(t.kind === 'guard' && this.job) && t.kind !== 'coworker'; // 推車推到一半的警衛、坐著的珮珮姐只晃一下
+    const hard = !WEAPONS[h.weapon].tame && !(t.kind === 'guard' && this.job) && t.kind !== 'coworker'; // 推車推到一半的警衛、坐著的珮珮姐只晃一下
     m.bodies.react(p, { zone: h.zone, power: hard ? 2 : 0.8, dir: h.dir, type: hard ? 'flat' : null, info: { ...info, quiet: true, lie: hard ? STAFF_DOWN : undefined } });
     p.setExpression?.('shocked');
     const key = t.kind === 'boss' ? 'bossHit' : t.kind === 'coworker' ? 'peipeiHit' : t.kind === 'guard' ? 'guardHit' : null;
     this.staffN ??= {}; const n = this.staffN[t.kind] = (this.staffN[t.kind] ?? 0) + 1;
     if (key) this.#later(hard ? STAFF_DOWN + 1 : 1.2, () => { p.setExpression?.('angry'); this.#say(p, who, lines(key)[n % 2], L[key][0]); this.#later(3, () => p.setExpression?.('neutral')); });
-    this.#log('wp_staff', `${who}遭${NAMES[h.weapon]}${hard ? '擊倒，稍後自行起身' : '擊中，表示不滿'}`, { who });
+    this.#log('wp_staff', `${who}遭${WEAPONS[h.weapon].name}${hard ? '擊倒，稍後自行起身' : '擊中，表示不滿'}`, { who });
   }
 
   #hitCustomer(t, h) {
     const m = this.m, c = t.customer, p = c.person, info = m.infoOf(t);
     if (c.dead) return;
-    if (h.weapon === 'whip') return this.#whipped(t, h);
+    if (WEAPONS[h.weapon].tame) return this.#whipped(t, h);
     c.wpHp = (c.wpHp ?? HP) - h.dmg;
     if (c.wpHp <= 0) return this.#kill(t, h);
     // 挨了一下還沒倒：嚇一大跳，轉身就走
@@ -264,8 +265,8 @@ export class Aftermath {
     else if (!seat && Math.random() < 0.4) { m.bodies.react(p, { zone: h.zone, power: 1.4, dir: fd, type: 'spin', info: { ...info, quiet: true } }); this.#later(1.15, flat); }
     else flat();
     this.corpses.push(corpse);
-    this.#log('wp_kill', `${who} 服務提前終止（${NAMES[h.weapon]}）`, { who });
-    this.#panic(h.at, { loud: h.weapon !== 'knife', victim: c });
+    this.#log('wp_kill', `${who} 服務提前終止（${WEAPONS[h.weapon].name}）`, { who });
+    this.#panic(h.at, { loud: !!WEAPONS[h.weapon].loud, victim: c });
     this.#report();
     this.#bossLooks();
     if (!this.guardHint) { this.guardHint = true; this.#later(2.2, () => s.hud.toast(s.player.isTouch ? '點地上的人（或右邊綠色按鈕）叫警衛處理；按住可以拖走' : '看著地上的人按 E（或按 G）叫警衛處理；按住 E 可以拖走', '', 5200)); }
@@ -360,8 +361,18 @@ export class Aftermath {
         if (i === 0 && victim?.number && talker.state === 'waiting' && victim.number < talker.number) talker.number = victim.number; // 真的把號碼接過去
       });
     }
+    if (victim?.dead) this.#later(rnd(2, 3.5), () => this.#moveUp());
     // 珮珮姐偶爾補一句
     if (victim?.dead && Math.random() < 0.3 && this.clock >= (this.ppCd ?? 0)) { this.ppCd = this.clock + 40; this.#later(4.5, () => this.#say(s.coworker, '珮珮姐', lines('peipeiSee')[0], 'coworker', false)); }
+  }
+  // 有一位默默站起來，往前換到比較靠櫃檯的空位（少一個人排了）
+  #moveUp() {
+    const s = this.s, free = s.branch.anchors.seats.filter((q) => !q.taken).sort((a, b) => b.pos.z - a.pos.z)[0];
+    if (!free) return;
+    const c = s.crowd.list.filter((q) => q.state === 'waiting' && q.seat && !q.path.length && q.seat.pos.z < free.pos.z - 0.8 && !q.dead && !this.fleeing.includes(q) && !this.m.react.isFragileCust(q) && !this.m.bodies.busy(q.person)).sort((a, b) => a.seat.pos.z - b.seat.pos.z)[0];
+    if (!c) return;
+    c.seat.taken = null; c.seat = free; free.taken = c; this.count.movedUp = (this.count.movedUp ?? 0) + 1;
+    c.goTo(s.crowd.route(c.pos, free.pos), () => { c.face(free.face); c.person.setAction(c.idleAction); });
   }
   // 後來才進門的人看到地上有人
   #newcomers() {
@@ -487,7 +498,7 @@ export class Aftermath {
     if (!j) return;
     const cart = this.cart;
     if (cart?.visible) { // 車跟著警衛
-      const at = this.#cartAt(); cart.position.set(at.x, 0, at.z); cart.rotation.y = g.group.rotation.y;
+      const at = this.#cartAt(); cart.position.set(at.x, 0, at.z); cart.rotation.y = g.group.rotation.y + Math.PI; // 把手在警衛這一邊
       j.load.forEach((c, i) => { // 車上的人跟著車
         const k = c.loadK = Math.min(1, (c.loadK ?? 0) + dt / LOAD_SEC), gp = c.p.group.position, H = (c.p.height ?? 1.6);
         const back = 0.3 + H * 0.5, yaw = cart.rotation.y;
@@ -534,8 +545,9 @@ export class Aftermath {
           g.setAction('idle'); g.setAction('pick_up');
           c.state = 'cart'; c.loadK = 0; j.load.push(c); j.spot ??= this.#center(c).setY(0);
           if (c.proxy) { s.scene.remove(c.proxy); const k = s.branch.interact.indexOf(c.proxy); if (k >= 0) s.branch.interact.splice(k, 1); c.proxy = null; }
-          const H = lines('haul');
-          this.#say(g, '警衛阿龍', H[this.haulI++ % H.length], 'guard');
+          const H = lines('haul'), REST = H.filter((_, i) => i !== 0 && i !== 5);
+          const nth = this.count.kept + j.load.length; // 今天第幾位、這車第幾位：講得對得上才講
+          this.#say(g, '警衛阿龍', nth === 3 ? H[0] : j.load.length === CART_MAX ? H[5] : REST[this.haulI++ % REST.length], 'guard');
           this.m.sound.one('搬上車', 'cloth_rustle', g.group.position, { volume: 0.8 });
           this.#later(LOAD_SEC * 0.8, () => this.m.sound.one('放上車', 'thud_body', this.cart.position, { volume: 0.6, rate: 1.2 }));
         }
@@ -558,7 +570,7 @@ export class Aftermath {
         const mop = cart.userData.mop;
         if (j.t === 0) { g.setAction('idle'); g.setAction('write'); this.m.sound.one('拖地', 'cloth_rustle', j.spot, { volume: 0.7, rate: 0.7 }); }
         j.t += dt;
-        mop.position.set(0.5 + Math.sin(j.t * 12) * 0.25, 0, -0.6); mop.rotation.set(0.5, 0, Math.sin(j.t * 12) * 0.2);
+        mop.position.set(-0.42 + Math.sin(j.t * 12) * 0.16, 0, 0.82); mop.rotation.set(0.32, 0, 0.12 + Math.sin(j.t * 12) * 0.12); // 警衛右手邊來回拖
         if (j.t >= MOP_SEC) {
           mop.position.set(0.2, 0.44, 0.8); mop.rotation.set(0, 0, 0);
           const sign = wetFloorSign(); sign.position.copy(j.spot); sign.rotation.y = rnd(0, 6.28); sign.traverse((o) => { o.userData.noCollide = true; });
@@ -668,7 +680,7 @@ export class Aftermath {
       if (!s.player.enabled) this.release();
     }
     this.#tickJob(dt);
-    if ((this.newT -= dt) <= 0) { this.newT = 0.7; this.#newcomers(); }
+    if ((this.newT -= dt) <= 0) { this.newT = 0.7; this.#newcomers(); if (this.count.ended && s.crowd.waiting.length < REFILL_BELOW && s.nextArrival > REFILL[1]) s.nextArrival = rnd(...REFILL); }
     // 報警 → 員警在路上 → 到場
     const k = this.cops;
     // 例行來簽巡邏箱的員警：他只管簽名，地上的人不歸他管（真的有人報案的那一趟才會看）

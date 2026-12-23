@@ -229,7 +229,8 @@ const PACE = ([mode, cap]) => {
   const { g, s, P, W, A } = T, tidy = mode === 'tidy', rude = mode === 'rude';
   const order = ['pistol', 'shotgun', 'knife', 'pistol', 'whip', 'shotgun'];
   let t = 0, i = 0, fired = 0, maxFloor = 0, stuck = 0; const first = {};
-  const press = (c, weapon) => { for (let n = 0; n < 3 && W.cur && !c.dead && s.crowd.list.includes(c); n++) { // 被阿嬤沒收就停手（空手按下去會變成丟東西） T.fireAt(weapon === 'pistol' ? T.head(c) : T.chest(c)); fired++; g.advance(0.35); t += 0.35; if (weapon === 'whip') break; } };
+  // 被阿嬤沒收就停手（空手按下去會變成丟東西）
+  const press = (c, weapon) => { for (let n = 0; n < 3 && W.cur && !c.dead && s.crowd.list.includes(c); n++) { T.fireAt(weapon === 'pistol' ? T.head(c) : T.chest(c)); fired++; g.advance(0.35); t += 0.35; if (weapon === 'whip') break; } };
   while (T.alive() && s.phase === 'shift' && t < cap) {
     const k = A.cops, cop = s.police.present || k.state === 'onsite';
     const hush = (tidy && k.state === 'coming' && k.eta - A.clock < 45) || (cop && !rude);
