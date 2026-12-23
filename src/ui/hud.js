@@ -321,12 +321,12 @@ export class Hud {
     g.font = `800 22px ${FONT}`; g.fillText(rocDate(), 0, 82); g.restore();
     // 一句話
     g.textAlign = 'left'; g.fillStyle = '#33403a'; g.font = `600 36px ${FONT}`;
-    let y = wrap(g, e.desc, 64, 400, W - 128, 54) + 50;
+    let y = wrap(g, e.desc, 64, 400, W - 128, 54) + 64;
     // 夾著的監視器照片
     if (s.cctvUrl) {
       try {
         const img = new Image(); img.src = s.cctvUrl; await img.decode();
-        const pw = 800, ph = Math.round(pw * img.height / img.width);
+        const pw = 640, ph = Math.round(pw * img.height / img.width);
         g.save(); g.translate(W / 2, y + ph / 2 + 20); g.rotate(0.022);
         g.shadowColor = 'rgba(0,0,0,0.3)'; g.shadowBlur = 26; g.shadowOffsetY = 10;
         g.fillStyle = '#fff'; g.fillRect(-pw / 2 - 16, -ph / 2 - 16, pw + 32, ph + 76);
@@ -334,39 +334,40 @@ export class Hud {
         g.drawImage(img, -pw / 2, -ph / 2, pw, ph);
         g.fillStyle = '#555'; g.textAlign = 'center'; g.font = `700 26px ${FONT}`; g.fillText('CAM-03　監視器畫面', 0, ph / 2 + 42);
         g.restore();
-        y += ph + 150;
+        y += ph + 142;
       } catch { /* 沒有截圖就不放 */ }
-    }
+    } else y += 22;
     // 今天幹的好事
     g.textAlign = 'left'; g.fillStyle = GREEN; g.font = `900 40px ${SERIF}`; g.fillText('今天幹的好事', 64, y);
-    g.fillRect(60, y + 16, W - 120, 3); y += 74;
-    const { top } = pickDeeds(f.timeline, 6);
-    const room = Math.max(0, Math.floor((H - 560 - y) / 62));
+    g.fillRect(60, y + 16, W - 120, 3); y += 70;
+    const gy = H - 490, lh = 58; // 下面的格子、便條固定貼底；中間這段有幾行放幾行
+    const room = Math.max(0, Math.floor((gy - 30 - y) / lh) + 1);
+    const { top } = pickDeeds(f.timeline, Math.min(room, 10));
     g.font = `700 34px ${FONT}`;
-    for (const t of top.slice(0, room)) {
+    for (const t of top) {
       g.fillStyle = '#6b675c'; g.fillText(fmtClock(t.min), 64, y);
       g.fillStyle = BAD_KINDS.test(t.kind) ? '#a51d15' : INK;
       let text = t.text; while (g.measureText(text).width > W - 64 - 190 && text.length > 4) text = text.slice(0, -2) + '…';
       g.fillText(text, 190, y);
-      y += 62;
+      y += lh;
     }
     if (!top.length) { g.fillStyle = '#6b675c'; g.fillText('今天沒有需要寫進日報的事。', 64, y); }
     // 表格：六格
-    const gy = H - 520, cw = (W - 120) / 3, ch = 118;
+    const cw = (W - 120) / 3, ch = 104;
     const tiles = factRows(f).filter(([k]) => ['辦完', '客訴', '軋帳', '協銷', '襄理', '警察'].includes(k));
     g.strokeStyle = GREEN; g.lineWidth = 3;
     tiles.forEach(([k, v, , bad], i) => {
       const x = 60 + (i % 3) * cw, ty = gy + Math.floor(i / 3) * ch;
       g.fillStyle = 'rgba(255,253,246,0.85)'; g.fillRect(x, ty, cw, ch); g.strokeRect(x, ty, cw, ch);
-      g.fillStyle = GREEN; g.font = `700 24px ${FONT}`; g.fillText(k, x + 16, ty + 36);
-      g.fillStyle = bad ? '#a51d15' : INK; g.font = `900 ${String(v).length > 7 ? 30 : 42}px ${FONT}`; g.fillText(String(v), x + 16, ty + 92);
+      g.fillStyle = GREEN; g.font = `700 24px ${FONT}`; g.fillText(k, x + 16, ty + 34);
+      g.fillStyle = bad ? '#a51d15' : INK; g.font = `900 ${String(v).length > 7 ? 30 : 40}px ${FONT}`; g.fillText(String(v), x + 16, ty + 84);
     });
     // 便條
-    g.save(); g.translate(64, H - 250); g.rotate(-0.03);
+    g.save(); g.translate(64, H - 270); g.rotate(-0.025);
     g.shadowColor = 'rgba(0,0,0,0.28)'; g.shadowBlur = 20; g.shadowOffsetY = 8;
-    g.fillStyle = '#ffe169'; g.fillRect(0, 0, 640, 170); g.shadowColor = 'transparent';
-    g.fillStyle = '#6a5a12'; g.font = `700 24px ${FONT}`; g.fillText('2 號櫃檯留的', 24, 40);
-    g.fillStyle = '#2a2410'; g.font = `800 31px ${FONT}`; wrap(g, memoText(f), 24, 86, 592, 42);
+    g.fillStyle = '#ffe169'; g.fillRect(0, 0, 640, 198); g.shadowColor = 'transparent';
+    g.fillStyle = '#6a5a12'; g.font = `700 24px ${FONT}`; g.fillText('2 號櫃檯留的', 24, 38);
+    g.fillStyle = '#2a2410'; g.font = `800 31px ${FONT}`; wrap(g, memoText(f), 24, 82, 592, 42);
     g.restore();
     // 經辦章
     g.save(); g.translate(900, H - 170); g.rotate(0.14); g.globalAlpha = 0.88;
@@ -406,7 +407,8 @@ export class Hud {
 function wrap(g, text, x, y, maxW, lh) {
   let line = '', yy = y;
   for (const ch of text) {
-    if (g.measureText(line + ch).width > maxW) { g.fillText(line, x, yy); line = ch; yy += lh; } else line += ch;
+    // 句號、逗號不放行首：寧可讓這一行多一個字
+    if (g.measureText(line + ch).width > maxW && !'。，、！？」）'.includes(ch)) { g.fillText(line, x, yy); line = ch; yy += lh; } else line += ch;
   }
   if (line) g.fillText(line, x, yy);
   return yy;
