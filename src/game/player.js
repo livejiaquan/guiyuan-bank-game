@@ -35,8 +35,9 @@ export class Player {
     const mk = (side) => {
       const g = new THREE.Group();
       // 深綠制服外袖＋白色襯衫內袖口＋金色袖釦
-      const outerArm = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.058, 0.36, 14), vest);
-      outerArm.rotation.x = Math.PI / 2; outerArm.position.z = 0.23; g.add(outerArm);
+      // 袖子做得夠長（一路伸到鏡頭後面）：手往前伸的時候才不會露出袖子尾端的斷面
+      const outerArm = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.058, 0.8, 14), vest);
+      outerArm.rotation.x = Math.PI / 2; outerArm.position.z = 0.45; g.add(outerArm);
       const shirtCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.046, 0.065, 14), cuff);
       shirtCuff.rotation.x = Math.PI / 2; shirtCuff.position.z = 0.025; g.add(shirtCuff);
       const button = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.004, 10), gold);
@@ -270,7 +271,18 @@ export class Player {
     switch (a.name) {
       case 'press': this.handR.position.z -= k * 0.16; this.handR.position.y -= k * 0.05; break;
       case 'stamp': this.handR.position.y += (p < 0.5 ? p * 2 * 0.12 : (1 - p) * 2 * 0.12) - (p > 0.45 && p < 0.65 ? 0.15 : 0); this.handR.position.z -= k * 0.15; break;
-      case 'throw': this.handR.position.z += p < 0.3 ? p * 0.5 : -(p - 0.3) * 0.9; this.handR.position.y += k * 0.12; this.handR.rotation.x = -0.15 - k * 1.2; break;
+      case 'throw': {
+        // 從右下角往前甩出去再收回。東西在按下的那一格就離手了，所以不做往後拉的預備動作，直接甩。
+        // 手一直待在畫面右下：袖子朝鏡頭下方延伸（指尖微微上揚），不會立起來擋住中間，也看不到袖子尾端。
+        const OUT = 0.3; // 前 30% 的時間甩到最遠，剩下的慢慢收回
+        const f = p < OUT ? 1 - (1 - p / OUT) ** 3 : 1 - ((p - OUT) / (1 - OUT)) ** 2 * (3 - 2 * (p - OUT) / (1 - OUT));
+        const narrow = this.camera.aspect < 1; // 手機直式視野窄，平常看不到手；甩出去時往內帶一點才看得到
+        this.handR.position.z -= f * 0.24;
+        this.handR.position.y += f * 0.05;
+        this.handR.position.x -= f * (narrow ? 0.07 : 0.02);
+        this.handR.rotation.set(-0.15 + f * 0.4, -0.12 + f * 0.1, -f * 0.5); // 指尖上揚、手掌往內翻（甩腕）
+        break;
+      }
       case 'count': this.handL.position.z -= k * 0.14; this.handR.position.z -= k * 0.14; this.handL.position.x += k * 0.08; this.handR.position.x -= k * 0.08; break;
       case 'grab': this.handR.position.z -= k * 0.2; this.handR.position.y -= k * 0.12; break;
     }
