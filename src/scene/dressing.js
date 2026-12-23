@@ -144,10 +144,11 @@ export function dressBranch(root, B, M) {
     B.box(2.68, 0.014, 0.02, wx, 0.958, -0.432, M.steel, { shadow: false });
     B.box(2.68, 0.1, 0.03, wx, 0.05, -0.405, M.black, { shadow: false });
     for (const dx of [-0.45, 0.45]) { B.cyl(0.006, 0.006, 0.05, wx + dx, 0.97, -0.46, M.steel, { rx: Math.PI / 2 }, 6); B.cyl(0.006, 0.006, 0.035, wx + dx, 0.955, -0.485, M.steel, {}, 6); }
-    // 窗口號碼燈：架在左邊玻璃上緣
-    B.box(0.012, 0.16, 0.012, wx - 1.06, TOP + 0.84, -0.26, M.steel, { shadow: false });
-    B.box(0.27, 0.17, 0.05, wx - 1.06, TOP + 0.99, -0.262, M.whiteMatte, { shadow: false });
-    print(`led${i + 1}`, 0.25, 0.15, wx - 1.06, TOP + 0.99, -0.291, N);
+    // 窗口號碼燈：小小一塊雙面的，架在左邊玻璃上緣；行員這一面也看得到自己窗口的狀態
+    B.box(0.012, 0.1, 0.012, wx - 1.2, TOP + 0.81, -0.26, M.steel, { shadow: false });
+    B.box(0.2, 0.115, 0.03, wx - 1.2, TOP + 0.915, -0.26, M.black, { shadow: false });
+    print(`led${i + 1}`, 0.184, 0.105, wx - 1.2, TOP + 0.915, -0.2755, N);
+    print(`led${i + 1}`, 0.184, 0.105, wx - 1.2, TOP + 0.915, -0.2445);
     // 玻璃上緣的不鏽鋼壓條
     for (const s of [-1, 1]) B.box(0.57, 0.012, 0.022, wx + s * 1.06, TOP + 0.76, -0.26, M.steel, { shadow: false });
   });
