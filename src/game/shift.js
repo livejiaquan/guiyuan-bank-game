@@ -613,6 +613,7 @@ export class Shift {
   #onAction(a) {
     if (this.phase === 'ended') return;
     if (a === 'pause' || a === 'unlocked') { this.onPause?.(); return; }
+    if (this.react.mayhem.act?.(a)) return; // 手上拿著防身用品：F／紅色大鍵是用它（mayhem/weapons.js）
     if (a === 'throw') return this.#throw();
     if (a === 'quick:call') return this.#callNext();
     if (a === 'quick:mic') return this.#useMic();
@@ -700,6 +701,7 @@ export class Shift {
     const h = this.hover;
     if (!h) { if (this.held) this.hud.toast('右鍵／F 把手上的東西丟出去'); return; }
     const st = this.step, held = this.held?.kind, svc = this.svc;
+    if (this.react.mayhem.use?.(h)) return; // 防身用品抽屜、地上的人（mayhem/weapons.js）
     { const g = this.react.mayhem.take(h.id); if (g) return this.#pick(g.kind, g.mesh, g.name); } // 計算機、原子筆、傳票、文件夾、立牌……
     switch (h.id) {
       case 'call': return this.#callNext();
@@ -1618,6 +1620,7 @@ export class Shift {
       hits: this.#hitCount(), hurt: this.#hurtCount(), filmed: L.count('filmed'),
       scams: Math.max(s.scamsStopped, L.count('scam_stopped')),
       bento: L.count('bento_bite'), microwave: L.count('microwave'), cracker: L.count('cracker'),
+      weapons: this.react.mayhem.facts?.() ?? null, // 服務提前終止幾位、警衛代為保管幾位（mayhem/cleanup.js）
       // 事件簿：同一件事短時間內一直重複，收成一條「×N」；肚子叫這類小事不列
       timeline: L.report.filter((e) => e.text && !['served', 'growl', 'w2_served'].includes(e.kind)).reduce((out, e) => {
         const prev = out.slice(-6).find((o) => o.text === e.text);
@@ -1712,6 +1715,7 @@ export class Shift {
     if (er && (!svc || this.#outside())) onTap = () => { er.walkUse = true; p.guide(30); };
     else if (this.#outside()) onTap = () => p.guide(30);
     else if (mark && tgt && (!this.markScreen?.onScreen || p.pos.distanceTo(desk) > 0.6)) onTap = () => p.guide(12);
+    { const wg = this.react.mayhem.goal?.(); if (wg) ({ goal, icon, kind, onTap } = wg); } // 警察快到了，還有幾具（mayhem/cleanup.js）
     this.hud.goal(goal, icon, kind, onTap);
     // 換到新的一步：手機自動把視線轉過去（玩家不用自己找）
     if (er?.walkUse && this.camera.position.distanceTo(er.spot.clone().setY(1.6)) < 2.3) { er.walkUse = false; this.player.guideT = 0; this.#doErrand(); }

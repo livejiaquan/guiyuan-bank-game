@@ -10,6 +10,7 @@ import { Impacts } from '../../audio/impacts.js';
 import { Ambience } from '../../audio/ambience.js';
 import { kindOf } from './kinds.js';
 import { makeStampMark } from '../props.js';
+import { Weapons } from './weapons.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const DUST = { hard: [0xe9e6de, 0xcfcac0], glass: [0xdff3f7, 0xffffff], metal: [0xdadde0, 0xffffff], wood: [0xc79a62, 0xa77a45], soft: [0xd94a44, 0xf0ebe2], tile: [0xf3f1ec, 0xdad6cd], screen: [0x2c3138, 0x7fd0ff] };
@@ -58,6 +59,7 @@ export class Mayhem {
       sp.visible = false; sp.renderOrder = 15; shift.scene.add(sp);
       this.flashes.push({ sp, t: 1, size: 0.4 });
     }
+    this.weapons = new Weapons(this); // 防身用品抽屜、武器、收屍、警察到場（weapons.js／cleanup.js）
   }
 
   // ---------- 誰可以拿來搞笑 ----------
@@ -262,6 +264,7 @@ export class Mayhem {
     this.bodies.update(dt);
     this.breakables.update(dt);
     this.ambience.update(dt);
+    this.weapons.update(dt, raw);
     // 壓扁回彈
     for (let i = this.squash.length - 1; i >= 0; i--) {
       const q = this.squash[i]; q.t += raw;
@@ -288,6 +291,12 @@ export class Mayhem {
   // 手上的東西放下來（沒丟）
   putBack(kind) { this.breakables.release(kind, false); }
 
+  // 武器那一包（weapons.js）：shift.js 的 #onAction、#use、提示條、日報各問一次
+  act(a) { return this.weapons.act(a); }
+  use(h) { return this.weapons.use(h); }
+  goal() { return this.weapons.after.goal(); }
+  facts() { return this.weapons.after.facts(); }
+
   // 每一班都會重新 new Shift／Reactions，但場景和這個總管只有一份
   rebind(shift, react) {
     this.bodies.clear(); this.ambience.stop();
@@ -297,6 +306,7 @@ export class Mayhem {
     for (const m of this.marks) shift.scene.remove(m);
     this.marks.length = 0; this.streak = 0; this.stop = 0; this.timers = [];
     this.breakables.reset();
+    this.weapons.rebind();
     return this;
   }
 }

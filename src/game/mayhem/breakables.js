@@ -79,7 +79,7 @@ function standInStanchions(branch) {
 }
 
 // ---------- 暫時版本：桌面和大廳的小物 ----------
-function wetFloorSign() {
+export function wetFloorSign() {
   const g = new THREE.Group();
   const c = document.createElement('canvas'); c.width = 128; c.height = 256;
   const x = c.getContext('2d');

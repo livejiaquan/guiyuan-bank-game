@@ -339,6 +339,33 @@ export class Police {
     ]);
   }
 
+  // 給 mayhem/cleanup.js：有人報案說銀行裡有槍聲（或員警當場看到）。員警走進來站到 spots，之後怎麼演交給 run。
+  // force：手上原本的事先放下。回 false = 現在排不進去。
+  // run 拿到 { say(i, 台詞), walk(i, 點, cb), seq(步驟), leave(), arrest(事件簿文字) }
+  inspect(run, { force = false, spots = AT_COUNTER } = {}) {
+    const s = this.s;
+    if (s.phase !== 'shift' || this.holding || (this.job && !force)) return false;
+    this.#cancelJob(); this.#unfreeze();
+    const job = this.job = { type: 'inspect' };
+    const kit = {
+      say: (i, text) => this.#osay(i, text),
+      walk: (i, points, cb) => (this.officers[i] ? this.stage.move(this.officers[i], points, 1.6, cb, 'idle') : cb?.()),
+      seq: (steps) => { job.seq?.cancel(); return (job.seq = this.stage.seq(steps)); },
+      leave: () => this.#leave(),
+      arrest: (text) => { this.holding = true; this.level = 3; this.ledger.log('police_arrest', text, { boss: 3 }); this.stage.later(4.4, () => s.endNow?.('arrested')); },
+    };
+    const go = () => { if (this.job !== job) return; this.visits++; this.lastVisitMin = s.minutes; for (const o of this.officers) { faceTo(o, s.camera.position); this.stage.watch(o, 12); } run(kit); };
+    if (this.officers.length) { this.#walkIn(spots, { speed: 2.4 }, go); return true; }
+    s.audio.play('police_siren_far', { at: { x: 4, y: 2, z: -22 } });
+    job.seq = this.stage.seq([
+      2.6,
+      () => { s.audio.play('siren_stop', { at: { x: 0, y: 2, z: -18 }, volume: 0.6 }); this.#spawn(2); },
+      (next) => this.#walkIn(spots, { speed: 2.1 }, next),
+      go,
+    ]);
+    return true;
+  }
+
   // 三級：口頭勸導 → 抄資料 → 帶回派出所。一次升一級。
   #ladder(call) {
     const s = this.s, job = this.job, [a, b] = this.officers;

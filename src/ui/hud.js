@@ -55,6 +55,7 @@ function factRows(f) {
   rows.push(['協銷', `${f.perf} / 3`, [], false]);
   rows.push(['襄理', f.bossAway ? '今天請假' : f.bossTalks ? `走出來 ${f.bossTalks} 次` : '沒為了你走出辦公室', [], f.bossTalks >= 3]);
   rows.push(['警察', f.police ? `來了 ${f.police} 次` : '沒來', f.alarms ? [`誤觸警鈴 ${f.alarms} 次`] : [], f.police > 0]);
+  if (f.weapons) rows.push(['防身用品', `用了 ${f.weapons.shots} 下`, [`服務提前終止 ${f.weapons.ended} 位`, `警衛代為保管 ${f.weapons.kept} 位`, f.weapons.hid ? `行員自行移置 ${f.weapons.hid} 位` : '', f.weapons.left ? `打烊時大廳還有 ${f.weapons.left} 位` : ''].filter(Boolean), f.weapons.left > 0]);
   if (f.scams) rows.push(['攔下', `${f.scams} 筆沒有匯出去`, [], false]);
   const lunch = f.bento || f.microwave ? `吃了 ${f.bento} 口・微波 ${f.microwave} 次` : '一口都沒吃到';
   rows.push(['便當', lunch, f.cracker ? [`蘇打餅 ${f.cracker} 片`] : [], false]);
@@ -63,6 +64,7 @@ function factRows(f) {
 
 // 「今天幹的好事」：從事件簿挑最有戲的幾件放最上面（只挑，不改寫內容）
 const SPICY = [
+  [96, /^wp_(kill|cart|hide|police_clean|confiscate|staff)$/], // 防身用品（同一種只有前兩筆叫這個名字，見 mayhem/cleanup.js）
   [100, /^(police_arrest|viral|hurt|knockdown|rice_face|gate_flatten|phone_smash)$/], // knockdown：有人被打倒在地上
   [92, /^(obj_monitor|obj_glass|obj_atm|obj_kiosk|obj_water|guard_tidy)$/], // 砸到東西、紅龍被撞倒由警衛扶起來
   [90, /^(throw_hit|throw_owned|poke|reject_spite|mic_roast|mic_peipei|jelly|grease_slip|alarm_false)$/],

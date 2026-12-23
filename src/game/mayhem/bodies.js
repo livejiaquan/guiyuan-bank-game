@@ -1,5 +1,5 @@
 // 人被打到之後身體怎麼反應：晃一下、轉圈、跌坐、整個人倒下去、往前趴，帽子假髮飛掉、身上的東西掉滿地、撞到旁邊的人。
-// 一定會爬起來，不流血。
+// 一定會爬起來，不流血。（例外：武器那邊（cleanup.js）給 info.stay 的人躺著不再起來，之後由它搬走。）
 //
 // ★ 跟人物模型有接觸的地方全部在這個檔（其他 mayhem 檔案只叫 Bodies 的方法）。
 // 人物模型有給的接點就用（people 線，說明在 src/characters/person.js）：
@@ -111,7 +111,7 @@ export class Bodies {
     // 力道夠大：硬幣、紙張噴出來。手上有東西的人已經掉了一地，這裡只補少量（號碼牌、手機那些做動作才拿的不算）
     // （坐在排椅上被打到往後仰的也會噴；只有辦公椅上轉圈的不噴）
     if (power >= 0.9 && type !== 'chair') this.#drops(person, dirWorld, dropped > 0 || this.pickups.some((k) => k.person === person && k.name in GOODS));
-    if (DOWN.has(type)) this.m.react?.knockedDown?.(person, type, by); // 整個人倒到地上：事件簿記一筆
+    if (DOWN.has(type) && !info.quiet) this.m.react?.knockedDown?.(person, type, by); // 整個人倒到地上：事件簿記一筆
     return type;
   }
 
@@ -143,6 +143,8 @@ export class Bodies {
     const def = TUMBLE[type];
     Object.assign(st, { type, def, t: 0, dir: dirWorld, strength, info, landed: false, upCue: false, jolt: 0, restore: null, spinTurns: 0 });
     st.lie = (def.lie ?? 0) * rnd(0.85, 1.3);
+    if (info.lie) st.lie = info.lie; // 指定躺幾秒
+    if (info.stay) st.lie = Infinity; // 不會再起來（cleanup.js）
     st.total = def.dur ?? def.down + st.lie + def.up;
     st.side = Math.random() < 0.5 ? -1 : 1;
     if (DOWN.has(type)) {
@@ -290,11 +292,13 @@ export class Bodies {
       const g = o.group.position, d = Math.hypot(g.x - at.x, g.z - at.z);
       if (d > 0.75) continue;
       if (!this.m.canSlapstick(t)) continue;
+      const wp = st.info.quiet || st.info.wp; // 武器打倒的（cleanup.js）：長輩、抱小孩的人不會被連帶撞倒
+      if (wp && this.m.weapons.after.protects(t)) continue;
       const depth = (st.info.depth ?? 0) + 1;
       const dir = new THREE.Vector3(g.x - st.anchor.x, 0, g.z - st.anchor.z).normalize();
       const big = st.strength > 0.6 && depth < 2;
       this.queue.push({ t: 0.08, fn: () => {
-        const info = { ...this.m.infoOf(t), depth };
+        const info = { ...this.m.infoOf(t), depth, wp };
         this.react(o, { zone: 'body', power: big ? 1.2 : 0.6, dir, type: big ? 'pratfall' : 'stagger', info, by: { person: st.person } });
         this.m.sound.body('soft', 'body', 0.6, g.clone().setY(1), {});
         this.m.sound.vocal('grunt', info.female, this.#head(o), { pitch: info.pitch });

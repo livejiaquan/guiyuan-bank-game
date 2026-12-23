@@ -15,6 +15,12 @@ export function mayhemSounds({ clap, whistle, spinningCoin, edge, OH, OO, AH, EH
   const cymbal = (s, t, dur, gain) => { s.noise(t, dur, gain, { low: 3800, high: 13000, attack: 0.002, decay: 5.5 }); s.metal(t, 3150, gain * 0.25, Math.min(dur, 0.5)); };
 
   return {
+    // ---------- 防身用品（mayhem/weapons.js）：一聲爆裂加低頻，不是真槍的取樣 ----------
+    wp_shot: [0.42, s => { s.noise(0, 0.05, 1, { low: 500, high: 9000, attack: 0.001, decay: 70 }); s.tone(0, 0.16, 190, 62, 0.9, { attack: 0.001, decay: 22 }); s.noise(0.03, 0.34, 0.3, { low: 250, high: 2600, attack: 0.01, decay: 9 }); }],
+    wp_boom: [0.9, s => { s.noise(0, 0.09, 1, { low: 180, high: 7000, attack: 0.001, decay: 38 }); s.tone(0, 0.3, 120, 38, 1, { attack: 0.001, decay: 11 }); s.noise(0.05, 0.8, 0.42, { low: 120, high: 1800, attack: 0.02, decay: 5 }); }],
+    wp_whip: [0.3, s => { s.noise(0, 0.13, 0.5, { low: 900, high: 5000, attack: 0.1, release: 0.02 }); s.noise(0.125, 0.03, 1, { low: 2200, high: 12000, attack: 0.001, decay: 120 }); s.tone(0.125, 0.06, 900, 300, 0.4, { attack: 0.001, decay: 50 }); }],
+    wp_stab: [0.22, s => { s.noise(0, 0.05, 0.8, { low: 1800, high: 8000, attack: 0.02, decay: 60 }); s.tone(0.03, 0.13, 150, 70, 1, { attack: 0.002, decay: 28 }); s.noise(0.03, 0.1, 0.6, { low: 100, high: 900, attack: 0.003, decay: 30 }); }],
+
     // ---------- 東西本身 ----------
     o_paper_1: [0.12, s => { s.noise(0, 0.045, 1, { low: 1700, high: 9500, attack: 0.001, decay: 75 }); s.paper(0.012, 0.1, 0.35); }],
     o_paper_2: [0.14, s => { s.noise(0, 0.03, 0.9, { low: 2400, high: 11000, attack: 0.001, decay: 110 }); s.paper(0.02, 0.11, 0.5, 60); }],
