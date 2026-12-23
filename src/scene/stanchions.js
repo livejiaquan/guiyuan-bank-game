@@ -99,7 +99,7 @@ export function buildStanchions(root, B, { low = false } = {}) {
         get box() { const p = g.position; return { minX: p.x - POST.baseR, maxX: p.x + POST.baseR, minZ: p.z - POST.baseR, maxZ: p.z + POST.baseR }; },
       };
       posts.push(post);
-      B.blob(row.x, z, 0.2, 0.55);
+      // 柱子會被推倒、搬走，所以底下不烘接觸陰影（留在原地會很怪）；影子交給即時陰影
       // 每根柱子配一個擋路框的名額：整排都站著時合成一個，中間倒了才拆開用
       const c = B.solid(0, 0, PARK, PARK, { shadow: false }); colliders.push(c);
       return post;
