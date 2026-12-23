@@ -72,10 +72,22 @@ const SPICY = [
 ];
 const spice = (kind = '') => (SPICY.find(([, re]) => re.test(kind)) ?? [40])[0];
 const BAD_KINDS = /^(complaint|boss_talk|boss_summon|police_visit|police_arrest|hurt|viral|filmed)$/;
+// 同一件事出現好幾次（例如襄理一天出來三趟）收成一行：留第一次的時間，後面標次數。
+// 只整理顯示，不動事件簿。shift 那邊已經把「連著發生」的收成「（×N）」，這裡把隔開的也併進去。
+export function mergeDeeds(timeline) {
+  const out = [], seen = new Map();
+  for (const t of timeline) {
+    const m = /^(.*)（×(\d+)）$/.exec(t.text ?? ''), text = m ? m[1] : t.text, n = m ? +m[2] : 1;
+    const key = `${t.kind}|${text}`, prev = seen.get(key);
+    if (prev) prev.n += n; else { const o = { ...t, text, n }; seen.set(key, o); out.push(o); }
+  }
+  return out.map((o) => ({ ...o, text: o.n > 1 ? `${o.text}（×${o.n}）` : o.text }));
+}
 export function pickDeeds(timeline, n = 6) {
-  const top = timeline.map((t, i) => ({ t, i, w: spice(t.kind) })).filter((x) => x.w > 10)
+  const all = mergeDeeds(timeline);
+  const top = all.map((t, i) => ({ t, i, w: spice(t.kind) })).filter((x) => x.w > 10)
     .sort((a, b) => b.w - a.w || a.i - b.i).slice(0, n).sort((a, b) => a.i - b.i).map((x) => x.t);
-  return { top, rest: timeline.filter((t) => !top.includes(t)) };
+  return { top, rest: all.filter((t) => !top.includes(t)) };
 }
 
 // 隔壁櫃檯留的便條：只把日報上的數字講成一句話，不加沒發生的事
