@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addHead } from './head.js';
+import { atlasTexture, BANDS, DOCS, PRINTS, WHITE as BLANK, SIZE, mapUV } from './atlas.js';
+
+const TAU = Math.PI * 2;
 
 const star = new THREE.Shape();
 for (let i = 0; i < 10; i++) {
@@ -15,18 +18,24 @@ star.closePath();
 
 export const geometry = {
   box: new THREE.BoxGeometry(),
-  rounded: rings(8, [
+  plane: new THREE.PlaneGeometry(),
+  rounded: lathe(8, [
     [-0.5, 0, 0], [-0.5, 0.41, 0.41], [-0.36, 0.54, 0.54],
     [0.36, 0.54, 0.54], [0.5, 0.41, 0.41], [0.5, 0, 0],
   ]),
-  orb: indexedSolid(new THREE.SphereGeometry(0.5, 8, 5)),
+  orb: indexedSolid(new THREE.SphereGeometry(0.5, 10, 7)),
+  curl: indexedSolid(new THREE.SphereGeometry(0.5, 7, 4)),
   detail: detailShape(),
-  tube: rings(8, [[-0.5, 0, 0], [-0.5, 0.5, 0.5], [0.5, 0.5, 0.5], [0.5, 0, 0]]),
-  taper: rings(8, [[-0.5, 0, 0], [-0.5, 0.34, 0.34], [0.5, 0.5, 0.5], [0.5, 0, 0]]),
+  tube: lathe(8, [[-0.5, 0, 0], [-0.5, 0.5, 0.5], [0.5, 0.5, 0.5], [0.5, 0, 0]]),
+  taper: lathe(8, [[-0.5, 0, 0], [-0.5, 0.34, 0.34], [0.5, 0.5, 0.5], [0.5, 0, 0]]),
   star: new THREE.ShapeGeometry(star),
 };
 
-const bodyMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
+let sharedMaterial;
+// 全身共用一個材質：頂點色乘上貼圖集（素色的地方對到一塊白）
+const bodyMaterial = () => (sharedMaterial ??= new THREE.MeshStandardMaterial({
+  vertexColors: true, roughness: 0.82, map: atlasTexture(), alphaTest: 0.5,
+}));
 const vertexColor = new THREE.Color();
 
 class PersonBody extends THREE.SkinnedMesh {
@@ -40,9 +49,25 @@ class PersonBody extends THREE.SkinnedMesh {
 function bakePart(part, color, transform) {
   const baked = part.geometry.clone();
   if (transform) baked.applyMatrix4(transform);
-  // Untextured parts only need position and normal. Keep the original indices where present.
-  baked.deleteAttribute('uv');
   const count = baked.attributes.position.count;
+  const { fabric, print } = part.userData;
+  let uv = baked.attributes.uv;
+  if (!uv || !(fabric || print)) {
+    // 沒有花樣的零件全部對到貼圖上的白色
+    uv = new THREE.Float32BufferAttribute(count * 2, 2);
+    for (let i = 0; i < count; i++) uv.setXY(i, BLANK[0] / SIZE, 1 - BLANK[1] / SIZE);
+    baked.setAttribute('uv', uv);
+  } else if (print) {
+    mapUV(baked, ...print);
+  } else {
+    // fabric = [布料, 繞幾圈（以整張貼圖寬為 1）, 用這條帶子的哪一段高度]
+    const [name, wraps, v0 = 0, v1 = 1] = fabric;
+    const [top, height] = BANDS[name];
+    for (let i = 0; i < count; i++) {
+      const v = v0 + uv.getY(i) * (v1 - v0);
+      uv.setXY(i, uv.getX(i) * wraps, 1 - (top + (1 - v) * height) / SIZE);
+    }
+  }
   if (!baked.index) {
     const indices = new Uint16Array(count);
     for (let i = 0; i < count; i++) indices[i] = i;
@@ -51,7 +76,13 @@ function bakePart(part, color, transform) {
   // Match the old material colors, which were stored by their sRGB hex value.
   vertexColor.setHex(vertexColor.set(color).getHex());
   const colors = new THREE.Float32BufferAttribute(new Float32Array(count * 3), 3);
-  for (let i = 0; i < count; i++) colors.setXYZ(i, vertexColor.r, vertexColor.g, vertexColor.b);
+  // tone：同一個顏色裡每個頂點的深淺（頭髮的髮流）
+  const tone = baked.attributes.tone;
+  for (let i = 0; i < count; i++) {
+    const t = tone ? tone.getX(i) : 1;
+    colors.setXYZ(i, vertexColor.r * t, vertexColor.g * t, vertexColor.b * t);
+  }
+  baked.deleteAttribute('tone');
   baked.setAttribute('color', colors);
   return baked;
 }
@@ -61,7 +92,7 @@ export function makeParts() {
   const ownedGeometries = new Set();
 
   function mesh(parent, geo, color, x, y, z, w, h, d = 1) {
-    const part = new THREE.Mesh(geometry[geo] ?? geo, color?.isMaterial ? color : bodyMaterial);
+    const part = new THREE.Mesh(geometry[geo] ?? geo, color?.isMaterial ? color : bodyMaterial());
     if (!color?.isMaterial) solids.set(part, color);
     part.castShadow = true;
     part.position.set(x, y, z);
@@ -89,27 +120,42 @@ export function makeParts() {
     }
     const merged = mergeGeometries(bakedParts);
     ownedGeometries.add(merged);
-    mesh(parent, merged, bodyMaterial, 0, 0, 0, 1, 1);
+    mesh(parent, merged, bodyMaterial(), 0, 0, 0, 1, 1);
   }
 
   function buildBody(visual, bounds) {
     visual.updateWorldMatrix(true, true);
     const bindInverse = visual.matrixWorld.clone().invert();
     const bones = new Map();
+    const boneId = bone => {
+      if (!bones.has(bone)) bones.set(bone, bones.size);
+      return bones.get(bone);
+    };
     const bakedParts = [];
     for (const [part, color] of solids) {
       const bone = part.parent;
-      if (!bones.has(bone)) bones.set(bone, bones.size);
-      const boneIndex = bones.get(bone);
-      const baked = bakePart(part, color, bindInverse.clone().multiply(part.matrixWorld));
-      const count = baked.attributes.position.count;
+      part.updateMatrix();
+      const baked = bakePart(part, color, part.matrix);
+      const position = baked.attributes.position;
+      const count = position.count;
       const indices = new Uint8Array(count * 4);
       const weights = new Uint8Array(count * 4);
-      // Each part follows a single joint, with no stretching across the joints.
-      for (let i = 0; i < count * 4; i += 4) {
-        indices[i] = boneIndex;
-        weights[i] = 255;
+      // 大部分零件只跟一根骨頭；手肘、膝蓋那一段照高度混兩根，彎起來才沒有接縫。
+      const [other, from, to] = part.userData.blend ?? [];
+      const first = boneId(bone);
+      const second = other ? boneId(other) : first;
+      for (let i = 0; i < count; i++) {
+        let weight = 0;
+        if (other) {
+          const t = Math.min(1, Math.max(0, (position.getY(i) - from) / (to - from)));
+          weight = Math.round(t * t * (3 - 2 * t) * 255);
+        }
+        indices[i * 4] = first;
+        weights[i * 4] = 255 - weight;
+        indices[i * 4 + 1] = second;
+        weights[i * 4 + 1] = weight;
       }
+      baked.applyMatrix4(bindInverse.clone().multiply(bone.matrixWorld));
       baked.setAttribute('skinIndex', new THREE.BufferAttribute(indices, 4));
       baked.setAttribute('skinWeight', new THREE.BufferAttribute(weights, 4, true));
       bakedParts.push(baked);
@@ -119,7 +165,7 @@ export function makeParts() {
 
     const merged = mergeGeometries(bakedParts);
     ownedGeometries.add(merged);
-    const body = new PersonBody(merged, bodyMaterial);
+    const body = new PersonBody(merged, bodyMaterial());
     body.castShadow = true;
     // Leave space around the rest pose for limb travel and hip lift.
     body.boundingSphere = bounds.getBoundingSphere(new THREE.Sphere());
@@ -158,25 +204,43 @@ function detailShape() {
   return indexedSolid(ico);
 }
 
-// Rings run from bottom to top. The half-step puts a flat panel at the front.
-function rings(sides, profile, angleOffset = Math.PI / sides) {
-  const points = profile.flatMap(([y, rx, rz, z = 0]) =>
-    Array.from({ length: sides }, (_, i) => {
-      const angle = i * 2 * Math.PI / sides + angleOffset;
-      return [rx * Math.sin(angle), y, z + rz * Math.cos(angle)];
-    }));
+// 一圈一圈由下往上疊出來的形狀。接縫放在背後，u 繞一圈、v 由下到上，花樣才貼得上去。
+function lathe(sides, profile, turn = Math.PI / sides) {
+  const n = sides + 1;
+  const points = [];
+  const uvs = [];
   const indices = [];
-  for (let ring = 0; ring < profile.length - 1; ring++) {
-    for (let i = 0; i < sides; i++) {
-      const a = ring * sides + i;
-      const b = ring * sides + (i + 1) % sides;
-      indices.push(a, b, a + sides, b, b + sides, a + sides);
+  const bottom = profile[0][0];
+  const span = profile.at(-1)[0] - bottom || 1;
+  profile.forEach(([y, rx, rz, z = 0], ring) => {
+    for (let i = 0; i < n; i++) {
+      const angle = Math.PI + turn + i * TAU / sides;
+      points.push(rx * Math.sin(angle), y, z + rz * Math.cos(angle));
+      uvs.push(i / sides, (y - bottom) / span);
     }
-  }
+    if (!ring) return;
+    for (let i = 0; i < sides; i++) {
+      const a = (ring - 1) * n + i;
+      indices.push(a, a + 1, a + n, a + 1, a + n + 1, a + n);
+    }
+  });
   const shape = new THREE.BufferGeometry();
-  shape.setAttribute('position', new THREE.Float32BufferAttribute(points.flat(), 3));
+  shape.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  shape.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   shape.setIndex(indices);
-  return indexedSolid(shape);
+  shape.computeVertexNormals();
+  // 接縫兩邊、頭尾收口的法線各自平均，看不出縫
+  const normal = shape.attributes.normal;
+  const sum = new THREE.Vector3();
+  const one = new THREE.Vector3();
+  profile.forEach(([, rx], ring) => {
+    const same = rx === 0 ? Array.from({ length: n }, (_, i) => ring * n + i) : [ring * n, ring * n + sides];
+    sum.set(0, 0, 0);
+    for (const i of same) sum.add(one.fromBufferAttribute(normal, i));
+    sum.normalize();
+    for (const i of same) normal.setXYZ(i, sum.x, sum.y, sum.z);
+  });
+  return shape;
 }
 
 const WHITE = '#eee9db';
@@ -190,34 +254,83 @@ export const UPPER_ARM = 0.284;
 export const LOWER_ARM = 0.248;
 export const THIGH = 0.410;
 export const SHIN = 0.367;
-const HEAD_Y = 0.692;
+const ARM = UPPER_ARM + LOWER_ARM;
+const LEG = THIGH + SHIN;
+const HEAD_Y = 0.735;
+const HEAD_SCALE = 1.3;
 
-const torsoShapes = {
-  regular: rings(10, [
-    [0.021, 0, 0], [0.021, 0.163, 0.111], [0.079, 0.169, 0.119],
-    [0.197, 0.150, 0.107], [0.337, 0.179, 0.123], [0.461, 0.187, 0.115],
-    [0.494, 0.176, 0.101], [0.54, 0.066, 0.061, 0.012], [0.54, 0, 0],
-  ]),
-  belly: rings(10, [
-    [0.021, 0, 0], [0.021, 0.169, 0.119, 0.011], [0.09, 0.176, 0.135, 0.029],
-    [0.208, 0.183, 0.150, 0.043], [0.337, 0.178, 0.13, 0.026],
-    [0.465, 0.176, 0.114], [0.494, 0.167, 0.102],
-    [0.54, 0.063, 0.06, 0.006], [0.54, 0, 0],
-  ]),
+// 體型：[臀, 腰, 胸, 肩, 肚子往前, 胸部往前]
+const BUILDS = {
+  m: [0.150, 0.148, 0.172, 0.190, 0, 0],
+  f: [0.156, 0.126, 0.150, 0.166, 0, 0.020],
+  belly: [0.166, 0.190, 0.182, 0.190, 0.052, 0],
+  elder: [0.160, 0.158, 0.158, 0.160, 0.022, 0.012],
 };
-const pelvis = rings(8, [
-  [-0.105, 0, 0], [-0.105, 0.139, 0.088], [-0.052, 0.160, 0.102],
-  [0.027, 0.154, 0.101], [0.093, 0.143, 0.093], [0.093, 0, 0],
+const DEPTH = 0.63;
+
+function torsoRows(build, hem) {
+  const [hip, waist, chest, shoulder, belly, bust] = BUILDS[build];
+  const low = (hip + waist) / 2;
+  return [
+    [hem, 0, 0, belly * 0.4],
+    [hem, hip * 1.05, hip * DEPTH * 1.06, belly * 0.4],
+    [0.08, low, low * DEPTH + belly * 0.25, belly * 0.75],
+    [0.20, waist, waist * DEPTH + belly * 0.30, belly],
+    [0.34, chest, chest * DEPTH + bust * 0.4, belly * 0.35 + bust],
+    [0.44, chest * 0.4 + shoulder * 0.62, chest * DEPTH * 0.94, bust * 0.3],
+    [0.502, shoulder * 1.03, 0.100, 0],
+    [0.534, 0.098, 0.076, 0.004],
+    [0.548, 0.052, 0.052, 0.008],
+    [0.548, 0, 0, 0.008],
+  ];
+}
+
+// 衣服正面在某個高度、某個左右位置的 z（領子、鈕扣、識別證都貼著這個面）
+function surface(rows, y, x = 0, back = false) {
+  let i = 1;
+  while (i < rows.length - 2 && rows[i + 1][0] < y) i++;
+  const [y0, rx0, rz0, z0] = rows[i];
+  const [y1, rx1, rz1, z1] = rows[i + 1];
+  const t = Math.min(1, Math.max(0, (y - y0) / (y1 - y0 || 1)));
+  const rx = rx0 + (rx1 - rx0) * t;
+  const rz = (rz0 + (rz1 - rz0) * t) * Math.sqrt(Math.max(0, 1 - (x / rx) ** 2));
+  return z0 + (z1 - z0) * t + (back ? -rz : rz);
+}
+
+const shapes = new Map();
+function shape(key, sides, rows) {
+  if (!shapes.has(key)) shapes.set(key, lathe(sides, rows()));
+  return shapes.get(key);
+}
+
+const pelvis = lathe(10, [
+  [-0.088, 0, 0], [-0.082, 0.070, 0.072], [-0.045, 0.138, 0.096],
+  [0.000, 0.154, 0.102], [0.050, 0.150, 0.098], [0.092, 0.138, 0.090], [0.092, 0, 0],
 ]);
-const upperSleeve = rings(8, [
-  [-0.5, 0, 0], [-0.5, 0.43, 0.43], [0.10, 0.51, 0.51],
-  [0.34, 0.43, 0.43], [0.50, 0.27, 0.32], [0.50, 0, 0],
-]);
-const shoeShape = rings(8, [
+const armRows = {
+  long: [[-ARM, 0, 0], [-ARM, 0.033, 0.036], [-0.50, 0.034, 0.037], [-0.33, 0.041, 0.044],
+    [-0.30, 0.042, 0.045], [-0.27, 0.043, 0.046], [-0.13, 0.048, 0.052], [-0.03, 0.050, 0.054],
+    [0.010, 0.040, 0.044], [0.026, 0, 0]],
+  bare: [[-ARM, 0, 0], [-ARM, 0.029, 0.032], [-0.48, 0.031, 0.034], [-0.33, 0.038, 0.040],
+    [-0.30, 0.038, 0.041], [-0.27, 0.039, 0.042], [-0.13, 0.043, 0.046], [-0.02, 0.046, 0.048], [0, 0, 0]],
+  short: [[-0.165, 0, 0], [-0.165, 0.054, 0.057], [-0.10, 0.051, 0.055], [-0.03, 0.051, 0.055],
+    [0.010, 0.041, 0.045], [0.026, 0, 0]],
+  cap: [[-0.050, 0, 0], [-0.050, 0.050, 0.054], [-0.03, 0.051, 0.055], [0.010, 0.041, 0.045], [0.026, 0, 0]],
+};
+const legRows = {
+  pants: [[-LEG - 0.012, 0, 0], [-LEG - 0.012, 0.058, 0.064], [-0.60, 0.056, 0.061], [-0.45, 0.060, 0.065],
+    [-0.41, 0.063, 0.068], [-0.37, 0.066, 0.071], [-0.20, 0.079, 0.086], [-0.06, 0.089, 0.098],
+    [0.020, 0.076, 0.088], [0.056, 0, 0]],
+  bare: [[-LEG, 0, 0], [-LEG, 0.036, 0.040], [-0.66, 0.040, 0.044], [-0.56, 0.050, 0.055], [-0.45, 0.046, 0.050],
+    [-0.41, 0.049, 0.053], [-0.37, 0.052, 0.056], [-0.26, 0.060, 0.064], [-0.26, 0, 0]],
+  shorts: [[-0.345, 0, 0], [-0.345, 0.081, 0.087], [-0.20, 0.083, 0.089], [-0.05, 0.089, 0.095],
+    [0.020, 0.072, 0.082], [0.052, 0, 0]],
+};
+const shoeShape = lathe(8, [
   [-0.5, 0, 0], [-0.5, 0.52, 0.53], [-0.26, 0.54, 0.54],
   [0.19, 0.51, 0.51], [0.5, 0.38, 0.30, -0.15], [0.5, 0, 0],
 ]);
-const strapShape = rings(4, [
+const strapShape = lathe(4, [
   [-0.5, 0, 0], [-0.5, Math.SQRT1_2, Math.SQRT1_2],
   [0.5, Math.SQRT1_2, Math.SQRT1_2], [0.5, 0, 0],
 ]);
@@ -236,148 +349,219 @@ function strap(mesh, parent, from, to, width, depth, color) {
   return piece;
 }
 
+// 平貼在衣服上的印花（貼圖集裡的一塊）
+function decal(mesh, parent, print, x, y, z, w, h, turn = 0) {
+  const patch = mesh(parent, 'plane', '#ffffff', x, y, z, w, h, 1);
+  patch.rotation.y = turn;
+  patch.userData.print = print;
+  patch.castShadow = false;
+  return patch;
+}
+
 function addClothes(mesh, torso, look) {
-  const { skin, top, topColor, accessories, kind } = look;
+  const { skin, top, topColor, accessories, kind, build } = look;
   const formal = top === 'suit';
-  const vest = top === 'vest_uniform';
-  const collared = formal || vest || top === 'shirt' || top === 'polo';
-  const belly = kind === 'uncle';
-  const shirt = vest || formal ? WHITE : shade(topColor, 1.23);
-  const seam = shade(topColor, 0.66);
-  mesh(torso, belly ? torsoShapes.belly : torsoShapes.regular, topColor, 0, 0, 0, 1, 1, 1);
-  mesh(torso, 'taper', skin, 0, 0.567, 0.008, 0.099, 0.155, 0.10);
-  if (top !== 'polo') {
-    mesh(torso, 'rounded', seam, 0, 0.042, 0, 0.306, 0.042, 0.212);
-  }
-  if (top === 'polo' || kind === 'guard') {
-    const z = belly ? 0.162 : 0.115;
-    mesh(torso, 'rounded', '#423632', 0, 0.043, belly ? 0.021 : 0, 0.324, 0.033, belly ? 0.275 : 0.233);
-    mesh(torso, 'box', '#9b9481', 0, 0.043, z, 0.041, 0.025, 0.014);
+  const uniform = top === 'vest_uniform';
+  const open = top === 'cardigan' || top === 'vest';
+  const collared = formal || uniform || top === 'shirt' || top === 'polo';
+  const tucked = look.tucked ?? (formal || uniform || kind === 'guard' || top === 'polo');
+  const rows = torsoRows(build, tucked ? 0.018 : -0.078);
+  const z = (y, x = 0) => surface(rows, y, x);
+  const lift = BUILDS[build][4];
+  const tone = look.trim ?? topColor;
+  const shirt = uniform || formal ? WHITE : shade(tone, 1.23);
+  const seam = shade(tone, 0.66);
+  const inner = look.innerColor ?? (kind === 'grandma' ? '#e3c2ae' : WHITE);
+  const fabric = look.fabric ?? (top === 'hoodie' || top === 'cardigan' ? 'knit' : 'cloth');
+
+  const body = mesh(torso, shape(`torso-${build}-${tucked}`, 12, () => rows), topColor, 0, 0, 0, 1, 1, 1);
+  body.userData.fabric = [fabric, 0.5];
+  mesh(torso, 'taper', skin, 0, 0.575, 0.010, 0.104, 0.150, 0.104);
+
+  if (tucked) {
+    // 紮進去的衣服：皮帶和皮帶頭
+    const belt = kind === 'boss' || formal ? '#2a2526' : '#423632';
+    mesh(torso, 'rounded', belt, 0, 0.030, lift * 0.4, 0.306, 0.036, 0.202);
+    mesh(torso, 'box', '#b9b29c', 0, 0.030, z(0.03) + 0.006, 0.040, 0.028, 0.012);
   }
 
   if (collared) {
-    if (formal || vest) {
-      mesh(torso, 'box', WHITE, 0, 0.453, 0.111, 0.122, 0.130, 0.014).rotation.x = -0.27;
+    const collar = top === 'polo' ? shade(tone, 0.8) : shirt;
+    if (formal || uniform) {
+      // 西裝、背心裡面的白襯衫領口
+      mesh(torso, 'box', WHITE, 0, 0.455, z(0.455) - 0.004, 0.118, 0.140, 0.014).rotation.x = -0.25;
       if (formal) {
         for (const side of [-1, 1]) {
-          strap(mesh, torso, [side * 0.095, 0.503, 0.090], [side * 0.028, 0.350, 0.125],
-            0.046, 0.014, shade(topColor, 1.34));
+          strap(mesh, torso, [side * 0.100, 0.512, z(0.512, 0.1) + 0.004], [side * 0.026, 0.330, z(0.33) + 0.006],
+            0.052, 0.014, shade(topColor, 1.34));
         }
+        for (const y of [0.25, 0.19]) mesh(torso, 'detail', '#1d1b1f', 0.012, y, z(y) + 0.006, 0.015, 0.015, 0.008);
       }
     } else {
-      strap(mesh, torso, [0, 0.505, 0.088], [0, 0.389, belly ? 0.146 : 0.120], 0.020, 0.012, seam);
-      mesh(torso, 'detail', shirt, 0, 0.407, belly ? 0.145 : 0.122, 0.012, 0.012, 0.008);
+      // 門襟和鈕扣
+      strap(mesh, torso, [0, 0.508, z(0.508) + 0.002], [0, top === 'polo' ? 0.385 : -0.06, z(top === 'polo' ? 0.385 : 0.02) + 0.003],
+        0.024, 0.008, top === 'polo' ? seam : shade(tone, 1.1));
+      for (const y of top === 'polo' ? [0.47, 0.42] : [0.44, 0.35, 0.26, 0.17, 0.08]) {
+        mesh(torso, 'detail', top === 'polo' ? shirt : WHITE, 0, y, z(y) + 0.008, 0.012, 0.012, 0.008);
+      }
+      if (top === 'shirt') {
+        // 胸前口袋
+        mesh(torso, 'box', shade(tone, 0.9), -0.085, 0.365, z(0.365, 0.085) + 0.002, 0.060, 0.062, 0.006);
+        mesh(torso, 'box', seam, -0.085, 0.397, z(0.397, 0.085) + 0.004, 0.062, 0.006, 0.006);
+      }
     }
     for (const side of [-1, 1]) {
-      mesh(torso, 'box', shirt, side * 0.043, 0.510, 0.094, 0.077, 0.035, 0.019)
-        .rotation.set(-0.46, 0, side * 0.53);
+      mesh(torso, 'box', collar, side * 0.046, 0.520, z(0.52, 0.046) + 0.012, 0.082, 0.038, 0.016)
+        .rotation.set(-0.46, 0, side * 0.52);
     }
+  } else if (top !== 'hoodie') {
+    // 圓領：露一點脖子下面的皮膚，再加一圈領口
+    mesh(torso, 'rounded', skin, 0, 0.520, 0.030, 0.118, 0.056, 0.110);
+    mesh(torso, 'tube', seam, 0, 0.528, 0.022, 0.138, 0.016, 0.128).rotation.x = 0.30;
   }
-  if (accessories.has('tie') || vest) {
-    mesh(torso, 'box', RED, 0, 0.494, 0.109, 0.026, 0.026, 0.016).rotation.z = Math.PI / 4;
-    strap(mesh, torso, [0, 0.486, 0.118], [vest ? -0.04 : 0, vest ? 0.426 : 0.322, 0.129],
-      vest ? 0.018 : 0.025, 0.013, RED);
+  if (accessories.has('tie') || uniform) {
+    mesh(torso, 'box', RED, 0, 0.494, z(0.494) + 0.006, 0.028, 0.028, 0.016).rotation.z = Math.PI / 4;
+    strap(mesh, torso, [0, 0.486, z(0.486) + 0.008], [uniform ? -0.04 : 0, uniform ? 0.426 : 0.300, z(uniform ? 0.426 : 0.30) + 0.008],
+      uniform ? 0.020 : 0.030, 0.012, RED);
+  }
+  if (uniform) {
+    // 背心的 V 領邊和名牌
+    for (const side of [-1, 1]) {
+      strap(mesh, torso, [side * 0.088, 0.512, z(0.512, 0.088) + 0.003], [0, 0.300, z(0.30) + 0.004], 0.016, 0.008, shade(topColor, 1.5));
+    }
+    mesh(torso, 'box', '#d9c27a', 0.090, 0.385, z(0.385, 0.09) + 0.004, 0.052, 0.016, 0.006);
   }
 
   if (top === 'hoodie') {
-    mesh(torso, 'orb', seam, 0, 0.477, -0.079, 0.219, 0.151, 0.188);
-    mesh(torso, 'rounded', shade(topColor, 0.83), 0, 0.164, 0.101, 0.225, 0.081, 0.032);
+    mesh(torso, 'orb', shade(topColor, 0.86), 0, 0.490, -0.085, 0.250, 0.170, 0.200);
+    mesh(torso, 'rounded', skin, 0, 0.522, 0.034, 0.110, 0.050, 0.100);
+    mesh(torso, 'tube', seam, 0, 0.526, 0.026, 0.150, 0.026, 0.136).rotation.x = 0.34;
+    mesh(torso, 'rounded', shade(topColor, 0.86), 0, 0.110, z(0.11) - 0.012, 0.230, 0.100, 0.036);
     for (const side of [-1, 1]) {
-      strap(mesh, torso, [side * 0.037, 0.513, 0.082], [side * 0.050, 0.398, 0.119], 0.005, 0.006, WHITE);
+      strap(mesh, torso, [side * 0.038, 0.505, z(0.505, 0.04) + 0.004], [side * 0.048, 0.390, z(0.39, 0.05) + 0.004], 0.007, 0.007, WHITE);
     }
   }
-  if (top === 'cardigan') {
-    mesh(torso, 'rounded', kind === 'grandma' ? '#e3c2ae' : WHITE, 0, 0.321, 0.102, 0.111, 0.32, 0.050);
+  if (open) {
+    // 沒扣的外套：中間露出裡面那件
+    mesh(torso, 'rounded', inner, 0, 0.270, z(0.27) - 0.046, 0.118, 0.470, 0.100).userData.fabric = look.innerFabric && [look.innerFabric, 0.06];
     for (const side of [-1, 1]) {
-      strap(mesh, torso, [side * 0.054, 0.49, 0.104], [side * 0.052, 0.124, 0.124], 0.016, 0.012, seam);
+      strap(mesh, torso, [side * 0.060, 0.505, z(0.505, 0.06) + 0.002], [side * 0.058, -0.06, z(0.0, 0.058) + 0.004], 0.018, 0.010, seam);
     }
-    for (const y of [0.172, 0.228, 0.284, 0.340]) {
-      mesh(torso, 'detail', '#d0b597', 0.052, y, 0.132, 0.012, 0.012, 0.007);
-    }
-    if (kind === 'grandma') {
-      for (const [i, y] of [0.222, 0.266, 0.308, 0.352, 0.389, 0.426].entries()) {
-        const x = i % 2 ? -0.022 : 0.016;
-        mesh(torso, 'star', i % 3 ? '#a85870' : '#886486', x, y, 0.131, 0.028, 0.028).rotation.z = i;
-        mesh(torso, 'detail', '#d7aa60', x, y, 0.133, 0.008, 0.008, 0.006);
-      }
+    if (top === 'cardigan') {
+      for (const y of [0.12, 0.19, 0.26, 0.33]) mesh(torso, 'detail', '#d0b597', 0.058, y, z(y, 0.058) + 0.010, 0.013, 0.013, 0.007);
+    } else {
+      // 背心：兩個大口袋
+      for (const side of [-1, 1]) mesh(torso, 'box', shade(topColor, 0.86), side * 0.105, 0.10, z(0.10, 0.105) + 0.002, 0.070, 0.070, 0.008);
     }
   }
   if (top === 'jacket') {
+    strap(mesh, torso, [0, 0.510, z(0.51) + 0.003], [0, -0.07, z(0) + 0.004], 0.010, 0.008, '#c7c5ba');
+    mesh(torso, 'tube', seam, 0, 0.528, 0.012, 0.176, 0.044, 0.160);
     for (const side of [-1, 1]) {
-      strap(mesh, torso, [side * 0.118, 0.469, 0.101], [side * 0.172, 0.414, 0.083],
-        0.037, 0.009, kind === 'delivery' ? '#53565b' : seam);
+      mesh(torso, 'box', seam, side * 0.100, 0.115, z(0.115, 0.1) + 0.002, 0.008, 0.075, 0.006).rotation.z = side * 0.30;
     }
-    for (const [y, z, nextY, nextZ] of [[0.06, 0.111, 0.20, 0.106], [0.20, 0.106, 0.34, 0.122],
-      [0.34, 0.122, 0.46, 0.114], [0.46, 0.114, 0.513, 0.084]]) {
-      strap(mesh, torso, [0, y, z], [0, nextY, nextZ], 0.009, 0.009, seam);
+    if (look.reflective) {
+      // 工作外套的反光條
+      mesh(torso, 'tube', '#d8dccf', 0, 0.300, lift, 0.356, 0.022, 0.232);
     }
-    mesh(torso, 'box', '#c7c5ba', 0, 0.454, 0.121, 0.012, 0.020, 0.009);
+  }
+  if (accessories.has('apron')) {
+    // 市場攤商的圍裙：胸前一片加一個大口袋
+    mesh(torso, 'rounded', '#7c2f38', 0, 0.180, z(0.18) - 0.040, 0.250, 0.560, 0.100);
+    mesh(torso, 'box', '#632630', 0, 0.060, z(0.06) + 0.016, 0.150, 0.080, 0.006);
+    for (const side of [-1, 1]) strap(mesh, torso, [side * 0.060, 0.44, z(0.44, 0.06) + 0.012], [side * 0.070, 0.535, 0.02], 0.014, 0.008, '#632630');
   }
 
-  if (kind === 'guard') {
-    mesh(torso, 'box', '#b5a375', -0.115, 0.392, 0.114, 0.036, 0.025, 0.012);
+  if (kind === 'guard' || kind === 'police' || kind === 'armored') {
+    mesh(torso, 'box', '#b5a375', -0.095, 0.400, z(0.40, 0.095) + 0.003, 0.040, 0.028, 0.008);
+    for (const side of [-1, 1]) mesh(torso, 'box', shade(topColor, 0.7), side * 0.150, 0.512, 0.004, 0.075, 0.010, 0.050);
   }
+  if (look.print && !accessories.has('box')) decal(mesh, torso, PRINTS[look.print], 0, 0.330, surface(rows, 0.33, 0, true) - 0.004, 0.220, 0.110, Math.PI);
+  if (look.chest) decal(mesh, torso, PRINTS[look.chest], 0.080, 0.400, z(0.40, 0.08) + 0.004, 0.070, 0.035);
   if (accessories.has('lanyard')) {
     for (const side of [-1, 1]) {
-      strap(mesh, torso, [side * 0.061, 0.51, 0.098], [0, 0.324, 0.143], 0.011, 0.009, '#953c50');
+      strap(mesh, torso, [side * 0.062, 0.518, z(0.518, 0.062) + 0.006], [0, 0.300, z(0.30) + 0.010], 0.011, 0.007, '#953c50');
     }
-    mesh(torso, 'box', '#e1e4dc', 0, 0.288, 0.144, 0.057, 0.064, 0.012);
-    mesh(torso, 'box', '#436d61', 0, 0.305, 0.151, 0.043, 0.012, 0.003);
+    mesh(torso, 'box', '#e1e4dc', 0, 0.262, z(0.262) + 0.011, 0.058, 0.070, 0.008);
+    mesh(torso, 'box', '#436d61', 0, 0.280, z(0.28) + 0.016, 0.044, 0.014, 0.003);
   }
   if (accessories.has('pearls')) {
     for (const i of [-2, -1, 0, 1, 2]) {
-      mesh(torso, 'detail', WHITE, i * 0.018, 0.449 + i * i * 0.006, 0.125, 0.017, 0.017, 0.014);
+      const y = 0.470 + i * i * 0.008;
+      mesh(torso, 'detail', WHITE, i * 0.020, y, z(y, i * 0.02) + 0.008, 0.018, 0.018, 0.014);
     }
   }
   if (accessories.has('fannypack')) {
-    mesh(torso, 'rounded', '#594744', 0, 0.097, belly ? 0.03 : 0, 0.356, 0.028, belly ? 0.287 : 0.237);
-    mesh(torso, 'rounded', '#76524c', 0.053, 0.103, belly ? 0.177 : 0.121, 0.173, 0.076, 0.056);
-    mesh(torso, 'box', '#b99679', 0.053, 0.117, belly ? 0.204 : 0.148, 0.113, 0.006, 0.004);
+    mesh(torso, 'rounded', '#594744', 0, 0.085, lift * 0.6, 0.345, 0.028, 0.236 + lift);
+    mesh(torso, 'rounded', '#76524c', 0.050, 0.090, z(0.09, 0.05) + 0.012, 0.180, 0.080, 0.060);
+    mesh(torso, 'box', '#b99679', 0.050, 0.108, z(0.108, 0.05) + 0.040, 0.118, 0.006, 0.004);
   }
-  if (accessories.has('backpack') || (kind === 'student' && accessories.has('bag'))) {
-    mesh(torso, 'rounded', '#595071', 0, 0.266, -0.158, 0.272, 0.315, 0.179);
-    mesh(torso, 'rounded', '#6c607f', 0, 0.203, -0.253, 0.198, 0.133, 0.046);
+  if (accessories.has('backpack') || accessories.has('box')) {
+    const big = accessories.has('box');
+    const back = surface(rows, 0.30, 0, true);
+    if (big) {
+      // 外送保溫箱：一看就知道是誰
+      mesh(torso, 'box', look.gearColor ?? '#e2672c', 0, 0.330, back - 0.185, 0.400, 0.420, 0.330);
+      mesh(torso, 'box', '#2f2d2e', 0, 0.545, back - 0.185, 0.404, 0.016, 0.334);
+      if (look.print) decal(mesh, torso, PRINTS[look.print], 0, 0.330, back - 0.352, 0.330, 0.165, Math.PI);
+    } else {
+      mesh(torso, 'rounded', look.gearColor ?? '#595071', 0, 0.270, back - 0.075, 0.280, 0.330, 0.170);
+      mesh(torso, 'rounded', shade(look.gearColor ?? '#595071', 1.2), 0, 0.200, back - 0.160, 0.200, 0.140, 0.050);
+    }
     for (const side of [-1, 1]) {
-      strap(mesh, torso, [side * 0.118, 0.515, -0.038], [side * 0.131, 0.493, 0.073], 0.031, 0.019, '#514760');
-      strap(mesh, torso, [side * 0.131, 0.493, 0.073], [side * 0.131, 0.221, 0.117], 0.028, 0.017, '#514760');
+      strap(mesh, torso, [side * 0.118, 0.520, -0.040], [side * 0.128, 0.500, z(0.50, 0.128) + 0.004], 0.032, 0.016, '#3f3a48');
+      strap(mesh, torso, [side * 0.128, 0.500, z(0.50, 0.128) + 0.004], [side * 0.132, 0.220, z(0.22, 0.132) + 0.006], 0.028, 0.014, '#3f3a48');
     }
   } else if (accessories.has('bag')) {
-    const z = belly ? 0.191 : 0.137;
-    strap(mesh, torso, [0.129, 0.515, 0.078], [0, 0.327, z], 0.022, 0.012, '#664b44');
-    strap(mesh, torso, [0, 0.327, z], [-0.164, 0.108, z - 0.037], 0.022, 0.012, '#664b44');
-    strap(mesh, torso, [0.129, 0.515, 0.078], [0.130, 0.504, -0.093], 0.022, 0.014, '#664b44');
-    strap(mesh, torso, [0.130, 0.504, -0.093], [-0.164, 0.108, -0.106], 0.022, 0.012, '#664b44');
-    mesh(torso, 'rounded', '#956f58', -0.163, 0.085, z - 0.011, 0.156, 0.170, 0.089)
-      .rotation.z = -0.12;
-    mesh(torso, 'box', '#c9a27a', -0.162, 0.091, z + 0.038, 0.035, 0.020, 0.009);
+    // 斜背包：背帶貼著身體從右肩繞到左腰
+    for (const back of [false, true]) {
+      let last = null;
+      for (let i = 0; i <= 4; i++) {
+        const x = 0.125 - i * 0.075, y = 0.525 - i * 0.108;
+        const point = [x, y, surface(rows, y, x, back) + (back ? -0.008 : 0.008)];
+        if (last) strap(mesh, torso, last, point, 0.022, 0.010, '#664b44');
+        last = point;
+      }
+    }
+    mesh(torso, 'rounded', '#956f58', -0.205, 0.060, 0.010, 0.090, 0.170, 0.180).rotation.z = -0.10;
+    mesh(torso, 'box', '#c9a27a', -0.253, 0.080, 0.010, 0.006, 0.030, 0.040);
   }
 }
 
 function buildArm({ mesh, dynamicMesh }, torso, side, look) {
-  const { top, topColor, skin, accessories, kind } = look;
-  const short = top === 'polo' || top === 'tshirt' || kind === 'auntie';
-  const sleeve = top === 'vest_uniform' ? WHITE : topColor;
+  const { top, topColor, skin, accessories } = look;
+  const length = look.sleeves ?? (top === 'polo' || top === 'tshirt' ? 1 : top === 'tank' ? 0 : 2);
+  const sleeve = look.sleeveColor ?? (top === 'vest_uniform' || top === 'vest' ? look.innerColor ?? WHITE : topColor);
+  const fabric = look.sleeveFabric ?? (top === 'vest' ? look.innerFabric : look.fabric)
+    ?? (top === 'hoodie' || top === 'cardigan' ? 'knit' : 'cloth');
+  // 綁骨架時手臂是筆直垂下的，整條袖子才能做成一根沒有接縫的管子
   const upper = joint(torso, side * SHOULDER_X, SHOULDER_Y, 0);
-  if (short) {
-    mesh(upper, upperSleeve, sleeve, 0, -0.084, 0, 0.119, 0.195, 0.126);
-    mesh(upper, 'taper', skin, 0, -0.230, 0, 0.086, 0.136, 0.093);
-    mesh(upper, 'tube', shade(sleeve, 0.77), 0, -0.175, 0, 0.103, 0.016, 0.109);
+  const lower = joint(torso, side * SHOULDER_X, SHOULDER_Y - UPPER_ARM, 0);
+  const hand = joint(torso, side * SHOULDER_X, SHOULDER_Y - ARM, 0);
+  const tube = (name, color, band) => {
+    const part = mesh(upper, shape('arm-' + name, 8, () => armRows[name]), color, 0, 0, 0, 1, 1, 1);
+    part.userData.blend = [lower, -UPPER_ARM + 0.045, -UPPER_ARM - 0.045];
+    if (band) part.userData.fabric = [fabric, 0.125, ...band];
+    return part;
+  };
+  if (length === 2) {
+    tube('long', sleeve, [0, 1]);
+    mesh(lower, 'tube', shade(look.trim ?? sleeve, top === 'vest_uniform' ? 0.86 : 0.74), 0, -LOWER_ARM + 0.018, 0, 0.074, 0.030, 0.080);
   } else {
-    mesh(upper, upperSleeve, sleeve, 0, -0.081, 0, 0.116, 0.215, 0.125);
-    mesh(upper, 'taper', sleeve, 0, -0.199, 0, 0.101, 0.198, 0.110);
+    tube('bare', skin);
+    tube(length ? 'short' : 'cap', sleeve, [0.62, 1]);
+    if (length) mesh(upper, 'tube', shade(look.trim ?? sleeve, 0.78), 0, -0.160, 0, 0.114, 0.014, 0.120);
   }
-  const lower = joint(torso);
-  mesh(lower, 'orb', short ? skin : sleeve, 0, -0.009, 0, 0.075, 0.088, 0.077);
-  mesh(lower, 'taper', short ? skin : sleeve, 0, -0.115, 0, 0.084, 0.263, 0.087);
-  if (!short) {
-    mesh(lower, 'tube', shade(sleeve, top === 'vest_uniform' ? 0.88 : 0.74),
-      0, -0.231, 0, 0.061, 0.032, 0.063);
+  if (accessories.has('sleevelets')) {
+    // 袖套：騎車、顧攤都會戴
+    mesh(lower, 'taper', look.gearColor ?? '#3a4f78', 0, -0.130, 0, 0.082, 0.220, 0.088).userData.fabric = ['floralB', 0.06];
   }
   if (side === -1 && accessories.has('watch')) addWatch(mesh, lower);
-  const hand = joint(torso);
-  mesh(hand, 'orb', skin, 0, -0.047, 0.004, 0.073, 0.133, 0.052);
-  const thumb = joint(hand, -side * 0.027, -0.023, 0.022);
-  mesh(thumb, 'orb', skin, 0, 0, 0, 0.029, 0.056, 0.028).rotation.z = side * 0.28;
+  // 手掌、四指併在一起、拇指另外一根
+  mesh(hand, 'orb', skin, 0, -0.040, 0.002, 0.070, 0.092, 0.040);
+  mesh(hand, 'orb', skin, 0, -0.092, 0.010, 0.064, 0.074, 0.034).rotation.x = -0.30;
+  const thumb = joint(hand, -side * 0.030, -0.030, 0.020);
+  mesh(thumb, 'orb', skin, 0, -0.008, 0, 0.026, 0.060, 0.026).rotation.z = side * 0.42;
   const finger = side === 1
     ? dynamicMesh(hand, 'detail', skin, -0.017, -0.072, 0.035, 0.023, 0.076, 0.023)
     : null;
@@ -386,31 +570,44 @@ function buildArm({ mesh, dynamicMesh }, torso, side, look) {
 }
 
 function addWatch(mesh, wrist) {
-  mesh(wrist, 'tube', '#b59043', 0, -0.228, 0, 0.069, 0.022, 0.066);
-  mesh(wrist, 'rounded', '#d4b266', 0, -0.227, 0.033, 0.038, 0.036, 0.015);
-  mesh(wrist, 'box', '#53504c', 0, -0.227, 0.041, 0.024, 0.022, 0.003);
+  mesh(wrist, 'tube', '#b59043', 0, -0.224, 0, 0.074, 0.022, 0.078);
+  mesh(wrist, 'rounded', '#d4b266', 0, -0.224, 0.036, 0.040, 0.038, 0.015);
+  mesh(wrist, 'box', '#53504c', 0, -0.224, 0.044, 0.026, 0.024, 0.003);
 }
 
 function buildLeg(mesh, hips, side, look) {
   const leg = joint(hips, side * 0.089);
   const knee = joint(leg, 0, -THIGH);
   const ankle = joint(knee, 0, -SHIN);
-  const running = look.kind === 'rusher';
-  const sandals = look.kind === 'uncle';
-  const shoe = running ? '#e3e3d8' : look.kind === 'guard' ? '#242c38' : '#3a3538';
-  mesh(leg, 'taper', look.bottomColor, 0, -0.183, 0, 0.171, 0.445, 0.190);
-  mesh(knee, 'orb', look.bottomColor, 0, -0.003, 0, 0.113, 0.102, 0.129);
-  mesh(knee, 'taper', look.bottomColor, 0, sandals ? -0.156 : -0.174, 0,
-    0.126, sandals ? 0.330 : 0.373, 0.138);
-  mesh(knee, 'tube', shade(look.bottomColor, 0.81), 0, sandals ? -0.313 : -0.358, 0, 0.094, 0.027, 0.102);
-  mesh(ankle, shoeShape, sandals ? look.skin : shoe, 0, -0.049, 0.043, 0.116, 0.078, 0.221);
-  mesh(ankle, shoeShape, running ? '#babdb9' : SOLE, 0, -0.091, 0.045, 0.119, 0.022, 0.225);
-  if (sandals) {
-    mesh(ankle, 'rounded', '#65524a', 0, -0.031, 0.082, 0.114, 0.049, 0.065);
-    mesh(ankle, 'tube', look.skin, 0, 0.014, 0, 0.081, 0.096, 0.084);
+  const { bottomColor, skin } = look;
+  const shoes = look.shoes ?? 'leather';
+  const tube = (name, color, band) => {
+    const part = mesh(leg, shape('leg-' + name, 8, () => legRows[name]), color, 0, 0, 0, 1, 1, 1);
+    part.userData.blend = [knee, -THIGH + 0.055, -THIGH - 0.055];
+    if (band) part.userData.fabric = [band, 0.125];
+    return part;
+  };
+  if (look.pants === 'shorts') {
+    tube('bare', skin);
+    tube('shorts', bottomColor, 'cloth');
+    mesh(leg, 'tube', shade(bottomColor, 0.8), 0, -0.340, 0, 0.170, 0.014, 0.182);
+  } else {
+    tube('pants', bottomColor, look.pants ?? 'slacks');
   }
-  if (running) {
-    mesh(ankle, 'box', '#657985', side * 0.052, -0.054, 0.050, 0.013, 0.019, 0.114);
+  const bare = shoes === 'slipper';
+  const upper = bare ? skin : look.shoeColor ?? { sneaker: '#e6e4da', boot: '#d6b33c', flat: '#3b2f36' }[shoes] ?? '#3a3538';
+  if (bare || look.pants === 'shorts') mesh(ankle, 'tube', skin, 0, 0.010, 0, 0.074, 0.110, 0.080);
+  mesh(ankle, shoeShape, upper, 0, bare ? -0.056 : -0.049, 0.043, bare ? 0.100 : 0.116, bare ? 0.060 : 0.078, 0.221);
+  mesh(ankle, shoeShape, shoes === 'sneaker' || bare ? '#f1efe6' : shoes === 'boot' ? '#8f7a2c' : SOLE,
+    0, -0.091, 0.045, 0.122, 0.022, 0.230);
+  if (bare) {
+    // 藍白拖
+    mesh(ankle, 'rounded', '#2f62b0', 0, -0.040, 0.082, 0.118, 0.040, 0.056);
+  } else if (shoes === 'sneaker') {
+    mesh(ankle, 'box', look.accent ?? '#657985', side * 0.054, -0.052, 0.050, 0.010, 0.020, 0.120);
+    mesh(ankle, 'box', '#fbfaf5', 0, -0.020, 0.090, 0.050, 0.010, 0.080).rotation.x = 0.42;
+  } else if (shoes === 'boot') {
+    mesh(ankle, 'tube', upper, 0, 0.090, 0, 0.128, 0.240, 0.138);
   }
   return { leg, knee, ankle };
 }
@@ -436,7 +633,7 @@ function addCarryProps(mesh, arms, look) {
   }
 }
 
-export function buildModel(parts, visual, look, faceAtlas) {
+export function buildModel(parts, visual, look, faceAtlas, feature) {
   const { mesh } = parts;
   const hips = joint(visual, 0, HIP_Y);
   const torso = joint(hips);
@@ -444,9 +641,10 @@ export function buildModel(parts, visual, look, faceAtlas) {
   mesh(hips, pelvis, look.bottomColor, 0, 0, 0, 1, 1, 1);
   addClothes(mesh, torso, look);
   const head = joint(torso, 0, HEAD_Y, 0.012);
-  head.scale.x = look.width ** -0.68;
+  // 頭比真人大一點，表情遠遠就看得到
+  head.scale.set(HEAD_SCALE * look.width ** -0.68, HEAD_SCALE, HEAD_SCALE);
   head.rotation.x = -look.lean * 0.62;
-  const face = addHead(mesh, head, look, faceAtlas);
+  const face = addHead(mesh, head, look, faceAtlas, feature);
   const arms = [-1, 1].map(side => buildArm(parts, torso, side, look));
   const legs = [-1, 1].map(side => buildLeg(mesh, hips, side, look));
   addCarryProps(mesh, arms, look);
@@ -494,10 +692,53 @@ export function buildActionProps({ mesh, mergeRigid }, { arms, phone }, look) {
   mesh(salute, 'rounded', look.skin, -0.011, -0.020, 0, 0.019, 0.054, 0.020);
   mesh(salute, 'rounded', look.skin, 0.010, -0.016, 0, 0.018, 0.047, 0.019);
 
-  for (const prop of [watch, pen, snack, key, cup, recordingScreen, salute]) {
+  // 號碼牌：捏在左手
+  const ticket = joint(arms[0].hand, 0.010, -0.075, 0.040);
+  ticket.rotation.set(-0.9, 0.2, 0);
+  mesh(ticket, 'box', '#f6f3ea', 0, 0.030, 0, 0.058, 0.086, 0.002);
+  mesh(ticket, 'box', '#c9242b', 0, 0.064, 0.0015, 0.058, 0.016, 0.001);
+  mesh(ticket, 'box', '#33343a', 0, 0.034, 0.0015, 0.034, 0.018, 0.001);
+
+  // ---- 手上拿的東西（person.carry() 開關）。hang 開頭的會一直垂直往下掛，不跟著手轉 ----
+  const left = arms[0].hand;
+  // 存摺，後面夾一張憑條
+  const docs = joint(left, 0.016, -0.066, 0.040);
+  docs.rotation.set(0.35, -0.5, 0.2);
+  mesh(docs, 'box', '#efe9d6', 0, 0.045, 0, 0.100, 0.140, 0.012);
+  decal(mesh, docs, DOCS.cover, 0, 0.045, 0.0066, 0.100, 0.140);
+  mesh(docs, 'box', '#fcfbf7', 0.014, 0.066, -0.008, 0.112, 0.170, 0.002);
+  // 公文袋
+  const envelope = joint(left, 0.016, -0.066, 0.040);
+  envelope.rotation.set(0.35, -0.5, 0.2);
+  mesh(envelope, 'box', '#c9a66f', 0, 0.075, 0, 0.200, 0.270, 0.012);
+  mesh(envelope, 'box', '#b8935c', 0, 0.180, 0.007, 0.200, 0.060, 0.002);
+  decal(mesh, envelope, DOCS.kraft, 0.050, 0.060, 0.0066, 0.050, 0.070);
+  // 長柄雨傘：勾在左手腕
+  const umbrella = joint(left, 0, -0.030, 0);
+  mesh(umbrella, 'taper', look.gearColor ?? '#2f5d8a', 0, -0.360, 0, 0.056, 0.480, 0.056).rotation.x = Math.PI;
+  mesh(umbrella, 'tube', '#2a2a2e', 0, -0.085, 0, 0.014, 0.110, 0.014);
+  mesh(umbrella, 'rounded', '#6b4a2f', 0.022, -0.020, 0, 0.060, 0.034, 0.020);
+  // 環保袋：提在左手
+  const bag = joint(left, 0, -0.070, 0);
+  mesh(bag, 'rounded', '#3f8f5f', 0, -0.240, 0, 0.290, 0.300, 0.110);
+  mesh(bag, 'box', '#f1ede2', 0, -0.230, 0.056, 0.130, 0.090, 0.004);
+  for (const x of [-0.07, 0.07]) strap(mesh, bag, [0, 0, 0], [x, -0.105, 0.03], 0.014, 0.008, '#e9e2cf');
+  // 零錢袋（很重）、手搖飲提袋：右手
+  const sack = joint(hand, 0, -0.075, 0);
+  mesh(sack, 'orb', '#bc9d70', 0, -0.115, 0, 0.170, 0.150, 0.130);
+  mesh(sack, 'taper', '#bc9d70', 0, -0.030, 0, 0.060, 0.060, 0.060);
+  mesh(sack, 'tube', '#664c35', 0, -0.045, 0, 0.050, 0.012, 0.050);
+  const drink = joint(hand, 0, -0.075, 0);
+  mesh(drink, 'taper', '#f6f1e6', 0, -0.180, 0, 0.084, 0.140, 0.084).rotation.x = Math.PI;
+  mesh(drink, 'taper', '#a56b42', 0, -0.200, 0, 0.078, 0.090, 0.078).rotation.x = Math.PI;
+  mesh(drink, 'tube', '#e0575c', 0.012, -0.080, 0, 0.010, 0.090, 0.010);
+  for (const x of [-0.045, 0.045]) strap(mesh, drink, [0, 0, 0], [x, -0.110, 0], 0.010, 0.004, '#f2f2f2');
+  const carry = { docs, envelope, umbrella, bag, sack, drink };
+
+  for (const prop of [watch, pen, snack, key, cup, recordingScreen, salute, ticket, ...Object.values(carry)]) {
     if (!prop) continue;
     mergeRigid(prop);
     prop.visible = false;
   }
-  return { watch, pen, snack, key, cup, recordingScreen, salute };
+  return { watch, pen, snack, key, cup, recordingScreen, salute, ticket, carry };
 }

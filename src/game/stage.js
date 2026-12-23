@@ -1,5 +1,6 @@
 // 小舞台：讓人走位、等幾秒、一步一步演完一段戲。反應表和警察都靠這個。
 // 時間一律跟著遊戲的 dt 走（暫停、測試快轉都不會亂）。
+import { walkStep, startWalk, turn, WALKER } from './walk.js';
 
 // 新動作還沒做出來時先用舊的頂著：先設備援，再設新動作（不存在的名字 setAction 會忽略）
 export const act = (person, name, fallback = 'idle') => { person.setAction(fallback); person.setAction(name); };
@@ -22,9 +23,12 @@ export class Stage {
 
   // 讓一個人（不是 Customer，例如警衛、警察）沿著點走。Customer 請用他自己的 goTo。
   move(person, points, speed = 1.4, cb = null, after = 'idle', { run = false } = {}) {
+    const was = this.movers.find((m) => m.person === person); // 走到一半改去別的地方：速度接著用，不要頓一下
     this.movers = this.movers.filter((m) => m.person !== person);
     person.setAction(run ? 'run' : 'walk');
-    const m = { person, path: points.map((p) => p.clone()), speed, cb, after };
+    // route：有設的話（警察那一組設成繞過紅龍），把要走的點先交給它排過
+    const m = { person, path: this.route?.(person.group.position, points) ?? points.map((p) => p.clone()), speed, cb, after, run, v: was?.v ?? 0 };
+    startWalk(m, person.group, true);
     this.movers.push(m);
     return m;
   }
@@ -70,23 +74,18 @@ export class Stage {
     for (let i = this.movers.length - 1; i >= 0; i--) {
       const m = this.movers[i], g = m.person.group, tg = m.path[0];
       if (!tg) { this.movers.splice(i, 1); continue; }
-      const dx = tg.x - g.position.x, dz = tg.z - g.position.z, d = Math.hypot(dx, dz);
-      if (d < 0.08) {
-        m.path.shift();
-        if (!m.path.length) {
-          this.movers.splice(i, 1);
-          m.person.setAction(m.after);
-          try { m.cb?.(); } catch (e) { console.error(e); }
-        }
-      } else {
-        const st = Math.min(d, m.speed * dt);
-        g.position.x += (dx / d) * st; g.position.z += (dz / d) * st;
-        let dy = Math.atan2(dx, dz) - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-        g.rotation.y += dy * Math.min(1, dt * 10);
-      }
+      // 怎麼走在 walk.js（跟客人、行員共用）：起步加速、轉彎走弧線、快到放慢
+      const r = walkStep(m, g, dt, m.run ? RUN : WALKER);
+      if (r === 2) {
+        this.movers.splice(i, 1);
+        m.person.setAction(m.after);
+        try { m.cb?.(); } catch (e) { console.error(e); }
+      } else if (r === 0) g.rotation.y += turn(g.rotation.y, m.heading) * Math.min(1, dt * 10);
     }
   }
 }
+
+const RUN = { ...WALKER, fast: true };
 
 // 讓一個人轉向某個點
 export function faceTo(person, target) {

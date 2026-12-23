@@ -28,6 +28,7 @@ export class Police {
   constructor(shift, react, kit) {
     this.s = shift; this.r = react; this.k = kit;
     this.stage = new Stage();
+    this.stage.route = (from, points) => this.s.crowd?.aroundBelts?.(from, points); // 進出大廳不穿過紅龍
     this.officers = [];
     this.reset();
   }

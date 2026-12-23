@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { getFaceAtlas, makeStampMaterial } from './faces.js';
+import { featurePatch, featurePrint, getFaceAtlas, makeStampMaterial } from './faces.js';
 import { facePatch } from './head.js';
 import { resolveLook } from './looks.js';
 import { buildActionProps, buildModel, joint, makeParts, HIP_Y, SHOULDER_Y, UPPER_ARM, LOWER_ARM } from './model.js';
-import { ACTIONS, actionExpressions, blendPose, rest, samplePose, sittingDrop } from './motion.js';
+import { ACTIONS, GAITS, actionExpressions, blendPose, freeArm, locomote, rest, samplePose, sittingDrop } from './motion.js';
 
 export { ARCHETYPES } from './looks.js';
 
@@ -14,6 +14,15 @@ const MAX_YAW = THREE.MathUtils.degToRad(70);
 const MAX_PITCH = THREE.MathUtils.degToRad(30);
 const clamp = THREE.MathUtils.clamp;
 const supportedActions = new Set([...ACTIONS, 'sit']);
+const CLOSED_EYES = new Set(['happy', 'dizzy', 'crying', 'sleepy']);
+// 可以被額外轉動、彈動的部位（給 hit() 之類的反應用）
+const RIG_PARTS = ['head', 'torso', 'hips', 'armL', 'armR', 'legL', 'legR'];
+const SPRING = 130;
+const DAMPING = 8;
+const euler = new THREE.Euler();
+const HANGING = ['umbrella', 'bag', 'sack', 'drink'];
+const quat = new THREE.Quaternion();
+let featureGeometry;
 
 class Person {
   constructor(opts) {
@@ -30,7 +39,8 @@ class Person {
     this._visual = joint(this._offset);
     this._parts = makeParts();
     this._atlas = getFaceAtlas();
-    this._model = buildModel(this._parts, this._visual, look, this._atlas);
+    const feature = look.feature && { patch: (featureGeometry ??= featurePatch()), print: featurePrint(look.feature) };
+    this._model = buildModel(this._parts, this._visual, look, this._atlas, feature);
     this._pose = { ...rest };
     this._fromPose = { ...rest };
     this._nextPose = { ...rest };
@@ -55,14 +65,29 @@ class Person {
     this._stamps = [];
     this._stampIndex = 0;
     this._castShadow = true;
+    this._walk = { phase: this._phase, half: 0, side: 0, weight: 0, run: false, stance: 0.62 };
+    this._speed = 0;
+    this._last = new THREE.Vector3(NaN);
+    this._step = new THREE.Vector3();
+    this._blink = 1 + (seed % 7) * 0.5;
+    this.rig = Object.fromEntries(RIG_PARTS.map(part => [part, {
+      rotation: new THREE.Vector3(), // 你自己設、自己歸零的額外旋轉（弧度）
+      bounce: new THREE.Vector3(),   // nudge() 推出來的彈動，會自己晃幾下停下來
+      velocity: new THREE.Vector3(),
+    }]));
+    this._rigActive = false;
+    this.sitHeight = 0;
+    this._carried = new Set();
+    this._rigOut = Object.fromEntries(RIG_PARTS.map(part => [part, new THREE.Vector3()]));
 
+    // 綁骨架時手腳都是直的；綁完才擺成站姿
+    const bounds = new THREE.Box3().setFromObject(this._visual, true);
+    this._parts.mergeRigid(this._model.phone);
+    this._body = this._parts.buildBody(this._visual, bounds);
     samplePose(this._pose, 'idle', 0, 0, 1, this._phase, look);
     this._pose.lift = this._pose.sway = 0;
     this._applyLimbs(this._pose);
     Object.assign(this._fromPose, this._pose);
-    const bounds = new THREE.Box3().setFromObject(this._visual, true);
-    this._parts.mergeRigid(this._model.phone);
-    this._body = this._parts.buildBody(this._visual, bounds);
     this._actionProps = buildActionProps(this._parts, this._model, look);
     this._scaleY = look.height / bounds.max.y;
     this._depth = 0.92 + look.width * 0.08;
@@ -124,6 +149,30 @@ class Person {
     this._refreshFace();
   }
 
+  // 讓某個部位彈一下：part 是 head、torso、hips、armL、armR、legL、legR；x、y、z 是角速度（弧度／秒）
+  nudge(part, x = 0, y = 0, z = 0) {
+    const joint = this.rig[part];
+    if (!joint || this._disposed) return;
+    joint.velocity.x += x; joint.velocity.y += y; joint.velocity.z += z;
+    this._rigActive = true;
+  }
+
+  // 手上拿東西：docs 存摺夾憑條、envelope 公文袋、umbrella 雨傘、bag 環保袋（以上左手）、sack 零錢袋、drink 手搖飲（右手）。
+  // on = false 收起來（放到櫃檯上、被打掉）
+  carry(name, on = true) {
+    const prop = this._actionProps.carry[name];
+    if (!prop) return;
+    prop.visible = on;
+    on ? this._carried.add(name) : this._carried.delete(name);
+  }
+  has(accessory) { return this._look.accessories.has(accessory); }
+
+  // 現在走多快（公尺／秒），依實際移動量出來
+  get speed() { return this._speed; }
+  get action() { return this._action; }
+  // 走路風格的名字（motion.js 的 GAITS）
+  get gait() { return this._look.gait ?? 'normal'; }
+
   stampFace(text = '退件', color = '#d9141a') {
     if (this._disposed) return;
     if (this._stamps.length === 3) this._disposeStamp(this._stamps.shift());
@@ -182,6 +231,8 @@ class Person {
   _applyArm(arm, side, x, y, z) {
     const { upper, lower, hand } = arm;
     const ray = this._armRay.set(x, y, z).sub(upper.position);
+    const extra = this._rigSum(side < 0 ? 'armL' : 'armR');
+    if (extra) ray.applyEuler(euler.set(extra.x, extra.y, extra.z));
     const reach = ray.length();
     if (reach < 1e-5) ray.set(0, -1, 0);
     else ray.multiplyScalar(1 / reach);
@@ -219,14 +270,24 @@ class Person {
     phone.scale.setScalar(1 + pose.filming * 0.26);
     for (let i = 0; i < legs.length; i++) {
       const { leg, knee, ankle } = legs[i];
-      leg.rotation.set(i === 0 ? pose.leftLeg : pose.rightLeg, 0, pose.spread * (i === 0 ? -1 : 1));
+      const extra = this._rigSum(i === 0 ? 'legL' : 'legR');
+      leg.rotation.set((i === 0 ? pose.leftLeg : pose.rightLeg) + (extra?.x ?? 0), extra?.y ?? 0,
+        pose.spread * (i === 0 ? -1 : 1) + (i === 0 ? pose.leftSide : pose.rightSide) + (extra?.z ?? 0));
       knee.rotation.x = i === 0 ? pose.leftKnee : pose.rightKnee;
-      ankle.rotation.x = -(leg.rotation.x + knee.rotation.x) * 0.78;
+      // 走路時腳掌貼平地面，再加上離地那一下的勾腳
+      ankle.rotation.x = -(leg.rotation.x + knee.rotation.x) * (0.78 + 0.22 * pose.flat)
+        + (i === 0 ? pose.leftFoot : pose.rightFoot);
     }
   }
 
   _applyActionProps(pose) {
-    const { watch, pen, snack, key, cup, recordingScreen, salute } = this._actionProps;
+    const { watch, pen, snack, key, cup, recordingScreen, salute, ticket, carry } = this._actionProps;
+    ticket.visible = pose.ticket > 0.5;
+    // 掛著的東西永遠垂直往下
+    for (const name of HANGING) {
+      const prop = carry[name];
+      if (prop.visible) prop.quaternion.copy(prop.parent.getWorldQuaternion(quat).invert()).multiply(this.group.getWorldQuaternion(quat));
+    }
     if (watch) watch.visible = pose.watch > 0.5;
     pen.visible = pose.pen > 0.5;
     snack.visible = pose.snack > 0.5;
@@ -252,7 +313,8 @@ class Person {
     const follow = 1 - Math.exp(-dt * 16);
     this._yaw += (clamp(yaw, -MAX_YAW, MAX_YAW) - this._yaw) * follow;
     this._pitch += (clamp(pitch, -MAX_PITCH, MAX_PITCH) - this._pitch) * follow;
-    head.rotation.set(this._pitch, this._yaw, pose.tilt, 'YXZ');
+    const extra = this._rigSum('head');
+    head.rotation.set(this._pitch + (extra?.x ?? 0), this._yaw + (extra?.y ?? 0), pose.tilt + (extra?.z ?? 0), 'YXZ');
   }
 
   update(dt, t) {
@@ -262,17 +324,30 @@ class Person {
     const pose = this._pose;
     samplePose(this._nextPose, this._action, this._actionTime, t ?? this._clock, this._scaleY, this._phase, this._look);
     blendPose(pose, this._fromPose, this._nextPose, Math.min(1, this._actionTime / BLEND_TIME));
+    this._measure(dt);
+    const held = this._carried;
+    // 存摺、公文袋拿在身體前面（那隻手有別的動作要做的時候就跟著動作）
+    if ((held.has('docs') || held.has('envelope')) && freeArm(pose, 'l')) {
+      pose.lx = -0.110; pose.ly = 0.150; pose.lz = 0.200;
+    }
+    locomote(pose, this._walk, this._look);
+    this._springs(dt);
 
     const { hips, torso } = this._model;
     const squash = pose.flatten;
     const fall = pose.fall;
     const fallLift = -Math.sin(fall) * this._backDepth;
-    this._offset.position.set(0, fallLift, 0);
+    // 坐著時屁股剛好在椅面上：sitHeight 是椅面離地多高（沒設就用模型自己的坐高）
+    const seat = this.sitHeight ? (this.sitHeight - 0.432 * this._scaleY) * Math.min(1, pose.sit) : 0;
+    this._offset.position.set(0, fallLift + seat, 0);
     this._offset.rotation.set(fall, 0, 0);
     this._visual.scale.set(this._width * (1 + squash * 0.37), this._scaleY * (1 - squash * 0.90),
       this._depth * (1 + squash * 0.55));
     hips.position.y = HIP_Y + (pose.lift - sittingDrop(pose.sit)) * (1 - squash);
-    torso.rotation.set(pose.lean, pose.twist, pose.sway);
+    const bend = this._rigSum('torso');
+    torso.rotation.set(pose.lean + (bend?.x ?? 0), pose.twist + (bend?.y ?? 0), pose.sway + (bend?.z ?? 0));
+    const tip = this._rigSum('hips');
+    hips.rotation.set(tip?.x ?? 0, tip?.y ?? 0, tip?.z ?? 0);
     this._applyLimbs(pose);
     this._applyActionProps(pose);
     if (this._actionMouth !== pose.mouth) {
@@ -297,7 +372,75 @@ class Person {
     }
 
     this._applyHead(pose, dt);
+    // 眨眼
+    this._blink -= dt;
+    if (this._blink < 0) this._blink = this._model.lids.visible ? 2.2 + ((this._clock * 7.3 + this._phase) % 3.6) : 0.11;
+    this._model.lids.visible = this._blink < 0.11 && !CLOSED_EYES.has(this._actionExpression ?? this._expression) && this._hitAge >= HIT_TIME;
     this._body.boundingBox = null;
+  }
+
+  // 量這一格實際移動了多少，換算成步伐：走多快腳就邁多大，所以腳不滑
+  _measure(dt) {
+    const walk = this._walk;
+    const step = this._step;
+    this.group.getWorldPosition(step);
+    const last = this._last;
+    const jumped = !(last.x === last.x) || dt <= 0;
+    const dx = step.x - last.x, dz = step.z - last.z;
+    last.copy(step);
+    let distance = jumped ? 0 : Math.hypot(dx, dz);
+    if (distance > 8 * dt + 0.02) distance = 0; // 被瞬間搬到別的地方
+    const speed = dt > 0 ? distance / dt : 0;
+    this._speed += (speed - this._speed) * (1 - Math.exp(-dt * 12));
+    walk.speed = this._speed;
+    const pose = this._pose;
+    const moving = this._speed > 0.12 && !pose.sit && !pose.fall && !pose.pickedUp;
+    walk.weight += ((moving ? 1 : 0) - walk.weight) * (1 - Math.exp(-dt * (moving ? 9 : 7)));
+    if (walk.weight < 0.004 && !moving) { walk.weight = 0; return; }
+    const style = GAITS[this._look.gait] ?? GAITS.normal;
+    walk.run = this._action === 'run' || this._speed > 2.6;
+    // 跑步有騰空，腳踩地的時間比例比較短
+    walk.stance += ((walk.run ? 0.40 : 0.62) - walk.stance) * (1 - Math.exp(-dt * 8));
+    // 步幅（一隻腳踩地時身體前進多遠，世界單位）跟著速度變
+    const leg = 0.777 * this._scaleY;
+    const v = this._speed;
+    const stride = (walk.run ? Math.min(0.95, 0.34 + 0.15 * v) : Math.min(0.74, 0.22 + 0.30 * v)) * style.stride * leg / 0.74;
+    if (distance > 1e-6) {
+      // 身體朝向和移動方向不一樣的時候（側身、倒退），腳往實際移動的方向邁
+      const yaw = this.group.rotation.y;
+      const forward = (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / distance;
+      const sideways = (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / distance;
+      const blend = 1 - Math.exp(-dt * 14);
+      walk.half += (forward * stride / 2 / this._depth - walk.half) * blend;
+      walk.side += (sideways * stride / 2 / this._width - walk.side) * blend;
+      walk.phase += walk.stance * distance / stride;
+    }
+  }
+
+  _rigSum(part) {
+    if (!this._rigActive) return null;
+    const joint = this.rig[part];
+    return this._rigOut[part].addVectors(joint.rotation, joint.bounce);
+  }
+
+  _springs(dt) {
+    let active = false;
+    for (const part of RIG_PARTS) {
+      const { rotation, bounce, velocity } = this.rig[part];
+      if (bounce.lengthSq() + velocity.lengthSq() > 1e-7) {
+        const steps = Math.max(1, Math.ceil(dt / 0.017));
+        const h = dt / steps;
+        for (let k = 0; k < steps; k++) {
+          velocity.addScaledVector(bounce, -SPRING * h).multiplyScalar(Math.max(0, 1 - DAMPING * h));
+          bounce.addScaledVector(velocity, h);
+        }
+        active = true;
+      } else {
+        bounce.set(0, 0, 0); velocity.set(0, 0, 0);
+      }
+      active ||= rotation.lengthSq() > 0;
+    }
+    this._rigActive = active;
   }
 
   dispose() {

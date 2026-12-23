@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { createPerson } from '../characters/person.js';
 import { prepPerson } from './quality.js';
 import { makeDrinkBag } from './props.js';
+import { Walker } from './walk.js';
 import { WINDOWS_X, COUNTER_TOP } from '../scene/branch.js';
 
 const X2 = WINDOWS_X[1];
@@ -170,28 +171,10 @@ const RULES = [
 ];
 export const RULE_COUNT = RULES.length;
 
-class Mover {
-  constructor(person) { this.person = person; this.path = []; this.speed = 1.35; this.cb = null; this.after = 'idle'; this.yaw = undefined; }
-  go(points, cb, after = 'idle', speed = 1.35) { this.path = points.map((p) => p.clone()); this.cb = cb; this.after = after; this.speed = speed; this.person.setAction('walk'); }
-  get moving() { return this.path.length > 0; }
-  tick(dt) {
-    const g = this.person.group;
-    if (this.path.length) {
-      const tg = this.path[0], dx = tg.x - g.position.x, dz = tg.z - g.position.z, d = Math.hypot(dx, dz);
-      if (d < 0.07) {
-        this.path.shift();
-        if (!this.path.length) { this.person.setAction(this.after); const cb = this.cb; this.cb = null; cb?.(); }
-      } else {
-        const s = Math.min(d, this.speed * dt);
-        g.position.x += (dx / d) * s; g.position.z += (dz / d) * s;
-        this.yaw = Math.atan2(dx, dz);
-      }
-    }
-    if (this.yaw !== undefined) {
-      let dy = this.yaw - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-      g.rotation.y += dy * Math.min(1, dt * 8);
-    }
-  }
+// 珮珮姐這邊每次出發都講好速度（沒講就 1.35）；怎麼走在 walk.js，跟襄理、客人共用
+class Mover extends Walker {
+  constructor(person) { super(person); this.speed = 1.35; }
+  go(points, cb, after = 'idle', speed = 1.35) { this.speed = speed; super.go(points, cb, after); }
 }
 
 export class Peipei {
