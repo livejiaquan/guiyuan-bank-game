@@ -114,8 +114,31 @@ for (const [view, opt] of Object.entries(views)) {
 
   // 退休老師沒收
   await scene('teacher', async () => {
-    await ev(() => { const c = T.cust('office', { who: '退休老師', fragile: false }); T.stand(0, 1.05); T.W.debug('equip', 'pistol'); T.look(T.head(c)); T.adv(0.2); T.fire(); T.adv(0.9); });
+    await ev(() => { const c = T.cust('office', { who: '退休老師', fragile: false }); T.stand(0, 1.05); T.W.debug('equip', 'pistol'); T.look(T.head(c)); T.adv(0.2); });
+    await wait(5000); // 等叫號廣播念完，字幕才不會被蓋掉
+    await ev(() => { T.fire(); T.adv(0.9); });
     await snap('42-teacher-confiscate');
+  });
+
+  // 接住丟回來、罵到一半被槍斃；日報（接住、代為保管、提前終止都看得到）
+  await scene('scold', async () => {
+    await ev(() => {
+      const s = window.__game.shift, C = s.react.mayhem.catches, facing = { kind: 'ticket', v: new T.V(0, 0, -1) }; let c = null;
+      for (let i = 0; i < 8; i++) { c = T.cust(); T.stand(0, 1.05); T.W.debug('equip', 'pistol'); c.person.setAction('idle'); if (C.eligible(facing, c)) break; }
+      C.force = true; s.debugThrow('stamp', c);
+      T.hold(false); for (let t = 0; t < 8 && !(C.seq?.stage === 'thrown' && C.seq.t > 2.1); t += 1 / 30) window.__game.advance(1 / 30); C.force = null; T.hold(true);
+      T.look(T.head(c)); T.target = c;
+    });
+    await snap('50-scold');
+    await ev(() => { T.fire(); T.adv(0.12); });
+    await snap('51-scold-shot');
+    await ev(() => { T.adv(0.75); T.stand(0, 1.05); const p = T.target.pos; T.look({ x: p.x, y: 0.9, z: p.z - 0.6 }); T.adv(0.05); });
+    await snap('52-scold-down');
+    await ev(() => { const c = T.cust('office', { who: '退休老師', fragile: false }); T.stand(0, 1.05); T.W.debug('equip', 'pistol'); T.look(T.head(c)); T.adv(0.2); T.fire(); T.adv(2); T.hold(false); window.__game.shift.endNow('overnight'); });
+    await page.waitForFunction(() => window.__game.state() === 'ending', null, { timeout: 20000 });
+    await wait(3000);
+    await snap('53-report');
+    console.log('   日報：', JSON.stringify(await ev(() => window.__game.ledger.timeline.filter((e) => /^(wp_|catch)/.test(e.kind)).map((e) => e.text))));
   });
 
   // 員警到場：地上還有人／處理乾淨
