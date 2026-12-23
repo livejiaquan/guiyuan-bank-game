@@ -355,14 +355,14 @@ export class Projectiles {
       case 'sheets': {
         const count = LOW ? 8 : 16, tints = [0xfdf6f4, 0xfbe9ea, 0xfff7d6, 0xf4f4ee];
         for (let i = 0; i < count; i++) this.spawn('sheet', at, fan(2.2, 3.6), { pool: 'sheet', color: tints[i % tints.length] }).mesh.rotation.set(rnd(-1, 1), rnd(0, 6), rnd(-1, 1));
-        if (p.kind === 'vouchers') p.dead = true; // 橡皮筋斷了，整疊散光
+        if (p.kind === 'vouchers' || p.K.scatter) p.dead = true; // 橡皮筋斷了，整疊散光
         fx?.burst(p, 'sheets');
         break;
       }
       case 'coins': {
         const count = LOW ? 9 : 18, metals = [0xd9b44a, 0xc9c9c2, 0xc9914f];
         for (let i = 0; i < count; i++) this.spawn('coin', at, fan(2.6, 3.2), { pool: 'coin', color: metals[i % 3] });
-        p.mesh.scale.multiplyScalar(0.82);
+        if (p.K.scatter) p.dead = true; else p.mesh.scale.multiplyScalar(0.82); // 硬幣捲整條散掉；零錢袋只是扁一點
         fx?.burst(p, 'coins');
         break;
       }
@@ -376,6 +376,13 @@ export class Projectiles {
         const count = LOW ? 8 : 18, tea = [0xb6844f, 0x9e502e, 0xe9f3f5, 0x2a2420];
         for (let i = 0; i < count; i++) this.spawn('bit', at, fan(2.2, 2.6), { pool: 'bit', color: tea[i % tea.length], scale: rnd(0.008, 0.014), ttl: rnd(4, 7) });
         fx?.burst(p, 'food');
+        break;
+      }
+      case 'shatter': { // 杯子、盆栽、眼鏡：碎一地（只有碎片，沒有別的）
+        const count = LOW ? 7 : 14, tints = p.K.bits ?? [0xf1ede2];
+        for (let i = 0; i < count; i++) this.spawn('bit', at, fan(2.4, 2.8), { pool: 'bit', color: tints[i % tints.length], scale: rnd(0.008, 0.02), ttl: rnd(8, 12) });
+        p.dead = true;
+        fx?.burst(p, 'shatter');
         break;
       }
       case 'oranges': {

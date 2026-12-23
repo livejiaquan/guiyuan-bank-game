@@ -628,6 +628,34 @@ export class Reactions {
     }, 'arms_crossed');
   }
 
+  // 警衛走過來把倒掉的紅龍一根一根扶起來，邊扶邊碎念（mayhem/breakables.js 會叫）。
+  // spots：[{ at: 柱子的位置, fix(): 扶起來 }]。他正在忙就回 false，晚點再問。
+  guardTidy(spots, done) {
+    const g = this.s.guard;
+    if (this.guardBusy || !spots?.length || this.mayhem.bodies?.busy?.(g)) return false;
+    this.guardBusy = true;
+    const lines = ['（碎念）又倒了……這個月第幾次了。', '（碎念）我是警衛，不是擺紅龍的。', '（碎念）扶好了，拜託不要再撞。', '（碎念）等一下又要寫報告……'];
+    this.ledger.log('guard_tidy', '警衛阿龍碎念著把倒掉的紅龍柱一根一根扶起來');
+    let i = 0;
+    const next = () => {
+      const sp = spots[i++];
+      if (!sp) {
+        this.#move(g, [GUARD_HOME], 1.4, () => { g.setAction('arms_crossed'); g.group.rotation.y = -0.4; this.guardBusy = false; }, 'arms_crossed');
+        done?.();
+        return;
+      }
+      this.#move(g, [V(sp.at.x + 0.4, Math.min(sp.at.z - 0.45, -1.3))], 2, () => {
+        faceTo(g, sp.at); g.setAction('talk');
+        // 字幕加一段不成字的嘟噥聲（不用語音檔，也不打斷別人講話）
+        this.s.voice.subtitle?.('警衛阿龍', lines[(i - 1 + this.guardHeat) % lines.length], 2.2);
+        this.mayhem.sound?.vocal?.('mutter', false, g.group.position, { volume: 0.9 });
+        this.#later(1.2, () => { sp.fix(); this.#later(0.5, next); });
+      }, 'idle');
+    };
+    next();
+    return true;
+  }
+
   // 襄理出來鞠躬賠罪（客人告狀、上面打電話、警察來）
   #bossComes(why = '', line = '不好意思不好意思，我來處理……', after = '（小聲）你等一下給我進來。') {
     const s = this.s;

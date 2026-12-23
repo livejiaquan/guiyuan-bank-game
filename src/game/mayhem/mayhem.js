@@ -141,6 +141,7 @@ export class Mayhem {
     const at = p.mesh.position;
     if (type === 'sheets') this.sound.one('傳票散開', 'paper_flutter', at, { volume: 0.8 });
     else if (type === 'coins') this.sound.one('零錢噴出來', 'coin_spill', at, { volume: 0.9 });
+    else if (type === 'shatter') this.sound.hit('click', 'glass', 9, at, { why: `${p.kind}碎掉` });
     else if (type === 'oranges') this.sound.one('橘子滾出來', 'o_soft', at, { volume: 0.8, rate: 1.3 });
     if (type === 'food' && p.hit) this.#splat(p);
   }
