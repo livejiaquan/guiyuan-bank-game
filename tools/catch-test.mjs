@@ -81,7 +81,9 @@ if (process.env.ONLY !== 'chill') {
     { const c = T.call('uncle'); const h0 = hits(); s.police.struck = false;
       C.force = true; const p = s.debugThrow('stamp', c); const mesh = p.mesh;
       const held = T.until(() => C.seq?.stage === 'hold', 3) && C.seq.mesh === mesh;
-      const inHand = held && mesh.position.distanceTo(c.person.getHandPosition(new T.V())) < 0.12;
+      const mid = new T.V(); let parts = 0; // 量東西的中心（印章的原點在底部）
+      mesh.updateWorldMatrix(true, true); mesh.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); mid.add(o.localToWorld(o.geometry.boundingBox.getCenter(new T.V()))); parts++; } });
+      const inHand = held && parts > 0 && mid.divideScalar(parts).distanceTo(c.person.getHandPosition(new T.V())) < 0.12;
       C.force = null;
       const flew = T.until(() => C.seq?.stage === 'thrown', 3) && C.seq.back.mesh === mesh && C.seq.back.kind === 'stamp';
       P.shakeT = 0; let shook = false;
