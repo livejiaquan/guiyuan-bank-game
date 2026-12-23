@@ -96,7 +96,7 @@
 #goal.wait #goalIcon { color: #8a8678; }
 #goal.alert { background: linear-gradient(180deg, #ff8f84, #f0655a); color: #3a0906; }
 #goal.alert #goalIcon { color: #7a100a; }
-#goal.tap { pointer-events: auto; cursor: pointer; }
+#goal.tap { pointer-events: auto; cursor: pointer; min-height: 44px; }
 #goal.tap::after {
   content: "自動前往 ›"; flex: none; margin-left: 3px;
   font: 900 12px/1 var(--font); color: #fff; background: var(--pen); padding: 5px 7px; border-radius: 2px;

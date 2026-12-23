@@ -198,7 +198,8 @@ export class Shift {
     if (this.branch.anchors.rejectStamp) this.branch.anchors.rejectStamp.visible = true;
     if (this.branch.anchors.memoTex) drawMemo(this.branch.anchors.memoTex, 0);
     this.crowd.prefill(8);
-    this.player.pos.set(0, 0, 1.05); this.player.yaw = 0; this.player.pitch = -0.2;
+    // 電腦版開場稍微往左下看：叫號鈕要露在畫面裡，不能壓在最下面那排按鍵說明底下
+    this.player.pos.set(0, 0, 1.05); this.player.yaw = this.isTouch ? 0 : 0.16; this.player.pitch = this.isTouch ? -0.2 : -0.32;
     this.introT = this.isTouch ? 1.6 : 0; // 手機開場先正對大廳（看得到客人和櫃檯）停一下，再把視線帶到叫號鈕
     this.player.enabled = true;
     this.branch.anchors.gate.set(1);
@@ -1840,14 +1841,16 @@ export class Shift {
     const behind = v.z > 1;
     let x = (v.x * 0.5 + 0.5) * innerWidth, y = (-v.y * 0.5 + 0.5) * innerHeight;
     const m = 40;
-    const onScreen = !behind && x > m && x < innerWidth - m && y > m + 120 && y < innerHeight - 170;
+    // 上下各留一段給 HUD。矮螢幕（手機橫式）按比例縮，不然中間只剩一條縫、黃圈永遠算「畫面外」
+    const top = m + Math.min(120, innerHeight * 0.2), bottom = Math.min(170, innerHeight * 0.3);
+    const onScreen = !behind && x > m && x < innerWidth - m && y > top && y < innerHeight - bottom;
     this.markScreen = { x, y, onScreen };
     if (onScreen) { this.hud.pointer({ x, y, onScreen: true }, hand); return; }
     // 畫面外：在邊緣畫箭頭指過去
     let dx = x - innerWidth / 2, dy = y - innerHeight / 2;
     if (behind) { dx = -dx; dy = -dy; }
     const ang = Math.atan2(dy, dx);
-    const rx = innerWidth / 2 - 50, ry = innerHeight / 2 - 150;
+    const rx = innerWidth / 2 - 50, ry = innerHeight / 2 - Math.min(150, innerHeight * 0.3);
     const k = Math.min(rx / Math.abs(Math.cos(ang) || 1e-6), ry / Math.abs(Math.sin(ang) || 1e-6));
     this.hud.pointer({ x: innerWidth / 2 + Math.cos(ang) * k, y: innerHeight / 2 + Math.sin(ang) * k, onScreen: false, angle: ang }, false);
   }
