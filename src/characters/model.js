@@ -90,6 +90,8 @@ function bakePart(part, color, transform) {
 export function makeParts() {
   const solids = new Map();
   const ownedGeometries = new Set();
+  const pieces = new Map();
+  let indexBackup = null;
 
   function mesh(parent, geo, color, x, y, z, w, h, d = 1) {
     const part = new THREE.Mesh(geometry[geo] ?? geo, color?.isMaterial ? color : bodyMaterial());
@@ -132,10 +134,20 @@ export function makeParts() {
       return bones.get(bone);
     };
     const bakedParts = [];
+    let cursor = 0;
     for (const [part, color] of solids) {
       const bone = part.parent;
       part.updateMatrix();
       const baked = bakePart(part, color, part.matrix);
+      // piece：可以整組藏起來或拿下來的零件（帽子、安全帽、假髮，還有帽子底下的頭髮）
+      const piece = part.userData.piece;
+      if (piece) {
+        let entry = pieces.get(piece);
+        if (!entry) pieces.set(piece, entry = { ranges: [], sources: [], bone, shown: true });
+        entry.ranges.push([cursor, baked.index.count]);
+        entry.sources.push({ geometry: part.geometry, userData: part.userData, color, matrix: part.matrix.clone() });
+      }
+      cursor += baked.index.count;
       const position = baked.attributes.position;
       const count = position.count;
       const indices = new Uint8Array(count * 4);
@@ -175,12 +187,43 @@ export function makeParts() {
     return body;
   }
 
+  // 把一組零件藏起來或顯示出來：整個人是合併成一個模型的，所以改的是索引（藏起來的三角形全部指到同一點）
+  function showPiece(body, name, on) {
+    const entry = pieces.get(name);
+    if (!entry || entry.shown === on) return;
+    entry.shown = on;
+    const index = body.geometry.index;
+    indexBackup ??= index.array.slice();
+    for (const [start, count] of entry.ranges) {
+      if (on) index.array.set(indexBackup.subarray(start, start + count), start);
+      else index.array.fill(0, start, start + count);
+    }
+    index.needsUpdate = true;
+  }
+
+  // 拿下來之後單獨存在的那一個：同樣的形狀和顏色，原點移到底部中間（放在地上是平的）。
+  // 回傳 { geometry, bone 原本掛在哪根骨頭, offset 原點在骨頭座標裡的位置 }
+  function loosePiece(name) {
+    const entry = pieces.get(name);
+    if (!entry) return null;
+    if (!entry.loose) {
+      const geometry = mergeGeometries(entry.sources.map(source => bakePart(source, source.color, source.matrix)));
+      geometry.computeBoundingBox();
+      const box = geometry.boundingBox;
+      const offset = new THREE.Vector3((box.min.x + box.max.x) / 2, box.min.y, (box.min.z + box.max.z) / 2);
+      geometry.translate(-offset.x, -offset.y, -offset.z);
+      ownedGeometries.add(geometry);
+      entry.loose = { geometry, bone: entry.bone, offset };
+    }
+    return entry.loose;
+  }
+
   function release() {
     for (const geo of ownedGeometries) geo.dispose();
     ownedGeometries.clear();
   }
 
-  return { mesh, dynamicMesh, mergeRigid, buildBody, release };
+  return { mesh, dynamicMesh, mergeRigid, buildBody, showPiece, loosePiece, hasPiece: name => pieces.has(name), release };
 }
 
 export function joint(parent, x = 0, y = 0, z = 0) {

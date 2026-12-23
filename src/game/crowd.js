@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { createPerson } from '../characters/person.js';
 import { LOBBY, WINDOWS_X } from '../scene/branch.js';
 import { walkStep, startWalk, turn } from './walk.js';
+import { COUNTER_TOP } from '../scene/branch.js';
 
 let seedCounter = 1000;
 if (LOW) setAtlasScale(0.75); // 省電模式：人物貼圖 2048 → 1536，顯示記憶體少一半
@@ -208,6 +209,9 @@ export class Crowd {
     this.nextNumber = 101;
     this.calledNumber = 100;
     this.colliders = branch.colliders.filter((c) => c.maxZ < -0.6); // 大廳裡的障礙物
+    // 櫃檯：客人的上半身進不去（彎腰、被打到往前倒的時候頭不會穿進檯面）。位置從分行的碰撞框裡找
+    const counter = branch.colliders.find((c) => c.minZ > -0.8 && c.minZ < -0.4 && c.maxZ > 0.4 && c.maxX - c.minX > 8);
+    this.counter = counter ? { x: 0, z: 1, d: counter.minZ, top: COUNTER_TOP + 0.06 } : null;
   }
 
   get waiting() { return this.list.filter((c) => c.state === 'waiting' || c.state === 'entering'); }
@@ -226,6 +230,7 @@ export class Crowd {
   #spawn(event = this.events.draw(), number = this.nextNumber++) {
     const c = new Customer(event, number, this.colliders);
     c.crowd = this;
+    c.person.barrier = this.counter;
     this.scene.add(c.person.group);
     this.list.push(c);
     return c;

@@ -113,26 +113,44 @@ function hairShell(style) {
 const hairGeometry = Object.fromEntries(['short', 'long', 'bob', 'bangs', 'flat', 'perm', 'helmet'].map(name => [name, hairShell(name)]));
 const SHELL = { long: 'long', bob: 'bob', ponytail: 'bangs', bun: 'bangs', perm: 'perm', flat: 'flat', spiky: 'flat', cap: 'flat' };
 
-function addHair(mesh, pivot, look) {
+// 地中海：只剩兩側和後面一圈
+function addFringe(mesh, pivot, hairColor) {
+  mesh(pivot, 'orb', hairColor, 0, 0.017, -0.046, 0.176, 0.102, 0.092);
+  for (const side of [-1, 1]) {
+    mesh(pivot, 'orb', hairColor, side * 0.078, 0.017, -0.018, 0.034, 0.091, 0.104);
+  }
+}
+
+// 帽子、安全帽、假髮是可以被打飛的（person.detachHeadwear()）：這些零件標成 headwear，
+// 戴著的時候看不到、拿掉才露出來的頭髮標成 under。
+function addHair(plain, pivot, look) {
   const { hair, hairColor, accessories, kind } = look;
   const dark = shade(hairColor, 0.82);
+  const tagged = piece => (...args) => {
+    const part = plain(...args);
+    part.userData.piece = piece;
+    return part;
+  };
+  const wear = tagged('headwear');
+  const under = tagged('under');
+  // 假髮：整頂頭髮是戴上去的，底下是地中海
+  const mesh = look.headwear === 'wig' ? wear : plain;
+  if (look.headwear === 'wig') addFringe(under, pivot, shade(hairColor, 1.12));
   if (hair === 'helmet' || accessories.has('helmet')) {
     const color = look.helmetColor ?? '#a69864';
-    mesh(pivot, hairGeometry.helmet, color, 0, 0, 0, 1, 1, 1);
-    mesh(pivot, 'rounded', '#4c5054', 0, 0.064, 0.070, 0.179, 0.027, 0.086);
-    mesh(pivot, 'box', shade(color, 0.7), 0, 0.090, -0.004, 0.030, 0.090, 0.200);
+    wear(pivot, hairGeometry.helmet, color, 0, 0, 0, 1, 1, 1);
+    wear(pivot, 'rounded', '#4c5054', 0, 0.064, 0.070, 0.179, 0.027, 0.086);
+    wear(pivot, 'box', shade(color, 0.7), 0, 0.090, -0.004, 0.030, 0.090, 0.200);
     for (const side of [-1, 1]) {
-      mesh(pivot, 'box', '#42464a', side * 0.081, -0.047, 0.025, 0.012, 0.099, 0.011)
+      wear(pivot, 'box', '#42464a', side * 0.081, -0.047, 0.025, 0.012, 0.099, 0.011)
         .rotation.set(-0.41, 0, side * -0.20);
     }
+    // 安全帽底下：被壓得扁扁的頭髮
+    under(pivot, hairGeometry.flat, hairColor, 0, 0, 0, 1, 1, 1);
     return;
   }
   if (hair === 'bald' || hair === 'combover') {
-    // 地中海：只剩兩側和後面一圈
-    mesh(pivot, 'orb', hairColor, 0, 0.017, -0.046, 0.176, 0.102, 0.092);
-    for (const side of [-1, 1]) {
-      mesh(pivot, 'orb', hairColor, side * 0.078, 0.017, -0.018, 0.034, 0.091, 0.104);
-    }
+    addFringe(mesh, pivot, hairColor);
     if (hair === 'combover') {
       // 條碼頭：幾撮頭髮從旁邊梳過去
       for (let i = 0; i < 5; i++) {
@@ -183,10 +201,10 @@ function addHair(mesh, pivot, look) {
   }
   if (hair === 'cap' || accessories.has('cap')) {
     const color = look.plainCapColor ?? (kind === 'guard' ? '#253654' : '#825445');
-    mesh(pivot, 'rounded', color, 0, 0.098, -0.001, 0.190, 0.082, 0.186);
-    mesh(pivot, 'rounded', shade(color, 0.85), 0, 0.068, 0.092, 0.184, 0.016, 0.104);
+    wear(pivot, 'rounded', color, 0, 0.098, -0.001, 0.190, 0.082, 0.186);
+    wear(pivot, 'rounded', shade(color, 0.85), 0, 0.068, 0.092, 0.184, 0.016, 0.104);
     if (!look.plainCapColor) {
-      mesh(pivot, 'detail', '#b5a375', 0, 0.105, 0.092, 0.023, 0.020, 0.009);
+      wear(pivot, 'detail', '#b5a375', 0, 0.105, 0.092, 0.023, 0.020, 0.009);
     }
   }
 }

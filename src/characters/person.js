@@ -22,7 +22,20 @@ const DAMPING = 8;
 const euler = new THREE.Euler();
 const HANGING = ['umbrella', 'bag', 'sack', 'drink'];
 const quat = new THREE.Quaternion();
+const matrix = new THREE.Matrix4();
+const point = new THREE.Vector3();
+// 手上會隨動作出現的小東西（手機、號碼牌、筆…）：被打掉之後到換下一個動作前都不再出現
+const POSE_PROPS = ['phone', 'ticket', 'pen', 'snack', 'cup'];
 let featureGeometry;
+
+// 整個人最上層的節點。算完位置之後才檢查有沒有穿進擋住的東西（櫃檯），
+// 所以不管是自己的動作、被打的反應還是別人疊上去的傾倒，都擋得住。
+class Root extends THREE.Bone {
+  updateMatrix() {
+    super.updateMatrix();
+    this.person?._keepOut(this.matrix);
+  }
+}
 
 class Person {
   constructor(opts) {
@@ -35,7 +48,9 @@ class Person {
     this._phase = ((seed >>> 0) % 163) * 0.39;
     this._width = look.width;
     this._look = look;
-    this._offset = joint(this.group);
+    this._offset = new Root();
+    this._offset.person = this;
+    this.group.add(this._offset);
     this._visual = joint(this._offset);
     this._parts = makeParts();
     this._atlas = getFaceAtlas();
@@ -78,12 +93,22 @@ class Person {
     this._rigActive = false;
     this.sitHeight = 0;
     this._carried = new Set();
+    this._lost = new Set();
+    this._dropped = [];
+    this._bare = false;
+    // 擋住這個人的東西：{ x, z, d, top }。x、z 是水平的單位方向（指向擋住的那一邊），
+    // 世界座標裡 x·X + z·Z > d 而且高度低於 top 的地方是實心的（例：櫃檯 { x: 0, z: 1, d: -0.55, top: 1.11 }）。
+    // 身體任何一段要進去時，整個人會被往回推。沒有就設 null。
+    this.barrier = null;
+    this._spine = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    this._spineReady = false;
     this._rigOut = Object.fromEntries(RIG_PARTS.map(part => [part, new THREE.Vector3()]));
 
     // 綁骨架時手腳都是直的；綁完才擺成站姿
     const bounds = new THREE.Box3().setFromObject(this._visual, true);
     this._parts.mergeRigid(this._model.phone);
     this._body = this._parts.buildBody(this._visual, bounds);
+    this._parts.showPiece(this._body, 'under', false);
     samplePose(this._pose, 'idle', 0, 0, 1, this._phase, look);
     this._pose.lift = this._pose.sway = 0;
     this._applyLimbs(this._pose);
@@ -116,6 +141,7 @@ class Person {
   setAction(name) {
     if (name === this._action || !supportedActions.has(name)) return;
     Object.assign(this._fromPose, this._pose);
+    this._lost.clear();
     this._action = name;
     this._actionTime = 0;
     this._actionExpression = actionExpressions.get(name) ?? null;
@@ -168,6 +194,101 @@ class Person {
     on ? this._carried.add(name) : this._carried.delete(name);
   }
   has(accessory) { return this._look.accessories.has(accessory); }
+
+  // 現在頭上戴的：'cap' 帽子、'helmet' 安全帽、'wig' 假髮；沒有（或已經被打掉）是 null
+  get headwear() { return this._bare ? null : this._look.headwear ?? null; }
+
+  // 頭上那頂被打飛：頭上的消失，露出底下的頭（帽子、安全帽底下是頭髮，假髮底下是地中海）。
+  // 回傳一個一模一樣的 Mesh（沒有掛在任何東西底下，位置、角度、大小就是還在頭上的樣子，原點在帽子底部中間），
+  // 拿去丟就好；userData.headwear 是哪一種。本來就沒戴或已經掉了回 null。
+  // 幾何是這個人的，他被 dispose() 時一起收掉，不要自己 dispose。
+  detachHeadwear() {
+    const type = this.headwear;
+    if (!type || this._disposed) return null;
+    const loose = this._parts.loosePiece('headwear');
+    if (!loose) return null;
+    this._bare = true;
+    this._parts.showPiece(this._body, 'headwear', false);
+    this._parts.showPiece(this._body, 'under', true);
+    const mesh = new THREE.Mesh(loose.geometry, this._body.material);
+    loose.bone.updateWorldMatrix(true, false);
+    matrix.makeTranslation(loose.offset.x, loose.offset.y, loose.offset.z).premultiply(loose.bone.matrixWorld);
+    matrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
+    mesh.castShadow = this._castShadow;
+    mesh.name = type;
+    mesh.userData.headwear = type;
+    return mesh;
+  }
+
+  // 把被打掉的那一頂戴回去（撿回來、換場景）。真的有戴回去回 true
+  attachHeadwear() {
+    if (!this._bare || this._disposed) return false;
+    this._bare = false;
+    this._parts.showPiece(this._body, 'under', false);
+    this._parts.showPiece(this._body, 'headwear', true);
+    return true;
+  }
+
+  // 手上的東西全部掉出來：carry() 拿著的那些，加上這個動作正拿在手上的手機、號碼牌、筆、零食、杯子。
+  // 手上的會消失，回傳各自一模一樣的 Mesh 陣列（沒有掛在任何東西底下，位置、角度、大小就是還在手上的樣子，
+  // 原點在底部中間、最薄的那一面朝下，放在地上是平的）；userData.carry 是名字。沒東西回空陣列。
+  // carry() 拿著的要用 carry(名字, true) 或 restoreCarried() 才會回到手上；手機那幾種換下一個動作就會再拿出來。
+  dropCarried() {
+    const out = [];
+    if (this._disposed) return out;
+    this.group.updateWorldMatrix(true, true);
+    const { carry } = this._actionProps;
+    for (const name of [...this._carried]) {
+      const mesh = this._loose(name, carry[name]);
+      this.carry(name, false);
+      if (!mesh) continue;
+      this._dropped.push(name);
+      out.push(mesh);
+    }
+    for (const name of POSE_PROPS) {
+      const prop = name === 'phone' ? this._model.phone : this._actionProps[name];
+      if (!prop?.visible || this._lost.has(name)) continue;
+      const mesh = this._loose(name, prop);
+      this._lost.add(name);
+      prop.visible = false;
+      if (mesh) out.push(mesh);
+    }
+    return out;
+  }
+
+  // 剛剛掉的東西全部回到手上
+  restoreCarried() {
+    for (const name of this._dropped) this.carry(name, true);
+    this._dropped.length = 0;
+    this._lost.clear();
+  }
+
+  _loose(name, prop) {
+    const source = prop?.children.find(child => child.isMesh);
+    if (!source) return null;
+    let loose = (this._looseProps ??= new Map()).get(name);
+    if (!loose) {
+      // 最薄的那個方向轉成朝上，原點移到底部中間
+      source.geometry.computeBoundingBox();
+      const size = source.geometry.boundingBox.getSize(point);
+      const flat = new THREE.Matrix4();
+      if (size.x < size.y && size.x <= size.z) flat.makeRotationZ(Math.PI / 2);
+      else if (size.z < size.y) flat.makeRotationX(-Math.PI / 2);
+      const geometry = source.geometry.clone().applyMatrix4(flat);
+      geometry.computeBoundingBox();
+      const box = geometry.boundingBox;
+      const shift = new THREE.Matrix4().makeTranslation(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
+      geometry.applyMatrix4(shift);
+      loose = { geometry, back: shift.multiply(flat).invert() };
+      this._looseProps.set(name, loose);
+    }
+    const mesh = new THREE.Mesh(loose.geometry, source.material);
+    matrix.multiplyMatrices(source.matrixWorld, loose.back).decompose(mesh.position, mesh.quaternion, mesh.scale);
+    mesh.castShadow = this._castShadow;
+    mesh.name = name;
+    mesh.userData.carry = name;
+    return mesh;
+  }
 
   // 現在走多快（公尺／秒），依實際移動量出來
   get speed() { return this._speed; }
@@ -267,7 +388,7 @@ class Person {
     finger.position.y = -0.080 * pose.point + 0.026 * pose.pick;
     finger.position.z = 0.065 * pose.point + 0.021 * pose.pick;
     finger.rotation.x = pose.point * Math.PI / 2 - pose.pick * 0.60;
-    phone.visible = pose.phone > 0.4;
+    phone.visible = pose.phone > 0.4 && !this._lost.has('phone');
     phone.rotation.x = -0.28 - (1 - pose.ear) * 0.26 + pose.filming * 0.74;
     phone.scale.setScalar(1 + pose.filming * 0.26);
     for (let i = 0; i < legs.length; i++) {
@@ -284,19 +405,20 @@ class Person {
 
   _applyActionProps(pose) {
     const { watch, pen, snack, key, cup, recordingScreen, salute, ticket, carry } = this._actionProps;
-    ticket.visible = pose.ticket > 0.5;
+    const lost = this._lost;
+    ticket.visible = pose.ticket > 0.5 && !lost.has('ticket');
     // 掛著的東西永遠垂直往下
     for (const name of HANGING) {
       const prop = carry[name];
       if (prop.visible) prop.quaternion.copy(prop.parent.getWorldQuaternion(quat).invert()).multiply(this.group.getWorldQuaternion(quat));
     }
     if (watch) watch.visible = pose.watch > 0.5;
-    pen.visible = pose.pen > 0.5;
-    snack.visible = pose.snack > 0.5;
+    pen.visible = pose.pen > 0.5 && !lost.has('pen');
+    snack.visible = pose.snack > 0.5 && !lost.has('snack');
     key.visible = pose.pickedUp > 0.5;
-    cup.visible = pose.cup > 0.5;
+    cup.visible = pose.cup > 0.5 && !lost.has('cup');
     cup.rotation.x = pose.cupTilt;
-    recordingScreen.visible = pose.filming > 0.5;
+    recordingScreen.visible = pose.filming > 0.5 && !lost.has('phone');
     salute.visible = pose.salute > 0.65;
   }
 
@@ -379,6 +501,60 @@ class Person {
     if (this._blink < 0) this._blink = this._model.lids.visible ? 2.2 + ((this._clock * 7.3 + this._phase) % 3.6) : 0.11;
     this._model.lids.visible = this._blink < 0.11 && !CLOSED_EYES.has(this._actionExpression ?? this._expression) && this._hitAge >= HIT_TIME;
     this._body.boundingBox = null;
+    if (this.barrier) this._traceSpine();
+  }
+
+  // 腳底、髖、脖子、頭頂在 _offset 座標裡的位置（照這一格的姿勢）
+  _traceSpine() {
+    const { hips, torso, head } = this._model;
+    const size = this._visual.scale;
+    const [, hip, neck, top] = this._spine;
+    hip.copy(hips.position);
+    quat.copy(hips.quaternion).multiply(torso.quaternion);
+    neck.copy(head.position).applyQuaternion(quat).add(hip);
+    quat.multiply(head.quaternion);
+    top.set(0, 0.135, 0).applyQuaternion(quat).add(neck);
+    hip.multiply(size); neck.multiply(size); top.multiply(size);
+    this._spineReady = true;
+  }
+
+  // 身體有哪一段進到 barrier 裡，就把整個人沿著反方向推出來。local 是 _offset 剛算好的矩陣
+  _keepOut(local) {
+    const b = this.barrier;
+    if (!b || !this._spineReady || this._disposed) return;
+    // 離得夠遠就不用算（整個人躺平也碰不到）
+    const g = this.group.matrixWorld.elements;
+    const l = local.elements;
+    const rootX = g[0] * l[12] + g[4] * l[13] + g[8] * l[14] + g[12];
+    const rootZ = g[2] * l[12] + g[6] * l[13] + g[10] * l[14] + g[14];
+    if (b.x * rootX + b.z * rootZ < b.d - this.height - 0.6) return;
+    const world = matrix.multiplyMatrices(this.group.matrixWorld, local);
+    const R = 0.12;
+    const limit = b.top + R;
+    let need = 0;
+    let ax = 0, ay = 0, az = 0;
+    for (let i = 0; i < this._spine.length; i++) {
+      point.copy(this._spine[i]).applyMatrix4(world);
+      const { x, y, z } = point;
+      if (i > 0 && (y < limit || ay < limit)) {
+        // 這一段低於檯面的部分裡，最靠裡面的那一點
+        let fa = ay < limit ? b.x * ax + b.z * az : -Infinity;
+        let fb = y < limit ? b.x * x + b.z * z : -Infinity;
+        if ((ay < limit) !== (y < limit)) {
+          const k = (limit - ay) / (y - ay);
+          const cut = b.x * (ax + (x - ax) * k) + b.z * (az + (z - az) * k);
+          fa = Math.max(fa, cut); fb = Math.max(fb, cut);
+        }
+        need = Math.max(need, Math.max(fa, fb) + R - b.d);
+      }
+      ax = x; ay = y; az = z;
+    }
+    if (need <= 0) return;
+    // 世界方向 → 上一層（group）的座標：只轉不縮放
+    const wx = -b.x * need, wz = -b.z * need;
+    l[12] += g[0] * wx + g[2] * wz;
+    l[13] += g[4] * wx + g[6] * wz;
+    l[14] += g[8] * wx + g[10] * wz;
   }
 
   // 量這一格實際移動了多少，換算成步伐：走多快腳就邁多大，所以腳不滑
@@ -453,6 +629,9 @@ class Person {
     this.group.clear();
     this._body.skeleton.dispose();
     this._parts.release();
+    for (const loose of this._looseProps?.values() ?? []) loose.geometry.dispose();
+    this._looseProps?.clear();
+    this._offset.person = null;
     this._hasTarget = false;
   }
 }
