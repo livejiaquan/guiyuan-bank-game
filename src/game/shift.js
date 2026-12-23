@@ -22,6 +22,16 @@ const START = 14 * 60, CLOSE = 15 * 60 + 30;
 const SEC_PER_MIN = 6.6; // 90 遊戲分鐘 ≈ 10 分鐘
 const REACH = 2.5;
 
+// ---------- 節奏：亂玩多久會被襄理請回家（襄理階梯）----------
+// 今天的事會累積成火氣：客訴一件 1 分，別的紀錄可以帶 boss: 1~3。到了門檻他就走出來，一次只升一級：
+// 1 走到背後唸一句 → 2 站在背後盯你辦完一位 → 3「下班來我辦公室一趟」→ 4「東西收一收，先回家」（這一班提前結束）。
+const BOSS_HEAT = [2, 5, 9, 14]; // 火氣累積到幾分升到第 1～4 級
+// 升到第 1、2、3 級之後，至少隔幾秒才會再走出來升下一級（他走出來講話、站著盯的時間不算在內）。
+// 越後面隔越久：前面很快就有人來唸你，最後那一步留比較長的時間。警察那邊的節奏在 police.js 開頭。
+const BOSS_STEP_GAP = [90, 140, 180];
+const BOSS_RETRY = 5; // 輪到他走出來、但人不在位子上（在巡櫃或處理別的事）：過幾秒再試一次
+const BOSS_WATCH = [5, 22, 8]; // 第 1、2、3 級走出來之後，在你背後站幾秒才回辦公室
+
 const EMO_GROUP = {
   聲音越來越大: 'cust_angry', 理直氣壯: 'cust_angry', 一臉不耐煩: 'cust_angry',
   小聲但很急: 'cust_urgent', 笑得很客氣但很堅持: 'cust_polite', 裝沒事: 'cust_calm',
@@ -1105,6 +1115,7 @@ export class Shift {
 
   #onHit(p, target, dir) {
     if (p.kind === 'back') return; // 別人丟回來的，不算你丟的
+    if (p.direct !== false) this.police.struckPerson(); // 直接丟中人（不是彈開波及的）：警察才會一路處理到帶走
     const who = target.kind, kind = p.kind;
     const at = target.person.getHeadPosition(new THREE.Vector3());
     if (who === 'coworker') {
@@ -1115,7 +1126,7 @@ export class Shift {
     if (who === 'boss') { this.boss.hit(dir, 1.2); return this.react.hitBoss(kind, p); }
     if (who === 'errand') return this.#hitErrand(dir);
     if (who === 'guard') { this.guard.hit(dir, 0.6); return this.react.hitGuard(kind); }
-    if (who === 'police') return this.police.hit(target.person, kind, dir);
+    if (who === 'police') return this.police.hit(target.person, kind, dir, p.direct !== false);
     // 客人
     const c = target.customer;
     const svc = this.svc;
@@ -1237,6 +1248,7 @@ export class Shift {
     this.witness('hurt', c.pos, { radius: 10, except: c });
     if (!rusher) {
       this.ledger.complaint('被鐵捲門壓到', { who, via: '當場' });
+      this.police.struckPerson();
       this.police.call('report', { who, text: '有人報案說銀行鐵捲門壓到人' });
     }
     setTimeout(() => this.crowd.remove(c), 5000);
@@ -1292,12 +1304,12 @@ export class Shift {
     // 一次只升一級，而且兩次走出來之間要隔一陣子：再怎麼亂玩，也是一階一階被盯上，不會一下就被請回家
     if (this.bossCd > 0) this.bossCd -= dt;
     const h = this.bossHeat;
-    const target = h >= 14 ? 4 : h >= 9 ? 3 : h >= 5 ? 2 : h >= 2 ? 1 : 0;
+    const target = h >= BOSS_HEAT[3] ? 4 : h >= BOSS_HEAT[2] ? 3 : h >= BOSS_HEAT[1] ? 2 : h >= BOSS_HEAT[0] ? 1 : 0;
     if (target <= this.bossLevel || this.bossCd > 0 || this.bossState !== 'office' || this.phase !== 'shift') return false;
     const due = { level: Math.min(target, this.bossLevel + 1), why: this.bossWhy };
     if (this.s.chill && due.level > 3) return false;
-    this.bossBusy = true; this.bossCd = 70;
     const level = due.level;
+    this.bossBusy = true; this.bossCd = BOSS_STEP_GAP[level - 1] ?? 0;
     this.bossLevel = level;
     // 先是辦公室的電話響（0800 轉進來、或有人跑去敲他的門）
     const office = this.branch.anchors.bossOffice;
@@ -1309,7 +1321,7 @@ export class Shift {
   }
 
   #bossWalksOut(level, why) {
-    if (this.phase === 'ended' || this.bossState !== 'office') { this.bossBusy = false; this.bossLevel = level - 1; this.bossCd = 5; return; }
+    if (this.phase === 'ended' || this.bossState !== 'office') { this.bossBusy = false; this.bossLevel = level - 1; this.bossCd = BOSS_RETRY; return; }
     this.bossState = 'ladder';
     this.bossWalker.speed = level >= 3 ? 2.0 : 1.5;
     this.boss.setExpression(level >= 3 ? 'angry' : 'forced_smile');
@@ -1331,7 +1343,7 @@ export class Shift {
       this.voice.say({ name: '林襄理', key: null, text: lines[level], person: this.boss });
       this.ledger.log('boss_talk', ['', '襄理走到背後唸了一句', '襄理站在背後盯著辦完一位', '襄理：「下班來我辦公室一趟」', '襄理：「東西收一收，先回家」'][level]);
       if (level === 4) { this.afterTimers.push({ t: 4.2, fn: () => this.endNow('fired') }); return; }
-      this.bossWatch = level === 1 ? 5 : level === 2 ? 22 : 8;
+      this.bossWatch = BOSS_WATCH[level - 1];
       this.bossWatchServed = level === 2 ? this.s.served : Infinity;
     }, 'arms_crossed');
   }

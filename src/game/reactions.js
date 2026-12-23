@@ -130,6 +130,7 @@ export class Reactions {
     this.k.snap?.(what);
     const seen = this.s.witness(fragile ? 'hurt' : 'throw_hit', c.pos, { radius: 9, except: c });
     this.#rings(c, seen, { heavy: hard, fragile });
+    if (fragile || stampFace) this.s.police?.struckPerson?.(); // 弱勢的人被打到（彈到的也算）、蓋章在額頭：都算對人動手
     this.s.police?.incident({ fragile, heavy: hard, who: name });
     if (kind === 'coinbag') this.#coinsSpill(c);
     if (c.informing) return this.#informerHit(c);
