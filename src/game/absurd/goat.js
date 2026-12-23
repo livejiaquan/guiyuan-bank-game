@@ -125,7 +125,7 @@ export class Goat {
 
   begin() {
     const a = this.a, s = this.s;
-    this.eaten = 0; this.dm = 0; this.tickets = 0; this.angry = 0; this.butts = 0; this.waitT = 0; this.gone = false; this.rejected = false;
+    this.eaten = 0; this.dm = 0; this.tickets = 0; this.angry = 0; this.butts = 0; this.hitN = 0; this.flying = []; this.waitT = 0; this.gone = false; this.rejected = false;
     this.gs = 'lead'; this.rear = 0; this.dip = 0; this.chew = 0; this.shakeT = 0; this.phase = 0; this.speed = 0; this.bleatT = rnd(3, 6);
     const c = this.c = a.customer(this, { title: '開戶', who: '牧場阿伯', arch: 'uncle', emo: '裝沒事', open: T('goat.open'), ask: T('goat.ask') });
     c.idleAction = 'idle';
@@ -191,6 +191,7 @@ export class Goat {
     const a = this.a, s = this.s, c = this.c;
     const here = c && s.crowd.list.includes(c);
     this.#hits();
+    this.#tickFlying();
     if (this.gs === 'rampage') this.#rampage(dt);
     else if (!here) { // 阿伯已經出門：羊跟出去
       this.#walkTo(V(0.4, -17.5), 2.4, dt);
@@ -439,6 +440,44 @@ export class Goat {
   }
   #downPosts() { return this.s.react.mayhem.breakables?.posts?.filter((x) => x.state !== 'up').length ?? 0; }
 
+  // 不能頂的人：受保護的、阿嬤、快哭的，還有看起來就是長輩的（退休阿伯、退休老師）。後面在追的飼主不算
+  #frail(o) { return o !== this.c && (!!o.event?.protected || this.s.react.isFragileCust(o) || o.person._look?.feature === 'elder'); }
+
+  // 頂飛：停一下、撞擊聲、整個人往前飛出去，假髮和手上的東西由 mayhem 那邊噴掉
+  #launch(t, dir) {
+    const s = this.s, m = s.react.mayhem, p = t.person, B = m.bodies, from = p.group.position.clone(); this.hitN++;
+    const info = m.infoOf({ person: p, kind: t.key === s.guard ? 'guard' : 'customer', customer: t.key }), at = from.clone().setY(0.8);
+    B.react(p, { zone: 'body', power: 2, dir, type: 'flat', info, by: { obj: 'goat' } });
+    m.sound.body('hard', 'body', 2, at, {}); s.audio.play('hit_hard', { at, volume: 1 }); s.audio.play('thud_body', { at, volume: 1 });
+    m.sound.vocal('yelp', info.female, at, { pitch: info.pitch });
+    m.hitStop(0.13); m.punch(2.4); m.flash(at, 0.75); m.sparks(at, dir.clone().setY(0.8), 12, [0xffe788, 0xffffff, 0xffc94b], 3.2);
+    const st = B.active.get(p); if (!st?.anchor) return;
+    st.def = { down: 0.55, lie: 1.6, up: 0.9 }; st.lie = 1.6; st.total = 3.05;
+    this.flying.push({ p, st, from, dir, len: this.#landing(from, dir), h: 0.75 });
+  }
+  // 往前最多飛 2.4 公尺：落點要在大廳裡、不能在家具上，也不能壓到弱勢客人
+  #landing(from, dir) {
+    const s = this.s, frail = s.crowd.list.filter((o) => this.#frail(o));
+    let best = 0;
+    for (let d = 0.3; d <= 2.4; d += 0.15) {
+      const x = from.x + dir.x * d, z = from.z + dir.z * d, bx = x + dir.x * 0.8, bz = z + dir.z * 0.8;
+      if (bx < LOBBY.minX || bx > LOBBY.maxX || bz < LOBBY.minZ || bz > LOBBY.maxZ) break;
+      if (frail.some((o) => Math.hypot(o.pos.x - x, o.pos.z - z) < 1.3 || Math.hypot(o.pos.x - bx, o.pos.z - bz) < 1.1)) break;
+      if (!s.branch.colliders.some((c) => x > c.minX - 0.25 && x < c.maxX + 0.25 && z > c.minZ - 0.25 && z < c.maxZ + 0.25)) best = d;
+    }
+    return best;
+  }
+  #tickFlying() {
+    for (let i = this.flying.length - 1; i >= 0; i--) {
+      const f = this.flying[i], k = Math.min(1, f.st.t / f.st.def.down);
+      if (this.s.react.mayhem.bodies.active.get(f.p) !== f.st || f.st.type !== 'flat') { this.flying.splice(i, 1); continue; }
+      f.st.anchor.copy(f.from).addScaledVector(f.dir, f.len * k); // 倒下去的位置跟著往前移，下一格身體就畫在那裡
+      // 原本坐著的人身體被椅面墊高，飛出去以後要降回地板，不然會躺在半空；爬起來坐回去時再墊回去
+      const up = Math.min(1, Math.max(0, f.st.t - f.st.def.down - f.st.lie) / f.st.def.up), seat = f.p.sitHeight ? Math.max(0, f.p.sitHeight - 0.432 * f.p._scaleY) * Math.min(1, f.p._pose?.sit ?? 0) : 0;
+      f.p._offset.position.y += Math.sin(k * Math.PI) * f.h - seat * k * (1 - up);
+    }
+  }
+
   #rampage(dt) {
     const a = this.a, s = this.s, c = this.c, m = s.react.mayhem;
     this.rampT += dt; this.rear = Math.max(0, this.rear - dt * 4);
@@ -466,13 +505,13 @@ export class Goat {
     // 找下一個要頂的：紅龍柱、不是弱勢的人
     if (!this.target || this.targetT > 1.6) {
       if (this.target) this.done.add(this.target.key); // 追了半天頂不到：換一個
-      const frail = s.crowd.list.filter((o) => o.event?.protected || s.react.isFragileCust(o));
+      const frail = s.crowd.list.filter((o) => this.#frail(o));
       const beside = (p) => frail.some((o) => Math.hypot(o.pos.x - p.x, o.pos.z - p.z) < 1.15); // 旁邊有弱勢客人就不挑，不然會一直被推開
       const cands = [];
       for (const p of m.breakables?.posts ?? []) if (p.state === 'up' && !this.done.has(p)) cands.push({ pos: p.home, post: p, key: p });
       for (const o of s.crowd.list) {
         if (o === c || this.done.has(o) || o.pos.z < -13.4 || o.pos.z > -1.6 || !['waiting', 'visitor', 'entering', 'leaving_out'].includes(o.state)) continue;
-        if (o.event?.protected || s.react.isFragileCust(o) || m.bodies?.busy(o.person) || beside(o.pos)) continue;
+        if (this.#frail(o) || m.bodies?.busy(o.person) || beside(o.pos)) continue;
         cands.push({ pos: o.pos, person: o.person, key: o });
       }
       if (!this.done.has(s.guard) && !s.react.guardBusy) cands.push({ pos: s.guard.group.position, person: s.guard, key: s.guard });
@@ -488,8 +527,8 @@ export class Goat {
     if (d < (t.person ? 0.62 : 0.5)) {
       const dir = new THREE.Vector3(Math.sin(this.heading), 0, Math.cos(this.heading));
       if (t.post) m.breakables.pushAt(t.pos, dir, 0.3, 2.2);
-      else { m.bodies?.react(t.person, { zone: 'legs', power: 1.25, dir, by: { obj: 'goat' } }); s.audio.play('thud_body', { at: t.pos }); }
-      m.shake?.(0.25, 0.04, this.gp);
+      else this.#launch(t, dir);
+      m.shake?.(t.person ? 0.35 : 0.25, t.person ? 0.07 : 0.04, this.gp);
       this.done.add(t.key); this.butts++; this.target = null; this.speed *= 0.2; this.pauseT = 0.6; this.shakeT = 0.35; this.lastWasPerson = !!t.person;
       if (this.butts % 3 === 0) this.#bleat(0.9, 0.85);
     }
@@ -497,7 +536,7 @@ export class Goat {
   // 阿嬤、長輩、被騙的人：靠太近就繞開
   #avoidFragile(dt) {
     for (const o of this.s.crowd.list) {
-      if (!(o.event?.protected || this.s.react.isFragileCust(o))) continue;
+      if (!this.#frail(o)) continue;
       const dx = this.gp.x - o.pos.x, dz = this.gp.z - o.pos.z, d = Math.hypot(dx, dz);
       if (d < 0.95 && d > 1e-3) { this.gp.x += (dx / d) * (0.95 - d) * Math.min(1, dt * 10); this.gp.z += (dz / d) * (0.95 - d) * Math.min(1, dt * 10); }
     }
@@ -505,7 +544,7 @@ export class Goat {
   #rampEnd() {
     const a = this.a, s = this.s, c = this.c;
     const posts = Math.max(0, this.#downPosts() - this.posts0);
-    const hit = this.butts - Math.min(this.butts, posts);
+    const hit = this.hitN;
     const bits = [posts && `撞倒紅龍柱 ${posts} 支`, hit > 0 && `頂撞來賓及同仁 ${hit} 人`].filter(Boolean);
     a.log('goat_loose', `山羊（耳標 ${TAG}）${this.why === 'rope' ? '牽繩經行員解開後' : '受驚後掙脫牽繩'}於營業廳奔跑${bits.length ? '，' + bits.join('、') : ''}，經飼主帶回${this.#ate()}`, { boss: 2 });
     this.gs = 'lead'; this.caught = false; this.leaving = true;
