@@ -305,7 +305,7 @@ export class Rocket {
     for (const o of this.#people()) {
       if (o.fragile || this.hitCd.has(o.person)) continue;
       const dx = o.pos.x - this.pos.x, dz = o.pos.z - this.pos.z, d = Math.hypot(dx, dz);
-      if (d > 0.68 || dx * v.x + dz * v.z < 0) continue;
+      if (d > (o.c?.sit > 0.5 ? 0.98 : 0.68) || dx * v.x + dz * v.z < 0) continue; // 坐著的人在椅子裡面一點：撞到排椅就算撞到他
       this.hitCd.set(o.person, 1.6);
       const power = clamp(sp / 4.2, 0.45, 2.2), dir = new THREE.Vector3(v.x, 0, v.z).normalize();
       m.bodies?.react(o.person, { zone: Math.random() < 0.4 ? 'legs' : 'body', power, dir, by: { obj: 'chair' } });

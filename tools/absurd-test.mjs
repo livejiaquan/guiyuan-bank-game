@@ -1,0 +1,216 @@
+// 荒唐突發事件測試：每個事件的每種處理方式和「放著不管」都要能收場；事件中照樣能叫號辦業務；
+// 同一個事件不連兩班出現；全程沒有 JS 錯誤。約一分鐘內跑完（不重新載入，每個情境重開一班）。
+// node tools/absurd-test.mjs [url]　（ONLY=robber,goat 只跑某幾組）
+// 玩家的操作盡量走真的那條路：轉頭對準東西、按「用」（shift.tapAt → 準星 → #use）。辦業務的一般步驟用 advance 帶過。
+import { chromium } from 'playwright-core';
+const base = process.argv[2] ?? 'http://localhost:5173/';
+const only = process.env.ONLY?.split(',');
+const want = (n) => !only || only.includes(n);
+const t0 = Date.now();
+const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await (await browser.newContext({ viewport: { width: 420, height: 260 } })).newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message + ' ' + (e.stack ?? '').split('\n').slice(1, 3).join(' ')));
+page.on('console', (m) => { if (m.type() === 'error' && !/favicon|Failed to load resource|AudioContext/.test(m.text())) errors.push('console: ' + m.text()); });
+const checks = [];
+const check = (name, ok, info = '') => { checks.push({ name, ok }); console.log(ok ? 'PASS' : 'FAIL', name, info === '' ? '' : typeof info === 'string' ? info : JSON.stringify(info)); };
+const ev = (fn, arg) => page.evaluate(fn, arg);
+const adv = (sec, step = 0.05) => ev(([t, st]) => window.__game.advance(t, st), [sec, step]);
+
+await page.goto(base + '?shot=play', { waitUntil: 'networkidle' });
+await page.waitForFunction(() => window.__game?.shift?.phase === 'shift' && window.__game.shift.absurd, null, { timeout: 60000 });
+
+// 重開一班，指定這一班出哪個事件（null = 照正常規則抽）
+async function fresh(force, { boss = true } = {}) {
+  await ev(([f, boss]) => {
+    if (f === null) delete globalThis.__absurdForce; else globalThis.__absurdForce = f;
+    document.getElementById('chill').checked = !boss;
+    const g = window.__game;
+    g.startShift();
+  }, [force, boss]);
+  await page.waitForFunction(() => { const s = window.__game.shift; return s.phase === 'shift' && s.absurd && s.absurd.s === s; }, null, { timeout: 20000 });
+  await ev(() => {
+    const g = window.__game, s = g.shift;
+    window.__said = [];
+    s.voice.say = (o) => { window.__said.push(`${o.name ?? ''}：${o.text ?? `[${o.group}]`}`); };
+    s.errandCd = 1e9; s.introT = 0; // 這支測試不測外場任務、不要開場帶鏡頭
+    g.player.pos.set(0, 0, 1.05); g.player.yaw = 0; g.player.pitch = -0.12;
+    // 小工具
+    window.__t = {
+      A: () => s.absurd, E: (n) => s.absurd.find(n),
+      // 轉頭看某個點、按「用」
+      useAt: (q) => { const P = g.player; P.guideT = 0; const dx = q[0] - P.pos.x, dz = q[2] - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(q[1] - 1.62, Math.hypot(dx, dz)); g.advance(0.02); s.tapAt(0, 0, 0, 0); return s.hover?.id ?? null; },
+      world: (o) => o.getWorldPosition(new g.camera.position.constructor()).toArray(),
+      pick: (id) => { const o = g.branch.interact.find((x) => x.userData.interact?.id === id); return window.__t.useAt(window.__t.world(o)); },
+      // 把事件帶來的客人叫到窗口（前提設定，不是玩家操作）
+      call: (n) => s.absurd.debugCall(s.absurd.find(n).c),
+      // 照流程把剩下的步驟辦完
+      finish: () => { for (let i = 0; i < 8 && s.svc; i++) { s.absurd.k.advance(); g.advance(0.3); } },
+      logs: (re) => (s.ledger.timeline ?? []).filter((e) => re.test(e.kind)).map((e) => e.text),
+      form: () => s.svc.items.form.position.toArray(),
+    };
+  });
+}
+// 推時間直到條件成立（最多 max 秒遊戲時間）。客人離場那段用的是真的計時器，所以每一輪也讓出一點真的時間
+async function until(fn, max = 60, arg) {
+  for (let t = 0; t < max; t += 2) { if (await ev(fn, arg)) return true; await adv(2); await page.waitForTimeout(40); }
+  return ev(fn, arg);
+}
+const seated = (n) => until((n) => window.__t.E(n)?.c.state === 'waiting', 60, n);
+const outcome = (n) => ev((n) => window.__t.A().history.filter((h) => h.name === n).map((h) => h.outcome), n);
+const logs = (re) => ev((src) => window.__t.logs(new RegExp(src)), re.source);
+const gone = (n) => ev((n) => !window.__t.E(n), n);
+
+// ---------- 搶匪抽號碼牌 ----------
+if (want('robber')) {
+  // 照流程辦
+  await fresh('robber'); await adv(11);
+  // 事件進行中（他還在大廳中間喊）照樣可以叫號、辦別人的業務
+  await page.keyboard.press('1'); await adv(0.5);
+  const other = await ev(() => { const s = window.__game.shift; return s.svc ? { mine: !!s.svc.customer.abOwner, n: s.svc.customer.number, robber: window.__t.E('robber')?.c.state } : null; });
+  await ev(() => { const s = window.__game.shift, c = s.svc.customer; c.path = []; c.pos.copy(s.branch.anchors.custSpot); c.state = 'at_window'; c.onAtWindow?.(c); window.__t.finish(); });
+  await adv(1);
+  check('搶匪在場的時候照樣可以叫號辦別人的業務', other && !other.mine && await ev(() => window.__game.shift.s.served >= 1), other);
+  check('搶匪：喊完搶劫會去抽號碼牌坐下等', await seated('robber'), await ev(() => window.__said.filter((x) => /搶劫|號碼牌/.test(x))));
+  check('搶匪：排在最前面，2 號窗口不會把他叫走', await ev(() => { const s = window.__game.shift, e = window.__t.E('robber'); const q = s.crowd.list.filter((c) => c.state === 'waiting').sort((a, b) => a.number - b.number); return q[0] === e.c; }));
+  check('搶匪：叫到他', await ev(() => window.__t.call('robber')));
+  await adv(1);
+  check('搶匪：步驟是問用途、證件、蓋章、交還，餘額 87', await ev(() => { const s = window.__game.shift.svc; return s.steps.join() === 'ask,id,stamp,give' && /87/.test(s.acct.balance); }));
+  await ev(() => window.__t.finish()); await adv(3);
+  check('搶匪：照流程辦完會收場', (await outcome('robber')).join() === 'served', await logs(/absurd_robber/));
+  // 退件：他去印影本，再來一次
+  await fresh('robber'); await seated('robber'); await ev(() => window.__t.call('robber')); await adv(1);
+  const rj = await ev(() => { const a = window.__t.pick('reject_stamp'); const b = window.__t.useAt(window.__t.form()); return [a, b, window.__game.shift.held?.kind ?? null]; });
+  await adv(5);
+  check('搶匪：蓋退件章會退件', (await logs(/absurd_robber/)).some((x) => /退件/.test(x)), rj);
+  check('搶匪：退件後會印好影本再來抽一次號', await until(() => { const e = window.__t.E('robber'); return e?.visit === 2 && e.second && e.c.state === 'waiting'; }, 120));
+  await ev(() => window.__t.call('robber')); await adv(1); await ev(() => window.__t.finish()); await adv(3);
+  check('搶匪：第二次來辦完會收場', (await outcome('robber')).join() === 'served');
+  // 按警鈴
+  await fresh('robber'); await seated('robber');
+  const al = await ev(() => window.__t.pick('alarm_btn'));
+  check('搶匪：按警鈴，員警到場也抽號碼牌坐下', await until(() => window.__t.E('robber').officers.every((o) => ['sit', 'stand'].includes(o.state)), 60), al);
+  check('搶匪：按警鈴不算誤觸', (await logs(/false_alarm|alarm/)).every((x) => !/誤/.test(x)), await logs(/alarm/));
+  await ev(() => window.__t.call('robber')); await adv(1); await ev(() => window.__t.finish());
+  check('搶匪：辦完員警一起離開，事件收場', await until(() => window.__t.A().actors.size === 0, 60) && (await outcome('robber')).join() === 'served');
+  // 放著不管
+  await fresh('robber'); await seated('robber');
+  await ev(() => { window.__t.E('robber').waitT = 168; }); await adv(8);
+  check('搶匪：放著不管會自己走', (await outcome('robber')).join() === 'bored', await logs(/absurd_robber/));
+  check('搶匪：走了之後事件清乾淨', await until(() => !window.__t.E('robber'), 80));
+}
+
+// ---------- 辦公椅火箭 ----------
+if (want('rocket')) {
+  await fresh('none');
+  const thrust = (on) => ev((on) => { const s = window.__game.shift; s.hover = null; if (on) s.absurd.use(null); else s.absurd.release(); }, on);
+  const look = (x, z) => ev(([x, z]) => { const P = window.__game.player; P.yaw = Math.atan2(-(x - P.pos.x), -(z - P.pos.z)); P.pitch = -0.1; }, [x, z]);
+  const got = await ev(() => { const g = window.__game, t = window.__t; g.player.pos.set(5.6, 0, 1.6); const a = t.useAt([5.95, 0.25, 3.1]); const b = t.useAt([5.3, 0.6, 2.6]); return [a, b, g.shift.held?.kind, g.shift.absurd.rocket.riding]; });
+  check('火箭椅：拿得到滅火器、坐得上椅子', got[2] === 'extinguisher' && got[3] === true, got);
+  // 從後場衝出員工通道，一路到大門
+  // 沿著路點開：後場 → 員工通道 → 大廳右邊走道 → 大門（每 0.1 秒重新對準下一個點，像人在開）
+  await thrust(true);
+  for (const [x, z] of [[8.38, 0.9], [8.38, -1.3], [7.0, -1.4], [7.0, -11.6], [1.0, -13.2]]) {
+    for (let i = 0; i < 80; i++) {
+      await look(x, z); await adv(0.1, 1 / 60);
+      if (await ev(([x, z]) => { const r = window.__game.shift.absurd.rocket; return Math.hypot(r.pos.x - x, r.pos.z - z) < 0.9 || r.finished > 0; }, [x, z])) break;
+    }
+  }
+  await thrust(false);
+  const r1 = await ev(() => { const r = window.__game.shift.absurd.rocket; return { z: +r.pos.z.toFixed(1), fin: r.finished, best: r.best }; });
+  check('火箭椅：衝得出員工通道、到得了大門，珮珮姐有計時', r1.fin > 0 && r1.best > 0, r1);
+  await adv(4, 1 / 60);
+  check('火箭椅：這一趟記進事件簿', (await logs(/absurd_rocket/)).length === 1, await logs(/absurd_rocket/));
+  // 撞人：一般客人會倒。前提由測試自己擺：把一位客人請到右邊空走道站著，椅子從 3.5 公尺外正對著衝
+  const stand = (prot) => ev((prot) => {
+    const g = window.__game, s = g.shift, r = s.absurd.rocket;
+    const c = s.crowd.list.find((x) => x.state === 'waiting' && x !== window.__c && !x.event.protected && !s.react.isFragileCust(x) && !s.react.mayhem.bodies.busy(x.person));
+    if (c.seat) { c.seat.taken = null; c.seat = null; }
+    c.sit = 0; c.path = []; c.pos.set(6.9, 0, -7.2); if (prot) c.event = { ...c.event, protected: true };
+    window.__c = c; r.pos.set(6.9, 0, -3.6); r.vel.set(0, 0, 0); g.player.yaw = 0; g.player.pitch = -0.1; g.advance(0.05);
+    return !!c;
+  }, prot);
+  const hit = await stand(false);
+  await thrust(true); await adv(1.4, 1 / 60); await thrust(false);
+  check('火箭椅：撞到一般客人，人會被撞開', hit && await ev(() => window.__game.shift.react.mayhem.bodies.busy(window.__c.person)), await ev(() => { const r = window.__game.shift.absurd.rocket, c = window.__c; return { d: +Math.hypot(r.pos.x - c.pos.x, r.pos.z - c.pos.z).toFixed(2) }; }));
+  // 受保護的客人：椅子自己煞住，人沒事
+  await adv(5, 1 / 60);
+  await stand(true);
+  await thrust(true); await adv(2.2, 1 / 60); await thrust(false);
+  check('火箭椅：前面是受保護的客人會自己煞住，不會撞到', await ev(() => { const r = window.__game.shift.absurd.rocket, c = window.__c; return !window.__game.shift.react.mayhem.bodies.busy(c.person) && Math.hypot(r.pos.x - c.pos.x, r.pos.z - c.pos.z) > 0.6; }), await ev(() => { const r = window.__game.shift.absurd.rocket, c = window.__c; return { d: +Math.hypot(r.pos.x - c.pos.x, r.pos.z - c.pos.z).toFixed(2) }; }));
+  // 下車：空白鍵
+  await page.keyboard.down(' '); await adv(0.1, 1 / 60); await page.keyboard.up(' ');
+  check('火箭椅：空白鍵下車，人站在椅子旁邊', await ev(() => { const g = window.__game, r = g.shift.absurd.rocket; return !r.riding && g.player.pos.distanceTo(r.pos) < 0.9 && !g.camera.userData.fovOverride; }));
+  // 滅火器丟出去、撿回來（對著空地板丟，免得自動瞄準帶去打人）
+  await ev(() => { const g = window.__game; g.player.pos.set(6.9, 0, -4.2); g.player.yaw = Math.PI; g.player.pitch = -0.7; g.advance(0.05); });
+  await page.keyboard.press('f');
+  const landed = await until(() => window.__game.shift.absurd.rocket.ext === 'floor', 10);
+  const ext = await ev(() => { const g = window.__game, r = g.shift.absurd.rocket; if (r.extP) { const p = r.extP.mesh.position; g.player.pos.set(p.x + 0.7, 0, p.z - 0.7); window.__t.useAt([p.x, p.y, p.z]); } return [r.ext, g.shift.held?.kind ?? null]; });
+  check('火箭椅：滅火器丟出去會躺在地上，可以撿回來', landed && ext[1] === 'extinguisher', ext);
+}
+
+// ---------- 山羊來開戶 ----------
+if (want('goat')) {
+  const head = () => ev(() => window.__t.world(window.__t.E('goat').goat.userData.head));
+  // 照流程辦完
+  await fresh('goat'); await seated('goat');
+  check('山羊：進門抽號碼牌（第一張被吃掉），跟阿伯一起等', await until(() => { const e = window.__t.E('goat'); return e.tickets === 1 && e.c.state === 'waiting' && e.gp.distanceTo(e.c.pos) < 2; }, 12), await ev(() => { const e = window.__t.E('goat'); return { tickets: e.tickets, st: e.c.state, d: +e.gp.distanceTo(e.c.pos).toFixed(2), gp: e.gp.toArray(), cp: e.c.pos.toArray() }; }));
+  await ev(() => window.__t.call('goat'));
+  check('山羊：到窗口前腳搭上櫃檯', await until(() => { const e = window.__t.E('goat'); return e.gs === 'window' && e.rear > 0.9; }, 20));
+  await adv(9);
+  check('山羊：會把桌上的申請書吃掉，阿伯再寫一張', await ev(() => window.__t.E('goat').eaten === 1), await ev(() => window.__said.filter((x) => /吃紙/.test(x))));
+  await adv(5);
+  check('山羊：新的申請書會放回桌上', await ev(() => !!window.__game.shift.svc.items.form?.parent));
+  await ev(() => window.__t.finish()); await adv(3);
+  check('山羊：照流程辦完會收場', (await outcome('goat')).join() === 'served', await logs(/absurd_goat$/));
+  check('山羊：跟阿伯一起出門，事件清乾淨', await until(() => !window.__t.E('goat'), 90));
+  // 餵 DM、蓋退件章
+  await fresh('goat'); await seated('goat'); await ev(() => window.__t.call('goat')); await until(() => window.__t.E('goat').rear > 0.9, 20);
+  const fed = await ev(() => { const a = window.__t.pick('dm_rack'); const h = window.__t.world(window.__t.E('goat').goat.userData.head); const b = window.__t.useAt([h[0], h[1] + 0.15, h[2]]); return [a, b, window.__t.E('goat').dm]; });
+  check('山羊：拿 DM 餵牠，牠會吃', fed[2] === 1, fed);
+  await adv(9);
+  check('山羊：嘴裡有 DM 的時候不吃單據', await ev(() => window.__t.E('goat').eaten === 0));
+  await ev(() => { window.__t.pick('reject_stamp'); window.__t.useAt(window.__t.form()); }); await adv(6);
+  check('山羊：蓋退件章會退件收場', (await outcome('goat')).join() === 'rejected', await logs(/absurd_goat$/));
+  // 把繩子放掉
+  await fresh('goat'); await seated('goat'); await ev(() => window.__t.call('goat')); await until(() => window.__t.E('goat').rear > 0.9, 20);
+  const kn = await ev(() => window.__t.useAt([-0.2, 1.1, -0.4]));
+  await adv(8);
+  const ram = await ev(() => { const e = window.__t.E('goat'); return { gs: e.gs, butts: e.butts }; });
+  check('山羊：解開繩子就衝撞大廳', kn === 'ab:rope' && ram.gs === 'rampage' && ram.butts >= 2, ram);
+  check('山羊：受保護的客人不會被頂', await ev(() => { const s = window.__game.shift; return s.crowd.list.filter((c) => c.event?.protected || s.react.isFragileCust(c)).every((c) => !s.react.mayhem.bodies.busy(c.person)); }));
+  check('山羊：衝撞完由阿伯帶走，事件收場', await until(() => window.__t.A().history.length > 0, 60) && (await outcome('goat')).join() === 'loose', await logs(/absurd_goat_loose/));
+  // 拿東西丟牠：牠不會受傷，只會生氣
+  await fresh('goat'); await seated('goat'); await adv(2);
+  for (let i = 0; i < 2; i++) { // 直接朝牠丟一顆印章（不經過「自動瞄準人」那一段）
+    await ev(() => { const g = window.__game, s = g.shift, e = window.__t.E('goat'); const V = g.camera.position.constructor; const to = new V(e.gp.x + Math.sin(e.heading) * 0.2, 0.55, e.gp.z + Math.cos(e.heading) * 0.2), from = new V(to.x + 1.4, 1.3, to.z + 1.4); const m = s.branch.anchors.stamp.clone(); m.visible = true; s.projectiles.throw(m, from, to.clone().sub(from).normalize(), { kind: 'stamp', aim: to }); });
+    await adv(1.2, 1 / 60);
+  }
+  const mad = await ev(() => { const e = window.__t.E('goat'); return { angry: e.angry, gs: e.gs, there: !!e.goat.parent }; });
+  check('山羊：被丟兩次會生氣衝撞，羊還在（不會受傷）', mad.angry >= 2 && mad.gs === 'rampage' && mad.there, mad);
+  check('山羊：生氣衝撞完也會收場', await until(() => window.__t.A().history.length > 0, 60) && (await outcome('goat')).join() === 'angry', await ev(() => { const e = window.__t.E('goat'); return { hist: window.__t.A().history, gs: e?.gs, rampT: e?.rampT, butts: e?.butts, caught: e?.caught, c: e?.c.state }; }));
+  // 放著不管
+  await fresh('goat'); await seated('goat');
+  await ev(() => { window.__t.E('goat').waitT = 163; }); await adv(8);
+  check('山羊：放著不管，阿伯等到羊餓了就走', (await outcome('goat')).join() === 'bored', await logs(/absurd_goat$/));
+}
+
+// ---------- 這一班抽哪幾個 ----------
+if (want('plan')) {
+  await ev(() => localStorage.removeItem('guiyuan.absurd.last'));
+  const plans = [];
+  for (let i = 0; i < 4; i++) { await fresh(null); plans.push(await ev(() => window.__t.A().plan.map((p) => ({ name: p.name, at: Math.round(p.at) })))); }
+  const all = await ev(() => import('/src/game/absurd/index.js').then((m) => m.eventNames()));
+  check('每班抽 2～3 個事件', plans.every((p) => p.length >= 2 && p.length <= 3), plans.map((p) => p.map((x) => x.name).join('+')));
+  check('第一個事件排在前兩分鐘內', plans.every((p) => p[0].at <= 120), plans.map((p) => p[0].at));
+  const repeat = plans.slice(1).some((p, i) => p.some((x) => plans[i].some((y) => y.name === x.name)));
+  check(`同一個事件不連兩班出現（共 ${all.length} 個事件）`, !repeat);
+  await adv(125);
+  check('不指定事件：兩分鐘內真的有事件開始', await ev(() => window.__t.A().plan[0].started === true), await ev(() => window.__t.A().plan[0].name));
+}
+
+check('沒有 JS 錯誤', errors.length === 0, errors.slice(0, 5));
+await browser.close();
+const bad = checks.filter((c) => !c.ok);
+console.log(`\n${checks.length - bad.length}/${checks.length} 通過，${((Date.now() - t0) / 1000).toFixed(1)} 秒`);
+if (bad.length) { console.log('沒過：' + bad.map((c) => c.name).join('；')); process.exit(1); }

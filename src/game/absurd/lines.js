@@ -35,6 +35,24 @@ LINES.rocket = {
   boss: ['boss', '椅子用完記得推回去。'],
 };
 
+LINES.goat = {
+  guard: ['guard', '先生，羊也要抽號碼牌。'],
+  kiosk: ['m', '這張不要吃。'],
+  open: ['m', '牠要開戶。'],
+  ask: ['m', '牠自己的錢啦，賣羊奶賺的。'],
+  peipei: ['coworker', '牠有帶印章嗎？'],
+  hoof: ['m', '蓋蹄印可以嗎？'],
+  eat1: ['m', '啊，牠吃紙。'],
+  eat2: ['m', '歹勢，我再寫一張。'],
+  dm: ['boss', '有發出去就算一件。'],
+  neighbor: ['mf', '欸！我的單子！'],
+  loose: ['m', '小白！回來！'],
+  sorry: ['m', '歹勢歹勢，牠平常很乖。'],
+  done: ['m', '存摺給牠自己拿。'],
+  reject: ['m', '牠只有耳標啦。好啦，回去補。'],
+  bored: ['m', '等太久了，牠會餓。走了。'],
+};
+
 export const T = (key) => {
   const [g, k] = key.split('.');
   return LINES[g]?.[k]?.[1] ?? key;

@@ -98,7 +98,7 @@ export class Robber {
     c.person._model.head.add(balaclava());
     c.person._model.arms[1].hand.add(toyGun());
     c.idleAction = 'ticket';
-    if (second) { a.jump(c, 1); return; } // 第二次來：照一般人進門、抽號、坐下
+    if (second) { a.jump(c); return; } // 第二次來：照一般人進門、抽號、坐下
     // 第一次：衝到大廳中間喊搶劫
     c.state = 'ab_scene';
     const en = s.branch.anchors.entrance;
@@ -142,7 +142,7 @@ export class Robber {
     c.goTo(s.crowd.route(c.pos, k), () => {
       s.audio.play('ticket_print', { at: { x: k.x, y: 1.1, z: k.z } });
       c.person.setAction('ticket');
-      this.a.jump(c, 2);
+      this.a.jump(c);
       this.a.later(1.3, () => this.#toSeat());
     });
   }
@@ -269,6 +269,9 @@ export class Robber {
       a.say(c, 'robber.paid', { delay: 1.5 });
       a.log('robber', `來賓 ${a.nameOf(c)} 臨櫃表明搶劫，依大額提款流程完成關懷提問及證件核對，提領存款餘額 ${BALANCE} 元`);
       a.finish(this, 'served');
+    } else if (c.state === 'w2') {
+      a.log('robber', `來賓 ${a.nameOf(c)} 臨櫃表明搶劫，經轉介 2 號櫃檯續辦`);
+      a.finish(this, 'shoved');
     } else {
       a.log('robber', `來賓 ${a.nameOf(c)} 臨櫃表明搶劫，候辦逾時離去`);
       a.finish(this, 'ignored');

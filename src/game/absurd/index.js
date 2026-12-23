@@ -17,8 +17,12 @@ import { T } from './lines.js';
 import { V, GUARD_HOME } from './util.js';
 import { Robber } from './robber.js';
 import { Rocket } from './rocket.js';
+import { Goat } from './goat.js';
+import { OBJ_NAME } from '../reaction-tables.js';
 
-const EVENTS = { robber: Robber };
+const EVENTS = { robber: Robber, goat: Goat };
+// 事件簿寫「被○○打倒」時用的名字
+Object.assign(OBJ_NAME, { chair: '辦公椅', goat: '山羊', extinguisher: '滅火器' });
 const KEY = 'guiyuan.absurd.last';
 const HIT_MAT = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
 let current = null;
@@ -49,7 +53,7 @@ class Absurd {
   // ---------- 這一班抽哪幾個 ----------
   // 每班 2～3 個，第一個一定在前兩分鐘內；上一班出過的這一班不出（存 localStorage）。
   #plan() {
-    const q = new URLSearchParams(location.search).get('absurd');
+    const q = globalThis.__absurdForce ?? new URLSearchParams(location.search).get('absurd'); // __absurdForce：測試用，不用重新載入就能指定
     if (q !== null) return q.split(',').filter((n) => EVENTS[n]).map((name, i) => ({ name, at: 3 + i * 50, forced: true }));
     let last = [];
     try { last = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { /* 沒有就算了 */ }
@@ -199,10 +203,11 @@ class Absurd {
     c.abOwner = owner; c.abEvent = event;
     return c;
   }
-  // 插到排隊的第 k 位（跟那個人換號碼）：不然要等前面十個人辦完才輪到他
-  jump(c, k = 2) {
+  // 排到最前面（跟號碼最小的那位換號碼）：不然要等前面十個人辦完才輪到他。
+  // 一定要是第一位：2 號窗口（珮珮姐）自己叫號時專挑第二位，第一位留給 3 號，這樣事件的客人才不會被她叫走。
+  jump(c) {
     const q = this.s.crowd.list.filter((x) => (x.state === 'waiting' || x.state === 'entering') && x !== c && !x.abOwner).sort((a, b) => a.number - b.number);
-    const other = q[Math.min(k, q.length) - 1];
+    const other = q[0];
     if (!other || other.number > c.number) return;
     [c.number, other.number] = [other.number, c.number];
   }
