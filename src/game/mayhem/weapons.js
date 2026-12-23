@@ -64,6 +64,7 @@ function makeModels() {
     lash.push(seg); parent = seg; z = -len;
   }
   whip.userData.lash = lash; whip.userData.muzzle = new THREE.Vector3(0, 0.02, -0.6);
+  whip.scale.setScalar(1.5); knife.scale.setScalar(1.5);
   const all = { whip, knife, pistol, shotgun };
   for (const g of Object.values(all)) g.traverse((o) => { if (o.isMesh) o.renderOrder = 10; });
   return all;
@@ -144,7 +145,7 @@ export class Weapons {
     front.add(box(0.14, 0.022, 0.025, mat(0xc8cdd4, 0.25, 0.9), 0, -0.035, 0.03));
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.06), new THREE.MeshStandardMaterial({ map: labelTexture('防身用品'), roughness: 0.5 }));
     plate.position.set(0, 0.022, 0.0235); front.add(plate);
-    const tray = box(DRAWER.w - 0.03, 0.012, 0.3, mat(0x3a3a3a, 0.8), 0, -0.055, -0.17);
+    const tray = box(DRAWER.w - 0.03, 0.012, 0.3, mat(0xd8d4c6, 0.9), 0, -0.055, -0.17);
     g.add(front, tray);
     front.traverse((o) => { if (o.isMesh) o.userData.interact = { id: 'wp:drawer', label: '防身用品（打開）' }; });
     this.drawerFront = front;
@@ -153,7 +154,7 @@ export class Weapons {
     ORDER.forEach((k, i) => {
       const o = this.models[k].clone(true);
       o.traverse((q) => { if (q.isMesh) { q.renderOrder = 0; q.userData.interact = { id: 'wp:' + k, label: `拿${WEAPONS[k].name}` }; } });
-      o.scale.setScalar(k === 'shotgun' ? 0.42 : k === 'whip' ? 0.4 : 0.85);
+      o.scale.setScalar(k === 'shotgun' ? 0.42 : k === 'whip' ? 0.45 : 0.85);
       o.rotation.set(0, 0, Math.PI / 2); // 側躺在盤子裡
       o.position.set(-0.165 + i * 0.105, 0.035, k === 'shotgun' ? 0.11 : k === 'whip' ? 0.1 : 0.06);
       o.visible = false; tray.add(o);
@@ -251,7 +252,8 @@ export class Weapons {
   // shift.js 的 #use 先問這裡：點到抽屜、抽屜裡的武器、地上的人
   use(h) {
     const id = h?.id;
-    if (typeof id !== 'string' || !id.startsWith('wp:')) return this.after.use(h);
+    if (typeof id !== 'string' || !id.startsWith('wp:')) return false;
+    if (id === 'wp:body') return this.after.use(h);
     const s = this.s;
     if (id === 'wp:drawer') {
       if (this.lockT > 0) { s.hud.toast(`裡面是空的，阿嬤還在保管（${Math.ceil(this.lockT)} 秒）`); return true; }
@@ -491,12 +493,16 @@ export class Weapons {
     const k = this.kick * this.kick, sw = Math.sin((1 - this.swing) * Math.PI) * (this.swing > 0 ? 1 : 0);
     const rl = this.reloading > 0 ? Math.sin(Math.min(1, (W.reload - this.reloading) / W.reload) * Math.PI) : 0;
     const jam = this.jamT > 0 ? Math.sin(this.jamT * 30) * 0.02 : 0;
-    v.position.set((narrow ? 0.085 : 0.17) + jam, (narrow ? -0.2 : -0.15) - (1 - this.raise) * 0.3 - rl * 0.1 + (p.moving ? Math.sin(p.bob) * 0.006 : 0), (narrow ? -0.5 : -0.46) + k * W.kick * 2.2);
+    v.position.set((narrow ? 0.085 : 0.17) + jam, (narrow ? -0.2 : -0.15) - (1 - this.raise) * 0.3 - rl * 0.1 + (p.moving ? Math.sin(p.bob) * 0.006 : 0), (narrow ? -0.5 : -0.46) + k * (W.kick ?? 0) * 2.2);
     v.rotation.set(k * (this.cur === 'shotgun' ? 0.5 : 0.35) + rl * 0.9, 0.06, rl * 0.5);
-    if (this.cur === 'knife') { v.position.z -= sw * 0.28; v.position.x -= sw * 0.1; v.rotation.y += sw * 0.25; }
+    if (W.melee) { v.position.x -= 0.03; v.position.y += 0.02; }
+    if (this.cur === 'knife') { v.position.z -= sw * 0.28; v.position.x -= sw * 0.1; v.rotation.y += sw * 0.25; v.rotation.x += 0.12; }
     if (this.cur === 'whip') {
-      v.rotation.x += -0.9 * sw + 0.25; v.position.y += sw * 0.1;
-      const lash = this.models.whip.userData.lash, curl = 0.42 * (1 - sw), wave = this.swing > 0 ? Math.sin(this.swing * 9) * 0.25 : Math.sin(performance.now() / 400) * 0.03;
+      // 先往上舉、再往前甩出去：甩出去那一瞬間鞭子是直的，其他時候垂著
+      const u = this.swing > 0 ? 1 - this.swing : 1, up = u < 0.3 ? u / 0.3 : u < 0.55 ? 1 - (u - 0.3) / 0.25 * 1.25 : -0.25 * (1 - (u - 0.55) / 0.45);
+      const out = this.swing > 0 ? Math.max(0, 1 - Math.abs(u - 0.5) / 0.3) : 0;
+      v.rotation.x += 0.25 + up * 0.85; v.position.y += Math.max(0, up) * 0.08; v.position.z -= out * 0.12;
+      const lash = this.models.whip.userData.lash, curl = 0.42 * (1 - out), wave = this.swing > 0 ? Math.sin(this.swing * 9) * 0.12 : Math.sin(performance.now() / 400) * 0.03;
       lash.forEach((seg, i) => { seg.rotation.x = -curl * (i ? 1 : 0.4) + wave * (i / lash.length); });
     }
     // 右手握著（電腦看得到手；手機直式手本來就在畫面外）

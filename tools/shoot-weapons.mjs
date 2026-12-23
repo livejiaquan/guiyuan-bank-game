@@ -40,7 +40,7 @@ for (const [view, opt] of Object.entries(views)) {
         stand(x, z) { P.pos.set(x, 0, z); P.guideT = 0; },
         look(q) { const dx = q.x - P.pos.x, dz = q.z - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(q.y - 1.62, Math.hypot(dx, dz)); },
         head(c) { return c.person.getHeadPosition(new this.V()); },
-        hold(on) { s.timeScale = on ? 0 : 1; s.react.mayhem.fx.frozen = on; P.autoTarget = null; },
+        hold(on) { s.timeScale = on ? 0 : 1; s.react.mayhem.fx.frozen = on; P.autoTarget = null; P.update0 ??= P.update; P.update = on ? () => {} : P.update0; }, // 停住時連手也不重算，武器才會留在手上
         adv(sec) { this.hold(false); g.advance(sec); this.hold(true); },
         fire() { this.W.debug('ready'); P.onAction('throw'); },
         cust(arch = 'uncle', o = { fragile: false }) { s.debugArch(arch, o); this.adv(7); return s.svc?.customer; },

@@ -29,6 +29,7 @@ export const WEAPON_LINES = {
   copFound: ['police', '地上這幾位，是怎麼回事？'],
   copTake: ['police', '東西放下，跟我們回所裡一趟。'],
   copSaw: ['police', '在我面前開槍？東西放下。'],
+  copPatrol: ['police', '我今天只負責簽巡邏箱。地上那位，要報案請打 110。'],
   copChill: ['police', '今天襄理不在？那我唸你兩句就好。', '下次不要再讓我看到。'],
   // 阿嬤沒收
   grandma: ['grandma', '小孩子不要玩這個。阿嬤幫你保管。', '這個危險，沒收。', '乖，還你，不可以再玩了喔。'],

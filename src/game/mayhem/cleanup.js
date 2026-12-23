@@ -110,10 +110,11 @@ export class Aftermath {
     this.cops = { state: 'idle', t: 0, eta: 0, left: -999, siren: false, scold: -999, caught: false };
     this.count = { ended: 0, kept: 0, hid: 0, shots: 0, visits: 0 };
     this.haulI = Math.floor(Math.random() * 8); this.bossI = 0; this.bossCd = 0; this.sayCd = 0; this.panicCd = 0; this.propCd = {}; this.newT = 0; this.refused = 0;
+    this.patrolSaid = false; this.jamLogged = false; this.granny = null;
   }
 
   #later(t, fn) { this.timers.push({ t, fn }); }
-  #say(person, name, text, speaker) { if (!person?.group?.parent) return; this.s.voice.say({ name, text, person, speaker, at: person.getHeadPosition(new THREE.Vector3()), interrupt: false }); }
+  #say(person, name, text, speaker, interrupt = true) { if (!person?.group?.parent) return; this.s.voice.say({ name, text, person, speaker, at: person.getHeadPosition(new THREE.Vector3()), interrupt }); }
   #name(c) { return this.m.react.nameOf?.(c) ?? `A${c.number}`; }
   #log(kind, text, extra) { this.s.ledger.log(kind, text, extra); }
 
@@ -220,7 +221,7 @@ export class Aftermath {
     m.sound.vocal('yelp', info.female, h.at, { pitch: info.pitch });
     if (this.count.ended === 1 || h.fling || h.zone === 'head') { s.slowmo = Math.max(s.slowmo, h.fling ? 0.5 : 0.36); s.audio.play?.('slowmo_in', { volume: 0.5 }); } // 慢動作倒地
     m.shake(0.2, 0.03, h.at); m.punch(h.fling ? 3 : 1.6);
-    s.voice.say({ name: who, text: pick(lines('last')), person: p, speaker: c.voice, at: h.at.clone(), interrupt: false }); // 臨終還在抱怨業務
+    s.voice.say({ name: who, text: pick(lines('last')), person: p, speaker: c.voice, at: h.at.clone(), interrupt: true }); // 臨終還在抱怨業務
     // 那筆業務結掉：窗口空出來，可以叫下一號（不算辦完）
     c.goTo = () => {}; // 之後誰再叫他走都不會動
     if (s.svc?.customer === c) s.react.k.endService({});
@@ -347,12 +348,12 @@ export class Aftermath {
       const list = lines('witness'), i = Math.floor(Math.random() * list.length);
       this.#later(rnd(1.6, 2.6), () => {
         if (talker.dead || !s.crowd.list.includes(talker) || talker.state === 'leaving_out') return;
-        this.#say(talker.person, this.#name(talker), list[i], talker.voice);
+        this.#say(talker.person, this.#name(talker), list[i], talker.voice, false);
         if (i === 0 && victim?.number && talker.state === 'waiting' && victim.number < talker.number) talker.number = victim.number; // 真的把號碼接過去
       });
     }
     // 珮珮姐偶爾補一句
-    if (victim?.dead && Math.random() < 0.3 && this.clock >= (this.ppCd ?? 0)) { this.ppCd = this.clock + 40; this.#later(4.5, () => this.#say(s.coworker, '珮珮姐', lines('peipeiSee')[0], 'coworker')); }
+    if (victim?.dead && Math.random() < 0.3 && this.clock >= (this.ppCd ?? 0)) { this.ppCd = this.clock + 40; this.#later(4.5, () => this.#say(s.coworker, '珮珮姐', lines('peipeiSee')[0], 'coworker', false)); }
   }
   // 後來才進門的人看到地上有人
   #newcomers() {
@@ -363,7 +364,7 @@ export class Aftermath {
       c.wpNew = true; c.wpSeen = true;
       const r = Math.random();
       if (r < 0.2) { this.#later(0.6, () => this.#flee(c)); continue; }
-      if (r < 0.6 && this.clock >= this.sayCd) { this.sayCd = this.clock + 6; this.#say(c.person, this.#name(c), pick(lines('newcomer')), c.voice); }
+      if (r < 0.6 && this.clock >= this.sayCd) { this.sayCd = this.clock + 6; this.#say(c.person, this.#name(c), pick(lines('newcomer')), c.voice, false); }
     }
   }
 
@@ -662,6 +663,11 @@ export class Aftermath {
     if ((this.newT -= dt) <= 0) { this.newT = 0.7; this.#newcomers(); }
     // 報警 → 員警在路上 → 到場
     const k = this.cops;
+    // 例行來簽巡邏箱的員警：他只管簽名，地上的人不歸他管（真的有人報案的那一趟才會看）
+    if (!this.patrolSaid && s.police.job?.type === 'patrol' && s.police.present && k.state !== 'onsite' && this.visible() > 0) {
+      const o = s.police.officers[0];
+      if (o?.group.parent && o.group.position.z < -8) { this.patrolSaid = true; this.#later(1.2, () => { if (s.police.job?.type === 'patrol') this.#say(o, '陳警員', lines('copPatrol')[0], 'police', false); }); }
+    }
     if (s.phase !== 'shift') { if (k.state === 'called' || k.state === 'coming') k.state = 'idle'; }
     else if (k.state === 'called') {
       if ((k.t -= dt) <= 0) {
