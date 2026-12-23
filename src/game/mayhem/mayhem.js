@@ -98,7 +98,7 @@ export class Mayhem {
     if (power >= 0.9) this.sound.vocal('yelp', info.female, at, { pitch: info.pitch });
     else if (power >= 0.3 || Math.random() < 0.5) this.sound.vocal('grunt', info.female, at, { pitch: info.pitch, volume: power < 0.3 ? 0.55 : 1 });
     // 身體反應（這個人自己的 hit() 動畫只留一點點，其餘由 bodies 接手）
-    const type = this.bodies.react(target.person, { zone: p.zone, power, dir, info: { ...info, sweep: p.zone === 'legs' } });
+    const type = this.bodies.react(target.person, { zone: p.zone, power, dir, info: { ...info, sweep: p.zone === 'legs' }, by: { obj: p.kind } });
     target.person.hitScale = type === 'stagger' || type === 'flinch' ? Math.min(1, 0.25 + power * 0.6) : 0.04;
     (this.scaled ??= []).push(target.person); // 下一幀清掉，免得沒用到的倍率留到別的地方
     // 打擊感

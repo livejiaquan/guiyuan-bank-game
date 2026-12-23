@@ -129,5 +129,6 @@ node tools/shift-sim.mjs                 # 真人速度跑完整班：沒人過�
 node tools/wpc-test.mjs                  # 珮珮姐、便當、2 號窗口情境（網址預設 5183，可自己帶）
 node tools/touchtest.mjs                 # 模擬手機觸控
 node tools/monkey.mjs                    # 整班隨機亂玩
+node tools/chill-test.mjs                # 「襄理今天請假」：亂玩 3 種玩法都玩到打烊、襄理沒出現、警察最多抄資料
 ```
 測試的第一個參數都可以帶網址（`playtest.mjs` 是第二個）；需要本機有 Chromium，路徑用 `CHROME` 指定。

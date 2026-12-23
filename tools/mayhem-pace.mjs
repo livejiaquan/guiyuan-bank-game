@@ -31,11 +31,14 @@ for (const [name, pol] of Object.entries(POLICIES)) {
     await new Promise((r) => setTimeout(r, 1200));
     // 亂丟亂砸那一包是開始上班才載的，等它和碰撞資料都好了再開始丟
     await page.waitForFunction(() => window.__game.shift.react.mayhem.world?.ready, null, { timeout: 120000 });
+    if (process.env.CHILL) { // 跟在開始畫面勾「襄理今天請假」再按開始一樣
+      await page.evaluate(() => { document.getElementById('chill').checked = true; window.__game.startShift(); });
+      await page.waitForFunction(() => window.__game.shift.s.chill && window.__game.shift.react.mayhem.world?.ready, null, { timeout: 120000 });
+    }
     await page.evaluate(() => { // 直接丟中、彈開波及各幾次（改節奏之前的版本沒有 direct 這個欄位，全部會算成直接）
       const P = window.__game.shift.projectiles, on = P.onHit; window.__hitStat = { direct: 0, bounce: 0 };
       P.onHit = (p, t, d) => { if (p.kind !== 'back') window.__hitStat[p.direct === false ? 'bounce' : 'direct']++; return on?.(p, t, d); };
     });
-    if (process.env.CHILL) await page.evaluate(() => { window.__game.shift.s.chill = true; }); // 等同開始畫面勾「襄理今天請假」
     let t = 0; const first = {}; let ending = null, throws = 0, kinds = {}, hits = 0, served = 0, struck, hs = {}; const bossAt = [], polAt = [];
     const beats = pol.every >= 15 ? 1 : 5; // 一次跑幾拍再回來看紀錄（丟得慢的每拍都看，秒數才準）
     while (t < CAP && !ending) {

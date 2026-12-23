@@ -82,7 +82,8 @@ await page.evaluate(() => window.__game.advance(0.5));
 await tap(...(await center('#goal')));
 for (let i = 0; i < 60; i++) { await page.evaluate(() => window.__game.advance(0.4)); if (await page.evaluate(() => window.__game.player.pos.z > 0.8)) break; }
 s = await state();
-check('點提示條自動走回櫃檯', s.pos[2] > 0.8, `位置 ${s.pos}`);
+const backZ = await page.evaluate(() => window.__game.player.pos.z); // state() 的座標四捨五入到小數兩位，剛好停在 0.80 多一點會被誤判；這裡用原始座標，門檻一樣是 0.8
+check('點提示條自動走回櫃檯', backZ > 0.8, `位置 ${s.pos}（z=${backZ.toFixed(4)}）`);
 await page.evaluate(() => { const g = window.__game; g.player.guideT = 0; g.player.pos.set(0, 0, 1.05); g.player.yaw = 0; g.player.pitch = -0.2; });
 // 丟東西按鈕
 const thrownBefore = await page.evaluate(() => window.__game.shift.projectiles?.list?.length ?? 0);

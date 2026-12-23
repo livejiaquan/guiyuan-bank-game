@@ -118,6 +118,33 @@ export class Reactions {
     if (this.lobbyTick <= 0) { this.lobbyTick = 0.4; this.#tickLobby(); }
   }
 
+  // ---------- 被打倒在地上：事件簿記一筆 ----------
+  // 只記「誰、被什麼打倒」，給日報用；不帶 boss 權重、不算客訴，結局和襄理都不看這一筆。
+  // type：pratfall 跌坐｜flat 整個人倒下｜trip 往前趴。by：{ obj 丟過去的東西 } 或 { person 倒下來撞到他的人 }
+  knockedDown(person, type, by = null) {
+    const who = this.#whoIs(person);
+    if (!who) return;
+    const pad = (n) => (/^[A-Za-z0-9]/.test(n) ? ' ' : '') + n + (/[A-Za-z0-9]$/.test(n) ? ' ' : ''); // A12 這種英數名字前後空一格
+    const how = type === 'pratfall' ? '跌坐在地上' : type === 'trip' ? '往前趴在地上' : '整個人倒在地上';
+    const from = by?.person ? this.#whoIs(by.person) : null;
+    const text = (from ? `${pad(who)}被倒下來的${pad(from)}撞倒，${how}` : `${pad(who)}被${OBJ_NAME[by?.obj] ?? '東西'}打倒，${how}`).trim();
+    this.ledger.log('knockdown', text, { who, obj: by?.obj ?? null, by: from, how: type });
+  }
+
+  #whoIs(person) {
+    const s = this.s;
+    if (!person) return null;
+    if (person === s.coworker) return '珮珮姐';
+    if (person === s.boss) return '林襄理';
+    if (person === s.guard) return '警衛阿龍';
+    const officer = s.police?.nameOf?.(person);
+    if (officer) return officer;
+    const c = s.crowd.list.find((x) => x.person === person);
+    if (c) return this.#name(c);
+    if (s.errand?.npc?.person === person) return '大廳那位客人'; // 外場任務的人沒有號碼牌
+    return null;
+  }
+
   // ---------- 被丟到：客人 ----------
   hitCustomer(c, { atWindow = false, kind = 'ticket', stampFace = false, proj = null } = {}) {
     const t = this.custTraits(c), name = this.#name(c), arch = this.archOf(c);
@@ -516,6 +543,7 @@ export class Reactions {
 
   startInformer(c, { toBoss = this.guardBusy } = {}) {
     const name = this.#name(c), s = this.s;
+    if (s.bossAway) toBoss = false; // 襄理請假：告狀只能找警衛
     this.informer = { c, near: 0, toBoss };
     c.informing = true; c.informed = true;
     c.person.setExpression('angry');
@@ -661,6 +689,7 @@ export class Reactions {
   // 襄理出來鞠躬賠罪（客人告狀、上面打電話、警察來）
   #bossComes(why = '', line = '不好意思不好意思，我來處理……', after = '（小聲）你等一下給我進來。') {
     const s = this.s;
+    if (s.bossAway) return false; // 請假：沒有人出來賠罪，這一段直接略過
     if (s.bossState !== 'office' || !s.bossWalker || s.bossBusy) return false;
     s.bossState = 'summoned';
     s.bossWalker.speed = 2.2;
@@ -1118,7 +1147,7 @@ export class Reactions {
       }, { run: true });
     });
     this.#later(2, () => this.#say(s.guard, '警衛阿龍', '欸欸欸，現在才幾點？', { interrupt: false }));
-    this.#later(repeat ? 3 : 5.5, () => this.#say(s.boss, '林襄理', '誰拉的鐵門？！升起來！'));
+    if (!s.bossAway) this.#later(repeat ? 3 : 5.5, () => this.#say(s.boss, '林襄理', '誰拉的鐵門？！升起來！'));
     s.police?.incident({ gate: true });
   }
 

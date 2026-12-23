@@ -304,6 +304,8 @@ export class Police {
     ]);
   }
 
+  nameOf(person) { const i = this.officers.indexOf(person); return i >= 0 ? NAMES[i] : null; }
+
   // 你丟到警察。direct：出手後直接丟中（false 是別的地方彈過去波及到的）
   hit(person, kind, dir, direct = true) {
     const i = Math.max(0, this.officers.indexOf(person));
@@ -343,7 +345,8 @@ export class Police {
     if (!a || !job) return;
     this.lastEsc = this.time;
     // 一次只升一級：再誇張也要第三次到場才帶走，不然亂玩兩三分鐘就結束了。沒對人動手的話停在抄資料
-    this.level = Math.min(this.struck ? 3 : PROPERTY_MAX_LEVEL, this.level + 1);
+    // 「襄理今天請假」是給人純惡搞的：就算對人動手，也停在抄資料，一定玩得到打烊
+    this.level = Math.min(this.struck && !s.bossAway ? 3 : PROPERTY_MAX_LEVEL, this.level + 1);
     this.lastVisitMin = s.minutes;
     const lv = this.level;
     this.visits++;
@@ -429,12 +432,12 @@ export class Police {
         this.bell?.stop?.(0.4); this.bell = null;
         // 先讓襄理出來鞠躬，再記這一筆（他之後還會找你算）
         this.r.bossComes('警鈴響了', '誤觸！誤觸！警察先生不好意思，是同仁不小心按到的……', '（小聲）那一顆你也敢按？');
-        this.ledger.log('alarm_false', n === 1 ? '員警衝進來才發現是誤觸，襄理出來鞠躬賠罪' : `第 ${n} 次誤觸警民連線，員警又白跑一趟`, { boss: 2 });
+        this.ledger.log('alarm_false', n === 1 ? `員警衝進來才發現是誤觸${s.bossAway ? '' : '，襄理出來鞠躬賠罪'}` : `第 ${n} 次誤觸警民連線，員警又白跑一趟`, { boss: 2 });
       },
       3.4,
       (next) => {
         const a = this.officers[0];
-        if (n === 1) {
+        if (n === 1 || (n === 2 && s.bossAway)) { // 襄理請假：第二次沒有人可以簽報告，員警照第一次那樣唸
           this.#osay(0, '誤觸我們也是要到場確認。那顆不是叫號鈕，下次看清楚。');
           this.stage.later(4.8, next);
         } else if (n === 2) {
