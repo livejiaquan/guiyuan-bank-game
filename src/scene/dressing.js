@@ -5,6 +5,7 @@
 //   { id, kind, material, pos, size, ry, taken, take() }
 //   material 是材質類別：'紙' '塑膠' '金屬' '玻璃' '布' '木'（陶瓷杯、盆器算玻璃那一類：會碎）
 //   pos 是底部正中央的位置，size 是長寬高（公尺）
+//   branch.breakables.mesh 是合併後的那個 mesh。
 //   take() 把這一件從合併的 mesh 裡拿掉，回傳一個獨立的 Mesh（原點在底部正中央），之後要丟、要砸都用它
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -228,5 +229,6 @@ export function dressBranch(root, B, M) {
   merged = new THREE.Mesh(mergeGeometries(geos, false), mat);
   merged.castShadow = merged.receiveShadow = true; merged.matrixAutoUpdate = false; merged.name = '小東西';
   root.add(merged); geos.forEach((g) => g.dispose());
+  items.mesh = merged; // 合併後的那個 mesh（名字也還是 '小東西'）
   return items;
 }
