@@ -256,6 +256,14 @@ const motions = {
     pose.ry = 0.48 + Math.sin(time * 9) * 0.036;
     pose.rz = 0.449 + Math.sin(time * 9) * 0.045;
   },
+  // 指著你的臉罵（angry_point 指得比較低，隔著櫃檯會被檯面擋住）
+  scold(pose, time) {
+    pose.point = 1;
+    pose.lean = 0.12;
+    pose.nod = -0.1 + Math.sin(time * 11) * 0.07;
+    pose.lx = -0.205; pose.ly = 0.056; pose.lz = 0.084;
+    pose.rx = 0.24; pose.ry = 0.66 + Math.sin(time * 9) * 0.03; pose.rz = 0.42 + Math.sin(time * 9) * 0.045;
+  },
   slam_counter(pose, time, scaleY, look) {
     const beat = (time * 1.36) % 1;
     const drop = Math.min(1, Math.max(0, (beat - 0.46) / 0.12));
@@ -622,6 +630,45 @@ const motions = {
 };
 
 // 坐著也能做的動作：setAction('sit_scroll')、'sit_ticket'…
+Object.assign(motions, {
+  // 接東西：右手舉到臉前等它飛進來；接住之後手往回收一點、低頭看手上的東西
+  catch_reach(pose) {
+    pose.rx = 0.15; pose.ry = 0.70; pose.rz = 0.41;
+    pose.rightPalmX = -1.25;
+    pose.lean = -0.05;
+    pose.nod = -0.05;
+  },
+  catch_hold(pose, time) {
+    const give = 1 - easeBetween(time, 0, 0.16);
+    pose.rx = 0.16; pose.ry = 0.63 - 0.05 * give; pose.rz = 0.36 - 0.11 * give;
+    pose.rightPalmX = -1.25;
+    pose.lean = -0.05 - 0.07 * give;
+    pose.nod = 0.12;
+    pose.turn = -0.25;
+  },
+  // 蓄力：東西舉到頭後面、肩膀往後轉、左手往前平衡
+  windup(pose, time) {
+    const k = easeBetween(time, 0, 0.3);
+    pose.rx = mix(0.16, 0.36, k); pose.ry = mix(0.58, 0.86, k); pose.rz = mix(0.30, -0.02, k);
+    pose.twist = 0.32 * k;
+    pose.rightPalmX = -1.25;
+    pose.lean = -0.14 * k;
+    pose.lx = -0.10; pose.ly = mix(restY, 0.40, k); pose.lz = mix(0.04, 0.36, k);
+    pose.nod = -0.08;
+    pose.spread = 0.07 * k;
+  },
+  // 丟出去：手從頭後面甩到前面，整個人往前壓
+  throw_fwd(pose, time) {
+    const k = easeBetween(time, 0, 0.13);
+    pose.rx = mix(0.26, 0.12, k); pose.ry = mix(0.80, 0.34, k); pose.rz = mix(-0.16, 0.50, k);
+    pose.twist = mix(0.55, -0.38, k);
+    pose.lean = mix(-0.14, 0.26, k);
+    pose.lx = -0.20; pose.ly = mix(0.40, 0.10, k); pose.lz = mix(0.36, -0.05, k);
+    pose.nod = -0.1;
+    pose.spread = 0.07;
+  },
+});
+
 const SEATED = ['scroll', 'ticket', 'peek', 'rummage', 'check_watch', 'phone', 'sigh', 'talk', 'arms_crossed'];
 // Keep the public action list aligned with callers' existing labels.
 export const ACTIONS = Object.freeze([...Object.keys(motions), ...SEATED.map(name => 'sit_' + name)]);

@@ -139,6 +139,7 @@ export class Aftermath {
     this.refused++;
     const teacher = /老師/.test(c?.event?.who ?? '');
     if ((c?.event?.arch === 'grandma' || teacher) && c.pos.distanceTo(s.player.pos) < 5) {
+      this.m.catches.cut(c); // 本來要丟回來、在罵你的，先騰出手
       c.person.setAction('angry_point');
       this.keeper = teacher ? '老師' : '阿嬤';
       if (teacher) this.#caption(c, '這個沒收。下課再來找我拿。'); else this.#say(c.person, this.#name(c), lines('grandma')[this.refused % 2], 'grandma');
@@ -198,6 +199,7 @@ export class Aftermath {
   #hitCustomer(t, h) {
     const m = this.m, c = t.customer, p = c.person, info = m.infoOf(t);
     if (c.dead) return;
+    m.catches.cut(c); // 正在接、蓄力、罵你：那一段收掉
     if (WEAPONS[h.weapon].tame) return this.#whipped(t, h);
     c.wpHp = (c.wpHp ?? HP) - h.dmg;
     if (c.wpHp <= 0) return this.#kill(t, h);
@@ -336,6 +338,7 @@ export class Aftermath {
   #flee(c) {
     const s = this.s;
     if (c.dead || !s.crowd.list.includes(c) || c.state === 'leaving' || c.state === 'leaving_out') return;
+    this.m.catches.cut(c);
     if (s.svc?.customer === c) s.react.k.endService({ angry: true }); else s.crowd.leave(c, { angry: true });
     c.person.setExpression('shocked');
     this.fleeing.push(c);

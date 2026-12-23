@@ -52,7 +52,7 @@ export class Talk {
     for (let i = 0; i < this.q.length; i++) {
       const it = this.q[i];
       if (it.delay > 0) { it.delay -= dt; continue; }
-      if (!it.urgent && (this.gap > 0 || this.s.voice.busy)) {
+      if (!it.urgent && (this.gap > 0 || this.s.voice.busy || this.s.react.mayhem.catches?.tense)) {
         it.ttl -= dt;
         if (it.ttl <= 0) { this.q.splice(i, 1); i--; }
         continue;

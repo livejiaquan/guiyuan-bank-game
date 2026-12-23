@@ -66,7 +66,8 @@ export class Projectiles {
   }
 
   // aim：瞄準的點（自動瞄準時是對方的頭），有給就算好拋物線
-  throw(mesh, from, dir, { speed, kind = 'ticket', spin, aim = null } = {}) {
+  // back：客人丟回來的（會打到你、不算你丟的）；skip：剛出手時不要撞到丟的人自己
+  throw(mesh, from, dir, { speed, kind = 'ticket', spin, aim = null, back = false, skip = null } = {}) {
     const K = kindOf(kind);
     mesh.position.copy(from);
     this.scene.add(mesh);
@@ -78,6 +79,7 @@ export class Projectiles {
     } else v.y += K.up;
     const s = spin ?? K.spin;
     const p = this.#make(mesh, v, kind, new THREE.Vector3(rnd(-s, s), rnd(-s, s), rnd(-s, s)));
+    p.mine = !back; p.back = back; p.skip = skip;
     this.fx?.thrown(p);
     return p;
   }
@@ -116,6 +118,8 @@ export class Projectiles {
   }
 
   remove(p) { const i = this.list.indexOf(p); if (i >= 0) this.#kill(i); }
+  // 不再飛了，但模型留在場景裡（被人接住、被撿起來）。回傳那個模型
+  detach(p) { const i = this.list.indexOf(p); if (i >= 0) this.list.splice(i, 1); p.dead = true; return p.mesh; }
 
   update(dt) {
     if (dt <= 0) return;
@@ -182,8 +186,16 @@ export class Projectiles {
     const ax = pos.x, ay = pos.y, az = pos.z;
     let bx = ax + v.x * h, by = ay + v.y * h, bz = az + v.z * h;
 
+    // 有人要接（mayhem/catch.js）：快到之前問一次；要接的話往他手上飛，到了就停在他手上
+    const C = this.fx?.catches;
+    if (C && p.mine && !p.asked && !p.hit && !p.bounces && this.#incoming(p, C)) return;
+    if (p.catcher) {
+      if (p.bounces) { p.catcher = null; C.missed(p); } else if (this.#toHand(p, h, C)) return;
+    }
+    // 客人丟回來的：打到你
+    if (C && p.back && !p.hit && this.#player(p, bx, by, bz, sp, C)) return;
     // 人
-    if (!p.debris && p.kind !== 'back' && !(p.hit && !p.hits.length) && this.#people(p, bx, by, bz, sp)) return; // hit 被外面先設成 true 的（測試用）不再判定
+    if (!p.debris && !p.catcher && p.kind !== 'back' && !(p.hit && !p.hits.length) && this.#people(p, bx, by, bz, sp)) return; // hit 被外面先設成 true 的（測試用）不再判定
     // 會被撞倒的東西（紅龍、立牌、桌上的小物）
     if (!p.debris && sp > 1.5 && this.fx?.breakables.hitBy(p, bx, by, bz, sp)) {
       v.multiplyScalar(-0.3); v.y = Math.abs(v.y) * 0.4 + 1; p.bounces++;
@@ -244,10 +256,68 @@ export class Projectiles {
     }
   }
 
-  #people(p, bx, by, bz, sp) {
+  // 這一路飛過去 C.lookahead 秒內會先到誰身上：問他接不接（一樣東西只問一次）
+  #incoming(p, C) {
+    const pos = p.mesh.position, v = p.v, hs2 = v.x * v.x + v.z * v.z;
+    if (hs2 < 4) return false;
+    let best = null, bestT = C.lookahead;
     for (const t of this.targets) {
       const person = t.person;
       if (!person.group.visible) continue;
+      const g = person.group.position, rx = g.x - pos.x, rz = g.z - pos.z;
+      const tt = (rx * v.x + rz * v.z) / hs2;
+      if (tt <= 0 || tt > bestT) continue;
+      const mx = rx - v.x * tt, mz = rz - v.z * tt, rr = (person.radius ?? 0.3) + 0.12;
+      if (mx * mx + mz * mz > rr * rr) continue;
+      const y = pos.y + v.y * tt - 0.5 * G * tt * tt;
+      if (y < g.y + 0.45 || y > g.y + (person.height ?? 1.65) + 0.2) continue;
+      best = t; bestT = tt;
+    }
+    if (!best) return false;
+    p.asked = true;
+    if (C.decide(p, best, bestT)) {
+      p.catcher = best;
+      // 人就在窗口、飛不到 C.reach 秒就到了：最後這一小段慢一點，手才來得及舉起來（沒有要接的完全不變）
+      const toHand = bestT - 0.36 / Math.sqrt(hs2); // 手伸在身體前面，東西會早一點到
+      if (toHand < C.reach) v.multiplyScalar(Math.max(0.4, toHand / C.reach));
+    }
+    return false;
+  }
+
+  // 往他舉起來的手飛；夠近（或已經到他身上）就算接住
+  #toHand(p, h, C) {
+    const hand = C.handOf(p.catcher, tmp2);
+    if (!hand) { p.catcher = null; return false; }
+    const pos = p.mesh.position, v = p.v, sp = v.length();
+    const d = tmp.copy(hand).sub(pos), dist = d.length();
+    const g = p.catcher.person.group.position;
+    // 夠近、已經飛到手的位置、或已經到他身上：都算接住
+    if (dist < Math.max(0.16, sp * h * 1.3) || d.dot(v) <= 0 || Math.hypot(pos.x - g.x, pos.z - g.z) < 0.34) { C.caught(p); return true; }
+    v.lerp(d.multiplyScalar(sp / dist), Math.min(1, h * 22));
+    return false;
+  }
+
+  // 客人丟回來的東西打到你（你的頭和上半身）。走開就打不到
+  #player(p, bx, by, bz, sp, C) {
+    const P = this.fx.player?.pos;
+    if (!P) return false;
+    const dx = bx - P.x, dz = bz - P.z, rr = 0.3 + p.r * 0.5;
+    if (dx * dx + dz * dz > rr * rr || by < 1.0 || by > 1.88) return false;
+    const dir = tmp.set(p.v.x, 0, p.v.z).normalize().clone();
+    p.mesh.position.set(bx, by, bz);
+    p.hit = true; p.bounces++;
+    // 從你臉上彈開，掉在桌上或地上
+    p.v.set(-dir.x * rnd(0.8, 1.6) + rnd(-0.5, 0.5), rnd(1.0, 1.9), -dir.z * rnd(0.8, 1.6) + rnd(-0.5, 0.5));
+    p.spin.set(rnd(-10, 10), rnd(-10, 10), rnd(-10, 10));
+    C.hitPlayer(p, sp);
+    if (p.K.burst && !p.burst && sp > 2.5) this.#burst(p, dir.negate());
+    return true;
+  }
+
+  #people(p, bx, by, bz, sp) {
+    for (const t of this.targets) {
+      const person = t.person;
+      if (!person.group.visible || (person === p.skip && p.life < 0.7)) continue;
       const g = this.fx?.bodies.at(person, tmp2) ?? person.group.position;
       const height = person.height ?? 1.65;
       const rr = (person.radius ?? 0.3) + 0.05 + p.r * 0.6;

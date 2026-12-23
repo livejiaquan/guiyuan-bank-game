@@ -1,1108 +1,1108 @@
 {
 "boss_hit_0": {
-"text": "你、你幹什麼！我要記你一筆！",
+"hash": "c9df69c0a4d4",
 "seconds": 4.82,
-"hash": "c9df69c0a4d4"
+"text": "你、你幹什麼！我要記你一筆！"
 },
 "boss_hit_1": {
-"text": "這……這也是服務熱忱嗎？",
+"hash": "b60a96664af5",
 "seconds": 2.54,
-"hash": "b60a96664af5"
+"text": "這……這也是服務熱忱嗎？"
 },
 "boss_patrol_0": {
-"text": "大家記得，服務熱忱！微笑！",
+"hash": "c8725f67a6dd",
 "seconds": 4.75,
-"hash": "c8725f67a6dd"
+"text": "大家記得，服務熱忱！微笑！"
 },
 "boss_patrol_1": {
-"text": "這個月信用卡還差十二張喔，大家加油。",
+"hash": "cedbd1b5c66b",
 "seconds": 4.2,
-"hash": "cedbd1b5c66b"
+"text": "這個月信用卡還差十二張喔，大家加油。"
 },
 "boss_patrol_2": {
-"text": "客人是我們的衣食父母。",
+"hash": "5b5757a57183",
 "seconds": 2.86,
-"hash": "5b5757a57183"
+"text": "客人是我們的衣食父母。"
 },
 "boss_patrol_3": {
-"text": "你剛剛那個表情，客人會不舒服喔。",
+"hash": "ba7cd73d1358",
 "seconds": 3.79,
-"hash": "ba7cd73d1358"
+"text": "你剛剛那個表情，客人會不舒服喔。"
 },
 "boss_patrol_4": {
-"text": "那個帳，今天一定要平喔。",
+"hash": "ccc7f6109ce8",
 "seconds": 3.1,
-"hash": "ccc7f6109ce8"
+"text": "那個帳，今天一定要平喔。"
 },
 "boss_patrol_5": {
-"text": "我們這間分行，就是一個大家庭。",
+"hash": "d7d660992b32",
 "seconds": 3.7,
-"hash": "d7d660992b32"
+"text": "我們這間分行，就是一個大家庭。"
 },
 "boss_patrol_6": {
-"text": "下班前寫一下今天的服務心得，三百字。",
+"hash": "97540460a8db",
 "seconds": 4.32,
-"hash": "97540460a8db"
+"text": "下班前寫一下今天的服務心得，三百字。"
 },
 "boss_summoned_0": {
-"text": "先生先生，我是襄理，有什麼我來處理……欸你不要抓我領帶！",
+"hash": "06a3c2d4aaa9",
 "seconds": 5.69,
-"hash": "06a3c2d4aaa9"
+"text": "先生先生，我是襄理，有什麼我來處理……欸你不要抓我領帶！"
 },
 "boss_summoned_1": {
-"text": "好好好，我來，我來……為什麼是我？",
+"hash": "f1b72ac4e1fa",
 "seconds": 4.2,
-"hash": "f1b72ac4e1fa"
+"text": "好好好，我來，我來……為什麼是我？"
 },
 "call2_101": {
-"text": "來賓，A101號，請到，2號櫃檯。",
+"hash": "41cc0bb6bf96",
 "seconds": 4.42,
-"hash": "41cc0bb6bf96"
+"text": "來賓，A101號，請到，2號櫃檯。"
 },
 "call2_102": {
-"text": "來賓，A102號，請到，2號櫃檯。",
+"hash": "de001c590aa7",
 "seconds": 4.44,
-"hash": "de001c590aa7"
+"text": "來賓，A102號，請到，2號櫃檯。"
 },
 "call2_103": {
-"text": "來賓，A103號，請到，2號櫃檯。",
+"hash": "c4a71d1eb020",
 "seconds": 4.46,
-"hash": "c4a71d1eb020"
+"text": "來賓，A103號，請到，2號櫃檯。"
 },
 "call2_104": {
-"text": "來賓，A104號，請到，2號櫃檯。",
+"hash": "b396aa8226bf",
 "seconds": 4.51,
-"hash": "b396aa8226bf"
+"text": "來賓，A104號，請到，2號櫃檯。"
 },
 "call2_105": {
-"text": "來賓，A105號，請到，2號櫃檯。",
+"hash": "e039057069f5",
 "seconds": 4.39,
-"hash": "e039057069f5"
+"text": "來賓，A105號，請到，2號櫃檯。"
 },
 "call2_106": {
-"text": "來賓，A106號，請到，2號櫃檯。",
+"hash": "3f50d9583d95",
 "seconds": 4.44,
-"hash": "3f50d9583d95"
+"text": "來賓，A106號，請到，2號櫃檯。"
 },
 "call2_107": {
-"text": "來賓，A107號，請到，2號櫃檯。",
+"hash": "bbe063262466",
 "seconds": 4.49,
-"hash": "bbe063262466"
+"text": "來賓，A107號，請到，2號櫃檯。"
 },
 "call2_108": {
-"text": "來賓，A108號，請到，2號櫃檯。",
+"hash": "ddd160295c15",
 "seconds": 4.46,
-"hash": "ddd160295c15"
+"text": "來賓，A108號，請到，2號櫃檯。"
 },
 "call2_109": {
-"text": "來賓，A109號，請到，2號櫃檯。",
+"hash": "26619e1441a2",
 "seconds": 4.42,
-"hash": "26619e1441a2"
+"text": "來賓，A109號，請到，2號櫃檯。"
 },
 "call2_110": {
-"text": "來賓，A110號，請到，2號櫃檯。",
+"hash": "2d0d718c739c",
 "seconds": 4.37,
-"hash": "2d0d718c739c"
+"text": "來賓，A110號，請到，2號櫃檯。"
 },
 "call2_111": {
-"text": "來賓，A111號，請到，2號櫃檯。",
+"hash": "42597d1ba29d",
 "seconds": 4.3,
-"hash": "42597d1ba29d"
+"text": "來賓，A111號，請到，2號櫃檯。"
 },
 "call2_112": {
-"text": "來賓，A112號，請到，2號櫃檯。",
+"hash": "969f23512b54",
 "seconds": 4.42,
-"hash": "969f23512b54"
+"text": "來賓，A112號，請到，2號櫃檯。"
 },
 "call2_113": {
-"text": "來賓，A113號，請到，2號櫃檯。",
+"hash": "4e9cb47f5973",
 "seconds": 4.37,
-"hash": "4e9cb47f5973"
+"text": "來賓，A113號，請到，2號櫃檯。"
 },
 "call2_114": {
-"text": "來賓，A114號，請到，2號櫃檯。",
+"hash": "005d5dd1751a",
 "seconds": 4.39,
-"hash": "005d5dd1751a"
+"text": "來賓，A114號，請到，2號櫃檯。"
 },
 "call2_115": {
-"text": "來賓，A115號，請到，2號櫃檯。",
+"hash": "9596933b955f",
 "seconds": 4.37,
-"hash": "9596933b955f"
+"text": "來賓，A115號，請到，2號櫃檯。"
 },
 "call2_116": {
-"text": "來賓，A116號，請到，2號櫃檯。",
+"hash": "d94276685ee9",
 "seconds": 4.42,
-"hash": "d94276685ee9"
+"text": "來賓，A116號，請到，2號櫃檯。"
 },
 "call2_117": {
-"text": "來賓，A117號，請到，2號櫃檯。",
+"hash": "ab47ae9e3d9b",
 "seconds": 4.39,
-"hash": "ab47ae9e3d9b"
+"text": "來賓，A117號，請到，2號櫃檯。"
 },
 "call2_118": {
-"text": "來賓，A118號，請到，2號櫃檯。",
+"hash": "be44e9db0751",
 "seconds": 4.32,
-"hash": "be44e9db0751"
+"text": "來賓，A118號，請到，2號櫃檯。"
 },
 "call2_119": {
-"text": "來賓，A119號，請到，2號櫃檯。",
+"hash": "621094b9f2ec",
 "seconds": 4.34,
-"hash": "621094b9f2ec"
+"text": "來賓，A119號，請到，2號櫃檯。"
 },
 "call2_120": {
-"text": "來賓，A120號，請到，2號櫃檯。",
+"hash": "add261f2b246",
 "seconds": 4.49,
-"hash": "add261f2b246"
+"text": "來賓，A120號，請到，2號櫃檯。"
 },
 "call2_121": {
-"text": "來賓，A121號，請到，2號櫃檯。",
+"hash": "e74f5d17decf",
 "seconds": 4.46,
-"hash": "e74f5d17decf"
+"text": "來賓，A121號，請到，2號櫃檯。"
 },
 "call2_122": {
-"text": "來賓，A122號，請到，2號櫃檯。",
+"hash": "3f1c5a33e960",
 "seconds": 4.46,
-"hash": "3f1c5a33e960"
+"text": "來賓，A122號，請到，2號櫃檯。"
 },
 "call2_123": {
-"text": "來賓，A123號，請到，2號櫃檯。",
+"hash": "b92b7eab5e83",
 "seconds": 4.51,
-"hash": "b92b7eab5e83"
+"text": "來賓，A123號，請到，2號櫃檯。"
 },
 "call2_124": {
-"text": "來賓，A124號，請到，2號櫃檯。",
+"hash": "c8217f637f8c",
 "seconds": 4.49,
-"hash": "c8217f637f8c"
+"text": "來賓，A124號，請到，2號櫃檯。"
 },
 "call2_125": {
-"text": "來賓，A125號，請到，2號櫃檯。",
+"hash": "64bda7645a0a",
 "seconds": 4.42,
-"hash": "64bda7645a0a"
+"text": "來賓，A125號，請到，2號櫃檯。"
 },
 "call2_126": {
-"text": "來賓，A126號，請到，2號櫃檯。",
+"hash": "6cb4eb035075",
 "seconds": 4.49,
-"hash": "6cb4eb035075"
+"text": "來賓，A126號，請到，2號櫃檯。"
 },
 "call2_127": {
-"text": "來賓，A127號，請到，2號櫃檯。",
+"hash": "83cd7b5a2434",
 "seconds": 4.51,
-"hash": "83cd7b5a2434"
+"text": "來賓，A127號，請到，2號櫃檯。"
 },
 "call2_128": {
-"text": "來賓，A128號，請到，2號櫃檯。",
+"hash": "1e2726d5485b",
 "seconds": 4.49,
-"hash": "1e2726d5485b"
+"text": "來賓，A128號，請到，2號櫃檯。"
 },
 "call2_129": {
-"text": "來賓，A129號，請到，2號櫃檯。",
+"hash": "713ba5ccb01f",
 "seconds": 4.46,
-"hash": "713ba5ccb01f"
+"text": "來賓，A129號，請到，2號櫃檯。"
 },
 "call2_130": {
-"text": "來賓，A130號，請到，2號櫃檯。",
+"hash": "7879b793a6e4",
 "seconds": 4.42,
-"hash": "7879b793a6e4"
+"text": "來賓，A130號，請到，2號櫃檯。"
 },
 "call2_131": {
-"text": "來賓，A131號，請到，2號櫃檯。",
+"hash": "dec792a39b7e",
 "seconds": 4.46,
-"hash": "dec792a39b7e"
+"text": "來賓，A131號，請到，2號櫃檯。"
 },
 "call2_132": {
-"text": "來賓，A132號，請到，2號櫃檯。",
+"hash": "96b976a4ac27",
 "seconds": 4.42,
-"hash": "96b976a4ac27"
+"text": "來賓，A132號，請到，2號櫃檯。"
 },
 "call2_133": {
-"text": "來賓，A133號，請到，2號櫃檯。",
+"hash": "0dbaa9b7f8cc",
 "seconds": 4.46,
-"hash": "0dbaa9b7f8cc"
+"text": "來賓，A133號，請到，2號櫃檯。"
 },
 "call2_134": {
-"text": "來賓，A134號，請到，2號櫃檯。",
+"hash": "0d8e84c1178b",
 "seconds": 4.54,
-"hash": "0d8e84c1178b"
+"text": "來賓，A134號，請到，2號櫃檯。"
 },
 "call2_135": {
-"text": "來賓，A135號，請到，2號櫃檯。",
+"hash": "6ff58ececb2e",
 "seconds": 4.46,
-"hash": "6ff58ececb2e"
+"text": "來賓，A135號，請到，2號櫃檯。"
 },
 "call2_136": {
-"text": "來賓，A136號，請到，2號櫃檯。",
+"hash": "40c66d9f3389",
 "seconds": 4.44,
-"hash": "40c66d9f3389"
+"text": "來賓，A136號，請到，2號櫃檯。"
 },
 "call2_137": {
-"text": "來賓，A137號，請到，2號櫃檯。",
+"hash": "92a6fc9f4a38",
 "seconds": 4.46,
-"hash": "92a6fc9f4a38"
+"text": "來賓，A137號，請到，2號櫃檯。"
 },
 "call2_138": {
-"text": "來賓，A138號，請到，2號櫃檯。",
+"hash": "05b87288c737",
 "seconds": 4.42,
-"hash": "05b87288c737"
+"text": "來賓，A138號，請到，2號櫃檯。"
 },
 "call2_139": {
-"text": "來賓，A139號，請到，2號櫃檯。",
+"hash": "d27fbc690f77",
 "seconds": 4.46,
-"hash": "d27fbc690f77"
+"text": "來賓，A139號，請到，2號櫃檯。"
 },
 "call2_140": {
-"text": "來賓，A140號，請到，2號櫃檯。",
+"hash": "05cccc8d648d",
 "seconds": 4.46,
-"hash": "05cccc8d648d"
+"text": "來賓，A140號，請到，2號櫃檯。"
 },
 "call2_141": {
-"text": "來賓，A141號，請到，2號櫃檯。",
+"hash": "17ccba979ab2",
 "seconds": 4.49,
-"hash": "17ccba979ab2"
+"text": "來賓，A141號，請到，2號櫃檯。"
 },
 "call2_142": {
-"text": "來賓，A142號，請到，2號櫃檯。",
+"hash": "017272426822",
 "seconds": 4.46,
-"hash": "017272426822"
+"text": "來賓，A142號，請到，2號櫃檯。"
 },
 "call2_143": {
-"text": "來賓，A143號，請到，2號櫃檯。",
+"hash": "4fa0f8d9e159",
 "seconds": 4.54,
-"hash": "4fa0f8d9e159"
+"text": "來賓，A143號，請到，2號櫃檯。"
 },
 "call2_144": {
-"text": "來賓，A144號，請到，2號櫃檯。",
+"hash": "1c64ac6cfef7",
 "seconds": 4.49,
-"hash": "1c64ac6cfef7"
+"text": "來賓，A144號，請到，2號櫃檯。"
 },
 "call2_145": {
-"text": "來賓，A145號，請到，2號櫃檯。",
+"hash": "3b761b789db7",
 "seconds": 4.42,
-"hash": "3b761b789db7"
+"text": "來賓，A145號，請到，2號櫃檯。"
 },
 "call2_146": {
-"text": "來賓，A146號，請到，2號櫃檯。",
+"hash": "017b9c2681bd",
 "seconds": 4.49,
-"hash": "017b9c2681bd"
+"text": "來賓，A146號，請到，2號櫃檯。"
 },
 "call2_147": {
-"text": "來賓，A147號，請到，2號櫃檯。",
+"hash": "dba60cc37ef7",
 "seconds": 4.46,
-"hash": "dba60cc37ef7"
+"text": "來賓，A147號，請到，2號櫃檯。"
 },
 "call2_148": {
-"text": "來賓，A148號，請到，2號櫃檯。",
+"hash": "6b71bf939c7b",
 "seconds": 4.44,
-"hash": "6b71bf939c7b"
+"text": "來賓，A148號，請到，2號櫃檯。"
 },
 "call2_149": {
-"text": "來賓，A149號，請到，2號櫃檯。",
+"hash": "b8761ae66163",
 "seconds": 4.42,
-"hash": "b8761ae66163"
+"text": "來賓，A149號，請到，2號櫃檯。"
 },
 "call2_150": {
-"text": "來賓，A150號，請到，2號櫃檯。",
+"hash": "963ec22f9819",
 "seconds": 4.39,
-"hash": "963ec22f9819"
+"text": "來賓，A150號，請到，2號櫃檯。"
 },
 "call2_151": {
-"text": "來賓，A151號，請到，2號櫃檯。",
+"hash": "e647b3c2b63e",
 "seconds": 4.42,
-"hash": "e647b3c2b63e"
+"text": "來賓，A151號，請到，2號櫃檯。"
 },
 "call2_152": {
-"text": "來賓，A152號，請到，2號櫃檯。",
+"hash": "f9238681e4ab",
 "seconds": 4.42,
-"hash": "f9238681e4ab"
+"text": "來賓，A152號，請到，2號櫃檯。"
 },
 "call2_153": {
-"text": "來賓，A153號，請到，2號櫃檯。",
+"hash": "337f7459907c",
 "seconds": 4.42,
-"hash": "337f7459907c"
+"text": "來賓，A153號，請到，2號櫃檯。"
 },
 "call2_154": {
-"text": "來賓，A154號，請到，2號櫃檯。",
+"hash": "c11092d4e63d",
 "seconds": 4.44,
-"hash": "c11092d4e63d"
+"text": "來賓，A154號，請到，2號櫃檯。"
 },
 "call2_155": {
-"text": "來賓，A155號，請到，2號櫃檯。",
+"hash": "ef87556f95d2",
 "seconds": 4.32,
-"hash": "ef87556f95d2"
+"text": "來賓，A155號，請到，2號櫃檯。"
 },
 "call2_156": {
-"text": "來賓，A156號，請到，2號櫃檯。",
+"hash": "c01ca5513203",
 "seconds": 4.42,
-"hash": "c01ca5513203"
+"text": "來賓，A156號，請到，2號櫃檯。"
 },
 "call2_157": {
-"text": "來賓，A157號，請到，2號櫃檯。",
+"hash": "feacd4e5085e",
 "seconds": 4.46,
-"hash": "feacd4e5085e"
+"text": "來賓，A157號，請到，2號櫃檯。"
 },
 "call2_158": {
-"text": "來賓，A158號，請到，2號櫃檯。",
+"hash": "797df00db46b",
 "seconds": 4.42,
-"hash": "797df00db46b"
+"text": "來賓，A158號，請到，2號櫃檯。"
 },
 "call2_159": {
-"text": "來賓，A159號，請到，2號櫃檯。",
+"hash": "c0731769ffcf",
 "seconds": 4.39,
-"hash": "c0731769ffcf"
+"text": "來賓，A159號，請到，2號櫃檯。"
 },
 "call2_160": {
-"text": "來賓，A160號，請到，2號櫃檯。",
+"hash": "ac3eb79e05bf",
 "seconds": 4.42,
-"hash": "ac3eb79e05bf"
+"text": "來賓，A160號，請到，2號櫃檯。"
 },
 "call_101": {
-"text": "來賓，A101號，請到，3號櫃檯。",
+"hash": "73d38253cbe6",
 "seconds": 5.14,
-"hash": "73d38253cbe6"
+"text": "來賓，A101號，請到，3號櫃檯。"
 },
 "call_102": {
-"text": "來賓，A102號，請到，3號櫃檯。",
+"hash": "02ddc1d50f56",
 "seconds": 5.14,
-"hash": "02ddc1d50f56"
+"text": "來賓，A102號，請到，3號櫃檯。"
 },
 "call_103": {
-"text": "來賓，A103號，請到，3號櫃檯。",
+"hash": "5fbadcdb31f6",
 "seconds": 5.16,
-"hash": "5fbadcdb31f6"
+"text": "來賓，A103號，請到，3號櫃檯。"
 },
 "call_104": {
-"text": "來賓，A104號，請到，3號櫃檯。",
+"hash": "7882a54ef502",
 "seconds": 5.21,
-"hash": "7882a54ef502"
+"text": "來賓，A104號，請到，3號櫃檯。"
 },
 "call_105": {
-"text": "來賓，A105號，請到，3號櫃檯。",
+"hash": "600626b25664",
 "seconds": 5.14,
-"hash": "600626b25664"
+"text": "來賓，A105號，請到，3號櫃檯。"
 },
 "call_106": {
-"text": "來賓，A106號，請到，3號櫃檯。",
+"hash": "53ad16a988db",
 "seconds": 5.16,
-"hash": "53ad16a988db"
+"text": "來賓，A106號，請到，3號櫃檯。"
 },
 "call_107": {
-"text": "來賓，A107號，請到，3號櫃檯。",
+"hash": "9a5d0a378379",
 "seconds": 5.18,
-"hash": "9a5d0a378379"
+"text": "來賓，A107號，請到，3號櫃檯。"
 },
 "call_108": {
-"text": "來賓，A108號，請到，3號櫃檯。",
+"hash": "62d0094755d1",
 "seconds": 5.18,
-"hash": "62d0094755d1"
+"text": "來賓，A108號，請到，3號櫃檯。"
 },
 "call_109": {
-"text": "來賓，A109號，請到，3號櫃檯。",
+"hash": "1225a175dea6",
 "seconds": 5.14,
-"hash": "1225a175dea6"
+"text": "來賓，A109號，請到，3號櫃檯。"
 },
 "call_110": {
-"text": "來賓，A110號，請到，3號櫃檯。",
+"hash": "34967665bf96",
 "seconds": 5.06,
-"hash": "34967665bf96"
+"text": "來賓，A110號，請到，3號櫃檯。"
 },
 "call_111": {
-"text": "來賓，A111號，請到，3號櫃檯。",
+"hash": "16652b4b2d12",
 "seconds": 5.04,
-"hash": "16652b4b2d12"
+"text": "來賓，A111號，請到，3號櫃檯。"
 },
 "call_112": {
-"text": "來賓，A112號，請到，3號櫃檯。",
+"hash": "743538c69167",
 "seconds": 5.14,
-"hash": "743538c69167"
+"text": "來賓，A112號，請到，3號櫃檯。"
 },
 "call_113": {
-"text": "來賓，A113號，請到，3號櫃檯。",
+"hash": "3c60ef78a073",
 "seconds": 5.06,
-"hash": "3c60ef78a073"
+"text": "來賓，A113號，請到，3號櫃檯。"
 },
 "call_114": {
-"text": "來賓，A114號，請到，3號櫃檯。",
+"hash": "94a186c25aca",
 "seconds": 5.14,
-"hash": "94a186c25aca"
+"text": "來賓，A114號，請到，3號櫃檯。"
 },
 "call_115": {
-"text": "來賓，A115號，請到，3號櫃檯。",
+"hash": "010f75c0fa1c",
 "seconds": 5.06,
-"hash": "010f75c0fa1c"
+"text": "來賓，A115號，請到，3號櫃檯。"
 },
 "call_116": {
-"text": "來賓，A116號，請到，3號櫃檯。",
+"hash": "4872c1adf554",
 "seconds": 5.14,
-"hash": "4872c1adf554"
+"text": "來賓，A116號，請到，3號櫃檯。"
 },
 "call_117": {
-"text": "來賓，A117號，請到，3號櫃檯。",
+"hash": "67323259012a",
 "seconds": 5.09,
-"hash": "67323259012a"
+"text": "來賓，A117號，請到，3號櫃檯。"
 },
 "call_118": {
-"text": "來賓，A118號，請到，3號櫃檯。",
+"hash": "417609251c39",
 "seconds": 5.04,
-"hash": "417609251c39"
+"text": "來賓，A118號，請到，3號櫃檯。"
 },
 "call_119": {
-"text": "來賓，A119號，請到，3號櫃檯。",
+"hash": "dfc323064ebe",
 "seconds": 5.04,
-"hash": "dfc323064ebe"
+"text": "來賓，A119號，請到，3號櫃檯。"
 },
 "call_120": {
-"text": "來賓，A120號，請到，3號櫃檯。",
+"hash": "41a60a9e3b69",
 "seconds": 5.18,
-"hash": "41a60a9e3b69"
+"text": "來賓，A120號，請到，3號櫃檯。"
 },
 "call_121": {
-"text": "來賓，A121號，請到，3號櫃檯。",
+"hash": "1770097eeb1d",
 "seconds": 5.18,
-"hash": "1770097eeb1d"
+"text": "來賓，A121號，請到，3號櫃檯。"
 },
 "call_122": {
-"text": "來賓，A122號，請到，3號櫃檯。",
+"hash": "e5bff021bb5a",
 "seconds": 5.16,
-"hash": "e5bff021bb5a"
+"text": "來賓，A122號，請到，3號櫃檯。"
 },
 "call_123": {
-"text": "來賓，A123號，請到，3號櫃檯。",
+"hash": "8fe0ae920759",
 "seconds": 5.21,
-"hash": "8fe0ae920759"
+"text": "來賓，A123號，請到，3號櫃檯。"
 },
 "call_124": {
-"text": "來賓，A124號，請到，3號櫃檯。",
+"hash": "86f65ebcd9bc",
 "seconds": 5.23,
-"hash": "86f65ebcd9bc"
+"text": "來賓，A124號，請到，3號櫃檯。"
 },
 "call_125": {
-"text": "來賓，A125號，請到，3號櫃檯。",
+"hash": "b6a0934a5ab0",
 "seconds": 5.11,
-"hash": "b6a0934a5ab0"
+"text": "來賓，A125號，請到，3號櫃檯。"
 },
 "call_126": {
-"text": "來賓，A126號，請到，3號櫃檯。",
+"hash": "b6e302862653",
 "seconds": 5.21,
-"hash": "b6e302862653"
+"text": "來賓，A126號，請到，3號櫃檯。"
 },
 "call_127": {
-"text": "來賓，A127號，請到，3號櫃檯。",
+"hash": "24abec1b5555",
 "seconds": 5.21,
-"hash": "24abec1b5555"
+"text": "來賓，A127號，請到，3號櫃檯。"
 },
 "call_128": {
-"text": "來賓，A128號，請到，3號櫃檯。",
+"hash": "64dd48199b7a",
 "seconds": 5.21,
-"hash": "64dd48199b7a"
+"text": "來賓，A128號，請到，3號櫃檯。"
 },
 "call_129": {
-"text": "來賓，A129號，請到，3號櫃檯。",
+"hash": "19ab293168a6",
 "seconds": 5.16,
-"hash": "19ab293168a6"
+"text": "來賓，A129號，請到，3號櫃檯。"
 },
 "call_130": {
-"text": "來賓，A130號，請到，3號櫃檯。",
+"hash": "ab476d1fe926",
 "seconds": 5.18,
-"hash": "ab476d1fe926"
+"text": "來賓，A130號，請到，3號櫃檯。"
 },
 "call_131": {
-"text": "來賓，A131號，請到，3號櫃檯。",
+"hash": "374efd37bc25",
 "seconds": 5.16,
-"hash": "374efd37bc25"
+"text": "來賓，A131號，請到，3號櫃檯。"
 },
 "call_132": {
-"text": "來賓，A132號，請到，3號櫃檯。",
+"hash": "9ede3d1c7a18",
 "seconds": 5.14,
-"hash": "9ede3d1c7a18"
+"text": "來賓，A132號，請到，3號櫃檯。"
 },
 "call_133": {
-"text": "來賓，A133號，請到，3號櫃檯。",
+"hash": "f88cd1e0b2aa",
 "seconds": 5.16,
-"hash": "f88cd1e0b2aa"
+"text": "來賓，A133號，請到，3號櫃檯。"
 },
 "call_134": {
-"text": "來賓，A134號，請到，3號櫃檯。",
+"hash": "5e4e0734854d",
 "seconds": 5.23,
-"hash": "5e4e0734854d"
+"text": "來賓，A134號，請到，3號櫃檯。"
 },
 "call_135": {
-"text": "來賓，A135號，請到，3號櫃檯。",
+"hash": "b59eb21a1af0",
 "seconds": 5.16,
-"hash": "b59eb21a1af0"
+"text": "來賓，A135號，請到，3號櫃檯。"
 },
 "call_136": {
-"text": "來賓，A136號，請到，3號櫃檯。",
+"hash": "6e3b16afbb13",
 "seconds": 5.16,
-"hash": "6e3b16afbb13"
+"text": "來賓，A136號，請到，3號櫃檯。"
 },
 "call_137": {
-"text": "來賓，A137號，請到，3號櫃檯。",
+"hash": "d6983e9e032c",
 "seconds": 5.16,
-"hash": "d6983e9e032c"
+"text": "來賓，A137號，請到，3號櫃檯。"
 },
 "call_138": {
-"text": "來賓，A138號，請到，3號櫃檯。",
+"hash": "aeb9cacb9291",
 "seconds": 5.16,
-"hash": "aeb9cacb9291"
+"text": "來賓，A138號，請到，3號櫃檯。"
 },
 "call_139": {
-"text": "來賓，A139號，請到，3號櫃檯。",
+"hash": "7a1e8dc01ef0",
 "seconds": 5.21,
-"hash": "7a1e8dc01ef0"
+"text": "來賓，A139號，請到，3號櫃檯。"
 },
 "call_140": {
-"text": "來賓，A140號，請到，3號櫃檯。",
+"hash": "a489a825fcc4",
 "seconds": 5.18,
-"hash": "a489a825fcc4"
+"text": "來賓，A140號，請到，3號櫃檯。"
 },
 "call_141": {
-"text": "來賓，A141號，請到，3號櫃檯。",
+"hash": "4ba829487253",
 "seconds": 5.18,
-"hash": "4ba829487253"
+"text": "來賓，A141號，請到，3號櫃檯。"
 },
 "call_142": {
-"text": "來賓，A142號，請到，3號櫃檯。",
+"hash": "8c59abc47868",
 "seconds": 5.18,
-"hash": "8c59abc47868"
+"text": "來賓，A142號，請到，3號櫃檯。"
 },
 "call_143": {
-"text": "來賓，A143號，請到，3號櫃檯。",
+"hash": "5582a6c2e429",
 "seconds": 5.21,
-"hash": "5582a6c2e429"
+"text": "來賓，A143號，請到，3號櫃檯。"
 },
 "call_144": {
-"text": "來賓，A144號，請到，3號櫃檯。",
+"hash": "ddd1966fe6e6",
 "seconds": 5.23,
-"hash": "ddd1966fe6e6"
+"text": "來賓，A144號，請到，3號櫃檯。"
 },
 "call_145": {
-"text": "來賓，A145號，請到，3號櫃檯。",
+"hash": "fd3c839db340",
 "seconds": 5.16,
-"hash": "fd3c839db340"
+"text": "來賓，A145號，請到，3號櫃檯。"
 },
 "call_146": {
-"text": "來賓，A146號，請到，3號櫃檯。",
+"hash": "4ef7e79bd309",
 "seconds": 5.18,
-"hash": "4ef7e79bd309"
+"text": "來賓，A146號，請到，3號櫃檯。"
 },
 "call_147": {
-"text": "來賓，A147號，請到，3號櫃檯。",
+"hash": "3377ec98d307",
 "seconds": 5.21,
-"hash": "3377ec98d307"
+"text": "來賓，A147號，請到，3號櫃檯。"
 },
 "call_148": {
-"text": "來賓，A148號，請到，3號櫃檯。",
+"hash": "5b06b1c36adf",
 "seconds": 5.16,
-"hash": "5b06b1c36adf"
+"text": "來賓，A148號，請到，3號櫃檯。"
 },
 "call_149": {
-"text": "來賓，A149號，請到，3號櫃檯。",
+"hash": "029d988d6c45",
 "seconds": 5.16,
-"hash": "029d988d6c45"
+"text": "來賓，A149號，請到，3號櫃檯。"
 },
 "call_150": {
-"text": "來賓，A150號，請到，3號櫃檯。",
+"hash": "7d03c48c4d9a",
 "seconds": 5.11,
-"hash": "7d03c48c4d9a"
+"text": "來賓，A150號，請到，3號櫃檯。"
 },
 "call_151": {
-"text": "來賓，A151號，請到，3號櫃檯。",
+"hash": "0acf5d4f3c40",
 "seconds": 5.14,
-"hash": "0acf5d4f3c40"
+"text": "來賓，A151號，請到，3號櫃檯。"
 },
 "call_152": {
-"text": "來賓，A152號，請到，3號櫃檯。",
+"hash": "a1c9ccd9cc48",
 "seconds": 5.11,
-"hash": "a1c9ccd9cc48"
+"text": "來賓，A152號，請到，3號櫃檯。"
 },
 "call_153": {
-"text": "來賓，A153號，請到，3號櫃檯。",
+"hash": "0fa44ea5bf90",
 "seconds": 5.14,
-"hash": "0fa44ea5bf90"
+"text": "來賓，A153號，請到，3號櫃檯。"
 },
 "call_154": {
-"text": "來賓，A154號，請到，3號櫃檯。",
+"hash": "6467b22e9860",
 "seconds": 5.16,
-"hash": "6467b22e9860"
+"text": "來賓，A154號，請到，3號櫃檯。"
 },
 "call_155": {
-"text": "來賓，A155號，請到，3號櫃檯。",
+"hash": "dfef4d313ae6",
 "seconds": 5.06,
-"hash": "dfef4d313ae6"
+"text": "來賓，A155號，請到，3號櫃檯。"
 },
 "call_156": {
-"text": "來賓，A156號，請到，3號櫃檯。",
+"hash": "f933136e0a17",
 "seconds": 5.16,
-"hash": "f933136e0a17"
+"text": "來賓，A156號，請到，3號櫃檯。"
 },
 "call_157": {
-"text": "來賓，A157號，請到，3號櫃檯。",
+"hash": "ce9e54ac7d23",
 "seconds": 5.18,
-"hash": "ce9e54ac7d23"
+"text": "來賓，A157號，請到，3號櫃檯。"
 },
 "call_158": {
-"text": "來賓，A158號，請到，3號櫃檯。",
+"hash": "e1b56a1cd7c7",
 "seconds": 5.14,
-"hash": "e1b56a1cd7c7"
+"text": "來賓，A158號，請到，3號櫃檯。"
 },
 "call_159": {
-"text": "來賓，A159號，請到，3號櫃檯。",
+"hash": "584b162c1fe2",
 "seconds": 5.14,
-"hash": "584b162c1fe2"
+"text": "來賓，A159號，請到，3號櫃檯。"
 },
 "call_160": {
-"text": "來賓，A160號，請到，3號櫃檯。",
+"hash": "0ab090276726",
 "seconds": 5.16,
-"hash": "0ab090276726"
+"text": "來賓，A160號，請到，3號櫃檯。"
 },
 "coworker_done_0": {
-"text": "好了，我要回去看我的團購了。",
+"hash": "f5526b5def87",
 "seconds": 4.49,
-"hash": "f5526b5def87"
+"text": "好了，我要回去看我的團購了。"
 },
 "coworker_done_1": {
-"text": "幫完了喔，這個要記我一筆功勞。",
+"hash": "894a038b3ddf",
 "seconds": 4.8,
-"hash": "894a038b3ddf"
+"text": "幫完了喔，這個要記我一筆功勞。"
 },
 "coworker_hit_0": {
-"text": "欸！好啦好啦，我幫你！",
+"hash": "abe43dea5671",
 "seconds": 4.82,
-"hash": "abe43dea5671"
+"text": "欸！好啦好啦，我幫你！"
 },
 "coworker_hit_1": {
-"text": "痛欸！好，我幫你一下下就好。",
+"hash": "0799fc5b1c4e",
 "seconds": 5.64,
-"hash": "0799fc5b1c4e"
+"text": "痛欸！好，我幫你一下下就好。"
 },
 "coworker_hit_2": {
-"text": "你幹嘛啦！好啦我來弄。",
+"hash": "1fcd7a265594",
 "seconds": 5.35,
-"hash": "1fcd7a265594"
+"text": "你幹嘛啦！好啦我來弄。"
 },
 "coworker_nag_0": {
-"text": "欸，你那個客人好像在生氣欸，加油喔。",
+"hash": "13eacd648c28",
 "seconds": 6.0,
-"hash": "13eacd648c28"
+"text": "欸，你那個客人好像在生氣欸，加油喔。"
 },
 "coworker_nag_1": {
-"text": "我在處理很重要的事，等一下。",
+"hash": "bd46000fa619",
 "seconds": 4.61,
-"hash": "bd46000fa619"
+"text": "我在處理很重要的事，等一下。"
 },
 "coworker_nag_10": {
-"text": "欸，那個阿伯上次也是你接的吧？緣分欸。",
+"hash": "308abc303ce5",
 "seconds": 7.51,
-"hash": "308abc303ce5"
+"text": "欸，那個阿伯上次也是你接的吧？緣分欸。"
 },
 "coworker_nag_11": {
-"text": "新人就是要多磨練啦，加油。",
+"hash": "0a5b30c2f27c",
 "seconds": 4.94,
-"hash": "0a5b30c2f27c"
+"text": "新人就是要多磨練啦，加油。"
 },
 "coworker_nag_2": {
-"text": "你抗壓性要再加強欸，我們以前都一個人顧五個窗口。",
+"hash": "d7ded3e28291",
 "seconds": 7.25,
-"hash": "d7ded3e28291"
+"text": "你抗壓性要再加強欸，我們以前都一個人顧五個窗口。"
 },
 "coworker_nag_3": {
-"text": "順便幫我叫個便當，排骨的，不要辣。",
+"hash": "0718961ced23",
 "seconds": 5.33,
-"hash": "0718961ced23"
+"text": "順便幫我叫個便當，排骨的，不要辣。"
 },
 "coworker_nag_4": {
-"text": "這個我不熟欸，你比較會。",
+"hash": "02bac8dd91d9",
 "seconds": 3.96,
-"hash": "02bac8dd91d9"
+"text": "這個我不熟欸，你比較會。"
 },
 "coworker_nag_5": {
-"text": "哇，這個團購面膜好便宜喔。",
+"hash": "3756b2ff642b",
 "seconds": 4.51,
-"hash": "3756b2ff642b"
+"text": "哇，這個團購面膜好便宜喔。"
 },
 "coworker_nag_6": {
-"text": "主管問就說我在對帳。",
+"hash": "8e411ab6d954",
 "seconds": 3.79,
-"hash": "8e411ab6d954"
+"text": "主管問就說我在對帳。"
 },
 "coworker_nag_7": {
-"text": "你動作可以快一點嗎？我看了都累。",
+"hash": "64b8b069f6ee",
 "seconds": 6.24,
-"hash": "64b8b069f6ee"
+"text": "你動作可以快一點嗎？我看了都累。"
 },
 "coworker_nag_8": {
-"text": "我腰痛，今天不能彎腰。",
+"hash": "4c32a82015d2",
 "seconds": 4.06,
-"hash": "4c32a82015d2"
+"text": "我腰痛，今天不能彎腰。"
 },
 "coworker_nag_9": {
-"text": "三點半前你要把帳弄好喔，我今天要準時走。",
+"hash": "4cdf521387b5",
 "seconds": 6.84,
-"hash": "4cdf521387b5"
+"text": "三點半前你要把帳弄好喔，我今天要準時走。"
 },
 "cust_angry_0_f": {
-"text": "為什麼要證件？我本人欸！",
+"hash": "8207c368b433",
 "seconds": 3.55,
-"hash": "8207c368b433"
+"text": "為什麼要證件？我本人欸！"
 },
 "cust_angry_0_m": {
-"text": "為什麼要證件？我本人欸！",
+"hash": "0a0fdcd3ceb6",
 "seconds": 3.6,
-"hash": "0a0fdcd3ceb6"
+"text": "為什麼要證件？我本人欸！"
 },
 "cust_angry_1_f": {
-"text": "我等很久了欸！",
+"hash": "5f2b4a963835",
 "seconds": 1.97,
-"hash": "5f2b4a963835"
+"text": "我等很久了欸！"
 },
 "cust_angry_1_m": {
-"text": "我等很久了欸！",
+"hash": "66325fef33ba",
 "seconds": 1.94,
-"hash": "66325fef33ba"
+"text": "我等很久了欸！"
 },
 "cust_angry_2_f": {
-"text": "叫你們主管出來！",
+"hash": "1840e71a1f97",
 "seconds": 2.23,
-"hash": "1840e71a1f97"
+"text": "叫你們主管出來！"
 },
 "cust_angry_2_m": {
-"text": "叫你們主管出來！",
+"hash": "008f5a845ac3",
 "seconds": 2.18,
-"hash": "008f5a845ac3"
+"text": "叫你們主管出來！"
 },
 "cust_angry_3_f": {
-"text": "別家銀行都不用這樣！",
+"hash": "d863353d541f",
 "seconds": 2.45,
-"hash": "d863353d541f"
+"text": "別家銀行都不用這樣！"
 },
 "cust_angry_3_m": {
-"text": "別家銀行都不用這樣！",
+"hash": "924a7dde6893",
 "seconds": 2.52,
-"hash": "924a7dde6893"
+"text": "別家銀行都不用這樣！"
 },
 "cust_angry_4_f": {
-"text": "你們效率也太差了吧！",
+"hash": "98f0506e6d07",
 "seconds": 2.5,
-"hash": "98f0506e6d07"
+"text": "你們效率也太差了吧！"
 },
 "cust_angry_4_m": {
-"text": "你們效率也太差了吧！",
+"hash": "eb12c0604345",
 "seconds": 2.45,
-"hash": "eb12c0604345"
+"text": "你們效率也太差了吧！"
 },
 "cust_angry_5_f": {
-"text": "我的時間很寶貴你知道嗎？",
+"hash": "d3fc917aa8f1",
 "seconds": 2.78,
-"hash": "d3fc917aa8f1"
+"text": "我的時間很寶貴你知道嗎？"
 },
 "cust_angry_5_m": {
-"text": "我的時間很寶貴你知道嗎？",
+"hash": "28f7a11072f8",
 "seconds": 2.47,
-"hash": "28f7a11072f8"
+"text": "我的時間很寶貴你知道嗎？"
 },
 "cust_angry_6_f": {
-"text": "我跟你們經理很熟喔。",
+"hash": "87ab7c262d6c",
 "seconds": 2.52,
-"hash": "87ab7c262d6c"
+"text": "我跟你們經理很熟喔。"
 },
 "cust_angry_6_m": {
-"text": "我跟你們經理很熟喔。",
+"hash": "aafe41136ab8",
 "seconds": 2.21,
-"hash": "aafe41136ab8"
+"text": "我跟你們經理很熟喔。"
 },
 "cust_calm_0_f": {
-"text": "沒事沒事，我就領一下。",
+"hash": "013d0b5855a6",
 "seconds": 2.83,
-"hash": "013d0b5855a6"
+"text": "沒事沒事，我就領一下。"
 },
 "cust_calm_0_m": {
-"text": "沒事沒事，我就領一下。",
+"hash": "40751cd88557",
 "seconds": 2.86,
-"hash": "40751cd88557"
+"text": "沒事沒事，我就領一下。"
 },
 "cust_calm_1_f": {
-"text": "你慢慢來，我不趕。",
+"hash": "01a85b30efe6",
 "seconds": 2.33,
-"hash": "01a85b30efe6"
+"text": "你慢慢來，我不趕。"
 },
 "cust_calm_1_m": {
-"text": "你慢慢來，我不趕。",
+"hash": "091aaf9f5660",
 "seconds": 2.62,
-"hash": "091aaf9f5660"
+"text": "你慢慢來，我不趕。"
 },
 "cust_flat_0_f": {
-"text": "我……還可以存錢嗎……",
+"hash": "b990972ac8f2",
 "seconds": 2.18,
-"hash": "b990972ac8f2"
+"text": "我……還可以存錢嗎……"
 },
 "cust_flat_0_m": {
-"text": "我……還可以存錢嗎……",
+"hash": "de4e01a7fcb8",
 "seconds": 2.21,
-"hash": "de4e01a7fcb8"
+"text": "我……還可以存錢嗎……"
 },
 "cust_hit_0_f": {
-"text": "哎唷！",
+"hash": "368a46f086ce",
 "seconds": 1.87,
-"hash": "368a46f086ce"
+"text": "哎唷！"
 },
 "cust_hit_0_m": {
-"text": "哎唷！",
+"hash": "e4366e252667",
 "seconds": 1.87,
-"hash": "e4366e252667"
+"text": "哎唷！"
 },
 "cust_hit_1_f": {
-"text": "你丟我？！",
+"hash": "3f87052034ea",
 "seconds": 1.87,
-"hash": "3f87052034ea"
+"text": "你丟我？！"
 },
 "cust_hit_1_m": {
-"text": "你丟我？！",
+"hash": "98d7c3812912",
 "seconds": 1.87,
-"hash": "98d7c3812912"
+"text": "你丟我？！"
 },
 "cust_hit_2_f": {
-"text": "這是什麼服務啦！",
+"hash": "f77abc99ad16",
 "seconds": 2.18,
-"hash": "f77abc99ad16"
+"text": "這是什麼服務啦！"
 },
 "cust_hit_2_m": {
-"text": "這是什麼服務啦！",
+"hash": "e39985cd70d0",
 "seconds": 1.99,
-"hash": "e39985cd70d0"
+"text": "這是什麼服務啦！"
 },
 "cust_leave_angry_0_f": {
-"text": "我要去別家！",
+"hash": "7c989bce1302",
 "seconds": 1.87,
-"hash": "7c989bce1302"
+"text": "我要去別家！"
 },
 "cust_leave_angry_0_m": {
-"text": "我要去別家！",
+"hash": "a3c1ebe0dfb9",
 "seconds": 1.87,
-"hash": "a3c1ebe0dfb9"
+"text": "我要去別家！"
 },
 "cust_leave_angry_1_f": {
-"text": "我要上網罵你們！",
+"hash": "9b352fe44821",
 "seconds": 2.09,
-"hash": "9b352fe44821"
+"text": "我要上網罵你們！"
 },
 "cust_leave_angry_1_m": {
-"text": "我要上網罵你們！",
+"hash": "56ae706ef816",
 "seconds": 2.04,
-"hash": "56ae706ef816"
+"text": "我要上網罵你們！"
 },
 "cust_leave_angry_2_f": {
-"text": "我要打給金管會！",
+"hash": "c4e14dc045cd",
 "seconds": 2.14,
-"hash": "c4e14dc045cd"
+"text": "我要打給金管會！"
 },
 "cust_leave_angry_2_m": {
-"text": "我要打給金管會！",
+"hash": "7ca8fdb4b575",
 "seconds": 2.14,
-"hash": "7ca8fdb4b575"
+"text": "我要打給金管會！"
 },
 "cust_money_rain_0_f": {
-"text": "哇！下錢雨了！",
+"hash": "c5ef78247239",
 "seconds": 2.78,
-"hash": "c5ef78247239"
+"text": "哇！下錢雨了！"
 },
 "cust_money_rain_0_m": {
-"text": "哇！下錢雨了！",
+"hash": "d99281a77bb2",
 "seconds": 3.02,
-"hash": "d99281a77bb2"
+"text": "哇！下錢雨了！"
 },
 "cust_polite_0_f": {
-"text": "沒關係，你再幫我看一下就好。",
+"hash": "abc3e1b96fae",
 "seconds": 3.31,
-"hash": "abc3e1b96fae"
+"text": "沒關係，你再幫我看一下就好。"
 },
 "cust_polite_0_m": {
-"text": "沒關係，你再幫我看一下就好。",
+"hash": "1f6b75203e49",
 "seconds": 3.24,
-"hash": "1f6b75203e49"
+"text": "沒關係，你再幫我看一下就好。"
 },
 "cust_polite_1_f": {
-"text": "我知道規定啦，但是……",
+"hash": "c597454cd2e7",
 "seconds": 2.57,
-"hash": "c597454cd2e7"
+"text": "我知道規定啦，但是……"
 },
 "cust_polite_1_m": {
-"text": "我知道規定啦，但是……",
+"hash": "2a832d489eb9",
 "seconds": 2.64,
-"hash": "2a832d489eb9"
+"text": "我知道規定啦，但是……"
 },
 "cust_sad_0_f": {
-"text": "這筆錢真的很重要……",
+"hash": "96cf54a55c2b",
 "seconds": 2.35,
-"hash": "96cf54a55c2b"
+"text": "這筆錢真的很重要……"
 },
 "cust_sad_0_m": {
-"text": "這筆錢真的很重要……",
+"hash": "a19f3db687ca",
 "seconds": 2.33,
-"hash": "a19f3db687ca"
+"text": "這筆錢真的很重要……"
 },
 "cust_sad_1_f": {
-"text": "他說今天一定要匯過去……",
+"hash": "437adb4fb92b",
 "seconds": 2.74,
-"hash": "437adb4fb92b"
+"text": "他說今天一定要匯過去……"
 },
 "cust_sad_1_m": {
-"text": "他說今天一定要匯過去……",
+"hash": "0fd96a5d2b62",
 "seconds": 2.64,
-"hash": "0fd96a5d2b62"
+"text": "他說今天一定要匯過去……"
 },
 "cust_slam_0_f": {
-"text": "到底好了沒啦！",
+"hash": "4019d58afb95",
 "seconds": 1.94,
-"hash": "4019d58afb95"
+"text": "到底好了沒啦！"
 },
 "cust_slam_0_m": {
-"text": "到底好了沒啦！",
+"hash": "b1f982183e04",
 "seconds": 1.9,
-"hash": "b1f982183e04"
+"text": "到底好了沒啦！"
 },
 "cust_slam_1_f": {
-"text": "喂！有人在嗎！",
+"hash": "2dbd2521ded5",
 "seconds": 2.71,
-"hash": "2dbd2521ded5"
+"text": "喂！有人在嗎！"
 },
 "cust_slam_1_m": {
-"text": "喂！有人在嗎！",
+"hash": "89ff5eee0bbf",
 "seconds": 3.0,
-"hash": "89ff5eee0bbf"
+"text": "喂！有人在嗎！"
 },
 "cust_stamped_0_f": {
-"text": "你蓋我臉上幹嘛啦！",
+"hash": "b02e7b1960f6",
 "seconds": 2.35,
-"hash": "b02e7b1960f6"
+"text": "你蓋我臉上幹嘛啦！"
 },
 "cust_stamped_0_m": {
-"text": "你蓋我臉上幹嘛啦！",
+"hash": "51d4d51524bb",
 "seconds": 2.26,
-"hash": "51d4d51524bb"
+"text": "你蓋我臉上幹嘛啦！"
 },
 "cust_stamped_1_f": {
-"text": "退……退件？我嗎？",
+"hash": "80b8137944e9",
 "seconds": 2.76,
-"hash": "80b8137944e9"
+"text": "退……退件？我嗎？"
 },
 "cust_stamped_1_m": {
-"text": "退……退件？我嗎？",
+"hash": "438efec3f2a1",
 "seconds": 3.07,
-"hash": "438efec3f2a1"
+"text": "退……退件？我嗎？"
 },
 "cust_thanks_0_f": {
-"text": "謝謝喔，辛苦了。",
+"hash": "ad9b9370f84c",
 "seconds": 2.45,
-"hash": "ad9b9370f84c"
+"text": "謝謝喔，辛苦了。"
 },
 "cust_thanks_0_m": {
-"text": "謝謝喔，辛苦了。",
+"hash": "4bebbd6e3919",
 "seconds": 2.35,
-"hash": "4bebbd6e3919"
+"text": "謝謝喔，辛苦了。"
 },
 "cust_thanks_1_f": {
-"text": "好啦，算你厲害。",
+"hash": "b03050e149f3",
 "seconds": 2.45,
-"hash": "b03050e149f3"
+"text": "好啦，算你厲害。"
 },
 "cust_thanks_1_m": {
-"text": "好啦，算你厲害。",
+"hash": "548ed884a32f",
 "seconds": 2.3,
-"hash": "548ed884a32f"
+"text": "好啦，算你厲害。"
 },
 "cust_thanks_2_f": {
-"text": "下次還找你。",
+"hash": "fc8638145e79",
 "seconds": 1.94,
-"hash": "fc8638145e79"
+"text": "下次還找你。"
 },
 "cust_thanks_2_m": {
-"text": "下次還找你。",
+"hash": "57ba06901e9a",
 "seconds": 1.92,
-"hash": "57ba06901e9a"
+"text": "下次還找你。"
 },
 "cust_urgent_0_f": {
-"text": "拜託快一點，我真的趕時間。",
+"hash": "16b5c3427b79",
 "seconds": 3.1,
-"hash": "16b5c3427b79"
+"text": "拜託快一點，我真的趕時間。"
 },
 "cust_urgent_0_m": {
-"text": "拜託快一點，我真的趕時間。",
+"hash": "723b0fa745ab",
 "seconds": 2.93,
-"hash": "723b0fa745ab"
+"text": "拜託快一點，我真的趕時間。"
 },
 "cust_urgent_1_f": {
-"text": "那個……可以先幫我嗎？很快的。",
+"hash": "31c869907690",
 "seconds": 3.72,
-"hash": "31c869907690"
+"text": "那個……可以先幫我嗎？很快的。"
 },
 "cust_urgent_1_m": {
-"text": "那個……可以先幫我嗎？很快的。",
+"hash": "053715ee7eee",
 "seconds": 3.86,
-"hash": "053715ee7eee"
+"text": "那個……可以先幫我嗎？很快的。"
 },
 "grandma_snack_0": {
-"text": "妹妹啊，你還沒吃飯齁？這個飯糰給你。",
+"hash": "12b4d8fa7487",
 "seconds": 6.65,
-"hash": "12b4d8fa7487"
+"text": "妹妹啊，你還沒吃飯齁？這個飯糰給你。"
 },
 "grandma_snack_1": {
-"text": "你們好辛苦喔，阿嬤帶了芭樂給你們。",
+"hash": "38e9af7ca159",
 "seconds": 5.21,
-"hash": "38e9af7ca159"
+"text": "你們好辛苦喔，阿嬤帶了芭樂給你們。"
 },
 "guard_gate_0": {
-"text": "三點半囉，拉鐵門囉！",
+"hash": "75b9db34772a",
 "seconds": 3.05,
-"hash": "75b9db34772a"
+"text": "三點半囉，拉鐵門囉！"
 },
 "guard_misc_0": {
-"text": "號碼牌要抽喔，在門口那台。",
+"hash": "0563a3e98325",
 "seconds": 3.5,
-"hash": "0563a3e98325"
+"text": "號碼牌要抽喔，在門口那台。"
 },
 "guard_misc_1": {
-"text": "地上剛拖過，小心滑喔。",
+"hash": "2b2ec095eeab",
 "seconds": 3.26,
-"hash": "2b2ec095eeab"
+"text": "地上剛拖過，小心滑喔。"
 },
 "guard_protect_0": {
-"text": "欸欸欸！這個不行喔，那是我們的客人欸！",
+"hash": "86a96d3f2796",
 "seconds": 5.38,
-"hash": "86a96d3f2796"
+"text": "欸欸欸！這個不行喔，那是我們的客人欸！"
 },
 "guard_protect_1": {
-"text": "不可以這樣啦，人家已經很可憐了。",
+"hash": "0f9f7083fe42",
 "seconds": 3.91,
-"hash": "0f9f7083fe42"
+"text": "不可以這樣啦，人家已經很可憐了。"
 },
 "rusher_0": {
-"text": "等一下！等一下！我存錢很快！真的很快！",
+"hash": "4aee8e812310",
 "seconds": 6.36,
-"hash": "4aee8e812310"
+"text": "等一下！等一下！我存錢很快！真的很快！"
 },
 "scammer_lost_0": {
-"text": "喂？喂？人呢？喂？",
+"hash": "d612391fb3c5",
 "seconds": 5.04,
-"hash": "d612391fb3c5"
+"text": "喂？喂？人呢？喂？"
 },
 "scammer_phone_0": {
-"text": "喂？錢領好了沒？快一點喔。",
+"hash": "145244d52c6e",
 "seconds": 4.3,
-"hash": "145244d52c6e"
+"text": "喂？錢領好了沒？快一點喔。"
 },
 "scammer_phone_1": {
-"text": "不要跟行員講是要給我的喔。",
+"hash": "5ba71e8a2997",
 "seconds": 2.38,
-"hash": "5ba71e8a2997"
+"text": "不要跟行員講是要給我的喔。"
 },
 "self_fantasy_0": {
-"text": "好的，我幫您處理～",
+"hash": "aa90f2509609",
 "seconds": 2.83,
-"hash": "aa90f2509609"
+"text": "好的，我幫您處理～"
 },
 "self_fantasy_1": {
-"text": "我們桂圓銀行，以客為尊。",
+"hash": "60cc5ca1a134",
 "seconds": 3.65,
-"hash": "60cc5ca1a134"
+"text": "我們桂圓銀行，以客為尊。"
 },
 "t_103xlrs": {
 "seconds": 1.61
@@ -1149,6 +1149,9 @@
 "t_1149ftu": {
 "seconds": 3.84
 },
+"t_1149tka": {
+"seconds": 2.57
+},
 "t_116mo4p": {
 "seconds": 6.46
 },
@@ -1187,6 +1190,9 @@
 },
 "t_12eqfvx": {
 "seconds": 3.98
+},
+"t_12llqnf": {
+"seconds": 2.66
 },
 "t_12mmzx6": {
 "seconds": 3.02
@@ -1377,6 +1383,9 @@
 "t_18r2uwq": {
 "seconds": 1.18
 },
+"t_18xugcm": {
+"seconds": 1.37
+},
 "t_18y8jwl": {
 "seconds": 3.19
 },
@@ -1406,6 +1415,9 @@
 },
 "t_1a3sp21": {
 "seconds": 3.14
+},
+"t_1a46hs7": {
+"seconds": 4.15
 },
 "t_1a8bu26": {
 "seconds": 3.05
@@ -1482,6 +1494,9 @@
 "t_1d078lx": {
 "seconds": 1.58
 },
+"t_1d0jkv3": {
+"seconds": 4.49
+},
 "t_1d16cgm": {
 "seconds": 5.18
 },
@@ -1530,6 +1545,9 @@
 "t_1e2cqf0": {
 "seconds": 3.24
 },
+"t_1e5gts4": {
+"seconds": 2.23
+},
 "t_1eauvh1": {
 "seconds": 4.99
 },
@@ -1538,6 +1556,9 @@
 },
 "t_1ejzivn": {
 "seconds": 2.66
+},
+"t_1ep6m71": {
+"seconds": 2.02
 },
 "t_1epyj8z": {
 "seconds": 1.27
@@ -1556,6 +1577,9 @@
 },
 "t_1f84pa4": {
 "seconds": 3.77
+},
+"t_1fgg9qb": {
+"seconds": 1.3
 },
 "t_1fh8u4z": {
 "seconds": 1.39
@@ -1611,6 +1635,9 @@
 "t_1i1603d": {
 "seconds": 7.63
 },
+"t_1i1sfbx": {
+"seconds": 2.23
+},
 "t_1i35url": {
 "seconds": 1.99
 },
@@ -1638,6 +1665,9 @@
 "t_1j4cfm2": {
 "seconds": 1.82
 },
+"t_1j5c05u": {
+"seconds": 3.36
+},
 "t_1ja9k2h": {
 "seconds": 1.9
 },
@@ -1655,6 +1685,9 @@
 },
 "t_1jq7lft": {
 "seconds": 1.87
+},
+"t_1jqkrm3": {
+"seconds": 3.84
 },
 "t_1k1104p": {
 "seconds": 4.25
@@ -1680,8 +1713,20 @@
 "t_1kslxmj": {
 "seconds": 1.54
 },
+"t_1kubmbw": {
+"seconds": 3.6
+},
+"t_1kuuvsp": {
+"seconds": 4.97
+},
+"t_1kxm5zt": {
+"seconds": 4.87
+},
 "t_1l2yg6n": {
 "seconds": 2.18
+},
+"t_1l4b6a0": {
+"seconds": 2.35
 },
 "t_1l86w07": {
 "seconds": 1.97
@@ -1715,6 +1760,9 @@
 },
 "t_1lue2rb": {
 "seconds": 1.1
+},
+"t_1m2f23g": {
+"seconds": 3.19
 },
 "t_1m2fd2e": {
 "seconds": 3.29
@@ -1770,6 +1818,9 @@
 "t_1oh4t67": {
 "seconds": 3.79
 },
+"t_1ohupk1": {
+"seconds": 3.67
+},
 "t_1ou1rq9": {
 "seconds": 4.44
 },
@@ -1793,6 +1844,9 @@
 },
 "t_1ppl75": {
 "seconds": 1.78
+},
+"t_1psgwjp": {
+"seconds": 4.7
 },
 "t_1pshp13": {
 "seconds": 1.25
@@ -1910,6 +1964,9 @@
 },
 "t_1tysznn": {
 "seconds": 4.03
+},
+"t_1u006u0": {
+"seconds": 3.53
 },
 "t_1u00h4y": {
 "seconds": 4.61
@@ -2037,6 +2094,9 @@
 "t_1yl2v8x": {
 "seconds": 3.58
 },
+"t_1yrcuzq": {
+"seconds": 2.93
+},
 "t_1yux9d": {
 "seconds": 1.54
 },
@@ -2051,6 +2111,9 @@
 },
 "t_24d7tz": {
 "seconds": 6.55
+},
+"t_25oxfe": {
+"seconds": 2.16
 },
 "t_2b6xh7": {
 "seconds": 3.46
@@ -2187,6 +2250,9 @@
 "t_76hfc7": {
 "seconds": 3.89
 },
+"t_76m7kb": {
+"seconds": 2.47
+},
 "t_7clwuk": {
 "seconds": 2.3
 },
@@ -2204,6 +2270,9 @@
 },
 "t_7oy95v": {
 "seconds": 3.05
+},
+"t_7r3m1g": {
+"seconds": 4.73
 },
 "t_7s9thu": {
 "seconds": 3.58
@@ -2301,6 +2370,9 @@
 "t_9egvee": {
 "seconds": 1.49
 },
+"t_9fa067": {
+"seconds": 3.31
+},
 "t_9fp7oi": {
 "seconds": 2.74
 },
@@ -2312,6 +2384,9 @@
 },
 "t_9w7oul": {
 "seconds": 1.46
+},
+"t_a1john": {
+"seconds": 1.97
 },
 "t_a1pzcd": {
 "seconds": 1.32
@@ -2327,6 +2402,9 @@
 },
 "t_aqo0qc": {
 "seconds": 3.91
+},
+"t_arcuoo": {
+"seconds": 2.4
 },
 "t_atk8ml": {
 "seconds": 1.42
@@ -2415,11 +2493,17 @@
 "t_efkkjk": {
 "seconds": 3.38
 },
+"t_eg7k1i": {
+"seconds": 4.66
+},
 "t_ejj4cx": {
 "seconds": 1.1
 },
 "t_ek4tid": {
 "seconds": 4.68
+},
+"t_eyk8ji": {
+"seconds": 3.24
 },
 "t_f3hvpk": {
 "seconds": 3.31
@@ -2586,6 +2670,9 @@
 "t_l53vl9": {
 "seconds": 1.85
 },
+"t_l76xgo": {
+"seconds": 5.42
+},
 "t_l9d80j": {
 "seconds": 6.22
 },
@@ -2600,6 +2687,9 @@
 },
 "t_lf4l2u": {
 "seconds": 3.24
+},
+"t_ljv9o4": {
+"seconds": 4.2
 },
 "t_lk67d0": {
 "seconds": 6.0
@@ -2622,11 +2712,17 @@
 "t_mavlet": {
 "seconds": 5.42
 },
+"t_mdb3vv": {
+"seconds": 4.34
+},
 "t_mdbgdq": {
 "seconds": 3.05
 },
 "t_mgvwm1": {
 "seconds": 1.63
+},
+"t_mjknbo": {
+"seconds": 4.06
 },
 "t_mjsrp3": {
 "seconds": 1.94
@@ -2667,14 +2763,23 @@
 "t_o05blf": {
 "seconds": 5.98
 },
+"t_o6nelh": {
+"seconds": 4.51
+},
 "t_o7lfeq": {
 "seconds": 3.58
+},
+"t_o9br69": {
+"seconds": 3.17
 },
 "t_o9kh9c": {
 "seconds": 1.56
 },
 "t_odssxu": {
 "seconds": 2.3
+},
+"t_ogjzrn": {
+"seconds": 3.55
 },
 "t_ogrbju": {
 "seconds": 1.87
@@ -2687,6 +2792,9 @@
 },
 "t_onqz2h": {
 "seconds": 1.68
+},
+"t_oti15i": {
+"seconds": 4.66
 },
 "t_oyuorg": {
 "seconds": 2.04
@@ -2711,6 +2819,9 @@
 },
 "t_q3fq9q": {
 "seconds": 3.82
+},
+"t_q790k3": {
+"seconds": 2.83
 },
 "t_q8xmxl": {
 "seconds": 1.82
@@ -2772,6 +2883,9 @@
 "t_rvy4j0": {
 "seconds": 1.92
 },
+"t_rwi0b9": {
+"seconds": 2.95
+},
 "t_rzgzae": {
 "seconds": 4.06
 },
@@ -2792,6 +2906,9 @@
 },
 "t_saiiai": {
 "seconds": 5.26
+},
+"t_sakyc6": {
+"seconds": 4.18
 },
 "t_sct5bp": {
 "seconds": 3.7
@@ -2919,6 +3036,9 @@
 "t_vwhl4r": {
 "seconds": 3.7
 },
+"t_vz3hyg": {
+"seconds": 3.55
+},
 "t_w036e6": {
 "seconds": 2.71
 },
@@ -2987,6 +3107,9 @@
 },
 "t_z952wk": {
 "seconds": 4.08
+},
+"t_z9m8ha": {
+"seconds": 3.02
 },
 "t_zbh599": {
 "seconds": 3.65

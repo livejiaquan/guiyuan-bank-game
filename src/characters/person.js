@@ -194,6 +194,12 @@ class Person {
     on ? this._carried.add(name) : this._carried.delete(name);
   }
   has(accessory) { return this._look.accessories.has(accessory); }
+  // carry() 拿著的東西現在是不是還在手上
+  holding(name) { return this._carried.has(name); }
+  // 手的位置（世界座標）。side：1 右手、-1 左手。接住丟過來的東西時，東西就擺在這裡
+  getHandPosition(target = new THREE.Vector3(), side = 1) {
+    return this._model.arms[side < 0 ? 0 : 1].hand.getWorldPosition(target);
+  }
 
   // 現在頭上戴的：'cap' 帽子、'helmet' 安全帽、'wig' 假髮；沒有（或已經被打掉）是 null
   get headwear() { return this._bare ? null : this._look.headwear ?? null; }

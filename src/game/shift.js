@@ -631,7 +631,7 @@ export class Shift {
     cam.updateMatrixWorld();
     this.ray.setFromCamera(ndc, cam);
     this.ray.far = REACH;
-    const objs = [...this.branch.interact, ...this.dynamic, ...(this.errand?.hits ?? [])];
+    const objs = [...this.branch.interact, ...this.dynamic, ...(this.errand?.hits ?? []), ...(this.react.mayhem.loose?.() ?? [])];
     const hits = this.ray.intersectObjects(objs, true);
     let best = null;
     for (const h of hits) {
@@ -703,6 +703,7 @@ export class Shift {
     const st = this.step, held = this.held?.kind, svc = this.svc;
     if (this.react.mayhem.use?.(h)) return; // 防身用品抽屜、地上的人（mayhem/weapons.js）
     { const g = this.react.mayhem.take(h.id); if (g) return this.#pick(g.kind, g.mesh, g.name); } // 計算機、原子筆、傳票、文件夾、立牌……
+    if (h.id === 'loose') { const g = this.react.mayhem.takeLoose?.(h.obj); if (g) this.#pick(g.kind, g.mesh, g.name); return; } // 客人丟回來掉在桌上地上的：撿起來再丟
     switch (h.id) {
       case 'call': return this.#callNext();
       case 'counter_machine': case 'cash':
@@ -1146,6 +1147,11 @@ export class Shift {
 
   #onHit(p, target, dir) {
     if (p.kind === 'back') return; // 別人丟回來的，不算你丟的
+    if (p.back) { // 客人丟回來的東西打到別人：被打到的人照樣有反應，但不記在你頭上（不進事件簿、不算對人動手）
+      target.person.hit?.(dir, 1);
+      if (target.kind === 'coworker') this.voice.say({ group: 'coworker_hit', person: this.coworker, name: '珮珮姐', interrupt: false });
+      return;
+    }
     if (p.direct !== false) this.police.struckPerson(); // 直接丟中人（不是彈開波及的）：警察才會一路處理到帶走
     const who = target.kind, kind = p.kind;
     const at = target.person.getHeadPosition(new THREE.Vector3());
@@ -1197,6 +1203,7 @@ export class Shift {
   #summonBoss() {
     this.audio.play('cash_drawer', { volume: 0.4 });
     this.audio.play('number_beep');
+    if (this.react.mayhem.catches?.onBell()) return; // 剛有客人接住東西丟回來、吵著要找主管：那一段接手（mayhem/catch.js）
     if (this.bossAway) { this.hud.toast('襄理今天請假，鈴按了沒有人出來', '', 2600); return; }
     if (this.bossState !== 'office' && this.bossState !== 'patrol_wait') return;
     const svc = this.svc;
@@ -1922,6 +1929,16 @@ export class Shift {
     this.#onHit(proj, { kind: 'customer', person: c.person, customer: c }, new THREE.Vector3(0, 0, -1));
   }
   debugAudit() { this.minutes = CLOSE; this.#closeShop(); this.#startAudit(); }
+  // 測試用：真的從你手上朝某個人丟一樣東西（會飛、會被接住、會彈開）。kind 同 debugHit
+  debugThrow(kind = 'ticket', c = this.svc?.customer) {
+    if (!c) return null;
+    const h = c.person.getHeadPosition(new THREE.Vector3()), P = this.player, dx = h.x - P.pos.x, dz = h.z - P.pos.z;
+    P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(h.y - this.camera.position.y, Math.hypot(dx, dz));
+    this.held = kind === 'ticket' ? null : { kind, mesh: new THREE.Group() };
+    const n = this.projectiles.list.length;
+    this.#throw();
+    return this.projectiles.list[n] ?? null;
+  }
 
   // 給 main 用：丟東西目標清單
   refreshTargets() {

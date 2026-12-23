@@ -1,6 +1,6 @@
 // 防身用品檢查：四種武器拿、用、收；弱勢打不死；窗口客人倒下後能叫下一位；警衛收得完多具；
 // 員警到場有人／沒人兩種結果；襄理請假玩到 15:30；全程沒有 JS 錯誤；最後量用武器亂玩能撐多久。
-// node tools/weapons-test.mjs [baseUrl=http://localhost:5173/]    ONLY=basics,fragile,who,cart,police,chill,pace   RUNS=3（不收屍量幾局）
+// node tools/weapons-test.mjs [baseUrl=http://localhost:5173/]    ONLY=basics,fragile,who,catch,cart,police,chill,pace   RUNS=3（不收屍量幾局）
 import { chromium } from 'playwright-core';
 
 const base = process.argv[2] ?? 'http://localhost:5173/';
@@ -38,7 +38,7 @@ const HELPERS = () => {
       return A.count.ended > n0;
     },
     // 把大廳裡等的人都換成一般客人、站到大廳中間空地排開：放倒幾位才不會看當天來了幾個阿嬤、有沒有被柱子擋住
-    ordinary() { const e = { arch: 'uncle', who: '大叔', emo: '不耐煩', cat: '存提匯款與票據', protected: false }; s.crowd.list.filter((c) => c.state === 'waiting').forEach((c, i) => { c.event = { ...c.event, ...e }; s.react.traits.delete(c.person); c.person._look.feature = null; if (c.seat) { c.seat.taken = null; c.seat = null; } c.sit = 0; c.pos.set(-5.2 + i * 1.5, 0, -5.4); }); g.advance(0.1); },
+    ordinary() { const e = { arch: 'uncle', who: '大叔', emo: '不耐煩', cat: '存提匯款與票據', protected: false }; s.crowd.list.filter((c) => c.state === 'waiting').forEach((c, i) => { c.event = { ...c.event, ...e }; s.react.traits.delete(c.person); Object.assign(c.person._look, { feature: null, kind: 'uncle' }); if (c.seat) { c.seat.taken = null; c.seat = null; } c.sit = 0; c.pos.set(-5.2 + i * 1.5, 0, -5.4); }); g.advance(0.1); },
     targets() { return s.crowd.list.filter((c) => ['waiting', 'at_window', 'visitor'].includes(c.state) && !this.guarded(c)); },
     guarded(c) { return A.protects({ kind: 'customer', customer: c, person: c.person }); }, // 武器打不到的人（長輩、抱小孩的、移工、弱勢）
     kinds() { const k = {}; for (const e of s.ledger.timeline) { const n = e.kind.replace(/_more$/, ''); k[n] = (k[n] ?? 0) + 1; } return k; }, // 第三筆以後種類會加 _more，這裡算在一起
@@ -46,8 +46,8 @@ const HELPERS = () => {
   return true;
 };
 
-async function open(name, { chill = false } = {}) {
-  const page = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
+async function open(name, { chill = false, vp = { width: 640, height: 360 }, touch = false } = {}) {
+  const page = await (await browser.newContext({ viewport: vp, isMobile: touch, hasTouch: touch })).newPage();
   page.on('pageerror', (e) => { if (!/Pointer Lock/.test(e.message)) errors.push(`${name}: ${e.message}`); });
   await page.goto(base + '?shot=play&quality=low', { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.__game?.shift?.react?.mayhem?.weapons && window.__game.shift.react.mayhem.world?.ready, null, { timeout: 120000 });
@@ -210,6 +210,63 @@ if (want('who')) jobs.push((async () => {
   check('其他人刀、手槍、霰彈槍都打得死，皮鞭都不會', die.every((x) => x.dead.join() === '刀,手槍,霰彈槍'), JSON.stringify(die.filter((x) => x.dead.join() !== '刀,手槍,霰彈槍').map((x) => [x.who, x.dead])));
   check('大廳訪客阿嬤、外場的阿嬤和被騙的同學打不到', r.visitor && r.errands === 'grandma:true,student:true,delivery:false,uncle:false', r.errands);
   check('前面的人被打倒，站在後面的退休老師不受波及', r.chain.length === 4 && r.chain.every((x) => x.killed && !x.hurt), JSON.stringify(r.chain));
+})());
+
+// ---------- 2c. 跟「客人接住丟回來」（catch.js）接在一起；鈴和抽屜互不擋到 ----------
+if (want('catch')) for (const [w, vp] of [['桌機', { width: 1366, height: 768 }], ['手機直式', { width: 390, height: 844 }]]) jobs.push((async () => {
+  const page = await open('catch-' + w, { vp, touch: w !== '桌機' });
+  const r = await page.evaluate(() => {
+    const { g, s, P, W, A } = T, C = s.react.mayhem.catches, out = { stages: [] }, calls = [], V = P.pos.constructor;
+    const call = s.police.call.bind(s.police); s.police.inspect = () => false; s.police.call = (k, o) => { calls.push(k + ':' + (o?.text ?? '')); return call(k, o); };
+    const until = (f, sec = 8) => { for (let t = 0; t < sec; t += 1 / 30) { if (f()) return true; g.advance(1 / 30); } return false; };
+    const clean = () => { C.clear(); C.force = null; s.projectiles.clear(); C.looseList.length = 0; s.react.informer = null; s.minutes = 14 * 60 + 10; W.debug('equip', 'pistol'); };
+    const facing = { kind: 'ticket', v: new V(0, 0, -1) };
+    const start = (stage) => { // 拿著槍、丟印章，演到指定的那一段；手上有東西接不了的換一位
+      for (let i = 0; i < 8; i++) {
+        clean(); const c = T.cust(); c.person.setAction('idle'); if (!C.eligible(facing, c)) continue;
+        C.force = true; s.debugThrow('stamp', c);
+        if (until(() => C.seq?.c === c && C.seq.stage === stage, 9)) { C.force = null; return c; }
+      }
+      return null;
+    };
+    for (const st of ['reach', 'hold', 'windup', 'thrown', 'wait']) {
+      const c = start(st); if (!c) { out.stages.push({ st, missing: true }); continue; }
+      const name = s.react.nameOf(c), n0 = calls.length, l0 = s.ledger.timeline.length, mesh = C.seq.mesh;
+      for (let i = 0; i < 3 && !c.dead; i++) T.fireAt(T.head(c));
+      const row = { st, dead: !!c.dead, left: C.acts.some((q) => q.c === c), dropped: !mesh || C.looseList.some((p) => p.mesh === mesh) };
+      g.advance(12);
+      const log = s.ledger.timeline.slice(l0), all = s.ledger.timeline.filter((e) => e.text?.includes(name)).map((e) => e.kind);
+      row.calls = calls.slice(n0).filter((x) => x.includes(name)); row.tell = log.filter((e) => e.kind === 'complaint' && (e.who === name || e.text.includes(name))).length + (s.react.informer?.c === c ? 1 : 0);
+      row.kinds = [...new Set(all)].join();
+      out.stages.push(row);
+    }
+    // 拿著武器照樣被丟中
+    { const h0 = C.stats.backHit, c = start('thrown'); out.armed = !!c && W.cur === 'pistol'; until(() => C.seq?.result, 4); out.armedHit = C.stats.backHit > h0; }
+    // 手上拿著沒收武器的退休老師、倒在地上的人不接
+    clean(); { const c = T.cust('office', { who: '退休老師', fragile: false }); T.fireAt(T.head(c)); c.person.setAction('idle'); out.keeper = W.lockT > 0 ? C.whyNot(facing, c) : '沒有沒收'; W.lockT = 0; }
+    clean(); { const c = T.cust(); for (let i = 0; i < 3 && !c.dead; i++) T.fireAt(T.head(c)); out.corpse = c.dead ? C.whyNot(facing, c) : '沒倒'; }
+    // 鈴和抽屜：從位子上看過去，準星對得到、手指點得到。點擊只看點到誰，不真的按下去（lastTap 是「點到了」之後第一個被寫的欄位）
+    clean(); W.debug('equip', null); T.cust(); out.reach = {};
+    Object.defineProperty(s, 'lastTap', { configurable: true, get() { return null; }, set() { throw new Error('picked'); } });
+    const pick = (q) => { const n = q.clone().project(s.camera); s.hover = null; let far = false; try { far = s.tapAt(n.x, n.y, 0, 0); } catch (e) { if (e.message !== 'picked') throw e; } return Math.abs(n.x) > 1 || Math.abs(n.y) > 1 ? '畫面外' : far ? '太遠' : s.hover?.id ?? '沒點到'; };
+    for (const open of [false, true]) {
+      if (W.drawerOpen !== open) W.use({ id: 'wp:drawer' }); W.debug('equip', null); g.advance(1);
+      for (const id of ['boss_bell', 'wp:drawer']) {
+        let m = null; s.scene.traverse((o) => { if (!m && o.isMesh && o.userData.interact?.id === id) m = o; });
+        P.pos.set(0, 0, 1.05); m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox, at = (kx, ky) => new V(b.min.x + (b.max.x - b.min.x) * kx, b.min.y + (b.max.y - b.min.y) * ky, id === 'boss_bell' ? 0 : b.max.z).applyMatrix4(m.matrixWorld);
+        const aim = at(0.5, 0.5); T.look(aim); g.advance(0.1); T.look(aim); g.advance(0.05);
+        out.reach[`${id} 抽屜${open ? '開' : '關'}`] = [s.hover?.id, ...[[0.5, 0.5], [0.3, 0.5], [0.7, 0.5]].map(([x, y]) => pick(at(x, y)))];
+      }
+    }
+    delete s.lastTap;
+    return out;
+  });
+  console.log(`\n[接住丟回來 × 武器，${w}]`);
+  for (const x of r.stages) check(`${x.st} 的時候被開槍：那一段收掉、東西落地、沒有報警告狀，接住和擊殺都有記`, !x.missing && x.dead && !x.left && x.dropped && !x.calls.length && !x.tell && /wp_kill/.test(x.kinds) && (x.st === 'reach' || /catch/.test(x.kinds)) && (!['thrown', 'wait'].includes(x.st) || /catch_back/.test(x.kinds)), JSON.stringify(x));
+  check('拿著槍照樣被丟回來的東西打中', r.armed && r.armedHit);
+  check('拿著沒收武器的老師、倒下的人不接東西', /^倒下了/.test(r.keeper) && /^倒下了/.test(r.corpse), `${r.keeper}／${r.corpse}`);
+  check('鈴和抽屜互不擋到（準星一次、點擊三處，抽屜開關各一輪）', Object.entries(r.reach).every(([k, v]) => v.every((id) => k.startsWith(id + ' '))), JSON.stringify(r.reach));
+  await page.context().close();
 })());
 
 // ---------- 3. 警衛收多具、自己拖去藏 ----------
