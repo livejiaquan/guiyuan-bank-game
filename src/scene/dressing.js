@@ -1,4 +1,4 @@
-// 分行裡「有人在用」的痕跡：櫃檯正面的木皮和踢腳、窗口號碼燈、牆上和柱子上的告示、消防設備、
+// 分行裡「有人在用」的痕跡：櫃檯正面的木皮和踢腳、牆上和柱子上的告示、消防設備、
 // 後場的公文櫃和業績白板，還有桌上、大廳那些拿得起來的小東西。
 //
 // 小東西全部合成一個 mesh（一個 draw call），但每一件都留著自己的資料，掛在 branch.breakables：
@@ -14,7 +14,7 @@ import { atlasPlane, std, tint } from './builder.js';
 
 const WX = [-6, -3, 0, 3, 6], TOP = 1.101; // 跟 branch.js 的 WINDOWS_X、檯面高度一致
 
-// ---------- 告示、貼紙、號碼燈：畫在同一張圖上 ----------
+// ---------- 告示、貼紙：畫在同一張圖上 ----------
 function prints() {
   const cells = {};
   const tex = canvasTexture(1024, 1024, (g, W) => {
@@ -40,10 +40,6 @@ function prints() {
       g.fillStyle = BRAND.red; g.fillRect(0, 0, w, 44); t('臨櫃辦理請備妥', w / 2, 23, 25, '#fff', 800);
       t('身分證件', w / 2, 82, 28, '#111', 900); t('原留印鑑・存摺', w / 2, 120, 28, '#111', 900);
       t('忘記帶的話，我們也變不出來', w / 2, 168, 17, pen, 700, -0.03);
-    });
-    for (let n = 1; n <= 5; n++) tile(`led${n}`, 96, 60, '#140606', (w, h) => {
-      g.shadowColor = '#ff3b30'; g.shadowBlur = 8;
-      t(String(n), 26, h / 2 + 2, 46, '#ff4136', 900); t(n === 5 ? '暫停' : '服務中', 66, h / 2 + 2, 15, n === 5 ? '#ffb020' : '#49e06a', 800);
     });
     tile('exit', 300, 100, '#0b8a3e', (w, h) => {
       g.fillStyle = '#fff'; g.fillRect(14, 16, 62, 68);
@@ -144,11 +140,6 @@ export function dressBranch(root, B, M) {
     B.box(2.68, 0.014, 0.02, wx, 0.958, -0.432, M.steel, { shadow: false });
     B.box(2.68, 0.1, 0.03, wx, 0.05, -0.405, M.black, { shadow: false });
     for (const dx of [-0.45, 0.45]) { B.cyl(0.006, 0.006, 0.05, wx + dx, 0.97, -0.46, M.steel, { rx: Math.PI / 2 }, 6); B.cyl(0.006, 0.006, 0.035, wx + dx, 0.955, -0.485, M.steel, {}, 6); }
-    // 窗口號碼燈：小小一塊雙面的，架在左邊玻璃上緣；行員這一面也看得到自己窗口的狀態
-    B.box(0.012, 0.1, 0.012, wx - 1.2, TOP + 0.81, -0.26, M.steel, { shadow: false });
-    B.box(0.2, 0.115, 0.03, wx - 1.2, TOP + 0.915, -0.26, M.black, { shadow: false });
-    print(`led${i + 1}`, 0.184, 0.105, wx - 1.2, TOP + 0.915, -0.2755, N);
-    print(`led${i + 1}`, 0.184, 0.105, wx - 1.2, TOP + 0.915, -0.2445);
     // 玻璃上緣的不鏽鋼壓條
     for (const s of [-1, 1]) B.box(0.57, 0.012, 0.022, wx + s * 1.06, TOP + 0.76, -0.26, M.steel, { shadow: false });
   });

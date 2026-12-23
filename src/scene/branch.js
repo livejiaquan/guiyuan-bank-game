@@ -16,6 +16,7 @@ import { LOW } from '../game/quality.js';
 import { buildShell } from './shell.js';
 import { buildStanchions } from './stanchions.js';
 import { dressBranch } from './dressing.js';
+import { buildCallBoard } from './callboard.js';
 import { weave } from './surfaces.js';
 
 export const WINDOWS_X = [-6, -3, 0, 3, 6]; // 1~5 號櫃檯
@@ -132,11 +133,8 @@ export function buildBranch(scene) {
     n.position.set(x, 2.72, -0.33); root.add(n);
   });
 
-  // 叫號 LED（大廳側，掛在橫帶上方）
-  const lobbyLed = ledBoard(640, 200, { size: 104 });
-  const led = signMesh(lobbyLed.tex, 1.8, 0.5, { emissive: 1.2 });
-  led.position.set(0, 3.13, -0.32); root.add(led);
-  B.box(1.9, 0.56, 0.1, 0, 3.13, -0.28, M.black);
+  // 叫號顯示器（大廳側，掛在橫帶上方）和各窗口的號碼燈，跟叫號連動（callboard.js）
+  const lobbyLed = buildCallBoard(root, B, M, WINDOWS_X, COUNTER_TOP + 0.051);
   // 櫃員側小螢幕（玩家看得到的叫號狀態）
   const tellerLed = ledBoard(512, 200, { size: 92 });
   const tled = signMesh(tellerLed.tex, 0.62, 0.24, { emissive: 1.2 });
