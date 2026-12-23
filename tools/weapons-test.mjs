@@ -1,6 +1,6 @@
 // 防身用品檢查：四種武器拿、用、收；弱勢打不死；窗口客人倒下後能叫下一位；警衛收得完多具；
 // 員警到場有人／沒人兩種結果；襄理請假玩到 15:30；全程沒有 JS 錯誤；最後量用武器亂玩能撐多久。
-// node tools/weapons-test.mjs [baseUrl=http://localhost:5173/]    ONLY=basics,fragile,cart,police,chill,pace   RUNS=3（不收屍量幾局）
+// node tools/weapons-test.mjs [baseUrl=http://localhost:5173/]    ONLY=basics,fragile,who,cart,police,chill,pace   RUNS=3（不收屍量幾局）
 import { chromium } from 'playwright-core';
 
 const base = process.argv[2] ?? 'http://localhost:5173/';
@@ -23,7 +23,8 @@ const HELPERS = () => {
     st() { return { phase: s.phase, enabled: P.enabled, cur: W.cur, cd: W.cd, jam: W.jamT, raise: W.raise, reload: W.reloading, ammo: { ...W.ammo }, refused: A.refused, cops: A.cops.state, list: s.projectiles.list.length, timeline: s.ledger.timeline.slice(-5).map((e) => e.text) }; }, // 沒過的時候印出來看
     alive() { return g.state() === 'play' && s.phase !== 'ended'; },
     // 窗口來一位指定的客人，站好
-    cust(arch = 'uncle', o = { fragile: false }) { const old = s.svc?.customer; if (old) { s.react.k.endService({}); old.pos.set(0, 0, -11.8); } /* 上一位先離開窗口，不然兩個人疊在同一個位置，會打到前面那位 */ s.debugArch(arch, o); g.advance(7); const c = s.svc?.customer; for (let i = 0; i < 20 && c && s.react.mayhem.bodies.busy(c.person); i++) g.advance(0.5); /* 剛被旁邊倒下的人撞倒：等他站起來 */ P.pos.set(0, 0, 1.05); return c; },
+    cust(arch = 'uncle', o = { fragile: false }) { const old = s.svc?.customer; if (old) { s.react.k.endService({}); old.pos.set(0, 0, -11.8); } /* 上一位先離開窗口，不然兩個人疊在同一個位置，會打到前面那位 */ s.debugArch(arch, { who: o.fragile === false ? { uncle: '開計程車的大哥', office: '房仲業務' }[arch] : null, ...o }); g.advance(7); // uncle、office 裡有退休阿伯、退休老師（打不死），一般客人要指定
+      const c = s.svc?.customer; for (let i = 0; i < 20 && c && s.react.mayhem.bodies.busy(c.person); i++) g.advance(0.5); /* 剛被旁邊倒下的人撞倒：等他站起來 */ P.pos.set(0, 0, 1.05); return c; },
     // 對著 q 用現在手上的武器按一下
     fireAt(q) { this.look(q); g.advance(0.05); this.look(q); /* 站的地方有椅子會被推開一點，站穩了再瞄一次 */ W.debug('ready'); P.onAction('throw'); },
     // 在大廳裡走到一位客人旁邊，對著他打到倒為止。回傳有沒有倒
@@ -37,8 +38,9 @@ const HELPERS = () => {
       return A.count.ended > n0;
     },
     // 把大廳裡等的人都換成一般客人、站到大廳中間空地排開：放倒幾位才不會看當天來了幾個阿嬤、有沒有被柱子擋住
-    ordinary() { const e = { arch: 'uncle', who: '大叔', emo: '不耐煩', cat: '存提匯款與票據', protected: false }; s.crowd.list.filter((c) => c.state === 'waiting').forEach((c, i) => { c.event = { ...c.event, ...e }; s.react.traits.delete(c.person); if (c.seat) { c.seat.taken = null; c.seat = null; } c.sit = 0; c.pos.set(-5.2 + i * 1.5, 0, -5.4); }); g.advance(0.1); },
-    targets() { return s.crowd.list.filter((c) => ['waiting', 'at_window', 'visitor'].includes(c.state) && !s.react.isFragileCust(c) && !c.flattened); },
+    ordinary() { const e = { arch: 'uncle', who: '大叔', emo: '不耐煩', cat: '存提匯款與票據', protected: false }; s.crowd.list.filter((c) => c.state === 'waiting').forEach((c, i) => { c.event = { ...c.event, ...e }; s.react.traits.delete(c.person); c.person._look.feature = null; if (c.seat) { c.seat.taken = null; c.seat = null; } c.sit = 0; c.pos.set(-5.2 + i * 1.5, 0, -5.4); }); g.advance(0.1); },
+    targets() { return s.crowd.list.filter((c) => ['waiting', 'at_window', 'visitor'].includes(c.state) && !this.guarded(c)); },
+    guarded(c) { return A.protects({ kind: 'customer', customer: c, person: c.person }); }, // 武器打不到的人（長輩、抱小孩的、移工、弱勢）
     kinds() { const k = {}; for (const e of s.ledger.timeline) { const n = e.kind.replace(/_more$/, ''); k[n] = (k[n] ?? 0) + 1; } return k; }, // 第三筆以後種類會加 _more，這裡算在一起
   };
   return true;
@@ -93,7 +95,7 @@ if (want('basics')) jobs.push((async () => {
     out.nextCalled = !!s.svc?.arrived && s.svc.customer !== c;
     out.nextDbg = { svc: !!s.svc, arrived: !!s.svc?.arrived, state: s.svc?.customer?.state, same: s.svc?.customer === c, waiting: s.crowd.list.filter((x) => x.state === 'waiting').length, phase: s.phase, paused: s.paused };
     // 手槍：打身體兩槍
-    c = s.svc?.customer; if (!c || s.react.isFragileCust(c)) c = T.cust();
+    c = s.svc?.customer; if (!c || T.guarded(c)) c = T.cust();
     W.debug('equip', 'pistol'); T.fireAt(T.chest(c)); g.advance(0.2); out.pistolBody1 = !c.dead;
     if (!c.dead && s.crowd.list.includes(c)) { T.fireAt(T.chest(c)); g.advance(0.2); } out.pistolBody2 = !!c.dead;
     // 手槍：打頭一槍
@@ -164,6 +166,50 @@ if (want('fragile')) jobs.push((async () => {
   check('時間到了才拿得回來', r.backAfter);
   check('對弱勢的人按了 48 下：沒有人倒下、沒有「弱勢受傷」紀錄', r.ended === 0 && r.hurt === 0, `倒 ${r.ended}、hurt ${r.hurt}`);
   await page.context().close();
+})());
+
+// ---------- 2b. 每一種稱呼都打一遍：誰打得死、誰打不死；訪客、外場任務、連鎖倒地也一樣 ----------
+const GUARD_LIST = ['退休老師', '退休阿伯', '常客阿嬤', '抱小孩的媽媽', '外籍移工'];
+if (want('who')) jobs.push((async () => {
+  // 24 種人 × 4 種武器超過一班的長度：分三頁跑，時鐘固定在 14:10，員警不進場（這裡只看打不打得死）
+  const parts = await Promise.all([0, 1, 2].map(async (part) => { const page = await open('who' + part); const r = await page.evaluate((part) => {
+    const { g, s, P, W, A } = T, out = { rows: [] }, B = s.react.mayhem.bodies;
+    const whos = new Map(); for (const e of s.deck.events) { const w = whos.get(e.who) ?? { arch: e.arch, open: 0 }; if (!e.protected && e.arch !== 'grandma' && !/眼眶|快哭/.test(e.emo ?? '')) w.open++; whos.set(e.who, w); }
+    s.police.inspect = () => false; const tick = () => { s.minutes = 14 * 60 + 10; s.crowd.list.filter((c) => c.state === 'waiting').slice(4).forEach((c) => s.crowd.leave(c)); };
+    for (const [who, w] of [...whos].filter((_, i) => i % 3 === part)) {
+      const row = { who, arch: w.arch, fragile: !w.open, dead: [], conf: 0, hurt: false };
+      for (const k of ['whip', 'knife', 'pistol', 'shotgun']) {
+        tick(); const c = T.cust(w.arch, { who, fragile: !w.open }); if (!c) { row.missing = true; break; }
+        for (let i = 0; i < 4 && !c.dead; i++) { W.lockT = 0; W.debug('equip', k); T.fireAt(i % 2 ? T.head(c) : T.chest(c)); if (W.lockT > 0) row.conf++; g.advance(0.25); if (B.busy(c.person)) row.hurt = true; }
+        if (c.dead) row.dead.push(({ whip: '皮鞭', knife: '刀', pistol: '手槍', shotgun: '霰彈槍' })[k]); if ((c.wpHp ?? 2) < 2 || c.whips) row.hurt = true;
+      }
+      W.lockT = 0; out.rows.push(row);
+    }
+    // 大廳訪客：回來理論的阿嬤和她的家人
+    const v = s.crowd.visitor('grandma', { who: '補摺機那位阿嬤' }); out.visitor = T.guarded(v);
+    // 外場任務的人：照任務表的長相各做一位
+    out.errands = ['grandma', 'student', 'delivery', 'uncle'].map((a) => { const c = s.crowd.visitor(a, { who: '' }), old = s.errand; s.errand = { def: { canHit: a !== 'grandma', scam: a === 'student' } }; const y = A.protects({ kind: 'errand', person: c.person }); s.errand = old; return a + ':' + y; }).join(',');
+    // 連鎖倒地、霰彈：退休老師站在被打的人正後方和旁邊
+    out.chain = [];
+    for (const k of ['shotgun', 'pistol', 'shotgun', 'pistol']) {
+      tick(); const old = T.cust('office', { who: '退休老師', fragile: false }), victim = T.cust(); if (!old || !victim) continue;
+      old.state = 'waiting'; old.path = []; old.seat = null; old.pos.set(0.25, 0, -2.5); victim.pos.set(0, 0, -1.6); W.lockT = 0; W.debug('equip', k);
+      let hurt = false; for (let i = 0; i < 3 && !victim.dead; i++) { T.fireAt(T.head(victim)); old.pos.set(0.25, 0, -2.5); }
+      for (let i = 0; i < 40; i++) { g.advance(0.05); hurt ||= B.busy(old.person) || !!old.dead; }
+      out.chain.push({ k, killed: !!victim.dead, hurt });
+    }
+    return out;
+  }, part); await page.context().close(); return r; }));
+  const r = { ...parts[0], rows: parts.flatMap((x) => x.rows) };
+  console.log('\n[每一種稱呼都打一遍]');
+  const live = r.rows.filter((x) => !x.dead.length), die = r.rows.filter((x) => x.dead.length);
+  console.log('  打不死：' + live.map((x) => x.who + (x.conf ? '（會沒收）' : '')).join('、')); console.log('  打得死：' + die.map((x) => x.who).join('、'));
+  check('每一種稱呼都有測到', r.rows.length >= 24 && r.rows.every((x) => !x.missing), `${r.rows.length} 種`);
+  check('長輩、抱小孩的、移工四種武器都打不死，也沒倒、沒被抽到', GUARD_LIST.every((w) => { const x = r.rows.find((q) => q.who === w); return x && !x.dead.length && !x.hurt; }), JSON.stringify(r.rows.filter((x) => GUARD_LIST.includes(x.who) && (x.dead.length || x.hurt))));
+  check('退休老師、阿嬤會沒收', ['退休老師', '常客阿嬤'].every((w) => r.rows.find((q) => q.who === w)?.conf > 0));
+  check('其他人刀、手槍、霰彈槍都打得死，皮鞭都不會', die.every((x) => x.dead.join() === '刀,手槍,霰彈槍'), JSON.stringify(die.filter((x) => x.dead.join() !== '刀,手槍,霰彈槍').map((x) => [x.who, x.dead])));
+  check('大廳訪客阿嬤、外場的阿嬤和被騙的同學打不到', r.visitor && r.errands === 'grandma:true,student:true,delivery:false,uncle:false', r.errands);
+  check('前面的人被打倒，站在後面的退休老師不受波及', r.chain.length === 4 && r.chain.every((x) => x.killed && !x.hurt), JSON.stringify(r.chain));
 })());
 
 // ---------- 3. 警衛收多具、自己拖去藏 ----------
@@ -242,7 +288,7 @@ const PACE = ([mode, cap]) => {
       const L = T.targets().filter((c) => c.state === 'waiting');
       const weapon = order[i++ % order.length];
       W.lockT = 0; W.debug('equip', weapon);
-      if (w && s.react.isFragileCust(w)) { P.pos.set(0, 0, 1.05); if (stuck++ === 0) { T.fireAt(T.chest(w)); fired++; } else if (stuck > 3) { s.react.k.endService({}); stuck = 0; } }
+      if (w && T.guarded(w)) { P.pos.set(0, 0, 1.05); if (stuck++ === 0) { T.fireAt(T.chest(w)); fired++; } else if (stuck > 3) { s.react.k.endService({}); stuck = 0; } }
       else if (w) { stuck = 0; P.pos.set(0, 0, 1.05); press(w, weapon); }
       else if (L.length && (!s.svc || i % 3 === 0)) { const c = L[Math.floor(Math.random() * L.length)]; P.pos.set(Math.max(-8, Math.min(8, c.pos.x + 0.9)), 0, Math.max(-13, Math.min(-1.4, c.pos.z + 0.9))); press(c, weapon); }
       else { P.pos.set(0, 0, 1.05); if (!s.svc) P.onAction('quick:call'); }

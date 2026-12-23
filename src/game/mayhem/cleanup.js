@@ -1,6 +1,6 @@
 // 動手之後的事：人倒下去不再起來、旁邊的人各自反應、叫警衛阿龍推車來「代為保管」、自己拖去藏、有人報警、員警到場。
 // 調性：銀行一本正經，大家照流程處理。殺了人，行裡在乎的是表單有沒有填。
-// 界線：弱勢的客人（react.isFragileCust）打不到也殺不死——卡彈、打結，或被阿嬤沒收；流彈也碰不到。
+// 界線：弱勢的客人、長輩、抱小孩的人（protects()）打不到也殺不死——卡彈、打結，或被阿嬤、退休老師沒收；流彈、連鎖倒地也碰不到。
 //       行員、警衛被打只會誇張倒地，過一下爬起來抱怨。沒有血、沒有傷口。
 // 做法參考：Hitman（屍體被看到才有後果、可以拖去藏、一個容器放兩具）、Postal 2（世界照常運轉）、Goat Simulator（被撞飛的人帶倒一排）。
 import * as THREE from 'three';
@@ -27,6 +27,9 @@ const LOAD_SEC = 0.9, COVER_SEC = 0.5, MOP_SEC = 1.0;
 const DRAG_HOLD = 0.3; // 按住互動多久變成拖著走
 const HIDE_PLANTS = [[8.2, -13.2], [-8.2, -2], [8.2, -2]], HIDE_R = 1.4; // 大廳三盆發財樹；櫃檯後面（z > 0.7）也算藏好
 const REFILL_BELOW = 5, REFILL = [4, 8]; // 動過手之後，等候的人少於幾位就加快補人（幾秒來一位）
+// 武器一律打不到的人（事件資料的 protected 沒有涵蓋長輩和抱小孩的人，所以照稱呼和長相再擋一次）
+const GUARDED_WHO = /阿嬤|阿公|阿伯|老師|抱小孩|移工/;
+const GUARDED_ARCH = new Set(['grandma', 'scam_victim']);
 const BOSS_GAP = 90; // 襄理出來看一次之後隔多久才會再出來
 const MAX_WET = 4; // 「小心地滑」最多留幾個
 const LOBBY = { minX: -8.2, maxX: 8.2, minZ: -13.2, maxZ: -1.25 };
@@ -112,7 +115,7 @@ export class Aftermath {
     this.cops = { state: 'idle', t: 0, eta: 0, left: -999, siren: false, scold: -999, caught: false };
     this.count = { ended: 0, kept: 0, hid: 0, shots: 0, visits: 0 };
     this.haulI = Math.floor(Math.random() * 8); this.bossI = 0; this.bossCd = 0; this.sayCd = 0; this.panicCd = 0; this.propCd = {}; this.newT = 0; this.refused = 0;
-    this.patrolSaid = false; this.jamLogged = false; this.granny = null; this.logN = {};
+    this.keeper = '阿嬤'; this.patrolSaid = false; this.jamLogged = false; this.granny = null; this.logN = {};
     this.grannyProp?.parent?.remove(this.grannyProp); this.grannyProp = null;
   }
 
@@ -124,17 +127,21 @@ export class Aftermath {
 
   // ---------- 誰打不下去 ----------
   protects(t) {
-    if (t.kind === 'customer') return !!this.m.react.isFragileCust(t.customer) || !!t.customer.flattened;
-    if (t.kind === 'errand') return !this.s.errand?.def?.canHit;
-    return false;
+    if (t.kind !== 'customer' && t.kind !== 'errand') return false;
+    const c = t.customer, def = this.s.errand?.def, look = t.person._look;
+    if (look?.feature === 'elder' || look?.build === 'elder' || GUARDED_ARCH.has(look?.kind)) return true; // 長相是長輩、阿嬤、被騙的人（大廳訪客、外場任務也一樣）
+    if (t.kind === 'errand') return !def?.canHit || !!def.scam || GUARDED_WHO.test(def.npc?.who ?? '');
+    return !!c.flattened || GUARDED_WHO.test(`${c.event?.who ?? ''}${c.label ?? ''}`) || GUARDED_ARCH.has(c.event?.arch) || !!c.event?.protected || !!this.m.react.isFragileCust(c);
   }
-  // 對著弱勢的人按下去：打不出去。阿嬤在旁邊就直接沒收。回傳要卡幾秒
+  // 對著弱勢的人按下去：打不出去。阿嬤、退休老師在旁邊就直接沒收。回傳要卡幾秒
   refuse(t, weapon) {
     const s = this.s, c = t.customer;
     this.refused++;
-    if (c?.event?.arch === 'grandma' && c.pos.distanceTo(s.player.pos) < 5) {
+    const teacher = /老師/.test(c?.event?.who ?? '');
+    if ((c?.event?.arch === 'grandma' || teacher) && c.pos.distanceTo(s.player.pos) < 5) {
       c.person.setAction('angry_point');
-      this.#say(c.person, this.#name(c), lines('grandma')[this.refused % 2], 'grandma');
+      this.keeper = teacher ? '老師' : '阿嬤';
+      if (teacher) this.#caption(c, '這個沒收。下課再來找我拿。'); else this.#say(c.person, this.#name(c), lines('grandma')[this.refused % 2], 'grandma');
       this.m.sound.one('武器:被沒收', 'o_soft', undefined, { volume: 0.9, force: true });
       this.#later(3.6, () => { if (!c.dead && c.person.action === 'angry_point') c.person.setAction(c.state === 'at_window' ? 'idle' : c.idleAction ?? 'idle'); });
       // 東西真的在阿嬤手上：先舉起來給你看，手放下就跟著收到櫃檯底下
@@ -142,7 +149,7 @@ export class Aftermath {
       const prop = this.grannyProp = this.w.models[weapon].clone(); prop.visible = true;
       prop.scale.multiplyScalar(1.5); prop.rotation.set(0, Math.PI / 2, 0.15); c.person.group.add(prop); this.granny = c; this.#holdProp();
       this.w.confiscate(CONFISCATE_SEC);
-      s.hud.toast(`${WEAPONS[weapon].name}被阿嬤沒收了，${CONFISCATE_SEC} 秒後才會放回抽屜`, '', 3600);
+      s.hud.toast(`${WEAPONS[weapon].name}被${this.keeper}沒收了，${CONFISCATE_SEC} 秒後才會放回抽屜`, '', 3600);
       this.#log('wp_confiscate', `${this.#name(c)} 沒收行員的${WEAPONS[weapon].name}，代為保管`, { who: this.#name(c) });
       return 0;
     }
@@ -157,11 +164,13 @@ export class Aftermath {
     if (!prop?.parent || !hand) return;
     hand.getWorldPosition(v2); prop.position.copy(p.group.worldToLocal(v2)); prop.position.y += 0.05; prop.position.z += 0.03;
   }
+  // 退休老師的話沒有錄音：只上字幕，配一聲咕噥
+  #caption(c, text) { this.s.voice.subtitle?.(this.#name(c), text, 3); this.m.sound.vocal('mutter', c.voice !== 'm', c.pos, { volume: 0.8 }); }
   returned() {
-    this.s.hud.toast('阿嬤把東西放回抽屜了');
+    this.s.hud.toast(`${this.keeper}把東西放回抽屜了`);
     const c = this.granny; this.granny = null;
     this.grannyProp?.parent?.remove(this.grannyProp); this.grannyProp = null;
-    if (c && !c.dead && this.s.crowd.list.includes(c)) this.#say(c.person, this.#name(c), lines('grandma')[2], 'grandma');
+    if (c && !c.dead && this.s.crowd.list.includes(c)) { if (this.keeper === '老師') this.#caption(c, '拿去。下不為例。'); else this.#say(c.person, this.#name(c), lines('grandma')[2], 'grandma'); }
   }
 
   // ---------- 打到人 ----------

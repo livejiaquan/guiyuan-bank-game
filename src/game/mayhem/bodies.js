@@ -292,11 +292,13 @@ export class Bodies {
       const g = o.group.position, d = Math.hypot(g.x - at.x, g.z - at.z);
       if (d > 0.75) continue;
       if (!this.m.canSlapstick(t)) continue;
+      const wp = st.info.quiet || st.info.wp; // 武器打倒的（cleanup.js）：長輩、抱小孩的人不會被連帶撞倒
+      if (wp && this.m.weapons.after.protects(t)) continue;
       const depth = (st.info.depth ?? 0) + 1;
       const dir = new THREE.Vector3(g.x - st.anchor.x, 0, g.z - st.anchor.z).normalize();
       const big = st.strength > 0.6 && depth < 2;
       this.queue.push({ t: 0.08, fn: () => {
-        const info = { ...this.m.infoOf(t), depth };
+        const info = { ...this.m.infoOf(t), depth, wp };
         this.react(o, { zone: 'body', power: big ? 1.2 : 0.6, dir, type: big ? 'pratfall' : 'stagger', info, by: { person: st.person } });
         this.m.sound.body('soft', 'body', 0.6, g.clone().setY(1), {});
         this.m.sound.vocal('grunt', info.female, this.#head(o), { pitch: info.pitch });

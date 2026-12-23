@@ -43,8 +43,8 @@ for (const [view, opt] of Object.entries(views)) {
         hold(on) { s.timeScale = on ? 0 : 1; s.react.mayhem.fx.frozen = on; P.autoTarget = null; P.update0 ??= P.update; P.update = on ? () => {} : P.update0; }, // 停住時連手也不重算，武器才會留在手上
         adv(sec) { this.hold(false); g.advance(sec); this.hold(true); },
         fire() { this.W.debug('ready'); P.onAction('throw'); },
-        cust(arch = 'uncle', o = { fragile: false }) { s.debugArch(arch, o); this.adv(7); return s.svc?.customer; },
-        waiting() { return s.crowd.list.filter((c) => c.state === 'waiting' && !s.react.isFragileCust(c)); },
+        cust(arch = 'uncle', o = { fragile: false }) { s.debugArch(arch, { who: arch === 'uncle' ? '開計程車的大哥' : null, ...o }); this.adv(7); /* uncle 裡有退休阿伯，一般客人要指定 */ return s.svc?.customer; },
+        waiting() { return s.crowd.list.filter((c) => c.state === 'waiting' && !this.A.protects({ kind: 'customer', customer: c, person: c.person })); },
       };
       s.hud.toast = () => {}; // 提示泡泡不要擋到畫面（另外有一張專門拍提示）
       window.T.hold(true);
@@ -110,6 +110,12 @@ for (const [view, opt] of Object.entries(views)) {
     await snap('40-grandma-aim');
     await ev(() => { T.fire(); T.adv(0.9); });
     await snap('41-grandma-confiscate');
+  });
+
+  // 退休老師沒收
+  await scene('teacher', async () => {
+    await ev(() => { const c = T.cust('office', { who: '退休老師', fragile: false }); T.stand(0, 1.05); T.W.debug('equip', 'pistol'); T.look(T.head(c)); T.adv(0.2); T.fire(); T.adv(0.9); });
+    await snap('42-teacher-confiscate');
   });
 
   // 員警到場：地上還有人／處理乾淨

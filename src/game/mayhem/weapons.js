@@ -123,7 +123,7 @@ export class Weapons {
     this.drawerOpen = open;
     if (instant) { this.drawerK = open ? 1 : 0; this.drawer.position.z = DRAWER.z + this.drawerK * DRAWER.open; }
     for (const [k, o] of Object.entries(this.inTray)) o.visible = open && this.cur !== k && this.lockT <= 0;
-    const label = this.lockT > 0 ? '防身用品（阿嬤保管中）' : open ? '防身用品（關上＝收起來）' : '防身用品（打開）';
+    const label = this.lockT > 0 ? `防身用品（${this.after.keeper}保管中）` : open ? '防身用品（關上＝收起來）' : '防身用品（打開）';
     this.drawerFront.traverse((o) => { if (o.userData.interact) o.userData.interact.label = label; });
   }
 
@@ -183,7 +183,7 @@ export class Weapons {
   // ---------- 拿、換、收 ----------
   cycle() {
     if (!this.unlocked) return;
-    if (this.lockT > 0) { this.s.hud.toast(`阿嬤還在保管，再等 ${Math.ceil(this.lockT)} 秒`); this.m.sound.one('武器:沒收中', 'o_click', undefined, { volume: 0.6 }); return; }
+    if (this.lockT > 0) { this.s.hud.toast(`${this.after.keeper}還在保管，再等 ${Math.ceil(this.lockT)} 秒`); this.m.sound.one('武器:沒收中', 'o_click', undefined, { volume: 0.6 }); return; }
     const i = ORDER.indexOf(this.cur);
     this.#equip(i === ORDER.length - 1 ? null : ORDER[i + 1]);
   }
@@ -211,7 +211,7 @@ export class Weapons {
     if (id === 'wp:body') return this.after.use(h);
     const s = this.s;
     if (id === 'wp:drawer') {
-      if (this.lockT > 0) { s.hud.toast(`裡面是空的，阿嬤還在保管（${Math.ceil(this.lockT)} 秒）`); return true; }
+      if (this.lockT > 0) { s.hud.toast(`裡面是空的，${this.after.keeper}還在保管（${Math.ceil(this.lockT)} 秒）`); return true; }
       const open = !this.drawerOpen;
       this.#setDrawer(open);
       s.audio.play?.('drawer', { volume: 0.7 }); s.player.playHands('grab', 0.3);
