@@ -516,6 +516,7 @@ export class Reactions {
 
   startInformer(c, { toBoss = this.guardBusy } = {}) {
     const name = this.#name(c), s = this.s;
+    if (s.bossAway) toBoss = false; // 襄理請假：告狀只能找警衛
     this.informer = { c, near: 0, toBoss };
     c.informing = true; c.informed = true;
     c.person.setExpression('angry');
@@ -661,6 +662,7 @@ export class Reactions {
   // 襄理出來鞠躬賠罪（客人告狀、上面打電話、警察來）
   #bossComes(why = '', line = '不好意思不好意思，我來處理……', after = '（小聲）你等一下給我進來。') {
     const s = this.s;
+    if (s.bossAway) return false; // 請假：沒有人出來賠罪，這一段直接略過
     if (s.bossState !== 'office' || !s.bossWalker || s.bossBusy) return false;
     s.bossState = 'summoned';
     s.bossWalker.speed = 2.2;
@@ -1118,7 +1120,7 @@ export class Reactions {
       }, { run: true });
     });
     this.#later(2, () => this.#say(s.guard, '警衛阿龍', '欸欸欸，現在才幾點？', { interrupt: false }));
-    this.#later(repeat ? 3 : 5.5, () => this.#say(s.boss, '林襄理', '誰拉的鐵門？！升起來！'));
+    if (!s.bossAway) this.#later(repeat ? 3 : 5.5, () => this.#say(s.boss, '林襄理', '誰拉的鐵門？！升起來！'));
     s.police?.incident({ gate: true });
   }
 

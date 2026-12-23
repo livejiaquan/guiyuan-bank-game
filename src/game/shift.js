@@ -173,6 +173,10 @@ export class Shift {
       cashDiff: null, cashNote: '', auditNotes: [],
     };
     this.ledger.reset();
+    // 「襄理今天請假」：他整天不在。人從場景拿掉，也不走階梯、不巡櫃、不接客訴、叫不出來；警察最多抄資料（police.js）
+    this.bossAway = chill === true;
+    this.boss.group.visible = !this.bossAway;
+    if (this.bossAway) this.scene.remove(this.boss.group); else if (!this.boss.group.parent) this.scene.add(this.boss.group);
     // 襄理聽得到今天發生的事：客訴、或帶 boss 權重的紀錄，都會讓他走出來
     this.bossHeat = 0; this.bossLevel = 0; this.bossCd = 0; this.bossDue = null; this.bossWhy = null; this.bossBusy = false; this.bossWatch = 0;
     this.bossListener ??= (e) => this.#bossHears(e);
@@ -648,7 +652,8 @@ export class Shift {
     // 人：射線打球（頭）
     const people = [];
     if (this.svc?.customer.state === 'at_window') people.push({ id: 'customer', p: this.svc.customer.person });
-    people.push({ id: 'coworker', p: this.coworker }, { id: 'boss', p: this.boss });
+    people.push({ id: 'coworker', p: this.coworker });
+    if (!this.bossAway) people.push({ id: 'boss', p: this.boss });
     if (this.errand?.npc) people.push({ id: 'errand', p: this.errand.npc.person });
     for (const pp of people) {
       const head = pp.p.getHeadPosition(new THREE.Vector3());
@@ -1101,7 +1106,7 @@ export class Shift {
     let aim = null;
     // 自動瞄準：準星附近（約 14 度內）有人就朝他的頭丟，手機上比較丟得中
     { let best = null, bestA = 0.25; const eye = this.camera.position;
-      const cands = [this.svc?.customer.person, this.errand?.npc?.person, this.coworker, this.boss, this.guard, ...this.police.officers, ...this.crowd.list.filter((c) => c.state === 'waiting' || c.state === 'visitor').map((c) => c.person)].filter(Boolean);
+      const cands = [this.svc?.customer.person, this.errand?.npc?.person, this.coworker, this.bossAway ? null : this.boss, this.guard, ...this.police.officers, ...this.crowd.list.filter((c) => c.state === 'waiting' || c.state === 'visitor').map((c) => c.person)].filter(Boolean);
       for (const pp of cands) { const h = pp.getHeadPosition(new THREE.Vector3()); const v = h.clone().sub(eye); const d = v.length(); if (d > 14) continue; const ang = v.normalize().angleTo(dir); if (ang < bestA) { bestA = ang; best = v.clone(); aim = h; } }
       if (best) dir.copy(best).add(new THREE.Vector3(0, 0.04, 0)).normalize(); }
     const from = this.camera.position.clone().addScaledVector(dir, 0.35).add(new THREE.Vector3(0, -0.12, 0));
@@ -1177,6 +1182,7 @@ export class Shift {
   #summonBoss() {
     this.audio.play('cash_drawer', { volume: 0.4 });
     this.audio.play('number_beep');
+    if (this.bossAway) { this.hud.toast('襄理今天請假，鈴按了沒有人出來', '', 2600); return; }
     if (this.bossState !== 'office' && this.bossState !== 'patrol_wait') return;
     const svc = this.svc;
     this.bossState = 'summoned';
@@ -1269,6 +1275,7 @@ export class Shift {
   #tickStaff(dt) {
     if (this.phase !== 'shift' && this.phase !== 'closing') return;
     // 珮珮姐自己的行程在 peipei.js
+    if (this.bossAway) return; // 請假：不走階梯、不巡櫃
     if (this.#tickBossLadder(dt)) return;
     this.bossTimer -= dt;
     if (this.bossTimer <= 0 && this.bossState === 'office') {
@@ -1293,7 +1300,7 @@ export class Shift {
   // ---------- 襄理階梯：今天的事會傳到他耳朵裡 ----------
   // 客訴一件算 1，別的紀錄可以帶 boss: 1~3（例如當著他的面吃便當、誤觸警鈴）。
   #bossHears(e) {
-    if (this.phase === 'ended') return;
+    if (this.phase === 'ended' || this.bossAway) return;
     const w = e.kind === 'complaint' ? 1 : Math.max(0, Math.min(3, +e.boss || 0));
     if (!w) return;
     this.bossHeat += w;
@@ -1593,7 +1600,7 @@ export class Shift {
       complaints: L.complaints.map((c) => ({ min: c.min, who: c.who, via: c.via, text: c.text })),
       cashDiff: s.cashDiff, cashNote: s.cashNote, auditNotes: s.auditNotes ?? [],
       perf: s.perf,
-      bossTalks: L.count('boss_talk'), bossLevel: this.bossLevel,
+      bossTalks: L.count('boss_talk'), bossLevel: this.bossLevel, bossAway: this.bossAway,
       police: L.count('police_visit'), alarms: L.count('alarm_false'),
       hits: this.#hitCount(), hurt: this.#hurtCount(), filmed: L.count('filmed'),
       scams: Math.max(s.scamsStopped, L.count('scam_stopped')),
@@ -1909,7 +1916,9 @@ export class Shift {
   // 給 main 用：丟東西目標清單
   refreshTargets() {
     const t = this.crowd.list.filter((c) => !c.flattened && c.state !== 'outside').map((c) => ({ person: c.person, kind: 'customer', customer: c }));
-    t.push({ person: this.coworker, kind: 'coworker' }, { person: this.boss, kind: 'boss' }, { person: this.guard, kind: 'guard' });
+    t.push({ person: this.coworker, kind: 'coworker' });
+    if (!this.bossAway) t.push({ person: this.boss, kind: 'boss' });
+    t.push({ person: this.guard, kind: 'guard' });
     if (this.errand?.npc) t.push({ person: this.errand.npc.person, kind: 'errand' });
     for (const o of this.police?.officers ?? []) t.push({ person: o, kind: 'police' });
     this.projectiles.targets = t;
