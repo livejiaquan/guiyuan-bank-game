@@ -25,6 +25,9 @@ const PROXY = new THREE.MeshBasicMaterial({ visible: false }); // 看不到、�
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const FALL = 1.46; // 倒到底的角度（柱頭靠在底座邊緣上，不是完全貼地）
+const WALK = 2.6; // 玩家走路的速度（player.js）
+const BELT_REACH = 0.41; // 人貼在帶子的擋路框上時離帶子 0.38（框比帶子寬 0.1，人的半徑 0.28）
+const BELT_PULL = 0.65; // 正對著帶子頂這麼多秒就扯倒
 const SND = { plastic: 'plastic', paper: 'book', metal: 'metal', wood: 'wood', glass: 'plastic' };
 const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), bA = new THREE.Vector3(), bB = new THREE.Vector3(), X_AXIS = new THREE.Vector3(1, 0, 0);
 
@@ -326,6 +329,45 @@ export class Breakables {
     }
   }
 
+  // 玩家用走的頂到帶子（兩根站著的柱子中間那一段；柱子旁邊那一小段是上面「撞到柱子」在管）。
+  // 碰到的那一下：兩端的柱子晃一下、帶子繃一聲。一直往裡頂：越晃越大，頂超過半秒多就把近的那根扯倒，
+  // 隔壁照原本的規則被帶子拖倒。斜斜擦過去只算一點點，貼著帶子平行走不算。
+  // 自動走路不算；客人走路本來就不經過這裡。
+  #lean(P, auto, vx, vz, sp, dt) {
+    const pl = P.pos, go = P.moving && !auto;
+    for (const s of this.posts) for (const b of s.links) {
+      const o = this.posts[b.to]; if (!o || o.i < s.i) continue;
+      let d = 0, k = 0, nx = 0, nz = 0;
+      if (go && s.state === 'up' && o.state === 'up' && b.ref?.attached !== false) {
+        const ex = o.home.x - s.home.x, ez = o.home.z - s.home.z;
+        k = ((pl.x - s.home.x) * ex + (pl.z - s.home.z) * ez) / (ex * ex + ez * ez);
+        nx = s.home.x + ex * k - pl.x; nz = s.home.z + ez * k - pl.z; // 從人指向帶子
+        d = k > 0.02 && k < 0.98 ? Math.hypot(nx, nz) : 0;
+      }
+      // 沒貼著帶子，或是正在離開：頂的力道慢慢放掉
+      if (d < 0.05 || d > BELT_REACH || (vx * nx + vz * nz) / d < -0.05) {
+        b.press = Math.max(0, (b.press ?? 0) - dt * 1.5);
+        if (!b.press) b.stage = 0;
+        continue;
+      }
+      const near = k < 0.5 ? s : o, far = k < 0.5 ? o : s;
+      const at = { x: pl.x + nx, y: s.beltY, z: pl.z + nz };
+      tmp.set(nx / d, 0, nz / d);
+      const shake = (J, volume, rate) => {
+        this.#push(near, tmp, J, near.home); this.#push(far, tmp, J * 0.6, far.home);
+        this.m.sound.one('撞到帶子', 'belt_whip', at, { volume, rate, gap: 0.25 });
+      };
+      if (!b.stage) { b.stage = 1; shake(0.5, 0.3, 0.75); } // 剛碰到
+      b.press = (b.press ?? 0) + dt * Math.max(0, 1 - sp / WALK); // 被擋住多少就算頂多少
+      if (b.stage === 1 && b.press > BELT_PULL * 0.5) { b.stage = 2; shake(0.85, 0.45, 0.9); } // 還在頂：繃得更緊
+      if (b.press > BELT_PULL) { // 扯倒
+        b.press = 0; b.stage = 0;
+        this.m.sound.one('帶子被扯下來', 'belt_whip', at, { volume: 0.7 });
+        this.#push(near, tmp, 1.3, near.home); near.cool = 0.5;
+      }
+    }
+  }
+
   // 推一根柱子。J 夠大就倒，不夠就晃兩下
   #push(s, dir, J, at) {
     if (s.state === 'down') return;
@@ -370,13 +412,16 @@ export class Breakables {
     if (pl) {
       const vx = (pl.x - this.prev.x) / Math.max(dt, 1e-3), vz = (pl.z - this.prev.z) / Math.max(dt, 1e-3), sp = Math.hypot(vx, vz);
       this.prev.copy(pl);
+      // 自動走路（按住 Q、提示條帶路）不是玩家自己去撞的：不弄倒紅龍
+      const P = m.player, auto = !!((P.keys?.q || P.autoHeld || P.guideT > 0) && P.autoTarget);
       if (sp > 0.6 && sp < 12) {
         tmp.set(vx / sp, 0, vz / sp);
         // 場景的紅龍有擋路的框（柱子外面再多 0.1），玩家貼上去就算撞到
         const near = this.st ? 0.45 : 0.36;
-        for (const s of this.posts) if (s.state === 'up' && s.cool <= 0 && Math.hypot(pl.x - s.home.x, pl.z - s.home.z) < near && (pl.x - s.home.x) * vx + (pl.z - s.home.z) * vz < 0) { this.#push(s, tmp, 0.5 + sp * 0.45, s.home); s.cool = 0.5; m.sound.one('撞到紅龍柱', 's_body_1', s.home, { volume: 0.5 }); }
+        if (!auto) for (const s of this.posts) if (s.state === 'up' && s.cool <= 0 && Math.hypot(pl.x - s.home.x, pl.z - s.home.z) < near && (pl.x - s.home.x) * vx + (pl.z - s.home.z) * vz < 0) { this.#push(s, tmp, 0.5 + sp * 0.45, s.home); s.cool = 0.5; m.sound.one('撞到紅龍柱', 's_body_1', s.home, { volume: 0.5 }); }
         for (const it of this.items) if (it.floor && it.state === 'home' && Math.hypot(pl.x - it.pos.x, pl.z - it.pos.z) < it.r + 0.3) this.#knock(it, tmp.clone(), (2 + sp) / Math.max(1, it.mass));
       }
+      this.#lean(P, auto, vx, vz, sp, dt);
     }
     for (const s of this.posts) {
       if (s.cool > 0) s.cool -= dt;
