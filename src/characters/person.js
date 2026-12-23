@@ -28,6 +28,15 @@ const point = new THREE.Vector3();
 const POSE_PROPS = ['phone', 'ticket', 'pen', 'snack', 'cup'];
 let featureGeometry;
 
+// 整個人最上層的節點。算完位置之後才檢查有沒有穿進擋住的東西（櫃檯），
+// 所以不管是自己的動作、被打的反應還是別人疊上去的傾倒，都擋得住。
+class Root extends THREE.Bone {
+  updateMatrix() {
+    super.updateMatrix();
+    this.person?._keepOut(this.matrix);
+  }
+}
+
 class Person {
   constructor(opts) {
     const look = resolveLook(opts);
@@ -39,7 +48,9 @@ class Person {
     this._phase = ((seed >>> 0) % 163) * 0.39;
     this._width = look.width;
     this._look = look;
-    this._offset = joint(this.group);
+    this._offset = new Root();
+    this._offset.person = this;
+    this.group.add(this._offset);
     this._visual = joint(this._offset);
     this._parts = makeParts();
     this._atlas = getFaceAtlas();
@@ -85,6 +96,12 @@ class Person {
     this._lost = new Set();
     this._dropped = [];
     this._bare = false;
+    // 擋住這個人的東西：{ x, z, d, top }。x、z 是水平的單位方向（指向擋住的那一邊），
+    // 世界座標裡 x·X + z·Z > d 而且高度低於 top 的地方是實心的（例：櫃檯 { x: 0, z: 1, d: -0.55, top: 1.11 }）。
+    // 身體任何一段要進去時，整個人會被往回推。沒有就設 null。
+    this.barrier = null;
+    this._spine = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    this._spineReady = false;
     this._rigOut = Object.fromEntries(RIG_PARTS.map(part => [part, new THREE.Vector3()]));
 
     // 綁骨架時手腳都是直的；綁完才擺成站姿
@@ -482,6 +499,60 @@ class Person {
     if (this._blink < 0) this._blink = this._model.lids.visible ? 2.2 + ((this._clock * 7.3 + this._phase) % 3.6) : 0.11;
     this._model.lids.visible = this._blink < 0.11 && !CLOSED_EYES.has(this._actionExpression ?? this._expression) && this._hitAge >= HIT_TIME;
     this._body.boundingBox = null;
+    if (this.barrier) this._traceSpine();
+  }
+
+  // 腳底、髖、脖子、頭頂在 _offset 座標裡的位置（照這一格的姿勢）
+  _traceSpine() {
+    const { hips, torso, head } = this._model;
+    const size = this._visual.scale;
+    const [, hip, neck, top] = this._spine;
+    hip.copy(hips.position);
+    quat.copy(hips.quaternion).multiply(torso.quaternion);
+    neck.copy(head.position).applyQuaternion(quat).add(hip);
+    quat.multiply(head.quaternion);
+    top.set(0, 0.135, 0).applyQuaternion(quat).add(neck);
+    hip.multiply(size); neck.multiply(size); top.multiply(size);
+    this._spineReady = true;
+  }
+
+  // 身體有哪一段進到 barrier 裡，就把整個人沿著反方向推出來。local 是 _offset 剛算好的矩陣
+  _keepOut(local) {
+    const b = this.barrier;
+    if (!b || !this._spineReady || this._disposed) return;
+    // 離得夠遠就不用算（整個人躺平也碰不到）
+    const g = this.group.matrixWorld.elements;
+    const l = local.elements;
+    const rootX = g[0] * l[12] + g[4] * l[13] + g[8] * l[14] + g[12];
+    const rootZ = g[2] * l[12] + g[6] * l[13] + g[10] * l[14] + g[14];
+    if (b.x * rootX + b.z * rootZ < b.d - this.height - 0.6) return;
+    const world = matrix.multiplyMatrices(this.group.matrixWorld, local);
+    const R = 0.12;
+    const limit = b.top + R;
+    let need = 0;
+    let ax = 0, ay = 0, az = 0;
+    for (let i = 0; i < this._spine.length; i++) {
+      point.copy(this._spine[i]).applyMatrix4(world);
+      const { x, y, z } = point;
+      if (i > 0 && (y < limit || ay < limit)) {
+        // 這一段低於檯面的部分裡，最靠裡面的那一點
+        let fa = ay < limit ? b.x * ax + b.z * az : -Infinity;
+        let fb = y < limit ? b.x * x + b.z * z : -Infinity;
+        if ((ay < limit) !== (y < limit)) {
+          const k = (limit - ay) / (y - ay);
+          const cut = b.x * (ax + (x - ax) * k) + b.z * (az + (z - az) * k);
+          fa = Math.max(fa, cut); fb = Math.max(fb, cut);
+        }
+        need = Math.max(need, Math.max(fa, fb) + R - b.d);
+      }
+      ax = x; ay = y; az = z;
+    }
+    if (need <= 0) return;
+    // 世界方向 → 上一層（group）的座標：只轉不縮放
+    const wx = -b.x * need, wz = -b.z * need;
+    l[12] += g[0] * wx + g[2] * wz;
+    l[13] += g[4] * wx + g[6] * wz;
+    l[14] += g[8] * wx + g[10] * wz;
   }
 
   // 量這一格實際移動了多少，換算成步伐：走多快腳就邁多大，所以腳不滑
@@ -558,6 +629,7 @@ class Person {
     this._parts.release();
     for (const loose of this._looseProps?.values() ?? []) loose.geometry.dispose();
     this._looseProps?.clear();
+    this._offset.person = null;
     this._hasTarget = false;
   }
 }
