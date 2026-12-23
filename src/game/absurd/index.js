@@ -16,6 +16,7 @@ import { createPerson } from '../../characters/person.js';
 import { T } from './lines.js';
 import { V, GUARD_HOME } from './util.js';
 import { Robber } from './robber.js';
+import { Rocket } from './rocket.js';
 
 const EVENTS = { robber: Robber };
 const KEY = 'guiyuan.absurd.last';
@@ -42,6 +43,7 @@ class Absurd {
     this.actors = new Set(); // 不在人群名單裡的人（自己要 update）
     this.toys = [];
     this.plan = this.#plan();
+    this.rocket = new Rocket(this); this.toys.push(this.rocket); // 辦公椅和滅火器：每一班都在，不用等事件
   }
 
   // ---------- 這一班抽哪幾個 ----------

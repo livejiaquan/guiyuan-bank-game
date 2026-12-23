@@ -877,6 +877,11 @@ const sounds = {
 
 // 亂丟亂砸的撞擊、人聲、環境音另外放一個檔
 const late = mayhemSounds({ clap, whistle, spinningCoin, edge, OH, OO, AH, EH })
+// 荒唐事件用的：滅火器噴氣（循環）、羊叫
+Object.assign(late, {
+  spray_hiss: [0.8, s => s.noise(0, 0.8, 1, { low: 1700, high: 9800, attack: 0.001, release: 0.001, pulse: 41, depth: 0.18 }), true, 0.45],
+  goat_bleat: [0.66, s => { for (let i = 0; i < 6; i++) s.vowel(0.01 + i * 0.09, 0.13, 455 - i * 9, 440 - i * 12, 1, i % 2 ? AH : EH) }, false, 0.6],
+})
 Object.assign(sounds, late)
 // 這些不擋「開始上班」：進遊戲之後在背景慢慢算（sfx.js）
 export const LATE_SOUNDS = new Set(Object.keys(late))

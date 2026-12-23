@@ -25,6 +25,16 @@ export const LINES = {
   },
 };
 
+LINES.rocket = {
+  start: ['coworker', '等一下，我計時。'],
+  fast: ['coworker', '破紀錄了啦！'],
+  ok: ['coworker', '還可以，襄理上次比你快。'],
+  slow: ['coworker', '太慢了，我走路都比你快。'],
+  fail: ['coworker', '沒到門口不算喔。'],
+  guard: ['guard', '門口不能停椅子喔。'],
+  boss: ['boss', '椅子用完記得推回去。'],
+};
+
 export const T = (key) => {
   const [g, k] = key.split('.');
   return LINES[g]?.[k]?.[1] ?? key;
