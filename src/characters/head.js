@@ -150,7 +150,7 @@ function addHair(mesh, pivot, look) {
         for (let i = 0; i < count; i++) {
           const a = y > 0.05 ? (i + 0.25) * TAU / count : 0.95 + i * (TAU - 1.9) / (count - 1);
           const size = 0.052 + 0.008 * Math.sin(i * 4 + y * 19);
-          mesh(pivot, 'orb', (i + count) % 3 ? hairColor : dark, rx * Math.sin(a), y + 0.006 * Math.sin(i * 3),
+          mesh(pivot, 'curl', (i + count) % 3 ? hairColor : dark, rx * Math.sin(a), y + 0.006 * Math.sin(i * 3),
             -0.005 + rz * Math.cos(a), size, size, size);
         }
       }

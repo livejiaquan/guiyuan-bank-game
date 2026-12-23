@@ -5,7 +5,9 @@ import * as THREE from 'three';
 export const SIZE = 2048;
 export const FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
 const painters = [];
-let ctx = null, texture = null;
+let ctx = null, texture = null, scale = 1;
+// 省電模式把整張圖縮小（要在第一個人出現之前呼叫）
+export function setAtlasScale(k) { if (!texture) scale = k; }
 
 // 版面（單位都是 2048 邏輯像素）：
 //   (0,0)-(1024,640)       臉：160 一格，6 欄 4 列
@@ -23,6 +25,14 @@ export const PRINTS = {
   delivery: [8, 648, 384, 192], school: [400, 648, 192, 96], watch: [400, 752, 192, 96],
 };
 
+// 單據與卡片：[x, y, 寬, 高]。圖是 game/props.js 畫上去的
+export const DOCS = {
+  withdraw: [1026, 2, 336, 464], deposit: [1366, 2, 336, 464], scribble: [1706, 2, 336, 464],
+  id: [1026, 470, 336, 210], fakeId: [1366, 470, 336, 210], nhi: [1706, 470, 336, 210],
+  cover: [1026, 684, 236, 336], back: [1266, 684, 236, 336], pages: [1506, 684, 330, 336],
+  bill: [1840, 684, 204, 96], ticket: [1840, 784, 128, 192], kraft: [1972, 784, 72, 100],
+};
+
 export function onPaint(fn) {
   painters.push(fn);
   if (ctx) { fn(ctx); texture.needsUpdate = true; }
@@ -31,8 +41,9 @@ export function onPaint(fn) {
 export function atlasTexture() {
   if (texture) return texture;
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = SIZE;
+  canvas.width = canvas.height = SIZE * scale;
   ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
   ctx.fillStyle = '#fff';
   ctx.fillRect(968, 0, 56, 56);
   for (const fn of painters) fn(ctx);

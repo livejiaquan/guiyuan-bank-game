@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addHead } from './head.js';
-import { atlasTexture, BANDS, PRINTS, WHITE as BLANK, SIZE, mapUV } from './atlas.js';
+import { atlasTexture, BANDS, DOCS, PRINTS, WHITE as BLANK, SIZE, mapUV } from './atlas.js';
 
 const TAU = Math.PI * 2;
 
@@ -24,6 +24,7 @@ export const geometry = {
     [0.36, 0.54, 0.54], [0.5, 0.41, 0.41], [0.5, 0, 0],
   ]),
   orb: indexedSolid(new THREE.SphereGeometry(0.5, 10, 7)),
+  curl: indexedSolid(new THREE.SphereGeometry(0.5, 7, 4)),
   detail: detailShape(),
   tube: lathe(8, [[-0.5, 0, 0], [-0.5, 0.5, 0.5], [0.5, 0.5, 0.5], [0.5, 0, 0]]),
   taper: lathe(8, [[-0.5, 0, 0], [-0.5, 0.34, 0.34], [0.5, 0.5, 0.5], [0.5, 0, 0]]),
@@ -691,10 +692,53 @@ export function buildActionProps({ mesh, mergeRigid }, { arms, phone }, look) {
   mesh(salute, 'rounded', look.skin, -0.011, -0.020, 0, 0.019, 0.054, 0.020);
   mesh(salute, 'rounded', look.skin, 0.010, -0.016, 0, 0.018, 0.047, 0.019);
 
-  for (const prop of [watch, pen, snack, key, cup, recordingScreen, salute]) {
+  // 號碼牌：捏在左手
+  const ticket = joint(arms[0].hand, 0.010, -0.075, 0.040);
+  ticket.rotation.set(-0.9, 0.2, 0);
+  mesh(ticket, 'box', '#f6f3ea', 0, 0.030, 0, 0.058, 0.086, 0.002);
+  mesh(ticket, 'box', '#c9242b', 0, 0.064, 0.0015, 0.058, 0.016, 0.001);
+  mesh(ticket, 'box', '#33343a', 0, 0.034, 0.0015, 0.034, 0.018, 0.001);
+
+  // ---- 手上拿的東西（person.carry() 開關）。hang 開頭的會一直垂直往下掛，不跟著手轉 ----
+  const left = arms[0].hand;
+  // 存摺，後面夾一張憑條
+  const docs = joint(left, 0.016, -0.066, 0.040);
+  docs.rotation.set(0.35, -0.5, 0.2);
+  mesh(docs, 'box', '#efe9d6', 0, 0.045, 0, 0.100, 0.140, 0.012);
+  decal(mesh, docs, DOCS.cover, 0, 0.045, 0.0066, 0.100, 0.140);
+  mesh(docs, 'box', '#fcfbf7', 0.014, 0.066, -0.008, 0.112, 0.170, 0.002);
+  // 公文袋
+  const envelope = joint(left, 0.016, -0.066, 0.040);
+  envelope.rotation.set(0.35, -0.5, 0.2);
+  mesh(envelope, 'box', '#c9a66f', 0, 0.075, 0, 0.200, 0.270, 0.012);
+  mesh(envelope, 'box', '#b8935c', 0, 0.180, 0.007, 0.200, 0.060, 0.002);
+  decal(mesh, envelope, DOCS.kraft, 0.050, 0.060, 0.0066, 0.050, 0.070);
+  // 長柄雨傘：勾在左手腕
+  const umbrella = joint(left, 0, -0.030, 0);
+  mesh(umbrella, 'taper', look.gearColor ?? '#2f5d8a', 0, -0.360, 0, 0.056, 0.480, 0.056).rotation.x = Math.PI;
+  mesh(umbrella, 'tube', '#2a2a2e', 0, -0.085, 0, 0.014, 0.110, 0.014);
+  mesh(umbrella, 'rounded', '#6b4a2f', 0.022, -0.020, 0, 0.060, 0.034, 0.020);
+  // 環保袋：提在左手
+  const bag = joint(left, 0, -0.070, 0);
+  mesh(bag, 'rounded', '#3f8f5f', 0, -0.240, 0, 0.290, 0.300, 0.110);
+  mesh(bag, 'box', '#f1ede2', 0, -0.230, 0.056, 0.130, 0.090, 0.004);
+  for (const x of [-0.07, 0.07]) strap(mesh, bag, [0, 0, 0], [x, -0.105, 0.03], 0.014, 0.008, '#e9e2cf');
+  // 零錢袋（很重）、手搖飲提袋：右手
+  const sack = joint(hand, 0, -0.075, 0);
+  mesh(sack, 'orb', '#bc9d70', 0, -0.115, 0, 0.170, 0.150, 0.130);
+  mesh(sack, 'taper', '#bc9d70', 0, -0.030, 0, 0.060, 0.060, 0.060);
+  mesh(sack, 'tube', '#664c35', 0, -0.045, 0, 0.050, 0.012, 0.050);
+  const drink = joint(hand, 0, -0.075, 0);
+  mesh(drink, 'taper', '#f6f1e6', 0, -0.180, 0, 0.084, 0.140, 0.084).rotation.x = Math.PI;
+  mesh(drink, 'taper', '#a56b42', 0, -0.200, 0, 0.078, 0.090, 0.078).rotation.x = Math.PI;
+  mesh(drink, 'tube', '#e0575c', 0.012, -0.080, 0, 0.010, 0.090, 0.010);
+  for (const x of [-0.045, 0.045]) strap(mesh, drink, [0, 0, 0], [x, -0.110, 0], 0.010, 0.004, '#f2f2f2');
+  const carry = { docs, envelope, umbrella, bag, sack, drink };
+
+  for (const prop of [watch, pen, snack, key, cup, recordingScreen, salute, ticket, ...Object.values(carry)]) {
     if (!prop) continue;
     mergeRigid(prop);
     prop.visible = false;
   }
-  return { watch, pen, snack, key, cup, recordingScreen, salute };
+  return { watch, pen, snack, key, cup, recordingScreen, salute, ticket, carry };
 }

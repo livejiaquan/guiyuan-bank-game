@@ -15,6 +15,7 @@ export const rest = Object.freeze({
   spread: 0, phone: 0, scroll: 0, point: 0, pick: 0, ear: 0, slap: 0, sit: 0, palmX: 0, leftPalmZ: 0, rightPalmZ: 0,
   shoulder: 0, mouth: 0, watch: 0, pen: 0, snack: 0, cup: 0, cupTilt: 0,
   filming: 0, salute: 0, pickedUp: 0, rightPalmX: 0,
+  leftSide: 0, rightSide: 0, leftFoot: 0, rightFoot: 0, ticket: 0, flat: 0,
 });
 
 function hands(pose, x, y, z) {
@@ -24,18 +25,128 @@ function hands(pose, x, y, z) {
   pose.lz = pose.rz = z;
 }
 
-function gait(pose, time, speed, stride, bounce) {
-  const phase = time * TAU * speed;
-  const swing = Math.sin(phase);
-  pose.lift += bounce * (1 - Math.abs(Math.cos(phase)));
-  pose.leftLeg = -swing * stride;
-  pose.rightLeg = swing * stride;
-  pose.leftKnee = Math.max(0, swing) * stride;
-  pose.rightKnee = Math.max(0, -swing) * stride;
-  pose.lz = 0.03 - swing * stride * 0.36;
-  pose.rz = 0.03 + swing * stride * 0.36;
-  pose.ly = pose.ry = restY + stride * 0.15;
-  pose.twist = swing * stride * 0.26;
+// 走路的樣子。stride 步幅、bounce 起伏、arm 擺手、lean 前傾、sway 左右晃、twist 肩膀跟著轉、
+// lift 腳抬多高、spread 兩腳開多寬、nod 低頭、behind 手背在後面、phone 邊走邊滑。
+const NORMAL = { stride: 1, bounce: 1, arm: 1, lean: 0.05, sway: 0.03, twist: 1, lift: 1, spread: 0, nod: 0 };
+export const GAITS = {
+  normal: NORMAL,
+  elder: { ...NORMAL, stride: 0.70, bounce: 0.45, arm: 0.45, lean: 0.06, sway: 0.055, twist: 0.5, lift: 0.45, spread: 0.03 },
+  swagger: { ...NORMAL, stride: 0.95, arm: 1.5, lean: -0.05, sway: 0.065, twist: 1.7, spread: 0.075 },
+  hurry: { ...NORMAL, stride: 1.08, bounce: 1.1, arm: 1.25, lean: 0.09, sway: 0.02 },
+  slouch: { ...NORMAL, stride: 0.9, bounce: 0.6, arm: 0.5, lean: 0.11, nod: 0.22 },
+  phone: { ...NORMAL, stride: 0.82, bounce: 0.6, arm: 0.5, lean: 0.07, phone: true },
+  stroll: { ...NORMAL, stride: 0.86, arm: 0.75, sway: 0.055 },
+  heavy: { ...NORMAL, stride: 0.96, bounce: 1.2, arm: 0.85, sway: 0.05, spread: 0.04 },
+  boss: { ...NORMAL, stride: 0.9, bounce: 0.8, arm: 0.2, lean: -0.06, sway: 0.04, behind: true },
+};
+
+const LEG = THIGH + SHIN;
+const ANKLE = 0.10; // 腳踝離地多高
+const BALL = 0.11;  // 腳踝到前腳掌的距離
+const clamp01 = value => Math.min(1, Math.max(0, value));
+const smooth = value => { const t = clamp01(value); return t * t * (3 - 2 * t); };
+const foot = { z: 0, y: 0, pitch: 0 };
+const bent = { leg: 0, knee: 0 };
+
+// 一隻腳在一步裡的位置（相對於髖關節，z 沿著移動方向）。
+// 踩地時等速往後，所以腳掌不會在地上滑；最後一段腳跟先離地、前腳掌還踩著；離地後抬起來往前擺。
+function footAt(p, reach, stance, lift, roll) {
+  const heelZ = BALL * (1 - Math.cos(roll)) + ANKLE * Math.sin(roll);
+  const heelY = BALL * Math.sin(roll) - ANKLE * (1 - Math.cos(roll));
+  if (p < stance) {
+    const t = p / stance;
+    const heel = roll * smooth((t - 0.6) / 0.4);
+    foot.z = reach * (0.8 - 2 * t) + BALL * (1 - Math.cos(heel)) + ANKLE * Math.sin(heel);
+    foot.y = BALL * Math.sin(heel) - ANKLE * (1 - Math.cos(heel));
+    foot.pitch = heel;
+  } else {
+    const u = (p - stance) / (1 - stance);
+    const s = smooth(u);
+    const from = -1.2 * reach + heelZ;
+    foot.z = from + (0.8 * reach - from) * s;
+    foot.y = heelY * (1 - s) + lift * Math.sin(Math.PI * u);
+    // 剛離地腳尖朝下，落地前腳尖翹起來
+    foot.pitch = roll * (1 - smooth(u * 2.2)) - 0.30 * Math.min(1, reach * 5) * Math.sin(Math.PI * smooth((u - 0.45) / 0.55));
+  }
+  return foot;
+}
+
+// 腳踝要到 (前 z, 下 h) 的位置：大腿和膝蓋各轉多少
+function legIK(z, h) {
+  const d = Math.min(Math.hypot(z, h), LEG - 0.0005);
+  const hipAngle = Math.acos(clamp01((THIGH * THIGH + d * d - SHIN * SHIN) / (2 * THIGH * d)));
+  bent.knee = Math.PI - Math.acos(Math.max(-1, Math.min(1, (THIGH * THIGH + SHIN * SHIN - d * d) / (2 * THIGH * SHIN))));
+  bent.leg = -(Math.atan2(z, h) + hipAngle);
+  return bent;
+}
+
+// 把走路疊到目前的姿勢上。walk：{ phase 步伐進度, half 半步長（往前，模型單位）, side 半步長（往旁邊）, weight 0～1, run }
+// 上半身照原本的動作；只有垂在身旁的手會跟著擺。
+export function locomote(pose, walk, look) {
+  const style = GAITS[look.gait] ?? NORMAL;
+  const { weight: w, run, stance } = walk;
+  if (w < 0.004) return;
+  const p = walk.phase - Math.floor(walk.phase);
+  const half = walk.half * w;
+  const side = walk.side * w;
+  const reach = Math.hypot(half, side);
+  const along = reach > 1e-5 ? half / reach : 1;
+  const across = reach > 1e-5 ? side / reach : 0;
+  // 髖的高度：前腳落地時腿剛好伸直，單腳撐著的時候再高一點；跑步騰空時整個人浮起來
+  const front = Math.min(0.8 * reach, LEG * 0.7);
+  const low = LEG - Math.sqrt(LEG * LEG - front * front) * 0.996;
+  const rise = 0.5 - 0.5 * Math.cos(4 * Math.PI * (p - 0.04));
+  const air = run ? 0.5 - 0.5 * Math.cos(4 * Math.PI * (p - stance / 2 - 0.25)) : 0;
+  pose.lift += -low * (1 - 0.7 * rise * Math.min(1.2, style.bounce)) * (run ? 0.6 : 1) + 0.05 * air * w;
+  const hip = LEG + pose.lift;
+  const height = (run ? 0.17 : 0.070) * style.lift * w + 0.012;
+  const roll = Math.min(0.72, reach * 2.3) * (run ? 1.1 : 1);
+  let swing = 0;
+  for (const left of [true, false]) {
+    const q = left ? p : (p + 0.5) % 1;
+    const { z, y, pitch } = footAt(q, reach, stance, height, roll);
+    if (left) swing = reach > 1e-5 ? z / reach : 0;
+    const ik = legIK(z * along, hip - y);
+    const k = left ? 'left' : 'right';
+    pose[k + 'Leg'] += (ik.leg - pose[k + 'Leg']) * w;
+    pose[k + 'Knee'] += (ik.knee - pose[k + 'Knee']) * w;
+    pose[k + 'Foot'] = pitch * w;
+    pose[k + 'Side'] = Math.asin(Math.max(-0.6, Math.min(0.6, z * across / hip)));
+  }
+  swing = Math.max(-1, Math.min(1, swing + 0.2));
+  pose.flat = w;
+  pose.spread += style.spread * w;
+  pose.lean += (style.lean + (run ? 0.17 : 0)) * w;
+  pose.sway += style.sway * Math.sin(2 * Math.PI * (p - 0.31)) * w;
+  pose.twist += 0.13 * style.twist * swing * Math.min(1, reach * 4) * w;
+  pose.nod += (style.nod + (style.phone ? 0.30 : 0)) * w - style.lean * 0.5 * w;
+  // 擺手：跟同一邊的腳相反
+  const amount = (0.03 + reach * 0.42) * style.arm * (run ? 1.4 : 1);
+  if (style.behind && !run && freeArm(pose, 'l') && freeArm(pose, 'r')) {
+    pose.lx += (-0.045 - pose.lx) * w; pose.rx += (0.050 - pose.rx) * w;
+    pose.ly += 0.085 * w; pose.ry += 0.075 * w;
+    pose.lz += (-0.150 - pose.lz) * w; pose.rz += (-0.150 - pose.rz) * w;
+    return;
+  }
+  if (style.phone && !run && freeArm(pose, 'r')) {
+    pose.phone = 1;
+    pose.scroll = Math.sin(walk.phase * 9);
+    pose.rx = 0.105; pose.ry = 0.259; pose.rz = 0.255;
+  }
+  if (freeArm(pose, 'l')) {
+    pose.lz -= swing * amount;
+    pose.ly += (Math.max(0, -swing) * amount * 0.45 + (run ? 0.20 : 0)) * w;
+    pose.lx -= style.spread * 0.6 * w;
+  }
+  if (freeArm(pose, 'r')) {
+    pose.rz += swing * amount;
+    pose.ry += (Math.max(0, swing) * amount * 0.45 + (run ? 0.20 : 0)) * w;
+    pose.rx += style.spread * 0.6 * w;
+  }
+}
+
+export function freeArm(pose, k) {
+  return Math.abs(Math.abs(pose[k + 'x']) - restX) + Math.abs(pose[k + 'y'] - restY) + Math.abs(pose[k + 'z'] - rest.lz) < 0.03;
 }
 
 function easeBetween(time, start, end) {
@@ -62,23 +173,64 @@ function crouch(pose, thigh, knee) {
 
 const motions = {
   idle(pose, time, scaleY, look) {
-    if (look.accessories.has('phone')) {
-      pose.phone = 1;
-      pose.scroll = Math.sin(time * 6);
-      pose.nod += 0.31;
-      pose.rx = 0.105;
-      pose.ry = 0.259;
-      pose.rz = 0.255;
-    }
+    if (look.accessories.has('phone')) motions.scroll(pose, time);
   },
-  walk(pose, time) {
-    gait(pose, time, 1.7, 0.55, 0.031);
-    pose.lean = 0.07;
+  // 走和跑的腳步由 locomote() 依實際移動速度疊上去，這裡不用動
+  walk() {},
+  run() {},
+  // 低頭滑手機
+  scroll(pose, time) {
+    const glance = gesture(time % 7, 5.2, 5.6, 6.3, 6.8);
+    pose.phone = 1;
+    pose.scroll = Math.sin(time * 6);
+    pose.nod += 0.34 - 0.40 * glance;
+    pose.rx = 0.105;
+    pose.ry = 0.259;
+    pose.rz = 0.255;
   },
-  run(pose, time) {
-    gait(pose, time, 2.6, 1.0, 0.105);
-    pose.lean = 0.23;
-    pose.ly = pose.ry = 0.235;
+  // 看一下手上的號碼牌，再抬頭看叫號燈
+  ticket(pose, time) {
+    const cycle = time % 6;
+    const read = gesture(cycle, 0.2, 0.8, 2.6, 3.2);
+    const up = gesture(cycle, 3.0, 3.6, 5.0, 5.6);
+    pose.ticket = 1;
+    pose.lx = mix(-restX, -0.060, read);
+    pose.ly = mix(restY + 0.03, 0.330, read);
+    pose.lz = mix(0.09, 0.250, read);
+    pose.leftPalmZ = -0.5 * read;
+    pose.palmX = -0.9 * read;
+    pose.nod += 0.36 * read - 0.22 * up;
+    pose.turn = -0.10 * read;
+    pose.lift += 0.012 * up;
+  },
+  // 伸長脖子看叫號螢幕
+  peek(pose, time) {
+    const cycle = time % 5;
+    const crane = gesture(cycle, 0.2, 1.0, 3.0, 3.8);
+    const side = Math.sin(time * 0.9) > 0 ? 1 : -1;
+    pose.lean = 0.10 * crane;
+    pose.sway = 0.14 * crane * side;
+    pose.lift += 0.022 * crane;
+    pose.nod += -0.26 * crane;
+    pose.tilt = -0.10 * crane * side;
+    pose.shoulder = 0.012 * crane;
+  },
+  // 翻包包找印章：一手撐開包包、一手在裡面掏
+  rummage(pose, time) {
+    const dig = Math.sin(time * TAU * 2.2);
+    const pause = gesture(time % 4.5, 3.2, 3.5, 4.0, 4.4);
+    pose.lean = 0.16;
+    pose.nod += 0.42 - 0.3 * pause;
+    pose.turn = -0.16;
+    pose.lx = -0.150;
+    pose.ly = 0.130;
+    pose.lz = 0.215;
+    pose.rx = -0.020 + 0.030 * dig * (1 - pause);
+    pose.ry = 0.120 + 0.035 * Math.cos(time * TAU * 2.2) * (1 - pause);
+    pose.rz = 0.235;
+    pose.rightPalmX = -0.7;
+    pose.palmX = -0.5;
+    pose.shoulder = 0.010 * dig;
   },
   angry_point(pose, time) {
     pose.point = 1;
@@ -456,10 +608,12 @@ const motions = {
   },
 };
 
+// 坐著也能做的動作：setAction('sit_scroll')、'sit_ticket'…
+const SEATED = ['scroll', 'ticket', 'peek', 'rummage', 'check_watch', 'phone', 'sigh', 'talk', 'arms_crossed'];
 // Keep the public action list aligned with callers' existing labels.
-export const ACTIONS = Object.freeze(Object.keys(motions));
+export const ACTIONS = Object.freeze([...Object.keys(motions), ...SEATED.map(name => 'sit_' + name)]);
 
-function sit(pose) {
+function sit(pose, time = 0) {
   pose.sit = 1;
   pose.lift = 0;
   pose.lean = 0.055;
@@ -467,6 +621,8 @@ function sit(pose) {
   pose.leftKnee = pose.rightKnee = 1.45;
   pose.palmX = -1.18;
   hands(pose, 0.113, 0.080, 0.22);
+  // 坐久了會換一下重心
+  pose.sway += 0.03 * Math.sin(time * 0.5);
 }
 export const actionExpressions = new Map([
   ['angry_point', 'angry'], ['slam_counter', 'furious'], ['cheer', 'happy'],
@@ -481,8 +637,20 @@ export function samplePose(target, action, time, t, scaleY, phase, look) {
   target.lift = 0.004 * (1 + Math.sin(t * 3.2 + phase));
   target.sway = Math.sin(t * 1.9 + phase) * 0.014;
   target.nod = Math.sin(t * 2.1 + phase) * 0.017;
-  const motion = action === 'sit' ? sit : motions[action];
-  motion(target, time, scaleY, look);
+  if (action.startsWith('sit_') && motions[action.slice(4)]) {
+    // 先坐好，再做上半身的動作；腿和高度維持坐姿
+    sit(target, t + phase);
+    const { palmX } = target;
+    motions[action.slice(4)](target, time, scaleY, look);
+    target.lift = 0;
+    target.lean = Math.min(target.lean, 0.16);
+    target.leftLeg = target.rightLeg = -1.45;
+    target.leftKnee = target.rightKnee = 1.45;
+    target.spread = 0;
+    if (!target.palmX) target.palmX = palmX * 0.4;
+  } else {
+    (action === 'sit' ? sit : motions[action])(target, time, scaleY, look);
+  }
   target.lean += look.lean;
   if (look.accessories.has('files') && (action === 'idle' || action === 'walk' || action === 'phone')) {
     target.lx = -0.060;
