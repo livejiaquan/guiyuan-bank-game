@@ -1,25 +1,195 @@
 // 可丟的東西、桌上文件、錢雨粒子。
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { textTexture, canvasTexture, FONT } from '../scene/textures.js';
+import { atlasTexture, onPaint, mapUV, DOCS, WHITE, SIZE } from '../characters/atlas.js';
 import { COUNTER_TOP } from '../scene/branch.js';
 
 const G = 9.8;
 const std = (c, r = 0.6, extra = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...extra });
 
 // ---------- 小物件工廠 ----------
-let ticketTex = null;
-export function makeTicket() {
-  ticketTex ??= canvasTexture(128, 192, (g) => {
-    g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 192);
-    g.fillStyle = '#d7141a'; g.fillRect(0, 0, 128, 30);
-    g.fillStyle = '#fff'; g.font = `900 20px ${FONT}`; g.textAlign = 'center'; g.fillText('桂圓銀行', 64, 22);
-    g.fillStyle = '#111'; g.font = '900 52px monospace'; g.fillText('A' + (100 + Math.floor(Math.random() * 60)), 64, 96);
-    g.font = `700 16px ${FONT}`; g.fillText('前面還有 99 人', 64, 132);
-    for (let x = 14; x < 114; x += 4) { g.fillRect(x, 150, (x * 7) % 3 + 1, 30); }
+// 單據、卡片、存摺、鈔票的圖都畫在人物那張共用貼圖上（characters/atlas.js 的 DOCS），
+// 每樣東西是一個網格、同一個材質：一樣一個 draw call，人手上拿的和桌上放的是同一張圖。
+const F = (px, w = 900) => `${w} ${px}px ${FONT}`;
+const MONO = (px) => `900 ${px}px monospace`;
+const BLANK = [WHITE[0], WHITE[1], 1, 1];
+
+function tile(g, [x, y, w, h], bg, draw) {
+  g.save(); g.translate(x, y); g.beginPath(); g.rect(0, 0, w, h); g.clip();
+  g.fillStyle = bg; g.fillRect(0, 0, w, h); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  draw((text, tx, ty, font, color) => { g.font = font; g.fillStyle = color; g.fillText(text, tx, ty); }, w, h);
+  g.restore();
+}
+const bars = (g, x0, x1, y, h) => { for (let x = x0; x < x1; x += 5) g.fillRect(x, y, x % 3 + 2, h); };
+// 桂圓吉祥物：一顆有臉的桂圓（鈔票、存摺上用它，不用任何真的人像或徽章）
+function longan(g, x, y, r) {
+  g.fillStyle = '#c99a5b'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  g.fillStyle = '#3a2418';
+  g.beginPath(); g.arc(x - r * 0.35, y - r * 0.1, r * 0.12, 0, 7); g.arc(x + r * 0.35, y - r * 0.1, r * 0.12, 0, 7); g.fill();
+  g.strokeStyle = '#3a2418'; g.lineWidth = r * 0.1; g.beginPath(); g.arc(x, y + r * 0.1, r * 0.4, 0.3, 2.84); g.stroke();
+}
+// 斜斜一行「遊戲道具」：卡片和鈔票上都有，一看就知道不是真的
+function sample(g, T, w, h, text = '遊戲道具 SAMPLE') {
+  g.save(); g.translate(w / 2, h / 2); g.rotate(-0.32); g.textAlign = 'center';
+  T(text, 0, 12, F(h * 0.16), 'rgba(200,30,40,0.26)'); g.restore();
+}
+function portrait(g, x, y, w, h, shirt) {
+  g.fillStyle = '#fff'; g.fillRect(x, y, w, h); g.strokeStyle = '#8fa3b5'; g.lineWidth = 2; g.strokeRect(x, y, w, h);
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+  g.fillStyle = shirt; g.beginPath(); g.arc(x + w / 2, y + h * 1.02, w * 0.42, 0, 7); g.fill();
+  g.fillStyle = '#d8b496'; g.beginPath(); g.arc(x + w / 2, y + h * 0.4, w * 0.24, 0, 7); g.fill();
+  g.fillStyle = '#334155'; g.beginPath(); g.arc(x + w / 2, y + h * 0.34, w * 0.25, Math.PI, 0); g.fill();
+  g.restore();
+}
+// TODO 待真櫃員校對：憑條上的欄位名稱和排版是示意，不是照哪一家銀行的單子畫的
+function slip(g, rect, bg, ink, title, rows) {
+  tile(g, rect, bg, (T, w, h) => {
+    g.fillStyle = ink; g.fillRect(0, 0, w, 50);
+    T(title, 16, 34, F(23), '#fff');
+    g.strokeStyle = ink; g.lineWidth = 2;
+    rows.forEach(([k, v], i) => {
+      const y = 66 + i * 50;
+      g.strokeRect(14, y, w - 28, 50); g.strokeRect(14, y, 80, 50);
+      T(k, 24, y + 32, F(17, 800), ink); T(v, 106, y + 33, F(19, 700), '#26303a');
+    });
+    g.strokeStyle = '#d7141a'; g.lineWidth = 3; g.strokeRect(w - 122, h - 118, 104, 84);
+    T('櫃員核章處', w - 114, h - 70, F(17), '#d7141a');
+    g.fillStyle = '#222'; bars(g, 22, 180, h - 100, 46);
   });
-  const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.003, 0.15), new THREE.MeshStandardMaterial({ map: ticketTex, roughness: 0.7 }));
+}
+
+onPaint((g) => {
+  const D = DOCS, GREEN = '#164536';
+  slip(g, D.withdraw, '#fcfbf7', GREEN, '桂圓銀行 取款／匯款憑條', [['帳號', '021-50-884920-7'], ['戶名', '林大明'], ['新臺幣', '伍萬圓整'], ['用途', '日常家用支出']]);
+  slip(g, D.deposit, '#f7fafc', '#1f4f7a', '桂圓銀行 存款憑條', [['帳號', '021-50-884920-7'], ['戶名', '林大明'], ['新臺幣', '參萬圓整'], ['存入', '現金']]);
+  tile(g, D.scribble, '#fff7ee', (T, w, h) => {
+    g.fillStyle = '#8f161c'; g.fillRect(0, 0, w, 50);
+    T('桂圓銀行 取款憑條（塗改）', 14, 34, F(23), '#fff');
+    g.strokeStyle = '#4f7a6b'; g.lineWidth = 2; g.strokeRect(14, 66, w - 28, 280);
+    T('金額：參萬零仟', 26, 140, F(25), '#222');
+    g.strokeStyle = '#111'; g.lineWidth = 9;
+    for (let k = 0; k < 5; k++) { g.beginPath(); g.moveTo(92, 118 + k * 7); g.lineTo(300, 144 - k * 5); g.stroke(); }
+    T('改：三百萬啦！', 34, 204, F(31), '#d7141a');
+    g.lineWidth = 3; g.strokeStyle = '#d7141a'; g.strokeRect(w - 122, h - 118, 104, 84);
+    T('沒帶章隨便簽', w - 122, h - 70, F(17), '#d7141a');
+    g.fillStyle = '#222'; bars(g, 22, 180, h - 100, 46);
+  });
+  // 身分證、健保卡：資料全是編的（號碼格式也不對），上面壓著「遊戲道具」
+  tile(g, D.id, '#e6eef2', (T, w, h) => {
+    g.strokeStyle = 'rgba(90,140,175,0.2)'; g.lineWidth = 1;
+    for (let y = 46; y < h; y += 8) { g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y - 6, w * 0.7, y + 6, w, y); g.stroke(); }
+    g.fillStyle = '#2d5d88'; g.fillRect(0, 0, w, 40);
+    T('國民身分證', 14, 28, F(21), '#fff'); T('遊戲道具', w - 84, 27, F(16), '#ffd9a0');
+    portrait(g, 224, 52, 96, 124, '#2b547e');
+    T('姓名　林大明', 16, 78, F(20), '#1a2530');
+    T('出生　民國 75 年 8 月 15 日', 16, 110, F(15, 700), '#334');
+    T('發證　桂圓市 108.05.20', 16, 138, F(15, 700), '#334');
+    T('GY00000000', 16, 178, MONO(19), '#b51419');
+    sample(g, T, w, h);
+  });
+  tile(g, D.fakeId, '#fff0a6', (T, w, h) => {
+    g.fillStyle = '#1464b8'; g.fillRect(0, 0, w, 48);
+    T('好鄰居超市 買菜會員卡', 14, 33, F(25), '#ffd21f');
+    g.fillStyle = '#3da342'; g.beginPath(); g.arc(266, 120, 42, 0, 7); g.fill();
+    T('高麗菜', 232, 128, F(23), '#fff');
+    ['買菜紅利：87 點', '特價排骨折 5 元', '※ 非法定身分證件'].forEach((line, i) => T(line, 14, 90 + i * 36, F(21), '#b51419'));
+    g.strokeStyle = '#d7141a'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
+  });
+  tile(g, D.nhi, '#e4f1ec', (T, w, h) => {
+    g.fillStyle = '#1f8a7a'; g.fillRect(0, 0, w, 40);
+    T('健康保險卡', 14, 28, F(21), '#fff'); T('遊戲道具', w - 84, 27, F(16), '#ffe9a8');
+    g.fillStyle = '#d9b24c'; g.beginPath(); g.roundRect(24, 62, 62, 48, 8); g.fill();
+    g.strokeStyle = '#9a7a26'; g.lineWidth = 2; g.strokeRect(40, 62, 30, 48); g.strokeRect(24, 78, 62, 16);
+    portrait(g, 232, 56, 88, 112, '#1f8a7a');
+    T('林大明', 24, 146, F(22), '#1a2530');
+    T('0000 0000 0000', 24, 180, MONO(18), '#1f5d52');
+    sample(g, T, w, h);
+  });
+  // 存摺：封面、背面磁條、內頁明細
+  tile(g, D.cover, '#1d6b4f', (T, w, h) => {
+    g.strokeStyle = '#e8d48a'; g.lineWidth = 3; g.strokeRect(12, 12, w - 24, h - 24);
+    g.textAlign = 'center';
+    longan(g, w / 2, 76, 30);
+    T('桂圓銀行', w / 2, 150, F(34), '#f3e6b0');
+    T('活期儲蓄存款', w / 2, 184, F(18, 700), '#f3e6b0');
+    T('存　摺', w / 2, 240, F(40), '#f3e6b0');
+    g.fillStyle = '#f7f4e6'; g.fillRect(30, 268, w - 60, 36);
+    T('021-50-884920-7', w / 2, 293, MONO(18), '#1d3b30');
+  });
+  tile(g, D.back, '#1d6b4f', (T, w, h) => {
+    g.fillStyle = '#241a16'; g.fillRect(0, 34, w, 54); // 磁條
+    g.textAlign = 'center';
+    T('磁條請勿折損、靠近磁鐵', w / 2, 122, F(15, 700), '#cfe3d6');
+    longan(g, w / 2, 230, 22);
+    T('桂圓銀行 雲朵路分行', w / 2, 290, F(16, 700), '#f3e6b0');
+  });
+  tile(g, D.pages, '#fbfaf2', (T, w, h) => {
+    g.fillStyle = '#dfe9e2'; g.fillRect(0, 0, w, 26); g.fillRect(0, h / 2 + 4, w, 26);
+    g.fillStyle = '#b9c2bb'; g.fillRect(0, h / 2 - 1, w, 2); // 中間摺線
+    const rows = [['1201', '薪資', '', '38,000', '61,420'], ['1203', '提款', '5,000', '', '56,420'], ['1205', '水電', '1,870', '', '54,550'],
+      ['1210', '轉帳', '8,600', '', '45,950'], ['1215', '提款', '3,000', '', '42,950']];
+    for (const top of [0, h / 2 + 4]) {
+      ['日期', '摘要', '支出', '存入', '結餘'].forEach((k, i) => T(k, 10 + i * 64, top + 19, F(14, 800), '#1d4a3c'));
+      rows.forEach((row, r) => row.forEach((v, i) => T(v, 10 + i * 64, top + 48 + r * 24, MONO(13), '#30363c')));
+    }
+  });
+  // 鈔票：玩具鈔，上面是桂圓吉祥物和「非真鈔」，沒有任何真鈔的圖樣
+  tile(g, D.bill, '#cfe3f1', (T, w, h) => {
+    g.strokeStyle = '#366899'; g.lineWidth = 5; g.strokeRect(5, 5, w - 10, h - 10);
+    T('桂圓銀行 玩具鈔', 14, 28, F(15), '#25527e');
+    T('1000', 12, 76, MONO(34), '#25527e');
+    longan(g, 150, 54, 26);
+    T('遊戲道具・非真鈔', 100, 90, F(11), '#b51419');
+  });
+  tile(g, D.ticket, '#fff', (T, w, h) => {
+    g.fillStyle = '#d7141a'; g.fillRect(0, 0, w, 30);
+    g.textAlign = 'center';
+    T('桂圓銀行', 64, 22, F(20), '#fff');
+    T('A' + (100 + Math.floor(Math.random() * 60)), 64, 96, MONO(52), '#111');
+    T('前面還有 99 人', 64, 132, F(16, 700), '#111');
+    g.fillStyle = '#111'; bars(g, 14, 114, 150, 30);
+  });
+  tile(g, D.kraft, '#c9a66f', (T, w, h) => {
+    g.strokeStyle = '#b3232a'; g.lineWidth = 3; g.strokeRect(8, 6, w - 16, h - 12);
+    g.textAlign = 'center';
+    [...'公文袋'].forEach((ch, i) => T(ch, w / 2, 36 + i * 26, F(22), '#b3232a'));
+  });
+});
+
+let paint = null;
+const paintMat = () => paint ??= new THREE.MeshStandardMaterial({ map: atlasTexture(), vertexColors: true, roughness: 0.7 });
+const tint = new THREE.Color();
+// 一塊零件：轉好、放好位置、上色（或整塊貼 DOCS 的一格）
+function part(geo, color, x = 0, y = 0, z = 0, rx = 0, rz = 0, rect = BLANK) {
+  geo.rotateX(rx).rotateZ(rz).translate(x, y, z);
+  const n = geo.attributes.position.count, a = new Float32Array(n * 3);
+  tint.set(color);
+  for (let i = 0; i < n; i++) tint.toArray(a, i * 3);
+  geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  return rect ? mapUV(geo, ...rect) : geo;
+}
+// 一張紙或一疊紙：上面貼 top 那一格、下面貼 bottom（沒給就素色），側邊是 edge 的顏色
+function sheet(w, h, d, top, bottom, edge = '#f1ede2', y = h / 2) {
+  const geo = part(new THREE.BoxGeometry(w, h, d), edge, 0, y, 0, 0, 0, null);
+  const uv = geo.attributes.uv, color = geo.attributes.color;
+  for (let i = 0; i < 24; i++) {
+    const face = i >> 2, [x, ty, tw, th] = face === 2 ? top : face === 3 && bottom ? bottom : BLANK;
+    uv.setXY(i, (x + uv.getX(i) * tw) / SIZE, 1 - (ty + (1 - uv.getY(i)) * th) / SIZE);
+    if (face === 2 || (face === 3 && bottom)) color.setXYZ(i, 1, 1, 1);
+  }
+  return geo;
+}
+function lump(...parts) {
+  const m = new THREE.Mesh(parts.length > 1 ? mergeGeometries(parts) : parts[0], paintMat());
   m.castShadow = true;
   return m;
+}
+const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+const tube = (top, bottom, h, n = 10) => new THREE.CylinderGeometry(top, bottom, h, n);
+
+export function makeTicket() {
+  return lump(sheet(0.1, 0.003, 0.15, DOCS.ticket, null, '#fff', 0));
 }
 
 export function makeStampProp({ reject = false } = {}) {
@@ -42,96 +212,53 @@ export function makeStampProp({ reject = false } = {}) {
   return g;
 }
 
-let passTex = null;
-export function makePassbook() {
-  passTex ??= textTexture('桂圓銀行\n存摺', { w: 128, h: 180, bg: '#1d6b4f', fg: '#f3e6b0', size: 26 });
-  const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.012, 0.14), [
-    std(0x1d6b4f), std(0x1d6b4f), new THREE.MeshStandardMaterial({ map: passTex, roughness: 0.6 }), std(0x1d6b4f), std(0x1d6b4f), std(0x1d6b4f),
-  ]);
-  m.castShadow = true;
-  return m;
+// 存摺。open：攤開在明細那一頁；合起來的時候封面朝上、背面有磁條
+export function makePassbook({ open = false } = {}) {
+  return open
+    ? lump(sheet(0.2, 0.008, 0.14, DOCS.pages, null, '#1d6b4f', 0.004))
+    : lump(sheet(0.1, 0.012, 0.14, DOCS.cover, DOCS.back, '#efe9d6', 0));
 }
 
-let idTex = null, fakeIdTex = null;
-export function makeIdCard({ flaw = false } = {}) {
-  idTex ??= canvasTexture(320, 200, (g, w, h) => {
-    // 身分證防偽粉藍綠漸層底紋
-    const grad = g.createLinearGradient(0, 0, w, h);
-    grad.addColorStop(0, '#dceaf5'); grad.addColorStop(0.5, '#f2efe4'); grad.addColorStop(1, '#d9ece5');
-    g.fillStyle = grad; g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(90,140,175,0.18)'; g.lineWidth = 1;
-    for (let y = 38; y < h; y += 8) { g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y - 6, w * 0.7, y + 6, w, y); g.stroke(); }
-    g.fillStyle = '#2d5d88'; g.fillRect(0, 0, w, 36);
-    g.fillStyle = '#fff'; g.font = `900 20px ${FONT}`; g.fillText('中華民國國民身分證', 14, 25);
-    // 相片框與人像剪影
-    g.fillStyle = '#fff'; g.fillRect(212, 46, 90, 118);
-    g.strokeStyle = '#7c9ab5'; g.lineWidth = 2; g.strokeRect(212, 46, 90, 118);
-    g.fillStyle = '#d8b496'; g.beginPath(); g.arc(257, 86, 20, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#334155'; g.beginPath(); g.arc(257, 79, 21, Math.PI, 0); g.fill();
-    g.fillStyle = '#2b547e'; g.beginPath(); g.arc(257, 146, 32, Math.PI, 0); g.fill();
-    g.fillStyle = '#1a2530'; g.font = `900 19px ${FONT}`;
-    g.fillText('姓名  林大明', 16, 70);
-    g.font = `700 15px ${FONT}`; g.fillStyle = '#334';
-    g.fillText('出生  民國 75 年 08 月 15 日', 16, 102);
-    g.fillText('發證  108.05.20 (北市換發)', 16, 130);
-    g.fillStyle = '#b51419'; g.font = '900 18px monospace';
-    g.fillText('A123456789', 16, 166);
-    g.strokeStyle = '#5c7c99'; g.lineWidth = 4; g.strokeRect(2, 2, w - 4, h - 4);
-  });
-  fakeIdTex ??= canvasTexture(320, 200, (g, w, h) => {
-    g.fillStyle = '#fff0a6'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#1464b8'; g.fillRect(0, 0, w, 46);
-    g.fillStyle = '#ffd21f'; g.font = `900 24px ${FONT}`; g.fillText('好鄰居超市 買菜會員卡', 14, 32);
-    g.fillStyle = '#3da342'; g.beginPath(); g.arc(252, 112, 40, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#fff'; g.font = `900 22px ${FONT}`; g.fillText('高麗菜', 219, 120);
-    g.fillStyle = '#b51419'; g.font = `900 20px ${FONT}`;
-    ['買菜紅利：87 點', '特價排骨折 5 元', '※ 非法定身分證件'].forEach((s, i) => g.fillText(s, 14, 84 + i * 34));
-    g.strokeStyle = '#d7141a'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
-  });
-  const tex = flaw ? fakeIdTex : idTex;
-  const m = new THREE.Mesh(new THREE.BoxGeometry(0.086, 0.004, 0.054), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.42 }));
+export function makeIdCard({ flaw = false, nhi = false } = {}) {
+  const m = lump(sheet(0.086, 0.004, 0.054, flaw ? DOCS.fakeId : nhi ? DOCS.nhi : DOCS.id, null, '#e9edf0', 0));
   m.scale.set(1.9, 1, 1.9);
-  m.castShadow = true;
+  return m;
+}
+export const makeNhiCard = () => makeIdCard({ nhi: true });
+
+// 憑條。kind：'withdraw' 取款／匯款、'deposit' 存款
+export function makeForm({ flaw = false, kind = 'withdraw' } = {}) {
+  const m = lump(sheet(0.16, 0.003, 0.22, flaw ? DOCS.scribble : DOCS[kind] ?? DOCS.withdraw, null, '#fcfbf7', 0));
+  m.castShadow = false; m.receiveShadow = true;
   return m;
 }
 
-let formTex = null, badFormTex = null;
-export function makeForm({ flaw = false } = {}) {
-  formTex ??= canvasTexture(320, 440, (g, w, h) => {
-    g.fillStyle = '#fcfbf7'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#164536'; g.fillRect(0, 0, w, 48);
-    g.fillStyle = '#fff'; g.font = `900 24px ${FONT}`; g.fillText('桂圓銀行 取款／匯款憑條', 22, 32);
-    // 銀行帳號分格框
-    g.strokeStyle = '#4f7a6b'; g.lineWidth = 2;
-    g.strokeRect(16, 62, w - 32, 270);
-    for (let y = 108; y <= 292; y += 46) { g.beginPath(); g.moveTo(16, y); g.lineTo(w - 16, y); g.stroke(); }
-    g.fillStyle = '#1d4a3c'; g.font = `800 16px ${FONT}`;
-    g.fillText('帳號  021 - 50 - 884920 - 7', 26, 91);
-    g.fillText('戶名  林大明', 26, 137);
-    g.fillText('新臺幣  伍萬圓整', 26, 183);
-    g.fillText('用途  日常家用支出', 26, 229);
-    // 紅色原留印鑑核章欄
-    g.strokeStyle = '#d7141a'; g.lineWidth = 3; g.strokeRect(204, 344, 96, 78);
-    g.fillStyle = '#d7141a'; g.font = `900 16px ${FONT}`; g.fillText('櫃員核章處', 212, 388);
-    // 左下條碼
-    g.fillStyle = '#222';
-    for (let x = 22; x < 176; x += 5) g.fillRect(x, 362, (x % 3) + 2, 42);
-  });
-  badFormTex ??= canvasTexture(320, 440, (g, w, h) => {
-    g.fillStyle = '#fff7ee'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#8f161c'; g.fillRect(0, 0, w, 48);
-    g.fillStyle = '#fff'; g.font = `900 24px ${FONT}`; g.fillText('桂圓銀行 取款憑條（塗改）', 18, 32);
-    g.strokeStyle = '#4f7a6b'; g.lineWidth = 2; g.strokeRect(16, 62, w - 32, 270);
-    g.fillStyle = '#222'; g.font = `900 24px ${FONT}`; g.fillText('金額：參萬零仟', 26, 135);
-    g.strokeStyle = '#111'; g.lineWidth = 9;
-    for (let k = 0; k < 5; k++) { g.beginPath(); g.moveTo(88, 114 + k * 7); g.lineTo(286, 138 - k * 5); g.stroke(); }
-    g.fillStyle = '#d7141a'; g.font = `900 30px ${FONT}`; g.fillText('改：三百萬啦！', 34, 195);
-    g.lineWidth = 3; g.strokeStyle = '#d7141a'; g.strokeRect(204, 344, 96, 78);
-    g.font = `900 17px ${FONT}`; g.fillText('沒帶章隨便簽', 202, 388);
-  });
-  const m = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.003, 0.22), new THREE.MeshStandardMaterial({ map: flaw ? badFormTex : formTex, roughness: 0.78 }));
-  m.receiveShadow = true;
-  return m;
+// 印章（客人自己帶的那種小小一顆）和印泥
+export function makeSeal() {
+  return lump(part(tube(0.008, 0.008, 0.058), '#2e221d', 0, 0.031), part(tube(0.0082, 0.0082, 0.003), '#c4141b', 0, 0.0015),
+    part(tube(0.0086, 0.0086, 0.004), '#d8b25a', 0, 0.05));
+}
+export function makeInkPad() {
+  return lump(part(tube(0.036, 0.034, 0.014, 20), '#c9ccd0', 0, 0.007), part(tube(0.031, 0.031, 0.004, 20), '#c4141b', 0, 0.0145),
+    part(tube(0.037, 0.037, 0.008, 20), '#b01e24', 0.062, 0.022, 0.01, 0, 0.9));
+}
+
+// 公文袋（牛皮紙袋，裡面裝文件或現金）
+export function makeEnvelope() {
+  return lump(part(box(0.24, 0.008, 0.33), '#c9a66f', 0, 0.004), part(box(0.24, 0.002, 0.07), '#b8935c', 0, 0.009, -0.13),
+    sheet(0.05, 0.001, 0.07, DOCS.kraft, null, '#c9a66f', 0.0095).translate(0.07, 0, 0.04), part(tube(0.008, 0.008, 0.003), '#8a2a22', 0, 0.011, -0.1));
+}
+
+// 長柄雨傘（收起來的）
+export function makeUmbrella(color = '#2f5d8a') {
+  return lump(part(tube(0.012, 0.028, 0.6, 8), color, 0, 0.42), part(tube(0.006, 0.006, 0.2, 6), '#2a2a2e', 0, 0.8),
+    part(new THREE.TorusGeometry(0.03, 0.008, 6, 10, Math.PI), '#6b4a2f', 0.03, 0.9), part(tube(0.004, 0.008, 0.08, 6), '#2a2a2e', 0, 0.08));
+}
+
+// 環保袋
+export function makeEcoBag(color = '#3f8f5f') {
+  return lump(part(box(0.3, 0.3, 0.1), color, 0, 0.15), part(box(0.14, 0.1, 0.004), '#f1ede2', 0, 0.17, 0.052),
+    part(new THREE.TorusGeometry(0.07, 0.008, 5, 10, Math.PI), '#e9e2cf', 0, 0.3, 0.03), part(new THREE.TorusGeometry(0.07, 0.008, 5, 10, Math.PI), '#e9e2cf', 0, 0.3, -0.03));
 }
 
 let dmTex = null;
@@ -187,30 +314,12 @@ export function makeBentoBox({ empty = false } = {}) {
   return g;
 }
 
-let billTex = null;
-export function makeCash() {
-  billTex ??= canvasTexture(256, 120, (g, w, h) => {
-    // 台灣藍色千元小朋友鈔票質感
-    g.fillStyle = '#c8dff0'; g.fillRect(0, 0, w, h);
-    g.strokeStyle = '#366899'; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12);
-    g.strokeStyle = 'rgba(54,104,153,0.35)'; g.lineWidth = 2; g.strokeRect(14, 14, w - 28, h - 28);
-    g.fillStyle = '#25527e'; g.font = `900 18px ${FONT}`; g.fillText('中華民國', 22, 34);
-    g.font = '900 32px monospace'; g.fillText('1000', 20, 94);
-    g.fillText('1000', 166, 42);
-    g.fillStyle = 'rgba(45,95,145,0.28)'; g.beginPath(); g.arc(134, 64, 34, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#9aa8b8'; g.fillRect(114, 8, 8, h - 16); // 防偽金屬線
-  });
-  const g = new THREE.Group();
-  const topMat = new THREE.MeshStandardMaterial({ map: billTex, roughness: 0.65 });
-  const sideMat = std(0x88adc8, 0.75);
-  for (let i = 0; i < 6; i++) {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.0055, 0.074), [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]);
-    b.position.set((Math.random() - 0.5) * 0.006, i * 0.0056, (Math.random() - 0.5) * 0.006);
-    b.castShadow = true; g.add(b);
-  }
-  const band = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.038, 0.077), std(0xfaf6eb, 0.55)); band.position.y = 0.017; g.add(band);
-  const seal = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.002, 0.018), std(0xd7141a, 0.5)); seal.position.y = 0.0365; g.add(seal);
-  return g;
+// 一疊鈔票。rubber：用橡皮筋捆（客人自己帶來的），不然是銀行的紙帶。鈔票是玩具鈔，見上面的圖
+export function makeCash({ rubber = false } = {}) {
+  const band = rubber
+    ? [part(box(0.004, 0.036, 0.078), '#b5651d', -0.03, 0.0172), part(box(0.004, 0.036, 0.078), '#b5651d', 0.034, 0.0172)]
+    : [part(box(0.032, 0.036, 0.077), '#faf6eb', 0, 0.0172), part(box(0.018, 0.002, 0.018), '#d7141a', 0, 0.036)];
+  return lump(sheet(0.155, 0.033, 0.074, DOCS.bill, DOCS.bill, '#9dbdd4'), ...band);
 }
 
 export function makeCoin() {

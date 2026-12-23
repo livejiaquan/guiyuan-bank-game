@@ -13,7 +13,7 @@ import { SOUND_NAMES } from '../audio/sfx.js';
 import { Peipei, Talk } from './peipei.js';
 import { Lunch } from './lunch.js';
 import { makeTicket, makeStampProp, makePassbook, makeIdCard, makeForm, makeCash, makeCoin, makeStampMark, makeDmFlyer, makeBentoBox } from './props.js';
-import { makeCoinBag, makeOrangeBag } from './props.js';
+import { makeCoinBag, makeOrangeBag, makeSeal, makeInkPad } from './props.js';
 
 const START = 14 * 60, CLOSE = 15 * 60 + 30;
 
@@ -236,6 +236,8 @@ export class Shift {
     this.guard.group.rotation.y = -0.4;
     this.guard.setAction('arms_crossed');
     this.scene.add(this.guard.group);
+    // 客人走路時也會繞開這幾個人（crowd.js 的 Customer.#walk）
+    this.crowd.extras = [this.guard, this.boss, this.coworker].map((p) => ({ pos: p.group.position, person: p }));
 
     // 珮珮姐的一天、午餐（WP-C）
     this.talk = new Talk(this);
@@ -462,6 +464,13 @@ export class Shift {
       this.scene.add(m);
       this.dynamic.push(m);
       svc.items[it] = m;
+    }
+    // 要蓋章的業務：客人自己的印章和印泥也擺在單子旁邊（只是擺著，不能點）
+    if (svc.steps.includes('stamp')) for (const [make, x, z] of [[makeSeal, 0.115, 0.14], [makeInkPad, 0.2, 0.15]]) {
+      const m = make();
+      m.position.set(base.x + x, base.y, base.z + z);
+      this.scene.add(m);
+      this.dynamic.push(m);
     }
   }
 
