@@ -58,6 +58,9 @@ export function setupLighting(renderer, scene, { low = false, touch = false } = 
 // skip：倒影裡不用畫的小東西（桌上的文具、小標示）。倒影本來就糊，少畫這些看不出來，draw call 少很多
 export function addFloorReflection(floor, { size = 512, skip = [] } = {}) {
   const rt = new THREE.WebGLRenderTarget(size, size, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.SRGBColorSpace });
+  // 讓倒影那一輪跟主畫面用同一批 shader（同樣的色調對應和輸出色彩空間），不然每種材質都要多編一份。
+  // three 只拿這個旗標決定這兩件事；代價是貼圖裡存的是已經轉成螢幕色的值，取樣時自己轉回線性。
+  rt.isXRRenderTarget = true;
   const cam = new THREE.PerspectiveCamera();
   const texMat = new THREE.Matrix4();
   const mat = floor.material, base = mat.onBeforeCompile;
@@ -73,6 +76,7 @@ export function addFloorReflection(floor, { size = 512, skip = [] } = {}) {
         float gloss = 1.0 - smoothstep( 0.3, 0.75, roughnessFactor );
         vec2 ruv = vRefl.xy / vRefl.w;
         vec3 mirror = texture2D( uRefl, ruv, 1.0 ).rgb * 0.55 + texture2D( uRefl, ruv, 3.0 ).rgb * 0.45;
+        mirror = pow( mirror, vec3( 2.2 ) );
         outgoingLight = mix( outgoingLight, mirror, fres * gloss );
       }
       #include <opaque_fragment>`);
