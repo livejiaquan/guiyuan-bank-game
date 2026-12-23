@@ -275,7 +275,12 @@ export class Projectiles {
     }
     if (!best) return false;
     p.asked = true;
-    if (C.decide(p, best, bestT)) p.catcher = best;
+    if (C.decide(p, best, bestT)) {
+      p.catcher = best;
+      // 人就在窗口、飛不到 C.reach 秒就到了：最後這一小段慢一點，手才來得及舉起來（沒有要接的完全不變）
+      const toHand = bestT - 0.36 / Math.sqrt(hs2); // 手伸在身體前面，東西會早一點到
+      if (toHand < C.reach) v.multiplyScalar(Math.max(0.4, toHand / C.reach));
+    }
     return false;
   }
 

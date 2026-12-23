@@ -8,6 +8,7 @@ import { powerOf } from './kinds.js';
 
 // ---------- 可以調的數字 ----------
 const LOOKAHEAD = 0.4;   // 東西到他身上之前最多幾秒決定接不接（人在窗口、飛不到這麼久的，出手那一刻就決定）
+const REACH = 0.2;              // 伸手至少要這麼久：太近來不及的話，東西最後那一小段會慢一點
 const BASE = 0.14;              // 合格的人接一樣普通的東西：接住的機率
 const TEMPER_UP = 0.10;         // 火氣大的最多再加這麼多（照脾氣 0～1 的比例）
 const YOUNG_UP = 0.07;          // 學生
@@ -42,7 +43,7 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
 
 export class Catches {
-  constructor(mayhem) { this.m = mayhem; this.seq = null; this.looseList = []; this.lookahead = LOOKAHEAD; this.reset(); }
+  constructor(mayhem) { this.m = mayhem; this.seq = null; this.looseList = []; this.lookahead = LOOKAHEAD; this.reach = REACH; this.reset(); }
 
   // 每一班重新開始
   reset() {
@@ -155,9 +156,10 @@ export class Catches {
   // ---------- 被丟中之後撿起來丟回來（反應表的 throwBack）、把 DM 揉爛丟回來 ----------
   // 用同一套蓄力、出手、躲不躲得掉；只是沒有接住那一下，也不接後面的告狀流程。
   pickAndThrow(c, proj, { say = null } = {}) {
-    if (this.seq || !proj?.mesh || proj.dead || this.m.bodies.busy(c.person)) return false;
-    const mesh = this.m.projectiles.detach(proj);
-    return this.throwFrom(c.person, mesh, proj.kind, { c, say });
+    if (this.seq || !proj?.mesh || proj.dead) return false;
+    // 被打到那一下先縮完（東西照樣掉下去），再把它撿起來
+    this.seq = { c, person: c.person, kind: proj.kind, name: this.m.react.nameOf(c), stage: 'pick', t: 0, todo: [], mesh: null, simple: { say, proj } };
+    return true;
   }
   throwFrom(person, mesh, kind, { c = null, say = null } = {}) {
     if (this.seq) return false;
@@ -178,7 +180,18 @@ export class Catches {
     q.t += dt;
     for (let i = q.todo.length - 1; i >= 0; i--) if (q.t >= q.todo[i].at) { const fn = q.todo.splice(i, 1)[0].fn; fn(); if (this.seq !== q) return; }
     const keep = (action) => { if (person.action !== action) person.setAction(action); };
+    // 這一段指定的姿勢（指著你罵、講電話）不讓別的東西蓋掉，例如窗口客人等太久會自己看錶、敲桌子
+    if (q.pose && person.action !== q.pose && !m.bodies.busy(person)) person.setAction(q.pose);
     switch (q.stage) {
+      case 'pick': {
+        const proj = q.simple.proj;
+        if (proj.dead || q.t > 2.5) return this.#end(q);
+        if (q.t < 0.3 || m.bodies.busy(person)) break;
+        q.mesh = m.projectiles.detach(proj);
+        q.stage = 'hold'; q.t = HOLD - 0.12;
+        person.setAction('catch_hold'); this.#follow(q);
+        break;
+      }
       case 'reach':
         keep('catch_reach');
         if (!q.p.dead) person.lookAt(q.p.mesh.position);
@@ -207,6 +220,8 @@ export class Catches {
     }
   }
 
+  #pose(q, action) { q.pose = action; q.person.setAction(action); }
+
   // 東西擺在他手上
   #follow(q) {
     const person = q.person, yaw = person.group.rotation.y;
@@ -232,18 +247,18 @@ export class Catches {
     p.K0 = p.K; p.K = { ...p.K, drag: Math.min(p.K.drag, 0.04), flutter: 0, stick: 0 };
     q.back = p; q.mesh = null; q.stage = 'thrown'; q.t = 0;
     this.looseList.push(p);
-    person.setAction('throw_fwd');
+    this.#pose(q, 'throw_fwd');
     const r = m.react;
     if (q.simple) {
       if (q.simple.say) r.say(person, q.name, q.simple.say);
-      q.todo.push({ at: 0.5, fn: () => person.setAction('angry_point') }, { at: 1.9, fn: () => this.#end(q) });
+      q.todo.push({ at: 0.5, fn: () => this.#pose(q, 'angry_point') }, { at: 1.9, fn: () => this.#end(q) });
       return;
     }
     const arch = r.archOf(q.c);
     q.lines = Math.random() < ANY_RATE || !CATCH.scold[arch] ? CATCH.scold.any : CATCH.scold[arch];
     r.say(person, q.name, q.lines[0]); // 丟回來的同時
     q.todo.push(
-      { at: 0.45, fn: () => { person.setAction('angry_point'); person.lookAt(cam); } },
+      { at: 0.45, fn: () => { this.#pose(q, 'angry_point'); person.lookAt(cam); } },
       { at: SCOLD_GAP, fn: () => r.say(person, q.name, q.lines[1]) },
       { at: SETTLE, fn: () => this.#settle(q) },
     );
@@ -262,11 +277,14 @@ export class Catches {
   }
 
   // ---------- 之後怎麼收場 ----------
-  #work() { const s = this.m.s; return `${s.s?.served}|${s.svc?.stepIndex ?? -1}|${s.crowd.calledNumber}`; }
+  // 你有沒有繼續做事：辦完一位、叫了下一號、或是手上這一位的流程往前一步（客人自己等不下去走掉不算）
+  #work() { const s = this.m.s; return { served: s.s?.served ?? 0, called: s.crowd.calledNumber, svc: s.svc, step: s.svc?.stepIndex ?? -1 }; }
+  #worked(w) { const s = this.m.s; return (s.s?.served ?? 0) > w.served || s.crowd.calledNumber !== w.called || (!!s.svc && s.svc === w.svc && s.svc.stepIndex > w.step); }
 
   #settle(q) {
     this.#thrown(q);
     q.stage = 'wait'; q.t = 0; q.idle = 0; q.work = this.#work();
+    q.pose = null; // 等你的這段時間照他自己的樣子（不耐煩會看錶、敲桌子）
     q.person.setAction('arms_crossed'); q.person.setExpression('angry');
     this.m.react.stage.watch(q.person, IGNORE_SEC);
   }
@@ -280,7 +298,7 @@ export class Catches {
     }
     if (c.state === 'called' || s.phase !== 'shift') return;
     // 你繼續做事（幫他辦、叫號、辦別人的）、沒有再丟：碎念幾句，氣消了
-    if (this.#work() !== q.work) {
+    if (this.#worked(q.work)) {
       q.stage = 'cool'; q.t = 0;
       r.ledger.log('catch_end', `${q.name} 看你繼續做事，碎念了幾句，氣消了`, { who: q.name });
       q.todo.push(
@@ -293,15 +311,16 @@ export class Catches {
     q.idle += dt;
     if (q.idle < IGNORE_SEC) return;
     // 完全不理他：坐著等的自己走去找警衛或襄理；在窗口的直接喊警衛
+    const why = q.sawMore ? '看你還在丟別人' : '等不到人理他';
     if (c.state === 'waiting' && !r.informer) {
       const toBoss = !s.bossAway && Math.random() < 0.5;
-      r.ledger.log('catch_end', `${q.name} 等不到人理他，自己走去找${toBoss ? '襄理' : '警衛'}告狀`, { who: q.name });
+      r.ledger.log('catch_end', `${q.name} ${why}，自己走去找${toBoss ? '襄理' : '警衛'}告狀`, { who: q.name });
       this.seq = null; person.lookAt(null);
       r.startInformer(c, { toBoss });
       return;
     }
-    r.ledger.log('catch_end', `${q.name} 等不到人理他，朝警衛大喊行員丟東西`, { who: q.name });
-    person.setAction('angry_point'); person.setExpression('furious');
+    r.ledger.log('catch_end', `${q.name} ${why}，朝警衛大喊行員丟東西`, { who: q.name });
+    this.#pose(q, 'angry_point'); person.setExpression('furious');
     r.say(person, q.name, CATCH.guard[0]);
     r.guardReport(c, { come: true });
     q.stage = 'cool'; q.t = 0;
@@ -320,7 +339,7 @@ export class Catches {
       s.voice.subtitle?.('珮珮姐', '襄理今天請假，鈴按了沒有人出來', 2.6);
       m.sound.vocal('mutter', true, s.coworker.group.position, { volume: 0.9 });
       q.todo.push(
-        { at: 2.4, fn: () => { person.setAction('angry_point'); person.setExpression('furious'); r.say(person, q.name, CATCH.noBoss[0]); } },
+        { at: 2.4, fn: () => { this.#pose(q, 'angry_point'); person.setExpression('furious'); r.say(person, q.name, CATCH.noBoss[0]); } },
         { at: 5.6, fn: () => {
           r.ledger.log('catch_talk', `${q.name} 要找主管，珮珮姐說襄理今天請假，他改口說要報警`, { who: q.name });
           this.#settle(q); // 之後照樣看你做什麼：繼續做事他就算了，再丟他才真的報警
@@ -333,7 +352,7 @@ export class Catches {
     const boss = s.boss, cam = s.camera.position, obj = OBJ_NAME[q.kind] ?? '東西';
     s.bossState = 'summoned'; s.bossWalker.speed = 2.2;
     r.ledger.log('boss_out', '林襄理跑出來賠罪（客人被丟，要找主管）');
-    person.setAction('angry_point');
+    this.#pose(q, 'angry_point');
     s.bossWalker.go([s.branch.anchors.bossDoor, V(-1, 1.9), V(0.95, 0.95)], () => {
       if (this.seq !== q) return r.k.bossReturn(0);
       s.bossWalker.yaw = Math.PI;
@@ -344,12 +363,12 @@ export class Catches {
       r.ledger.complaint(`被行員拿${obj}丟，當場找襄理理論`, { who: q.name, via: '當場' });
       r.ledger.log('catch_end', `${q.name} 指著${obj}跟林襄理告狀，襄理鞠躬賠罪，回頭念了你一頓`, { who: q.name });
       q.todo.push(
-        { at: 2.6, fn: () => { boss.setAction('beg'); person.setAction('angry_point'); person.setExpression('furious'); person.lookAt(boss.getHeadPosition(new THREE.Vector3())); r.say(person, q.name, CATCH.tell[0]); } },
+        { at: 2.6, fn: () => { boss.setAction('beg'); this.#pose(q, 'angry_point'); person.setExpression('furious'); person.lookAt(boss.getHeadPosition(new THREE.Vector3())); r.say(person, q.name, CATCH.tell[0]); } },
         { at: 6.2, fn: () => { boss.setAction('idle'); boss.setExpression('angry'); boss.lookAt(cam); r.say(boss, '林襄理', CATCH.boss.after); } },
         { at: 9.0, fn: () => {
           boss.lookAt(null); r.k.bossReturn(0);
           const atWindow = c.state === 'at_window' && s.svc?.customer === c;
-          person.setExpression('bored'); person.lookAt(null);
+          person.setExpression('bored'); person.lookAt(null); this.#pose(q, 'arms_crossed');
           r.say(person, q.name, pick(atWindow ? CATCH.coolWindow : CATCH.cool));
         } },
         { at: 11.5, fn: () => this.#end(q) },
@@ -361,15 +380,16 @@ export class Catches {
   // 這個人又被你丟中（reactions.js 的 hitCustomer 會先問）。回 true = 這邊接手：他真的打 110
   hitAgain(c) {
     const q = this.seq, m = this.m, r = m.react;
-    if (!q || q.c !== c || q.simple) return false;
+    if (!q || q.simple) return false;
+    if (q.c !== c) { if (q.stage === 'wait') { q.idle = IGNORE_SEC; q.sawMore = true; } return false; } // 他還在等你給交代，你卻去丟別人：不等了，馬上去告狀
     if (q.stage === 'reach' || q.stage === 'hold' || q.stage === 'windup') return false; // 還拿在手上就被打到：東西掉了，照一般被丟中處理
     if (q.called) return true;
-    q.called = true; q.stage = 'police'; q.t = 0; q.todo.length = 0; this.#thrown(q);
+    q.called = true; q.stage = 'police'; q.t = 0; q.todo.length = 0; q.pose = null; this.#thrown(q);
     const person = q.person;
     person.setExpression('furious');
     r.ledger.log('catch_end', `${q.name} 又被你丟，這次真的打了 110`, { who: q.name });
     q.todo.push(
-      { at: 0.7, fn: () => { person.setAction('phone'); m.s.audio.play('phone_dial', { at: person.getHeadPosition(tmp2), volume: 0.6 }); } },
+      { at: 0.7, fn: () => { this.#pose(q, 'phone'); m.s.audio.play('phone_dial', { at: person.getHeadPosition(tmp2), volume: 0.6 }); } },
       { at: 1.5, fn: () => r.say(person, q.name, CATCH.call110[0]) },
       { at: 1.6, fn: () => m.s.police?.call('report', { who: q.name, text: `${q.name} 報警說行員一直拿東西丟他` }) },
       { at: 7, fn: () => this.#end(q) },

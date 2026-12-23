@@ -64,9 +64,10 @@ function factRows(f) {
 // 「今天幹的好事」：從事件簿挑最有戲的幾件放最上面（只挑，不改寫內容）
 const SPICY = [
   [100, /^(police_arrest|viral|hurt|knockdown|rice_face|gate_flatten|phone_smash)$/], // knockdown：有人被打倒在地上
+  [98, /^catch_back$/], // 客人接住你丟的東西丟回來（有沒有打中你）
   [92, /^(obj_monitor|obj_glass|obj_atm|obj_kiosk|obj_water|guard_tidy)$/], // 砸到東西、紅龍被撞倒由警衛扶起來
   [90, /^(throw_hit|throw_owned|poke|reject_spite|mic_roast|mic_peipei|jelly|grease_slip|alarm_false)$/],
-  [80, /^(complaint|filmed|police_visit|police_called|boss_talk|boss_summon|caught_eating|peipei_tattle)$/],
+  [80, /^(complaint|filmed|police_visit|police_called|boss_talk|boss_summon|caught_eating|peipei_tattle|catch_end|catch_stray)$/], // catch_end：接住丟回來那一段最後怎麼收場
   [75, /^react$/], // 被丟的人、旁邊的人怎麼反應
   [70, /^(scam_stopped|informer_stopped|patrol_forged_found|mule_fled|gift|comeback)$/],
   [60, /^(shove|shove_done|shove_fail|peipei_takeover|peipei_dump|cover_peipei|share_snack|left_waiting|gate_early|flaw_missed|errand_missed|cash_lost|cash_found|cash_diff)$/],
