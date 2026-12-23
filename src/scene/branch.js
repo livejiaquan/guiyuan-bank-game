@@ -1,6 +1,6 @@
 // 桂圓銀行分行：全部用程式拼出來。
 // 參考台灣大型銀行分行常見樣子：亮白地磚與牆、櫃員背後深綠亮面磁磚牆、紅色窗口號碼橫帶、
-// 紅色圓章 logo、白色弧形櫃檯配木紋隔板與玻璃、大廳紅色圓沙發、紅色 LED 日期鐘、天花板圓形燈槽。
+// 紅色圓章 logo、白色弧形櫃檯配木紋隔板與玻璃、大廳紅色排椅、紅色 LED 日期鐘、天花板圓形燈槽。
 // 座標：公尺，y 朝上。櫃檯沿 z=0，櫃員區 z>0（玩家），大廳 z<0，大門在 z=-14，街道更遠。
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -14,6 +14,7 @@ import {
 import { makePatrolBox, makeAlarmButton } from '../game/props.js';
 import { LOW } from '../game/quality.js';
 import { buildShell } from './shell.js';
+import { beamSeats, seatIsland, pottedPlant } from './furnishing.js';
 import { buildStanchions } from './stanchions.js';
 import { dressBranch } from './dressing.js';
 import { buildCallBoard } from './callboard.js';
@@ -414,7 +415,9 @@ export function buildBranch(scene) {
   const trash = mk(new THREE.CylinderGeometry(0.17, 0.14, 0.42, 18), std(0x6b7178, 0.6), 1.55, 0.21, 1.25, 'trash', '翻垃圾桶');
   trash.position.set(1.55, 0.21, 1.3);
   anchors.trash = trash;
-  plant(B, M, -8.3, 4.2); plant(B, M, 8.3, 4.2); plant(B, M, 8.2, -13.2); plant(B, M, -8.2, -2); plant(B, M, 8.2, -2);
+  // 盆栽：行員區角落放虎尾蘭，大廳放發財樹（furnishing.js）
+  pottedPlant(B, M, -8.3, 4.2, 'snake', 11); pottedPlant(B, M, 8.3, 4.2, 'snake', 12);
+  pottedPlant(B, M, 8.2, -13.2, 'money', 13); pottedPlant(B, M, -8.2, -2, 'money', 14); pottedPlant(B, M, 8.2, -2, 'money', 15);
 
   // ---------- 茶水間（後牆中間的小角落）：微波爐、熱水瓶、家庭式小圓桌、中午訂的便當 ----------
   {
@@ -493,27 +496,13 @@ export function buildBranch(scene) {
   B.box(0.05, 0.42, 1.7, 8.8, 2.5, -4, std(0xf4f4f2, 0.4));
 
   // ---------- 大廳 ----------
-  // 紅色圓沙發（中間有圓柱靠背）
+  // 等候區：紅色排椅（furnishing.js）。兩組背靠背的三人座，後面一排面向櫃檯
   const sofaSpots = [];
-  const roundSofa = (cx, cz) => {
-    B.cyl(1.05, 1.05, 0.42, cx, 0.21, cz, M.redFabric, {}, 32);
-    B.cyl(1.07, 1.07, 0.06, cx, 0.03, cz, M.white, {}, 32);
-    B.cyl(0.32, 0.45, 0.65, cx, 0.74, cz, M.redFabric, {}, 24);
-    B.solid(cx - 1.05, cx + 1.05, cz - 1.05, cz + 1.05);
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * Math.PI * 2 + 0.3;
-      sofaSpots.push({ pos: new THREE.Vector3(cx + Math.cos(a) * 1.4, 0, cz + Math.sin(a) * 1.4), face: Math.atan2(Math.cos(a), Math.sin(a)), taken: null });
-    }
-  };
-  roundSofa(-4.2, -6.4); roundSofa(4.4, -8.6);
-  // 波浪紅長椅
-  for (let k = 0; k < 5; k++) {
-    const x = -1.8 + k * 0.95, z = -9.8 + Math.sin(k * 0.9) * 0.35;
-    B.rbox(0.95, 0.4, 0.7, 0.12, x, 0.3, z, M.redFabric, { ry: Math.cos(k * 0.9) * 0.3 });
-    B.box(0.04, 0.1, 0.04, x, 0.05, z, M.steel);
-    sofaSpots.push({ pos: new THREE.Vector3(x, 0, z + 0.75), face: 0, taken: null });
+  seatIsland(B, M, sofaSpots, -4.2, -6.4); seatIsland(B, M, sofaSpots, 4.4, -8.6);
+  {
+    const a = beamSeats(B, M, sofaSpots, -1.05, -10.08, 0), b = beamSeats(B, M, sofaSpots, 1.15, -10.08, 0);
+    B.solid(a.minX, b.maxX, -10.12, -9.5);
   }
-  B.solid(-2.4, 2.5, -10.3, -9.3);
   anchors.seats = sofaSpots;
   // 排隊紅龍柱：每根、每段都是獨立物件（stanchions.js）
   const stanchions = buildStanchions(root, B, { low: LOW });
@@ -855,15 +844,6 @@ export function drawMemo(tex, perf = 0, target = 3) {
   g.fillStyle = '#665'; g.font = `800 20px ${FONT}`;
   g.fillText('微笑熱忱 ∞（屁啦）', 14, 216);
   tex.needsUpdate = true;
-}
-
-function plant(B, M, x, z) {
-  B.cyl(0.25, 0.2, 0.5, x, 0.25, z, M.pot);
-  for (let k = 0; k < 7; k++) {
-    const a = k * 0.9;
-    B.add(new THREE.SphereGeometry(0.22, 8, 6), M.plant, x + Math.cos(a) * 0.15, 0.75 + (k % 3) * 0.22, z + Math.sin(a) * 0.15, { s: [1, 1.6, 0.6], ry: a });
-  }
-  B.solid(x - 0.3, x + 0.3, z - 0.3, z + 0.3);
 }
 
 function scooter(B, M, x, z, k) {
