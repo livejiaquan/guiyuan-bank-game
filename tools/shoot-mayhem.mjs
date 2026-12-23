@@ -47,6 +47,8 @@ for (const [view, opt] of Object.entries(views)) {
     await page.goto(base + '?shot=play', { waitUntil: 'networkidle' });
     await page.waitForFunction(() => window.__game?.shift, null, { timeout: 90000 });
     await wait(1800); await adv(1.0);
+    // 手機版換步驟時會自動轉頭走向目標，截圖要固定角度，先關掉
+    await ev(() => { window.__game.player.guide = () => {}; });
   };
   const callCustomer = async () => {
     await ev(() => window.__game.shift.debugCall());
@@ -69,7 +71,10 @@ for (const [view, opt] of Object.entries(views)) {
       await adv(0.7); await snap('window-2-after');
       // 印章砸客人
       const got = await pick('stamp'); console.log(view, 'pick stamp:', got);
-      const h2 = await headOfCustomer(); await look(...h2); await adv(0.05);
+      // 被號碼牌打到會先彎腰閃一下，等他站直再丟，不然瞄到的是桌面
+      let h2 = await headOfCustomer();
+      for (let i = 0; i < 20 && h2[1] < h[1] - 0.12; i++) { await adv(0.25); h2 = await headOfCustomer(); }
+      await look(...h2); await adv(0.05);
       await throwNow(); await adv(0.2); await snap('window-3-stamp-impact');
       await adv(0.9); await snap('window-4-stamp-after');
       await adv(1.6); await snap('window-5-stamp-settle');

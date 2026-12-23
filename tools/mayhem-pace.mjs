@@ -65,6 +65,8 @@ for (const [name, pol] of Object.entries(POLICIES)) {
       if (r.state !== 'play' || r.phase === 'ended') ending = r.ending ?? r.phase;
       hits = r.hits;
     }
+    // 班結束之後還要幾秒才會進結局畫面，等一下再讀是哪一個結局
+    if (ending) ending = await page.evaluate(() => { const g = window.__game; for (let i = 0; i < 40 && g.state() !== 'ending'; i++) g.advance(0.5); const e = g.ending; return (typeof e === 'string' ? e : e?.key ?? e?.id) ?? g.shift.phase; });
     results.push({ name, run, ending: ending ?? `（${CAP} 秒內沒被打斷）`, t, throws, hits, first, kinds, errors });
     console.log(`${name} #${run + 1}: ${t}s 結束＝${ending ?? '沒被打斷'}　丟 ${throws} 次、打中人 ${hits} 次`);
     console.log('   第一次出現（秒）：' + Object.entries(first).filter(([k]) => /police|boss|guard|complain|fired|arrest|inform|hurt/.test(k)).sort((a, b) => a[1] - b[1]).map(([k, v]) => `${k}@${v}`).join('　'));
