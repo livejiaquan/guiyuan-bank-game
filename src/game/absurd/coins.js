@@ -57,6 +57,17 @@ function formTex() {
   });
 }
 
+// 「小心地滑」的黃色立牌
+function buildSign() {
+  const g = new THREE.Group(), tex = canvasTex(128, 224, (c, w, h) => {
+    c.fillStyle = '#ffd21f'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a1a1a'; c.textAlign = 'center'; c.font = `900 50px ${FONT}`; c.fillText('小心', w / 2, 74); c.fillText('地滑', w / 2, 132);
+    c.beginPath(); c.moveTo(64, 152); c.lineTo(94, 204); c.lineTo(34, 204); c.closePath(); c.fill(); c.fillStyle = '#ffd21f'; c.font = '900 34px sans-serif'; c.fillText('!', 64, 198);
+  });
+  for (const s of [1, -1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.56, 0.012), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 })); p.position.set(0, 0.27, s * 0.08); p.rotation.x = -s * 0.28; p.castShadow = true; g.add(p); }
+  g.userData.tex = tex;
+  return g;
+}
+
 // 一地的硬幣：一個 InstancedMesh。只有在動的才算；停下來就不花時間
 class CoinSea {
   constructor(a) {
@@ -185,7 +196,8 @@ export class Coins {
   #spilled() {
     const a = this.a, s = this.s, c = this.c;
     this.phase = 'spilled';
-    this.patch = a.slick.add({ x: SPILL.x, z: SPILL.z, r: 9, what: 'coin1', inside: (x, z) => this.sea.dense(x, z), onFall: () => { if (!this.fallSaid) { this.fallSaid = true; a.say('guard', 'coins.slip', { delay: 1 }); } } });
+    this.patch = a.slick.add({ x: SPILL.x, z: SPILL.z, r: 9, what: 'coin1', inside: (x, z) => this.sea.dense(x, z), onFall: (who) => { if (who === s.guard) this.#guardFell(); } });
+    a.later(2.5, () => this.#signUp());
     c.face(0); c.person.setAction('shrug');
     a.seq([
       1.0, () => a.say(c, 'coins.oh'),
@@ -242,6 +254,24 @@ export class Coins {
         }
       }
     }
+  }
+
+  // 警衛來擺「小心地滑」的牌子，第一個踩到的就是他
+  #signUp() {
+    const a = this.a, g = this.over ? null : a.guardTake(); if (!g) return;
+    this.guard = g; g.setAction('walk');
+    this.sign = buildSign(); this.sign.position.set(0, -0.35, 0.12); g._model.arms[1].hand.add(this.sign);
+    a.move(g, [V(3.0, -8.6), V(2.6, -5.6), V(1.0, -5.4), V(-0.3, -5.2)], 1.7, () => this.#signDown(), 'idle');
+  }
+  #guardFell() {
+    const a = this.a; if (!this.sign || this.signed) return;
+    a.stage.stop(this.guard); a.later(3.6, () => this.#signDown());
+  }
+  #signDown() {
+    const a = this.a, g = this.guard; if (this.signed) return; this.signed = true;
+    this.sign.removeFromParent(); a.add(this.sign); this.sign.position.set(g.group.position.x + 0.45, 0, g.group.position.z + 0.35); this.sign.rotation.set(0, 0.2, 0);
+    a.say('guard', 'coins.slip');
+    a.later(1.6, () => { a.guardHome(); });
   }
 
   #falls() { const n = this.patch?.falls ?? 0; return n ? `；期間來賓及同仁滑倒 ${n} 人次` : ''; }
@@ -315,6 +345,6 @@ export class Coins {
     step(); void c;
   }
   lingering() { return !this.swept; }
-  dispose() { this.a.slick.remove(this.patch); this.a.remove(this.cart); this.sea.dispose(); this.tex.dispose(); }
+  dispose() { if (this.sign) { this.sign.removeFromParent(); this.a.remove(this.sign); this.sign.userData.tex.dispose(); if (!this.signed) { this.signed = true; this.s.react.guardBusy = false; } } this.a.slick.remove(this.patch); this.a.remove(this.cart); this.sea.dispose(); this.tex.dispose(); }
 }
 Coins.prototype.exclusive = true;

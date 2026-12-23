@@ -230,6 +230,7 @@ if (want('coins')) {
   check('零錢：推車翻倒，硬幣倒在大廳', await spilled() && await ev(() => window.__t.E('coins').sea.live > 500));
   await page.keyboard.press('1'); await adv(0.5);
   check('零錢：滿地硬幣照樣可以叫號', await ev(() => !!window.__game.shift.svc && !window.__game.shift.svc.customer.abOwner));
+  check('零錢：警衛來擺「小心地滑」，自己先滑倒', await until(() => window.__t.E('coins').patch.falls > 0, 30) && await until(() => window.__t.E('coins').signed, 20), await logs(/knockdown/));
   check('零錢：大叔去抽號碼牌等叫號', await seated('coins'));
   await ev(() => window.__t.call('coins')); await adv(1);
   await ev(() => { const g = window.__game, k = g.shift.absurd.k; for (let i = 0; i < 3; i++) { k.advance(); g.advance(0.3); } });
