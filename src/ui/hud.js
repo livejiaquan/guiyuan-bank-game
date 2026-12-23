@@ -63,7 +63,7 @@ function factRows(f) {
 
 // 「今天幹的好事」：從事件簿挑最有戲的幾件放最上面（只挑，不改寫內容）
 const SPICY = [
-  [100, /^(police_arrest|viral|hurt|rice_face|gate_flatten|phone_smash)$/],
+  [100, /^(police_arrest|viral|hurt|knockdown|rice_face|gate_flatten|phone_smash)$/], // knockdown：有人被打倒在地上
   [92, /^(obj_monitor|obj_glass|obj_atm|obj_kiosk|obj_water|guard_tidy)$/], // 砸到東西、紅龍被撞倒由警衛扶起來
   [90, /^(throw_hit|throw_owned|poke|reject_spite|mic_roast|mic_peipei|jelly|grease_slip|alarm_false)$/],
   [80, /^(complaint|filmed|police_visit|police_called|boss_talk|boss_summon|caught_eating|peipei_tattle)$/],
@@ -73,26 +73,45 @@ const SPICY = [
   [10, /^(pause_|microwave|bento|tea_|cracker|mic_test|cash_ok)/],
 ];
 const spice = (kind = '') => (SPICY.find(([, re]) => re.test(kind)) ?? [40])[0];
-// 丟中某人之後他的反應接成同一行：「用印章丟中 A101：說要驗傷，打了 110」。
-// 兩筆都是事件簿裡真的有的，只是日報上讀成一句；找不到對應反應的照原樣列。
+// 同一下的紀錄接成一行：丟中某人＋他被打倒＋他的反應 →「用印章丟中 A101，跌坐在地上：說要驗傷，打了 110」。
+// 每一段都是事件簿裡真的有的，只是日報上讀成一句、不重複列；找不到對應的照原樣列。
 export function pairReactions(timeline) {
-  const out = [], used = new Set(), isHit = (t) => t.kind === 'throw_hit' || t.kind === 'hurt';
+  const isHit = (t) => t.kind === 'throw_hit' || t.kind === 'hurt';
   const target = (t) => /丟中\s*(.+?)(?:（×\d+）)?$/.exec(t.text ?? '')?.[1];
+  const sameHit = (r, name) => isHit(r) && target(r) === name;
+  const used = new Set(), merged = new Map();
   timeline.forEach((t, i) => {
-    if (used.has(i)) return;
     const name = isHit(t) && target(t);
-    if (name) for (let j = i + 1; j < Math.min(timeline.length, i + 5); j++) {
+    if (!name) return;
+    // 倒地：「A101 被印章打倒，跌坐在地上」只留逗號後面那半句。被倒下來的人撞倒的（by）是另一件事，不併
+    const isDown = (r, k) => r.kind === 'knockdown' && !used.has(k) && !merged.has(k) && r.who === name && !r.by && (!t.obj || !r.obj || r.obj === t.obj);
+    let down = -1;
+    // 遊戲是先記倒地、再記丟中，所以先往前找；中間隔著同一個人的另一次丟中就不是這一下的
+    for (let k = i - 1; k >= Math.max(0, i - 2) && down < 0; k--) { if (sameHit(timeline[k], name)) break; if (isDown(timeline[k], k)) down = k; }
+    for (let k = i + 1; k < Math.min(timeline.length, i + 5) && down < 0; k++) {
+      if (sameHit(timeline[k], name)) break;
+      if (isDown(timeline[k], k) && !timeline.slice(k + 1, k + 3).some((r) => sameHit(r, name))) down = k; // 後面緊接著同一個人的丟中：那筆倒地是下一次的
+    }
+    let text = t.text;
+    if (down >= 0) { used.add(down); const how = /，([^，]+)$/.exec(timeline[down].text ?? '')?.[1]; if (how) text += `，${how}`; }
+    // 反應：之後 4 筆內、同一個名字開頭的那一筆
+    let paired = down >= 0;
+    for (let j = i + 1; j < Math.min(timeline.length, i + 5 + (down > i ? 1 : 0)); j++) {
       const r = timeline[j];
-      if (isHit(r) && target(r) === name) break; // 同一個人又被丟一次：後面的反應算那一次的
+      if (sameHit(r, name)) break; // 同一個人又被丟一次：後面的反應算那一次的
       if (used.has(j) || r.kind !== 'react' || !r.text?.startsWith(name)) continue;
       const rest = r.text.slice(name.length).replace(/^[\s，]+/, '');
       if (!rest) continue;
-      used.add(j); out.push({ ...t, text: `${t.text}：${rest}`, paired: true });
-      return;
+      used.add(j); text += `：${rest}`; paired = true;
+      break;
     }
-    out.push(t);
+    if (!paired) return;
+    // 放在這一下最早那筆的位置（倒地先記的話就是倒地那一格），後面「被倒下來的他撞倒」才會排在他後面
+    const at = down >= 0 && down < i ? down : i;
+    if (at !== i) { used.delete(at); used.add(i); }
+    merged.set(at, { ...t, text, paired: true, down: down >= 0 });
   });
-  return out;
+  return timeline.flatMap((t, i) => (used.has(i) ? [] : [merged.get(i) ?? t]));
 }
 // 日報上的字色只有一條規則，面板和分享圖共用：出包（後果找上門、漏接、帳不對）紅字，其他——你做的事和好事——黑字。
 const OOPS_KINDS = new RegExp('^(' + [
@@ -123,7 +142,7 @@ export function mergeDeeds(timeline) {
 }
 export function pickDeeds(timeline, n = 6) {
   const all = mergeDeeds(pairReactions(timeline));
-  const top = all.map((t, i) => ({ t, i, w: t.paired ? 95 : spice(t.kind) })).filter((x) => x.w > 10)
+  const top = all.map((t, i) => ({ t, i, w: t.down ? 100 : t.paired ? 95 : spice(t.kind) })).filter((x) => x.w > 10)
     .sort((a, b) => b.w - a.w || a.i - b.i).slice(0, n).sort((a, b) => a.i - b.i).map((x) => x.t);
   return { top, rest: all.filter((t) => !top.includes(t)) };
 }
