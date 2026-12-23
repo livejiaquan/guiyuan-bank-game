@@ -252,9 +252,14 @@ export class Projectiles {
       const height = person.height ?? 1.65;
       const rr = (person.radius ?? 0.3) + 0.05 + p.r * 0.6;
       const dx = bx - g.x, dz = bz - g.z, d = Math.hypot(dx, dz);
-      if (d >= rr || by < g.y - 0.05 || by > g.y + height + 0.12) continue;
-      const rel = (by - g.y) / height;
-      const zone = rel > 0.84 ? 'head' : rel > 0.42 ? 'body' : 'legs';
+      // 坐著、彎腰的人比較矮：頭在哪裡照他現在真正的位置算（倒在地上的照站著算，才打得到）
+      let top = g.y + height + 0.12, headY = g.y + height * 0.84;
+      if (!this.fx?.bodies.busy(person)) {
+        const hp = person.getHeadPosition?.(tmp);
+        if (hp && hp.y < g.y + height * 0.8) { headY = hp.y - 0.13; top = hp.y + 0.25; }
+      }
+      if (d >= rr || by < g.y - 0.05 || by > top) continue;
+      const zone = by > headY ? 'head' : by > g.y + (headY - g.y) * 0.5 ? 'body' : 'legs';
       const first = !p.hits.includes(person);
       const dir = tmp.set(p.v.x, 0, p.v.z).normalize().clone();
       // 彈開

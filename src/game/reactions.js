@@ -29,6 +29,7 @@ export class Reactions {
     this.traits = new WeakMap();
     this.ray = new THREE.Raycaster();
     this.stage = new Stage();
+    this.stage.route = (from, points) => shift.crowd?.aroundBelts?.(from, points); // 警衛照固定路線走的時候繞過紅龍（people 線的 crowd 有提供才有作用）
     // 亂丟亂砸的碰撞、聲音、打擊感：另外一包，開始上班才載（不佔首屏）。還沒載到之前東西照丟，只是只會碰地板和檯面。
     // 場景只有一份，所以總管跟著 projectiles 活著，每一班重新接上。
     this.mayhem = shift.projectiles.fx?.rebind(shift, this) ?? NO_MAYHEM;

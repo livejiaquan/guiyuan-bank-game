@@ -2,14 +2,26 @@
 // 一定會爬起來，不流血。
 //
 // ★ 跟人物模型有接觸的地方全部在這個檔（其他 mayhem 檔案只叫 Bodies 的方法）。
-// people 線之後如果在 Person 上提供下面三個方法，這裡會優先用，暫時示意就自動停用：
-//   person.playTumble(type, dirWorld, power) → 回傳秒數（多久會站好）。type：flinch｜stagger｜hop｜spin｜pratfall｜flat｜trip｜chair
-//   person.detachHeadwear() → 回傳拿下來的帽子／假髮 Object3D（世界座標已設好），沒有就回 null
+// 人物模型有給的接點就用（people 線，說明在 src/characters/person.js）：
+//   person.nudge(部位, x, y, z)、person.rig[部位].rotation：頭、身體、手、腳各自彈一下／多轉一點
+//   person.carry(名字, false)：手上的東西被打掉（這裡另外生一個掉在地上，過幾秒他自己彎腰撿回來）
+// 還沒有的接點（有了會優先用，下面的暫時做法就自動停用）：
+//   person.playTumble(type, dirWorld, power) → 回傳秒數。type：flinch｜stagger｜hop｜spin｜rock｜pratfall｜flat｜trip｜chair
+//   person.detachHeadwear() → 回傳拿下來的帽子／假髮 Object3D，沒有就回 null
 //   person.dropCarried() → 回傳掉出來的 Object3D 陣列
-// 暫時示意用到的內部欄位：person._offset（整個人的位移／旋轉）、_action、_look、_backDepth、_model.hips、_scaleY、update()。
+// 暫時做法用到的內部欄位：person._offset（整個人的位移／旋轉）、_action、_pose.sit、_look、_carried、_backDepth、_model.hips、_scaleY、update()。
 import * as THREE from 'three';
 import { LOW } from '../quality.js';
 import { makeHeadwear, makeLoosePhone, makePen } from './items.js';
+import * as Props from '../props.js';
+
+// 客人手上拿的東西 → [掉在地上算哪一種（kinds.js）, 用 props.js 的哪個函式做（還沒有那個函式就不掉）, 會不會撿回來]
+// 一個一個寫明是為了打包時只帶用到的那幾個
+const GOODS = {
+  docs: ['passbook', () => Props.makePassbook?.(), true], envelope: ['envelope', () => Props.makeEnvelope?.(), true],
+  umbrella: ['umbrella', () => Props.makeUmbrella?.(), true], bag: ['tote', () => Props.makeEcoBag?.(), true],
+  sack: ['coinbag', () => Props.makeCoinBag?.(), true], drink: ['drink', () => Props.makeDrinkCup?.(), false],
+};
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -26,6 +38,7 @@ const TUMBLE = {
   hop: { dur: 1.2 },
   spin: { dur: 1.5 },
   chair: { dur: 1.7 },
+  rock: { dur: 1.1 }, // 坐在椅子上被打：往後一仰、腳翹起來，再坐回去
   pratfall: { down: 0.34, lie: 1.3, up: 0.6 },
   flat: { down: 0.4, lie: 1.5, up: 0.7 },
   trip: { down: 0.36, lie: 1.3, up: 0.7 },
@@ -38,6 +51,7 @@ export class Bodies {
     this.active = new Map(); // person → 狀態
     this.memo = new WeakMap(); // person → { hatGone, dropAt }
     this.queue = []; // 延後發生的連鎖
+    this.pickups = []; // 掉在地上、等一下要撿回來的東西
   }
 
   // 丟東西要瞄的位置：倒在地上的人，位置在他倒下去的地方（邏輯位置可能已經走掉了）
@@ -53,7 +67,7 @@ export class Bodies {
 
   // 決定這一下怎麼倒。回傳倒法的名字
   choose(person, zone, power, dirWorld) {
-    if (this.#seated(person)) return power < 0.3 ? 'flinch' : 'chair';
+    if (this.#seated(person)) return power < 0.3 ? 'flinch' : person._action === 'sit_type' ? 'chair' : 'rock'; // 旋轉椅會轉，沙發不會
     if (power < 0.3) return 'flinch';
     const behind = this.#facing(person).dot(dirWorld) > 0.35; // 從背後打到
     if (power < 0.9) return zone === 'legs' ? 'hop' : zone === 'head' && power > 0.55 ? 'spin' : 'stagger';
@@ -79,13 +93,28 @@ export class Bodies {
     let sec;
     if (typeof person.playTumble === 'function') sec = person.playTumble(type, dirWorld, power) ?? 1.5;
     else sec = this.#standIn(person, type, dirWorld, strength, info);
+    this.#jolt(person, zone, dirWorld, strength, type);
     // 帽子假髮飛掉、身上東西掉出來
     if ((zone === 'head' && power > 0.5) || DOWN.has(type)) this.#hat(person, dirWorld, power);
-    if (power >= 0.9 && type !== 'chair') this.#drops(person, dirWorld);
+    if (power >= 0.55) this.#goods(person, dirWorld);
+    if (power >= 0.9 && type !== 'chair' && type !== 'rock') this.#drops(person, dirWorld);
     return type;
   }
 
   #seated(person) { return person._action === 'sit_type' || person._action === 'sit' || (person._pose?.sit ?? 0) > 0.5; }
+
+  // 被打到的那個部位彈一下（頭往後甩、身體一縮、手張開、腳一軟）。人物沒有骨架接點就什麼都不做
+  #jolt(person, zone, dir, S, type) {
+    if (typeof person.nudge !== 'function') return;
+    const yaw = person.group.rotation.y, c = Math.cos(-yaw), s = Math.sin(-yaw);
+    const lx = dir.x * c + dir.z * s, lz = -dir.x * s + dir.z * c; // 世界方向 → 他自己的前後左右
+    const A = 4 + 9 * S;
+    if (zone === 'head') { person.nudge('head', lz * A, 0, -lx * A); person.nudge('torso', lz * A * 0.25, 0, -lx * A * 0.25); }
+    else if (zone === 'legs') { person.nudge(Math.random() < 0.5 ? 'legL' : 'legR', -lz * A, 0, lx * A); person.nudge('torso', -lz * A * 0.4, 0, 0); person.nudge('head', -lz * A * 0.5, 0, 0); }
+    else { person.nudge('torso', lz * A * 0.5, 0, -lx * A * 0.5); person.nudge('head', -lz * A * 0.6, 0, lx * A * 0.6); }
+    if (S > 0.45 || type === 'spin') { person.nudge('armL', -A * 0.6, 0, -A); person.nudge('armR', -A * 0.6, 0, A); } // 手甩開
+    if (type === 'rock') { person.nudge('legL', -A * 1.3, 0, 0); person.nudge('legR', -A * 1.1, 0, 0); } // 坐著：兩腳翹起來
+  }
   #facing(person) { const y = person.group.rotation.y; return v2.set(Math.sin(y), 0, Math.cos(y)); }
   #head(person) { return person.getHeadPosition(new THREE.Vector3()); }
 
@@ -114,6 +143,7 @@ export class Bodies {
   #apply(st, dt) {
     const p = st.person, off = p._offset;
     if (!off || !p.group.parent) { this.#end(st); return; }
+    const baseY = off.position.y; // 人物自己這一格算好的高度（坐在椅子上會墊高），疊在上面
     st.t += dt;
     const t = st.t, def = st.def, S = st.strength;
     // 世界方向 → 人物自己的座標
@@ -142,6 +172,10 @@ export class Bodies {
       slide = k * 0.25 * S;
       sideTilt = st.side * 0.2 * fade;
       tilt = -0.14 * fade;
+    } else if (type === 'rock') {
+      const k = clamp01(t / def.dur);
+      tilt = Math.sin(k * Math.PI) * (0.25 + 0.4 * S) * (1 - k * 0.3) + Math.sin(t * 14) * 0.05 * (1 - k);
+      y = Math.sin(k * Math.PI) * 0.03;
     } else if (type === 'spin' || type === 'chair') {
       // 被打得原地轉圈，轉完還在晃
       const turn = type === 'chair' ? 0.75 : 0.6, k = clamp01(t / (def.dur * turn));
@@ -198,7 +232,7 @@ export class Bodies {
       const follow = t > def.down + st.lie ? 1 - easeOut(clamp01((t - def.down - st.lie) / def.up)) : 1;
       ox += (dx * c + dz * s) * follow; oz += (-dx * s + dz * c) * follow;
     }
-    off.position.set(ox, y, oz);
+    off.position.set(ox, baseY + y, oz);
     if (t >= st.total) this.#end(st);
   }
 
@@ -218,6 +252,11 @@ export class Bodies {
     m.puff(at, st.type === 'pratfall' ? 5 : 8);
     m.shake(0.14, 0.012 + 0.01 * st.strength, at);
     p.hit?.(st.dir, 0.02); // 星星再轉一輪
+    if (typeof p.nudge === 'function') { // 落地：手腳彈一下
+      const A = 6 + 6 * st.strength, k = st.type === 'pratfall' ? 0.6 : 1;
+      p.nudge('legL', -A * k, 0, -A * 0.3); p.nudge('legR', -A * k * 0.8, 0, A * 0.3);
+      p.nudge('armL', -A, 0, -A * 0.7); p.nudge('armR', -A * 0.8, 0, A * 0.7); p.nudge('head', A * 0.7, 0, 0);
+    }
     // 倒下來壓到旁邊的人、掃到紅龍
     m.breakables.pushAt(at, st.dir, 0.5, 4 + st.strength * 3);
     if ((st.info.depth ?? 0) < 3) this.#chain(st, at);
@@ -304,6 +343,61 @@ export class Bodies {
     this.m.sound.one('東西掉滿地', 'clatter_small', from, { volume: 0.6 });
   }
 
+  // ---------- 手上拿的東西被打掉，過幾秒自己彎腰撿回來 ----------
+  #goods(person, dir) {
+    const held = person._carried;
+    if (!held?.size || typeof person.carry !== 'function') return;
+    const P = this.m.projectiles, now = this.m.clock;
+    const from = person.group.position.clone().setY(person.group.position.y + (person.height ?? 1.6) * 0.5);
+    let n = 0;
+    for (const name of [...held]) {
+      const [kind, make, back] = GOODS[name] ?? [];
+      const mesh = make?.();
+      if (!mesh) continue;
+      person.carry(name, false);
+      // 掉在腳邊，不要飛太遠（等一下要撿）
+      const p = P.spawn(kind, from, new THREE.Vector3(dir.x * rnd(0.3, 0.9) + rnd(-0.5, 0.5), rnd(1.2, 2.2), dir.z * rnd(0.3, 0.9) + rnd(-0.5, 0.5)), { mesh, spin: 5, ttl: 45 });
+      p.hit = true; // 不是玩家丟的，砸到別人不算
+      if (back) this.pickups.push({ person, name, p, at: now + rnd(3.5, 5.5), t: -1 });
+      n++;
+    }
+    if (n) this.m.sound.one('手上的東西掉了', 'clatter_small', from, { volume: 0.5 });
+  }
+
+  #pickups(dt) {
+    const P = this.m.projectiles, now = this.m.clock, svc = this.m.s?.svc;
+    for (let i = this.pickups.length - 1; i >= 0; i--) {
+      const k = this.pickups[i], p = k.person, rig = p.rig;
+      const here = !!p.group.parent, onFloor = P.list.includes(k.p);
+      if (k.t < 0) {
+        // 人走了、東西被收走了：算了。走到窗口辦事（東西本來就會放到檯面上）或等太久：地上那個收掉，手上的照常
+        const atWindow = svc?.customer?.person === p && svc.arrived;
+        if (!here || !onFloor || atWindow || now > k.at + 10) {
+          if (onFloor) P.remove(k.p);
+          if (here && !atWindow) p.carry(k.name, true);
+          this.pickups.splice(i, 1); continue;
+        }
+        if (now < k.at || this.active.has(p) || !k.p.resting || (p.speed ?? 0) > 0.3) continue;
+        const g = p.group.position, m = k.p.mesh.position;
+        if (Math.hypot(g.x - m.x, g.z - m.z) > 1.5) continue; // 太遠：等他走近或等到時間到
+        k.t = 0;
+      }
+      k.t += dt;
+      const u = clamp01(k.t / 1.1), bend = Math.sin(u * Math.PI);
+      if (rig) { rig.torso.rotation.x = bend * 0.95; rig.armR.rotation.x = -bend * 0.7; rig.head.rotation.x = bend * 0.3; }
+      if (!k.got && u > 0.5) {
+        k.got = true;
+        if (onFloor) P.remove(k.p);
+        if (here) { p.carry(k.name, true); this.m.sound.one('撿起來', 'cloth_rustle', p.group.position, { volume: 0.45 }); }
+      }
+      if (u >= 1 || this.active.has(p)) {
+        if (rig) { rig.torso.rotation.x = 0; rig.armR.rotation.x = 0; rig.head.rotation.x = 0; }
+        if (!k.got && here) { if (onFloor) P.remove(k.p); p.carry(k.name, true); } // 彎腰到一半又被打：東西還是算拿回來了
+        this.pickups.splice(i, 1);
+      }
+    }
+  }
+
   #fling(dir, k = 1) { return new THREE.Vector3(dir.x * rnd(0.5, 2) + rnd(-1.4, 1.4) * k, rnd(1.6, 3.6), dir.z * rnd(0.5, 2) + rnd(-1.4, 1.4) * k); }
   #memo(person) { let m = this.memo.get(person); if (!m) this.memo.set(person, m = {}); return m; }
 
@@ -314,7 +408,12 @@ export class Bodies {
     }
     // 人被收走了（離開場景）就不用再管
     for (const st of this.active.values()) if (!st.person.group.parent) this.#end(st);
+    if (this.pickups.length) this.#pickups(dt);
   }
 
-  clear() { for (const st of [...this.active.values()]) this.#end(st); this.queue.length = 0; }
+  clear() {
+    for (const st of [...this.active.values()]) this.#end(st);
+    for (const k of this.pickups) if (k.t >= 0 && k.person.rig) { k.person.rig.torso.rotation.x = 0; k.person.rig.armR.rotation.x = 0; k.person.rig.head.rotation.x = 0; }
+    this.queue.length = 0; this.pickups.length = 0;
+  }
 }

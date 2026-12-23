@@ -148,13 +148,10 @@ export class GameAudio {
     }
     // 第二批：亂丟亂砸的撞擊聲、人聲、環境音。不擋開場，在背景一次算一點（還沒算好的先不出聲）
     this.lateReady = (async () => {
-      let started = performance.now()
       for (const item of renderSounds(undefined, (name, library) => library === 'sfx' && LATE_SOUNDS.has(name))) {
         store(item)
-        if (performance.now() - started >= 6) {
-          await new Promise(resolve => setTimeout(resolve, 12))
-          started = performance.now()
-        }
+        // 一格最多算一個，讓開場的語音和畫面先跑
+        await new Promise(resolve => setTimeout(resolve, 16))
       }
       return true
     })()

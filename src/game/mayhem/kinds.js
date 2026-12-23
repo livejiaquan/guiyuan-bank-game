@@ -46,6 +46,10 @@ export const KINDS = {
   coinroll: K({ m: 0.25, r: 0.03, e: 0.2, f: 0.5, drag: 0.02, speed: 13, spin: 16, snd: 'coinbag', burst: 'coins', scatter: true }),
   extinguisher: K({ m: 4, r: 0.1, e: 0.1, f: 0.9, drag: 0.02, speed: 6, spin: 3, snd: 'wood', lie: [0, Math.PI / 2, 0.07] }),
   suggestion: K({ m: 1.5, r: 0.12, e: 0.15, f: 0.8, drag: 0.05, speed: 8, spin: 4, snd: 'wood', burst: 'sheets' }),
+  // 客人手上被打掉的東西（bodies.js）
+  umbrella: K({ m: 0.35, r: 0.05, e: 0.2, f: 0.6, drag: 0.2, spin: 6, snd: 'plastic', lie: [0, Math.PI / 2, 0.03], ttl: 40 }),
+  tote: K({ m: 0.3, r: 0.1, e: 0.05, f: 0.9, drag: 0.4, spin: 3, snd: 'soft', ttl: 40 }),
+  envelope: K({ m: 0.05, r: 0.08, e: 0.05, f: 0.9, drag: 1.2, flutter: 0.6, spin: 6, snd: 'paper', ttl: 40 }),
   bit: K({ m: 0.001, r: 0.01, e: 0.3, f: 0.6, drag: 0.6, spin: 20, snd: 'none', ttl: 5 }),
 };
 
