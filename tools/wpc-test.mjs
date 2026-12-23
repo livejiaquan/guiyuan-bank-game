@@ -34,6 +34,9 @@ async function open(seed) {
     window.__said = [];
     s.voice.say = (o) => { const text = o.text ?? `[${o.group}]`; window.__said.push(`${o.name ?? ''}：${text}`); s.hud.subtitle(o.name ?? '', text, 3); };
     s.errandCd = 1e9; // 這支測試不測外場任務
+    // 前提：手機開場那 1.6 秒「先看大廳、再把視線帶到叫號鈕」已經結束。
+    // 不設的話它會在開場後 1.6 秒左右自己轉鏡頭——機器忙的時候剛好撞上測試轉鏡頭的那一格（情境 5 對著珮珮姐點一下就會點空）
+    s.introT = 0;
     g.advance(0.5);
   });
   const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i + 1 })) });
@@ -290,7 +293,9 @@ if (want('3d')) {
   // 前提：一般客人；她心情普通、留在座位上，而且正在辦她自己叫的客人
   const who = await nextIs(T, 'ordinary');
   await T.ev(() => { const p = window.__game.shift.peipei; p.debug('mood', 0); p.debug('seated', true); });
-  const n = await callOne(T);
+  // 客人走向 3 號這段讓她留在座位、不要自己先叫一位：不然 3 號的客人要多等她辦完一整輪，會等到走掉
+  await peipeiFree(T);
+  const n = await callOne(T, () => peipeiHold(T));
   check('3d 前提：叫到的是一般客人（不是衝刺型、不是要保護的）', await T.ev(() => { const e = window.__game.shift.svc?.event; return !!e && e.arch !== 'rusher' && !e.protected; }), `A${n} ${who?.id} ${who?.arch}`);
   await peipeiFree(T);
   const called = await T.ev(() => window.__game.shift.peipei.debug('call'));
