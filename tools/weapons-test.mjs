@@ -19,10 +19,11 @@ const HELPERS = () => {
     g, s, P, W, A, V,
     look(q) { const dx = q.x - P.pos.x, dz = q.z - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(q.y - 1.62, Math.max(0.05, Math.hypot(dx, dz))); },
     head(c) { return c.person.getHeadPosition(new V()); },
-    chest(c) { const h = this.head(c); h.y -= 0.42; return h; },
+    chest(c) { const h = this.head(c), top = h.y; h.y -= 0.42; if (c.state === 'at_window') h.y = Math.max(h.y, Math.min(top, 1.25)); return h; } /* 窗口的客人彎腰時，瞄露出檯面的地方（檯面 1.1） */,
+    st() { return { phase: s.phase, enabled: P.enabled, cur: W.cur, cd: W.cd, jam: W.jamT, raise: W.raise, reload: W.reloading, ammo: { ...W.ammo }, refused: A.refused, cops: A.cops.state, list: s.projectiles.list.length, timeline: s.ledger.timeline.slice(-5).map((e) => e.text) }; }, // 沒過的時候印出來看
     alive() { return g.state() === 'play' && s.phase !== 'ended'; },
     // 窗口來一位指定的客人，站好
-    cust(arch = 'uncle', o = { fragile: false }) { s.debugArch(arch, o); g.advance(7); P.pos.set(0, 0, 1.05); return s.svc?.customer; },
+    cust(arch = 'uncle', o = { fragile: false }) { const old = s.svc?.customer; if (old) { s.react.k.endService({}); old.pos.set(0, 0, -11.8); } /* 上一位先離開窗口，不然兩個人疊在同一個位置，會打到前面那位 */ s.debugArch(arch, o); g.advance(7); const c = s.svc?.customer; for (let i = 0; i < 20 && c && s.react.mayhem.bodies.busy(c.person); i++) g.advance(0.5); /* 剛被旁邊倒下的人撞倒：等他站起來 */ P.pos.set(0, 0, 1.05); return c; },
     // 對著 q 用現在手上的武器按一下
     fireAt(q) { this.look(q); g.advance(0.05); W.debug('ready'); P.onAction('throw'); },
     // 在大廳裡走到一位客人旁邊，對著他打到倒為止。回傳有沒有倒
@@ -35,6 +36,8 @@ const HELPERS = () => {
       }
       return A.count.ended > n0;
     },
+    // 把大廳裡等的人都換成一般客人、站到大廳中間空地排開：放倒幾位才不會看當天來了幾個阿嬤、有沒有被柱子擋住
+    ordinary() { const e = { arch: 'uncle', who: '大叔', emo: '不耐煩', cat: '存提匯款與票據', protected: false }; s.crowd.list.filter((c) => c.state === 'waiting').forEach((c, i) => { c.event = { ...c.event, ...e }; s.react.traits.delete(c.person); if (c.seat) { c.seat.taken = null; c.seat = null; } c.sit = 0; c.pos.set(-5.2 + i * 1.5, 0, -5.4); }); g.advance(0.1); },
     targets() { return s.crowd.list.filter((c) => ['waiting', 'at_window', 'visitor'].includes(c.state) && !s.react.isFragileCust(c) && !c.flattened); },
     kinds() { const k = {}; for (const e of s.ledger.timeline) { const n = e.kind.replace(/_more$/, ''); k[n] = (k[n] ?? 0) + 1; } return k; }, // 第三筆以後種類會加 _more，這裡算在一起
   };
@@ -86,7 +89,7 @@ if (want('basics')) jobs.push((async () => {
     T.fireAt(T.chest(c)); g.advance(0.3); out.knife2 = { dead: !!c.dead, ended: A.count.ended };
     // 窗口那位倒了：業務結掉、不算辦完、可以叫下一號
     out.svcClosed = s.svc === null; out.served = s.s.served;
-    g.advance(2); P.onAction('quick:call'); g.advance(9);
+    g.advance(2); P.onAction('quick:call'); for (let i = 0; i < 50 && !s.svc?.arrived; i++) g.advance(0.5); // 坐得遠的要走比較久
     out.nextCalled = !!s.svc?.arrived && s.svc.customer !== c;
     out.nextDbg = { svc: !!s.svc, arrived: !!s.svc?.arrived, state: s.svc?.customer?.state, same: s.svc?.customer === c, waiting: s.crowd.list.filter((x) => x.state === 'waiting').length, phase: s.phase, paused: s.paused };
     // 手槍：打身體兩槍
@@ -96,13 +99,13 @@ if (want('basics')) jobs.push((async () => {
     // 手槍：打頭一槍
     c = T.cust(); T.fireAt(T.head(c)); g.advance(0.2); out.pistolHead = !!c.dead;
     // 霰彈槍：一槍打飛
-    c = T.cust(); const p0 = c.pos.clone(); W.debug('equip', 'shotgun'); out.sgDbg = { arch: c?.event?.arch, state: c?.state, frag: s.react.isFragileCust(c), z: +c.pos.z.toFixed(2), x: +c.pos.x.toFixed(2) }; T.fireAt(T.chest(c)); g.advance(1.2); out.shotgun = { dead: !!c.dead, flew: +p0.distanceTo(c.pos).toFixed(1) };
+    c = T.cust(); const p0 = c.pos.clone(); W.debug('equip', 'shotgun'); out.sgDbg = { arch: c?.event?.arch, state: c?.state, frag: s.react.isFragileCust(c), z: +c.pos.z.toFixed(2), x: +c.pos.x.toFixed(2) }; T.fireAt(T.chest(c)); out.sgDbg.after = T.st(); g.advance(1.2); out.shotgun = { dead: !!c.dead, flew: +p0.distanceTo(c.pos).toFixed(1) };
     // 換彈
-    W.debug('equip', 'pistol'); P.pos.set(0, 0, -6); T.look({ x: 0, y: 3, z: -13.9 }); for (let i = 0; i < 8; i++) { P.onAction('throw'); g.advance(0.35); }
+    g.advance(1.2); W.debug('equip', 'pistol'); W.debug('ready'); P.pos.set(0, 0, -6); T.look({ x: 0, y: 3, z: -13.9 }); for (let i = 0; i < 8; i++) { P.onAction('throw'); g.advance(0.35); }
     out.reloading = W.reloading > 0; g.advance(2); out.reloaded = W.ammo.pistol === 8;
     out.holes = W.holes.length;
     // 收起來之後：照舊丟號碼牌
-    W.debug('equip', null); const n1 = s.projectiles.list.length; P.onAction('throw'); g.advance(0.1); out.throwAfter = s.projectiles.list.length > n1;
+    W.debug('equip', null); const old = new Set(s.projectiles.list); P.onAction('throw'); g.advance(0.1); out.throwAfter = s.projectiles.list.some((o) => !old.has(o)); // 場上東西到上限時舊的會收掉，不能只數數量
     out.label2 = document.querySelector('#tThrow span').textContent;
     out.ended = A.count.ended; out.servedEnd = s.s.served; out.kinds = T.kinds();
     return out;
@@ -168,7 +171,7 @@ if (want('cart')) jobs.push((async () => {
   const page = await open('cart');
   const r = await page.evaluate(() => {
     const { g, s, P, W, A } = T, out = {};
-    let killed = 0; for (const c of T.targets().filter((c) => c.state === 'waiting').slice(0, 9)) { if (killed >= 5) break; if (T.hunt(c)) killed++; } // 一口氣放倒，大家還來不及跑
+    T.ordinary(); let killed = 0; for (const c of T.targets().filter((c) => c.state === 'waiting').slice(0, 9)) { if (killed >= 5) break; if (T.hunt(c)) killed++; } // 一口氣放倒，大家還來不及跑
     g.advance(3.5); out.killed = killed; out.onFloor = A.pending();
     out.button = !document.getElementById('wpGuard').classList.contains('hidden') && document.querySelector('#wpGuard b').textContent;
     // 自己拖一位到盆栽後面

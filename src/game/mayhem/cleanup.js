@@ -136,12 +136,12 @@ export class Aftermath {
       c.person.setAction('angry_point');
       this.#say(c.person, this.#name(c), lines('grandma')[this.refused % 2], 'grandma');
       this.m.sound.one('武器:被沒收', 'o_soft', undefined, { volume: 0.9, force: true });
-      this.#later(2.2, () => { if (!c.dead && c.person.action === 'angry_point') c.person.setAction(c.state === 'at_window' ? 'idle' : c.idleAction ?? 'idle'); });
-      // 東西真的在阿嬤手上：舉在臉旁邊，隔著櫃檯也看得到，不擋到臉
+      this.#later(3.6, () => { if (!c.dead && c.person.action === 'angry_point') c.person.setAction(c.state === 'at_window' ? 'idle' : c.idleAction ?? 'idle'); });
+      // 東西真的在阿嬤手上：先舉起來給你看，手放下就跟著收到櫃檯底下
       this.grannyProp?.parent?.remove(this.grannyProp);
       const prop = this.grannyProp = this.w.models[weapon].clone(); prop.visible = true;
-      prop.scale.multiplyScalar(1.5); prop.position.set(-0.36, (c.person.height ?? 1.5) * 0.74, 0.3); prop.rotation.set(1.1, Math.PI / 2, 0); c.person.group.add(prop);
-      this.w.confiscate(CONFISCATE_SEC); this.granny = c;
+      prop.scale.multiplyScalar(1.5); prop.rotation.set(0, Math.PI / 2, 0.15); c.person.group.add(prop); this.granny = c; this.#holdProp();
+      this.w.confiscate(CONFISCATE_SEC);
       s.hud.toast(`${WEAPONS[weapon].name}被阿嬤沒收了，${CONFISCATE_SEC} 秒後才會放回抽屜`, '', 3600);
       this.#log('wp_confiscate', `${this.#name(c)} 沒收行員的${WEAPONS[weapon].name}，代為保管`, { who: this.#name(c) });
       return 0;
@@ -151,6 +151,11 @@ export class Aftermath {
     this.#later(0.25, () => this.m.sound.one('武器:卡住', 'sting_boing', undefined, { volume: 0.3, rate: 1.4, gap: 1 }));
     if (!this.jamLogged) { this.jamLogged = true; this.#log('wp_jam', '防身用品對著需要關懷的客人時故障，未造成影響'); }
     return JAM_SEC;
+  }
+  #holdProp() { // 跟著阿嬤的右手
+    const prop = this.grannyProp, p = this.granny?.person, hand = p?._model?.arms?.[1]?.hand;
+    if (!prop?.parent || !hand) return;
+    hand.getWorldPosition(v2); prop.position.copy(p.group.worldToLocal(v2)); prop.position.y += 0.05; prop.position.z += 0.03;
   }
   returned() {
     this.s.hud.toast('阿嬤把東西放回抽屜了');
@@ -679,6 +684,7 @@ export class Aftermath {
       }
       if (!s.player.enabled) this.release();
     }
+    this.#holdProp();
     this.#tickJob(dt);
     if ((this.newT -= dt) <= 0) { this.newT = 0.7; this.#newcomers(); if (this.count.ended && s.crowd.waiting.length < REFILL_BELOW && s.nextArrival > REFILL[1]) s.nextArrival = rnd(...REFILL); }
     // 報警 → 員警在路上 → 到場
