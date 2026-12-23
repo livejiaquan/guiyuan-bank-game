@@ -196,7 +196,9 @@ if (want('1b')) {
 if (want('2')) {
   const T = await open(21);
   await T.ev(() => window.__game.shift.peipei.debug('mood', 30));
+  const who = await nextIs(T, 'ordinary');
   const n = await callOne(T);
+  check('2 前提：叫到的是一般客人（不是衝刺型、不是要保護的）', await T.ev(() => { const e = window.__game.shift.svc?.event; return !!e && e.arch !== 'rusher' && !e.protected; }), `A${n} ${who?.id} ${who?.arch}`);
   await T.adv(1.5); await peipeiHere(T);
   await T.ev(() => window.__game.player.onAction('quick:shove'));
   let ok = false; // 她手上有別人時，客人會先排在後面
@@ -413,8 +415,14 @@ if (want('7')) {
   await T.ctx.close();
   const U = await open(72);
   await U.ev(() => window.__game.shift.peipei.debug('mood', 30));
-  const n = await callOne(U);
+  // 前提：一般客人；她在座位上、手上沒有自己的客人（手上有人她不會接手），客人走過來時也讓她留著
+  const who = await nextIs(U, 'ordinary');
+  await peipeiFree(U);
+  const n = await callOne(U, () => peipeiHold(U));
+  check('7 前提：叫到的是一般客人（不是衝刺型、不是要保護的）', await U.ev(() => { const e = window.__game.shift.svc?.event; return !!e && e.arch !== 'rusher' && !e.protected; }), `A${n} ${who?.id} ${who?.arch}`);
   await peipeiHere(U);
+  check('7 前提：珮珮姐在座位上、手上沒有客人、態度好，3 號的客人還在', await U.ev((num) => { const s = window.__game.shift, p = s.peipei; return p.present && !p.cust && p.line2.length === 0 && p.mood === 'warm' && s.svc?.arrived === true && s.svc.customer.number === num; }, n),
+    await U.ev(() => { const s = window.__game.shift, p = s.peipei; return `她：${p.state}、心情 ${p.mood}、手上 ${p.cust ? 'A' + p.cust.number : '沒人'}；3 號：${s.svc ? 'A' + s.svc.customer.number : '沒人'}`; }));
   await U.ev(() => { const s = window.__game.shift; s.peipei.debug('idle'); s.peipei.takeCd = 0; s.svc.patience = 0.2; });
   for (let i = 0; i < 30; i++) { await U.adv(0.4); if ((await U.counts()).peipei_takeover) break; }
   await U.adv(2.5);
