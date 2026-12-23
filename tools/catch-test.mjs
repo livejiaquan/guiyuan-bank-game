@@ -169,14 +169,14 @@ if (process.env.ONLY !== 'chill') {
 
     // 他還在等你給交代，你去丟別人：不等了，馬上喊警衛
     { const c = T.call('uncle'); T.toWait('ticket', c);
-      const other = s.crowd.list.find((o) => o.state === 'waiting' && !o.path.length && !s.react.isFragileCust(o));
+      const other = s.crowd.list.find((o) => o.state === 'waiting' && !o.path.length && o.pos.z < -4 && !s.react.isFragileCust(o));
       if (other) { C.force = false; P.pos.set(other.pos.x, 0, other.pos.z + 2.5); g.advance(0.05); s.debugThrow('ticket', other); T.until(() => !C.seq || C.seq.stage === 'cool', 5); C.force = null; }
       out.others = { found: !!other, end: T.kinds(/^catch_end$/).slice(-1) };
       T.until(() => !C.seq, 6); T.clean(); }
 
     // 窗口這位罵完還在等你，丟大廳的人照樣接得到；窗口這位看到了，馬上去告狀，兩邊都各自收場
     { const c = T.call('uncle'); T.toWait('ticket', c); const first = C.acts[0];
-      const o = s.crowd.list.find((x) => { if (x.state !== 'waiting' || x.path.length) return false; const y = x.person.group.rotation.y; x.person.setAction(x.sit > 0.5 ? 'sit' : 'idle'); return C.eligible({ kind: 'ticket', v: new T.V(-Math.sin(y), 0, -Math.cos(y)) }, x); });
+      const o = s.crowd.list.find((x) => { if (x.state !== 'waiting' || x.path.length) return false; const y = x.person.group.rotation.y, px = x.pos.x + Math.sin(y) * 2.5, pz = x.pos.z + Math.cos(y) * 2.5; if (pz > -1.4 || g.branch.colliders.some((b) => px > b.minX - 0.3 && px < b.maxX + 0.3 && pz > b.minZ - 0.3 && pz < b.maxZ + 0.3)) return false; x.person.setAction(x.sit > 0.5 ? 'sit' : 'idle'); return C.eligible({ kind: 'ticket', v: new T.V(-Math.sin(y), 0, -Math.cos(y)) }, x); });
       out.overlap = { found: !!o };
       if (o) {
         const y = o.person.group.rotation.y; P.pos.set(o.pos.x + Math.sin(y) * 2.5, 0, o.pos.z + Math.cos(y) * 2.5); g.advance(0.05);
@@ -188,6 +188,31 @@ if (process.env.ONLY !== 'chill') {
         out.overlap = { found: true, held, both, thrown, told, done: T.until(() => !C.acts.length, 40) };
       }
       T.clean(); }
+
+    // 來回對打：你按「丟」接住轟回去，他再接再丟
+    const rally = (c, kind, { rounds, force = true, press = true }) => { // rounds：你最多轟回去幾次就不按了；force(n)：第 n 次轟回去他接不接
+      const at = (n) => (typeof force === 'function' ? force(n) : force), info = { cue: 0, lead: [], speeds: [] };
+      C.force = true; s.debugThrow(kind, c); T.until(() => C.seq?.stage === 'hold', 3);
+      const q = C.seq, btn = document.querySelector('#tThrow span'); if (!q) return { info };
+      const mesh = q.mesh, calls0 = T.calls.length, end0 = s.ledger.count('catch_end');
+      let since = 0, last = 0;
+      for (let i = 0; i < 2400 && C.acts.includes(q) && q.stage !== 'wait'; i++) {
+        C.force = at((q.rally ?? 0)); g.advance(1 / 60, 1 / 60);
+        if ((q.rally ?? 0) > last) { last = q.rally; since = 0; info.speeds.push(+q.back.v.length().toFixed(1)); }
+        if (btn.textContent === '接！') { info.cue++; since += 1 / 60;
+          if (press && (q.rally ?? 0) < rounds) { const n = s.projectiles.list.length; P.onAction('throw'); if (s.projectiles.list.length !== n) info.extra = true; }
+        } else if (since) { info.lead.push(+since.toFixed(2)); since = 0; }
+      }
+      C.force = null;
+      return { info, q, rally: q.rally ?? 0, same: q.back?.mesh === mesh, result: q.result, calls: T.calls.length - calls0, ends: s.ledger.count('catch_end') - end0, log: T.kinds(/^catch_back$/).slice(-1)[0], btn: btn.textContent, busy: s.react.mayhem.bodies.busy(c.person) };
+    };
+    const brief = ({ q, ...x }) => x;
+    { const c = T.call('uncle'); const h0 = hits(); out.rallyWin = brief(rally(c, 'stamp', { rounds: 9, force: (n) => n < 3 })); out.rallyWin.hits = hits() - h0; g.advance(3); T.clean(); }
+    { const c = T.call('student'); out.rallyMax = brief(rally(c, 'ticket', { rounds: 99 })); g.advance(3); T.clean(); }
+    { const c = T.call('uncle'); const h0 = hits(); out.rallyLose = brief(rally(c, 'stamp', { rounds: 2 })); out.rallyLose.hits = hits() - h0; T.clean(); }
+    { const c = T.call('uncle'); out.rallyNone = brief(rally(c, 'stamp', { rounds: 0, press: false })); T.clean(); }
+    // 退到櫃檯後面三公尺外：提示一樣亮這麼久
+    { const c = T.call('uncle'); P.pos.set(0, 0, 2.2); g.advance(0.1); out.rallyFar = brief(rally(c, 'stamp', { rounds: 0, press: false })); P.pos.set(0, 0, 1.05); T.clean(); }
 
     // 弱勢、阿嬤：硬要他接也不接（放最後：丟他們會把警察引來）
     { let n = 0; const before = C.stats.caught;
@@ -218,6 +243,12 @@ if (process.env.ONLY !== 'chill') {
   check('又丟他：真的打 110，報案提到丟東西', r.again.ok && r.again.calls.length === 1 && /^report:.*丟/.test(r.again.calls[0]) && r.again.hitsAdded === 1 && r.again.said.length === 1 && /110/.test(r.again.end[0] ?? ''), `${r.again.calls[0] ?? '沒報案'}`);
   check('他在等你交代、你去丟別人：馬上喊警衛', r.others.found && /看你還在丟別人/.test(r.others.end[0] ?? ''), r.others.end[0] ?? '');
   check('一個人還在等交代，別人照樣能接，兩邊各自收場', r.overlap.held && r.overlap.both && r.overlap.thrown && r.overlap.told && r.overlap.done, JSON.stringify(r.overlap));
+  check('對打：他沒接到就被打飛，日報一句話', r.rallyWin.rally === 3 && r.rallyWin.same && r.rallyWin.busy && r.rallyWin.hits === 1 && /互丟印章 3 回合，.*不敵倒地/.test(r.rallyWin.log), r.rallyWin.log);
+  check('對打：最多六回合，一次比一次快', r.rallyMax.rally === 6 && /6 回合，.*不敵倒地/.test(r.rallyMax.log) && r.rallyMax.info.speeds.every((v, i, a) => !i || v > a[i - 1]), `${r.rallyMax.log}；速度 ${r.rallyMax.info.speeds.join('、')}`);
+  check('對打：你沒接到就照原本的打到你', r.rallyLose.rally === 2 && r.rallyLose.result === 'hit' && r.rallyLose.hits === 0 && /2 回合，最後正中你額頭/.test(r.rallyLose.log), r.rallyLose.log);
+  check('對打中不報警、不告狀，按「丟」不會多丟東西', [r.rallyWin, r.rallyMax, r.rallyLose].every((x) => x.calls === 0 && x.ends === 0 && !x.info.extra), '');
+  check('不按就照原本的流程', r.rallyNone.rally === 0 && r.rallyNone.result === 'hit' && /丟回來正中你額頭/.test(r.rallyNone.log), r.rallyNone.log);
+  check('紅鍵變「接！」約 0.45 秒，過了會變回來', [r.rallyNone, r.rallyFar].every((x) => x.info.lead.length === 1 && x.info.lead[0] >= 0.35 && x.info.lead[0] <= 0.5 && x.btn === '丟'), `窗口 ${r.rallyNone.info.lead}、三公尺外 ${r.rallyFar.info.lead} 秒`);
   check('弱勢、阿嬤不接', r.fragile.throws >= 6 && r.fragile.caught === 0, `硬要他接丟 ${r.fragile.throws} 次，接住 ${r.fragile.caught} 次`);
   await page.context().close();
 }
