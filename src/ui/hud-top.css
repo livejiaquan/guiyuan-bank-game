@@ -117,6 +117,16 @@ body:not(.touch) #goal.tap::after { content: "按住 Q 前往"; }
 .toast:nth-last-child(n+3) { display: none; } /* 最多同時兩則 */
 
 /* ---------- 手機直式：號碼牌吃滿叫號燈右邊剩下的寬度 ---------- */
+/* 寬畫面（桌機、手機橫式）：3 號窗口的號碼燈從座位看出去就掛在叫號燈右邊，交易單改靠右邊放，不蓋住它 */
+@media (min-width: 741px) {
+  #task { margin-left: auto; transform-origin: 100% 0; }
+}
+/* 手機橫式（寬但很矮）：提示放在中間第二排會蓋住窗口客人的頭，改放最上面一排、叫號燈和交易單中間的空位 */
+@media (min-width: 741px) and (max-height: 500px) {
+  #goal { position: absolute; top: 2px; left: 124px; max-width: calc(100% - 124px - 408px); font-size: 15.5px; }
+  #hudTop:has(#task.hidden) #goal { max-width: calc(100% - 132px); } /* 沒有交易單時整排都能用 */
+  #toasts { margin-top: 0; }
+}
 @media (max-width: 740px) {
   #hudTop { left: 6px; right: 6px; gap: 8px; }
   .topbar { gap: 6px; }

@@ -64,13 +64,36 @@ function factRows(f) {
 // 「今天幹的好事」：從事件簿挑最有戲的幾件放最上面（只挑，不改寫內容）
 const SPICY = [
   [100, /^(police_arrest|viral|hurt|rice_face|gate_flatten|phone_smash)$/],
+  [92, /^(obj_monitor|obj_glass|obj_atm|obj_kiosk|obj_water|guard_tidy)$/], // 砸到東西、紅龍被撞倒由警衛扶起來
   [90, /^(throw_hit|throw_owned|poke|reject_spite|mic_roast|mic_peipei|jelly|grease_slip|alarm_false)$/],
   [80, /^(complaint|filmed|police_visit|police_called|boss_talk|boss_summon|caught_eating|peipei_tattle)$/],
+  [75, /^react$/], // 被丟的人、旁邊的人怎麼反應
   [70, /^(scam_stopped|informer_stopped|patrol_forged_found|mule_fled|gift|comeback)$/],
   [60, /^(shove|shove_done|shove_fail|peipei_takeover|peipei_dump|cover_peipei|share_snack|left_waiting|gate_early|flaw_missed|errand_missed|cash_lost|cash_found|cash_diff)$/],
   [10, /^(pause_|microwave|bento|tea_|cracker|mic_test|cash_ok)/],
 ];
 const spice = (kind = '') => (SPICY.find(([, re]) => re.test(kind)) ?? [40])[0];
+// 丟中某人之後他的反應接成同一行：「用印章丟中 A101：說要驗傷，打了 110」。
+// 兩筆都是事件簿裡真的有的，只是日報上讀成一句；找不到對應反應的照原樣列。
+export function pairReactions(timeline) {
+  const out = [], used = new Set(), isHit = (t) => t.kind === 'throw_hit' || t.kind === 'hurt';
+  const target = (t) => /丟中\s*(.+?)(?:（×\d+）)?$/.exec(t.text ?? '')?.[1];
+  timeline.forEach((t, i) => {
+    if (used.has(i)) return;
+    const name = isHit(t) && target(t);
+    if (name) for (let j = i + 1; j < Math.min(timeline.length, i + 5); j++) {
+      const r = timeline[j];
+      if (isHit(r) && target(r) === name) break; // 同一個人又被丟一次：後面的反應算那一次的
+      if (used.has(j) || r.kind !== 'react' || !r.text?.startsWith(name)) continue;
+      const rest = r.text.slice(name.length).replace(/^[\s，]+/, '');
+      if (!rest) continue;
+      used.add(j); out.push({ ...t, text: `${t.text}：${rest}`, paired: true });
+      return;
+    }
+    out.push(t);
+  });
+  return out;
+}
 // 日報上的字色只有一條規則，面板和分享圖共用：出包（後果找上門、漏接、帳不對）紅字，其他——你做的事和好事——黑字。
 const OOPS_KINDS = new RegExp('^(' + [
   'complaint', 'boss_talk', 'boss_out', 'boss_empty_seat', 'caught_eating', // 客訴、被襄理唸
@@ -99,8 +122,8 @@ export function mergeDeeds(timeline) {
   return out.map((o) => ({ ...o, text: o.n > 1 ? `${o.text}（×${o.n}）` : o.text }));
 }
 export function pickDeeds(timeline, n = 6) {
-  const all = mergeDeeds(timeline);
-  const top = all.map((t, i) => ({ t, i, w: spice(t.kind) })).filter((x) => x.w > 10)
+  const all = mergeDeeds(pairReactions(timeline));
+  const top = all.map((t, i) => ({ t, i, w: t.paired ? 95 : spice(t.kind) })).filter((x) => x.w > 10)
     .sort((a, b) => b.w - a.w || a.i - b.i).slice(0, n).sort((a, b) => a.i - b.i).map((x) => x.t);
   return { top, rest: all.filter((t) => !top.includes(t)) };
 }
@@ -370,14 +393,19 @@ export class Hud {
     g.fillRect(60, y + 16, W - 120, 3); y += 66;
     const gy = H - 490, lh = 56; // 下面的格子、便條固定貼底；中間這段有幾行放幾行
     const room = Math.max(0, Math.floor((gy - 30 - y) / lh) + 1);
-    const { top } = pickDeeds(f.timeline, Math.min(room, 10));
     g.font = `700 34px ${FONT}`;
-    for (const t of top) {
+    // 一件事最多兩行（「丟中誰：他怎麼反應」常常超過一行）；總行數放不下就少列一件
+    const two = (text) => { const ls = breakLines(g, text, W - 64 - 190); if (ls.length > 2) { let last = ls[1] + ls[2]; while (g.measureText(last + '…').width > W - 64 - 190 && last.length > 2) last = last.slice(0, -1); ls.splice(1, ls.length, last + '…'); } return ls; };
+    let top = [];
+    for (let n = Math.min(room, 10); n > 0; n--) {
+      top = pickDeeds(f.timeline, n).top.map((t) => ({ t, lines: two(t.text) }));
+      if (top.reduce((a, r) => a + r.lines.length, 0) <= room) break;
+      if (n === 1) top = [];
+    }
+    for (const { t, lines } of top) {
       g.fillStyle = '#6b675c'; g.fillText(fmtClock(t.min), 64, y);
       g.fillStyle = isOops(t) ? '#a51d15' : INK;
-      let text = t.text; while (g.measureText(text).width > W - 64 - 190 && text.length > 4) text = text.slice(0, -2) + '…';
-      g.fillText(text, 190, y);
-      y += lh;
+      for (const ln of lines) { g.fillText(ln, 190, y); y += lh; }
     }
     if (!top.length) { g.fillStyle = '#6b675c'; g.fillText('今天沒有需要寫進日報的事。', 64, y); }
     // 表格：六格
@@ -432,14 +460,19 @@ export class Hud {
   }
 }
 
-function wrap(g, text, x, y, maxW, lh) {
-  let line = '', yy = y;
-  for (const ch of text) {
-    // 句號、逗號不放行首：寧可讓這一行多一個字
-    if (g.measureText(line + ch).width > maxW && !'。，、！？」）'.includes(ch)) { g.fillText(line, x, yy); line = ch; yy += lh; } else line += ch;
+// 折行：一串數字、英數（100、A101、1,200,000）不拆開；句號、逗號不放行首，寧可讓這一行多一個字
+function breakLines(g, text, maxW) {
+  const lines = []; let line = '';
+  for (const tok of String(text).match(/[0-9A-Za-z.,:]+|[\s\S]/gu) ?? []) {
+    if (line && g.measureText(line + tok).width > maxW && !'。，、！？」）'.includes(tok)) { lines.push(line); line = tok; } else line += tok;
   }
-  if (line) g.fillText(line, x, yy);
-  return yy;
+  if (line) lines.push(line);
+  return lines;
+}
+function wrap(g, text, x, y, maxW, lh) {
+  const lines = breakLines(g, text, maxW);
+  lines.forEach((ln, i) => g.fillText(ln, x, y + i * lh));
+  return y + Math.max(0, lines.length - 1) * lh;
 }
 
 const sleep = (ms, signal) => new Promise((r) => { const t = setTimeout(r, ms); signal?.addEventListener('abort', () => { clearTimeout(t); r(); }); });
