@@ -1,5 +1,5 @@
 // 亂丟亂砸的截圖：同一組場景、同角度、同尺寸，改前改後各跑一次拿來比。
-// node tools/shoot-mayhem.mjs <outDir> [baseUrl]      VIEWS=desktop,mobile  SCENES=desk,window…
+// node tools/shoot-mayhem.mjs <outDir> [baseUrl]      VIEWS=desktop,mobile  SCENES=desk,window,surfaces,lobby,stanchion,coworker,knock,mess
 // 亂數固定種子，開場的人群每次都一樣；每張圖截之前先把遊戲時間停住。
 import fs from 'node:fs';
 import { chromium } from 'playwright-core';
@@ -118,6 +118,27 @@ for (const [view, opt] of Object.entries(views)) {
       await look(...t); await adv(0.1); await snap('coworker-0-before');
       await throwNow(); await adv(0.3); await snap('coworker-1-impact');
       await adv(0.9); await snap('coworker-2-after');
+      // 坐著被印章砸
+      await adv(2.5); const got = await pick('stamp'); console.log(view, 'pick stamp:', got);
+      await look(...t); await adv(0.05); await snap('coworker-3-stamp-before');
+      await throwNow(); await adv(0.3); await snap('coworker-4-stamp-impact');
+      await adv(0.5); await snap('coworker-5-stamp-spin');
+      await adv(1.6); await snap('coworker-6-stamp-after');
+    },
+    // 桌上的小東西被打翻：印章砸桌上的計算機（旁邊是筆筒）
+    knock: async () => {
+      await fresh(); await stand(0, 1.05);
+      const c = await ev(() => {
+        const g = window.__game; let m = null;
+        g.scene.traverse((o) => { const p = o.geometry?.parameters; if (!m && o.isMesh && p && Math.abs(p.width - 0.13) < 1e-3 && Math.abs(p.height - 0.022) < 1e-3 && Math.abs(p.depth - 0.17) < 1e-3) m = o; });
+        if (!m) return null; const w = m.getWorldPosition(new g.player.pos.constructor()); return [w.x, w.y, w.z];
+      });
+      if (!c) throw new Error('桌上找不到計算機');
+      const got = await pick('stamp'); console.log(view, 'pick stamp:', got, 'calc at', c.map((v) => v.toFixed(2)).join(','));
+      await look(...c); await adv(0.1); await snap('knock-0-before');
+      await throwNow(); await adv(0.25); await snap('knock-1-impact');
+      await adv(0.5); await snap('knock-2-flying');
+      await adv(1.5); await snap('knock-3-after');
     },
     // 大廳全景：亂丟一輪之後的樣子
     mess: async () => {
