@@ -89,10 +89,10 @@ for (const [name, opt] of Object.entries(views)) {
     const tick = (sec) => ev((s) => { for (let k = 0; k < s * 30; k++) { for (const p of window.__extra) { p.__move?.(1 / 30); p.update(1 / 30); } } }, sec);
     const Z = -6.2;
     if (want('lineup')) {
-      const per = name === 'mobile' ? 3 : 6, sp = name === 'mobile' ? 0.62 : 0.74, d = name === 'mobile' ? 5.6 : 3.7;
+      const per = name === 'mobile' ? 3 : 6, sp = name === 'mobile' ? 0.62 : 0.74, d = name === 'mobile' ? 3.3 : 3.7, fov = name === 'mobile' ? 62 : 40;
       for (let i = 0, n = 1; i < ALL.length; i += per, n++) {
         await place(ALL.slice(i, i + per), sp, Z);
-        await tick(1.2); await cam([0, 1.05, Z + d], [0, 0.9, Z], 40); await adv(0.1); await wait(400);
+        await tick(1.2); await cam([0, 1.05, Z + d], [0, 0.9, Z], fov); await adv(0.1); await wait(400);
         await snap(`20-lineup-${n}`);
         if (n === 1) await info('lineup');
       }
@@ -107,28 +107,84 @@ for (const [name, opt] of Object.entries(views)) {
       const walkers = [['customer', 'grandma'], ['customer', 'uncle'], ['customer', 'office']];
       await place(walkers, name === 'mobile' ? 0.75 : 1.3, Z, { ry: Math.PI / 2, action: 'walk' });
       await ev(() => { window.__extra.forEach((p, i) => { const v = [0.7, 1.0, 1.5][i]; p.__move = (dt) => { p.group.position.x += v * dt; }; }); });
-      await cam([0.9, 1.0, Z + (name === 'mobile' ? 5.6 : 3.7)], [0.9, 0.85, Z], 40);
+      await cam([0.9, 1.0, Z + (name === 'mobile' ? 3.3 : 3.7)], [0.9, 0.85, Z], name === 'mobile' ? 62 : 40);
       await tick(0.8); await adv(0.05); await wait(300); await snap('30-walk-a');
       await tick(0.3); await adv(0.05); await wait(300); await snap('31-walk-b');
-      // 滑步量測：腳踩在地上的那段時間，腳在世界座標移動了多少
+      // 滑步量測：腳踩在地上的那幾格（腳踝離最低點不到 4mm），腳在世界座標裡移動多快
       const slip = await ev(() => window.__extra.map((p) => {
-        const feet = p._model.legs.map((l) => l.ankle); let worst = 0; const last = [null, null]; const v = new (Object.getPrototypeOf(p.group.position).constructor)();
-        for (let k = 0; k < 90; k++) {
+        const feet = p._model.legs.map((l) => l.ankle); const v = new (Object.getPrototypeOf(p.group.position).constructor)();
+        const rows = [[], []];
+        for (let k = 0; k < 150; k++) {
           p.__move(1 / 30); p.update(1 / 30); p.group.updateMatrixWorld(true);
-          feet.forEach((f, i) => { f.getWorldPosition(v); if (v.y < 0.115 * p.height / 1.7 && last[i] && last[i].y < 0.115 * p.height / 1.7) worst = Math.max(worst, Math.abs(v.x - last[i].x)); last[i] = v.clone(); });
+          feet.forEach((f, i) => { f.getWorldPosition(v); rows[i].push([v.x, v.y]); });
         }
-        return +(worst * 30).toFixed(2);
+        let worst = 0, sum = 0, n = 0;
+        for (const row of rows) {
+          const floor = Math.min(...row.map((r) => r[1]));
+          for (let k = 1; k < row.length; k++) {
+            if (row[k][1] > floor + 0.004 || row[k - 1][1] > floor + 0.004) continue;
+            const d = Math.abs(row[k][0] - row[k - 1][0]) * 30; worst = Math.max(worst, d); sum += d; n++;
+          }
+        }
+        return `${(sum / Math.max(1, n)).toFixed(2)}/${worst.toFixed(2)}(${Math.round(n / 3)}%)`;
       }));
-      console.log(name, '腳貼地時的滑動速度 m/s（阿嬤、阿北、上班族；0 最好，等於走路速度代表整隻腳在地上拖）', slip.join(' '));
+      console.log(name, '腳踩地時的滑動速度 m/s，平均/最差(踩地格數比例)（阿嬤 0.7、阿北 1.0、上班族 1.5 m/s；0 最好，等於走路速度代表整隻腳在地上拖）', slip.join('  '));
+    }
+    if (want('carry')) {
+      // 手上拿的東西：存摺夾憑條、公文袋、雨傘、環保袋、零錢袋、手搖飲
+      const items = ['docs', 'envelope', 'umbrella', 'bag', 'sack', 'drink'], who = ['office', 'auntie', 'uncle', 'student', 'uncle', 'student'];
+      const per = name === 'mobile' ? 3 : 6, sp = name === 'mobile' ? 0.62 : 0.74, d = name === 'mobile' ? 3.3 : 3.7, fov = name === 'mobile' ? 62 : 40;
+      for (let i = 0, n = 1; i < items.length; i += per, n++) {
+        await place(who.slice(i, i + per).map((a) => ['customer', a]), sp, Z, { ry: 0.5 });
+        await ev((l) => window.__extra.forEach((p, k) => p.carry?.(l[k])), items.slice(i, i + per));
+        await tick(1.2); await cam([0, 1.05, Z + d], [0, 0.9, Z], fov); await adv(0.1); await tick(0.1); await adv(0.1); await wait(400);
+        await snap(`23-carry-${n}`);
+        if (n === 1) await info('carry');
+      }
+    }
+    if (want('wait')) {
+      // 等候的小動作（坐著的版本；改前沒有這些動作，會站著不動）
+      const acts = ['sit_scroll', 'sit_ticket', 'sit_peek', 'sit_rummage', 'sit_check_watch', 'ticket'], who = ['office', 'uncle', 'student', 'grandma', 'uncle', 'auntie'];
+      const per = name === 'mobile' ? 3 : 6, sp = name === 'mobile' ? 0.62 : 0.74, d = name === 'mobile' ? 3.3 : 3.7, fov = name === 'mobile' ? 62 : 40;
+      for (let i = 0, n = 1; i < acts.length; i += per, n++) {
+        await place(who.slice(i, i + per).map((a) => ['customer', a]), sp, Z, { ry: 0.45 });
+        await ev((l) => window.__extra.forEach((p, k) => p.setAction(l[k])), acts.slice(i, i + per));
+        await tick(2.6); await cam([0, 0.95, Z + d], [0, 0.75, Z], fov); await adv(0.1); await wait(400);
+        await snap(`24-wait-${n}`);
+      }
     }
     await ev(() => { window.__clear(); window.__crowd(true); });
     await cam(null); await ev(() => window.__hud(true));
   }
 
+  if (want('props')) {
+    // 道具一字排開：存摺（合、開）、身分證、健保卡、取款單、存款單、鈔票（紙帶、橡皮筋）、號碼牌、印章、印泥、公文袋、零錢袋、雨傘、環保袋
+    await ev(() => { window.__hud(false); window.__crowd(false); });
+    const cols = name === 'mobile' ? 3 : 5;
+    await ev(async ([url, n]) => {
+      const P = await import(/* @vite-ignore */ url);
+      const list = [['makePassbook'], ['makePassbook', { open: true }], ['makeIdCard'], ['makeNhiCard'], ['makeForm'], ['makeForm', { kind: 'deposit' }],
+        ['makeCash'], ['makeCash', { rubber: true }], ['makeTicket'], ['makeSeal'], ['makeInkPad'], ['makeEnvelope'], ['makeCoinBag'], ['makeUmbrella'], ['makeEcoBag']];
+      window.__props = [];
+      list.forEach(([fn, arg], i) => {
+        if (!P[fn]) return;
+        const m = P[fn](arg);
+        m.position.set((i % n - (n - 1) / 2) * 0.36, 0.01, -5.2 - Math.floor(i / n) * 0.36);
+        if (fn === 'makeUmbrella') { m.rotation.z = Math.PI / 2; m.position.x += 0.1; m.position.z -= 0.3; m.position.y = 0.04; }
+        if (fn === 'makeEcoBag') m.position.x += 0.1;
+        window.__game.scene.add(m); window.__props.push(m);
+      });
+    }, [base + 'src/game/props.js', cols]);
+    await cam(name === 'mobile' ? [0, 2.3, -5.0] : [0, 1.15, -4.55], name === 'mobile' ? [0, 0, -5.9] : [0, 0, -5.5], name === 'mobile' ? 70 : 45);
+    await adv(0.1); await wait(500); await snap('50-props'); await info('props');
+    await ev(() => { for (const m of window.__props) window.__game.scene.remove(m); window.__crowd(true); window.__hud(true); });
+    await cam(null);
+  }
+
   if (want('queue')) {
     // 叫號後走向窗口：從上方看他經過紅龍
     await ev(() => { window.__hud(false); const s = window.__game.shift; if (s.svc) return; });
-    await cam([0, 6.5, -3.4], [0, 0, -3.0], 60);
+    await cam([0, 3.05, -0.4], [0, 0, -3.4], 75);
     await ev(() => { const s = window.__game.shift; window.__q = s.crowd.callNext(); });
     const track = [];
     for (let i = 0; i < 40; i++) {
@@ -141,6 +197,29 @@ for (const [name, opt] of Object.entries(views)) {
     const cross = track.filter((t, i) => i && (track[i - 1][1] + 2.6) * (t[1] + 2.6) < 0).map((t) => t[0].toFixed(2));
     console.log(name, '走到窗口：', track.at(-1)?.[2], '；穿過紅龍那條線（z=-2.6）時的 x：', cross.join(','), '（紅龍在 x -2.2～2.0）');
     await cam([2.6, 1.5, -1.5], [0, 0.9, -2.6]); await adv(0.1); await wait(300); await snap('41-queue-side');
+    // 紅龍如果有碰撞框（bank 線會加）：人會不會繞過去而不是穿過帶子。這裡臨時塞一條跟帶子一樣長的框來試
+    const belt = await ev(async () => {
+      const s = window.__game.shift, c0 = window.__q;
+      if (c0) s.crowd.leave(c0);
+      const box = { minX: -2.2, maxX: 2.0, minZ: -2.62, maxZ: -2.58 };
+      s.crowd.colliders.push(box);
+      const c = s.crowd.callNext(); window.__q = c; window.__belt = box;
+      return !!c;
+    });
+    if (belt) {
+      await cam([0, 3.05, -0.4], [0, 0, -3.4], 75);
+      const t2 = [];
+      for (let i = 0; i < 60; i++) {
+        await adv(0.4);
+        const st = await ev(() => { const c = window.__q; return [c.pos.x, c.pos.z, c.state]; });
+        t2.push(st);
+        if (st[1] > -3.4 && !t2.shot) { t2.shot = true; await wait(300); await snap('42-queue-belt'); }
+        if (st[2] === 'at_window') break;
+      }
+      const through = t2.filter((t, i) => i && (t2[i - 1][1] + 2.6) * (t[1] + 2.6) < 0).map((t) => t[0].toFixed(2));
+      console.log(name, '紅龍有碰撞框時：', t2.at(-1)?.[2], `（${(t2.length * 0.4).toFixed(0)} 秒）；穿過 z=-2.6 時的 x：`, through.join(','), '（帶子在 x -2.2～2.0，要在這範圍外才算繞過去）');
+      await ev(() => { const s = window.__game.shift; s.crowd.colliders.splice(s.crowd.colliders.indexOf(window.__belt), 1); });
+    }
     await cam(null); await ev(() => window.__hud(true));
   }
   console.log(name, logs.length ? logs.join('\n') : 'no errors');
