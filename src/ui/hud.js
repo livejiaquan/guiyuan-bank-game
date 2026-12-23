@@ -102,17 +102,30 @@ export class Hud {
     const box = $('task');
     if (!svc) { box.classList.add('hidden'); return; }
     box.classList.remove('hidden');
+    delete $('taskSteps').dataset.audit;
     const e = svc.event;
     $('taskNo').textContent = 'A' + svc.customer.number;
     $('taskWho').textContent = bizOf(e);
     $('taskTitle').textContent = e.amount ? `NT$ ${e.amount}` : '';
-    $('taskSteps').innerHTML = svc.steps.map((st, i) => {
+    const row = $('taskSteps');
+    row.innerHTML = svc.steps.map((st, i) => {
       const d = STEP_DEFS[st];
       const cls = i < svc.stepIndex ? 'done' : i === svc.stepIndex && svc.arrived ? 'now' : '';
       const svg = cls === 'done' ? '' : (STEP_SVGS[st] ?? '');
       return `<span class="step ${cls}">${svg}${d.short ?? d.label}</span>`;
     }).join('');
     const b = $('taskBadge'); b.className = ''; b.textContent = '';
+    this.#scrollSteps(row);
+  }
+
+  // 步驟固定一行：捲到現在這一步（左邊留一個剛辦完的），右邊還有沒露出來的就淡出
+  #scrollSteps(box) {
+    const cur = box.querySelector('.now') ?? box.querySelector('.step:not(.done)') ?? box.lastElementChild;
+    const max = Math.max(0, box.scrollWidth - box.clientWidth);
+    const prev = cur?.previousElementSibling;
+    const x = Math.min(max, Math.max(0, (prev ?? cur)?.offsetLeft ?? 0));
+    box.scrollLeft = x;
+    box.classList.toggle('more', max - x > 4);
   }
 
   // 現在要做什麼（畫面上方導引列）。kind: '' | 'wait' | 'alert'
@@ -160,8 +173,12 @@ export class Hud {
     box.classList.remove('hidden');
     $('taskNo').textContent = '軋帳';
     $('taskWho').textContent = `剩 ${Math.max(0, Math.ceil(sec))} 秒`;
-    $('taskTitle').textContent = '帳不平，找到才能下班';
-    $('taskSteps').innerHTML = `<span class="step now">找出差額</span><span class="step">地板、櫃檯下、垃圾桶</span>`;
+    $('taskTitle').textContent = '帳不平';
+    const steps = $('taskSteps');
+    if (!steps.dataset.audit) { // 每一格都會進來，內容只放一次
+      steps.dataset.audit = 1; steps.classList.remove('more'); steps.scrollLeft = 0;
+      steps.innerHTML = `<span class="step now">找出差額</span><span class="step">地板、櫃檯下、垃圾桶</span>`;
+    }
     const b = $('taskBadge'); b.className = 'safe'; b.textContent = where ? where : '';
   }
 

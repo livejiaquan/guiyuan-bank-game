@@ -74,28 +74,24 @@
     <button id="skip" class="corner"><span class="kb">空白鍵 </span>略過 ›</button>
   </section>
 
-  <!-- 遊戲 HUD：精密銀行櫃檯監控列＋實體機械按鍵盤 -->
+  <!-- 遊戲 HUD：都是櫃檯上真的會有的東西，盡量小、不擋 3D 畫面 -->
   <section id="hud" class="screen">
-    <header class="topbar">
-      <div class="pill clock">
-        <div class="clk-head"><span class="clk-dot"></span><span>營業中</span></div>
-        <b id="clock">14:00</b>
-        <small id="clockSub">關門前 90 分</small>
-      </div>
-      <div class="pill queue">
-        <small>等候</small><b><span id="waiting">0</span> 人</b>
-        <small>已辦 <span id="served">0</span> 位</small>
-      </div>
-    </header>
-
-    <div id="goal" class="hidden"><span id="goalIcon"></span><span id="goalText"></span></div>
-
-    <aside id="task" class="hidden">
-      <div class="tk-head"><span>臨櫃交易單</span><span>3 號櫃檯</span></div>
-      <div class="tk-top"><b id="taskNo">A101</b><span id="taskWho">臨櫃業務</span><span id="taskTitle"></span></div>
-      <div id="taskSteps"></div>
-      <div id="taskBadge"></div>
-    </aside>
+    <!-- 上緣：叫號燈（時間、等候）＋這位客人的號碼牌，下面一張便利貼寫現在要做什麼 -->
+    <div id="hudTop">
+      <header class="topbar">
+        <div class="led clock">
+          <b id="clock">14:00</b>
+          <small id="clockSub">關門前 90 分</small>
+          <small class="led-q">等候 <span id="waiting">0</span> 人・已辦 <span id="served">0</span></small>
+        </div>
+        <aside id="task" class="hidden"><div class="tk">
+          <div class="tk-top"><b id="taskNo">A101</b><span id="taskWho">臨櫃業務</span><span id="taskTitle"></span></div>
+          <div id="taskSteps"></div>
+          <div id="taskBadge"></div>
+        </div></aside>
+      </header>
+      <div id="goal" class="hidden"><span id="goalIcon"></span><span id="goalText"></span></div>
+    </div>
 
     <div id="pops"></div>
     <div id="ghost" class="hidden">

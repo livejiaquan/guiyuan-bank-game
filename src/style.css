@@ -1,3 +1,4 @@
+@import "./ui/hud-top.css";
 :root {
   --red: #c91820;
   --red-deep: #7f0d12;
@@ -9,8 +10,19 @@
   --paper: #f7f5ee;
   --slate: #1c2421;
   --yellow: #f4c83a;
-  --font: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font: "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", system-ui, sans-serif;
   --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Courier New", monospace;
+  /* 櫃檯上的紙：號碼牌、傳票、橡皮章、便利貼、叫號燈 */
+  --thermal: #fffdf6;      /* 感熱紙（號碼牌、收據） */
+  --form: #f6f1e3;         /* 傳票、日報的米色紙 */
+  --form-line: #1d6a50;    /* 表單上的綠色印刷線 */
+  --pen: #1b2420;          /* 原子筆、印刷黑 */
+  --stamp: #c9281d;        /* 朱紅印泥 */
+  --note: #ffe169;         /* 便利貼 */
+  --led: #ff5b33;          /* 叫號燈紅字 */
+  --led-amber: #ffb41f;
+  --serif: "Songti TC", "Noto Serif TC", "Noto Serif CJK TC", "PMingLiU", "MingLiU", serif; /* 表單標題用明體 */
+  --mono: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, "Noto Sans Mono CJK TC", monospace;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1f19; font-family: var(--font); color: var(--ink); }
@@ -133,90 +145,6 @@ button { font-family: var(--font); font-weight: 800; cursor: pointer; border: 0;
 @keyframes pop { from { transform: translateY(8px) scale(.96); opacity: 0; } }
 .corner { position: absolute; right: 18px; bottom: 18px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3); color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 14px; backdrop-filter: blur(6px); }
 
-/* ---------- 頂部精密銀行監控儀表 HUD ---------- */
-.topbar {
-  position: absolute; top: max(8px, env(safe-area-inset-top)); left: 10px; right: 10px;
-  display: flex; gap: 8px; align-items: stretch; pointer-events: none;
-}
-.pill {
-  background: linear-gradient(180deg, rgba(19,36,30,.92) 0%, rgba(12,24,20,.94) 100%);
-  border: 1px solid rgba(207,169,88,.42);
-  border-radius: 12px;
-  box-shadow: 0 8px 20px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.12);
-  padding: 6px 11px; display: flex; flex-direction: column; justify-content: center;
-  backdrop-filter: blur(8px); color: #eef5f1;
-}
-.pill small { font-size: 11.5px; font-weight: 700; color: #9ab5aa; line-height: 1.15; white-space: nowrap; }
-
-.clock { align-items: center; min-width: 96px; background: linear-gradient(180deg, #0d1d17 0%, #091410 100%); border-color: rgba(82,255,184,.32); }
-.clk-head { display: flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 800; color: #6ee7b7; letter-spacing: .08em; margin-bottom: 1px; }
-.clk-dot { width: 6px; height: 6px; border-radius: 50%; background: #38ef7d; box-shadow: 0 0 6px #38ef7d; }
-.clock b { font-family: var(--mono); font-size: 27px; line-height: 1.05; color: #eafff5; font-variant-numeric: tabular-nums; font-weight: 900; text-shadow: 0 0 10px rgba(56,239,125,.35); }
-.clock small { color: #8cb5a4; margin-top: 1px; }
-.clock.late { background: linear-gradient(180deg, #470a0e 0%, #2b0507 100%); border-color: #ff6b6b; animation: blink 1s steps(2) infinite; }
-.clock.late .clk-dot { background: #ff3b3b; box-shadow: 0 0 8px #ff3b3b; }
-.clock.late b { color: #ffdada; text-shadow: 0 0 12px rgba(255,60,60,.6); }
-@keyframes blink { 50% { filter: brightness(1.28); } }
-
-.queue { align-items: flex-start; min-width: 92px; margin-right: auto; }
-.queue b { font-size: 21px; line-height: 1.1; color: #eafff5; font-variant-numeric: tabular-nums; }
-.queue small { color: #9ab5aa; }
-.bump { animation: bump .35s cubic-bezier(.2,1.8,.4,1); }
-@keyframes bump { from { transform: scale(1.28); } }
-
-/* ---------- 上方行動導引提示列 ---------- */
-#goal {
-  position: absolute; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 82px); transform: translateX(-50%);
-  display: flex; align-items: center; gap: 8px;
-  background: linear-gradient(180deg, rgba(24,33,30,.94), rgba(14,21,19,.96));
-  color: #fff6d6; border: 1.5px solid var(--gold);
-  box-shadow: 0 8px 22px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.15);
-  border-radius: 10px; padding: 6px 16px 6px 12px;
-  font-size: 17.5px; font-weight: 800; white-space: nowrap; pointer-events: none; max-width: 94vw;
-}
-#goalIcon { display: inline-grid; place-items: center; color: var(--gold-bright); font-size: 17px; }
-#goal.wait { border-color: rgba(180,200,190,.35); color: #cfe0d8; }
-#goal.tap { pointer-events: auto; cursor: pointer; }
-#goal.tap::after { content: '自動前往 ›'; font-size: 12px; background: var(--gold); color: #111; border-radius: 6px; padding: 2px 8px; margin-left: 4px; font-weight: 900; }
-body:not(.touch) #goal.tap::after { content: '按住 Q 前往'; }
-#goal.alert { background: linear-gradient(180deg, #9e1118, #6e0a0f); border-color: #ff8a8e; color: #fff; }
-#goal.pulse { animation: goalPulse 1.3s ease-in-out infinite; }
-@keyframes goalPulse { 50% { transform: translateX(-50%) translateY(-1px); box-shadow: 0 10px 26px rgba(0,0,0,.45), 0 0 12px rgba(242,207,120,.35); } }
-
-/* ---------- 感熱紙臨櫃交易單（取代原本卡通任務卡） ---------- */
-#task {
-  position: absolute; left: 10px; top: calc(max(8px, env(safe-area-inset-top)) + 124px);
-  max-width: min(380px, 64vw); pointer-events: none;
-  background: #faf9f3;
-  border: 1px solid #c6c4b8; border-top: 4px solid var(--green);
-  border-radius: 6px 6px 10px 10px;
-  box-shadow: 0 10px 24px rgba(0,0,0,.28);
-  padding: 6px 10px 8px;
-}
-.tk-head {
-  display: flex; justify-content: space-between; font-family: var(--mono);
-  font-size: 9.5px; font-weight: 800; color: #75827c; letter-spacing: .08em;
-  border-bottom: 1px dashed #cfd6d2; padding-bottom: 3px; margin-bottom: 5px;
-}
-.tk-top { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; margin-bottom: 5px; }
-.tk-top b { font-family: var(--mono); background: var(--red); color: #fff; border-radius: 4px; padding: 1px 7px; font-size: 15px; letter-spacing: .03em; }
-.tk-top span { font-weight: 900; font-size: 14.5px; color: #162922; }
-#taskTitle { font-size: 12.5px !important; font-weight: 800 !important; color: #54665f !important; margin-left: auto; }
-#taskTitle:empty { display: none; }
-#taskSteps { display: flex; flex-wrap: wrap; gap: 4px; }
-.step {
-  display: inline-flex; align-items: center; gap: 4px;
-  font-size: 12.5px; font-weight: 800; padding: 3px 8px; border-radius: 5px;
-  background: #eaeeec; color: #6c7a74; border: 1px solid #d5ddd9;
-}
-.step svg { flex: none; }
-.step.now { background: #163f32; color: #ffe58f; border-color: #0e2920; box-shadow: 0 2px 5px rgba(20,59,47,.25); }
-.step.done { background: #dcf2e5; color: #17693d; border-color: #a8dec0; }
-.step.done::before { content: "✓"; font-weight: 900; }
-#taskBadge { margin-top: 5px; font-size: 12px; font-weight: 800; padding: 2px 7px; border-radius: 5px; display: inline-block; }
-#taskBadge.can { background: #ffe4e6; color: #9f1239; }
-#taskBadge.safe { background: #dcfce7; color: #166534; }
-#taskBadge:empty { display: none; }
 /* ---------- 櫃檯上的實體按鍵 (#consoleDeck) ---------- */
 #consoleDeck {
   position: absolute; right: 12px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 24px);
@@ -406,19 +334,6 @@ body.touch #held { left: 12px; bottom: calc(max(14px, env(safe-area-inset-bottom
 
 /* 手機窄螢幕佈局：右下 3×2 緊湊實體機械按鍵盤，不擋櫃檯中央視線 */
 @media (max-width: 740px) {
-  .topbar { gap: 5px; left: 6px; right: 6px; }
-  .pill { padding: 4px 8px; border-radius: 10px; }
-  .clock { min-width: 74px; }
-  .clock b { font-size: 21px; }
-  .clk-head { font-size: 9.5px; }
-  .queue { min-width: 78px; }
-  .queue b { font-size: 18px; }
-  #goal { font-size: 17px; padding: 6px 12px 6px 10px; top: calc(max(8px, env(safe-area-inset-top)) + 70px); }
-  #task { top: calc(max(8px, env(safe-area-inset-top)) + 114px); max-width: 74vw; padding: 6px 9px 8px; }
-  .tk-top b { font-size: 17px; }
-  .tk-top span { font-size: 16px; }
-  #taskTitle { font-size: 14px !important; }
-  .step { font-size: 14px; padding: 4px 9px; }
   #consoleDeck { right: 8px; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 8px); padding: 5px 6px 6px; }
   .deck-keys { grid-template-columns: repeat(3, 70px); gap: 5px; }
   .hw-key { height: 56px; gap: 3px; }

@@ -1,0 +1,120 @@
+/* HUD 上緣：叫號燈＋號碼牌一列，下面一張便利貼。
+   整塊是一般文件流（不用絕對定位去算高度），號碼牌變高時便利貼自己往下讓。 */
+#hudTop {
+  position: absolute; left: 8px; right: 8px; top: max(8px, env(safe-area-inset-top));
+  display: flex; flex-direction: column; align-items: center; gap: 9px;
+  pointer-events: none;
+}
+.topbar { align-self: stretch; display: flex; align-items: flex-start; gap: 7px; }
+
+/* ---------- 叫號燈：時間、離關門多久、等候人數 ---------- */
+.led {
+  flex: none; min-width: 102px;
+  background: #140b09; border: 2px solid #3d3531; border-radius: 4px;
+  padding: 5px 9px 6px;
+  box-shadow: 0 5px 12px rgba(0,0,0,.4), inset 0 0 0 1px #000, inset 0 1px 0 2px rgba(255,255,255,.05);
+  /* LED 點陣的顆粒感 */
+  background-image: radial-gradient(rgba(255,255,255,.055) 1px, transparent 1.3px); background-size: 4px 4px;
+}
+.led b {
+  display: block; font: 900 27px/1 var(--mono); letter-spacing: .02em; font-variant-numeric: tabular-nums;
+  color: var(--led); text-shadow: 0 0 9px rgba(255,91,51,.75);
+}
+.led small {
+  display: block; margin-top: 3px; white-space: nowrap;
+  font: 800 11.5px/1.25 var(--font); letter-spacing: .02em; font-variant-numeric: tabular-nums;
+  color: var(--led-amber); text-shadow: 0 0 6px rgba(255,180,31,.45);
+}
+.led .led-q { color: #7df0a4; text-shadow: 0 0 6px rgba(125,240,164,.4); }
+.led.late { border-color: #a3261c; animation: ledLate 1s steps(2) infinite; }
+.led.late b { color: #ff3a2a; }
+@keyframes ledLate { 50% { filter: brightness(1.45); } }
+.bump { display: inline-block; animation: bump .35s cubic-bezier(.2,1.8,.4,1); }
+@keyframes bump { from { transform: scale(1.3); } }
+
+/* ---------- 號碼牌：現在這位客人、要辦什麼、辦到第幾步 ---------- */
+#task {
+  flex: 0 1 400px; min-width: 0;
+  filter: drop-shadow(0 5px 7px rgba(0,0,0,.32)); /* 紙的鋸齒邊是用 mask 切的，影子要掛在外層 */
+  transform: rotate(.35deg); transform-origin: 0 0;
+}
+.tk {
+  --z: 5px; /* 撕口鋸齒的高度 */
+  background: var(--thermal); color: var(--pen);
+  padding: 6px 10px calc(7px + var(--z));
+  -webkit-mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--z) * 2) var(--z) repeat-x,
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--z)) no-repeat;
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--z) * 2) var(--z) repeat-x,
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--z)) no-repeat;
+}
+.tk-top { display: flex; align-items: baseline; gap: 7px; white-space: nowrap; overflow: hidden; }
+.tk-top b { flex: none; font: 900 23px/1 var(--mono); letter-spacing: -.01em; }
+#taskWho { flex: none; font: 900 15.5px/1.2 var(--font); }
+#taskTitle { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 700 12.5px/1.2 var(--mono); color: #5d5a50; }
+#taskTitle:empty { display: none; }
+
+/* 步驟固定一行：辦到哪就捲到哪，不折行、不往下長 */
+#taskSteps {
+  position: relative; display: flex; gap: 4px; margin-top: 6px;
+  overflow: hidden; scroll-behavior: smooth; white-space: nowrap;
+}
+#taskSteps.more { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 26px), #0000); mask: linear-gradient(90deg, #000 calc(100% - 26px), #0000); }
+.step {
+  flex: none; display: inline-flex; align-items: center; gap: 3px;
+  font: 800 13px/1 var(--font); padding: 4px 6px;
+  color: #77736a; border: 1.5px solid #cbc6b6; border-radius: 2px;
+}
+.step svg { flex: none; }
+.step.now { background: var(--pen); color: #fff; border-color: var(--pen); }
+/* 辦完的步驟蓋一個紅色小圓章 */
+.step.done { color: var(--stamp); border-color: transparent; padding-left: 1px; padding-right: 3px; }
+.step.done::before {
+  content: "✓"; display: inline-grid; place-items: center; width: 15px; height: 15px;
+  border: 1.5px solid var(--stamp); border-radius: 50%; font-size: 10px; font-weight: 900; transform: rotate(-12deg);
+}
+#taskBadge { margin-top: 5px; font: 800 12.5px/1.35 var(--font); color: var(--form-line); }
+#taskBadge.can { color: var(--stamp); }
+#taskBadge:empty { display: none; }
+
+/* ---------- 便利貼：現在要做什麼 ---------- */
+#goal {
+  position: relative; display: flex; align-items: center; gap: 7px; max-width: 100%;
+  background: linear-gradient(180deg, #ffeb85, #ffd94a); color: #2a2410;
+  font: 900 17px/1.3 var(--font); padding: 7px 14px 8px 11px;
+  box-shadow: 1px 5px 10px rgba(0,0,0,.34), inset 0 -1px 0 rgba(0,0,0,.08);
+  transform: rotate(-.7deg); pointer-events: none;
+}
+/* 上面那一小段霧面膠帶 */
+#goal::before {
+  content: ""; position: absolute; left: 50%; top: -6px; width: 44px; height: 12px; margin-left: -22px;
+  background: rgba(255,255,255,.5); box-shadow: 0 1px 2px rgba(0,0,0,.12); transform: rotate(1.5deg);
+}
+#goalIcon { display: inline-grid; place-items: center; flex: none; color: #6a5406; }
+#goal.wait { background: linear-gradient(180deg, #fbf8ee, #ece7d8); color: #5a574d; font-weight: 800; }
+#goal.wait #goalIcon { color: #8a8678; }
+#goal.alert { background: linear-gradient(180deg, #ff8f84, #f0655a); color: #3a0906; }
+#goal.alert #goalIcon { color: #7a100a; }
+#goal.tap { pointer-events: auto; cursor: pointer; }
+#goal.tap::after {
+  content: "自動前往 ›"; flex: none; margin-left: 3px;
+  font: 900 12px/1 var(--font); color: #fff; background: var(--pen); padding: 5px 7px; border-radius: 2px;
+}
+body:not(.touch) #goal.tap::after { content: "按住 Q 前往"; }
+#goal.pulse { animation: goalPulse 1.3s ease-in-out infinite; }
+@keyframes goalPulse { 50% { transform: rotate(-.7deg) translateY(-2px); box-shadow: 1px 8px 14px rgba(0,0,0,.36); } }
+
+/* ---------- 手機直式：號碼牌吃滿叫號燈右邊剩下的寬度 ---------- */
+@media (max-width: 740px) {
+  #hudTop { left: 6px; right: 6px; gap: 8px; }
+  .topbar { gap: 6px; }
+  .led { min-width: 96px; padding: 4px 8px 5px; }
+  .led b { font-size: 24px; }
+  #task { flex: 1 1 0; }
+  .tk { padding-left: 9px; padding-right: 9px; }
+  .tk-top b { font-size: 21px; }
+  #taskWho { font-size: 15px; }
+  /* 提示太長時可以折成兩行，不要超出螢幕 */
+  #goal { font-size: 16.5px; }
+}
