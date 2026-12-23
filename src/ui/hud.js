@@ -37,7 +37,7 @@ export function grade(key, f) {
   if (key === 'arrested' || key === 'fired' || key === 'quit') return '丁';
   const c = f.complaints.length;
   if (c >= 2 || f.hurt > 0 || key === 'viral' || key === 'overnight') return '丙';
-  if (key === 'legend' || (c === 0 && f.hits === 0 && f.served >= 8)) return '甲';
+  if (key === 'legend' || (c === 0 && f.hits === 0 && f.served >= 14)) return '甲';
   return '乙';
 }
 

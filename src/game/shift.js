@@ -492,6 +492,7 @@ export class Shift {
       const isSalesCat = e.cat === '外匯卡險與業績';
       this.#applyFx(fx && {
         ...fx,
+        accuracy: fx.accuracy > 0 ? fx.accuracy * 0.5 : fx.accuracy, // 一班辦二十位上下，加太快的話人人滿分、抓帳永遠不會發生
         performance: isSalesCat ? 1 : 0, // 一般存提款不會自動算協銷業績，要推 DM 或辦卡險才有業績
       });
     }
@@ -570,9 +571,10 @@ export class Shift {
   #tickService(dt) {
     const svc = this.svc;
     if (svc && !svc.arrived) {
-      // 保險：叫到的人卡住（被鐵門擋、被壓扁）超過 20 秒就當他放棄
+      // 保險：叫到的人卡住（被鐵門擋、被壓扁）太久就當他放棄。平常 20 秒；剛進門就被叫到的人路比較遠，多給一點
       svc.walkT = (svc.walkT ?? 0) + dt;
-      if (svc.walkT > 20) {
+      svc.walkMax ??= 20 + Math.max(0, -10 - svc.customer.pos.z);
+      if (svc.walkT > svc.walkMax) {
         this.svc = null;
         this.hud.task(null);
         this.hud.toast(`A${svc.customer.number} 過號了`);
@@ -1491,15 +1493,16 @@ export class Shift {
   #judge() {
     const s = this.s, L = this.ledger;
     if (L.count('filmed') >= 2 || L.count('viral') > 0) return 'viral';
-    if (Math.max(s.scamsStopped, L.count('scam_stopped')) >= 2) return 'guardian';
-    if (s.served >= 9 && L.complaints.length === 0 && this.#hitCount() === 0 && this.#hurtCount() === 0) return 'legend';
-    if (s.perf < 3 && (this.bossLevel >= 1 || s.boss < 45)) return 'fund';
+    // 門檻是用 tools/shift-sim.mjs 量的：照流程辦，一班約 16～26 位、攔下 2～6 筆
+    if (Math.max(s.scamsStopped, L.count('scam_stopped')) >= 5) return 'guardian';
+    if (s.served >= 18 && L.complaints.length === 0 && this.#hitCount() === 0 && this.#hurtCount() === 0) return 'legend';
+    if (s.perf < 3 && (this.bossLevel >= 1 || s.boss < 30)) return 'fund';
     return 'normal';
   }
 
-  // 丟中人、弄哭人的次數：以 ledger 為準，反應紀錄當備援（兩邊記的是同一件事，取大的）
-  #hitCount() { return Math.max(this.ledger.count('throw_hit'), (this.reactionLog ?? []).filter((r) => /^(hit_|coworker_|boss_|guard_)/.test(r.type)).length); }
-  #hurtCount() { return Math.max(this.ledger.count('hurt'), (this.reactionLog ?? []).filter((r) => /^hurt/.test(r.type)).length); }
+  // 丟中人、弄哭人的次數。只數這兩種紀錄：襄理走出來唸你（boss_talk）、警衛過來看（guard_report）不是你打人
+  #hitCount() { return this.ledger.count('throw_hit'); }
+  #hurtCount() { return this.ledger.count('hurt'); }
 
   // 給別的系統直接收班：endNow('arrested')、endNow('fired')
   endNow(key) { this.#end(key); }
