@@ -2,8 +2,10 @@
 // log = 事件簿上的一句（{n} 是號碼、{o} 是東西）。畫面上不會顯示誰是什麼個性。
 
 // 丟出去的東西分幾類：輕的、重的（會痛）、吃的（會髒）。face = 直接把章蓋在額頭上。
-export const OBJ = { ticket: 'light', dm: 'light', stamp: 'heavy', reject_stamp: 'heavy', coinbag: 'heavy', passbook: 'light', bento: 'food', lunch: 'food', orange: 'food', drink: 'food' };
-export const OBJ_NAME = { ticket: '號碼牌', dm: 'DM', stamp: '印章', reject_stamp: '退件章', coinbag: '零錢袋', passbook: '客人的存摺', bento: '便當盒', lunch: '便當', orange: '橘子', drink: '飲料' };
+export const OBJ = { ticket: 'light', dm: 'light', stamp: 'heavy', reject_stamp: 'heavy', coinbag: 'heavy', passbook: 'light', bento: 'food', lunch: 'food', orange: 'food', drink: 'food',
+  calculator: 'heavy', folder: 'heavy', vouchers: 'heavy', sign: 'heavy', pen: 'light' };
+export const OBJ_NAME = { ticket: '號碼牌', dm: 'DM', stamp: '印章', reject_stamp: '退件章', coinbag: '零錢袋', passbook: '客人的存摺', bento: '便當盒', lunch: '便當', orange: '橘子', drink: '飲料',
+  calculator: '計算機', folder: '文件夾', vouchers: '一整疊傳票', sign: '「小心地滑」立牌', pen: '原子筆' };
 
 export const HIT = {
   uncle: {

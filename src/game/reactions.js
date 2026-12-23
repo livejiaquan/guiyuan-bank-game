@@ -16,6 +16,7 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const V = (x, z) => new THREE.Vector3(x, 0, z);
 const GUARD_HOME = V(3.3, -12.7);
+const NO_MAYHEM = { update() {}, take: () => null, meshFor: () => null, putBack() {} };
 
 const TEMPER = { 聲音越來越大: 0.85, 理直氣壯: 0.75, 一臉不耐煩: 0.7, 小聲但很急: 0.5, 笑得很客氣但很堅持: 0.3, 裝沒事: 0.35, 眼眶紅紅的: 0.1, 快哭出來: 0.05 };
 const HUMOR = { student: 0.7, delivery: 0.6, rusher: 0.45, uncle: 0.35, rich: 0.3, auntie: 0.3, office: 0.15, accountant: 0.1 };
@@ -28,6 +29,15 @@ export class Reactions {
     this.traits = new WeakMap();
     this.ray = new THREE.Raycaster();
     this.stage = new Stage();
+    // 亂丟亂砸的碰撞、聲音、打擊感：另外一包，開始上班才載（不佔首屏）。還沒載到之前東西照丟，只是只會碰地板和檯面。
+    // 場景只有一份，所以總管跟著 projectiles 活著，每一班重新接上。
+    this.mayhem = shift.projectiles.fx?.rebind(shift, this) ?? NO_MAYHEM;
+    if (this.mayhem === NO_MAYHEM) {
+      import('./mayhem/mayhem.js').then(({ Mayhem }) => {
+        if (shift.react !== this) return; // 這一班已經換掉了
+        this.mayhem = shift.projectiles.fx?.rebind(shift, this) ?? new Mayhem(shift, this);
+      }).catch((e) => console.warn('[mayhem] 載入失敗，維持簡單版', e));
+    }
     this.reset();
   }
 
@@ -95,6 +105,7 @@ export class Reactions {
 
   // 每幀
   tick(dt) {
+    this.mayhem.update(dt);
     this.time += dt;
     if (this.spamCd > 0) this.spamCd -= dt;
     if (this.informCd > 0) this.informCd -= dt;
@@ -746,70 +757,50 @@ export class Reactions {
   }
 
   // ---------- 丟到東西 ----------
-  onThrow(proj, from, dir, people) {
+  // 丟出去的東西第一次撞到場景（真的碰撞，不是出手時預測）。hit：{ x, y, z, name: 材質 }
+  onImpact(proj, hit) {
     const s = this.s;
-    this.ray.set(from, dir); this.ray.far = 14; this.ray.camera = s.camera;
-    const skip = new Set(people.map((p) => p.group));
-    const hits = this.ray.intersectObjects(s.branch.root ? [s.branch.root] : s.scene.children, true);
-    let hit = null;
-    for (const h of hits) {
-      let o = h.object, bad = false;
-      for (let q = o; q; q = q.parent) if (skip.has(q) || q.isSprite || q === proj.mesh) { bad = true; break; }
-      if (bad || o.isSprite || o.material?.visible === false || (o.material?.opacity === 0)) continue;
-      hit = h; break;
-    }
-    if (!hit) return;
-    // 有人擋在前面就交給人的判定
-    for (const p of people) {
-      const c = p.group.position.clone().setY(1.2);
-      const v = c.clone().sub(from); const along = v.dot(dir);
-      if (along > 0 && along < hit.distance && v.addScaledVector(dir, -along).length() < 0.45) return;
-    }
-    const pt = hit.point, mat = hit.object.material;
+    if (proj.kind === 'back') return;
+    const pt = new THREE.Vector3(hit.x, hit.y, hit.z);
     const at = (x, z, r) => Math.hypot(pt.x - x, pt.z - z) < r;
     let type = 'obj_thud';
     const mon = s.branch.anchors.monitor?.mesh?.getWorldPosition?.(new THREE.Vector3());
     if (mon && pt.distanceTo(mon) < 0.45) type = 'obj_monitor';
-    else if (mat?.transparent && (mat.opacity ?? 1) < 0.5) type = 'obj_glass';
+    else if (hit.name === 'glass') type = 'obj_glass';
     else if (pt.x < -7.6 && pt.z < -5.2 && pt.z > -12.2) type = 'obj_atm';
     else if (at(-5.6, -12.4, 0.8)) type = 'obj_kiosk';
     else if (at(8.49, -11.25, 0.9)) type = 'obj_water';
     else if (pt.y > 1.7 && Math.abs(pt.z) > 8.5) type = 'obj_wall';
-    const delay = hit.distance / 10;
-    this.#later(delay, () => {
-      proj.v.multiplyScalar(-0.2); proj.v.y = 1;
-      switch (type) {
-        case 'obj_monitor':
-          s.audio.play('hit_hard', { at: pt });
-          this.ledger.log(type, '東西砸到自己的螢幕，畫面跳出系統錯誤', this.#again(type));
-          this.k.monitor(['!系統錯誤 0x3A', '偵測到外力撞擊', '', '請洽資訊室分機 1234']);
-          break;
-        case 'obj_glass': {
-          s.audio.play('hit_hard', { at: pt, volume: 0.7 });
-          this.ledger.log(type, '東西砸在櫃檯玻璃上');
-          const c = s.svc?.arrived ? s.svc.customer : null;
-          if (c) { c.person.hit(new THREE.Vector3(0, 0, -1), 0.3); c.person.setExpression('shocked'); this.#later(0.5, () => this.#say(c.person, this.#name(c), pickOne(['嚇死人喔！', '你幹嘛敲玻璃？']), { interrupt: false })); }
-          break;
-        }
-        case 'obj_atm':
-          s.audio.play('number_beep', { at: pt }); this.#later(0.25, () => s.audio.play('number_beep', { at: pt }));
-          this.ledger.log(type, '東西砸到 ATM，機器叫了兩聲');
-          this.#nearestSays(pt, ['ATM 剛剛叫了一聲欸。', '嚇死我了……我的卡還在裡面。']);
-          break;
-        case 'obj_kiosk':
-          s.audio.play('number_beep', { at: pt });
-          this.ledger.log(type, '東西砸到取號機');
-          this.#nearestSays(pt, ['它是不是又卡紙了？', '號碼牌機被打到了啦。']);
-          break;
-        case 'obj_water':
-          s.audio.play('paper_flutter', { at: pt });
-          this.ledger.log(type, '東西砸到飲水機，紙杯掉一地');
-          this.#nearestSays(pt, ['水灑出來了啦！']);
-          break;
-        default:
-          s.audio.play('hit_soft', { at: pt });
+    // 撞擊聲由 mayhem 依「東西 × 材質」處理，這裡只管後果
+    switch (type) {
+      case 'obj_monitor':
+        this.ledger.log(type, '東西砸到自己的螢幕，畫面跳出系統錯誤', this.#again(type));
+        this.k.monitor(['!系統錯誤 0x3A', '偵測到外力撞擊', '', '請洽資訊室分機 1234']);
+        break;
+      case 'obj_glass': {
+        if (pt.z > -1 && pt.z < 1.2) this.ledger.log(type, '東西砸在櫃檯玻璃上');
+        else { this.ledger.log(type, '東西砸在大門玻璃上'); break; }
+        const c = s.svc?.arrived ? s.svc.customer : null;
+        if (c) { c.person.hit(new THREE.Vector3(0, 0, -1), 0.3); c.person.setExpression('shocked'); this.#later(0.5, () => this.#say(c.person, this.#name(c), pickOne(['嚇死人喔！', '你幹嘛敲玻璃？']), { interrupt: false })); }
+        break;
       }
-    });
+      case 'obj_atm':
+        s.audio.play('number_beep', { at: pt }); this.#later(0.25, () => s.audio.play('number_beep', { at: pt }));
+        this.ledger.log(type, '東西砸到 ATM，機器叫了兩聲');
+        this.#nearestSays(pt, ['ATM 剛剛叫了一聲欸。', '嚇死我了……我的卡還在裡面。']);
+        break;
+      case 'obj_kiosk':
+        s.audio.play('number_beep', { at: pt });
+        this.ledger.log(type, '東西砸到取號機');
+        this.#nearestSays(pt, ['它是不是又卡紙了？', '號碼牌機被打到了啦。']);
+        break;
+      case 'obj_water':
+        s.audio.play('paper_flutter', { at: pt });
+        this.ledger.log(type, '東西砸到飲水機，紙杯掉一地');
+        this.#nearestSays(pt, ['水灑出來了啦！']);
+        break;
+      default:
+    }
   }
 
   #nearestSays(pt, lines) {

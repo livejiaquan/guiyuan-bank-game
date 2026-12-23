@@ -230,74 +230,8 @@ export function makeStampMark(text = '已核章') {
 }
 
 // ---------- 丟東西 ----------
-export class Projectiles {
-  constructor(scene) {
-    this.scene = scene;
-    this.list = [];
-    this.onHit = null; // (proj, person) => void
-    this.onLand = null;
-    this.targets = []; // people: {person, kind}
-  }
-
-  throw(mesh, from, dir, { speed = 11, kind = 'ticket', spin = 14 } = {}) {
-    mesh.position.copy(from);
-    this.scene.add(mesh);
-    const v = dir.clone().normalize().multiplyScalar(speed);
-    v.y += 1.2;
-    const p = { mesh, v, kind, life: 0, spin: new THREE.Vector3((Math.random() - 0.5) * spin, (Math.random() - 0.5) * spin, (Math.random() - 0.5) * spin), resting: false, hit: false };
-    this.list.push(p);
-    return p;
-  }
-
-  update(dt) {
-    const tmp = new THREE.Vector3();
-    for (let i = this.list.length - 1; i >= 0; i--) {
-      const p = this.list[i];
-      p.life += dt;
-      if (!p.resting) {
-        p.v.y -= G * dt;
-        p.mesh.position.addScaledVector(p.v, dt);
-        p.mesh.rotation.x += p.spin.x * dt; p.mesh.rotation.y += p.spin.y * dt; p.mesh.rotation.z += p.spin.z * dt;
-        const pos = p.mesh.position;
-        // 打到人
-        if (!p.hit) {
-          for (const t of this.targets) {
-            if (!t.person.group.visible) continue;
-            const g = t.person.group.position;
-            const h = t.person.height ?? 1.65;
-            const r = (t.person.radius ?? 0.3) + 0.06;
-            if (pos.y > g.y - 0.05 && pos.y < g.y + h + 0.1 && Math.hypot(pos.x - g.x, pos.z - g.z) < r) {
-              p.hit = true;
-              tmp.copy(p.v).setY(0).normalize();
-              this.onHit?.(p, t, tmp.clone());
-              p.v.multiplyScalar(-0.25); p.v.y = 2;
-              break;
-            }
-          }
-        }
-        // 櫃檯檯面
-        if (pos.y < COUNTER_TOP + 0.01 && pos.y > COUNTER_TOP - 0.15 && Math.abs(pos.x) < 8.3 && pos.z > -0.5 && pos.z < 0.6 && p.v.y < 0) {
-          pos.y = COUNTER_TOP + 0.01; p.v.y *= -0.3; p.v.x *= 0.6; p.v.z *= 0.6;
-          if (Math.abs(p.v.y) < 0.4) this.#rest(p);
-        }
-        if (pos.y < 0.01) {
-          pos.y = 0.01; p.v.y *= -0.3; p.v.x *= 0.5; p.v.z *= 0.5;
-          if (Math.abs(p.v.y) < 0.4) this.#rest(p);
-        }
-      }
-      if (p.life > 9) {
-        this.scene.remove(p.mesh);
-        this.list.splice(i, 1);
-      }
-    }
-  }
-
-  #rest(p) {
-    p.resting = true;
-    p.mesh.rotation.set(0, p.mesh.rotation.y, 0);
-    this.onLand?.(p);
-  }
-}
+// 搬到 mayhem/projectiles.js（會撞牆、彈、滾、疊）。這裡留一個轉出口，main.js 不用改。
+export { Projectiles } from './mayhem/projectiles.js';
 
 // ---------- 錢雨（點鈔機超頻） ----------
 export class MoneyRain {
