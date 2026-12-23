@@ -8,8 +8,8 @@ import { makeStampMark } from '../props.js';
 import { V, mat, mesh, canvasTex, flatSheet, rnd, FONT } from './util.js';
 import { T } from './lines.js';
 
-const N = LOW ? 600 : 1500;
-const SPILL = V(0.5, -7.3);
+const N = LOW ? 900 : 1800;
+const SPILL = V(1.0, -7.3);
 const TOTAL = 300000;
 const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), zero = new THREE.Matrix4().makeScale(0, 0, 0), tmp = new THREE.Vector3();
 
@@ -61,7 +61,7 @@ function formTex() {
 class CoinSea {
   constructor(a) {
     this.a = a;
-    this.mesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.024, 0.024, 0.005, LOW ? 7 : 9), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.75 }), N);
+    this.mesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.034, 0.034, 0.007, LOW ? 9 : 12), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.75 }), N);
     this.mesh.frustumCulled = false; this.mesh.receiveShadow = true;
     const col = new THREE.Color(), tones = [0xe0b45a, 0xd8a648, 0xeac674, 0xc99a40];
     for (let i = 0; i < N; i++) { this.mesh.setMatrixAt(i, zero); this.mesh.setColorAt(i, col.set(tones[i % 4])); }
@@ -169,7 +169,7 @@ export class Coins {
       const want = Math.min(N, Math.floor((this.tipT - 0.3) / 1.9 * N));
       const f = cart.rotation.y;
       for (; this.poured < want; this.poured++) {
-        const a = f + rnd(-1.15, 1.15), sp = Math.abs(rnd(-1, 1) + rnd(-1, 1)) * 2.4 + 0.2;
+        const a = f + rnd(-1.15, 1.15), sp = Math.abs(rnd(-1, 1) + rnd(-1, 1)) * 2.9 + 0.3;
         this.sea.pour(this.poured, cart.position.x + Math.sin(f) * 0.75 + rnd(-0.28, 0.28), rnd(0.35, 0.95), cart.position.z + Math.cos(f) * 0.75 + rnd(-0.28, 0.28), Math.sin(a) * sp, rnd(-0.5, 1.6), Math.cos(a) * sp);
       }
       this.clinkT = (this.clinkT ?? 0) - dt;
@@ -208,12 +208,12 @@ export class Coins {
   tick(dt) {
     const a = this.a, s = this.s, c = this.c;
     this.sea.tick(dt);
-    if (this.phase === 'in' && s.crowd.list.includes(c)) { // 推著走
+    if ((this.phase === 'in' || this.phase === 'stop') && s.crowd.list.includes(c)) { // 推著走；停下來時車頭轉向櫃檯
       const f = c.person.group.rotation.y;
       this.cart.position.set(c.pos.x + Math.sin(f) * 0.95, 0, c.pos.z + Math.cos(f) * 0.95); this.cart.rotation.y = f;
       const P = c.person; P.rig?.armL?.rotation && (P.rig.armL.rotation.x = -0.9, P.rig.armR.rotation.x = -0.9);
-      this.rollT -= dt; if (this.rollT <= 0) { this.rollT = 0.5; s.audio.play('chair_roll', { at: this.cart.position, volume: 1, rate: 0.6 }); }
-    } else if (this.phase !== 'in' && c.person.rig?.armL?.rotation && !this.armsDown) { this.armsDown = true; c.person.rig.armL.rotation.x = c.person.rig.armR.rotation.x = 0; }
+      this.rollT -= dt; if (this.rollT <= 0 && this.phase === 'in') { this.rollT = 0.5; s.audio.play('chair_roll', { at: this.cart.position, volume: 1, rate: 0.6 }); }
+    } else if (c.person.rig?.armL?.rotation && !this.armsDown) { this.armsDown = true; c.person.rig.armL.rotation.x = c.person.rig.armR.rotation.x = 0; }
     if (this.phase === 'tip') this.#tip(dt);
     if (this.phase === 'gather' && this.sea.live <= 0) { this.#cartHome(); }
     if (this.phase === 'gather' || this.phase === 'done') return;

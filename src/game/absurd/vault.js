@@ -73,7 +73,7 @@ export class Vault {
 
   #karaoke() {
     this.#texPlane(1.5, 0.84, board(640, 360, '#10204a', [['家己的分行', 70, 44, '#ffe066'], ['作詞 林襄理　作曲 林襄理', 118, 24, '#cfd8ff'], ['業績～　就像海浪～', 220, 52, '#ffffff'], ['一去～　不回頭～', 292, 52, '#5ad1ff']]), C.x - 0.62, 1.75, 7.7);
-    this.ball = this.put(new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.15, flatShading: true, emissive: 0x556677 }))); this.ball.position.set(C.x + 0.12, 1.86, 5.5);
+    this.ball = this.put(new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.15, flatShading: true, emissive: 0x556677 }))); this.ball.position.set(C.x + 0.55, 1.88, 6.3);
     for (let i = 0; i < 14; i++) { // 牆上轉來轉去的光點
       const d = new THREE.Mesh(new THREE.CircleGeometry(0.09, 12), new THREE.MeshBasicMaterial({ color: [0xff5bd1, 0x5bd1ff, 0xffe45b, 0x7bff8a][i % 4], transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
       d.rotation.y = Math.PI; this.put(d); this.lights.push(d);

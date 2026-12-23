@@ -414,6 +414,10 @@ for (const call of allCalls) {
 }
 const fromSinks = new Set(out.keys());
 
+// ---------- 荒唐事件的台詞表：聲音直接寫在表裡（mf = 男女都可能） ----------
+const absurd = await import(pathToFileURL(path.join(GAME, 'absurd', 'lines.js')));
+for (const group of Object.values(absurd.LINES)) for (const [v, text] of Object.values(group)) add(text, v === 'mf' ? CUSTOMER : [v], 'absurd/lines.js', 3);
+
 // ---------- 2. 資料表直接掃一次（補追不到的） ----------
 const tables = await import(pathToFileURL(path.join(GAME, 'reaction-tables.js')));
 const tableOnly = [];

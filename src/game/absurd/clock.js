@@ -19,7 +19,7 @@ export class Clock {
     this.slow = a.add(a.hitBox(0.85, 0.5, 0.2, 'back', '再往前撥兩分鐘')); this.slow.position.set(AT.x + 0.45, AT.y, AT.z);
     a.unhit(this.fast); a.unhit(this.slow);
   }
-  #broom() { const g = new THREE.Group(); g.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.3, 8), mat(0xc9a066, 0.7), 0, 0.35, 0)); g.add(mesh(new THREE.BoxGeometry(0.26, 0.14, 0.05), mat(0xd8b14a, 0.95), 0, 1.04, 0)); return g; }
+  #broom() { const g = new THREE.Group(); g.rotation.x = Math.PI; g.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.3, 8), mat(0xc9a066, 0.7), 0, 0.35, 0)); g.add(mesh(new THREE.BoxGeometry(0.26, 0.14, 0.05), mat(0xd8b14a, 0.95), 0, 1.04, 0)); return g; }
 
   // 撥時間。負的是往回，整局有上限；回傳真的撥了幾分鐘
   #shift(min) {
@@ -39,7 +39,7 @@ export class Clock {
     this.#hit();
     if (s.phase !== 'shift') { this.#end('stretched'); return; }
     if (this.state === 'wait') {
-      if (s.minutes < CLOSE - 3 && !(this.t > 2 && a.plan.find((p) => p.name === 'clock')?.forced)) return;
+      if (s.minutes < CLOSE - 1.7) return;
       if (s.bossState !== 'office' || w.moving) return;
       s.bossState = 'clock'; this.state = 'go'; w.speed = 1.9; s.boss.setExpression('forced_smile');
       w.go([s.branch.anchors.bossDoor, SPOT], () => { this.state = 'pull'; this.pullT = 0.4; w.yaw = 0.25; this.broom = this.#broom(); s.boss._model.arms[1].hand.add(this.broom); }, 'hands_up');
@@ -49,8 +49,8 @@ export class Clock {
     if (s.bossState !== 'clock') { this.#drop(); this.#end('stretched'); return; } // 被鈴叫走
     if (this.pulls) { a.hit(this.fast, 'fwd', '把鐘撥回來'); a.hit(this.slow, 'back', '再往前撥兩分鐘'); }
     this.pullT -= dt;
-    if (this.pullT <= 0) {
-      this.pullT = 9; const n = this.#shift(-STEP);
+    if (this.pullT <= 0 && s.minutes >= CLOSE - 1) { // 每次走到 15:29 就撥回去
+      this.pullT = 1; const n = this.#shift(-STEP);
       if (n) { this.pulls++; s.boss.nudge?.('torso', -3, 0, 0); if (this.pulls === 1) { a.say('boss', 'clock.pull'); a.say('peipei', 'clock.peipei', { delay: 3.4, urgent: false }); } else if (this.pulls === 2) { const c = a.near(V(0, -6), 12, 1)[0]; if (c) a.say(c, 'clock.cust'); } }
       if (this.used >= MAX) { a.later(3, () => { if (this.over) return; a.say('guard', 'clock.dark'); a.say('boss', 'clock.fine', { delay: 2.6 }); this.#leave(); this.#end('stretched'); }); this.state = 'done'; }
     }
@@ -62,7 +62,7 @@ export class Clock {
     if (id === 'ab:back') {
       s.player.playHands('press');
       if (!this.#shift(-STEP)) { s.hud.toast('再撥就要撥到早上了'); return true; }
-      this.helped = (this.helped ?? 0) + 1; this.pullT = 9; s.boss.setExpression('happy'); if (this.helped === 1) a.say('boss', 'clock.team');
+      this.helped = (this.helped ?? 0) + 1; this.pullT = 1; s.boss.setExpression('happy'); if (this.helped === 1) a.say('boss', 'clock.team');
       if (this.used >= MAX) { this.state = 'done'; a.later(2.6, () => { if (this.over) return; a.say('guard', 'clock.dark'); this.#leave(); this.#end('teamed'); }); }
       return true;
     }
@@ -97,12 +97,13 @@ export class Clock {
   }
   #end(o) {
     const a = this.a; if (this.over) return; a.unhit(this.fast); a.unhit(this.slow);
-    const n = this.used, text = { fixed: `襄理調整掛鐘 ${n} 分鐘，經行員校正恢復標準時間`, teamed: `襄理與行員共同調整掛鐘，本日營業時間延長 ${n} 分鐘`, smashed: '掛鐘遭不明物體擊落，時間停止，本行視同營業終了', stretched: n ? `襄理調整掛鐘 ${n} 分鐘，本日 15:29 共出現 ${this.pulls + 1} 次` : '掛鐘時間正常' }[o];
+    if (!this.used && o === 'stretched') { a.finish(this, 'missed'); return; } // 襄理那時候在忙，沒撥成：當作沒這回事
+    const n = this.used, text = { fixed: `襄理調整掛鐘 ${n} 分鐘，經行員校正恢復標準時間`, teamed: `襄理與行員共同調整掛鐘，本日營業時間延長 ${n} 分鐘`, smashed: '掛鐘遭不明物體擊落，時間停止，本行視同營業終了', stretched: n ? `襄理調整掛鐘 ${n} 分鐘，本日 15:29 共出現 ${this.pulls + 1} 次` : '' }[o];
     a.log('clock', text, o === 'smashed' ? { boss: 2 } : {}); a.finish(this, o);
     if (o === 'stretched' && this.s.bossState === 'clock') this.#leave();
   }
   lingering() { return this.s.phase !== 'ended'; }
   dispose() { this.#drop(); if (this.s.bossState === 'clock') { this.s.bossState = 'office'; this.s.boss.group.position.copy(this.s.branch.anchors.bossOffice); } this.a.remove(this.drop); if (this.face) this.face.visible = true; this.a.remove(this.fast); this.a.remove(this.slow); }
 }
-Clock.late = 15 * 60 + 26;
+Clock.late = 15 * 60 + 28;
 Clock.needsBoss = true;

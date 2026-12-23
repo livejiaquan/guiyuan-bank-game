@@ -104,7 +104,7 @@ LINES.vault = {
   count: ['boss', '剛剛在盤點。'],
   fan: ['mf', '唱得不錯欸。'],
   shh: ['mf', '噓，有人在睡覺。'],
-  sale: ['f', '團購到貨，請到金庫領取。'],
+  sale: ['announcer', '團購到貨，請到金庫領取。'],
   unpaid: ['coworker', '那個都還沒收錢啦！'],
   mine: ['coworker', '那些我下班就搬走。'],
 };
@@ -129,7 +129,7 @@ LINES.temple = {
 
 LINES.clock = {
   pull: ['boss', '還沒三點半，大家繼續。'],
-  peipei: ['coworker', '剛剛不是二十九分了嗎？'],
+  peipei: ['coworker', '剛剛不是已經二十九分了？'],
   cust: ['mf', '我的手錶是不是快了？'],
   dark: ['guard', '襄理，外面天快黑了。'],
   fine: ['boss', '好啦，差兩件算了。'],

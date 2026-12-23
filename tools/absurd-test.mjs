@@ -195,6 +195,145 @@ if (want('goat')) {
   check('山羊：放著不管，阿伯等到羊餓了就走', (await outcome('goat')).join() === 'bored', await logs(/absurd_goat$/));
 }
 
+// ---------- ATM 吐珍奶 ----------
+if (want('boba')) {
+  const flowing = () => until(() => window.__t.E('boba')?.on, 40);
+  await fresh('boba');
+  check('珍奶：有人插卡，提款機開始噴', await flowing());
+  // 事件中照樣叫號
+  await page.keyboard.press('1'); await adv(0.5);
+  check('珍奶：噴的時候照樣可以叫號', await ev(() => !!window.__game.shift.svc && !window.__game.shift.svc.customer.abOwner));
+  check('珍奶：客人拿杯子排隊，喝得到', await until(() => window.__t.E('boba')?.served >= 1, 30));
+  const cup = await ev(() => { const g = window.__game; g.player.pos.set(-6.2, 0, -8.5); return [window.__t.pick('ab:cup'), g.shift.held?.kind ?? null]; });
+  check('珍奶：自己也接得到一杯', cup[1] === 'drink', cup);
+  check('珍奶：地上會滑，走過去的人會滑倒', await until(() => window.__t.E('boba')?.puddles.some((p) => p.patch.falls > 0), 40));
+  check('珍奶：受保護的客人不會滑倒', await ev(() => { const s = window.__game.shift; return s.crowd.list.filter((c) => c.event?.protected || s.react.isFragileCust(c)).every((c) => !s.react.mayhem.bodies.busy(c.person)); }));
+  const falls = await logs(/knockdown/);
+  check('珍奶：事件簿寫「踩到珍珠奶茶滑倒」', falls.some((x) => /踩到地上的珍珠奶茶滑倒/.test(x)), falls.slice(0, 2));
+  check('珍奶：放著不管，賣完就停', await until(() => window.__t.A().history.length > 0, 100) && (await outcome('boba')).join() === 'dry', await logs(/absurd_boba/));
+  // 貼故障：換下一台噴，貼完三張一起爆再停
+  await fresh('boba'); await flowing();
+  const at = [];
+  for (let i = 0; i < 3; i++) { at.push(await ev(() => { const g = window.__game, e = window.__t.E('boba'); g.player.pos.set(-6.3, 0, e.hitAtm.position.z + 0.1); return [window.__t.pick('ab:atm'), e.at]; })); await adv(2); }
+  check('珍奶：貼「故障」，換隔壁那台噴', at.map((x) => x[1]).join() === '0,1,2', at);
+  check('珍奶：三台都貼完，一起噴一陣才停', await until(() => window.__t.A().history.length > 0, 20) && (await outcome('boba')).join() === 'signed', await logs(/absurd_boba/));
+  check('珍奶：地上會乾，事件清乾淨', await until(() => !window.__t.E('boba') && !window.__t.A().slick.patches.length, 60));
+  // 打話機報修
+  await fresh('boba'); await flowing(); const ph = await ev(() => { window.__game.player.pos.set(0, 0, 1.05); return window.__t.pick('phone'); });
+  check('珍奶：報修，工程師試喝完修好', await until(() => window.__t.A().history.length > 0, 60) && (await outcome('boba')).join() === 'repaired', [ph, ...await logs(/absurd_boba/)]);
+}
+
+// ---------- 一卡車零錢 ----------
+if (want('coins')) {
+  const spilled = () => until(() => window.__t.E('coins')?.phase === 'spilled', 60);
+  await fresh('coins');
+  check('零錢：推車翻倒，硬幣倒在大廳', await spilled() && await ev(() => window.__t.E('coins').sea.live > 500));
+  await page.keyboard.press('1'); await adv(0.5);
+  check('零錢：滿地硬幣照樣可以叫號', await ev(() => !!window.__game.shift.svc && !window.__game.shift.svc.customer.abOwner));
+  check('零錢：大叔去抽號碼牌等叫號', await seated('coins'));
+  await ev(() => window.__t.call('coins')); await adv(1);
+  await ev(() => { const g = window.__game, k = g.shift.absurd.k; for (let i = 0; i < 3; i++) { k.advance(); g.advance(0.3); } });
+  await adv(4);
+  check('零錢：數到一半被問時間，要重數', await ev(() => window.__t.E('coins').recount === 1 && window.__game.shift.svc.stepIndex === 1), await ev(() => window.__said.filter((x) => /幾點|數到哪/.test(x))));
+  await ev(() => window.__t.finish()); await adv(3);
+  check('零錢：數完收場', (await outcome('coins')).join() === 'served', await logs(/absurd_coins/));
+  check('零錢：硬幣收回推車、推車離開', await until(() => !window.__t.E('coins'), 40));
+  // 滅火器
+  await fresh('coins'); await spilled();
+  await ev(() => { const g = window.__game, t = window.__t; g.player.pos.set(5.6, 0, 1.6); t.useAt([5.95, 0.25, 3.1]); });
+  for (let i = 0; i < 16; i++) {
+    await ev((i) => { const g = window.__game, s = g.shift, e = window.__t.E('coins'); if (!e || e.over) return; const x = -1.2 + (i % 6) * 0.75, z = -2.9 - Math.floor(i / 6) * 1.5; g.player.pos.set(x, 0, z); g.player.yaw = 0; g.player.pitch = -0.5; g.advance(0.02); s.hover = null; s.absurd.use(null); }, i);
+    await adv(0.9, 1 / 30); await ev(() => window.__game.shift.absurd.release());
+  }
+  check('零錢：滅火器吹得走硬幣', (await outcome('coins')).join() === 'blown', [await logs(/absurd_coins/), await ev(() => window.__t.E('coins')?.sea.blown)]);
+  // 2 號、退件、放著不管
+  await fresh('coins'); await seated('coins'); await ev(() => window.__t.call('coins')); await adv(1); await page.keyboard.press('5'); await adv(4);
+  check('零錢：請他洽 2 號也會收場', ['shoved', 'ignored'].includes((await outcome('coins')).join()), await logs(/absurd_coins/));
+  await fresh('coins'); await seated('coins'); await ev(() => window.__t.call('coins')); await adv(1); await ev(() => { window.__t.pick('reject_stamp'); window.__t.useAt(window.__t.form()); }); await adv(4);
+  check('零錢：蓋退件章會退件', (await outcome('coins')).join() === 'rejected');
+  await fresh('coins'); await seated('coins'); await ev(() => { window.__t.E('coins').waitT = 119; }); await adv(4);
+  check('零錢：放著不管，他自己撿完走人', (await outcome('coins')).join() === 'bored', await logs(/absurd_coins/));
+}
+
+// ---------- 金庫裡的秘密 ----------
+if (want('vault')) {
+  const boot = async (kind, opt) => { await ev((k) => { globalThis.__absurdVault = k; }, kind); await fresh('vault', opt); await until(() => !!window.__t.E('vault'), 8); await adv(3); };
+  const openIt = () => ev(() => { window.__game.player.pos.set(6.5, 0, 2.6); return window.__t.pick('ab:vault'); });
+  const home = () => ev(() => { const s = window.__game.shift; return s.boss.group.position.z < 4 && Math.abs(s.boss.group.rotation.x) < 0.01; });
+  for (const kind of ['karaoke', 'nap', 'stock']) {
+    await boot(kind);
+    const id = await openIt(); await adv(2);
+    check(`金庫（${kind}）：打得開`, id === 'ab:vault' && await ev(() => window.__t.E('vault').open === 1), id);
+    if (kind === 'karaoke') { await page.keyboard.press('1'); await adv(0.3); check('金庫：開著的時候照樣可以叫號', await ev(() => !!window.__game.shift.svc)); }
+    await ev(() => window.__t.pick('ab:join')); await adv(10);
+    check(`金庫（${kind}）：一起${{ karaoke: '唱', nap: '叫他起床', stock: '拿一箱' }[kind]}`, (await outcome('vault')).join() === 'sang', await logs(/absurd_vault/));
+    check(`金庫（${kind}）：收乾淨，襄理回到外面`, await until(() => !window.__t.E('vault'), 60) && await home());
+    await boot(kind); await openIt(); await adv(2);
+    await ev(() => { window.__game.player.pos.set(0, 0, 1.05); window.__t.pick('mic'); }); await adv(9);
+    check(`金庫（${kind}）：廣播給全大廳聽`, (await outcome('vault')).join() === 'broadcast', await logs(/absurd_vault/));
+    await boot(kind); await openIt(); await adv(2);
+    for (let i = 0; i < 2; i++) { if (await ev(() => window.__t.A().history.length)) break; await ev(() => { window.__game.player.pos.set(7.3, 0, 2.6); return window.__t.pick('ab:vault'); }); await adv(1.5); } // 團購箱子會卡門，要推兩次
+    check(`金庫（${kind}）：關回去當沒看到`, (await outcome('vault')).join() === 'ignored', await logs(/absurd_vault/));
+    await boot(kind); await ev(() => { window.__t.E('vault').t = 84; }); await adv(6);
+    check(`金庫（${kind}）：放著不管`, (await outcome('vault')).join() === 'left', await logs(/absurd_vault/));
+    check(`金庫（${kind}）：放著不管也收得乾淨`, await until(() => !window.__t.E('vault'), 60) && await home());
+  }
+  await ev(() => { delete globalThis.__absurdVault; }); await fresh('vault', { boss: false }); await until(() => !!window.__t.E('vault'), 8);
+  check('金庫：襄理請假那天，裡面是團購倉庫', await ev(() => window.__t.E('vault').kind === 'stock'));
+}
+
+// ---------- 土地公來開戶 ----------
+if (want('temple')) {
+  const arrive = async () => { await fresh('temple'); await seated('temple'); await ev(() => window.__t.call('temple')); await adv(2); };
+  await arrive();
+  // 三個聖筊之前蓋不了章
+  await ev(() => { const g = window.__game, k = g.shift.absurd.k; k.advance(); g.advance(0.3); k.advance(); g.advance(0.3); });
+  await ev(() => { window.__t.pick('stamp'); window.__t.useAt(window.__t.form()); }); await adv(0.5);
+  check('土地公：還沒擲到三個聖筊，核章核不下去', await ev(() => { const s = window.__game.shift; return s.svc?.stepIndex === 2 && window.__t.E('temple').yes === 0; }));
+  const cast = [];
+  for (let i = 0; i < 14 && await ev(() => window.__t.E('temple').yes < 3); i++) { cast.push(await ev(() => window.__t.pick('ab:bwa'))); await adv(1.8, 1 / 30); }
+  check('土地公：擲筊擲到三個聖筊', cast.length >= 3 && await ev(() => window.__t.E('temple').yes === 3), cast.length);
+  await ev(() => window.__t.finish()); await adv(3);
+  check('土地公：核章開戶完成', (await outcome('temple')).join() === 'served', await logs(/absurd_temple$/));
+  check('土地公：廟公抱著神像離開，事件清乾淨', await until(() => !window.__t.E('temple'), 90));
+  // 丟東西會轉彎打到襄理
+  await arrive();
+  await ev(() => { const g = window.__game, s = g.shift, e = window.__t.E('temple'), V = g.camera.position.constructor; const to = e.statue.position.clone(); to.y += 0.25; const from = new V(to.x, 1.6, 0.7); const mesh = e.pair[0].clone(); s.scene.add(mesh); s.projectiles.throw(mesh, from, to.clone().sub(from).normalize(), { kind: 'stamp', speed: 9 }); });
+  await adv(3, 1 / 60);
+  check('土地公：往祂那邊丟的東西會轉彎打到襄理', await ev(() => window.__t.E('temple').turned === 1) && (await logs(/throw_hit/)).some((x) => /襄理/.test(x)), [await logs(/absurd_temple_turn/), await logs(/throw_hit/)]);
+  check('土地公：神像好好的，廟公也沒事', await ev(() => { const e = window.__t.E('temple'); return !!e.statue.parent && !window.__game.shift.react.mayhem.bodies.busy(e.c.person); }));
+  // 問祂要不要辦卡、退件
+  await ev(() => window.__t.pick('dm_rack')); await adv(4);
+  check('土地公：推銷信用卡，祂說不用', (await ev(() => window.__said.join())).includes('祂說不用'));
+  await ev(() => { window.__t.pick('reject_stamp'); window.__t.useAt(window.__t.form()); }); await adv(5);
+  check('土地公：蓋退件章會退件', (await outcome('temple')).join() === 'rejected', await logs(/absurd_temple$/));
+  await fresh('temple'); await seated('temple'); await ev(() => { window.__t.E('temple').waitT = 169; }); await adv(5);
+  check('土地公：放著不管，祂說改天再來', (await outcome('temple')).join() === 'bored', await logs(/absurd_temple$/));
+}
+
+// ---------- 15:29 永遠關不了門 ----------
+if (want('clock')) {
+  const pulled = () => until(() => window.__t.E('clock')?.pulls >= 1, 30);
+  await fresh('clock');
+  check('時鐘：襄理把鐘往回撥', await pulled());
+  await page.keyboard.press('1'); await adv(0.3);
+  check('時鐘：撥鐘的時候照樣可以叫號', await ev(() => !!window.__game.shift.svc));
+  check('時鐘：放著不管，會撥到上限為止', await until(() => window.__t.A().history.length > 0, 70) && (await outcome('clock')).join() === 'stretched', await logs(/absurd_clock/));
+  check('時鐘：整局最多多出 6 分鐘（40 秒）', await ev(() => window.__t.E('clock').used <= 6));
+  check('時鐘：最後還是關得了門', await until(() => window.__game.shift.phase !== 'shift', 40));
+  await fresh('clock'); await pulled();
+  const f = await ev(() => { window.__game.player.pos.set(-2.6, 0, 3.0); return [window.__t.pick('ab:fwd'), +(window.__game.shift.minutes - 900).toFixed(1)]; }); await adv(4);
+  check('時鐘：撥回來', (await outcome('clock')).join() === 'fixed' && f[1] > 29, [f, ...await logs(/absurd_clock/)]);
+  await fresh('clock'); await pulled();
+  for (let i = 0; i < 2; i++) { await ev(() => { window.__game.player.pos.set(-4.4, 0, 3.0); return window.__t.pick('ab:back'); }); await adv(1); }
+  await adv(4);
+  check('時鐘：跟著往前撥，也有上限', (await outcome('clock')).join() === 'teamed' && await ev(() => window.__t.E('clock').used === 6), await logs(/absurd_clock/));
+  await fresh('clock'); await pulled();
+  await ev(() => { const g = window.__game, s = g.shift, e = window.__t.E('clock'), V = g.camera.position.constructor; const from = new V(-2.6, 1.6, 1.6), to = new V(-3.1, 2.62, 4.5), m = e.fast.clone(); m.scale.setScalar(0.1); s.scene.add(m); s.projectiles.throw(m, from, to.sub(from).normalize(), { kind: 'stamp', speed: 14 }); });
+  await adv(1, 1 / 60);
+  check('時鐘：打下來就下班', (await outcome('clock')).join() === 'smashed' && await until(() => window.__game.shift.phase !== 'shift', 20), await logs(/absurd_clock/));
+}
+
 // ---------- 這一班抽哪幾個 ----------
 if (want('plan')) {
   await ev(() => localStorage.removeItem('guiyuan.absurd.last'));

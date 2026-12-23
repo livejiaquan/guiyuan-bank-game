@@ -67,7 +67,7 @@ export class Temple {
     this.#blocks(dt);
     // 神像：抱在胸前走；到窗口請到檯面上
     const st = this.statue;
-    if (this.onDesk) { const to = v.set(0.5, 1.08, -0.3); st.position.lerp(to, Math.min(1, dt * 6)); st.rotation.y += (-0.35 - st.rotation.y) * Math.min(1, dt * 6); } else if (here) {
+    if (this.onDesk) { const to = v.set(-0.46, 1.08, -0.34); st.position.lerp(to, Math.min(1, dt * 6)); st.rotation.y += (0.32 - st.rotation.y) * Math.min(1, dt * 6); } else if (here) {
       const f = c.person.group.rotation.y, d = 0.3; st.position.set(c.pos.x + Math.sin(f) * d, (c.sit > 0.5 ? 0.72 : 0.92) + Math.sin(t * 2) * 0.004, c.pos.z + Math.cos(f) * d); st.rotation.y = f;
       const rig = c.person.rig; if (rig?.armL && !this.arms) { this.arms = true; c.person.nudge('armL', 0.01, 0, 0); } if (rig) { rig.armL.rotation.set(-0.95, 0, -0.18); rig.armR.rotation.set(-0.95, 0, 0.18); c.person._rigActive = true; }
     }
@@ -118,8 +118,8 @@ export class Temple {
     const id = svc.items.idcard; if (id) { const o = flatSheet(0.086, 0.054, idTex()); o.position.y = 0.0046; id.add(o); }
     this.#form(svc);
     // 一對筊放在單子右邊
-    this.pair = [0, 1].map((i) => { const b = a.add(buildBlock()); b.position.set(0.3, HOME_Y, -0.0 + i * 0.075); b.rotation.y = i ? 0 : Math.PI; return b; });
-    this.hitB = a.add(a.hitBox(0.24, 0.1, 0.22, 'bwa', '擲筊（請祂確認）')); this.hitB.position.set(0.3, 1.13, 0.03);
+    this.pair = [0, 1].map((i) => { const b = a.add(buildBlock()); b.scale.setScalar(1.25); b.position.set(BX, HOME_Y, BZ + i * 0.09); b.rotation.y = i ? 0 : Math.PI; return b; });
+    this.hitB = a.add(a.hitBox(0.24, 0.04, 0.17, 'bwa', '擲筊（請祂確認）')); this.hitB.position.set(BX, 1.125, BZ + 0.05);
     a.later(3.4, () => { if (this.s.svc === svc) a.say('peipei', 'temple.peipei', { urgent: false }); });
   }
   #armsDown() { const r = this.c.person.rig; if (r) { r.armL.rotation.set(0, 0, 0); r.armR.rotation.set(0, 0, 0); } }
@@ -130,7 +130,7 @@ export class Temple {
     const a = this.a, s = this.s, c = this.c, svc = s.svc, held = s.held?.kind;
     if (id === 'ab:god') { s.hud.toast('（還是不要亂碰好了）'); return true; }
     if (this.over || !svc || svc !== this.svc || this.ended) return false;
-    if (id === 'ab:bwa') { this.#cast(); return true; }
+    if (id === 'ab:bwa') { if (this.yes >= 3) s.hud.toast('三個聖筊了，可以核章'); else this.#cast(); return true; }
     if (id === 'dm_rack') { this.card = true; a.say(c, 'temple.card'); a.later(1.6, () => this.#cast('no')); return true; }
     if (id === 'form' && held === 'stamp' && this.yes < 3) { a.say(c, 'temple.need'); s.hud.toast('親簽欄還沒確認：先擲筊，三個聖筊才算同意'); this.#screen('!尚未取得本人同意', '👉 點旁邊那對紅色的筊'); return true; }
     if ((id === 'form' || id === 'customer') && held === 'reject_stamp') {
@@ -150,7 +150,7 @@ export class Temple {
     const r = force === 'no' ? 0.95 : this.casts > 6 ? 0 : Math.random(); // 最多丟六次就會順，不讓人卡在這裡
     this.res = r < 0.66 ? 'yes' : r < 0.84 ? 'laugh' : 'no';
     const flip = this.res === 'yes' ? (Math.random() < 0.5 ? [0, 1] : [1, 0]) : this.res === 'laugh' ? [1, 1] : [0, 0]; // 1 = 平面朝上
-    this.pair.forEach((b, i) => { b.userData = { from: b.position.clone(), to: new THREE.Vector3(0.3 + rnd(-0.05, 0.05), HOME_Y, i * 0.09 - 0.01 + rnd(-0.012, 0.012)), rx: b.rotation.x, end: Math.PI * (4 + (flip[i] ? 1 : 0)), ry: rnd(-0.7, 0.7) + (i ? 0 : Math.PI), hop: rnd(0.34, 0.44) }; });
+    this.pair.forEach((b, i) => { b.userData = { from: b.position.clone(), to: new THREE.Vector3(BX + rnd(-0.05, 0.05), HOME_Y, BZ + i * 0.11 - 0.01 + rnd(-0.012, 0.012)), rx: b.rotation.x, end: Math.PI * (4 + (flip[i] ? 1 : 0)), ry: rnd(-0.7, 0.7) + (i ? 0 : Math.PI), hop: rnd(0.34, 0.44) }; });
   }
   #blocks(dt) {
     if (this.throwT === undefined || !this.pair) return;
@@ -187,5 +187,5 @@ export class Temple {
   dispose() { this.a.unhit(this.hitS); this.a.remove(this.statue); for (const b of this.pair ?? []) this.a.remove(b); this.a.remove(this.hitB); for (const f of this.fly) this.a.remove(f.mesh); }
 }
 Temple.prototype.exclusive = true;
-const HOME_Y = 1.125;
+const HOME_Y = 1.125, BX = 0.13, BZ = 0.08;
 const v = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
