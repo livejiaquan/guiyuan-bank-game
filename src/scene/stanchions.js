@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTexture, BRAND, FONT } from './textures.js';
+import { tint } from './builder.js';
 
 // 尺寸照市售伸縮帶欄柱：柱高 99、底座直徑 33、柱身 5.08、柱頭 7.4、帶寬 4.8（公分）
 export const POST = { h: 0.99, baseR: 0.165, poleR: 0.0254, headR: 0.037, headY: 0.925, beltW: 0.048, maxBelt: 2.3 };
@@ -25,13 +26,6 @@ const ROWS = [
 ];
 // 有車道的窗口（窗口編號 → 依序：入口、出口）。沒列到的窗口照原本的走法。
 const LANES = { 2: [[-2.7, -5.2], [-3, -2.2]], 3: [[0, -5.2], [0, -2.2]] };
-
-function tint(g, hex) {
-  const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
-  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-  return g;
-}
 
 function postGeometry(low) {
   const seg = low ? 10 : 18, chrome = 0xdfe3e6, dark = 0x1b1d20;

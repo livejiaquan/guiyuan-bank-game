@@ -90,3 +90,11 @@ export function rod(B, mat, from, to, radius) {
   B.cyl(radius, radius, delta.length(), center.x, center.y, center.z, mat,
     { rx: rotation.x, ry: rotation.y, rz: rotation.z }, 8);
 }
+
+// 整塊幾何塗成一個顏色（頂點色）：很多小零件要合成一個 mesh、共用一個材質時用
+export function tint(g, hex) {
+  const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  return g;
+}

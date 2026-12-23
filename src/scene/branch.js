@@ -15,6 +15,8 @@ import { makePatrolBox, makeAlarmButton } from '../game/props.js';
 import { LOW } from '../game/quality.js';
 import { buildShell } from './shell.js';
 import { buildStanchions } from './stanchions.js';
+import { dressBranch } from './dressing.js';
+import { weave } from './surfaces.js';
 
 export const WINDOWS_X = [-6, -3, 0, 3, 6]; // 1~5 號櫃檯
 export const MY_WINDOW = 2; // index → 3 號櫃檯
@@ -40,7 +42,7 @@ export function buildBranch(scene) {
     whiteMatte: std(0xe9e8e3, 0.85),
     greenFlat: std(BRAND.green, 0.4),
     red: std(BRAND.red, 0.45),
-    redFabric: std(0xc8121a, 0.95),
+    redFabric: std(0xffffff, 0.95, 0, { map: weave('#c8121a') }),
     wood: std(0xffffff, 0.55, 0, { map: woodGrain(1, 1) }),
     steel: std(0xc9ccd0, 0.32, 0.85),
     darkSteel: std(0x5b6168, 0.4, 0.7),
@@ -65,7 +67,7 @@ export function buildBranch(scene) {
   const lobbyFacing = { ry: Math.PI };
 
   // ---------- 地板、天花板、牆、天花板上的燈和設備 ----------
-  const W = 17.6, zFront = -14, zBack = 4.7;
+  const zFront = -14, zBack = 4.7;
   const shell = buildShell(root, B, M, { low: LOW });
 
   // 後牆 logo 圓章
@@ -117,9 +119,9 @@ export function buildBranch(scene) {
     t.rotation.y = 0; root.add(t);
   });
   // 櫃檯正面品牌字
-  const front = signMesh(brandBanner({ fg: BRAND.green }), 2.6, 0.65, { transparent: true });
+  const front = signMesh(brandBanner({ fg: '#f6efe0' }), 2.2, 0.55, { transparent: true });
   front.material.alphaTest = 0.3;
-  front.position.set(0, 0.55, -0.43); root.add(front);
+  front.position.set(0, 0.57, -0.442); root.add(front);
 
   // 紅色橫帶與窗口號碼（大廳看得到；從櫃員側看是背面，所以兩面都貼）
   B.box(16.6, 0.26, 0.14, 0, 2.72, -0.25, M.red, { shadow: false });
@@ -586,6 +588,7 @@ export function buildBranch(scene) {
   B.rbox(0.085, 0.43, 1.54, 0.029, 8.745, 2.58, -2.47, M.greenFlat);
   label('finance', 1.46, 0.387, 8.701, 2.58, -2.47, east);
   addLobbyFixtures(B, M);
+  const breakables = dressBranch(root, B, M); // 告示、消防、後場擺設，和拿得起來的小東西
 
   // ---------- 門面、自動門、鐵捲門 ----------
   // 前牆：兩側玻璃落地窗＋中間自動門
@@ -689,6 +692,7 @@ export function buildBranch(scene) {
   return {
     root, interact, anchors, colliders: B.colliders, floor: shell.floor,
     stanchions, // 紅龍柱和帶子，介面說明在 stanchions.js 開頭
+    breakables, // 可以被拿起來砸的小東西，格式說明在 dressing.js 開頭
     leds: { lobby: lobbyLed, teller: tellerLed, clock: clockLed, counter: cmLed },
     doors: {
       left: doorL, right: doorR, open: 0,
