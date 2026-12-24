@@ -1,0 +1,127 @@
+{
+  "id": "yu_1",
+  "title": "阿嬤幣",
+  "arc": "yu",
+  "needs": [],
+  "weight": 2,
+  "todo": ["代辦長輩定存解約需要本人到場的規定，待真櫃員校對"],
+  "cast": {
+    "npc": {"name": "幣圈少年", "look": {"arch": "student", "outfit": "連帽衣、兩支手機", "prop": "兩支手機"}, "voice": "Fenrir", "persona": "二十一歲男性，叫小宇。亢奮、上氣不接下氣，語速極快，英文單字亂插。賠錢的瞬間聲音整個垮掉，三秒後又有新的主意。"},
+    "crowd": {"name": "排隊的先生", "voice": "Iapetus", "persona": "四十一歲男性，等候區的客人。聲音疲倦，國語帶一般台灣腔，像三天沒睡好，隨口插話。"}
+  },
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "姊！快快快！我阿嬤的定存，全部解掉！", "how": "衝到窗口，喘著，兩支手機同時亮", "mood": "cheerful", "vol": "loud", "cam": "push", "act": "spread"},
+        {"id": "a_2", "who": "npc", "text": "我要歐印！這個幣，叫阿嬤幣！", "how": "眼睛發亮，像在介紹女朋友", "mood": "cheerful", "vol": "loud"}
+      ],
+      "choices": [
+        {"label": "阿嬤知道嗎", "who": "you", "say": "你阿嬤，知道這件事嗎？", "how": "不笑，看著他的眼睛", "tone": "blunt", "to": "know"},
+        {"label": "阿嬤幣是什麼", "who": "you", "say": "阿嬤幣，是阿嬤發行的嗎？", "how": "很平，像在問一種新的存款", "tone": "deadpan", "to": "coin"}
+      ],
+      "silence": "chart"
+    },
+    "know": {
+      "lines": [
+        {"id": "know_1", "who": "npc", "text": "……她知道有一個，驚喜。", "how": "眼神飄走，挑字挑很久", "mood": "scared", "vol": "normal", "cam": "close"},
+        {"id": "know_2", "who": "npc", "text": "明天直接上月球！我載她去！", "how": "三秒恢復，比一個往上的手勢", "mood": "cheerful", "vol": "loud"}
+      ],
+      "choices": [
+        {"label": "要阿嬤本人來", "who": "you", "say": "定存解約，要阿嬤本人來喔。", "how": "規定唸得很慢，一個字都不讓", "tone": "polite", "to": "rule"},
+        {"label": "阿嬤想去月球嗎", "who": "you", "say": "你阿嬤，想去月球嗎？", "how": "真的好奇，托著下巴", "tone": "snarky", "to": "moon"}
+      ],
+      "silence": "zero"
+    },
+    "coin": {
+      "lines": [
+        {"id": "coin_1", "who": "npc", "text": "白皮書我唸給你聽！「阿嬤，永遠愛你。」", "how": "手機舉到你面前，感動到不行", "mood": "cheerful", "vol": "loud", "cam": "push"},
+        {"id": "coin_2", "who": "npc", "text": "就這一句。大道至簡。", "how": "停一下，深深點頭", "mood": "smug", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "誰寫的", "who": "you", "say": "這是誰寫的？", "how": "把手機推回去，只問三個字", "tone": "blunt", "to": "moon"},
+        {"label": "我阿嬤也這樣講", "who": "you", "say": "我阿嬤也這樣講，她沒有上市。", "how": "面無表情，把道理講得很平", "tone": "deadpan", "to": "rule"}
+      ],
+      "silence": "zero"
+    },
+    "chart": {
+      "lines": [
+        {"id": "chart_1", "who": "npc", "text": "姊你看你看，你都看呆了！", "how": "把沉默當成被圈粉，手機貼上玻璃", "mood": "cheerful", "vol": "normal", "cam": "close"},
+        {"id": "chart_2", "who": "npc", "text": "又漲了！又漲了！我現在有八千塊！", "how": "跳起來，嚇到後面的人", "mood": "cheerful", "vol": "shout"},
+        {"id": "chart_3", "who": "crowd", "text": "你剛剛進門說九千。", "how": "靠在椅子上，記性很好", "mood": "complain", "vol": "normal", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "所以是跌了", "who": "you", "say": "所以，是跌了。", "how": "幫他算完，語氣溫和", "tone": "deadpan", "to": "zero"},
+        {"label": "你換錢多少", "who": "you", "say": "你放了多少進去？", "how": "不看圖，只問數字", "tone": "blunt", "to": "moon"}
+      ],
+      "silence": "mum"
+    },
+    "rule": {
+      "lines": [
+        {"id": "rule_1", "who": "npc", "text": "姊，你就是這樣，才會在這邊上班啦！", "how": "恨鐵不成鋼，拍自己大腿", "mood": "angry", "vol": "loud", "cam": "push", "act": "fling"},
+        {"id": "rule_2", "who": "crowd", "text": "那你現在在哪裡上班？", "how": "頭都沒抬", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "rule_3", "who": "npc", "text": "……我在，佈局。", "how": "停兩拍，小聲", "mood": "scared", "vol": "normal", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "佈局多久了", "who": "you", "say": "佈局多久了？", "how": "往前靠，像關心晚輩", "tone": "snarky", "to": "zero"},
+        {"label": "手機在叫欸", "who": "you", "say": "你手機在叫。紅色的，正常嗎？", "how": "指指螢幕，像提醒鞋帶掉了", "tone": "deadpan", "to": "zero2"}
+      ],
+      "silence": "mum"
+    },
+    "moon": {
+      "lines": [
+        {"id": "moon_1", "who": "npc", "text": "老師說的！老師有法拉利！", "how": "掏出照片，雙手捧著", "mood": "cheerful", "vol": "loud"},
+        {"id": "moon_2", "who": "crowd", "text": "那台是我們社區門口的，租的。", "how": "瞄一眼，打個呵欠", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "moon_3", "who": "npc", "text": "……不可能，車牌有打馬賽克欸。", "how": "開始動搖，把照片放大再放大", "mood": "scared", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "老師還在群組嗎", "who": "you", "say": "老師，還在群組裡嗎？", "how": "聲音放輕，像醫生問診", "tone": "blunt", "to": "zero2"},
+        {"label": "我也有社區", "who": "you", "say": "那我也算有法拉利了，我住隔壁。", "how": "舉手，非常合理", "tone": "snarky", "to": "zero"}
+      ],
+      "silence": "mum"
+    },
+    "zero": {
+      "lines": [
+        {"id": "zero_1", "who": "npc", "text": "欸？等一下……", "say": "<gasp> 欸？等一下。", "how": "手指在螢幕上一直往下拉，聲音變小", "mood": "scared", "vol": "normal", "cam": "close"},
+        {"id": "zero_2", "who": "npc", "text": "歸零了。", "how": "一個字一個字，像在唸訃聞", "mood": "scared", "vol": "low"},
+        {"id": "zero_3", "who": "npc", "text": "不對！它還在跌！零的下面還有喔！", "how": "抱頭大叫，全大廳都湊過來看", "mood": "scared", "vol": "shout", "cam": "push", "act": "rage"},
+        {"id": "zero_4", "who": "crowd", "text": "借我看，我沒看過負的。", "how": "第一次有精神，走過來", "mood": "cheerful", "vol": "normal", "cam": "two"},
+        {"id": "zero_5", "who": "npc", "text": "姊，你們這邊，還有缺人嗎？", "how": "放下手機，三秒就想好下一步，認真地問", "mood": "neutral", "vol": "normal", "cam": "close"}
+      ],
+      "end": {"outcome": "wait_zero", "log": "來賓投資標的於臨櫃期間歸零，隨後詢問本行職缺。定存未解約。", "set": ["yu_met"], "later": {"after": 240, "scene": "yu_2"}}
+    },
+    "zero2": {
+      "lines": [
+        {"id": "zero2_1", "who": "npc", "text": "叫是好事！叫就是……", "how": "低頭看，笑容一格一格掉下來", "mood": "cheerful", "vol": "normal"},
+        {"id": "zero2_2", "who": "npc", "text": "「老師，已離開群組。」", "how": "唸通知，聲音飄飄的", "mood": "scared", "vol": "low", "cam": "close"},
+        {"id": "zero2_3", "who": "npc", "text": "老師！你麥克風沒關！我聽到你在吃滷肉飯！", "how": "對手機大吼，又氣又想哭", "mood": "furious", "vol": "shout", "cam": "push", "act": "jab"},
+        {"id": "zero2_4", "who": "crowd", "text": "……滷肉飯有加蛋嗎？", "how": "肚子叫了一聲", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "zero2_5", "who": "npc", "text": "有。用我的錢加的。", "how": "垂著頭，聽得很清楚", "mood": "plead", "vol": "normal"}
+      ],
+      "end": {"outcome": "wait_zero", "log": "來賓之投資老師退出群組，疑似正在用餐。定存未解約，已告知165專線。", "set": ["yu_met"], "later": {"after": 240, "scene": "yu_2"}}
+    },
+    "mum": {
+      "lines": [
+        {"id": "mum_1", "who": "npc", "text": "姊你說話啦，你的臉好像盤整，平的。", "how": "受不了，在玻璃上比一條水平線", "mood": "scared", "vol": "normal", "cam": "close"},
+        {"id": "mum_2", "who": "crowd", "text": "平的，那叫停牌。", "how": "沒有抬頭，很懂", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "mum_3", "who": "npc", "text": "……真的停牌了。", "how": "低頭看手機，聲音越來越小", "mood": "scared", "vol": "low"},
+        {"id": "mum_4", "who": "npc", "text": "姊你好準！你要不要開群組！", "how": "三秒後抬頭，眼睛又亮了", "mood": "cheerful", "vol": "shout", "cam": "push"}
+      ],
+      "end": {"outcome": "wait_zero", "log": "來賓邀請承辦行員擔任投資老師，已婉拒。定存未解約。", "set": ["yu_met"], "later": {"after": 240, "scene": "yu_2"}}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "噢！我的幣！", "how": "先護手機，再護頭", "mood": "scared", "vol": "loud", "cam": "push", "act": "guard"},
+      {"id": "hit_2", "who": "npc", "text": "欸？它漲了！你再丟一次！", "how": "看螢幕，狂喜，湊過來要你丟", "mood": "cheerful", "vol": "shout"}
+    ],
+    "end": {"outcome": "wait_hit", "log": "來賓遭物品擊中後，其持有標的短暫上漲百分之二，來賓認為兩者相關。", "set": ["yu_met"], "later": {"after": 240, "scene": "yu_2"}}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "姊！你要去買對不對！", "how": "以為你被說服，對背影比讚", "mood": "cheerful", "vol": "loud", "cam": "wide"},
+      {"id": "leave_2", "who": "crowd", "text": "她去廁所。", "how": "很確定", "mood": "neutral", "vol": "normal", "cam": "two"}
+    ],
+    "end": {"outcome": "wait_ignored", "log": "承辦行員離席，來賓向全體候位民眾宣布行員已進場。", "set": ["yu_met"], "later": {"after": 240, "scene": "yu_2"}}
+  }
+}

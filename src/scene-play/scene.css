@@ -1,0 +1,66 @@
+/* 對手戲：旁邊壓暗、你能講的話 */
+#sceneDim { position: absolute; left: 0; top: 0; width: 260vmax; height: 260vmax; pointer-events: none; opacity: 0; transition: opacity .7s; will-change: transform, opacity; z-index: 0;
+  background: radial-gradient(circle closest-side, rgba(6,14,11,0) 9%, rgba(6,14,11,.34) 24%, rgba(6,14,11,.58) 46%); }
+#sceneDim.on { opacity: 1; }
+
+/* 演的時候：叫號那幾顆鍵、待辦、按鍵說明先收起來；「丟」留著，隨時可以丟他 */
+body.in-scene :is(.deck-keys, #goal, #keys, #ghost, #edge, #hint, #task, #cross) { visibility: hidden; }
+body.in-scene .deck-keys * { pointer-events: none; }
+body.in-scene.touch #subtitle { bottom: 145px; } /* 看不到臉的人講話：字幕放在選項上面 */
+
+#sceneSay { position: absolute; left: 0; top: 0; z-index: 4; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; transition: opacity .25s linear; pointer-events: none; }
+#sceneSay .say {
+  position: relative; display: flex; align-items: center; gap: 9px; min-height: 48px; max-width: min(74vw, 320px); padding: 9px 18px 10px; pointer-events: auto; cursor: pointer; text-align: left;
+  font: 800 18px/1.35 var(--font); color: #10382b; background: #eefaf3; border: 2.5px solid var(--form-line); border-radius: 16px 16px 16px 5px; box-shadow: 0 4px 12px rgba(0,0,0,.32);
+  animation: sayIn .22s cubic-bezier(.2,1.5,.5,1) backwards; transition: opacity .18s, transform .18s; touch-action: none; -webkit-tap-highlight-color: transparent;
+}
+#sceneSay kbd { flex: none; font: 900 14px/1 var(--mono); color: #fff; background: var(--form-line); border-radius: 4px; padding: 4px 7px; }
+#sceneSay .say:is(:hover, .cur) { background: #fff; transform: translateX(6px) scale(1.04); }
+#sceneSay .say.gone { opacity: 0; transform: scale(.9); pointer-events: none; }
+#sceneSay .say.mine { pointer-events: none; background: #fff; opacity: 1; }
+/* 講出口了：變成一般的對話框，尾巴朝下（從你這邊講出來） */
+#sceneSay.talking { transition: none; }
+#sceneSay .talk { display: block; animation: sayOut .2s ease-out; border-radius: 14px; }
+#sceneSay .talk i { font-style: normal; opacity: 0; }
+#sceneSay .talk::after { content: ""; position: absolute; left: 50%; bottom: -13px; margin-left: -9px; border: solid transparent; border-width: 13px 9px 0; border-top-color: var(--form-line); }
+@keyframes sayIn { from { opacity: 0; transform: translateY(14px) scale(.8); } }
+@keyframes sayOut { from { transform: scale(.94); } }
+
+/* 手機：靠右下、拇指的弧度裡，在「丟」的上面。不蓋到臉 */
+body.touch #sceneSay { left: auto; top: auto; right: max(14px, env(safe-area-inset-right)); bottom: calc(134px + env(safe-area-inset-bottom)); align-items: flex-end; gap: 9px; }
+body.touch #sceneSay .say { min-height: 52px; min-width: 168px; justify-content: center; border-radius: 16px 16px 5px 16px; font-size: 18.5px; }
+body.touch #sceneSay .talk { text-align: left; max-width: 82vw; }
+body.touch #sceneSay kbd { display: none; }
+@media (max-height: 520px) { body.touch #sceneSay { bottom: 14px; right: 150px; } }
+@media (prefers-reduced-motion: reduce) { #sceneSay .say { animation: none; } }
+
+/* 對手戲的泡泡：大小跟音量走，字一個一個出來 */
+.bb .rest { opacity: 0; }
+.bb.v-whisper .bb-in { font-size: 15px; padding: 5px 10px 6px; }
+.bb.v-low .bb-in { font-size: 16px; font-weight: 700; }
+.bb.v-loud .bb-in { font-size: 20px; font-weight: 900; border-width: 3px; }
+.bb.v-shout .bb-in { font-size: 27px; line-height: 1.22; padding: 12px 18px; }
+.bb em { font-style: normal; }
+#sceneSay .talk.v-whisper { font-size: 15.5px; border-color: #8fb8a4; }
+/* 電話裡的人：從手機冒出來 */
+.bb.phone .bb-in { background: #22302c; color: #eafff4; border-color: #8fe3bd; border-radius: 5px 14px 14px 14px; font-weight: 700; }
+.bb.phone path { fill: #22302c; stroke: #8fe3bd; }
+.bb.phone.furious .bb-in { background: none; }
+.bb.phone > i::before { border-top-color: #8fe3bd; }
+.bb.phone > i::after { border-top-color: #22302c; }
+/* 台語台詞下面那一行國語意思 */
+.gloss { display: block; margin-top: 3px; font: 600 13px/1.3 var(--font); color: #55514a; }
+.bb.phone .gloss { color: #b9dccb; }
+.bb.v-shout .gloss { font-size: 14px; color: #4a1512; }
+/* 桌機：字跟著視窗變大，1920 寬時選項 23px、台詞 21px */
+@media (min-width: 1100px) {
+  body:not(.touch) #sceneSay .say { font-size: clamp(20px, 1.2vw, 30px); padding: .5em 1.05em .55em; max-width: 24em; }
+  body:not(.touch) #sceneSay .talk.v-whisper { font-size: clamp(18px, 1.02vw, 26px); }
+  body:not(.touch) #sceneSay kbd { font-size: .8em; }
+  body:not(.touch) .bb[class*=" v-"] { max-width: clamp(300px, 21vw, 520px); }
+  body:not(.touch) .bb[class*=" v-"] .bb-in { font-size: clamp(18px, 1.1vw, 28px); }
+  body:not(.touch) .bb.v-whisper .bb-in { font-size: clamp(17px, .95vw, 25px); }
+  body:not(.touch) .bb.v-loud .bb-in { font-size: clamp(21px, 1.25vw, 32px); }
+  body:not(.touch) .bb.v-shout .bb-in { font-size: clamp(28px, 1.65vw, 42px); }
+  body:not(.touch) .gloss { font-size: clamp(14px, .82vw, 21px); }
+}

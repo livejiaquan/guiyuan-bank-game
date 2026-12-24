@@ -184,7 +184,7 @@ export class Aftermath {
   // 襄理、珮珮姐、警衛、外場的人：誇張倒地，過一下爬起來抱怨，不會死
   #hitStaff(t, h) {
     const s = this.s, m = this.m, p = t.person, info = m.infoOf(t);
-    const who = t.kind === 'boss' ? '林襄理' : t.kind === 'coworker' ? '珮珮姐' : t.kind === 'guard' ? '警衛阿龍' : '外場的人';
+    const who = t.kind === 'boss' ? '林襄理' : t.kind === 'coworker' ? '珮珮姐' : t.kind === 'guard' ? '警衛阿龍' : t.kind === 'trainee' ? '新進行員' : '外場的人';
     m.sound.vocal('yelp', info.female, h.at, { pitch: info.pitch });
     if (m.bodies.isDown(p)) { m.bodies.react(p, { zone: h.zone, power: h.power, dir: h.dir, info }); return; }
     const hard = !WEAPONS[h.weapon].tame && !(t.kind === 'guard' && this.job) && t.kind !== 'coworker'; // 推車推到一半的警衛、坐著的珮珮姐只晃一下

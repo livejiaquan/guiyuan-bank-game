@@ -1,0 +1,137 @@
+{
+  "id": "x_mama_house",
+  "title": "要看得到媽媽的窗戶",
+  "arc": null,
+  "needs": ["mama_met", "realtor_met"],
+  "weight": 2,
+  "cast": {
+    "npc": {"name": "媽寶的媽", "look": {"arch": "auntie", "outfit": "花襯衫、防曬袖套、大包包", "prop": "兒童水壺"}, "voice": "Vindemiatrix", "persona": "六十多歲女性。聲音軟、碎、停不下來，國語帶自然台灣腔。對兒子的事什麼都大驚小怪，對別人的事什麼都直接問。是真的愛他，也真的不知道怎麼停。"},
+    "crowd": {"name": "職業病房仲", "look": {"arch": "rusher", "outfit": "合身西裝、尖頭鞋、名牌", "prop": "一疊傳單"}, "voice": "Achird", "persona": "三十三歲男性。聲音亮、油、快，標準國語，沒有句點，什麼缺點都能講成優點，講到成交會自己興奮。"},
+    "phone": {"name": "四十二歲的小朋友", "voice": "Enceladus", "persona": "四十二歲男性，媽寶的媽的兒子。聲音低、穩、成熟，標準國語，語速慢。完全是正常的大人，早就習慣媽媽這樣，無奈裡有疼惜，從不對她大聲。"}
+  },
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "小姐，我要買房子，給我兒子結婚用。", "how": "兒童水壺放上櫃檯，語氣像在買文具", "mood": "neutral", "vol": "normal", "cam": "push"},
+        {"id": "a_2", "who": "crowd", "text": "結婚？恭喜！幾房？預算？喜歡採光嗎？", "how": "從等候區彈過來，名片已經到了", "mood": "cheerful", "vol": "loud", "cam": "two", "act": "spread"},
+        {"id": "a_3", "who": "npc", "text": "三房。他一間，我一間，我的東西一間。", "how": "扳手指，分配完畢", "mood": "smug", "vol": "low", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "那太太睡哪", "who": "you", "say": "那，太太睡哪一間？", "how": "舉手，抓到一個小問題", "tone": "blunt", "to": "wife"},
+        {"label": "他要結婚了喔", "who": "you", "say": "他有對象了？恭喜。", "how": "驚喜，差點站起來", "tone": "warm", "to": "bride"}
+      ],
+      "silence": "pitch"
+    },
+    "wife": {
+      "lines": [
+        {"id": "wife_1", "who": "npc", "text": "太太，可以跟我睡啊。", "how": "想了一下，覺得很合理", "mood": "neutral", "vol": "normal"},
+        {"id": "wife_2", "who": "crowd", "text": "婆媳共眠宅！市場上很少見！", "how": "毫不猶豫，寫下新名詞", "mood": "smug", "vol": "normal", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "兒子知道嗎", "who": "you", "say": "您兒子，知道要買房子嗎？", "how": "筆敲敲桌子，慢慢問", "tone": "deadpan", "to": "slip"},
+        {"label": "要買哪裡", "who": "you", "say": "那，想買在哪一帶？", "how": "回到正題，保護自己", "tone": "polite", "to": "near"}
+      ],
+      "silence": "mum"
+    },
+    "bride": {
+      "lines": [
+        {"id": "bride_1", "who": "npc", "text": "還沒有啊。先買好，她就會出現了。", "how": "信心滿滿，看著你，眼神又來了", "mood": "cheerful", "vol": "normal", "cam": "close"},
+        {"id": "bride_2", "who": "npc", "text": "小姐，你喜歡哪一種廚房？", "how": "湊近，氣音，圖窮匕見", "mood": "whisper", "vol": "whisper", "cam": "close", "act": "lean_in"}
+      ],
+      "choices": [
+        {"label": "我喜歡外送", "who": "you", "say": "我喜歡，離外送近的。", "how": "往後退，椅子撞到牆", "tone": "snarky", "to": "near"},
+        {"label": "兒子知道嗎", "who": "you", "say": "這件事，您兒子知道嗎？", "how": "轉移火力，非常迅速", "tone": "deadpan", "to": "slip"}
+      ],
+      "silence": "mum"
+    },
+    "pitch": {
+      "lines": [
+        {"id": "pitch_1", "who": "crowd", "text": "媽媽您放心，我剛好有一間，屋主就是孝子。", "how": "順著話接，資料夾翻開", "mood": "smug", "vol": "normal", "cam": "two"},
+        {"id": "pitch_2", "who": "npc", "text": "孝子好！孝子的房子，風水好！", "how": "兩個人一拍即合，越靠越近", "mood": "cheerful", "vol": "normal", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "是哪一間", "who": "you", "say": "是在哪一帶？", "how": "有不好的預感，還是問了", "tone": "polite", "to": "near"},
+        {"label": "那位孝子幾歲", "who": "you", "say": "請問，那位孝子，幾歲？", "how": "眼睛瞇起來，直覺發作", "tone": "deadpan", "to": "slip"}
+      ],
+      "silence": "mum"
+    },
+    "near": {
+      "lines": [
+        {"id": "near_1", "who": "npc", "text": "我家對面那棟，新蓋的。他走過來喝湯，不會冷。", "how": "規劃好了，連湯都想到了", "mood": "neutral", "vol": "normal"},
+        {"id": "near_2", "who": "crowd", "text": "那棟喔！我上禮拜才賣掉一間，七樓！", "how": "炫耀，拍手，沒有發現危險", "mood": "cheerful", "vol": "normal", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "賣給誰", "who": "you", "say": "……賣給誰？", "how": "停一下，心跳加速", "tone": "blunt", "to": "slip"},
+        {"label": "還有別間嗎", "who": "you", "say": "那棟，還有別間嗎？", "how": "想救場，聲音飄", "tone": "polite", "to": "top"}
+      ],
+      "silence": "mum"
+    },
+    "slip": {
+      "lines": [
+        {"id": "slip_1", "who": "crowd", "text": "一位四十二歲的先生。他說，要看得到媽媽的窗戶。", "how": "回憶成交，陶醉，合掌", "mood": "cheerful", "vol": "normal", "cam": "two"},
+        {"id": "slip_2", "who": "npc", "text": "……他帶一個，恐龍的水壺，對不對？", "how": "聲音突然很慢，很平", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "slip_3", "who": "crowd", "text": "他還說，不能告訴他媽……媽。", "how": "終於看清楚眼前是誰，字一個一個消失", "mood": "scared", "vol": "normal", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "打給他吧", "who": "you", "say": "要不要，打給他？", "how": "把電話轉過去，很輕", "tone": "warm", "to": "call"},
+        {"label": "我去倒水", "who": "you", "say": "我，我去倒杯水。", "how": "第一個逃，椅子轉一圈", "tone": "snarky", "to": "flood"}
+      ],
+      "silence": "mum"
+    },
+    "top": {
+      "lines": [
+        {"id": "top_1", "who": "crowd", "text": "六樓！八樓！都可以！夾住他！", "how": "說太快，手搗住嘴巴", "mood": "scared", "vol": "normal", "cam": "two"},
+        {"id": "top_2", "who": "npc", "text": "夾住誰？", "how": "笑著問，眼睛沒有笑", "mood": "smug", "vol": "normal", "cam": "two"},
+        {"id": "top_3", "who": "crowd", "text": "……夾住，幸福。", "how": "硬轉，汗滴在合約上", "mood": "scared", "vol": "normal", "cam": "two"},
+        {"id": "top_4", "who": "npc", "text": "八樓！我買八樓！我睡他上面！", "how": "一秒想通，拍桌，全大廳回頭", "mood": "cheerful", "vol": "shout", "cam": "push"},
+        {"id": "top_5", "who": "phone", "text": "……媽。我就知道。", "say": "<sigh> 媽。我就知道。", "how": "電話不知道什麼時候通了，低低的一聲嘆息", "mood": "complain", "vol": "normal"}
+      ],
+      "end": {"outcome": "left_buy", "log": "來賓決定購買其子樓上之單位。其子於電話中表示並不意外。"}
+    },
+    "call": {
+      "lines": [
+        {"id": "call_1", "who": "npc", "text": "喂，寶貝，你搬家了喔。", "how": "等很久才開口，不像在罵", "mood": "neutral", "vol": "normal", "cam": "close"},
+        {"id": "call_2", "who": "phone", "text": "……嗯。對面而已。", "how": "停一下，像小時候被抓到", "mood": "scared", "vol": "low"},
+        {"id": "call_3", "who": "npc", "text": "七樓，風大，窗戶要關。", "how": "挑剔，語速慢慢恢復正常", "mood": "complain", "vol": "normal"},
+        {"id": "call_4", "who": "phone", "text": "我房間的燈，會開到十一點。你看到暗了，再睡。", "how": "早就想好的，說得很平常", "mood": "neutral", "vol": "low"},
+        {"id": "call_5", "who": "npc", "text": "十一點！怎麼可以那麼晚睡！", "how": "一秒恢復，全大廳耳朵一震", "mood": "scared", "vol": "loud", "cam": "push"}
+      ],
+      "end": {"outcome": "left_soft", "log": "來賓獲悉其子已於自宅對面購屋，就熄燈時間進行協商。"}
+    },
+    "flood": {
+      "lines": [
+        {"id": "flood_1", "who": "npc", "text": "你賣他房子！你沒有問過我！", "how": "水壺砸在櫃檯上，恐龍圖案裂一條", "mood": "furious", "vol": "shout", "cam": "two", "act": "jab"},
+        {"id": "flood_2", "who": "crowd", "text": "他有成年！他真的有成年！", "how": "拿資料夾擋臉，退到牆角", "mood": "scared", "vol": "shout", "cam": "two", "act": "guard"},
+        {"id": "flood_3", "who": "npc", "text": "有沒有附床墊！瓦斯有沒有關！", "how": "越問越細，追著他繞柱子", "mood": "furious", "vol": "shout", "cam": "two"},
+        {"id": "flood_4", "who": "crowd", "text": "有！有！還有對講機！直通您家！", "how": "邊跑邊報配備", "mood": "scared", "vol": "shout", "cam": "two"},
+        {"id": "flood_5", "who": "npc", "text": "……對講機喔？", "how": "突然停住，聲音甜回來，理一理頭髮", "mood": "cheerful", "vol": "normal", "cam": "two"},
+        {"id": "flood_6", "who": "crowd", "text": "是，二十四小時的。", "how": "喘著，蹲在地上，成交的笑容又長出來了", "mood": "polite", "vol": "normal", "cam": "wide"}
+      ],
+      "end": {"outcome": "left_buy", "log": "來賓與房仲於大廳追逐一周，因對講機一具達成和解。"}
+    },
+    "mum": {
+      "lines": [
+        {"id": "mum_1", "who": "npc", "text": "你看，小姐都感動到不會講話了。", "how": "拍拍房仲，替你翻譯", "mood": "smug", "vol": "normal", "cam": "two"},
+        {"id": "mum_2", "who": "crowd", "text": "這種表情，就是想住八樓。", "how": "專業補充，寫下來", "mood": "smug", "vol": "normal", "cam": "two"},
+        {"id": "mum_3", "who": "npc", "text": "那我們，先算你一份。", "how": "氣音，在表格上寫了你的窗口號碼", "mood": "whisper", "vol": "low", "cam": "close"},
+        {"id": "mum_4", "who": "you", "text": "我沒有！", "how": "驚醒，整個人站起來，第一次喊這麼大聲", "mood": "scared", "vol": "shout", "cam": "push"}
+      ],
+      "end": {"outcome": "left_buy", "log": "承辦行員遭來賓列為共同購屋人選，已當場聲明否認。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "你打我！以後怎麼做一家人！", "how": "尖叫，摸著頭，想得很遠", "mood": "scared", "vol": "shout", "cam": "push", "act": "guard"},
+      {"id": "hit_2", "who": "crowd", "text": "吵架，是磨合期。很正常。", "how": "馬上安撫，不肯讓案子跑掉", "mood": "smug", "vol": "normal", "cam": "two"}
+    ],
+    "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，仍將承辦行員保留於候選名單。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "害羞了。", "how": "看著你逃走，對房仲點頭", "mood": "smug", "vol": "normal", "cam": "two"},
+      {"id": "leave_2", "who": "crowd", "text": "那廚房，先做開放式的。", "how": "也點頭，畫進平面圖", "mood": "smug", "vol": "normal", "cam": "two"}
+    ],
+    "end": {"outcome": "wait_ignored", "log": "承辦行員離席期間，來賓與房仲已完成其廚房設計。"}
+  }
+}

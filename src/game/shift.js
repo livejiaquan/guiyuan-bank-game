@@ -288,6 +288,7 @@ export class Shift {
     this.talk.tick(dt); this.peipei.tick(dt, t); this.lunch.tick(dt);
     this.coworker.update(dt, t);
     this.bossWalker.update(dt, t);
+    if (this.trainee) { const w = this.trainee; w.update(dt, t); if (!w.leave) this.peipei.hold = Math.max(this.peipei.hold, 1); if (w.leave && !this.react.mayhem?.bodies.busy(w.person)) { const go = w.leave; w.leave = null; go(); } } // 被打倒了就等他爬起來再走
     this.guard.update(dt, t);
     this.projectiles.update(dt);
     this.#thrownFx();
@@ -298,19 +299,20 @@ export class Shift {
     this.#tickGate(dt);
     this.absurd?.tick(dt, t);
     this.pace?.tick(dt);
+    this.sceneplay?.tick(dt, rawDt);
     if (this.phase === 'ended') return;
 
     this.#tickService(dt);
-    this.#tickErrand(dt);
+    if (!this.sceneplay?.on) this.#tickErrand(dt);
     this.#tickStaff(dt);
     this.#tickArrivals(dt);
     this.#tickHold(t);
     this.#hover();
-    this.#autoTarget(dt);
+    if (this.inScene) this.#mark(null); else this.#autoTarget(dt);
     if (this.quitArmed > 0) this.quitArmed -= rawDt;
     // 人物看向玩家
     const eye = this.camera.position;
-    if (this.svc?.customer.state === 'at_window') this.svc.customer.person.lookAt(eye);
+    if (this.svc?.customer.state === 'at_window' && !this.sceneplay?.on) this.svc.customer.person.lookAt(eye);
     this.guard.lookAt(this.svc?.customer.pos ? this.tmp.copy(this.svc.customer.pos).setY(1.5) : null);
   }
 
@@ -492,7 +494,22 @@ export class Shift {
     if (list === this.dynamic) this.dynamic = [];
   }
 
-  get step() { return this.svc?.arrived ? this.svc.steps[this.svc.stepIndex] : null; }
+  // 對手戲的入口（src/scene-play/，延後載入）：演完回傳 outcome。person 不給就自己帶一個人走到窗口
+  async playScene(id, opts) {
+    const m = await import('../scene-play/index.js');
+    return m.playScene(this, { callNext: () => this.#callNext(), endService: (o) => this.#endService(o), bossReturn: (ms) => this.#bossReturn(ms), newStaff: (look) => this.#newStaff(look), dropStaff: () => this.dropStaff() }, id, opts);
+  }
+
+  // 對手戲裡站在櫃檯內的新進行員
+  #newStaff(look) {
+    const p = prepPerson(createPerson({ seed: 41, role: 'teller', look })); p.voiceId = 'm';
+    this.scene.add(p.group); this.trainee = new Walker(p); this.refreshTargets();
+    return this.trainee;
+  }
+  dropStaff() { if (!this.trainee) return; this.scene.remove(this.trainee.person.group); this.trainee = null; this.refreshTargets(); }
+
+  get inScene() { return !!this.sceneplay?.rig && !this.sceneplay.over; } // 包括被打斷、他還在喊的那幾秒：鏡頭不要自己轉去下一步
+  get step() { return this.svc?.arrived && !this.inScene ? this.svc.steps[this.svc.stepIndex] : null; }
 
   #advance(msg) {
     const svc = this.svc; if (!svc) return;
@@ -533,14 +550,14 @@ export class Shift {
     this.#endService({});
   }
 
-  #endService({ angry = false, dazed = false } = {}) {
+  #endService({ angry = false, dazed = false, stay = false } = {}) { // stay：人不走，由叫的人安排（回去坐著等）
     const svc = this.svc; if (!svc) return;
     if (angry) { this.combo = 0; this.hud.combo(0); }
     this.svc = null;
     if (this.held && this.held.kind !== 'ticket') this.#drop(); // 客人走了，手上的印章／存摺放回桌上
     const old = this.dynamic; this.dynamic = [];
     setTimeout(() => this.#clearItems(old), 600); // 只清這位客人的東西，不會誤刪下一位的單據
-    this.crowd.leave(svc.customer, { angry, dazed });
+    if (!stay) this.crowd.leave(svc.customer, { angry, dazed });
     this.hud.task(null);
     this.hud.stats(this.s);
     this.#monitor(['等候客人……', `今日已服務：${this.s.served} 位`, '']);
@@ -605,7 +622,7 @@ export class Shift {
       }
       return;
     }
-    if (!svc) return;
+    if (!svc || this.sceneplay?.on) return; // 對手戲：先不催、不扣耐心
     const c = svc.customer;
     if (svc.scamPhone && !svc.phoneSmashed) {
       svc.scamTimer -= dt;
@@ -630,6 +647,7 @@ export class Shift {
   #onAction(a) {
     if (this.phase === 'ended') return;
     if (a === 'pause' || a === 'unlocked') { this.onPause?.(); return; }
+    if (this.sceneplay?.blocks(a)) return;
     if (this.react.mayhem.act?.(a)) return; // 手上拿著防身用品：F／紅色大鍵是用它；東西正飛回來的時候一樣是接（mayhem/weapons.js）
     if (a === 'throw') return this.react.mayhem.catches?.parry() || this.#throw(); // 有人正把東西丟回來：這一下是接（mayhem/catch.js）
     if (a === 'quick:call') return this.#callNext();
@@ -1180,6 +1198,7 @@ export class Shift {
       return this.react.hitCoworker(kind); // 她怎麼回應歸珮珮姐那邊（看 ledger 的 throw_hit／who: 'coworker'）
     }
     if (who === 'boss') { this.boss.hit(dir, 1.2); return this.react.hitBoss(kind, p); }
+    if (who === 'trainee') return target.person.hit(dir, 1);
     if (who === 'errand') return this.#hitErrand(dir);
     if (who === 'guard') { this.guard.hit(dir, 0.6); return this.react.hitGuard(kind); }
     if (who === 'police') return this.police.hit(target.person, kind, dir, p.direct !== false);
@@ -1319,7 +1338,7 @@ export class Shift {
     if (this.bossAway) return; // 請假：不走階梯、不巡櫃
     if (this.#tickBossLadder(dt)) return;
     this.bossTimer -= dt;
-    if (this.bossTimer <= 0 && this.bossState === 'office') {
+    if (this.bossTimer <= 0 && this.bossState === 'office' && !this.inScene) { // 對手戲演到一半不出來巡，免得從鏡頭前面穿過去
       const go = this.ok('patrol_boss'); if (!go) return;
       this.bossTimer = 60 + Math.random() * 30;
       if (go < 0) return;
@@ -1973,6 +1992,7 @@ export class Shift {
     t.push({ person: this.coworker, kind: 'coworker' });
     if (!this.bossAway) t.push({ person: this.boss, kind: 'boss' });
     t.push({ person: this.guard, kind: 'guard' });
+    if (this.trainee) t.push({ person: this.trainee.person, kind: 'trainee' });
     if (this.errand?.npc) t.push({ person: this.errand.npc.person, kind: 'errand' });
     for (const o of this.police?.officers ?? []) t.push({ person: o, kind: 'police' });
     this.projectiles.targets = t;

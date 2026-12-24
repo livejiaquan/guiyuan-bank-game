@@ -1,0 +1,134 @@
+{
+  "id": "taipei",
+  "title": "我是不是過橋了",
+  "arc": null,
+  "needs": [],
+  "weight": 1,
+  "cast": {
+    "npc": {"name": "天龍人", "look": {"arch": "rich", "outfit": "風衣、絲巾、隨身酒精", "prop": "酒精噴瓶"}, "voice": "Erinome", "persona": "四十歲女性。聲音細、輕、有教養，標準國語，咬字講究，對捷運藍線以外的世界真心感到驚訝，沒有惡意。"},
+    "crowd": {"name": "什麼都怪政府阿伯", "look": {"arch": "uncle", "outfit": "計程車背心、毛巾掛脖子", "prop": "保溫瓶"}, "voice": "Charon", "persona": "六十二歲男性，開計程車三十年。聲音低、沙，國語帶自然台灣國語，像廣播節目主持人，自問自答，越講越大聲。"}
+  },
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "請問一下，這裡還是台北嗎？", "how": "抓著絲巾，聲音很輕，像迷路的公主", "mood": "scared", "vol": "normal", "cam": "push"},
+        {"id": "a_2", "who": "crowd", "text": "新北啦！過橋就是了！", "how": "隨口回答，毛巾擦汗", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "a_3", "who": "npc", "text": "天啊，我過橋了。難怪我耳朵痛痛的。", "say": "<gasp> 天啊，我過橋了。<short pause> 難怪我耳朵痛痛的。", "how": "倒抽一口氣，扶住櫃檯", "mood": "scared", "vol": "low", "cam": "close", "act": "heart"}
+      ],
+      "choices": [
+        {"label": "那是高山症", "who": "you", "say": "海拔差兩公尺，會有點不適應。", "how": "很專業地安撫，遞上一杯水", "tone": "snarky", "to": "altitude"},
+        {"label": "您要辦什麼", "who": "you", "say": "您別緊張。今天要辦什麼？", "how": "溫柔，像在對出國的人說話", "tone": "polite", "to": "money"}
+      ],
+      "silence": "calm"
+    },
+    "altitude": {
+      "lines": [
+        {"id": "altitude_1", "who": "npc", "text": "難怪，空氣好……有生活感。", "how": "斟酌用字，噴一下酒精", "mood": "scared", "vol": "normal"},
+        {"id": "altitude_2", "who": "npc", "text": "那這邊，現在幾點？", "how": "認真對錶，手指放在旋鈕上", "mood": "polite", "vol": "normal", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "晚台北五分鐘", "who": "you", "say": "晚台北，五分鐘。", "how": "看牆上的鐘，那個鐘剛好真的慢了", "tone": "snarky", "to": "time"},
+        {"label": "一樣的喔", "who": "you", "say": "一樣的喔。這邊也有電。", "how": "溫柔地給她信心", "tone": "warm", "to": "money"}
+      ],
+      "silence": "mum"
+    },
+    "money": {
+      "lines": [
+        {"id": "money_1", "who": "npc", "text": "我想領錢。那，要換匯嗎？", "how": "打開皮夾，很怕失禮", "mood": "neutral", "vol": "normal"},
+        {"id": "money_2", "who": "npc", "text": "你們這裡，收新台幣嗎？", "how": "禮貌地小聲確認", "mood": "polite", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "收，匯率一比一", "who": "you", "say": "收喔。今天匯率，一比一。", "how": "專業報價，語氣不變", "tone": "deadpan", "to": "rate"},
+        {"label": "要報關喔", "who": "you", "say": "超過一萬塊，過橋要申報喔。", "how": "壓低聲音，一臉為她著想", "tone": "snarky", "to": "custom"}
+      ],
+      "silence": "mum"
+    },
+    "calm": {
+      "lines": [
+        {"id": "calm_1", "who": "npc", "text": "你們這裡的人，好樸實。", "how": "誤會你的沉默，非常感動", "mood": "cheerful", "vol": "normal", "cam": "close"},
+        {"id": "calm_2", "who": "npc", "text": "不多話，眼睛裡，都是故事。", "how": "拿出手機，想拍你，又覺得不禮貌", "mood": "cheerful", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "故事是加班", "who": "you", "say": "故事的名字，叫加班。", "how": "平平地說，眼睛真的很有故事", "tone": "deadpan", "to": "money"},
+        {"label": "入境要登記喔", "who": "you", "say": "歡迎入境。過橋，有申報嗎？", "how": "把填單檯的單子遞給她", "tone": "snarky", "to": "custom"}
+      ],
+      "silence": "mum"
+    },
+    "rate": {
+      "lines": [
+        {"id": "rate_1", "who": "npc", "text": "一比一！好划算！那我換十萬。", "how": "驚喜，像在國外撿到便宜", "mood": "cheerful", "vol": "normal"},
+        {"id": "rate_2", "who": "crowd", "text": "小姐，要不要坐車？我載你回國。", "how": "車鑰匙晃一晃，生意來了", "mood": "neutral", "vol": "normal", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "記得帶土產", "who": "you", "say": "回去記得帶土產，大家會高興。", "how": "誠心建議，指著門外的雞排攤", "tone": "snarky", "to": "souvenir"},
+        {"label": "他開三十年了", "who": "you", "say": "他開三十年了，過橋很熟。", "how": "幫忙擔保，對阿伯眨一下眼", "tone": "warm", "to": "ride"}
+      ],
+      "silence": "mum"
+    },
+    "time": {
+      "lines": [
+        {"id": "time_1", "who": "npc", "text": "差五分鐘！那我約的下午茶……", "how": "臉色發白，數手指", "mood": "scared", "vol": "normal"},
+        {"id": "time_2", "who": "crowd", "text": "鐘慢了喔？都是政府害的！", "how": "不管前文，立刻接上", "mood": "angry", "vol": "loud", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "坐他的車趕回去", "who": "you", "say": "他可以載您回去，不用轉機。", "how": "指著阿伯，給她希望", "tone": "warm", "to": "ride"},
+        {"label": "在這裡喝也可以", "who": "you", "say": "這邊也有下午茶。叫，豆花。", "how": "慢慢說，像在介紹異國美食", "tone": "snarky", "to": "souvenir"}
+      ],
+      "silence": "mum"
+    },
+    "custom": {
+      "lines": [
+        {"id": "custom_1", "who": "npc", "text": "申報……我有帶，一盒馬卡龍。", "how": "從包包拿出來，雙手奉上，很老實", "mood": "scared", "vol": "normal"},
+        {"id": "custom_2", "who": "peipei", "text": "那個要沒收。", "how": "聞風而來，伸手，嘴巴已經張開", "mood": "neutral", "vol": "normal", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "檢疫中", "who": "you", "say": "檢疫中，請稍候。", "how": "看著珮珮姐吃第三顆，保持嚴肅", "tone": "deadpan", "to": "souvenir"},
+        {"label": "還給人家", "who": "you", "say": "珮珮姐，還給人家。", "how": "受不了，把盒子搶回來一半", "tone": "blunt", "to": "ride"}
+      ],
+      "silence": "mum"
+    },
+    "souvenir": {
+      "lines": [
+        {"id": "souvenir_1", "who": "npc", "text": "……這個，吃完要喝水嗎？", "how": "捧著雞排，像捧著化石，咬一小口", "mood": "scared", "vol": "normal", "cam": "close"},
+        {"id": "souvenir_2", "who": "npc", "text": "天啊！這個在信義區要賣八百！", "how": "教養全部消失，油沿著手肘流下來", "mood": "cheerful", "vol": "shout", "cam": "push"},
+        {"id": "souvenir_3", "who": "npc", "text": "還有沒有！我全部帶回去！", "how": "衝出門，絲巾被竹籤勾住", "mood": "cheerful", "vol": "shout", "cam": "wide"},
+        {"id": "souvenir_4", "who": "crowd", "text": "好了，她不會回去了。", "how": "見多了，搖頭", "mood": "neutral", "vol": "normal", "cam": "two"}
+      ],
+      "end": {"outcome": "left_soft_chicken", "log": "來賓首次接觸雞排後離境計畫取消，刻正於對面攤位排隊。", "set": ["taipei_met"]}
+    },
+    "ride": {
+      "lines": [
+        {"id": "ride_1", "who": "npc", "text": "司機先生，您那邊，收台北的錢嗎？", "how": "很怕失禮，雙手遞鈔票", "mood": "polite", "vol": "normal", "cam": "two"},
+        {"id": "ride_2", "who": "crowd", "text": "收，不找零。", "how": "順口開價，毫無良心", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "ride_3", "who": "npc", "text": "好公道。那請問，要飛多久？", "how": "放心了，整理絲巾", "mood": "polite", "vol": "normal", "cam": "two"},
+        {"id": "ride_4", "who": "crowd", "text": "四分鐘。塞車的話，都是政府害的。", "how": "替她提行李，走出去", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "ride_5", "who": "npc", "text": "阿伯！安全帶是哪一條！", "how": "從門外傳來，第一次坐非黑頭車", "mood": "scared", "vol": "shout", "cam": "wide"}
+      ],
+      "end": {"outcome": "left_ride", "log": "來賓搭乘計程車返國，航程四分鐘。", "set": ["taipei_met"]}
+    },
+    "mum": {
+      "lines": [
+        {"id": "mum_1", "who": "npc", "text": "……你是不是，聽不懂我說的話？", "how": "內疚，覺得是自己的問題", "mood": "scared", "vol": "normal", "cam": "close"},
+        {"id": "mum_2", "who": "npc", "text": "沒關係。我，要，領，錢。", "how": "放慢，比手畫腳，還畫了一個圓", "mood": "polite", "vol": "normal"},
+        {"id": "mum_3", "who": "you", "text": "……好。兩萬。蓋章。", "how": "也放慢，也比手畫腳", "mood": "neutral", "vol": "normal"},
+        {"id": "mum_4", "who": "npc", "text": "太好了，原來我們可以溝通！", "how": "眼眶泛紅，緊握你的手，然後噴酒精", "mood": "cheerful", "vol": "normal"}
+      ],
+      "end": {"outcome": "stay_served", "log": "來賓以手語完成提款，對新北市民之善意表示感動。", "set": ["taipei_met"]}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "噢！……這是你們這裡，打招呼的方式嗎？", "how": "摀著額頭，努力尊重文化差異", "mood": "scared", "vol": "normal", "cam": "push", "act": "guard"},
+      {"id": "hit_2", "who": "npc", "text": "那我……也要丟回去嗎？", "how": "撿起來，輕輕地放在你桌上", "mood": "polite", "vol": "normal"}
+    ],
+    "end": {"outcome": "stay_hit", "log": "來賓遭物品擊中，視為當地習俗，並以同禮回敬。", "set": ["taipei_met"]}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "她走了。這裡的銀行，午休嗎？", "how": "小聲問旁邊的人", "mood": "scared", "vol": "normal", "cam": "wide"},
+      {"id": "leave_2", "who": "crowd", "text": "這裡是新北，不是西班牙。", "how": "翻白眼", "mood": "neutral", "vol": "normal", "cam": "two"}
+    ],
+    "end": {"outcome": "wait_ignored", "log": "承辦行員離席，來賓對當地作息表示尊重。", "set": ["taipei_met"]}
+  }
+}

@@ -102,7 +102,9 @@ async function play(ctx, beat, base, mode, seed, { query = '', store = null, set
       const use = () => { T.step(0.07); const id = s.hover?.id; P.onAction('use'); if (id === 'counter_machine' || id === 'cash') P.onAction('useRelease'); };
       for (let k = 0; k < 4; k++) {
         if (g.state() !== 'play' || s.phase === 'ended') { for (let n = 0; n < 40 && g.state() === 'play'; n++) T.step(0.2); return true; }
-        if (s.sceneplay) { T.step(2); return false; }
+        const pl = s.sceneplay; // 對手戲：想 2 秒，隨便選一個（十次有一次不講話）。假的那種沒有 phase，站著等它演完
+        if (s.pace?.run && !(pl && !pl.over)) { T.step(0.07); return false; } // 劇本正在下載：讓瀏覽器喘口氣，不要讓遊戲時間空跑
+        if (pl && !pl.over) { if (pl.phase === 'choose' && pl.think > 2 && T.shy !== pl.path.length) { if (Math.random() < 0.1) T.shy = pl.path.length; else pl.pick(Math.floor(Math.random() * pl.node.choices.length)); } T.step(0.5); continue; }
         // 亂玩的人：每隔一陣子連丟三、四樣，其他時間正常辦
         if (mode === 'wild' && T.now > (T.next ??= 25) && s.phase === 'shift') {
           T.next = T.now + 45 + Math.random() * 30;

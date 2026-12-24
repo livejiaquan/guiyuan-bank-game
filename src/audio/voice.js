@@ -104,13 +104,13 @@ export class VoicePlayer {
     const seconds = this.manifest[key]?.seconds ?? guessSeconds(text);
     this.subtitle?.(name, o.display ?? text, seconds, o);
     const turn = this.turn = {}; // 音檔還在抓的時候換人講了：這句就不播
-    const tts = () => { if (this.turn === turn) this.#fallback(mutes ? o.display.replace(/（叮咚）$/, '').replace(/（叮咚）/g, '，') : text, person, seconds, mutes, o.started); };
-    if (this.audio.ctx && this.manifest[key]) this.buffer(key).then((buf) => { if (this.turn === turn) this.#playBuffer(buf, person, at, mutes, o.started); }).catch(tts);
+    const tts = () => { if (this.turn === turn) this.#fallback(mutes ? o.display.replace(/（叮咚）$/, '').replace(/（叮咚）/g, '，') : text, person, seconds, mutes, o.started, o.gain); };
+    if (this.audio.ctx && this.manifest[key]) this.buffer(key).then((buf) => { if (this.turn === turn) this.#playBuffer(buf, person, at, mutes, o.started, o); }).catch(tts);
     else tts();
     return seconds;
   }
 
-  #playBuffer(buf, person, at, mutes, started) {
+  #playBuffer(buf, person, at, mutes, started, { gain = 1, phone } = {}) {
     const ctx = this.audio.ctx;
     const src = ctx.createBufferSource();
     src.buffer = buf;
@@ -130,6 +130,8 @@ export class VoicePlayer {
       }
       this.#ring(mutes);
     } else src.connect(analyser);
+    for (const [type, f] of phone ? [['highpass', 480], ['lowpass', 2600]] : []) { const q = ctx.createBiquadFilter(); q.type = type; q.frequency.value = f; q.Q.value = 1.1; out.connect(q); out = q; } // 電話音質
+    if (gain !== 1) { const g = ctx.createGain(); g.gain.value = gain; out.connect(g); out = g; }
     out.connect(this.audio.voiceBus);
     this.audio.duck?.(0.45, buf.duration);
     const cur = { src, analyser, person, data: new Float32Array(analyser.fftSize) };
@@ -143,7 +145,7 @@ export class VoicePlayer {
   // 蓋住髒話的叫號聲
   #ring(mutes = []) { for (const [a] of mutes) this.bells.push(setTimeout(() => this.audio.play('dingdong', { volume: 0.8 }), a * 1000)); }
 
-  #fallback(text, person, seconds, mutes, started) {
+  #fallback(text, person, seconds, mutes, started, gain = 1) {
     const cur = { person, fake: true, t: 0, seconds };
     this.current = cur;
     started?.();
@@ -154,6 +156,7 @@ export class VoicePlayer {
     const u = new SpeechSynthesisUtterance(text);
     const v = speechSynthesis.getVoices().find((x) => /zh[-_]TW/i.test(x.lang));
     if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'zh-TW';
+    u.volume = Math.min(1, gain * 0.8);
     u.onstart = () => { cur.live = true; };
     u.onend = done; u.onerror = () => setTimeout(done, seconds * 1000); // 唸不出來就只有字幕，嘴巴照動
     speechSynthesis.speak(u);

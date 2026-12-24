@@ -642,6 +642,15 @@ export class Peipei {
     });
   }
 
+  // 對手戲借她過來講話（src/scene-play/）：走到 path 的最後一點、轉向 face。正在忙就回 false
+  borrow(path, face, cb) {
+    if (this.busy || this.offer || !this.present || this.state === 'closed' || this.state === 'scene') return false;
+    this.#enter('scene', 1e9); this.p.setExpression('neutral');
+    this.mv.go(path, () => { this.mv.yaw = face; cb(); }, 'idle', 1.6);
+    return true;
+  }
+  giveBack(path) { if (this.state === 'scene') this.mv.go([...path, SEAT], () => this.#idle(), 'idle', 1.2); }
+
   #goToilet() {
     const s = this.s;
     this.wantToilet = false;
@@ -698,7 +707,7 @@ export class Peipei {
     if (this.hold > 0) this.hold -= dt;
     if (this.pokeT > 0) this.pokeT -= dt;
     if (this.offer) { this.offer.t -= dt; if (this.offer.t <= 0) { const k = this.offer.kind; this.offer = null; if (k === 'tea') this.say('tea_pass', {}); } }
-    if (this.state === 'closed') return;
+    if (this.state === 'closed' || this.state === 'scene') return;
 
     // 行程（幾點會講什麼、做什麼）
     for (let i = this.agenda.length - 1; i >= 0; i--) {

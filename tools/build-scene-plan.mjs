@@ -7,6 +7,7 @@ const dir = process.argv[2] ?? 'src/data/scenes', out = [];
 const sec = (t) => t.replace(/<[^>]*>|（.*?）/g, '').length / 4.3 + 0.3;
 for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
   const d = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')), N = d.nodes, ways = [];
+  if (d.weight === 0) continue; // 引擎自己的測試劇本，不排進遊戲
   const walk = (id, t) => {
     const n = N[id]; t += (n.lines ?? []).reduce((s, l) => s + sec(l.say ?? l.text), 0);
     if (n.end) return ways.push(t);

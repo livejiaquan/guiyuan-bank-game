@@ -10,6 +10,7 @@ import { WEAPONS, ORDER, makeModels, mat, box } from './weapon-table.js';
 
 // ---------- 數字都在這裡 ----------
 // 每一把武器的數字、聲音、模型在 weapon-table.js，加新武器只要改那張表
+const MELEE_NEAR = { touch: 0.24, mouse: 0.17 }; // 近身武器：準星沒對到人，離身體這麼近（弧度，約 14 度、10 度）也算打到
 const AIM_ASSIST = { touch: 0.15, mouse: 0.03 }; // 準星離人多近（弧度）會自動帶過去
 const SWITCH_KEY = 'r'; // 切換武器（輪一圈回到空手）
 const GUARD_KEY = 'g'; // 叫警衛處理
@@ -248,7 +249,8 @@ export class Weapons {
     if (!W || this.cd > 0 || this.reloading > 0 || this.jamT > 0 || this.raise < 0.6) return;
     const cam = s.camera, o = cam.getWorldPosition(new THREE.Vector3()), d = s.player.forward(new THREE.Vector3()).normalize();
     this.#assist(o, d, W);
-    const hit = this.#trace(o, d, W.reach, W.melee, true);
+    const hit = this.#aim(o, d, W);
+    if (W.melee && hit?.target) { this.chase = hit.target.person; this.chaseT = 1.5; }
     const name = hit?.target?.customer?.event?.who ?? hit?.target?.kind;
     this.last = { at: hit?.thing ? hit.thing.name : name ?? hit?.name ?? '沒打到', person: hit?.target?.person ?? null, why: hit?.target && this.after.protects(hit.target) ? '弱勢，打不出去' : '' }; // 測試用：這一槍打到誰
     if (hit?.thing) { this.#strike(W, o, d, hit); return; }
@@ -351,6 +353,7 @@ export class Weapons {
     let best = null, bestA = lim;
     for (const t of this.#targets()) {
       const p = t.person; if (!p.group.visible || (on && t.person !== on.target.person)) continue;
+      if (W.melee && !on && this.after.protects(t)) continue; // 近身武器：準星沒對到人的時候，不會自己帶到弱勢的人身上
       const down = this.m.bodies.isDown(p);
       const q = down ? v1.copy(this.m.bodies.at(p, v3) ?? p.group.position).setY(0.25) : p.getHeadPosition(v1).setY(p.getHeadPosition(v3).y - (W.melee ? 0.25 : 0.02));
       const to = v2.copy(q).sub(o), dist = to.length(); if (dist > W.reach + 0.5 || dist < 0.2) continue;
@@ -363,6 +366,26 @@ export class Weapons {
       const a = Math.acos(Math.min(1, to.normalize().dot(d))); if (a < bestA) { bestA = a; best = to.clone(); }
     }
     if (best && (!on || this.#trace(o, best, W.reach, W.melee, true)?.target?.person === on.target.person)) d.copy(best); // 他的頭被別人擋住就不帶
+  }
+
+  // 這一下算打到誰。槍：準星對到誰就是誰。近身武器：準星沒有真的對到人時（他被打得往後仰，準星從下巴和胸口中間穿過去），
+  // 算離準星最近、在武器距離內的那一位（剛被你打退的那個人多給 1 公尺，1.5 秒內跟上去補一下，不然兩下倒永遠差一截）；弱勢的人不會因為站得近被算進來，準星真的對著他才算
+  #aim(o, d, W) {
+    const hit = this.#trace(o, d, W.reach, W.melee, true);
+    if (!W.melee || hit?.seen) return hit;
+    let best = null, bestA = this.s.player.isTouch ? MELEE_NEAR.touch : MELEE_NEAR.mouse;
+    for (const t of this.#targets()) {
+      const p = t.person; if (!p.group.visible || this.after.protects(t)) continue;
+      const g = this.m.bodies.at(p, v3) ?? p.group.position, down = this.m.bodies.isDown(p), gx = g.x, gy = g.y, gz = g.z;
+      const head = p.getHeadPosition(v1), n = down ? 0 : 6;
+      for (let i = 0; i <= n; i++) { // 從大腿到頭頂，順著他現在歪的方向取幾個點
+        const u = n ? i / n : 0, q = down ? v2.set(gx, gy + 0.2, gz) : v2.set(gx + (head.x - gx) * u, gy + 0.6 + (head.y - gy - 0.6) * u, gz + (head.z - gz) * u);
+        const at = q.clone(), dist = q.sub(o).length(); if (dist > W.reach + (this.chaseT > 0 && this.chase === p ? 1 : 0.3) || dist < 0.2) continue;
+        const a = Math.acos(Math.min(1, q.normalize().dot(d))) - Math.atan(0.15 / dist) + (down ? 0.06 : 0); // 躺著的讓給站著的
+        if (a < bestA) { bestA = a; best = { target: t, zone: u > 0.95 ? 'head' : u < 0.2 ? 'legs' : 'body', at, dist, seen: true }; }
+      }
+    }
+    return best ?? hit;
   }
 
   // 從 o 往 d 打出去，回最近打到的：{ target, zone, at, dist } 或 { name, nx…, at, dist }（場景）或 null
@@ -476,6 +499,7 @@ export class Weapons {
     const s = this.s, p = s.player;
     this.after.update(dt);
     for (const t of this.tracers) if (t.visible) { t.userData.t -= raw; if (t.userData.t <= 0) t.visible = false; }
+    if (this.chaseT > 0 && (this.chaseT -= raw) <= 0) this.chase = null;
     if (this.cd > 0) this.cd -= dt;
     if (this.jamT > 0) this.jamT -= dt;
     if (this.lockT > 0) {
@@ -526,7 +550,7 @@ export class Weapons {
     if ((this.crossT = (this.crossT ?? 0) - raw) <= 0) {
       this.crossT = 0.1;
       const o = s.camera.getWorldPosition(v1.clone()), d = p.forward(new THREE.Vector3());
-      const h = this.#trace(o, d, W.reach, W.melee, true);
+      const h = this.#aim(o, d, W);
       this.elCross?.classList.toggle('hot', !!h?.target && !this.after.protects(h.target));
       this.elCross?.classList.toggle('no', !!h?.target && this.after.protects(h.target));
     }

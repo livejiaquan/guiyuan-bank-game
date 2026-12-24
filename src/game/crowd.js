@@ -33,9 +33,9 @@ export class Customer {
     this.event = event;
     this.number = number;
     this.colliders = colliders;
-    const female = /阿嬤|阿姨|老闆娘|媽媽|會計姐|護理師/.test(event?.who ?? '') || (!/大叔|阿伯|大哥|老闆|業務/.test(event?.who ?? '') && Math.random() < 0.45);
+    const female = event?.look?.female ?? (/阿嬤|阿姨|老闆娘|媽媽|會計姐|護理師/.test(event?.who ?? '') || (!/大叔|阿伯|大哥|老闆|業務/.test(event?.who ?? '') && Math.random() < 0.45));
     this.voice = event?.arch === 'grandma' ? 'grandma' : female ? 'f' : 'm';
-    this.person = prepPerson(createPerson({ seed: seedCounter++, role: 'customer', archetype: event?.arch ?? 'uncle', who: event?.who, look: { female, ...(event?.protected && { wig: false }) } }));
+    this.person = prepPerson(createPerson({ seed: seedCounter++, role: 'customer', archetype: event?.arch ?? 'uncle', who: event?.who, look: { ...event?.look, female, ...(event?.protected && { wig: false }) } }));
     this.person.voiceId = this.voice; // 直接給文字的台詞用這個人的聲音（audio/voice-id.js）
     this.state = 'outside';
     this.path = [];
@@ -280,8 +280,8 @@ export class Crowd {
   }
 
   // 不抽號碼的人：回來理論的客人、陪同的家屬、拿橘子來的阿嬤。從街上走進來，state 是 'visitor'，不會被叫號。
-  visitor(arch, { who = '', x = 0 } = {}) {
-    const c = this.#spawn({ arch, who, emo: '裝沒事', cat: '', visitor: true }, 0);
+  visitor(arch, { who = '', x = 0, look } = {}) {
+    const c = this.#spawn({ arch, who, look, emo: '裝沒事', cat: '', visitor: true }, 0);
     c.pos.set(x + (Math.random() - 0.5) * 2, 0, -19.5);
     c.state = 'visitor';
     c.label = who;
@@ -369,6 +369,13 @@ export class Crowd {
       c.goTo([...this.#wayOut(c.pos), a.entrance, a.outside, new THREE.Vector3((Math.random() < 0.5 ? -1 : 1) * 14, 0, -19)], () => this.remove(c));
       c.state = 'leaving_out';
     }, dazed ? 1300 : 500);
+  }
+
+  // 從窗口回去坐著，重新等號（對手戲收場用）
+  requeue(c) {
+    const seat = this.#freeSeat(c), back = c.pos.clone().setZ(-2.4);
+    c.number = this.nextNumber++; c.event.look = null; c.state = 'entering';
+    c.goTo(this.aroundBelts(c.pos, [back, ...this.route(back, seat.pos)]), () => { c.state = 'waiting'; c.face(seat.face); c.person.setAction(c.idleAction); });
   }
 
   // 離開時在大廳裡走的那一段，走到門口裡面為止。

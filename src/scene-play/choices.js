@@ -1,0 +1,75 @@
+// 你能講的話：浮在他旁邊的回話泡泡，尾巴朝你這邊，像還沒講出口的話。
+// 桌機在臉的旁邊（1／2／3、滑鼠點、滾輪選了再按左鍵）；手機在右下拇指按得到的地方，每顆至少 48px 高。
+// 沒有倒數條：你一直不講，泡泡自己慢慢淡掉。選了的那一顆會長大變成你真的講出口的話。
+import * as THREE from 'three';
+const p = new THREE.Vector3();
+
+export class Choices {
+  constructor(s, play) {
+    this.s = s; this.play = play; this.open = false; this.list = []; this.cur = -1;
+    document.getElementById('sceneSay')?.remove();
+    this.el = document.createElement('div'); this.el.id = 'sceneSay';
+    document.getElementById('hud').append(this.el);
+    const ac = this.ac = new AbortController(), on = (type, fn) => addEventListener(type, fn, { capture: true, passive: false, signal: ac.signal });
+    const live = () => this.open && s.player.enabled && document.getElementById('app').dataset.view === 'play';
+    const eat = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
+    on('keydown', (e) => { const i = '123'.indexOf(e.key); if (e.key.length !== 1 || i < 0) return; if (live() && i < this.list.length && !e.repeat) this.play.pick(i); eat(e); }); // 演的時候 1～3 不叫號
+    on('wheel', (e) => { if (!live()) return; eat(e); const n = this.list.length; this.#mark(this.cur < 0 ? (e.deltaY > 0 ? 0 : n - 1) : (this.cur + Math.sign(e.deltaY) + n) % n); });
+    on('mousedown', (e) => { if (live() && e.button === 0 && this.cur >= 0 && document.pointerLockElement) { eat(e); this.play.pick(this.cur); } });
+  }
+
+  show(list) {
+    this.clear(); this.open = true; this.cur = -1; this.k = 1;
+    this.list = list.map((c, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'say'; b.dataset.i = i;
+      const key = document.createElement('kbd'); key.textContent = i + 1;
+      const t = document.createElement('span'); t.textContent = c.label;
+      b.append(key, t); b.style.animationDelay = `${i * 70}ms`;
+      b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); if (this.open && this.s.player.enabled) this.play.pick(i); });
+      this.el.append(b);
+      return b;
+    });
+    this.el.className = 'open'; this.el.style.opacity = '';
+    this.place();
+  }
+  #mark(i) { this.cur = i; this.list.forEach((b, k) => b.classList.toggle('cur', k === i)); }
+
+  // 沉默的時間過了幾成：前三成不變，之後慢慢淡
+  fade(x) { if (this.open) this.el.style.opacity = (1 - 0.82 * Math.max(0, (x - 0.3) / 0.7)).toFixed(3); }
+
+  chosen(i) {
+    this.open = false; this.el.style.opacity = '';
+    this.list.forEach((b, k) => { b.disabled = true; b.classList.add(k === i ? 'mine' : 'gone'); });
+    this.mine = this.list[i];
+  }
+  // 你講出口的話（talk/bubbles.js 轉過來的）：就在剛剛那顆泡泡裡一個字一個字出來
+  speak(line, sec) {
+    if (!this.mine) { this.clear(); this.el.append(this.mine = document.createElement('div')); } // 劇本安排你自己講的
+    this.line = line; this.t = 0; this.sec = sec;
+    this.mine.className = `say mine talk v-${line.vol}`; this.el.className = 'open talking';
+    this.mine.replaceChildren(this.a = document.createElement('span'), this.b = document.createElement('i'));
+    if (line.gloss) { const g = document.createElement('small'); g.className = 'gloss'; g.textContent = line.gloss; this.mine.append(g); }
+    this.b.textContent = line.text;
+    this.place();
+  }
+  started(line) { if (line === this.line) { this.t = 0; this.sec = line.seconds; } }
+
+  clear() { this.open = false; this.mine = this.line = null; this.list = []; this.el.replaceChildren(); this.el.className = ''; }
+
+  tick(dt) {
+    if (this.line && !this.list.length && this.line.state !== 'wait' && this.s.director.cur !== this.line) { this.clear(); return; }
+    if (this.line) { this.t += dt; const T = this.line.text, n = Math.min(T.length, Math.ceil(T.length * this.t / (this.sec * 0.88))); if (n !== this.n) { this.n = n; this.a.textContent = T.slice(0, n); this.b.textContent = T.slice(n); } }
+    if (this.el.firstChild) this.place();
+  }
+  // 桌機：貼在臉的右邊（放不下就左邊）。手機的位置寫在 CSS
+  place() {
+    if (this.s.isTouch || innerWidth < 741) { this.el.style.transform = ''; return; }
+    const cam = this.s.camera, r = this.play.rig;
+    p.copy(r.face).project(cam);
+    const x = (p.x * 0.5 + 0.5) * innerWidth, y = (0.5 - p.y * 0.5) * innerHeight, R = innerHeight * r.size * 0.5; // 半張臉寬（含耳朵、頭髮）
+    const w = this.el.offsetWidth, hh = this.el.offsetHeight, gap = 18, right = x + R + gap + w < innerWidth - 16;
+    const X = Math.max(16, Math.min(innerWidth - w - 16, right ? x + R + gap : x - R - gap - w)), Y = Math.max(16, Math.min(innerHeight - hh - 90, y - R * 0.2));
+    this.el.style.transform = `translate3d(${X.toFixed(0)}px,${Y.toFixed(0)}px,0)`;
+  }
+  dispose() { this.ac.abort(); this.clear(); this.el.remove(); }
+}

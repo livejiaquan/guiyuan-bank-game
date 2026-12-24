@@ -163,10 +163,10 @@ const G = {
     r: { lean: -0.05, chX: 0.09, sh: 0.04 }, s: { lean: -0.10, chX: 0.08, sh: 0.05, nod: -0.04, hipZ: -0.05 }, z: -0.12 },
   // ---- 講悄悄話 ----
   cup: { // 手遮嘴邊湊過去
-    A: [[0.16, 0.60, 0.20, 0.2, -0.2, 0.1, 0, 0.3], [0.125, 0.665, 0.205, 0.25, -0.25, 0.08, 0, 0.35]], B: [LOOSE, LOOSE], hold: 0.9,
+    A: [[0.22, 0.57, 0.20, 0.2, -0.1, 0.1, 0, 0.3], [0.195, 0.615, 0.225, 0.25, -0.1, 0.08, 0, 0.35]], B: [LOOSE, LOOSE], hold: 0.9,
     r: { lean: 0.12, chY: 0.05 }, s: { lean: 0.22, chX: 0.10, chY: 0.10, jut: 0.03, tilt: -0.12, nod: 0.05, sh: 0.018 }, z: 0.06 },
   glance: { // 先左右看有沒有人在聽
-    A: [[0.14, 0.60, 0.21, 0.2, -0.2, 0.1, 0, 0.3], [0.125, 0.65, 0.21, 0.25, -0.25, 0.08, 0, 0.35]], B: [LOOSE, LOOSE], hold: 0.8, peek: 0.75,
+    A: [[0.14, 0.60, 0.21, 0.2, -0.2, 0.1, 0, 0.3], [0.195, 0.605, 0.225, 0.25, -0.1, 0.08, 0, 0.35]], B: [LOOSE, LOOSE], hold: 0.8, peek: 0.75,
     r: { lean: 0.10, sh: 0.02 }, s: { lean: 0.18, chX: 0.09, sh: 0.03, nod: 0.05 }, z: 0.05 },
   sly: { // 手壓低，用拇指偷比旁邊
     A: [[0.19, 0.38, 0.26, 0.1, 0, 0.9, 0, 0.1], [0.26, 0.47, 0.25, 0.2, -0.2, 0.95, 0, 0.2]], B: [LOOSE, LOOSE], hold: 0.6,
@@ -437,7 +437,7 @@ function act(p, talk, pose, t) {
   // 換手勢：一招演 1.5～2.6 秒，等到兩個重音中間才換
   let seg = talk.seg;
   if (!seg || talk.t > seg.until && nextBeat(talk) > 0.22 && talk.seconds - talk.t > 0.8) {
-    const left = talk.seconds - talk.t, name = seg ? choose(p, talk, left) : (talk.first && !me.never.has(talk.first) && (G[talk.first].desk ? p._desk : true) && talk.first) || choose(p, talk, left);
+    const left = talk.seconds - talk.t, name = seg ? choose(p, talk, left) : (G[talk.first] && !me.never.has(talk.first) && (G[talk.first].desk ? p._desk : true) && talk.first) || choose(p, talk, left);
     const g = G[name];
     const wait = g.hit ? clamp(nextBeat(talk) - g.hit, 0, 0.6) : 0; // 編好的動作也對準下一個重音
     seg = talk.seg = { name, g, from: talk.t + wait, until: talk.t + wait + (g.once ?? mix(1.5, 2.7, rand()) / speed), side: g.side ?? me.side * (rand() < 0.14 ? -1 : 1) };

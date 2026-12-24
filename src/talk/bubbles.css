@@ -26,10 +26,10 @@
 .bb.furious > i::before { border-top-color: var(--stamp); }
 @keyframes bbShake { 0% { transform: scale(.8); } 15%, 55% { transform: translateX(-5px) rotate(-1.2deg); } 35%, 75% { transform: translateX(5px) rotate(1.2deg); } }
 .bb.scared .bb-in { border-style: dashed; }
-/* 悄悄話：小一點、灰一點 */
-.bb.whisper .bb-in { background: #e9e9e6; color: #55534c; border-color: #8f8c82; font-size: 15px; font-weight: 700; }
-.bb.whisper > i::before { border-top-color: #8f8c82; }
-.bb.whisper > i::after { border-top-color: #e9e9e6; }
+/* 悄悄話：字小一點、框淡一點；字本身還是深色，看得清楚 */
+.bb.whisper .bb-in { background: #f4f4f0; color: #26241f; border-color: #b3afa3; font-size: 15px; font-weight: 700; }
+.bb.whisper > i::before { border-top-color: #b3afa3; }
+.bb.whisper > i::after { border-top-color: #f4f4f0; }
 .bb.dots .bb-in, .bb.tiny .bb-in { background: #fff; color: #77736a; border: 1.5px solid #a9a59a; border-radius: 9px; box-shadow: none; font-size: 15px; line-height: .9; padding: 1px 8px 7px; animation: none; }
 .bb.dots > i::before, .bb.tiny > i::before { border-top-color: #a9a59a; }
 @media (max-width: 740px) { .bb { max-width: 64vw; } .bb-in { font-size: 17.5px; } }

@@ -156,10 +156,29 @@ node tools/build-motion-stage.mjs        # 動作展示頁包成一個 html（di
 - 主舞台一次一件大事：對手戲、荒唐事件、襄理走出來、警察處理事情、家屬上門、15:29 衝刺哥、玩家在鬧。結束後喘息 20～35 秒。場上有什麼是每格看狀態看出來的（`#onStage`），事件不用自己還位子；事件暫時不在場（搶匪回去補影本、襄理還沒去撥鐘）就給它一個 `offstage`。
 - 小事（跑腿、巡簽、珮珮姐離座或推客人、下午茶、2 號叫號、閒聊）只在喘息完、離下一件大事還夠久的時候來，一次一件。
 - 一班的節目：3～4 段對手戲、1～2 件荒唐事件、時間夠再加襄理巡視一次；最重的排在打烊前。排不下先砍巡視和荒唐事件，不壓縮喘息。
-- 對手戲從 `shift.playScene(id, {})` 進去，等它回傳 outcome（`busy` 就 4 秒後再試）；沒有這個函式就只排荒唐事件。演完讀 `shift.scenes`（`done`、`flags`、`later`）。旗標、演過幾次、上一班演過哪些、說好會再來的，存在 localStorage `guiyuan.story`。
+- 對手戲從 `shift.playScene(id, {})` 進去，等它回傳 outcome（`busy` 就 5 秒後再試，試 4 次還不行先演別的、它排到後面；不算演過）；沒有這個函式就只排荒唐事件。演完讀 `shift.scenes`（`done`、`flags`、`later`）。旗標、演過幾次、上一班演過哪些、說好會再來的，存在 localStorage `guiyuan.story`。
 - 排程表 `src/data/scene-plan.json` 由劇本產生，劇本改了要重跑 `node tools/build-scene-plan.mjs`。
 - 網址有 `?absurd=` 時總管整個放行，事件照原本的方式觸發，也不排對手戲。
 - 量測：`node tools/pacing-report.mjs [url]`（只看遊戲狀態，改版前後可以直接比）；測試：`node tools/pacing-test.mjs [url] [rules,story,shift]`。
+
+## 對手戲（src/scene-play/）
+第一人稱不切畫面，鏡頭推近一位客人，你一句他一句。整包延後載入，劇本在 `src/data/scenes/<id>.json`，格式和編劇規則看 `docs/scenes/README.md`。
+
+- **入口**：`shift.playScene(id, { person })` 回傳 `Promise<outcome>`。`person` 是窗口前的客人；不給就自己帶一位長相符合的人走過來。已經有一段在演會回 `'busy'`，下班後回 `'closed'`。網址加 `?scene=<id>` 開始上班就演。什麼時候演哪一段由節奏總管決定，引擎不管。
+- **收場看 outcome 開頭**：`stay_` 留在窗口繼續辦、`wait_` 回去坐著重新等號、`left_` 走人。中斷時是劇本的 `hit`／`leave`，或 `dead`、`police`、`closed`（打烊）、`gone`。
+- **演過什麼**記在 `shift.scenes`：`done`（id → outcome）、`flags`（選項和收場的 `set`）、`later`（之後要接的段落）。
+- **講話一律經過對話總管**：開演 `director.take(戲)`，演完 `give()`。演的時候只有戲裡的人和警察能開口，其他重要的話留到演完。
+- **借走的東西**（視野、音量、按鍵、誰能講話）只在 `play.js` 的 `#release()` 和 `#close()` 還。新增會改全域狀態的東西，也要在這兩個地方還，並加進 `scene-test` 的 `snap()`。
+- **語音 key**：`sc_<劇本 id>_<句子 id>`，選項是 `sc_<劇本 id>_<節點>_c<第幾個，從 1 起>`。沒有錄音就用瀏覽器代唸。
+- `demo_ticket` 是引擎自己的測試劇本，`weight` 是 0，不要排進遊戲。
+
+- **對手是同事**：劇本寫 `with: "boss"`／`"peipei"` 就沒有 `cast.npc`，引擎會請他走到你旁邊，演完自己回去。襄理請假、同事在忙、或 `slot: "lunch"` 而你不在茶水間，`playScene` 回 `'busy'`，過一陣子再叫。
+- **對手是新進行員**：`cast.npc.staff: true`（`yu_3`），站在櫃檯裡你的左手邊；你不在自己的櫃檯就回 `'busy'`。
+- **有名有姓的插話客人**：`cast.crowd` 有 `look` 的，開演就從門口走到窗口客人旁邊。`cast.phone` 有 `look`、而且那句寫 `cam: "two"` 的，人才會走進來；其他都留在電話裡。
+- `gloss` 是台語台詞的國語意思，小字放在同一個對話框裡。
+- 劇本的 `outfit` 是寫給人看的，對應到模型的是 `cast.js` 的 `WEAR`；新增角色要加一行，不然會照類型隨機穿。
+
+檢查：`node tools/scene-logic.mjs` 不開瀏覽器，1 秒走完全部劇本的每一條路；`node tools/scene-test.mjs [網址]` 先跑它，再在真的畫面演 8 段、試各種中斷（`ONLY=show`、`ONLY=break` 可以分開並行）。拍照錄影用 `tools/shoot-scene.mjs`。
 
 ## 人物動作怎麼分層
 - `src/characters/motion.js`：基本動作和走路，每格算出「想要的姿勢」。

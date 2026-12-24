@@ -1,0 +1,136 @@
+{
+  "id": "pay_2",
+  "title": "進來了沒",
+  "arc": "payroll",
+  "needs": ["pay_met"],
+  "weight": 3,
+  "todo": ["第三人詢問他人公司帳戶資訊時不能透露的範圍，待真櫃員校對"],
+  "cast": {
+    "npc": {"name": "公司的會計小姐", "look": {"arch": "accountant", "outfit": "針織外套、抱著資料夾", "prop": "薪資清冊"}, "voice": "Autonoe", "persona": "三十八歲女性。聲音平、乾，標準國語，語速均勻，用報數字的口氣講很慘的事。不生氣，只是一直記帳。"},
+    "crowd": {"name": "排隊的先生", "voice": "Iapetus", "persona": "四十一歲男性，等候區的客人。聲音疲倦，國語帶一般台灣腔，像三天沒睡好，隨口插話。"}
+  },
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "你好，請問薪水進來了沒？", "how": "很平，像在問幾點", "mood": "polite", "vol": "normal", "cam": "push"},
+        {"id": "a_2", "who": "npc", "text": "我是公司的會計。薪水是我做的，沒有進來的也是我。", "how": "扶一下眼鏡，把矛盾講得很清楚", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "我幫您看", "who": "you", "say": "我幫您查一下您的帳戶。", "how": "伸手接存摺，已經有不好的預感", "tone": "warm", "to": "check"},
+        {"label": "您不是會計嗎", "who": "you", "say": "您是會計，您不知道嗎？", "how": "忍不住，還是問了", "tone": "deadpan", "to": "irony"}
+      ],
+      "silence": "sheet"
+    },
+    "check": {
+      "lines": [
+        {"id": "check_1", "who": "npc", "text": "應該有三萬四。扣掉下午茶費，三萬二。", "how": "翻清冊，手指一行一行往下滑", "mood": "neutral", "vol": "normal", "cam": "close", "act": "count"},
+        {"id": "check_2", "who": "you", "text": "……下午茶，要扣錢？", "how": "聲音高了八度，筆停住", "mood": "scared", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "餘額是八十七", "who": "you", "say": "您的餘額，八十七元。", "how": "把螢幕念出來，小聲，像在念病歷", "tone": "blunt", "to": "eight"},
+        {"label": "下午茶吃什麼", "who": "you", "say": "兩千塊的下午茶，吃什麼？", "how": "往前靠，一定要知道", "tone": "snarky", "to": "menu"}
+      ],
+      "silence": "mum"
+    },
+    "irony": {
+      "lines": [
+        {"id": "irony_1", "who": "npc", "text": "我知道。我每天都做一張，「預計明日入帳」。", "how": "打開資料夾，一整疊，日期排得整整齊齊", "mood": "neutral", "vol": "normal"},
+        {"id": "irony_2", "who": "npc", "text": "已經做到，一百零三張了。", "how": "報數字，毫無波動", "mood": "neutral", "vol": "normal", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "我幫您查餘額", "who": "you", "say": "……我幫您看餘額。", "how": "不忍心再問，聲音變軟", "tone": "warm", "to": "eight"},
+        {"label": "裱框嗎", "who": "you", "say": "可以出書了。書名叫什麼？", "how": "驚嘆，順手翻了一翻", "tone": "snarky", "to": "menu"}
+      ],
+      "silence": "mum"
+    },
+    "sheet": {
+      "lines": [
+        {"id": "sheet_1", "who": "npc", "text": "沒關係。沉默，我也有科目可以記。", "how": "拿出筆，在清冊上寫", "mood": "neutral", "vol": "normal", "cam": "close"},
+        {"id": "sheet_2", "who": "npc", "text": "「銀行行員，不忍回答。」一筆。", "how": "寫完，畫一條很直的線", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "餘額八十七", "who": "you", "say": "……八十七元。", "how": "被她逼出來的，很小聲", "tone": "blunt", "to": "eight"},
+        {"label": "可以記別的嗎", "who": "you", "say": "可以幫我記一個「想下班」嗎？", "how": "湊過去看，語氣很累", "tone": "deadpan", "to": "menu"}
+      ],
+      "silence": "mum"
+    },
+    "menu": {
+      "lines": [
+        {"id": "menu_1", "who": "npc", "text": "蘇打餅，一人兩片。", "how": "唸清冊，像在唸判決", "mood": "neutral", "vol": "normal"},
+        {"id": "menu_2", "who": "npc", "text": "老闆說，配感恩的心，一起吃。", "how": "完全照抄的口氣", "mood": "neutral", "vol": "normal", "cam": "close"},
+        {"id": "menu_3", "who": "crowd", "text": "那感恩的心，有含稅嗎？", "how": "後面的人聽不下去，疲倦地插話", "mood": "complain", "vol": "normal", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "您還做得下去？", "who": "you", "say": "您怎麼還做得下去？", "how": "笑不出來了，直接問", "tone": "blunt", "to": "quit"},
+        {"label": "餅乾也過期嗎", "who": "you", "say": "餅乾，該不會也過期了吧？", "how": "忽然想到某個人從你抽屜拿走的那片", "tone": "snarky", "to": "eight"}
+      ],
+      "silence": "mum"
+    },
+    "eight": {
+      "lines": [
+        {"id": "eight_1", "who": "npc", "text": "八十七。跟我記的一樣。", "how": "點點頭，打勾，居然有點滿意", "mood": "neutral", "vol": "low"},
+        {"id": "eight_2", "who": "npc", "text": "那我們一共十二個人，會一個一個來問。", "how": "闔上資料夾，有禮貌地預告", "mood": "polite", "vol": "normal"},
+        {"id": "eight_3", "who": "crowd", "text": "十二個？那我要等到什麼時候？", "how": "坐直了，今天第一次清醒", "mood": "scared", "vol": "normal", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "一起來比較快", "who": "you", "say": "不要一個一個來。一起來比較快。", "how": "左右看看，壓低聲音", "tone": "snarky", "to": "group"},
+        {"label": "勞工局在對面", "who": "you", "say": "出門右轉，過馬路，就是勞工局。", "how": "用筆在號碼牌背後畫地圖", "tone": "warm", "to": "labor"}
+      ],
+      "silence": "mum"
+    },
+    "quit": {
+      "lines": [
+        {"id": "quit_1", "who": "npc", "text": "我走了，就沒有人知道他欠多少。", "how": "停一下，第一次不是在報帳", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "quit_2", "who": "npc", "text": "所以我每天，都做兩份。", "how": "從資料夾最底下，抽出另一本，封面是紅的", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "這本，可以影印", "who": "you", "say": "這本，我幫您影印。五份夠嗎？", "how": "已經站起來走向影印機", "tone": "blunt", "to": "labor"},
+        {"label": "您好可怕", "who": "you", "say": "……您是我看過，最可怕的人。", "how": "由衷敬佩，椅子往後退一點", "tone": "snarky", "to": "group"}
+      ],
+      "silence": "mum"
+    },
+    "group": {
+      "lines": [
+        {"id": "group_1", "who": "npc", "text": "一起來。", "how": "想了想，寫進清冊", "mood": "neutral", "vol": "normal"},
+        {"id": "group_2", "who": "npc", "text": "團體票，有比較便宜嗎？", "how": "會計本能，抬頭問", "mood": "neutral", "vol": "normal", "cam": "close", "act": "count"},
+        {"id": "group_3", "who": "crowd", "text": "算我一個！我沒在你們公司，但是我很氣！", "how": "站起來舉手，活過來了", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "group_4", "who": "npc", "text": "好。那您記在，「其他」。", "how": "幫他寫上一行，劃線，闔上本子", "mood": "polite", "vol": "normal"}
+      ],
+      "end": {"outcome": "left_plan", "log": "來賓確認薪資尚未入帳，並詢問團體到行事宜。另有一位民眾自願加入。", "set": ["pay_2_done"], "later": {"after": 200, "scene": "pay_3"}}
+    },
+    "labor": {
+      "lines": [
+        {"id": "labor_1", "who": "npc", "text": "謝謝。影印費多少？", "how": "收好，每一張對齊", "mood": "polite", "vol": "normal"},
+        {"id": "labor_2", "who": "you", "text": "不用。記在，「大家庭」。", "how": "揮手，很酷，然後想到這是襄理的紙", "mood": "neutral", "vol": "normal"},
+        {"id": "labor_3", "who": "npc", "text": "……好。", "how": "推一下眼鏡，嘴角動了零點五公分", "mood": "cheerful", "vol": "normal", "cam": "close"},
+        {"id": "labor_4", "who": "npc", "text": "這是我今年，第一筆收入。", "how": "把那行寫進去，走了", "mood": "neutral", "vol": "normal"}
+      ],
+      "end": {"outcome": "left_plan", "log": "來賓確認薪資尚未入帳，取得影本及勞工局路線圖一份。影印費未收。", "set": ["pay_2_done"], "later": {"after": 200, "scene": "pay_3"}}
+    },
+    "mum": {
+      "lines": [
+        {"id": "mum_1", "who": "npc", "text": "您又不說話了。", "how": "看你一眼，低頭寫，筆聲很清楚", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "mum_2", "who": "npc", "text": "行員，嘆氣未遂，一次。", "how": "唸出來，跟唸傳票一樣", "mood": "neutral", "vol": "normal"},
+        {"id": "mum_3", "who": "crowd", "text": "小姐，那我嘆氣，可以記嗎？", "how": "在後面聽很久了，忍不住問", "mood": "complain", "vol": "normal", "cam": "two"},
+        {"id": "mum_4", "who": "npc", "text": "可以。一人一行。", "how": "翻到新的一頁，尺都拿好了", "mood": "polite", "vol": "normal"},
+        {"id": "mum_5", "who": "crowd", "text": "唉──", "say": "<sigh> 唉──", "how": "用盡全力，嘆得很長，嘆完很舒服", "mood": "complain", "vol": "low", "cam": "two"}
+      ],
+      "end": {"outcome": "left_plan", "log": "來賓於窗口開辦嘆氣登記，十五分鐘內共計二十三筆。", "set": ["pay_2_done"], "later": {"after": 200, "scene": "pay_3"}}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "額頭，一下。", "how": "沒有喊痛，翻開清冊記下來", "mood": "neutral", "vol": "normal", "cam": "push"},
+      {"id": "hit_2", "who": "npc", "text": "精神損失，另計。", "how": "寫完，畫線，撕一張收據給你", "mood": "neutral", "vol": "normal"}
+    ],
+    "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，當場開立明細，本行簽收。", "set": ["pay_2_done"], "later": {"after": 200, "scene": "pay_3"}}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "十四點零三分，行員離席。", "how": "看手錶，寫下來", "mood": "neutral", "vol": "normal", "cam": "wide"},
+      {"id": "leave_2", "who": "crowd", "text": "她連這個都記喔？", "how": "小聲問旁邊的人", "mood": "complain", "vol": "normal", "cam": "two"}
+    ],
+    "end": {"outcome": "wait_ignored", "log": "承辦行員離席七分十二秒。數據由來賓提供。", "set": ["pay_2_done"], "later": {"after": 200, "scene": "pay_3"}}
+  }
+}

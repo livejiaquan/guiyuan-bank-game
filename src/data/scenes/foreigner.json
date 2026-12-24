@@ -1,0 +1,123 @@
+{
+  "id": "foreigner",
+  "title": "比台灣人還台灣人",
+  "arc": null,
+  "needs": [],
+  "weight": 1,
+  "todo": ["外籍人士開戶需要的證件，待真櫃員校對"],
+  "cast": {
+    "npc": {"name": "愛台灣的外國人", "look": {"arch": "student", "outfit": "台灣國旗色背心、夾腳拖、斗笠", "prop": "悠遊卡"}, "voice": "Puck", "persona": "三十歲出頭的外國男性，在台灣住了很久。國語非常流利，熱情到爆，音量大，偶爾英文脫口而出。口音自然就好，不要模仿或誇大，笑點是他太愛台灣，不是口音。"},
+    "crowd": {"name": "排隊的阿姨", "voice": "Vindemiatrix", "persona": "五十多歲女性，等候區的客人。國語帶自然台灣腔，嗓門亮，愛接話，看熱鬧不嫌事大。"}
+  },
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "哈囉！我超級愛台灣！臭豆腐！珍珠奶茶！", "how": "張開雙手衝進來，每個名詞都是歡呼", "mood": "cheerful", "vol": "shout", "cam": "push", "act": "spread"},
+        {"id": "a_2", "who": "npc", "text": "我來十二年了，我比台灣人，還要台灣人！", "how": "拍胸口，驕傲到發光", "mood": "cheerful", "vol": "loud"}
+      ],
+      "choices": [
+        {"label": "請給我居留證", "who": "you", "say": "太好了。那請給我居留證。", "how": "被音量吹到頭髮，保持微笑", "tone": "polite", "to": "card"},
+        {"label": "考你一題", "who": "you", "say": "考你。垃圾車，禮拜幾不收？", "how": "瞇起眼睛，國民身分抽考", "tone": "snarky", "to": "quiz"}
+      ],
+      "silence": "tea"
+    },
+    "card": {
+      "lines": [
+        {"id": "card_1", "who": "npc", "text": "居留證？……我只有悠遊卡捏。", "say": "<gasp> 居留證？我只有悠遊卡捏。", "how": "笑容定格，翻口袋", "mood": "scared", "vol": "normal", "cam": "close"},
+        {"id": "card_2", "who": "npc", "text": "裡面有三百塊！這是我跟台灣的信任！", "how": "三秒恢復，舉高給全大廳看", "mood": "cheerful", "vol": "loud"}
+      ],
+      "choices": [
+        {"label": "悠遊卡不算喔", "who": "you", "say": "悠遊卡，不算身分證件喔。", "how": "溫和地把卡推回去", "tone": "polite", "to": "bag"},
+        {"label": "里長認識你嗎", "who": "you", "say": "那你們里長，認識你嗎？", "how": "退而求其次，像在通融", "tone": "snarky", "to": "chief"}
+      ],
+      "silence": "mum"
+    },
+    "quiz": {
+      "lines": [
+        {"id": "quiz_1", "who": "npc", "text": "禮拜三！禮拜天！廚餘分生的熟的！", "how": "搶答，還帶動作，倒垃圾的動作非常標準", "mood": "cheerful", "vol": "shout", "cam": "push"},
+        {"id": "quiz_2", "who": "crowd", "text": "……他比我清楚欸。", "how": "開始自我懷疑", "mood": "scared", "vol": "normal", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "那居留證呢", "who": "you", "say": "滿分。那居留證呢？", "how": "鼓一下掌，手沒有收回來", "tone": "polite", "to": "bag"},
+        {"label": "里長認識你嗎", "who": "you", "say": "你們里長，認識你嗎？", "how": "認真想幫他找保證人", "tone": "snarky", "to": "chief"}
+      ],
+      "silence": "mum"
+    },
+    "tea": {
+      "lines": [
+        {"id": "tea_1", "who": "npc", "text": "你不講話，是太感動，對不對？", "how": "手放在心口，自己先感動", "mood": "cheerful", "vol": "normal", "cam": "close"},
+        {"id": "tea_2", "who": "npc", "text": "我懂。我第一次吃肉圓，也講不出話。", "how": "湊近，氣音，眼眶都紅了", "mood": "whisper", "vol": "whisper"}
+      ],
+      "choices": [
+        {"label": "很感動，證件呢", "who": "you", "say": "很感動。證件呢？", "how": "面無表情，伸手", "tone": "deadpan", "to": "bag"},
+        {"label": "你有里長電話嗎", "who": "you", "say": "你有沒有，里長的電話？", "how": "想找人把他帶回去", "tone": "snarky", "to": "chief"}
+      ],
+      "silence": "mum"
+    },
+    "chief": {
+      "lines": [
+        {"id": "chief_1", "who": "npc", "text": "有！我每天去他家泡茶！", "how": "搶著講，非常熟", "mood": "cheerful", "vol": "loud"},
+        {"id": "chief_2", "who": "npc", "text": "他說，拜託我，一個禮拜一天就好。", "how": "複述里長的話，完全沒聽懂", "mood": "neutral", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "我懂里長", "who": "you", "say": "我懂他的心情。……那居留證呢？", "how": "深深點頭，回到正題", "tone": "deadpan", "to": "bag"},
+        {"label": "那你最懂的是？", "who": "you", "say": "那台灣，你最喜歡哪裡？", "how": "被他感染，真的想知道", "tone": "warm", "to": "matsu"}
+      ],
+      "silence": "mum"
+    },
+    "bag": {
+      "lines": [
+        {"id": "bag_1", "who": "npc", "text": "有啦，在包包裡，你等我！", "how": "整個包包倒出來，東西滾滿櫃檯", "mood": "cheerful", "vol": "normal"},
+        {"id": "bag_2", "who": "npc", "text": "集點卡、機車雨衣、進香的帽子、綠油精……", "how": "一樣一樣擺，像在擺攤", "mood": "neutral", "vol": "low"},
+        {"id": "bag_3", "who": "crowd", "text": "進香？你走哪一年的！", "how": "整個人站起來", "mood": "cheerful", "vol": "loud", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "先找居留證", "who": "you", "say": "媽祖等一下。先找居留證。", "how": "把綠油精擺整齊，催他", "tone": "polite", "to": "scooter"},
+        {"label": "兩位認識嗎", "who": "you", "say": "你們……認識嗎？", "how": "看著兩個人越靠越近，不妙", "tone": "deadpan", "to": "matsu"}
+      ],
+      "silence": "mum"
+    },
+    "scooter": {
+      "lines": [
+        {"id": "scooter_1", "who": "npc", "text": "我想到了！在我機車車廂！跟雨衣放一起！", "how": "彈手指，恍然大悟", "mood": "cheerful", "vol": "normal"},
+        {"id": "scooter_2", "who": "npc", "text": "……我的機車呢？", "how": "往玻璃門外看，聲音掉下來", "mood": "scared", "vol": "normal"},
+        {"id": "scooter_3", "who": "npc", "text": "靠腰！被拖吊了啦！", "how": "衝到門口對著空格大吼，語調百分之百在地", "mood": "furious", "vol": "shout", "cam": "wide", "act": "rage"},
+        {"id": "scooter_4", "who": "crowd", "text": "好了，他是台灣人。", "how": "蓋章認證，坐回去", "mood": "smug", "vol": "normal", "cam": "two"}
+      ],
+      "end": {"outcome": "left_ran", "log": "來賓之證件連同機車遭拖吊。大廳民眾一致認定其為台灣人。"}
+    },
+    "matsu": {
+      "lines": [
+        {"id": "matsu_1", "who": "npc", "text": "走九天八夜！有一個大姊，借我貼布！", "how": "激動，比腳底的水泡", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "matsu_2", "who": "crowd", "text": "那個大姊就是我！", "how": "兩個人尖叫，隔著排隊線擊掌", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "matsu_3", "who": "npc", "text": "走！我請你吃粽子！北部粽！", "how": "整個人跳起來", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "matsu_4", "who": "crowd", "text": "北部粽？那個是油飯！", "how": "笑容瞬間消失", "mood": "angry", "vol": "shout", "cam": "two", "act": "jab"},
+        {"id": "matsu_5", "who": "npc", "text": "你講什麼！南部粽用水煮的欸！", "how": "撕破臉，兩個人從大廳吵到門外，沒有人攔得住", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"}
+      ],
+      "end": {"outcome": "left_loud", "log": "兩位來賓相認後，就粽子之做法發生激烈衝突，一路吵至馬路對面。"}
+    },
+    "mum": {
+      "lines": [
+        {"id": "mum_1", "who": "npc", "text": "……你是不是太累了？", "how": "笑容收小一點，歪頭看你", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "mum_2", "who": "npc", "text": "這個給你，青草茶，退火。很苦，但是有用。", "how": "從包包掏出鋁箔包，還幫你插好吸管", "mood": "polite", "vol": "normal"},
+        {"id": "mum_3", "who": "npc", "text": "不用謝！台灣人都這樣！", "how": "倒退揮手，撞到自動門，證件的事完全忘了", "mood": "cheerful", "vol": "loud", "cam": "wide", "act": "wave"}
+      ],
+      "end": {"outcome": "left_forgot", "log": "來賓贈送青草茶一包後離去，未辦理業務。經查確實很苦。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "噢！……這個，是不是「打是情，罵是愛」！", "how": "摀著頭，反而更感動了", "mood": "cheerful", "vol": "loud", "cam": "push"},
+      {"id": "hit_2", "who": "crowd", "text": "這句他也會喔。", "how": "搖頭，佩服", "mood": "complain", "vol": "normal", "cam": "two"}
+    ],
+    "end": {"outcome": "stay_hit", "log": "來賓遭物品擊中，以俗諺回應，文法正確。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "沒關係！我等你！我最會排隊！", "how": "就地坐下，從包包拿出小板凳", "mood": "cheerful", "vol": "loud", "cam": "wide"},
+      {"id": "leave_2", "who": "npc", "text": "大姊，這裡有人坐嗎？幫我顧一下。", "how": "用包包佔位子，手法純熟", "mood": "polite", "vol": "normal", "cam": "two"}
+    ],
+    "end": {"outcome": "wait_ignored", "log": "承辦行員離席，來賓以背包占位後外出購買鹽酥雞。"}
+  }
+}

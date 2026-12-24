@@ -77,7 +77,8 @@ async function begin() {
 function startShift() {
   crowd?.list.forEach((c) => crowd.remove(c));
   crowd = new Crowd(scene, branch, deck);
-  if (shift) { for (const p of [shift.coworker, shift.boss, shift.guard]) scene.remove(p.group); }
+  shift?.sceneplay?.abort();
+  if (shift) { for (const p of [shift.coworker, shift.boss, shift.guard]) scene.remove(p.group); shift.dropStaff(); }
   shift = new Shift({ startTalk: talk.startTalk, scene, camera, branch, player, crowd, deck, audio, voice, hud, projectiles, money });
   shift.onStaticChange = refreshShadows;
   refreshShadows();
@@ -86,6 +87,7 @@ function startShift() {
   shift.start({ chill: document.getElementById('chill').checked });
   hud.view('play');
   state = 'play';
+  if (params.has('scene')) shift.playScene(params.get('scene'), { place: true });
   if (!player.isTouch && !params.has('shot')) Promise.resolve(canvas.requestPointerLock?.()).catch(() => {});
 }
 
@@ -132,6 +134,7 @@ document.getElementById('settingsBtn').onclick = async () => {
     <label>語音<input type="range" id="vVoice" min="0" max="100" value="100"></label>
     ${seg('sub', '字幕', [['head', '頭頂＋下方'], ['bottom', '只用下方']])}
     ${seg('swear', '髒話', [['on', '開'], ['bleep', '消音（叮咚）']])}
+    ${seg('calm', '鏡頭晃動', [['off', '正常'], ['on', '減少']])}
     <p class="fine">語音為 AI 合成（Edge 神經語音，原型暫代）。</p>
     <div class="row"><button class="ghost" id="closePanel">返回</button></div>`);
   document.querySelectorAll('[data-pref]').forEach((el) => { el.onchange = () => talk.setPref(el.dataset.pref, el.value); });

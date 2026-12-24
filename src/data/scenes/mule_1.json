@@ -1,0 +1,247 @@
+{
+  "id": "mule_1",
+  "title": "超不會演的車手",
+  "arc": "mule",
+  "needs": [],
+  "weight": 1,
+  "todo": ["臨櫃大額提領時行員實際的詢問順序、誰可以決定先不付款，待真櫃員校對"],
+  "cast": {
+    "npc": {"name": "超不會演的車手", "look": {"arch": "student", "outfit": "新買的襯衫、吊牌沒剪", "prop": "一張摺了很多次的小抄"}, "voice": "Zubenelgenubi", "persona": "十九歲男性，叫阿凱。聲音軟、有點悶，國語帶一般台灣腔。完全不會說謊，照稿唸的時候像小學生朗讀，一離開稿子就結巴。沒有惡意，很聽話，聽錯人的話。演他的緊張和老實，不要演笨。"},
+    "phone": {"name": "電話裡的大哥", "voice": "Rasalgethi", "persona": "三十多歲男性，只從電話裡出現，有電話音質。聲音偏薄，語速快，對阿凱一直不耐煩，對外人會突然變得很有禮貌。越來越崩潰，但不要演成卡通壞人。"}
+  },
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "你好，我要領八十萬，微笑。", "say": "你好，我要領，八十萬，微笑。", "how": "照稿朗讀，每個字一樣重，「微笑」也一起唸出來，唸完才真的擠出笑容", "mood": "polite", "vol": "normal", "cam": "push"},
+        {"id": "a_2", "who": "npc", "text": "看對方眼睛。", "how": "低頭看紙，把下一行指示也小聲唸出來，然後很用力地盯著你", "mood": "polite", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "請問用途", "who": "you", "say": "請問這筆錢的用途是？", "how": "標準問法，溫和，但眼睛已經抬起來了", "tone": "polite", "to": "use"},
+        {"label": "微笑不用唸", "who": "you", "say": "先生，「微笑」不用唸出來。", "how": "小聲提醒，像舞台邊的提詞人，很平", "tone": "deadpan", "to": "script"}
+      ],
+      "silence": "stare"
+    },
+    "use": {
+      "lines": [
+        {"id": "use_1", "who": "npc", "text": "用途？呃……裝潢。對，裝潢。", "say": "用途？<short pause> 呃，裝潢。對，裝潢！", "how": "嚇一跳，想起來之後太高興，第二次講得太大聲", "mood": "scared", "vol": "normal", "cam": "close"},
+        {"id": "use_2", "who": "npc", "text": "哥，過了過了。", "how": "背過去摀著手機，氣音，藏不住的開心", "mood": "whisper", "vol": "whisper", "act": "cup"}
+      ],
+      "choices": [
+        {"label": "裝潢哪裡", "who": "you", "say": "請問，是裝潢哪裡？", "how": "不急不徐，只多問這一句，等著看", "tone": "polite", "to": "where"},
+        {"label": "還沒過喔", "who": "you", "say": "還沒過喔。裝潢幾坪？", "how": "笑著戳破，拿起筆，像監考老師", "tone": "snarky", "to": "size"}
+      ],
+      "silence": "sweat"
+    },
+    "script": {
+      "lines": [
+        {"id": "script_1", "who": "npc", "text": "喔，歹勢。那我重來。", "how": "真心道歉，紙拿近一點", "mood": "scared", "vol": "normal", "cam": "close"},
+        {"id": "script_2", "who": "npc", "text": "你好，裝潢。", "how": "用力振作，太大聲，直接跳到第二題的答案", "mood": "polite", "vol": "loud"},
+        {"id": "script_3", "who": "npc", "text": "……你還沒問喔？", "how": "看你的表情，發現不對，越講越小聲", "mood": "scared", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "那我補問", "who": "you", "say": "好，我補問。裝潢哪裡？", "how": "很配合，照他的劇本走，只是多翻了一頁", "tone": "deadpan", "to": "where"},
+        {"label": "我幫你對詞", "who": "you", "say": "紙借我，我幫你對詞。", "how": "手伸出去，像學姐要幫忙背書，語氣自然得不得了", "tone": "snarky", "to": "paper"}
+      ],
+      "silence": "sweat"
+    },
+    "stare": {
+      "lines": [
+        {"id": "stare_1", "who": "npc", "text": "……你怎麼不問用途？", "how": "等太久了，心虛，聲音發抖", "mood": "scared", "vol": "low", "cam": "close"},
+        {"id": "stare_2", "who": "npc", "text": "他說你第二句，會問用途。", "how": "指著紙，有點委屈，覺得是你沒照順序", "mood": "plead", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "他是誰", "who": "you", "say": "他？他是誰？", "how": "放下筆，聲音不重，但停得很準", "tone": "blunt", "to": "who"},
+        {"label": "那你先唸答案", "who": "you", "say": "你先唸答案，我等一下補問。", "how": "累了，揮揮手，公事公辦", "tone": "deadpan", "to": "early"}
+      ],
+      "silence": "sweat"
+    },
+    "early": {
+      "lines": [
+        {"id": "early_1", "who": "npc", "text": "裝潢！這題我有背！", "how": "終於輪到會的，搶答，又大聲又得意", "mood": "cheerful", "vol": "loud", "cam": "push"},
+        {"id": "early_2", "who": "npc", "text": "哥，她先公布題目了，她人很好。", "how": "背過去摀著手機，氣音，真心覺得運氣好", "mood": "whisper", "vol": "whisper", "cam": "close", "act": "cup"},
+        {"id": "early_3", "who": "phone", "text": "……她在笑，還是沒有在笑？", "how": "停一下才問，聲音很沉，已經有預感", "mood": "angry", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "沒有在笑", "who": "you", "say": "沒有在笑。電話借我。", "how": "面無表情，照實回答，手伸出去", "tone": "deadpan", "to": "call"},
+        {"label": "有，你坐一下", "who": "you", "say": "有在笑。你坐一下，八十萬要數很久。", "how": "笑得非常標準，拿起一枝原子筆慢慢轉", "tone": "snarky", "to": "wait"}
+      ],
+      "silence": "melt"
+    },
+    "where": {
+      "lines": [
+        {"id": "where_1", "who": "npc", "text": "哥，她問我裝潢哪裡，紙上沒有寫。", "how": "背過去摀著手機，氣音很急，以為你聽不到", "mood": "whisper", "vol": "whisper", "cam": "close", "act": "cup"},
+        {"id": "where_2", "who": "phone", "text": "講地點！隨便講一個地點！", "how": "電話裡傳來，壓著火，每個字都快", "mood": "angry", "vol": "normal"},
+        {"id": "where_3", "who": "npc", "text": "喔。他說，裝潢，柬埔寨。", "say": "喔。<short pause> 他說，裝潢，柬埔寨。", "how": "轉回來，如釋重負，認真轉達", "mood": "polite", "vol": "normal", "cam": "push"},
+        {"id": "where_4", "who": "phone", "text": "我是叫你講你家！", "how": "從聽筒炸出來，連窗口都聽得到", "mood": "furious", "vol": "loud"}
+      ],
+      "choices": [
+        {"label": "電話借我", "who": "you", "say": "電話借我一下，我跟你哥講。", "how": "手已經伸過去，笑得很客氣，不接受拒絕", "tone": "blunt", "to": "call"},
+        {"label": "你幾歲", "who": "you", "say": "弟弟，你幾歲？", "how": "放下筆，聲音第一次沒有服務腔", "tone": "warm", "to": "young"},
+        {"label": "八十萬要數很久", "who": "you", "say": "你坐一下，八十萬，要數很久。", "how": "親切過頭，拿起一枝原子筆慢慢轉", "tone": "snarky", "to": "wait"}
+      ],
+      "silence": "melt"
+    },
+    "size": {
+      "lines": [
+        {"id": "size_1", "who": "npc", "text": "幾坪喔……三坪。", "how": "用猜的，尾音往上飄，在問你對不對", "mood": "scared", "vol": "normal", "cam": "close"},
+        {"id": "size_2", "who": "phone", "text": "太少了！多講一點！", "how": "壓著嗓子從聽筒擠出來，已經開始頭痛", "mood": "angry", "vol": "low"},
+        {"id": "size_3", "who": "npc", "text": "他說太少了。三千坪。", "how": "立刻更正，很有精神，完全不覺得哪裡怪", "mood": "polite", "vol": "loud", "cam": "push"}
+      ],
+      "choices": [
+        {"label": "你裝潢機場喔", "who": "you", "say": "三千坪？你裝潢機場喔？電話給我。", "how": "忍不住了，前面笑出來，最後四個字收得很乾淨", "tone": "snarky", "to": "call"},
+        {"label": "你幾歲", "who": "you", "say": "弟弟，你幾歲？", "how": "放下筆，聲音第一次沒有服務腔", "tone": "warm", "to": "young"}
+      ],
+      "silence": "melt"
+    },
+    "paper": {
+      "lines": [
+        {"id": "paper_1", "who": "npc", "text": "你不要跟別人說喔。", "how": "真的遞過來，氣音，像在交換作業", "mood": "whisper", "vol": "whisper", "cam": "close", "act": "offer"},
+        {"id": "paper_2", "who": "you", "text": "第一，微笑。第二，不要緊張。", "how": "平平地唸，像在唸藥袋上的說明", "mood": "neutral", "vol": "normal"},
+        {"id": "paper_3", "who": "you", "text": "第三，背完，把這張吃掉。", "how": "唸到一半慢下來，不敢相信，抬頭看他", "mood": "neutral", "vol": "low"},
+        {"id": "paper_4", "who": "npc", "text": "……我以為那個是比喻。", "how": "眼睛睜大，吞一口口水", "mood": "scared", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "要配水嗎", "who": "you", "say": "飲水機在後面。你要配水嗎？", "how": "真誠地關心，手指著後面", "tone": "snarky", "to": "eat"},
+        {"label": "不要吃，你幾歲", "who": "you", "say": "不要吃。……弟弟，你幾歲？", "how": "前面急著攔住，停一拍，聲音放軟", "tone": "warm", "to": "young"}
+      ],
+      "silence": "melt"
+    },
+    "who": {
+      "lines": [
+        {"id": "who_1", "who": "npc", "text": "沒有他！電話裡沒有人！", "how": "慌了，手亂揮，聲音飆高", "mood": "scared", "vol": "loud", "cam": "push", "act": "guard"},
+        {"id": "who_2", "who": "phone", "text": "對，沒有人！", "how": "順著接下去，講完才發現不對", "mood": "neutral", "vol": "normal"},
+        {"id": "who_3", "who": "npc", "text": "……他說他不在。", "how": "停兩拍，小聲轉達，自己也覺得怪怪的", "mood": "scared", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "那我跟他講", "who": "you", "say": "不在沒關係，電話借我。", "how": "點點頭表示理解，手伸出去", "tone": "blunt", "to": "call"},
+        {"label": "你幾歲", "who": "you", "say": "弟弟，你幾歲？", "how": "放下筆，聲音第一次沒有服務腔", "tone": "warm", "to": "young"}
+      ],
+      "silence": "melt"
+    },
+    "sweat": {
+      "lines": [
+        {"id": "sweat_1", "who": "npc", "text": "裝潢廚房！不對，浴室！全部都裝潢！", "how": "受不了安靜，自己一直加碼，越講越快", "mood": "scared", "vol": "normal", "cam": "push", "act": "clutch"},
+        {"id": "sweat_2", "who": "npc", "text": "哥，她都不講話，怎麼辦。", "how": "摀著手機求救，氣音發抖", "mood": "whisper", "vol": "whisper", "cam": "close", "act": "cup"},
+        {"id": "sweat_3", "who": "phone", "text": "那你也不要講話！", "how": "咬著牙，壓低音量", "mood": "angry", "vol": "low"},
+        {"id": "sweat_4", "who": "npc", "text": "他叫我不要講話。", "how": "轉回來，很有禮貌地向你報告", "mood": "polite", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "電話借我", "who": "you", "say": "那換我講。電話借我。", "how": "順理成章，手伸過去", "tone": "blunt", "to": "call"},
+        {"label": "你幾歲", "who": "you", "say": "弟弟，你幾歲？", "how": "放下筆，聲音第一次沒有服務腔", "tone": "warm", "to": "young"}
+      ],
+      "silence": "melt"
+    },
+    "call": {
+      "lines": [
+        {"id": "call_1", "who": "phone", "text": "小姐你好，我是他的……設計師。", "say": "小姐你好，我是他的，<short pause> 設計師。", "how": "瞬間換成客服腔，甜到發膩，「設計師」是現場想的", "mood": "polite", "vol": "normal", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "設計圖傳來", "who": "you", "say": "設計師喔？那設計圖傳過來。", "how": "很高興終於找到負責人，語氣輕快", "tone": "snarky", "to": "design"},
+        {"label": "他叫什麼名字", "who": "you", "say": "那請問，你客人叫什麼名字？", "how": "聲音不高，一個字一個字放下", "tone": "blunt", "to": "name"}
+      ],
+      "silence": "hang"
+    },
+    "design": {
+      "lines": [
+        {"id": "design_1", "who": "phone", "text": "圖喔……圖在柬埔寨。", "how": "客服腔撐不住，開始找話，說完自己沉默", "mood": "scared", "vol": "normal"},
+        {"id": "design_2", "who": "npc", "text": "你看，我沒有講錯吧。", "how": "湊過來小聲說，非常得意，今天第一次答對", "mood": "smug", "vol": "low", "cam": "close", "act": "thumbup"},
+        {"id": "design_3", "who": "phone", "text": "……你給我回來。", "how": "完全放棄，只剩氣音", "mood": "plead", "vol": "low"}
+      ],
+      "end": {"outcome": "left_caught", "log": "來賓欲提領八十萬元裝潢柬埔寨，設計圖亦在柬埔寨。未付款，已依規定通報。", "later": {"after": 240, "scene": "mule_2"}, "set": ["mule_met"]}
+    },
+    "name": {
+      "lines": [
+        {"id": "name_1", "who": "phone", "text": "……欸，你叫什麼名字？", "how": "小聲問阿凱，以為你聽不到", "mood": "scared", "vol": "low"},
+        {"id": "name_2", "who": "npc", "text": "哥，我跟你三個月了。", "how": "愣住，聲音很小，不是演的", "mood": "plead", "vol": "low", "cam": "close"},
+        {"id": "name_3", "who": "npc", "text": "我叫阿凱啦。", "how": "停很久，對著手機說，但比較像說給你聽", "mood": "neutral", "vol": "low", "cam": "hold"}
+      ],
+      "end": {"outcome": "left_quiet", "log": "來賓之「設計師」不知其姓名。來賓未領款，把小抄留在櫃檯。已依規定通報。", "later": {"after": 240, "scene": "mule_2"}, "set": ["mule_met", "mule_named"]}
+    },
+    "hang": {
+      "lines": [
+        {"id": "hang_1", "who": "phone", "text": "喂？喂？訊號不好喔。", "how": "等不到你說話，越來越慌，自己掛掉", "mood": "scared", "vol": "low"},
+        {"id": "hang_2", "who": "npc", "text": "……他平常都罵我的。", "how": "看著黑掉的螢幕，很驚訝", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "hang_3", "who": "npc", "text": "你不講話，就贏了喔？", "how": "湊近，氣音，是真的在請教", "mood": "whisper", "vol": "whisper"}
+      ],
+      "end": {"outcome": "left_quiet", "log": "承辦行員接聽後未發一語，對方自行掛斷。未付款，已依規定通報。", "later": {"after": 240, "scene": "mule_2"}, "set": ["mule_met"]}
+    },
+    "young": {
+      "lines": [
+        {"id": "young_1", "who": "npc", "text": "十九。下禮拜，二十。", "how": "放下那張紙，用自己的聲音講話", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "young_2", "who": "npc", "text": "我媽以為，我在做裝潢。", "say": "<short pause> 我媽以為，我在做裝潢。", "how": "停很久才說，看著桌面，很輕", "mood": "plead", "vol": "low", "cam": "hold"}
+      ],
+      "choices": [
+        {"label": "現在走還來得及", "who": "you", "say": "你現在走，還來得及。165，打得通。", "how": "壓低聲音，講得很慢，不是在演勸導影片；165 唸成「一六五」", "tone": "warm", "to": "door"},
+        {"label": "那你去學裝潢啊", "who": "you", "say": "那你去學啊。至少知道要裝潢哪裡。", "how": "嘴巴壞，但是在幫他想辦法", "tone": "snarky", "to": "learn"}
+      ],
+      "silence": "think"
+    },
+    "door": {
+      "lines": [
+        {"id": "door_1", "who": "phone", "text": "你在跟誰講話？", "how": "突然插進來，冷冷的", "mood": "angry", "vol": "normal"},
+        {"id": "door_2", "who": "npc", "text": "沒有啊，還在排隊。", "how": "停一拍，自然得不得了，今天唯一一句像樣的謊", "mood": "neutral", "vol": "normal", "cam": "close"},
+        {"id": "door_3", "who": "you", "text": "……這句演得不錯。", "how": "嘴角動一下，小聲說", "mood": "neutral", "vol": "low"},
+        {"id": "door_4", "who": "npc", "text": "真的喔？", "how": "氣音，眼睛亮起來，像考試及格", "mood": "cheerful", "vol": "whisper", "cam": "close"}
+      ],
+      "end": {"outcome": "left_thinking", "log": "來賓未領款離去，帶走一張寫有 165 之便條。已依規定通報。", "later": {"after": 240, "scene": "mule_2"}, "set": ["mule_met", "mule_trust"]}
+    },
+    "learn": {
+      "lines": [
+        {"id": "learn_1", "who": "npc", "text": "對厚。", "how": "停兩拍，豁然開朗，非常真心", "mood": "cheerful", "vol": "normal", "cam": "close"},
+        {"id": "learn_2", "who": "npc", "text": "……裝潢要考試嗎？", "how": "身體往前靠，認真要記下來", "mood": "neutral", "vol": "low"},
+        {"id": "learn_3", "who": "phone", "text": "你不要給我問這個！", "how": "終於爆炸，聽筒破音", "mood": "furious", "vol": "shout"}
+      ],
+      "end": {"outcome": "left_thinking", "log": "來賓詢問裝潢證照報考方式，電話中之友人表示反對。未付款，已依規定通報。", "later": {"after": 240, "scene": "mule_2"}, "set": ["mule_met", "mule_trust"]}
+    },
+    "think": {
+      "lines": [
+        {"id": "think_1", "who": "npc", "text": "你不要不講話，我會想到我媽。", "how": "受不了你的眼神，聲音有點啞", "mood": "plead", "vol": "low", "cam": "close"},
+        {"id": "think_2", "who": "npc", "text": "……我不領了。你當作我沒來。", "how": "把那張紙慢慢摺小，做了決定", "mood": "neutral", "vol": "low", "cam": "hold"}
+      ],
+      "end": {"outcome": "left_quiet", "log": "來賓主動取消提領，請承辦行員當作其未曾到行。仍依規定通報。", "later": {"after": 240, "scene": "mule_2"}, "set": ["mule_met", "mule_trust"]}
+    },
+    "wait": {
+      "lines": [
+        {"id": "wait_1", "who": "npc", "text": "好！謝謝！", "how": "鬆一口氣，乖乖答應，覺得你人很好", "mood": "cheerful", "vol": "normal"},
+        {"id": "wait_2", "who": "npc", "text": "哥，她叫我坐一下，人很好。", "how": "氣音回報好消息，語氣很幸福", "mood": "whisper", "vol": "whisper", "cam": "close", "act": "cup"},
+        {"id": "wait_3", "who": "phone", "text": "那是拖時間！快跑啊！", "how": "聽筒炸開，每個字都在抖", "mood": "furious", "vol": "shout"},
+        {"id": "wait_4", "who": "npc", "text": "……可是她說要數很久。", "how": "被罵得莫名其妙，替你講話，還是站起來了", "mood": "neutral", "vol": "normal"}
+      ],
+      "end": {"outcome": "left_ran", "log": "來賓經友人電話提醒後離去，離去前將椅子靠好。未付款，已依規定通報。", "later": {"after": 240, "scene": "mule_2"}, "set": ["mule_met"]}
+    },
+    "eat": {
+      "lines": [
+        {"id": "eat_1", "who": "npc", "text": "……有點鹹。", "say": "（咀嚼聲）有點鹹。", "how": "嚼了幾下，如實回報", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "eat_2", "who": "phone", "text": "你在吃什麼？", "how": "聽到聲音，警覺，不耐煩", "mood": "angry", "vol": "normal"},
+        {"id": "eat_3", "who": "npc", "text": "吃紙啊，你寫的。", "how": "嘴裡有東西，含糊，理所當然", "mood": "polite", "vol": "normal"},
+        {"id": "eat_4", "who": "phone", "text": "……我怎麼會找到你。", "how": "沉默很久，不是罵，是真的在問", "mood": "plead", "vol": "low", "cam": "hold"}
+      ],
+      "end": {"outcome": "left_caught", "log": "來賓將書面資料當場食用，致本行無法留存。未付款，已依規定通報。", "later": {"after": 240, "scene": "mule_2"}, "set": ["mule_met"]}
+    },
+    "melt": {
+      "lines": [
+        {"id": "melt_1", "who": "npc", "text": "……我可以重來一次嗎？", "how": "撐不住了，眼神求救，很小聲", "mood": "plead", "vol": "low", "cam": "close"},
+        {"id": "melt_2", "who": "npc", "text": "從「你好」開始。", "how": "比一個倒帶的手勢，懷著最後一點希望", "mood": "plead", "vol": "low"},
+        {"id": "melt_3", "who": "phone", "text": "……你回來。", "how": "很久才出聲，疲倦到沒有力氣罵人", "mood": "plead", "vol": "low", "cam": "hold"},
+        {"id": "melt_4", "who": "npc", "text": "小姐，那我先回去，微笑。", "say": "小姐，那我先回去，<short pause> 微笑。", "how": "照稿子的口氣鞠躬，最後兩個字又唸出來了", "mood": "polite", "vol": "normal"}
+      ],
+      "end": {"outcome": "left_quiet", "log": "來賓要求重新臨櫃一次，未獲同意，微笑離去。未付款，已依規定通報。", "later": {"after": 240, "scene": "mule_2"}, "set": ["mule_met"]}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "哥！紙上沒有寫她會打人！", "how": "抱著頭對手機告狀，又痛又慌", "mood": "scared", "vol": "loud", "cam": "push", "act": "guard"},
+      {"id": "hit_2", "who": "phone", "text": "那你還站著幹嘛，跑啊！", "how": "罵得很順，已經罵了三個月", "mood": "angry", "vol": "loud"}
+    ],
+    "end": {"outcome": "left_hit", "log": "來賓遭物品擊中後離去。該情節未載於其小抄。", "later": {"after": 240, "scene": "mule_2"}, "set": ["mule_met"]}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "哥，她走掉了。", "how": "看著空的窗口，小聲回報", "mood": "scared", "vol": "low", "cam": "wide"},
+      {"id": "leave_2", "who": "phone", "text": "那你還不快出來！", "how": "急，壓著嗓子", "mood": "angry", "vol": "normal"},
+      {"id": "leave_3", "who": "npc", "text": "可是我號碼牌，抽很久欸。", "how": "捨不得，真的在考慮要不要繼續等", "mood": "plead", "vol": "normal"}
+    ],
+    "end": {"outcome": "wait_ignored", "log": "承辦行員中途離席，來賓在窗口前等候，並向電話中友人說明其抽號不易。", "later": {"after": 240, "scene": "mule_2"}, "set": ["mule_met"]}
+  }
+}

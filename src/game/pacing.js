@@ -45,7 +45,8 @@ export class Pace {
     this.item = null; this.plan = null; this.run = null; this.bossTimes = 0;
     this.story = { flags: [], seen: {}, last: [], carry: [] };
     try { Object.assign(this.story, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* 無痕模式或壞掉的紀錄 */ }
-    shift.scenes ??= { done: {}, flags: new Set(this.story.flags), later: [] };
+    shift.scenes ??= { done: {}, flags: new Set(), later: [] };
+    for (const f of this.story.flags) shift.scenes.flags.add(f); // 前幾班的事他們還記得
     this.onLog = (e) => { if (RIOT.test(e.kind)) this.heat.push(this.now, ...(/^(hurt|wp_)/.test(e.kind) ? [this.now] : [])); };
     shift.ledger.on(this.onLog);
   }
@@ -221,7 +222,14 @@ export class Pace {
     try { out = await this.#player(it.id, {}); } catch (e) { console.error('[pacing]', it.id, e); }
     if (this.run !== it) return; // 這一班已經收掉了
     this.run = null;
-    if (out === 'busy' && (it.tries = (it.tries ?? 0) + 1) < 5) { this.item = it; it.at = this.now + 4; return; } // 同事在忙：等一下再叫
+    if (out === 'busy') { // 同事在忙、你不在櫃檯：不算演過，也不用喘息。5 秒後再叫；叫 4 次還不行就先演別的，它排到後面
+      this.on = null; this.#note(`${it.id} 還不能演，晚點再試`);
+      it.tries = (it.tries ?? 0) + 1; it.at = this.now + 5; this.item = it;
+      const other = this.plan.filter((x) => x !== it && !x.final && !x.after);
+      if (it.tries % 4 === 0 && other.length && this.plan.includes(it) && !it.final) { this.plan.splice(this.plan.indexOf(it), 1); this.plan.splice(this.plan.indexOf(other.at(-1)) + 1, 0, it); this.item = null; }
+      if (it.tries < 16 && it.slot !== 'lunch') return;
+      this.item = null;
+    }
     const i = this.plan.indexOf(it); if (i >= 0) this.plan.splice(i, 1);
     if (['busy', 'closed', 'error'].includes(out)) return;
     this.played = [...this.played ?? [], it.id];

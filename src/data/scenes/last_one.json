@@ -1,0 +1,185 @@
+{
+  "id": "last_one",
+  "title": "五號那筆",
+  "arc": "memo",
+  "needs": [],
+  "weight": 1,
+  "slot": "closing",
+  "todo": ["臨櫃轉帳一元是否受理、跨行手續費金額、備註欄可以寫幾個字，待真櫃員校對"],
+  "cast": {
+    "npc": {"name": "等到最後的先生", "look": {"arch": "uncle", "outfit": "舊夾克、熨過的襯衫，頭上推著老花眼鏡", "prop": "翻爛的存摺"}, "voice": "Algieba", "persona": "六十歲出頭男性，話很少。聲音低、乾，國語帶一般台灣腔，語速慢，句子之間會停。不求人、不訴苦，講到女兒的時候語氣跟講天氣一樣。不要哽咽，不要演可憐，越平常越好。"}
+  },
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "不急。你先忙完。", "how": "坐到最後才站起來，走到窗口，聲音很輕", "mood": "polite", "vol": "low", "cam": "push"},
+        {"id": "a_2", "who": "npc", "text": "我的號碼過三次了。我故意的。", "how": "停一下才說，有點不好意思", "mood": "neutral", "vol": "low", "cam": "hold"}
+      ],
+      "choices": [
+        {"label": "怎麼不早點來", "who": "you", "say": "那您怎麼不早一點過來？", "how": "累了一天，聲音啞啞的，是真的在問", "tone": "warm", "to": "why"},
+        {"label": "鐵門快下來了", "who": "you", "say": "先生，再四分鐘，鐵門就下來了。", "how": "看一眼時鐘，沒有趕人，只是沒力氣客套", "tone": "deadpan", "to": "gate"}
+      ],
+      "silence": "tired"
+    },
+    "why": {
+      "lines": [
+        {"id": "why_1", "who": "npc", "text": "人多的時候，不好意思問。", "how": "想一下，慢慢說", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "why_2", "who": "npc", "text": "我就刷個存摺。", "how": "把本子放上來，用手掌撫平", "mood": "neutral", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "我幫您刷", "who": "you", "say": "好，我幫您刷。", "how": "伸手接過來，動作放輕", "tone": "warm", "to": "line"},
+        {"label": "外面有機器喔", "who": "you", "say": "外面那台機器，也可以刷喔。", "how": "習慣性地說出口，說完覺得有點多餘", "tone": "polite", "to": "machine"}
+      ],
+      "silence": "take"
+    },
+    "gate": {
+      "lines": [
+        {"id": "gate_1", "who": "npc", "text": "四分鐘，夠了。", "how": "點點頭，不慌不忙", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "gate_2", "who": "npc", "text": "存摺刷一行，不用一分鐘。", "say": "存摺刷一行，<short pause> 不用一分鐘。", "how": "很清楚，因為每個月都來", "mood": "neutral", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "那剩三分鐘", "who": "you", "say": "那還剩三分鐘，可以發呆。", "how": "接過本子，嘴角有一點點笑", "tone": "deadpan", "to": "line"},
+        {"label": "外面有機器喔", "who": "you", "say": "外面那台機器，不用等喔。", "how": "疲倦但客氣，指一下門口", "tone": "polite", "to": "machine"}
+      ],
+      "silence": "take"
+    },
+    "tired": {
+      "lines": [
+        {"id": "tired_1", "who": "npc", "text": "……你也累了齁。", "how": "看你一眼，沒有要你回答", "mood": "polite", "vol": "low", "cam": "close"},
+        {"id": "tired_2", "who": "npc", "text": "那你刷，我不講話。", "how": "把本子推過來，退半步，把安靜留給你", "mood": "neutral", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "沒關係，您講", "who": "you", "say": "沒關係，您講。今天只剩您了。", "how": "吐一口氣，肩膀放下來，聲音變回自己的", "tone": "warm", "to": "line"},
+        {"label": "機器也不講話", "who": "you", "say": "外面那台機器，也不講話喔。", "how": "很累的冷笑話，自己都沒有笑", "tone": "deadpan", "to": "machine"}
+      ],
+      "silence": "take"
+    },
+    "take": {
+      "lines": [
+        {"id": "take_1", "who": "npc", "text": "這本，邊邊都翻爛了。", "how": "看你默默接過去，有點抱歉", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "take_2", "who": "npc", "text": "五號那筆，備註寫什麼？", "how": "補摺機的聲音停了，他等一下才問", "mood": "neutral", "vol": "low", "cam": "hold"}
+      ],
+      "choices": [
+        {"label": "爸，吃飯", "who": "you", "say": "三千塊。備註寫：爸，吃飯。", "how": "照著唸，唸到一半，聲音自己慢下來", "tone": "warm", "to": "read"},
+        {"label": "眼鏡在您頭上", "who": "you", "say": "先生，您的眼鏡，在頭上。", "how": "平平地說，手指比一下自己的額頭", "tone": "deadpan", "to": "glasses"}
+      ],
+      "silence": "heart"
+    },
+    "line": {
+      "lines": [
+        {"id": "line_1", "who": "npc", "text": "五號那筆，有進來嗎？", "how": "補摺機在響，他等聲音停了才問", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "line_2", "who": "npc", "text": "備註寫什麼？我沒帶眼鏡。", "how": "盯著你的手，不是盯著本子", "mood": "neutral", "vol": "low", "cam": "hold"}
+      ],
+      "choices": [
+        {"label": "爸，吃飯", "who": "you", "say": "三千塊。備註寫：爸，吃飯。", "how": "照著唸，唸到一半，聲音自己慢下來", "tone": "warm", "to": "read"},
+        {"label": "眼鏡在您頭上", "who": "you", "say": "先生，您的眼鏡，在頭上。", "how": "平平地說，手指比一下自己的額頭", "tone": "deadpan", "to": "glasses"}
+      ],
+      "silence": "heart"
+    },
+    "machine": {
+      "lines": [
+        {"id": "machine_1", "who": "npc", "text": "那台會刷，可是不會唸。", "how": "想一下，不是抱怨，是在說明", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "machine_2", "who": "npc", "text": "五號那筆，你幫我看，備註寫什麼。", "how": "翻到那一頁，指給你看，手指停在那一行", "mood": "neutral", "vol": "low", "cam": "hold"}
+      ],
+      "choices": [
+        {"label": "爸，吃飯", "who": "you", "say": "三千塊。備註寫：爸，吃飯。", "how": "照著唸，唸到一半，聲音自己慢下來", "tone": "warm", "to": "read"},
+        {"label": "眼鏡在您頭上", "who": "you", "say": "先生，您的眼鏡，在頭上。", "how": "平平地說，手指比一下自己的額頭", "tone": "deadpan", "to": "glasses"}
+      ],
+      "silence": "heart"
+    },
+    "read": {
+      "lines": [
+        {"id": "read_1", "who": "npc", "text": "嗯。一樣。", "how": "點點頭，把那三個字聽完才開口", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "read_2", "who": "npc", "text": "我女兒。六年沒講話了，每個月就寫這三個字。", "say": "我女兒。<short pause> 六年沒講話了，每個月，就寫這三個字。", "how": "語氣跟講天氣一樣，中間停一下", "mood": "neutral", "vol": "low", "cam": "hold"},
+        {"id": "read_3", "who": "npc", "text": "我都轉一塊錢回去，寫：收到。", "how": "有點得意自己想到這個辦法", "mood": "neutral", "vol": "low"},
+        {"id": "read_4", "who": "npc", "text": "手續費三十，當郵票。", "how": "小小的玩笑，自己先笑一下", "mood": "cheerful", "vol": "low", "cam": "close"},
+        {"id": "read_5", "who": "npc", "text": "今天想改寫，「過年有空嗎」。會不會太多？", "say": "今天想改寫，過年有空嗎。<short pause> 會不會太多？", "how": "從口袋拿出一張寫好的紙，聲音變小", "mood": "scared", "vol": "low", "cam": "hold"}
+      ],
+      "choices": [
+        {"label": "不會，剛好", "who": "you", "say": "不會。五個字，剛好。", "how": "數了一遍才回答，很輕", "tone": "warm", "to": "send"},
+        {"label": "您多兩個字，贏了", "who": "you", "say": "她三個字，您五個。您贏了。", "how": "淡淡地開玩笑，怕太重，也怕太輕", "tone": "snarky", "to": "win"},
+        {"label": "那時候吵什麼", "who": "you", "say": "六年前，是吵什麼？", "how": "話出口才覺得不該問，聲音收小", "tone": "blunt", "to": "fight"}
+      ],
+      "silence": "type"
+    },
+    "glasses": {
+      "lines": [
+        {"id": "glasses_1", "who": "npc", "text": "……喔。", "say": "<laugh> 喔。", "how": "摸到眼鏡，低低笑一聲，拉下來戴好", "mood": "cheerful", "vol": "low", "cam": "close"},
+        {"id": "glasses_2", "who": "npc", "text": "三千。爸，吃飯。", "how": "自己唸，一個字一個字，唸得很慢", "mood": "neutral", "vol": "low", "cam": "hold"},
+        {"id": "glasses_3", "who": "npc", "text": "我女兒寫的。六年沒講話，都靠這一格。", "how": "指著備註欄，語氣平常", "mood": "neutral", "vol": "low"},
+        {"id": "glasses_4", "who": "npc", "text": "我就轉一塊錢回去，寫：收到。", "how": "說得像一種規矩", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "glasses_5", "who": "npc", "text": "今天想寫「過年有空嗎」。會不會太多？", "say": "今天想寫，過年有空嗎。<short pause> 會不會太多？", "how": "從口袋拿出一張寫好的紙，聲音變小", "mood": "scared", "vol": "low", "cam": "hold"}
+      ],
+      "choices": [
+        {"label": "不會，剛好", "who": "you", "say": "不會。五個字，剛好。", "how": "數了一遍才回答，很輕", "tone": "warm", "to": "send"},
+        {"label": "您多兩個字，贏了", "who": "you", "say": "她三個字，您五個。您贏了。", "how": "淡淡地開玩笑，怕太重，也怕太輕", "tone": "snarky", "to": "win"},
+        {"label": "那時候吵什麼", "who": "you", "say": "六年前，是吵什麼？", "how": "話出口才覺得不該問，聲音收小", "tone": "blunt", "to": "fight"}
+      ],
+      "silence": "type"
+    },
+    "heart": {
+      "lines": [
+        {"id": "heart_1", "who": "npc", "text": "不好唸喔？沒關係，我背得起來。", "how": "以為你為難，反過來安慰你", "mood": "polite", "vol": "low", "cam": "close"},
+        {"id": "heart_2", "who": "npc", "text": "「爸，吃飯。」", "how": "閉一下眼睛，很輕，像學女兒的口氣", "mood": "neutral", "vol": "low", "cam": "hold"},
+        {"id": "heart_3", "who": "npc", "text": "六年沒講話。她每個月，寫這三個字。", "how": "語氣跟講天氣一樣", "mood": "neutral", "vol": "low"},
+        {"id": "heart_4", "who": "npc", "text": "我就轉一塊錢回去，寫：收到。", "how": "說得像一種規矩", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "heart_5", "who": "npc", "text": "今天想寫「過年有空嗎」。會不會太多？", "say": "今天想寫，過年有空嗎。<short pause> 會不會太多？", "how": "從口袋拿出一張寫好的紙，聲音變小", "mood": "scared", "vol": "low", "cam": "hold"}
+      ],
+      "choices": [
+        {"label": "不會，剛好", "who": "you", "say": "不會。五個字，剛好。", "how": "數了一遍才回答，很輕", "tone": "warm", "to": "send"},
+        {"label": "您多兩個字，贏了", "who": "you", "say": "她三個字，您五個。您贏了。", "how": "淡淡地開玩笑，怕太重，也怕太輕", "tone": "snarky", "to": "win"},
+        {"label": "那時候吵什麼", "who": "you", "say": "六年前，是吵什麼？", "how": "話出口才覺得不該問，聲音收小", "tone": "blunt", "to": "fight"}
+      ],
+      "silence": "type"
+    },
+    "send": {
+      "lines": [
+        {"id": "send_1", "who": "npc", "text": "那你幫我按。我的手，不太聽話。", "how": "手收到櫃檯下面，不想讓人看到", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "send_2", "who": "you", "text": "……好了，送出去了。", "how": "按下去，停一秒，才說", "mood": "polite", "vol": "low"},
+        {"id": "send_3", "who": "npc", "text": "這麼快喔。", "how": "愣一下，看著螢幕背面", "mood": "neutral", "vol": "low"},
+        {"id": "send_4", "who": "npc", "text": "以前寄信，還可以後悔三天。", "how": "慢慢收起存摺，像在笑，又不太像", "mood": "neutral", "vol": "low", "cam": "hold"}
+      ],
+      "end": {"outcome": "left_soft", "log": "受理轉帳一筆，新臺幣壹元整。備註：過年有空嗎。", "set": ["memo_sent"]}
+    },
+    "win": {
+      "lines": [
+        {"id": "win_1", "who": "npc", "text": "……她從小就贏我。", "say": "<laugh> 她從小，就贏我。", "how": "低低笑一聲，隔很久才接話", "mood": "cheerful", "vol": "low", "cam": "close"},
+        {"id": "win_2", "who": "npc", "text": "那後面再幫我加一個，「爸」。", "how": "笑完，安靜一下，指著紙的後面", "mood": "neutral", "vol": "low"},
+        {"id": "win_3", "who": "guard", "text": "先生，鐵門要下來囉。慢慢走，不急。", "how": "遠遠地說，手扶著開關，沒有按", "mood": "neutral", "vol": "normal", "cam": "wide"},
+        {"id": "win_4", "who": "npc", "text": "好。你也早點下班。", "how": "把存摺放進胸前的口袋，拍一下", "mood": "polite", "vol": "low", "cam": "hold"}
+      ],
+      "end": {"outcome": "left_soft", "log": "受理轉帳一筆，新臺幣壹元整。備註：過年有空嗎，爸。", "set": ["memo_sent", "memo_dad"]}
+    },
+    "fight": {
+      "lines": [
+        {"id": "fight_1", "who": "npc", "text": "……忘了。", "how": "想了很久，是真的在想", "mood": "neutral", "vol": "low", "cam": "hold"},
+        {"id": "fight_2", "who": "npc", "text": "只記得，電話是我先掛的。", "how": "看著那本存摺，說得很平", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "fight_3", "who": "npc", "text": "你幫我送吧，不改了。", "how": "把那張紙往前推一點點，手指停了一下才放開", "mood": "neutral", "vol": "low"}
+      ],
+      "end": {"outcome": "left_soft", "log": "受理轉帳一筆，新臺幣壹元整。備註：過年有空嗎。來賓於窗口前停留四分鐘。", "set": ["memo_sent"]}
+    },
+    "type": {
+      "lines": [
+        {"id": "type_1", "who": "npc", "text": "……你打字，好小聲。", "how": "聽著鍵盤聲，等它停下來", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "type_2", "who": "npc", "text": "謝謝。這樣就不用改了。", "how": "鬆一口氣，把紙條對摺收好", "mood": "neutral", "vol": "low"},
+        {"id": "type_3", "who": "npc", "text": "下個月五號，我再來。號碼一樣，過三次。", "how": "走兩步又回頭說，像約好了一件事", "mood": "neutral", "vol": "low", "cam": "hold"}
+      ],
+      "end": {"outcome": "left_soft", "log": "受理轉帳一筆，新臺幣壹元整。備註：過年有空嗎。雙方均未多言。", "set": ["memo_sent"]}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "……你今天，很累喔。", "how": "沒有生氣，揉一下額頭，看著你", "mood": "neutral", "vol": "low", "cam": "hold"},
+      {"id": "hit_2", "who": "npc", "text": "沒關係。我下個月再來。", "how": "彎腰把存摺撿起來，拍一拍灰塵", "mood": "polite", "vol": "low"}
+    ],
+    "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，自行拾回存摺離去，未提出申訴。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "去忙，去忙。", "how": "對著你的背影揮揮手", "mood": "polite", "vol": "low", "cam": "wide"},
+      {"id": "leave_2", "who": "npc", "text": "我坐一下。鐵門下來以前，我會走。", "how": "自己坐回去，講給空的大廳聽", "mood": "neutral", "vol": "low", "cam": "hold"}
+    ],
+    "end": {"outcome": "wait_ignored", "log": "承辦行員離席。最後一位來賓於鐵門關閉前自行離去，存摺未補登。"}
+  }
+}

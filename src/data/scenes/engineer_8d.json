@@ -1,0 +1,140 @@
+{
+  "id": "engineer_8d",
+  "title": "提款卡的 root cause",
+  "arc": null,
+  "needs": [],
+  "weight": 1,
+  "cast": {
+    "npc": {"name": "科技業工程師", "look": {"arch": "office", "outfit": "識別證、素色襯衫、黑眼圈", "prop": "筆電"}, "voice": "Iapetus", "persona": "三十四歲男性。聲音低平、疲倦，標準國語夾專業英文，句子短。沒有力氣生氣，把所有事情都當成產線異常在處理。"},
+    "phone": {"name": "慣老闆", "look": {"arch": "rich", "outfit": "訂做西裝、袖扣", "prop": "保溫杯"}, "voice": "Schedar", "persona": "五十五歲男性。聲音滑、厚、假溫暖，標準國語，語速慢，句句像在演講。一談到錢就換話題；被逼急了，溫暖會一層一層掉光，最後聲音變尖。"}
+  },
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "我只有七分鐘，等等要回去開會。", "say": "<sigh> 我只有七分鐘，等等要回去開會。", "how": "邊走邊說，筆電開著，黑眼圈很深", "mood": "complain", "vol": "normal", "cam": "push"},
+        {"id": "a_2", "who": "npc", "text": "提款卡不能用。請問 root cause 是什麼？", "how": "把卡片放在桌上，像在放不良品", "mood": "neutral", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "消磁了", "who": "you", "say": "應該是消磁了。", "how": "看一眼卡片，結案的口氣", "tone": "polite", "to": "magnet"},
+        {"label": "您先講 5W1H", "who": "you", "say": "請先描述，何時、何地、發生幾次？", "how": "從容抽出一張紙，比他更像工程師", "tone": "snarky", "to": "fivew"}
+      ],
+      "silence": "timer"
+    },
+    "magnet": {
+      "lines": [
+        {"id": "magnet_1", "who": "npc", "text": "收到。那你們的長期對策呢？", "how": "打字，沒有抬頭", "mood": "neutral", "vol": "normal"},
+        {"id": "magnet_2", "who": "npc", "text": "有沒有做八D報告？", "how": "停下來看你，是真的在等", "mood": "complain", "vol": "normal", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "有，做到第 0D", "who": "you", "say": "有，做到第零D。", "how": "點頭，面不改色", "tone": "deadpan", "to": "eightd"},
+        {"label": "對策是換一張", "who": "you", "say": "長期對策，換一張新的。", "how": "把申請單推過去，結束", "tone": "blunt", "to": "replace"}
+      ],
+      "silence": "mum"
+    },
+    "fivew": {
+      "lines": [
+        {"id": "fivew_1", "who": "npc", "text": "……專業。", "how": "第一次抬頭，眼裡有光，像遇到同類", "mood": "cheerful", "vol": "normal", "cam": "close"},
+        {"id": "fivew_2", "who": "npc", "text": "本週三次，地點 ATM，重現率百分之百。", "how": "語速變快，竟然有點開心", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "卡片放哪裡", "who": "you", "say": "平常，卡片放在哪裡？", "how": "往下追，筆尖點著紙", "tone": "blunt", "to": "pocket"},
+        {"label": "有做對照組嗎", "who": "you", "say": "有做對照組嗎？", "how": "推一下不存在的眼鏡", "tone": "snarky", "to": "eightd"}
+      ],
+      "silence": "mum"
+    },
+    "timer": {
+      "lines": [
+        {"id": "timer_1", "who": "npc", "text": "已沉默五秒。剩六分四十秒。", "how": "盯著錶，語氣沒有責怪", "mood": "neutral", "vol": "normal", "cam": "close"},
+        {"id": "timer_2", "who": "npc", "text": "我們產線停五秒，要寫三頁。", "how": "回憶湧上來，嘆氣", "mood": "complain", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "那您寫一下", "who": "you", "say": "那這五秒，麻煩您寫三頁。", "how": "把紙推給他，禮尚往來", "tone": "snarky", "to": "eightd"},
+        {"label": "卡片平常放哪", "who": "you", "say": "卡片，平常放在哪裡？", "how": "直接查案，省下六分鐘", "tone": "blunt", "to": "pocket"}
+      ],
+      "silence": "mum"
+    },
+    "pocket": {
+      "lines": [
+        {"id": "pocket_1", "who": "npc", "text": "識別證的磁扣後面。跟公司的強力磁鐵一起。", "how": "很自然地翻開給你看", "mood": "neutral", "vol": "normal"},
+        {"id": "pocket_2", "who": "you", "text": "……你自己，聽一下剛剛那句話。", "how": "停一下，很溫柔", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "原因就是您", "who": "you", "say": "Root cause，是您。", "how": "宣判，一個字一個字", "tone": "blunt", "to": "found"},
+        {"label": "換一張，別放那", "who": "you", "say": "換一張。不要放在那裡。", "how": "累了，直接講結論", "tone": "polite", "to": "replace"}
+      ],
+      "silence": "mum"
+    },
+    "eightd": {
+      "lines": [
+        {"id": "eightd_1", "who": "npc", "text": "D1，成立小組。你，我，還有後面那位。", "how": "指著無辜的路人，已經在建群組", "mood": "neutral", "vol": "normal"},
+        {"id": "eightd_2", "who": "peipei", "text": "我當組長，我要加給。", "how": "搶先報名，從隔壁舉手", "mood": "smug", "vol": "normal", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "D2，下班", "who": "you", "say": "D2，大家下班。", "how": "順著他的格式，提案", "tone": "snarky", "to": "dday"},
+        {"label": "卡片放哪裡", "who": "you", "say": "D2，卡片跟磁鐵放一起嗎？", "how": "看到他胸口的磁鐵，伸手一指", "tone": "blunt", "to": "found2"}
+      ],
+      "silence": "mum"
+    },
+    "found": {
+      "lines": [
+        {"id": "found_1", "who": "npc", "text": "……操作人員疏失。", "how": "看著磁鐵，看了很久，聲音乾掉", "mood": "scared", "vol": "low", "cam": "close"},
+        {"id": "found_2", "who": "npc", "text": "這個不能這樣寫。要寫，「系統未防呆」。", "how": "職業本能，馬上把責任推出去", "mood": "neutral", "vol": "normal"},
+        {"id": "found_3", "who": "phone", "text": "年輕人，這個月的疏失，扣兩千。", "how": "手機自己響起來，溫暖的聲音", "mood": "smug", "vol": "normal"},
+        {"id": "found_4", "who": "npc", "text": "老闆你為什麼連這個都知道！", "how": "對手機吼，累積三年的一聲", "mood": "furious", "vol": "shout", "cam": "push"}
+      ],
+      "end": {"outcome": "stay_served", "log": "來賓將事件原因修正為「系統未防呆」，仍遭其雇主扣款兩千元。"}
+    },
+    "found2": {
+      "lines": [
+        {"id": "found2_1", "who": "npc", "text": "……不要講出來。報告我已經寄了。", "how": "手摀住磁鐵，壓低聲音", "mood": "scared", "vol": "normal", "cam": "close"},
+        {"id": "found2_2", "who": "peipei", "text": "兇手是他自己！", "how": "完全沒有要保密，拍桌宣布", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "found2_3", "who": "npc", "text": "寄了二十七個人。副本，處長。", "how": "看著螢幕，像在看事故現場", "mood": "neutral", "vol": "normal"},
+        {"id": "found2_4", "who": "npc", "text": "收回！收回！為什麼不能收回！", "how": "狂按滑鼠，整個人站起來", "mood": "scared", "vol": "shout"}
+      ],
+      "end": {"outcome": "stay_served", "log": "來賓於報告寄出後始查明原因係本人，收回郵件未成功。"}
+    },
+    "replace": {
+      "lines": [
+        {"id": "replace_1", "who": "npc", "text": "Lead time 多久？", "how": "開始填，字很整齊", "mood": "neutral", "vol": "normal"},
+        {"id": "replace_2", "who": "you", "text": "三分鐘。", "how": "比三根手指，很有自信", "mood": "polite", "vol": "normal"},
+        {"id": "replace_3", "who": "npc", "text": "……三分鐘？不用跨部門會議？", "how": "筆掉下去，不敢相信世界上有這種事", "mood": "scared", "vol": "normal", "cam": "close"},
+        {"id": "replace_4", "who": "phone", "text": "年輕人，會議開始了喔，大家在等你一個。", "how": "手機響，很慈祥，很可怕", "mood": "smug", "vol": "normal"},
+        {"id": "replace_5", "who": "npc", "text": "你們，還有缺人嗎？", "how": "被手機拖著往外走，回頭看你，伸出手", "mood": "plead", "vol": "normal", "cam": "wide"}
+      ],
+      "end": {"outcome": "stay_served", "log": "新卡三分鐘核發完畢，來賓因流程過短而產生適應不良。"}
+    },
+    "dday": {
+      "lines": [
+        {"id": "dday_1", "who": "npc", "text": "下班。……請定義。", "how": "手停在鍵盤上，搜尋這個詞", "mood": "neutral", "vol": "normal"},
+        {"id": "dday_2", "who": "you", "text": "就是，太陽還在的時候，走出去。", "how": "看向窗外，描述一個傳說", "mood": "neutral", "vol": "normal"},
+        {"id": "dday_3", "who": "peipei", "text": "他沒聽過啦，好可憐。", "how": "嘖嘖兩聲", "mood": "smug", "vol": "normal", "cam": "two"},
+        {"id": "dday_4", "who": "npc", "text": "收到。列為下一代規格。", "how": "認真打進去，按儲存", "mood": "neutral", "vol": "normal", "cam": "close"}
+      ],
+      "end": {"outcome": "stay_served", "log": "專案小組決議將「下班」列入下一代產品規格，時程未定。"}
+    },
+    "mum": {
+      "lines": [
+        {"id": "mum_1", "who": "npc", "text": "行員停機。我也常常這樣。", "how": "伸手在你面前揮一下，見怪不怪", "mood": "neutral", "vol": "normal", "cam": "close"},
+        {"id": "mum_2", "who": "npc", "text": "關機，再開機，通常會好。", "how": "很認真建議，手指比了一下你的額頭", "mood": "neutral", "vol": "normal"},
+        {"id": "mum_3", "who": "npc", "text": "……我上次關機，是連假。", "how": "想起什麼，自己也不動了", "mood": "neutral", "vol": "low"},
+        {"id": "mum_4", "who": "peipei", "text": "欸！窗口兩台都當了喔！", "how": "對著靜止的兩個人喊", "mood": "complain", "vol": "loud", "cam": "two"}
+      ],
+      "end": {"outcome": "stay_served", "log": "承辦行員與來賓同時靜止四十秒，經資深行員呼喊後恢復運轉。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "落下測試，通過。", "how": "頭歪一邊，記錄下來", "mood": "neutral", "vol": "normal", "cam": "push"},
+      {"id": "hit_2", "who": "npc", "text": "再丟一次。要三次，才有統計意義。", "how": "把東西撿起來還給你，站好", "mood": "neutral", "vol": "normal"}
+    ],
+    "end": {"outcome": "stay_hit", "log": "來賓遭物品擊中，要求重複試驗三次以確保再現性。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "人員離線，原因不明。", "how": "對著空椅子開單", "mood": "neutral", "vol": "normal", "cam": "wide"},
+      {"id": "leave_2", "who": "npc", "text": "……好羨慕。", "how": "看著門口，打了這三個字，又刪掉", "mood": "complain", "vol": "normal"}
+    ],
+    "end": {"outcome": "wait_ignored", "log": "承辦行員離席，來賓開立異常單一張。"}
+  }
+}

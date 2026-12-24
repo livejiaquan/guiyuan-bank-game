@@ -1,0 +1,127 @@
+{
+  "id": "realtor",
+  "title": "這個金庫很不錯",
+  "arc": null,
+  "needs": [],
+  "weight": 1,
+  "cast": {
+    "npc": {"name": "職業病房仲", "look": {"arch": "rusher", "outfit": "合身西裝、尖頭鞋、名牌", "prop": "一疊傳單"}, "voice": "Achird", "persona": "三十三歲男性。聲音亮、油、快，標準國語，沒有句點，什麼缺點都能講成優點，講到成交會自己興奮。"},
+    "crowd": {"name": "排隊的先生", "voice": "Iapetus", "persona": "四十一歲男性，等候區的客人。聲音疲倦，國語帶一般台灣腔，像三天沒睡好，隨口插話。"}
+  },
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "哇！你們這個金庫，很不錯耶！", "how": "一進門就往裡面看，眼睛量坪數", "mood": "cheerful", "vol": "loud", "cam": "push", "act": "spread"},
+        {"id": "a_2", "who": "npc", "text": "隱私好、隔音好、門厚三十公分，冬暖夏涼！", "how": "連珠砲，手一直比，沒有換氣", "mood": "smug", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "先生，那是金庫", "who": "you", "say": "先生，那是金庫。", "how": "提醒，語氣很平，覺得他應該知道", "tone": "deadpan", "to": "vault"},
+        {"label": "開價多少", "who": "you", "say": "開價多少？", "how": "認真了，手肘撐上櫃檯", "tone": "snarky", "to": "price"}
+      ],
+      "silence": "stage"
+    },
+    "vault": {
+      "lines": [
+        {"id": "vault_1", "who": "npc", "text": "對，名字也很好！「金庫」，招財！", "how": "完全沒被打斷，抄下來", "mood": "smug", "vol": "normal", "cam": "close"},
+        {"id": "vault_2", "who": "npc", "text": "屋主現在，急不急？", "how": "壓低聲音，職業病發作", "mood": "whisper", "vol": "whisper"}
+      ],
+      "choices": [
+        {"label": "屋主在裡面睡覺", "who": "you", "say": "屋主在裡面，睡午覺。", "how": "往金庫看一眼，說的是實話", "tone": "snarky", "to": "tenant"},
+        {"label": "開價多少", "who": "you", "say": "……能賣多少？", "how": "嘴上不想問，心裡動了一下", "tone": "blunt", "to": "price"}
+      ],
+      "silence": "mum"
+    },
+    "price": {
+      "lines": [
+        {"id": "price_1", "who": "npc", "text": "兩千八百萬！正捷運！", "how": "不用想，比出二和八", "mood": "cheerful", "vol": "loud", "cam": "push"},
+        {"id": "price_2", "who": "crowd", "text": "哪一站？我怎麼不知道。", "how": "從椅子上抬頭，住附近的", "mood": "complain", "vol": "normal", "cam": "two"},
+        {"id": "price_3", "who": "npc", "text": "走路只要，四十分鐘。", "how": "停一下，笑容更大", "mood": "polite", "vol": "normal", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "沒有窗戶欸", "who": "you", "say": "可是，沒有窗戶。", "how": "找缺點，準備殺價", "tone": "blunt", "to": "window"},
+        {"label": "裡面有人住", "who": "you", "say": "裡面，有人在住喔。", "how": "想到某位襄理，陳述事實", "tone": "deadpan", "to": "tenant"}
+      ],
+      "silence": "mum"
+    },
+    "stage": {
+      "lines": [
+        {"id": "stage_1", "who": "npc", "text": "您不說話，就是在想，沙發要放哪裡。", "how": "專業判讀，手比出一個框", "mood": "smug", "vol": "normal", "cam": "close"},
+        {"id": "stage_2", "who": "npc", "text": "放這裡！碎紙機搬走，就是陽台！", "how": "已經開始搬了", "mood": "cheerful", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "陽台看得到什麼", "who": "you", "say": "陽台看出去，是什麼？", "how": "順著他的手看過去，一面牆", "tone": "snarky", "to": "window"},
+        {"label": "那碎紙機在用", "who": "you", "say": "先生，那台在用。後面也有人在用。", "how": "把碎紙機搶回來，指指金庫", "tone": "polite", "to": "tenant"}
+      ],
+      "silence": "mum"
+    },
+    "window": {
+      "lines": [
+        {"id": "window_1", "who": "npc", "text": "沒有窗戶，才是重點！不用洗！", "how": "零秒把缺點翻成優點", "mood": "smug", "vol": "normal"},
+        {"id": "window_2", "who": "crowd", "text": "那我家漏水，也是優點嗎？", "how": "累，但是忍不住", "mood": "neutral", "vol": "low", "cam": "two"},
+        {"id": "window_3", "who": "npc", "text": "水景宅！", "how": "手指一彈，毫不猶豫", "mood": "cheerful", "vol": "loud", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "那我們分行呢", "who": "you", "say": "那這間分行，你會怎麼賣？", "how": "好奇，托著下巴", "tone": "warm", "to": "branch"},
+        {"label": "真的有人買嗎", "who": "you", "say": "講半天，有人要買嗎？", "how": "直接戳", "tone": "blunt", "to": "open"}
+      ],
+      "silence": "mum"
+    },
+    "tenant": {
+      "lines": [
+        {"id": "tenant_1", "who": "npc", "text": "有租客？太好了！自帶現金流！", "how": "更興奮，筆記本翻頁", "mood": "cheerful", "vol": "normal", "cam": "close"},
+        {"id": "tenant_2", "who": "boss", "text": "誰在外面吵？我在盤點。", "how": "從金庫探頭，臉上有枕頭印", "mood": "scared", "vol": "low", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "請房客出來談", "who": "you", "say": "就是他。每天住四個小時。", "how": "指著襄理，介紹得很清楚", "tone": "deadpan", "to": "open"},
+        {"label": "他還會唱歌", "who": "you", "say": "附伴唱。整棟都聽得到。", "how": "補充物件特色，學他的口氣", "tone": "snarky", "to": "branch"}
+      ],
+      "silence": "mum"
+    },
+    "branch": {
+      "lines": [
+        {"id": "branch_1", "who": "npc", "text": "這間喔？一樓店面，人潮多，情緒穩定。", "how": "轉一圈，拿出推銷的聲音", "mood": "smug", "vol": "normal"},
+        {"id": "branch_2", "who": "crowd", "text": "好了沒啊！我等四十分鐘了！", "how": "從後面怒吼，椅子都在震", "mood": "angry", "vol": "shout", "cam": "two"},
+        {"id": "branch_3", "who": "npc", "text": "你聽，生活機能很好。", "how": "手一攤，像在介紹鳥叫聲", "mood": "cheerful", "vol": "normal"},
+        {"id": "branch_4", "who": "npc", "text": "員工附送，不拆賣。", "how": "湊近，看著你，笑得很專業", "mood": "smug", "vol": "low", "cam": "close"},
+        {"id": "branch_5", "who": "you", "text": "……那我，值多少？", "how": "停兩秒，聲音很乾", "mood": "neutral", "vol": "normal"},
+        {"id": "branch_6", "who": "npc", "text": "您喔，屋齡新，但是，看得出來都沒在保養。", "how": "打量你的黑眼圈，誠實估價", "mood": "polite", "vol": "normal"}
+      ],
+      "end": {"outcome": "stay_served", "log": "來賓對本行進行估價，將民眾抱怨列為生活機能，行員列為附屬設備。", "set": ["realtor_met"]}
+    },
+    "open": {
+      "lines": [
+        {"id": "open_1", "who": "npc", "text": "來來來！後面的都進來看！帶看！", "how": "拉開排隊線，一口氣帶八個人往裡走", "mood": "cheerful", "vol": "loud", "cam": "two", "act": "wave"},
+        {"id": "open_2", "who": "guard", "text": "先生，那個不能……欸，真的滿涼的。", "how": "想攔，走到門口，吹到冷氣", "mood": "scared", "vol": "normal", "cam": "two"},
+        {"id": "open_3", "who": "boss", "text": "出去！這是我的……這是銀行的！", "how": "抱著枕頭護在門口，拖鞋掉一隻", "mood": "scared", "vol": "shout", "cam": "push", "act": "guard"},
+        {"id": "open_4", "who": "crowd", "text": "我出兩千九！", "how": "被氣氛感染，舉手", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "open_5", "who": "crowd", "text": "三千！含枕頭！", "how": "自己跟自己加價，停不下來", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "open_6", "who": "npc", "text": "成交！", "how": "搥下去，拿印章當槌子，整間鼓掌", "mood": "cheerful", "vol": "shout", "cam": "push", "act": "cheer"}
+      ],
+      "end": {"outcome": "stay_loud", "log": "來賓於本行舉辦帶看，金庫以三千萬元（含枕頭）口頭成交，本行否認效力。", "set": ["realtor_met"]}
+    },
+    "mum": {
+      "lines": [
+        {"id": "mum_1", "who": "npc", "text": "您這麼冷靜，一定是投資客。", "how": "肅然起敬，名片雙手奉上", "mood": "smug", "vol": "normal", "cam": "close"},
+        {"id": "mum_2", "who": "npc", "text": "好啦，我說實話。我三個月沒成交了。", "how": "名片舉著，手有點痠", "mood": "plead", "vol": "low"},
+        {"id": "mum_3", "who": "npc", "text": "所以您坐的這張椅子，考慮賣嗎？", "how": "立刻轉移目標，蹲下去看輪子", "mood": "cheerful", "vol": "normal"},
+        {"id": "mum_4", "who": "peipei", "text": "那張會自己滑，要加價。", "how": "從隔壁插嘴，懂行", "mood": "smug", "vol": "normal", "cam": "two"}
+      ],
+      "end": {"outcome": "stay_served", "log": "來賓轉而對本行辦公椅開價八百元，資深行員還價一千二。", "set": ["realtor_met"]}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "……採光突然變好了，有星星。", "how": "晃一下，還是在講優點", "mood": "smug", "vol": "normal", "cam": "push"},
+      {"id": "hit_2", "who": "npc", "text": "這個丟擲距離，動線很流暢。", "how": "點頭，寫進筆記", "mood": "polite", "vol": "normal"}
+    ],
+    "end": {"outcome": "stay_hit", "log": "來賓遭物品擊中，稱讚本行動線流暢。", "set": ["realtor_met"]}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "空屋了！馬上可以交屋！", "how": "對空窗口拍照，已經上傳", "mood": "cheerful", "vol": "normal", "cam": "wide"},
+      {"id": "leave_2", "who": "crowd", "text": "她只是去印東西。", "how": "嘆氣，手機上看到物件了", "mood": "complain", "vol": "normal", "cam": "two"}
+    ],
+    "end": {"outcome": "wait_ignored", "log": "承辦行員離席兩分鐘，三號窗口已遭刊登為套房出租。", "set": ["realtor_met"]}
+  }
+}

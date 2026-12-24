@@ -1,0 +1,129 @@
+{
+  "id": "lin_1",
+  "title": "說我不在",
+  "arc": "lin",
+  "needs": [],
+  "weight": 2,
+  "with": "boss",
+  "cast": {
+    "phone": {"name": "歌唱節目的製作人", "voice": "Achernar", "persona": "三十多歲女性，只從電話裡出現，有電話音質。聲音柔、快、熱情，標準國語，講話像在錄外景，非常有耐心地追著人跑。"}
+  },
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "boss", "text": "桂圓，等一下電話響，說我不在。", "how": "從金庫門後探出半個頭，氣音，領帶歪的", "mood": "scared", "vol": "whisper", "cam": "close", "act": "cup"},
+        {"id": "a_2", "who": "boss", "text": "不管是誰，不管響幾聲。", "how": "左右張望，喉結動一下", "mood": "scared", "vol": "whisper"}
+      ],
+      "choices": [
+        {"label": "您欠錢喔", "who": "you", "say": "襄理，您是不是欠人家錢？", "how": "直接問，眼神同情", "tone": "blunt", "to": "debt"},
+        {"label": "可是您在啊", "who": "you", "say": "可是您在啊。", "how": "看著他，陳述事實", "tone": "deadpan", "to": "here"}
+      ],
+      "silence": "ring"
+    },
+    "debt": {
+      "lines": [
+        {"id": "debt_1", "who": "boss", "text": "我堂堂一個襄理，會欠錢？", "how": "壓低聲音，自尊心受傷", "mood": "angry", "vol": "low", "cam": "close"},
+        {"id": "debt_2", "who": "boss", "text": "……是欠人家，一個答覆。", "how": "想了想，比較精確地更正", "mood": "scared", "vol": "whisper"}
+      ],
+      "choices": [
+        {"label": "我幫您接", "who": "you", "say": "電話響了，我幫您接。", "how": "嘆氣，手已經放在話筒上", "tone": "warm", "to": "ring"},
+        {"label": "是女朋友嗎", "who": "you", "say": "喔──是感情問題。", "how": "拖長音，眉毛挑起來", "tone": "snarky", "to": "mis"}
+      ],
+      "silence": "mum"
+    },
+    "here": {
+      "lines": [
+        {"id": "here_1", "who": "boss", "text": "從現在開始，我不在。", "how": "蹲下去，躲到櫃檯底下，膝蓋喀一聲", "mood": "angry", "vol": "whisper"},
+        {"id": "here_2", "who": "peipei", "text": "襄理，你踩到我的團購了。", "how": "往下看一眼，見怪不怪", "mood": "complain", "vol": "normal", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "我接了喔", "who": "you", "say": "電話響了。我接囉？", "how": "對著桌子底下說話，很自然", "tone": "polite", "to": "ring"},
+        {"label": "您踩到什麼", "who": "you", "say": "下面還有位置嗎？我也想躲。", "how": "彎下腰，非常認真", "tone": "snarky", "to": "mis"}
+      ],
+      "silence": "mum"
+    },
+    "mis": {
+      "lines": [
+        {"id": "mis_1", "who": "boss", "text": "你不要亂想！我結婚二十六年了！", "how": "急得聲音變高，又趕快壓下來", "mood": "angry", "vol": "low", "cam": "close"},
+        {"id": "mis_2", "who": "peipei", "text": "二十六年，才要小心。", "how": "不知道什麼時候已經站在旁邊", "mood": "smug", "vol": "normal", "cam": "two"},
+        {"id": "mis_3", "who": "boss", "text": "拜託，接就對了，不要說我會唱……不要說我在。", "how": "講太快，差點說溜嘴", "mood": "plead", "vol": "whisper"}
+      ],
+      "choices": [
+        {"label": "會唱什麼", "who": "you", "say": "會唱……什麼？", "how": "慢慢瞇起眼睛，電話剛好響了", "tone": "blunt", "to": "ring"},
+        {"label": "直接幫他擋", "who": "you", "say": "喂，您好。林先生不在喔。", "how": "鈴一響就接，語氣平得像錄音", "tone": "deadpan", "to": "away"}
+      ],
+      "silence": "mum"
+    },
+    "ring": {
+      "lines": [
+        {"id": "ring_1", "who": "phone", "text": "您好！請問林先生在嗎？三十七號的林先生！", "how": "熱情洋溢，背景有人在試麥克風", "mood": "cheerful", "vol": "normal"},
+        {"id": "ring_2", "who": "boss", "text": "三十七號不在！", "how": "在桌子底下用氣音大喊，拼命揮手", "mood": "scared", "vol": "whisper", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "他不在", "who": "you", "say": "不好意思，他不在喔。", "how": "標準語氣，腳邊有人鬆一口氣", "tone": "polite", "to": "away"},
+        {"label": "他說他不在", "who": "you", "say": "他說，他不在。", "how": "一字不漏轉達，學的是阿凱", "tone": "snarky", "to": "says"},
+        {"label": "三十七號是什麼", "who": "you", "say": "請問，三十七號，是什麼的三十七號？", "how": "拿起筆，心跳變快", "tone": "blunt", "to": "num"}
+      ],
+      "silence": "breath"
+    },
+    "away": {
+      "lines": [
+        {"id": "away_1", "who": "phone", "text": "沒關係！我每天都會打！打到他答應為止！", "how": "完全沒被打擊，活力十足", "mood": "cheerful", "vol": "normal"},
+        {"id": "away_2", "who": "boss", "text": "每天……", "how": "從桌子底下傳來，像氣球漏氣", "mood": "plead", "vol": "whisper"},
+        {"id": "away_3", "who": "peipei", "text": "欠債的，都是這樣講。", "how": "幫忙下註解，開始打給別的分行", "mood": "smug", "vol": "normal", "cam": "two"}
+      ],
+      "end": {"outcome": "stay_shift", "log": "來電者尋找三十七號林先生。經襄理本人確認，襄理不在。", "set": ["lin_met"], "later": {"after": 260, "scene": "lin_2"}}
+    },
+    "says": {
+      "lines": [
+        {"id": "says_1", "who": "phone", "text": "他說的？所以他在旁邊？", "how": "反應很快，聲音更亮了", "mood": "neutral", "vol": "normal"},
+        {"id": "says_2", "who": "boss", "text": "我不在！", "how": "忍不住站起來喊，頭撞到桌子，全大廳回頭", "mood": "scared", "vol": "shout", "cam": "push"},
+        {"id": "says_3", "who": "phone", "text": "林先生！您的聲音好有共鳴！", "how": "感動，像挖到寶", "mood": "cheerful", "vol": "normal"},
+        {"id": "says_4", "who": "boss", "text": "……嘟，嘟，嘟。", "how": "搶過話筒，用嘴巴製造斷線聲", "mood": "scared", "vol": "normal"}
+      ],
+      "end": {"outcome": "stay_shift", "log": "襄理於大廳高聲宣布其不在。來電者對其共鳴表示讚賞。", "set": ["lin_met"], "later": {"after": 260, "scene": "lin_2"}}
+    },
+    "num": {
+      "lines": [
+        {"id": "num_1", "who": "phone", "text": "他沒跟你們說喔？他很厲害欸！", "how": "驚喜，準備長篇大論", "mood": "cheerful", "vol": "normal"},
+        {"id": "num_2", "who": "boss", "text": "桂圓。考績。", "how": "從牙縫裡擠出四個字，冷汗滴在鞋子上", "mood": "furious", "vol": "whisper", "cam": "close"},
+        {"id": "num_3", "who": "you", "text": "……他不在。但是三十七號，我記下來了。", "how": "笑容可掬，對著話筒，眼睛看著襄理", "mood": "polite", "vol": "normal"}
+      ],
+      "end": {"outcome": "stay_shift", "log": "來電者稱襄理「很厲害」。襄理提及考績二字，原因待查。", "set": ["lin_clue", "lin_met"], "later": {"after": 260, "scene": "lin_2"}}
+    },
+    "breath": {
+      "lines": [
+        {"id": "breath_1", "who": "phone", "text": "喂？我聽到兩個人在呼吸喔。", "how": "停一下，聽得很仔細", "mood": "neutral", "vol": "normal"},
+        {"id": "breath_2", "who": "boss", "text": "你先停。", "how": "用氣音命令你停止呼吸，自己臉已經脹紅", "mood": "scared", "vol": "whisper", "cam": "close"},
+        {"id": "breath_3", "who": "peipei", "text": "三個啦，我也在。", "how": "湊過來，還咬著蛋捲", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "breath_4", "who": "phone", "text": "好熱鬧喔！那我明天再打！", "how": "開心掛掉，三個人同時大口吸氣", "mood": "cheerful", "vol": "normal"}
+      ],
+      "end": {"outcome": "stay_shift", "log": "本行三名同仁集體暫停呼吸，歷時十九秒。", "set": ["lin_met"], "later": {"after": 260, "scene": "lin_2"}}
+    },
+    "mum": {
+      "lines": [
+        {"id": "mum_1", "who": "boss", "text": "響了，響了，你快接。", "how": "從桌子底下拉你的裙角", "mood": "scared", "vol": "whisper", "cam": "close"},
+        {"id": "mum_2", "who": "boss", "text": "……你也不在嗎？", "how": "等了三聲，開始懷疑世界", "mood": "plead", "vol": "whisper"},
+        {"id": "mum_3", "who": "peipei", "text": "喂，桂圓銀行。襄理喔？在桌子底下。", "how": "伸手過來接了，講得像在報天氣", "mood": "polite", "vol": "normal", "cam": "two"},
+        {"id": "mum_4", "who": "boss", "text": "珮珮！", "how": "整個人彈起來，頭撞到桌板，咚一聲", "mood": "furious", "vol": "shout", "cam": "push"},
+        {"id": "mum_5", "who": "phone", "text": "林先生！您的聲音，好有穿透力！", "how": "電話裡傳來，驚喜萬分", "mood": "cheerful", "vol": "normal"}
+      ],
+      "end": {"outcome": "stay_shift", "log": "資深行員向來電者說明襄理位置。襄理隨後自行現身。", "set": ["lin_met"], "later": {"after": 260, "scene": "lin_2"}}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "boss", "text": "噢！你打我幹嘛！我不在欸！", "how": "摸著頭站起來，立場堅定", "mood": "angry", "vol": "loud", "cam": "push", "act": "guard"},
+      {"id": "hit_2", "who": "boss", "text": "……噓，沒有人看到吧。", "how": "發現全大廳都看到了，又慢慢蹲回去", "mood": "scared", "vol": "whisper"}
+    ],
+    "end": {"outcome": "stay_hit", "log": "承辦行員擊中不在場之襄理。", "set": ["lin_met"], "later": {"after": 260, "scene": "lin_2"}}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "boss", "text": "桂圓？你去哪？電話在響欸！", "how": "氣音慘叫，不敢探頭", "mood": "scared", "vol": "whisper", "cam": "wide"},
+      {"id": "leave_2", "who": "boss", "text": "您好，桂圓銀行……這裡沒有人。", "how": "自己接起來，裝成女生的聲音", "mood": "polite", "vol": "normal"}
+    ],
+    "end": {"outcome": "stay_ignored", "log": "承辦行員離席。襄理自行接聽，表示本行沒有人。", "set": ["lin_met"], "later": {"after": 260, "scene": "lin_2"}}
+  }
+}
