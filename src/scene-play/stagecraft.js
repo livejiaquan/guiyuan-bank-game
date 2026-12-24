@@ -1,4 +1,5 @@
 // 對手戲的「道具和特效」：劇本每一句可以多兩個欄位，這裡照著演。只看欄位，不認得是哪一段戲。
+//   "fx": "pile"  桌上有一堆東西時，這句鏡頭退一點讓那堆入鏡
 //   "prop": "whistle"            從這句開始手上拿著，直到換別的或 "prop": ""。寫在 cast.npc.prop 就是一進場就拿著
 //   "fx": "cash" 或 ["tears", "drop:pen,mouse"]     這句話一開始就演；前面加「npc.」「boss.」「crowd.」是別人演，沒寫就是講的人自己
 // 有哪些 fx、各要寫什麼，見 docs/scenes/README.md。特效的時間跟著遊戲的 dt（暫停就停住），收場一律走 end()。
@@ -18,6 +19,9 @@ const LITTER = LOW ? 22 : 44; // 地上最多留幾樣，超過就收掉最舊�
 const DECK = COUNTER_TOP + 0.062, BOSS = V(-0.62, 0, 1.36), SKID = 1.25, ASIDE = V(0.42, 0.12, 1.75), OVER = V(-0.12, 0.26, 1.05); // OVER：送禮時從他左後方看過去，彎下去的背後面就是客人的臉
 // ASIDE：看襄理鞠躬時鏡頭退到後面，他和客人才會在同一個畫面裡
 const BIG = 1.3; // 掉出來的東西放大一點，手機上才看得清楚
+
+// 倒出來的一堆：[左右, 前後, 墊高]，中間疊起來
+const SPREAD = [[0, 0], [-0.24, 0.02], [0.23, 0], [-0.12, 0.1], [0.12, 0.1], [0.03, 0.02, 0.09], [-0.33, 0.1], [0.33, 0.1], [-0.02, 0.16], [-0.16, -0.05, 0.03], [0.18, -0.04, 0.03], [0.24, 0.16]];
 
 // 水滴和煙：一池共用的小球，不管幾個人在哭都是兩個 draw call
 class Bits {
@@ -42,7 +46,7 @@ class Bits {
 }
 const UP = V(0, 1, 0);
 // 掉到櫃檯、地上的聲音（真實錄音）和音高
-const LAND = { penholder: ['clatter_small', 1], mouse: ['o_plastic_1', 1.1], candy: ['o_click', 1.2], pen: ['o_click', 1], shoe: ['o_wood_1', 0.8], tape: ['o_plastic_2', 0.8], wallet: ['o_book_1', 1], button: ['o_click', 1.5], whistle: ['o_click', 0.9], sample: ['o_paper_1', 1.1], calculator: ['o_plastic_2', 1], clipboard: ['o_wood_2', 1] };
+const LAND = { penholder: ['clatter_small', 1], mouse: ['o_plastic_1', 1.1], candy: ['o_click', 1.2], pen: ['o_click', 1], shoe: ['o_wood_1', 0.8], tape: ['o_plastic_2', 0.8], wallet: ['o_book_1', 1], button: ['o_click', 1.5], whistle: ['o_click', 0.9], sample: ['o_paper_1', 1.1], card: ['o_paper_1', 1.3], raincoat: ['cloth_rustle', 0.9], hat: ['o_soft', 1.1], oil: ['o_click', 0.85], cookie: ['o_paper_1', 0.9], calculator: ['o_plastic_2', 1], clipboard: ['o_wood_2', 1] };
 
 export class Craft {
   constructor(play) {
@@ -106,6 +110,7 @@ export class Craft {
   }
 
   // ---------- 手上拿的 ----------
+  free(p) { if (GEAR[this.held.get(p)?.name]?.on !== 'head') this.hold(p, ''); } // 手空出來；含在嘴裡的不用放
   hold(p, name) {
     const old = this.held.get(p); if (old) { old.mesh.removeFromParent(); this.held.delete(p); if (p.gear?.mesh === old.mesh) p.gear = null; }
     if (!name || !p?._model) return null;
@@ -117,7 +122,7 @@ export class Craft {
     mesh.traverse((o) => { o.castShadow = false; });
     const it = { mesh: root, name, side: i ? 1 : -1 }; this.held.set(p, it); p.gear = { mesh: root, name: G.name ?? name, id: name, hit: G.hit, side: it.side, live: G.live, drop: () => { if (!G.live && root.parent) { const at = root.getWorldPosition(V()); root.removeFromParent(); p.gear = null; this.litter(make(name), G.kind ?? name, at, V(rnd(-0.5, 0.5), 1.2, rnd(-0.4, 0.4))); } } }; // 打起來（game/rage.js）也用這一個
     // 道具永遠朝著人的前方站直，不跟著手腕亂轉；揮的時候才跟著手
-    it.a = this.run(() => upright(p, it), null); upright(p, it);
+    if (!G.on) { it.a = this.run(() => upright(p, it), null); upright(p, it); }
     return it;
   }
   // 手上的掉到地上（被打、被搶）
@@ -135,6 +140,22 @@ export class Craft {
     while (all.length > LITTER) P.remove(all.shift());
     const snd = LAND[kind]; let n = 0; if (snd) this.run(() => { if (p.bounces > n) { n = p.bounces; this.sound(snd[0], p.mesh.position, { volume: Math.max(0.3, 1 - n * 0.3), rate: snd[1] * rnd(0.92, 1.1), prio: 3 }); } return p.dead || p.resting || n > 2; });
     return p;
+  }
+  // 掉在檯面上：弧線和彈跳都先算好，彈兩下就停在 to，不會滾出畫面；停住之後才交給物理，一樣可以撿、可以丟
+  plop(k, from, to, up = 1.3) {
+    const m = make(k), snd = LAND[k] ?? ['o_paper_1', 1]; m.scale.multiplyScalar(BIG); m.position.copy(from); this.s.scene.add(m); let t = 0, n = 0, at = from.clone(), T = (up + Math.sqrt(up * up + 19.6 * Math.max(0.01, from.y - to.y))) / 9.8, y0 = from.y, vy = up, done = false; const tilt = rnd(-0.9, 0.9), yaw = rnd(-0.5, 0.5);
+    this.run((dt) => {
+      t += dt; const j = Math.min(1, t / T); if (n === 0) { m.position.x = at.x + (to.x - at.x) * j; m.position.z = at.z + (to.z - at.z) * j; }
+      m.position.y = Math.max(to.y, y0 + vy * t - 4.9 * t * t); const lean = tilt * (n === 0 ? Math.sin(j * Math.PI) : 0.3 * Math.sin(j * Math.PI) / n); m.rotation.set(lean, yaw * (n ? 1 : j), lean * 0.6);
+      if (j < 1) return false;
+      this.sound(snd[0], to, { volume: Math.max(0.3, 1 - n * 0.35), rate: snd[1] * rnd(0.94, 1.08), prio: 3 }); if (++n < 3) { t = 0; y0 = to.y; vy = n === 1 ? 1.05 : 0.5; T = vy / 4.9; return false; }
+      m.position.copy(to); m.rotation.set(0, yaw, 0); done = true; return true;
+    }, () => { if (!done) return m.removeFromParent(); const p = this.rest(m, GEAR[k].kind ?? k); if (!p) m.removeFromParent(); });
+  }
+  // 已經停好的東西登記成可以撿的散落物
+  rest(mesh, kind) {
+    const P = this.P; if (!P?.spawn) return null; const p = P.spawn(kind, mesh.position.clone(), V(), { mesh, ttl: 150, spin: 0 }), all = this.m.litter = (this.m.litter ?? []).filter((x) => !x.dead);
+    p.resting = true; p.grounded = false; p.bounces = 1; all.push(p); this.m.catches?.looseList.push(p); while (all.length > LITTER) P.remove(all.shift()); return p;
   }
   // 朝鏡頭灑一把
   spray(kind, n, from, speed, wide = 0.9) {
@@ -179,20 +200,26 @@ export class Craft {
   // 衣服裡掉出來，蹦到櫃檯上。drop:penholder,mouse
   $drop(p, list) {
     if (!p) return; p.setAction('stage_shake'); p.setExpression('shocked'); if (this.held.get(p)?.name === 'belly') this.hold(p, '');
-    this.see(p, 0.2, 0.6, 0.35 + list.length * 0.24 + 0.45); this.spot = V(p.group.position.x, DECK, -0.3); this.later(0.8 + list.length * 0.24, () => { this.spot = null; });
+    this.see(p, 0.2, 0.6, 1.15 + list.length * 0.24); this.spot = V(p.group.position.x, DECK, -0.3); this.later(1.15 + list.length * 0.24, () => { this.spot = null; });
     if (list.includes(this.held.get(p)?.name)) this.hold(p, ''); // 本來拿著的掉了，手上就沒有了
+    const g = p.group.position, desk = g.z < 0.6 && g.z > -2, more = this.dropped; this.dropped = true;
     list.forEach((k, i) => this.later(0.3 + i * 0.24, () => {
-      // 往上彈一下，算好剛好落在檯面上，一個一個排開
-      const g = p.group.position, desk = g.z < 0.6 && g.z > -2, at = V(g.x + rnd(-0.06, 0.06), 1.14, g.z + 0.2 * (g.z < 0.6 ? 1 : -1)), up = rnd(1.5, 1.9);
-      const to = desk ? V(g.x + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.15 + rnd(-0.03, 0.03), DECK, -0.3 + rnd(-0.06, 0.1)) : V(at.x + rnd(-0.4, 0.4), 0, at.z + rnd(0.3, 0.6)), T = (up + Math.sqrt(up * up + 19.6 * (at.y - to.y))) / 9.8;
-      this.litter(make(k), GEAR[k].kind ?? k, at, V((to.x - at.x) / T, up, (to.z - at.z) / T)); this.sound('cloth_rustle', at, { volume: 0.7, rate: rnd(1.1, 1.5) });
+      const at = V(g.x + rnd(-0.03, 0.03), 1.16, g.z + 0.2 * (g.z < 0.6 ? 1 : -1));
+      if (desk) this.plop(k, at, more ? V(g.x + (i % 2 ? 0.14 : -0.02), DECK, -0.2) : V(g.x + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.13, DECK, -0.36 + (i % 3) * 0.05)); // 第一個停在正中間；後來又掉的排在前面一排
+      else this.litter(make(k), GEAR[k].kind ?? k, at, V(rnd(-0.4, 0.4), 1.6, -0.7));
+      this.sound('cloth_rustle', at, { volume: 0.7, rate: rnd(1.1, 1.5) });
     }));
   }
   // 整包倒出來。dump:wallet,candy,…
   $dump(p, list) {
-    if (!p) return; p.setAction('stage_dump'); this.see(p, 0.18, 0.6, 1.5);
-    list.forEach((k, i) => this.later(0.4 + i * 0.09, () => { const at = p.getHandPosition(V(), i % 2 ? 1 : -1); at.z += 0.12; this.litter(make(k), GEAR[k].kind ?? k, at, V(rnd(-0.9, 0.9), rnd(0, 0.7), rnd(0.4, 1.1))); if (i % 2 === 0) this.sound('clatter_small', at, { volume: 0.6, rate: rnd(0.9, 1.4) }); }));
+    if (!p) return; p.setAction('stage_dump'); this.see(p, 0.16, 0.5, 1.9); const g = p.group.position, bag = make('bag'), a = V(), b = V(); let t = 0; this.spot = V(g.x, DECK + 0.1, -0.34); this.later(1.9, () => { this.spot = null; }); this.s.scene.add(bag); this.sound('cloth_rustle', g, { volume: 1 });
+    this.run((dt) => { // 包包倒過來，兩手抓著抖
+      t += dt; p.getHandPosition(a, 1); p.getHandPosition(b, -1); bag.position.copy(a).add(b).multiplyScalar(0.5); bag.position.y -= 0.1; bag.position.z += 0.06; bag.rotation.set(Math.PI * (1 - smooth(t / 0.28)), p.group.rotation.y, Math.sin(t * 24) * 0.1 * (t > 0.3 && t < 1.25 ? 1 : 0)); bag.scale.setScalar(t > 1.5 ? Math.max(0.01, 1 - (t - 1.5) / 0.2) : 1); return t > 1.7;
+    }, () => bag.removeFromParent());
+    list.forEach((k, i) => this.later(0.42 + i * 0.075, () => { const at = bag.position.clone(); at.x += rnd(-0.08, 0.08); at.y -= 0.02; this.plop(k, at, V(g.x + SPREAD[i % 12][0], DECK + (SPREAD[i % 12][2] ?? 0), -0.33 + SPREAD[i % 12][1]), rnd(0.1, 0.5)); }));
   }
+  // 鏡頭退一點、往下帶，整句都看得到桌上那堆
+  $pile(p) { if (p) { const g = p.group.position; this.play.rig?.stage?.(p, 0.17, 0, (h) => { h.y += (DECK - h.y) * 0.42; h.z += (-0.42 - g.z) * 0.42; }); } }
   // 灑出來：scatter:sample,10
   $scatter(p, [k, n]) { if (!p) return; p.setAction('stage_fling'); this.see(p, 0.11, 0.42, 1.5); this.later(FLING, () => { const at = p.getHandPosition(V(), 1); at.y = Math.max(at.y, 1.3); this.spray(k, Math.min(+(n ?? 8), LOW ? 8 : 14), at, 2.8); this.sound('throw_whoosh', at); this.sound('o_paper_1', at); }); }
 
@@ -256,7 +283,7 @@ export class Craft {
 
   // 撕成兩半。tear:fine；tear:fine,charm 是撕完手上留下後面那張（貼的時候用）
   $tear(p, [k = 'paper']) {
-    if (!p?._model) return; p.setAction('stage_rip'); this.hold(p, ''); const one = sheet(k), a = V(), b = V(); this.s.scene.add(one); let t = 0; one.visible = false;
+    if (!p?._model) return; p.setAction('stage_rip'); this.free(p); const one = sheet(k), a = V(), b = V(); this.s.scene.add(one); let t = 0; one.visible = false;
     this.show(p, null, 0.17, 0);
     this.run((dt) => {
       t += dt; p.getHandPosition(a, 1); p.getHandPosition(b, -1); one.visible = t > 0.12; one.position.copy(a).add(b).multiplyScalar(0.5); one.position.y += 0.05; one.rotation.y = p.group.rotation.y; if (t < RIP) return false;
@@ -267,7 +294,7 @@ export class Craft {
   }
   // 貼。stick:fine 貼在你窗口旁的玻璃上；stick:charm,boss 貼在襄理額頭
   $stick(p, [k = 'paper', on]) {
-    if (!p) return; p.setAction('stage_stick'); this.hold(p, ''); const m = sheet(k), face = on && this.who(on); if (face) { const h = face._model?.head; this.later(0.42, () => { if (!h) return; h.add(m); m.position.set(0, 0.012, 0.106); m.scale.setScalar(0.8); let t = 0; this.sound('slap', p.group.position, { volume: 0.7, rate: 1.3 }); this.run((dt) => { t += dt; m.rotation.x = -0.12 - 0.22 * Math.max(0, Math.sin(t * 4.2)); return false; }, () => m.removeFromParent()); this.show(face, null, 0.2, 0.2); }); return; }
+    if (!p) return; p.setAction('stage_stick'); this.free(p); const m = sheet(k), face = on && this.who(on); if (face) { const h = face._model?.head; this.later(0.42, () => { if (!h) return; h.add(m); m.position.set(0, 0.012, 0.106); m.scale.setScalar(0.8); let t = 0; this.sound('slap', p.group.position, { volume: 0.7, rate: 1.3 }); this.run((dt) => { t += dt; m.rotation.x = -0.12 - 0.22 * Math.max(0, Math.sin(t * 4.2)); return false; }, () => m.removeFromParent()); this.show(face, null, 0.2, 0.2); }); return; }
     const to = V(p.group.position.x - 0.8, 1.68, -0.245), from = V(); let t = 0, at = null; this.s.scene.add(m); // 櫃檯側邊那片玻璃，朝著你
     this.play.rig?.stage?.(p, 0.13, 0.1, (h) => h.lerp(to, 0.55));
     this.run((dt) => { t += dt; if (t < 0.3) { p.getHandPosition(m.position, 1); from.copy(m.position); return false; } const j = Math.min(1, (t - 0.3) / 0.12); m.position.lerpVectors(from, to, j); m.rotation.z = 0.12 * j; m.scale.setScalar(1 + 0.25 * j); if (j < 1) return false; at = true; this.sound('slap', to, { volume: 0.8, rate: 1.25 }); this.play.rig?.jolt?.(0.15, 0.015);
@@ -277,7 +304,7 @@ export class Craft {
   // 遞過來放在你桌上；收走。give:letter、take:letter
   $give(p, [k]) {
     const you = !p; if (p) p.setAction('stage_give'); const m = isPaper(k) ? sheet(k, 0.15, 0.2) : make(k), from = V(), n = this.table.size, to = V((p?.group.position.x ?? 0) + 0.2 - n * 0.24, DECK, 0.02), flat = isPaper(k); let t = 0; this.s.scene.add(m); this.table.get(k)?.removeFromParent(); this.table.set(k, m);
-    if (p) this.hold(p, ''); this.run((dt) => { t += dt; if (p && t < REACH) { p.getHandPosition(m.position, 1); from.copy(m.position); m.rotation.y = p.group.rotation.y; return !m.parent; } if (you && t <= dt) from.copy(this.s.camera.position).add(V(0.15, -0.45, -0.2)); const j = smooth((t - (you ? 0 : REACH)) / 0.35); m.position.lerpVectors(from, to, j); m.position.y += Math.sin(j * Math.PI) * 0.08; m.rotation.x = flat ? -Math.PI / 2 * j : 0; if (j < 1) return false; this.sound(flat ? 'paper_slide' : 'o_plastic_2', to, { volume: 0.8 }); return true; });
+    if (p) this.free(p); this.run((dt) => { t += dt; if (p && t < REACH) { p.getHandPosition(m.position, 1); from.copy(m.position); m.rotation.y = p.group.rotation.y; return !m.parent; } if (you && t <= dt) from.copy(this.s.camera.position).add(V(0.15, -0.45, -0.2)); const j = smooth((t - (you ? 0 : REACH)) / 0.35); m.position.lerpVectors(from, to, j); m.position.y += Math.sin(j * Math.PI) * 0.08; m.rotation.x = flat ? -Math.PI / 2 * j : 0; if (j < 1) return false; this.sound(flat ? 'paper_slide' : 'o_plastic_2', to, { volume: 0.8 }); return true; });
   }
   $take(p, [k]) {
     if (!p) return; p.setAction('stage_give'); let m = this.table.get(k); if (!m) { m = isPaper(k) ? sheet(k, 0.15, 0.2) : make(k); m.position.set(p.group.position.x + 0.2, DECK, 0.02); if (isPaper(k)) m.rotation.x = -Math.PI / 2; this.s.scene.add(m); } this.table.delete(k);

@@ -41,6 +41,8 @@ node tools/check-scenes.mjs --docs   # 檢查，並重新產生這裡的 .md 和
 
 `act` 用 `src/characters/moves.js` 的動作名或 `performance.js` 的手勢名。約定範例裡的 `point` 沒有這個名字，指人請用 `jab`。奧客發飆的動作只給 `npc` 用：`slam`、`sweep`、`climb`、`charge`、`grab_tie`、`throw_at_you`、`spit_word`、`lie_down`、`call_crowd`。
 
+動作和道具（選填，全部種類見 `docs/anim/README.md`、`src/scene-play/stagecraft.js` 開頭）：句子加 `"fx": "cash:18"`（可以是陣列；換人做寫 `boss.enter`、`npc.drop:mouse`）、`"prop": "leek"`（從這句開始拿在手上，`""` 是放下）；一進場就拿著寫在 `cast.npc.prop`；`end.gloat` 指定贏了怎麼得意。欄位統一用 `node tools/set-fx.mjs` 加，不要手改，它會確認台詞沒被動到。
+
 ## 全部劇本
 
 ### 故事線

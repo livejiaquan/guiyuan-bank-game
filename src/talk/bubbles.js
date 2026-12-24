@@ -100,9 +100,10 @@ export class Bubbles {
     if (s.ring?.visible) { const r = this.#project(s.ring.position); if (r.front) taken.push({ x: r.x - 42, y: r.y - 42, w: 84, h: 84 }); } // 要點的東西
     const face = s.sceneplay?.face ?? (s.svc?.arrived ? s.svc.customer.person : null), zoom = 0.7 / Math.tan(s.camera.fov / 114.6); // 窗口客人的臉也不蓋
     if (face) { const r = this.#project(face.getHeadPosition(this.face ??= new THREE.Vector3())), k = Math.min(90 * Math.max(1, zoom), 0.2 * H * Math.max(1, zoom) / Math.max(0.5, r.d)); if (r.front) taken.push({ x: r.x - k, y: r.y - k, w: k * 2, h: k * 2.3 }); }
-    if (s.sceneplay?.keep) { const r = this.#project(this.keep = (this.keep ?? new THREE.Vector3()).copy(s.sceneplay.keep)); if (r.front) taken.push({ x: r.x - 60, y: r.y - 45, w: 120, h: 100 }); }
+    if (s.sceneplay?.keep && !s.sceneplay.low) { const r = this.#project(this.keep = (this.keep ?? new THREE.Vector3()).copy(s.sceneplay.keep)); if (r.front) taken.push({ x: r.x - 60, y: r.y - 45, w: 120, h: 100 }); }
     for (const b of this.list) {
       const p = b.person ? b.person.getHeadPosition(b.at ??= new THREE.Vector3()) : SPEAKER;
+      if (b.person && b.person === s.sceneplay?.low) p.copy(b.person.group.position).setY(0.86); // 彎著腰看不到臉：貼在他背上方，不擋手上捧的
       b.p = this.#project(b.person ? p.setY(p.y + 0.2) : p);
       b.rank = (b.dots ? 50 : 0) - (b.live > 0 ? 20 : 0) - (b.cust ? 10 : 0) - (b.angry ? 5 : 0) + b.p.d;
     }
@@ -115,10 +116,9 @@ export class Bubbles {
         const on = !b.line?.aside && b.p.front && b.p.x > -10 && b.p.x < W + 10 && b.p.y > 0 && b.p.y < H;
         const small = !b.dots && !b.a && b.person && b.p.d > FAR;
         if (small !== !!b.small) { b.small = small; b.el.classList.toggle('tiny', small); b.name.nextSibling.textContent = small ? '…' : b.text; if (small) b.svg?.remove(); b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; if (!small) this.#measure(b); }
-        if (b.person && b.person === s.sceneplay?.low && b.live > 0) at = null; // 字放下面
-        else if (on) at = this.#above(b, taken, W, H) ?? (b.cust && !b.dots ? this.#hat(b, W, H) : null);
+        if (on) at = this.#above(b, taken, W, H) ?? (b.cust && !b.dots ? this.#hat(b, W, H) : null);
         else if (!b.dots && !small && (!b.cust || b.line.aside)) at = this.#edge(b, taken, W, H);
-        mode = at ? (on ? 'head' : 'edge') : b.live > 0 && !b.dots && (b.a || b.cust || b.person === s.sceneplay?.low) ? 'bottom' : 'hide';
+        mode = at ? (on ? 'head' : 'edge') : b.live > 0 && !b.dots && (b.a || b.cust) ? 'bottom' : 'hide';
       }
       // 換地方要穩定一下才換，低頭抬頭的時候不會閃來閃去
       if (mode === 'head' && b.mode === 'edge') b.mode = null;

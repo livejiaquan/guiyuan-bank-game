@@ -46,7 +46,7 @@ async function open() {
           g.advance(1 / 15, 1 / 15);
           if (P.on) dur += 1 / 15;
           if (P.line && P.line !== last && P.line.state === 'said') { last = P.line; lines.push(`${P.line.name}：${P.line.text}`); }
-          if (P.on && g.camera.position.distanceTo(P.p.getHeadPosition()) < 0.5) over++; // 鏡頭鑽進臉裡
+          if (P.on && g.camera.position.distanceTo(P.p.getHeadPosition()) < 0.5) { over++; (window.__near ??= []).push([P.at, P.line?.text, P.p.action, P.rig?.name, +P.rig?.lean.toFixed(2)]); } // 鏡頭鑽進臉裡
           if (act && !act.did && act.when(P, s)) { act.did = true; act.run(P, s, g); }
           if (P.phase === 'choose' && seen !== P.path.length) { const w = picks[k] ?? 1; if (w === 0) { seen = P.path.length; k++; } else if (P.think > 0.2) { P.pick(w - 1); k++; } }
           if (Math.round(t * 15) % 30 === 0) await T.tick();
@@ -83,7 +83,7 @@ for (const [id, d] of Object.entries(defs)) {
 if (!only || only.includes('show')) for (const id of SHOW) jobs.push(async () => {
   const page = await open(), x = await page.evaluate((id) => window.__t.play(id, id === 'mama_boy' ? [1, 0, 2] : [1, 1, 1, 1, 1], { fast: false }), id);
   const last = x.path?.filter((p) => defs[id].nodes[p]).pop();
-  check(`${id} 照真的長度演完一遍`, x.out && x.out === defs[id].nodes[last]?.end?.outcome && clean(x), `${x.dur} 秒、${x.lines.length} 句、${x.out}${x.diff.length ? ' ' + x.diff : ''}${x.over ? ` 鏡頭進臉 ${x.over} 格` : ''}`); await page.context().close();
+  check(`${id} 照真的長度演完一遍`, x.out && x.out === defs[id].nodes[last]?.end?.outcome && clean(x), `${x.dur} 秒、${x.lines.length} 句、${x.out}${x.diff.length ? ' ' + x.diff : ''}${x.over ? ` 鏡頭進臉 ${x.over} 格 ${JSON.stringify(await page.evaluate(() => window.__near?.[0]))}` : ''}`); await page.context().close();
 });
 if (!only || only.includes('break')) {
   const BREAK = {

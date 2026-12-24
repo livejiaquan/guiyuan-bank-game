@@ -7,7 +7,7 @@ export const FX = {
   baby: { shame_1: 'npc.drop:penholder,candy,candy,pen', shame_3: 'npc.drop:mouse', back_1: 'coins:15', lie_3: 'gift:candybox', war_3: 'scatter:pen,8' },
   engineer_8d: { pocket_3: 'blush', back_1: 'take:passport' },
   fake_abc: { manager_1: 'tears', manager_2: 'bows', shame_2: 'blush' },
-  foreigner: { bag_1: 'dump:wallet,candy,cookie,pen,candy,tape,cookie', tea_2: 'tears' },
+  foreigner: { bag_1: 'dump:raincoat,hat,oil,card,wallet,cookie,candy,tape,pen,candy,card,cookie', bag_2: 'pile', tea_2: 'tears' },
   hao_1: { quiet_1: 'spit', paid_2: 'gift:bill500', mother_6: 'steam', card_3: 'steam' },
   hao_2: { point_2: 'tears', gang_2: 'blush', dock_2: 'gift:bill500' },
   hao_3: { a_2: 'give:letter' },

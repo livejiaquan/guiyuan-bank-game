@@ -47,7 +47,7 @@ const G = {
   type: () => types(['bomb', 'sly', 'victim']), type2: () => types(['leader', 'flop', 'runner']),
   async rule() {
     const page = await open('&greet=off'), run = (f) => page.evaluate(f);
-    let r = await run(async () => { const s = await T.fresh(), R = s.react.rage; const L = s.crowd.list.filter((c) => R.can(c)).slice(0, 6); for (const c of L) { R.only = 'bomb'; c.path = []; c.state = 'waiting'; R.add(c, 2); c.rage.lvl = 3; c.rage.next = 0.2; } let m = 0; await T.go(30, () => { m = Math.max(m, R.inside, s.crowd.list.filter((c) => c.pos.z > 0.68 && c.rage?.mode !== 'exit' && !/leaving/.test(c.state)).length); return false; }); return { n: L.length, m }; });
+    let r = await run(async () => { let s = await T.fresh(), R = s.react.rage; for (let i = 0; i < 6 && s.crowd.list.filter((c) => R.can(c)).length < 6; i++) { s = await T.fresh(); R = s.react.rage; } const L = s.crowd.list.filter((c) => R.can(c)).slice(0, 6); for (const c of L) { R.only = 'bomb'; c.path = []; c.state = 'waiting'; R.add(c, 2); c.rage.lvl = 3; c.rage.next = 0.2; } let m = 0; await T.go(30, () => { m = Math.max(m, R.inside, s.crowd.list.filter((c) => c.pos.z > 0.68 && c.rage?.mode !== 'exit' && !/leaving/.test(c.state)).length); return false; }); return { n: L.length, m }; });
     check('六個人一起鬧，櫃檯裡同時最多 3 位', r.n >= 5 && r.m <= 3 && r.m >= 2, r);
     r = await run(async () => { const s = await T.fresh(), R = s.react.rage, out = []; for (const a of ['grandma', 'uncle']) { const c = s.debugArch(a, { fragile: true }); if (!c) continue; await T.go(1); s.debugHit('ticket', c); s.debugHit('stamp', c); await T.go(4); out.push([a, R.can(c), !!c.rage]); } return out; });
     check('長輩、弱勢的人不會變成奧客', r.length && r.every((x) => !x[1] && !x[2]), r);

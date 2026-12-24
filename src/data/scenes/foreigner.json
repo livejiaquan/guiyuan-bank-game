@@ -77,8 +77,8 @@
     },
     "bag": {
       "lines": [
-        {"id": "bag_1", "who": "npc", "text": "有啦，在包包裡，你等我！", "how": "整個包包倒出來，東西滾滿櫃檯", "mood": "cheerful", "vol": "normal", "fx": "dump:wallet,candy,cookie,pen,candy,tape,cookie"},
-        {"id": "bag_2", "who": "npc", "text": "集點卡、機車雨衣、進香的帽子、綠油精……", "how": "一樣一樣擺，像在擺攤", "mood": "neutral", "vol": "low"},
+        {"id": "bag_1", "who": "npc", "text": "有啦，在包包裡，你等我！", "how": "整個包包倒出來，東西滾滿櫃檯", "mood": "cheerful", "vol": "normal", "fx": "dump:raincoat,hat,oil,card,wallet,cookie,candy,tape,pen,candy,card,cookie"},
+        {"id": "bag_2", "who": "npc", "text": "集點卡、機車雨衣、進香的帽子、綠油精……", "how": "一樣一樣擺，像在擺攤", "mood": "neutral", "vol": "low", "fx": "pile"},
         {"id": "bag_3", "who": "crowd", "text": "進香？你走哪一年的！", "how": "整個人站起來", "mood": "cheerful", "vol": "loud", "cam": "two"}
       ],
       "choices": [
