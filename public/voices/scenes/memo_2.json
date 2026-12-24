@@ -24,7 +24,7 @@
 "seconds": 3.68
 },
 "sc_memo_2_cook_1": {
-"seconds": 4.2
+"seconds": 4.6
 },
 "sc_memo_2_cook_2": {
 "seconds": 4.08
@@ -57,7 +57,7 @@
 "seconds": 3.88
 },
 "sc_memo_2_leave_2": {
-"seconds": 3.19
+"seconds": 4.24
 },
 "sc_memo_2_mum_1": {
 "seconds": 3.68
@@ -102,7 +102,7 @@
 "seconds": 2.04
 },
 "sc_memo_2_rice_1": {
-"seconds": 2.27
+"seconds": 0.74
 },
 "sc_memo_2_rice_2": {
 "seconds": 1.26

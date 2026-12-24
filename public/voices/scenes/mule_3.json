@@ -6,6 +6,12 @@
 "seconds": 2.96,
 "mute": [
 "幹"
+],
+"cut": [
+[
+0,
+1.2
+]
 ]
 },
 "sc_mule_3_a_c1": {
@@ -135,10 +141,10 @@
 "seconds": 3.35
 },
 "sc_mule_3_rob_4": {
-"seconds": 1.76
+"seconds": 1.81
 },
 "sc_mule_3_smile_1": {
-"seconds": 1.35
+"seconds": 1.69
 },
 "sc_mule_3_smile_2": {
 "seconds": 3.14

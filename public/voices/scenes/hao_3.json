@@ -54,6 +54,12 @@
 "seconds": 0.35,
 "mute": [
 "幹"
+],
+"cut": [
+[
+0,
+0.26
+]
 ]
 },
 "sc_hao_3_hit_r2": {
@@ -156,7 +162,7 @@
 "seconds": 3.66
 },
 "sc_hao_3_small_c1": {
-"seconds": 1.29
+"seconds": 0.71
 },
 "sc_hao_3_small_c2": {
 "seconds": 4.18

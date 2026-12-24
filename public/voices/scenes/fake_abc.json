@@ -93,6 +93,12 @@
 "seconds": 3.92,
 "mute": [
 "機車"
+],
+"cut": [
+[
+0.62,
+1.56
+]
 ]
 },
 "sc_fake_abc_native_r2": {
@@ -138,7 +144,7 @@
 "seconds": 3.61
 },
 "sc_fake_abc_save_r2": {
-"seconds": 2.23
+"seconds": 3.74
 },
 "sc_fake_abc_shame_1": {
 "seconds": 1.91

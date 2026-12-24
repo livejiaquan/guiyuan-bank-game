@@ -298,6 +298,7 @@ def main(argv):
     ap.add_argument("--scenes", help="改錄這個資料夾裡的對手戲劇本")
     ap.add_argument("--keys", help="只錄這些 key（檔案，一行一個）")
     ap.add_argument("--redo", help="這些 key 就算錄過也重錄（檔案，一行一個）")
+    ap.add_argument("--clear", action="store_true", help="唸糊了的重錄用：多交代一句咬字清楚、照字唸（不算進 hash）")
     ap.add_argument("--restyle", action="store_true", help="對手戲：字沒改、演法改過的也重錄。中斷再跑不會重複錄")
     ap.add_argument("--use-reserve", action="store_true", help="動用留給第二批的錢")
     ap.add_argument("--out", help="存到別的資料夾試聽，不動遊戲裡的音檔")
@@ -330,6 +331,9 @@ def main(argv):
     if a.scenes:
         scene_report(clips)
     stamp = scene_hash if a.scenes else clip_hash
+    if a.clear:
+        for c in clips:
+            c["push"] = c.get("push", "") + " 重要：每個字都要唸清楚、唸完整，手機喇叭也聽得懂；語速比平常稍慢。只唸台詞上的字，不要多加語助詞、笑聲或別的字。"
     same = (lambda c: lock.get(c["key"], "").split(":")[0] == stamp(c).split(":")[0]) if a.scenes and not a.restyle else (lambda c: lock.get(c["key"]) == stamp(c))
     todo = [c for c in clips if c["key"] in redo or not same(c) or not (out / f"{c['key']}.mp3").exists()]
     if a.scenes:

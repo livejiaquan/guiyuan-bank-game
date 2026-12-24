@@ -129,12 +129,18 @@
 "seconds": 5.12
 },
 "sc_foreigner_scooter_2": {
-"seconds": 3.06
+"seconds": 3.2
 },
 "sc_foreigner_scooter_3": {
 "seconds": 2.25,
 "mute": [
 "靠腰"
+],
+"cut": [
+[
+0,
+0.88
+]
 ]
 },
 "sc_foreigner_scooter_5": {

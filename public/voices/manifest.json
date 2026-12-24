@@ -1,7 +1,7 @@
 {
 "boss_hit_0": {
 "text": "你、你幹什麼！我要記你一筆！",
-"seconds": 2.66
+"seconds": 2.97
 },
 "boss_hit_1": {
 "text": "這……這也是服務熱忱嗎？",
@@ -577,7 +577,7 @@
 },
 "coworker_nag_6": {
 "text": "主管問就說我在對帳。",
-"seconds": 2.93
+"seconds": 2.84
 },
 "coworker_nag_7": {
 "text": "你動作可以快一點嗎？我看了都累。",
@@ -890,7 +890,7 @@
 "seconds": 1.91
 },
 "t_1034tcd": {
-"seconds": 2.27
+"seconds": 2.25
 },
 "t_103xlrs": {
 "seconds": 3.97
@@ -914,7 +914,7 @@
 "seconds": 1.53
 },
 "t_10diqiw": {
-"seconds": 1.58
+"seconds": 2.51
 },
 "t_10hwm10": {
 "seconds": 3.9,
@@ -1181,7 +1181,7 @@
 "seconds": 3.31
 },
 "t_13437in": {
-"seconds": 3.46
+"seconds": 3.18
 },
 "t_135zc5t": {
 "seconds": 6.23
@@ -1428,7 +1428,7 @@
 "seconds": 2.95
 },
 "t_16ar5bj": {
-"seconds": 5.9
+"seconds": 5.99
 },
 "t_16dd220": {
 "seconds": 2.54
@@ -2260,7 +2260,7 @@
 "seconds": 2.64
 },
 "t_1g8394i": {
-"seconds": 2.68
+"seconds": 2.77
 },
 "t_1g8kuld": {
 "seconds": 3.63,
@@ -2626,7 +2626,7 @@
 "seconds": 1.33
 },
 "t_1kijbib": {
-"seconds": 2.36
+"seconds": 2.12
 },
 "t_1kjlyok": {
 "seconds": 7.32
@@ -2914,7 +2914,7 @@
 "seconds": 8.43
 },
 "t_1nq67lz": {
-"seconds": 4.18
+"seconds": 5.98
 },
 "t_1ntq4f3": {
 "seconds": 2.11
@@ -3298,7 +3298,7 @@
 "seconds": 3.06
 },
 "t_1sx5sqn": {
-"seconds": 1.4
+"seconds": 1.06
 },
 "t_1sxiqy7": {
 "seconds": 3.25
@@ -3868,7 +3868,7 @@
 "seconds": 4.42
 },
 "t_2cizbe": {
-"seconds": 1.49
+"seconds": 1.59
 },
 "t_2elirf": {
 "seconds": 2.58
@@ -3880,7 +3880,7 @@
 "seconds": 2.37
 },
 "t_2ghr9l": {
-"seconds": 1.4
+"seconds": 1.63
 },
 "t_2gyq4l": {
 "seconds": 1.85
@@ -3922,7 +3922,7 @@
 "seconds": 2.71
 },
 "t_2xg6kz": {
-"seconds": 1.71
+"seconds": 1.77
 },
 "t_2z4wh4": {
 "seconds": 1.98
@@ -4042,7 +4042,7 @@
 "seconds": 3.68
 },
 "t_46esd7": {
-"seconds": 1.33
+"seconds": 1.52
 },
 "t_47yird": {
 "seconds": 4.97
@@ -4177,7 +4177,7 @@
 "seconds": 2.33
 },
 "t_5swus": {
-"seconds": 2.37
+"seconds": 2.85
 },
 "t_5tfhro": {
 "seconds": 2.27
@@ -4420,7 +4420,7 @@
 "seconds": 2.34
 },
 "t_8xs798": {
-"seconds": 2.05
+"seconds": 2.54
 },
 "t_8yx7pa": {
 "seconds": 2.41
@@ -5633,13 +5633,7 @@
 "seconds": 5.71
 },
 "t_npdc37": {
-"seconds": 2.73,
-"cut": [
-[
-0,
-0.82
-]
-]
+"seconds": 3.33
 },
 "t_ntqwq0": {
 "seconds": 2.0
@@ -5711,7 +5705,7 @@
 "seconds": 1.98
 },
 "t_oihg1t": {
-"seconds": 3.53
+"seconds": 4.22
 },
 "t_onqz2h": {
 "seconds": 3.64
@@ -5778,7 +5772,7 @@
 "seconds": 3.31
 },
 "t_phygn": {
-"seconds": 2.58
+"seconds": 2.09
 },
 "t_pi9bsi": {
 "seconds": 0.45
@@ -6375,7 +6369,7 @@
 "seconds": 3.21
 },
 "t_wp39ul": {
-"seconds": 1.47
+"seconds": 1.51
 },
 "t_wq1trr": {
 "seconds": 3.19
@@ -6414,7 +6408,7 @@
 "seconds": 2.6
 },
 "t_xk6sjr": {
-"seconds": 2.73
+"seconds": 3.35
 },
 "t_xkodkr": {
 "seconds": 2.75

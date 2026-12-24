@@ -15,10 +15,10 @@
 "seconds": 2.63
 },
 "sc_army_atten_2": {
-"seconds": 1.11
+"seconds": 1.15
 },
 "sc_army_atten_c1": {
-"seconds": 2.7
+"seconds": 3.12
 },
 "sc_army_atten_c2": {
 "seconds": 2.75
@@ -135,6 +135,12 @@
 "seconds": 2.89,
 "mute": [
 "幹"
+],
+"cut": [
+[
+0,
+0.42
+]
 ]
 },
 "sc_army_shark_3": {

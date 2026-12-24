@@ -24,7 +24,7 @@
 "seconds": 1.54
 },
 "sc_wanghong_bosscam_r5": {
-"seconds": 1.7
+"seconds": 2.27
 },
 "sc_wanghong_cctv_1": {
 "seconds": 2.13
@@ -138,7 +138,7 @@
 "seconds": 4.69
 },
 "sc_wanghong_loud_3": {
-"seconds": 1.46
+"seconds": 1.51
 },
 "sc_wanghong_loud_4": {
 "seconds": 3.21
@@ -171,7 +171,7 @@
 "seconds": 3.08
 },
 "sc_wanghong_pose_c2": {
-"seconds": 1.76
+"seconds": 2.46
 },
 "sc_wanghong_price_1": {
 "seconds": 2.71

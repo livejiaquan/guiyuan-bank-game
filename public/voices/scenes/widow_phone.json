@@ -15,7 +15,7 @@
 "seconds": 2.66
 },
 "sc_widow_phone_call_1": {
-"seconds": 0.75
+"seconds": 0.83
 },
 "sc_widow_phone_call_2": {
 "seconds": 4.49
@@ -90,7 +90,7 @@
 "seconds": 3.77
 },
 "sc_widow_phone_stop_c1": {
-"seconds": 2.82
+"seconds": 3.05
 },
 "sc_widow_phone_stop_c2": {
 "seconds": 5.26
