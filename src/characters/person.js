@@ -16,11 +16,9 @@ const smooth = value => { const t = Math.min(1, Math.max(0, value)); return t * 
 const wrap = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 // 說話的肢體動作、站著的小動作、被打的平衡反應：整包延後載入（performance.js），載好之前照基本動作演
-let acting = null, asked = false;
-function loadActing() {
-  if (asked) return;
-  asked = true;
-  import('./performance.js').then(module => { acting = module; }, () => { asked = false; });
+let acting = null, asked = null;
+export function loadActing() {
+  return (asked ??= import('./performance.js').then(module => { acting = module; }, () => { asked = null; }));
 }
 
 const HIT_TIME = 1.5;
@@ -111,6 +109,7 @@ class Person {
     // 身體離開站的位置多遠（踉蹌、往前逼一步、轉身踱步），腳會自己跟著踩
     this.shift = { x: 0, z: 0, yaw: 0 };
     this._elbow = [new THREE.Vector3(), new THREE.Vector3()];
+    this._handAt = [new THREE.Vector3(), new THREE.Vector3()];
     this._speed = 0;
     this._last = new THREE.Vector3(NaN);
     this._step = new THREE.Vector3();
@@ -182,8 +181,48 @@ class Person {
   _moodNow() {
     return { furious: 'furious', angry: 'angry', smug: 'smug', happy: 'cheerful', sad: 'plead', crying: 'plead', shocked: 'scared', bored: 'complain' }[this._actionExpression ?? this._expression] ?? 'neutral';
   }
+  // ---- 被打的反應（mayhem/bodies.js 呼叫）----
+  // 站得住的：踉蹌、扶一下、站穩瞪回去。dir 世界方向、S 力道 0～1、type flinch｜stagger｜hop。演技還沒載好回 false，那邊用自己的舊做法
+  reel(type, dir, S, zone) {
+    if (!acting || this._pose.sit > 0.3) return false;
+    const y = this.group.rotation.y, c = Math.cos(y), s = Math.sin(y);
+    acting.startReel(this, type, dir.x * c - dir.z * s, dir.x * s + dir.z * c, S, zone);
+    return true;
+  }
+  // 倒下去的：state 見 performance.js 的 fall()，每格更新；null 是起來了。回傳整個人該傾斜幾度
+  tumble(state) {
+    if (!acting) return null;
+    if (!state !== !this._fall) { this._cut = true; if (state) { this._reel = this._lame = null; if (this._talk) this._talk.over = true; } }
+    this._fall = state;
+    return state ? acting.fallTilt(state) : 0;
+  }
+  // 照目前的姿勢、整個人轉成 q 之後，最低的地方離原點多低（正的，公尺）。躺著、跪著、坐在地上時拿來貼地
+  // at 會填上髖部轉完之後的位置
+  floorY(q, at, hands = false) { // hands：往前撲、四肢著地時手也撐著地；躺著坐著時不算，不然會被手肘墊高
+    const { hips, torso, chest, legs, arms } = this._model, size = this._visual.scale;
+    let low = Infinity;
+    const probe = (v, r) => { v.multiply(size).applyQuaternion(q); low = Math.min(low, v.y - r); };
+    quat.copy(hips.quaternion);
+    for (const { leg, knee } of legs) {
+      quat2.copy(quat).multiply(leg.quaternion);
+      const top = axisX.copy(leg.position).applyQuaternion(quat).add(hips.position);
+      const k = axisY.set(0, -THIGH, 0).applyQuaternion(quat2).add(top);
+      const foot = axisZ.set(0, -SHIN, 0).applyQuaternion(quat2.multiply(knee.quaternion)).add(k);
+      probe(point.copy(k), 0.065); probe(point.copy(foot), 0.085);
+    }
+    probe(point.copy(hips.position), 0.105);
+    quat.multiply(torso.quaternion);
+    quat2.copy(quat).multiply(chest.quaternion);
+    const base = axisX.copy(chest.position).applyQuaternion(quat).add(hips.position);
+    probe(point.set(0, 0.40, 0).applyQuaternion(quat2).add(base), 0.115);
+    probe(point.copy(this._model.head.position).applyQuaternion(quat2).add(base), 0.125);
+    if (hands) for (const { hand, lower } of arms) { probe(point.copy(hand.position).applyQuaternion(quat2).add(base), 0.035); probe(point.copy(lower.position).applyQuaternion(quat2).add(base), 0.045); }
+    at?.copy(hips.position).multiply(size).applyQuaternion(q);
+    return -low;
+  }
+
   // 現在在演什麼（展示頁用）
-  get doing() { return this._show?.name ?? ''; }
+  get doing() { return this._fall ? '倒地' : this._reel ? this._reel.type : this._show?.name ?? this._habit?.name ?? ''; }
 
   setMouth(open) {
     this._mouthAt = this._clock;
@@ -417,10 +456,17 @@ class Person {
     const { upper, lower, hand } = this._model.arms[i];
     const target = this._armRay.set(pose[k + 'x'], pose[k + 'y'], pose[k + 'z']);
     // 手舉高、往前伸的時候肩膀跟著抬、跟著往前
-    upper.position.set(side * SHOULDER_X, SHOULDER_Y + pose.shoulder + pose[k + 'Sh'] + 0.035 * smooth((target.y - 0.42) / 0.45),
+    upper.position.set(side * SHOULDER_X, SHOULDER_Y + pose.shoulder + pose[k + 'Sh'] + 0.014 * smooth((target.y - 0.42) / 0.45),
       0.035 * smooth((target.z - 0.22) / 0.3));
     if (this._desk) this._liftHand(target);
+    // 手再快也有極限（每秒 9 公尺，差不多是出拳）
+    const was = this._handAt[i];
+    if (dt > 0 && was.lengthSq()) { const d = target.distanceTo(was), most = 9 * dt; if (d > most) target.lerpVectors(was, target, most / d); }
+    was.copy(target);
     const ray = target.sub(upper.position);
+    // 手從肩膀旁邊經過時從外側繞，不穿過肩膀（太近的話手臂會一格之內整隻翻面）
+    const tight = 0.017 - ray.y ** 2 - ray.z ** 2;
+    if (tight > 0) ray.x = side * Math.max(side * ray.x, Math.sqrt(tight));
     const extra = this._rigSum(side < 0 ? 'armL' : 'armR');
     if (extra) ray.applyEuler(euler.set(extra.x, extra.y, extra.z));
     const reach = ray.length();
@@ -436,6 +482,8 @@ class Person {
     const slow = this._elbow[i];
     if (dt > 0 && slow.lengthSq()) pole.lerp(slow, Math.exp(-dt * 16));
     slow.copy(pole);
+    // 手剛好伸往手肘要去的方向時，手肘改往後彎，不然會左右翻
+    pole.z -= 0.9 * smooth((ray.dot(pole) / pole.length() - 0.72) / 0.22) * pole.length();
     pole.addScaledVector(ray, -ray.dot(pole));
     if (pole.lengthSq() < 1e-6) pole.set(0, 0, 1).addScaledVector(ray, -ray.z);
     pole.normalize();
@@ -451,6 +499,9 @@ class Person {
     else quat.setFromEuler(euler.set(legacy, 0, pose.leftPalmZ));
     const w = clamp(pose[k + 'W'], 0, 1);
     if (w > 0.002) {
+      // 指人：食指對著目標，不一定跟前臂同一直線（performance.js 的 aim）
+      const at = this._pointAt;
+      if (at && at.i === i && at.k > 0) fore.lerp(at.dir, at.k).normalize();
       axisY.copy(fore).negate();
       axisX.copy(pole).addScaledVector(fore, -fore.dot(pole));
       if (axisX.lengthSq() < 1e-6) axisX.set(side, 0, 0);
@@ -485,8 +536,8 @@ class Person {
   _liftHand(target) {
     const b = this.barrier, at = axisX.copy(target).applyMatrix4(this._model.chest.matrixWorld);
     const inside = b.x * at.x + b.z * at.z - b.d;
-    if (inside < -0.10) return;
-    const floor = b.top + 0.035 - Math.max(0, -inside) * 0.8;
+    if (inside < -0.25) return;
+    const floor = b.top + 0.035 - Math.max(0, -inside) * 4; // 還沒到檯邊就開始抬，不會到了才彈上去
     if (at.y < floor) { at.y = floor; target.copy(at.applyMatrix4(this._desk)); }
   }
 
@@ -566,6 +617,8 @@ class Person {
         } else { F.y *= Math.exp(-dt * 30); F.pitch *= Math.exp(-dt * 20); }
       }
       F.tx = x; F.tz = z;
+      const lame = this._lame; // 腿被打到，縮起來單腳跳
+      const lift = lame ? (lame.i === i ? lame.y : 0) + lame.hop : 0;
       // 世界 → 模型座標（扣掉身體的偏移）
       const wx = F.x - gx, wz = F.z - gz;
       const ax = cos * wx - sin * wz - B.x, az = sin * wx + cos * wz - B.z;
@@ -575,12 +628,12 @@ class Person {
       // 踮腳、腳跟著地的時候腳踝繞著前腳掌或腳跟轉
       const rise = roll >= 0 ? 0.11 * Math.sin(roll) - 0.10 * (1 - Math.cos(roll)) : 0.06 * Math.sin(-roll) - 0.10 * (1 - Math.cos(roll));
       const push = roll >= 0 ? 0.11 * (1 - Math.cos(roll)) + 0.10 * Math.sin(roll) : -0.06 * (1 - Math.cos(roll)) + 0.10 * Math.sin(roll);
-      F.ax = (ax * bc - az * bs) / sx + Math.sin(F.turn) * push; F.az = (ax * bs + az * bc) / sz + Math.cos(F.turn) * push;
-      F.ay = ANKLE_Y + F.y / this._scaleY + rise; F.roll = roll;
+      F.ax = (ax * bc - az * bs) / sx + Math.sin(F.turn) * push; F.az = (ax * bs + az * bc) / sz + Math.cos(F.turn) * push + (lame?.i === i ? lame.z : 0);
+      F.ay = ANKLE_Y + (F.y + lift) / this._scaleY + rise; F.roll = roll;
     }
     // 腳踩得太開搆不到的時候，身體自己降低一點
     if (placed && free < 0.98) for (const F of feet) {
-      if (F.u >= 0) continue;
+      if (F.u >= 0 || this._lame?.i === feet.indexOf(F)) continue;
       const i = F === feet[0] ? -1 : 1, h2 = (F.ax - pose.hipX - i * 0.089) ** 2 + (F.az - pose.hipZ) ** 2;
       const most = F.ay + Math.sqrt(Math.max(0.04, (LEG * 0.998) ** 2 - h2));
       if (hips.position.y > most) hips.position.y += (most - hips.position.y) * (1 - free);
@@ -651,12 +704,13 @@ class Person {
       const direction = head.parent.worldToLocal(this._aim.copy(target)).sub(head.position);
       const horizontal = Math.hypot(direction.x, direction.z);
       if (direction.lengthSq() > 1e-9) {
-        yaw += Math.atan2(direction.x, direction.z);
+        const side = Math.atan2(direction.x, direction.z); // 在正後方時不看，免得左右甩頭
+        yaw += side * smooth((Math.PI - Math.abs(side)) / 0.8);
         pitch -= Math.atan2(direction.y, horizontal);
       }
     }
     const follow = 1 - Math.exp(-dt * 16);
-    this._yaw += (clamp(yaw, -MAX_YAW, MAX_YAW) - this._yaw) * follow;
+    this._yaw += clamp((clamp(yaw, -MAX_YAW, MAX_YAW) - this._yaw) * follow, -9 * dt, 9 * dt);
     this._pitch += (clamp(pitch, -MAX_PITCH, MAX_PITCH) - this._pitch) * follow;
     const extra = this._rigSum('head');
     head.rotation.set(this._pitch + (extra?.x ?? 0), this._yaw + (extra?.y ?? 0), pose.tilt + (extra?.z ?? 0), 'YXZ');
@@ -696,7 +750,7 @@ class Person {
     this._offset.rotation.set(fall, B.yaw, 0, 'YXZ');
     this._visual.scale.set(this._width * (1 + squash * 0.37), this._scaleY * (1 - squash * 0.90),
       this._depth * (1 + squash * 0.55));
-    hips.position.set(pose.hipX, HIP_Y + (pose.lift - sittingDrop(pose.sit)) * (1 - squash), pose.hipZ);
+    hips.position.set(pose.hipX, HIP_Y + (pose.lift - sittingDrop(pose.sit)) * (1 - squash) + (this._lame?.hop ?? 0) / this._scaleY, pose.hipZ);
     const bend = this._rigSum('torso');
     torso.rotation.set(pose.lean + (bend?.x ?? 0), pose.twist + (bend?.y ?? 0), pose.sway + (bend?.z ?? 0));
     const tip = this._rigSum('hips');
@@ -717,7 +771,7 @@ class Person {
       const travel = Math.sin(age / HIT_TIME * Math.PI) * fade * 0.56;
       const wobble = Math.cos(age * 27) * fade * 0.27;
       // 平衡反應（performance.js）接手的時候，身體怎麼晃由它決定，這裡只管星星
-      if (!this._reel) {
+      if (!this._reel && !this._fall) {
         this._offset.position.x += this._hitDirection.x * travel;
         this._offset.position.z += this._hitDirection.z * travel;
         this._offset.position.y += Math.abs(Math.sin(age * 13)) * fade * 0.10;

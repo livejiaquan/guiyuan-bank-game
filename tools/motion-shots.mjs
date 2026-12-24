@@ -2,7 +2,7 @@
 // node tools/motion-shots.mjs <outDir> [baseUrl]
 //   JOBS='[{"id":"furious","who":0,"place":"counter","mood":"furious","line":0,"from":0,"to":4,"every":0.2}]'
 //   每個 job：who 第幾個人、place counter｜free｜walk｜sit、mood＋line（LINES 第幾句）、hit [部位, 力道, 方向]、at 幾秒時打、
-//   act 直接設動作、cam {p,l,fov}、from/to/every 影格時間、cols、video 存 mp4（每秒 30 格）
+//   first 第一招用哪個手勢（performance.js 的 G）、act 直接設動作、cam {p,l,fov}、from/to/every 影格時間、cols、video 存 mp4（每秒 30 格）
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
@@ -30,6 +30,7 @@ for (const job of jobs) {
     G.S.t = 0;
     if (j.act) G.S.person.setAction(j.act);
     if (j.mood) await G.say(j.mood, j.line === undefined ? undefined : G.LINES[j.line], { sound: false });
+    if (j.first && G.S.person._talk) G.S.person._talk.first = j.first;
     for (let i = 0; i <= n; i++) {
       if (j.hit && Math.abs(i * dt - (j.at ?? 0)) < dt / 2) G.hit(...j.hit);
       if (j.then && Math.abs(i * dt - j.then.at) < dt / 2) await G.say(j.then.mood, G.LINES[j.then.line], { sound: false });

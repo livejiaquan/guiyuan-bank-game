@@ -3,7 +3,8 @@
 // 自動錄影和量測（tools/motion-shots.mjs、motion-check.mjs）用 window.__stage 控制，時間一格一格推。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createPerson } from '../src/characters/person.js';
+import * as Person from '../src/characters/person.js';
+const { createPerson } = Person;
 import { Bodies } from '../src/game/mayhem/bodies.js';
 
 const $ = (id) => document.getElementById(id);
@@ -197,6 +198,7 @@ for (const [n, yaw] of [['正面', 0], ['側面', 1.45], ['背面', Math.PI]]) b
 });
 
 addEventListener('resize', resize); new ResizeObserver(resize).observe(view);
+await Person.loadActing?.();
 setPerson(0); resize(); frameAt(CAMS.counter);
 requestAnimationFrame(loop);
 window.__stage = { S, THREE, scene, camera, PEOPLE, LINES, MOODS, CAMS, setPerson, setPlace, say, hit, step, frameAt, bodies, renderer,

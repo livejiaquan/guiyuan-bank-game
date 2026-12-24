@@ -119,6 +119,7 @@ export class VoicePlayer {
         resolve();
       };
       src.start();
+      person?.hear?.(buf); // 手勢的重音對準這段錄音
     });
   }
 
