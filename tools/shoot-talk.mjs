@@ -39,7 +39,7 @@ async function device(tag, opts) {
   }, 700);
   await page.waitForTimeout(3600); await page.screenshot({ path: `${out}/${tag}-2b-輪到第二個.jpg`, type: 'jpeg', quality: 82 });
   await shot('3-背後襄理', () => { const s = S.s; S.g.advance(8); S.P.pos.set(0, 0, 1.05); S.look(new S.V(0, 1.35, -2)); s.boss.group.position.set(0.9, 0, 3.2); s.boss.setExpression('angry'); S.say({ person: s.boss, name: '林襄理', text: '3 號，你剛剛那個表情，客人會不舒服喔。', mood: 'angry', cut: true }); });
-  await shot('4-珮珮姐', () => { const s = S.s; S.g.advance(8); S.look(S.head(s.coworker).setY(1.3)); S.say({ person: s.coworker, name: '珮珮姐', text: '欸你夠了喔，我這邊客人都在看。', mood: 'complain', force: true, tier: 'B' }); }, 700);
+  await shot('4-珮珮姐', () => { const s = S.s; S.g.advance(8); S.look(S.head(s.coworker).setY(1.3)); S.say({ person: s.coworker, name: '珮珮姐', text: '欸你夠了喔，我這邊客人都在看。', mood: 'complain', force: true, tier: 'A', cut: true }); }, 700);
   await page.evaluate(() => { S.g.advance(8); S.s.director.heard.clear(); });
   await shot('5-消音', () => { S.s.director.pref.swear = 'bleep'; const c = S.s.svc.customer; S.P.pos.set(0, 0, 1.05); S.look(S.head(c.person).setY(1.32)); S.say({ person: c.person, name: `A${c.number}`, text: '幹！你給我站好，不要跑！', mood: 'furious', cut: true }); });
   await shot('6-只用下方', () => { S.g.advance(8); S.s.director.heard.clear(); S.s.director.pref.swear = 'on'; S.s.director.pref.sub = 'bottom'; const c = S.s.svc.customer; S.say({ person: c.person, name: `A${c.number}`, text: '依照民法第一百八十四條，我幹你──（叮咚）', mood: 'furious', cut: true }); });

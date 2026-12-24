@@ -42,11 +42,11 @@ export class Director {
     if (/^call2_/.test(o.key ?? '')) o.tier = 'B'; // 2 號叫號：燈和叮咚都有了，擠不進去就不唸
     o.tier ??= o.cust || role === 'police' || role === 'call' || role === 'you' || (s.phase !== 'shift' && role !== 'crowd') || (role === 'boss' && o.interrupt !== false) ? 'A'
       : o.interrupt === false && this.now - this.acted > 8 ? 'C' : 'B';
-    o.must = o.tier === 'A' && (role === 'police' || role === 'boss' || role === 'call'); // 流程和重大事件：不能被擠掉
+    o.must = !!o.flow || o.tier === 'A' && (role === 'police' || role === 'boss' || role === 'call'); // 流程和重大事件：不能被擠掉
     o.state = 'wait'; o.wait = 0; o.seq = this.seq++;
     if (!o.key && o.group && !(o = this.#fresh(o))) return null;
     if (role !== 'call' && role !== 'police' && !o.flow && o.text && this.heard.has(o.text) && !o.spice) { this.stats.repeat++; o.state = 'dropped'; return o; }
-    if (o.person) this.q = this.q.filter((x) => x.person !== o.person || x.tier < o.tier || role === 'police' || this.#drop(x)); // 同一個人改口：只講最新的
+    if (o.person) this.q = this.q.filter((x) => x.person !== o.person || x.tier < o.tier || x.flow || role === 'police' || this.#drop(x)); // 同一個人改口：只講最新的
     this.q.push(o);
     this.#pump();
     return o;
@@ -128,8 +128,8 @@ export class Director {
     if (this.q.length) {
       this.q = this.q.filter((o) => {
         if (this.#gone(o)) return this.#drop(o);
-        if ((o.wait += dt) <= (o.must || o.flow ? 20 : o.cust ? 16 : o.ttl ? Math.min(o.ttl, TTL[o.tier]) : TTL[o.tier])) return true;
-        this.stats.expired[o.tier]++; if (o.tier === 'A') this.stats.lost.push(`${o.name}：${o.text}`);
+        if ((o.wait += dt) <= (o.must ? 20 : o.cust ? 16 : o.ttl ? Math.min(o.ttl, TTL[o.tier]) : TTL[o.tier])) return true;
+        this.stats.expired[o.tier]++; if (o.tier === 'A') this.stats.lost.push(`${o.flow ? '【流程】' : ''}${o.name}：${o.text}`);
         return this.#drop(o);
       });
       this.#pump();

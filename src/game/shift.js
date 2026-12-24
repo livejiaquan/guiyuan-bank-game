@@ -878,7 +878,7 @@ export class Shift {
       return this.react.hitCustomer(c, { atWindow: true, kind: held, stampFace: true });
     }
     if (st === 'ask') {
-      this.voice.say({ name: `A${c.number}`, text: askReplyFor(e), flow: true, person: c.person, at: this.#head(c) });
+      this.voice.say({ name: `A${c.number}`, text: askReplyFor(e), flow: true, gone: () => this.svc?.customer !== c, person: c.person, at: this.#head(c) });
       return this.#advance('問完了');
     }
     if (st === 'give') {
