@@ -6,6 +6,7 @@ import { Rig } from './camera.js';
 import { Choices } from './choices.js';
 import { Mix } from './sound.js';
 import { cast, Kin, Guest } from './cast.js';
+import { startOf } from './check.js';
 import { Craft } from './stagecraft.js';
 import { Acts, ACTS, way } from '../game/rage-acts.js';
 
@@ -57,7 +58,7 @@ export class ScenePlay {
     const proto = Object.getPrototypeOf(this.p).hit;
     this.p.hit = (...a) => { this.struck = true; return proto.apply(this.p, a); };
     this.kin = this.def.cast.phone?.look ? new Kin(this) : null;
-    this.#go(this.def.start);
+    this.#go(startOf(this.def, s.scenes?.flags));
     this.wait = 0.55; // 鏡頭先動，他才開口
   }
 
@@ -80,15 +81,18 @@ export class ScenePlay {
     if (who === 'peipei') return { person: s.coworker, name: '珮珮姐' };
     if (who === 'guard') return { person: s.guard, name: '警衛阿龍' };
     if (who === 'boss') return s.bossAway ? null : { person: s.boss, name: '林襄理' };
+    if (this.def.cast[who]?.under) return { person: null, name: N, under: true, speaker: 'f', at: this.#below(new THREE.Vector3()), anchor: this.floor ??= { getHeadPosition: (t) => this.#below(t) } }; // 櫃檯下面的小朋友：看不到人，聲音和對話框從檯面底下出來
     if (this.guest) return { person: this.guest.c.dead ? null : this.guest.c.person, name: N, speaker: this.guest.c.voice };
     const eye = this.p.group.position; // 圍觀的人：離他最近、還醒著的那一位，一段戲裡都是同一個人
     const man = N ? /先生|伯|哥|弟/.test(N) : null, fits = (c) => c !== this.c && c !== this.kin?.c && !c.dead && (man == null || (c.voice === 'm') === man);
-    if (!s.crowd.list.includes(this.fan) || this.fan.state !== 'waiting' || !this.#sees(this.fan)) this.fan = s.crowd.list.filter((c) => fits(c) && c.state === 'waiting').sort((a, b) => a.pos.distanceTo(eye) - b.pos.distanceTo(eye)).find((c) => this.#sees(c)) ?? null;
+    if (!s.crowd.list.includes(this.fan) || this.fan.state !== 'w2' && (this.fan.state !== 'waiting' || !this.#sees(this.fan))) this.fan = s.crowd.list.filter((c) => fits(c) && c.state === 'waiting').sort((a, b) => a.pos.distanceTo(eye) - b.pos.distanceTo(eye)).find((c) => this.#sees(c)) ?? null;
     if (this.fan) return { person: this.fan.person, name: N ?? '旁邊的客人', speaker: this.fan.voice };
     // 沒有人看得到臉：鏡頭不轉，對話框貼在畫面邊緣、寫名字、箭頭指向大廳那一邊
     const near = s.crowd.list.find((c) => fits(c) && c.state === 'waiting'), side = (near?.pos.x ?? -1) < eye.x ? -3 : 3;
     return { person: null, name: N ?? '旁邊的客人', speaker: near?.voice, aside: true, anchor: { getHeadPosition: (t) => t.set(eye.x + side, 1.5, eye.z - 4) } };
   }
+
+  #below(t) { const g = this.p.group.position; return t.set(g.x - 0.12, 0.86, (this.s.crowd.counter?.d ?? -0.6) - 0.12); }
 
   // 從你站的地方看不看得到他的臉：沒被螢幕、柱子、眼前這位客人擋住，也不是背對著你
   #sees(c) {
@@ -255,7 +259,7 @@ export class ScenePlay {
     document.body.classList.remove('in-scene');
     this.acts.stop(); this.choices.dispose(); this.mix.dispose(); this.rig.release();
     delete this.p.hit;
-    if (!this.p._fall && !this.c.dead) this.p.setAction('idle');
+    if (!this.p._fall && !this.c.dead && !this.gone) this.p.setAction('idle'); // gone：他已經自己走掉了（stagecraft.js 的 $off）
   }
 
   #close(out) {

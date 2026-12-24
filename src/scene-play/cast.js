@@ -33,6 +33,14 @@ const WEAR = [
   [/針織外套/, { hair: 'bun' }],
   [/還穿著工作服/, c1('#c9dfe0', { top: 'cardigan', hair: 'bun', feature: 'tired', expression: 'sleepy', shoes: 'sneaker', accessories: ['lanyard'] })],
   [/素色外套/, c1('#8b8f96', { top: 'cardigan', hair: 'bob', hairColor: '#5c5750', accessories: ['bag'] })],
+  [/早餐店圍裙/, c1('#e8b23a', { top: 'vest', innerColor: '#f6efe2', innerFabric: 'cloth', hair: 'bun', bottomColor: '#4a4f5a', pants: 'slacks', shoes: 'sneaker', accessories: ['sleevelets'] })],
+  [/皺掉的西裝/, c1('#5d5a52', { top: 'suit', bottomColor: '#4a473f', hair: 'combover', expression: 'angry', accessories: ['tie'] })],
+  [/吊牌沒剪/, c1('#f4f3ee', { top: 'shirt', tucked: true, hair: 'ponytail', bottomColor: '#39424f', pants: 'slacks', shoes: 'sneaker', expression: 'happy', accessories: ['backpack'] })],
+  [/三支紅筆/, c1('#7c5a3c', { top: 'vest', innerColor: '#f3efe4', innerFabric: 'cloth', feature: 'elder', hair: 'short', hairColor: '#c3c0b8', bottomColor: '#4b4a46', shoes: 'leather', accessories: ['glasses'] })],
+  [/運動外套、頭髮沒梳/, c1('#4f7f8c', { top: 'jacket', feature: 'tired', hair: 'flat', bottomColor: '#3d434c', shoes: 'sneaker', accessories: [] })],
+  [/情侶裝/, c1('#f1a7b5', { top: 'tshirt', bottomColor: '#5b7596', shoes: 'sneaker', expression: 'happy', accessories: [] })],
+  [/藍白拖/, c1('#efece2', { top: 'tshirt', skin: '#c98f66', feature: 'elder', hair: 'short', hairColor: '#9b978f', bottomColor: '#6d6a5e', pants: 'shorts', shoes: 'slipper', expression: 'happy', accessories: [] })],
+  [/花店圍裙/, c1('#5f8f62', { top: 'vest', innerColor: '#efe7da', innerFabric: 'cloth', hair: 'bob', bottomColor: '#4c5562', shoes: 'sneaker', expression: 'happy', accessories: [] })],
   [/開襟毛衣/, c1('#8a7460', { top: 'cardigan', accessories: ['tote'] })],
 ];
 const SKIN = ['#efc1a5', '#dfa785', '#edb696', '#d39c77'];
@@ -51,7 +59,7 @@ export function lookOf({ name = '', persona = '', look = {} }) {
 const eventFor = (s, npc) => {
   const arch = npc.look?.arch ?? 'uncle', pool = s.deck.events.filter((e) => e.arch === arch && !e.protected && e.cat !== '關懷提問與阻詐');
   const e = pool[Math.floor(Math.random() * pool.length)] ?? s.deck.events.find((x) => !x.protected);
-  return { ...e, arch, who: '', look: lookOf(npc) };
+  return { ...e, arch, who: '', look: lookOf(npc), ...(npc.safe && { protected: true }) }; // safe：長輩、帶小孩的，武器打不到、警察不找
 };
 
 // 對手是同事（with）：請他走到你旁邊。回 null 表示現在不行
@@ -66,6 +74,14 @@ export function callStaff(s, k, def, place) {
     const c = { person: s.boss, staff: true, ready: false, done: () => k.bossReturn(1200) };
     s.bossState = 'scene'; s.bossWalker.speed = 2;
     s.bossWalker.go([s.branch.anchors.bossDoor, new THREE.Vector3(-1, 0, 1.9), to], () => { s.bossWalker.yaw = face(); c.ready = true; });
+    return c;
+  }
+  // seat：珮珮姐留在自己的座位上演，你在你的櫃檯看著她
+  if (def.seat) {
+    const at = s.coworker.group.position, c = { person: s.coworker, staff: true, ready: false };
+    if (place) P.pos.set(0, 0, 1.05);
+    if (!s.peipei?.borrow([at.clone()], Math.atan2(P.pos.x - at.x, P.pos.z - at.z), () => { c.ready = true; })) return null;
+    c.done = () => s.peipei.giveBack([]);
     return c;
   }
   // 珮珮姐：午休站在流理台那邊跟你講話；平常走到你旁邊

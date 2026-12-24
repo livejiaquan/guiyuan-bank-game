@@ -40,6 +40,7 @@ const paper = (text, sub = '', bg = '#fffdf3', fg = '#c0261f') => (g, w, h, T) =
 const PAPERS = {
   fine: ['罰單', '台灣價值糾察隊'], form: ['入會申請書', '名字已代填'], ticket135: ['A135', '', '#fff', '#111'], receipt: ['收據', '精神損失', '#fff', '#2c3e50'], letter: ['履歷', '', '#ffd3e2', '#b03a6b'],
   slip: ['刷卡單', '', '#fff', '#1d4f8a'], script: ['小抄', '', '#fffbe0', '#333'], paper: ['申請書', '', '#fff', '#444'], photo: ['法拉利', '老師的', '#dff0ff', '#c0261f'], menu: ['價目表', '', '#fff6d8', '#a33'],
+  quiz: ['風險問卷', '第一題', '#fff', '#1f5d46'], dmred: ['訂正', '錯 7 個字', '#fff', '#d0211c'], grade: ['甲上', '', '#fffbe8', '#d0211c'], claim: ['客訴單', '額頭', '#ffe9e6', '#a3231c'], iou: ['借據', '借 200 爸爸', '#fff7c9', '#444'],
 };
 const charm = (g, w, h, T) => { g.fillStyle = '#ffd84a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c0261f'; g.lineWidth = 6; g.strokeRect(8, 8, w - 16, h - 16); [...'退奧客'].forEach((c, i) => T(c, w / 2, h * (0.22 + i * 0.27), w * 0.52, '#c0261f')); };
 
@@ -76,6 +77,18 @@ export const GEAR = {
   passport: { name: '存摺', kind: 'passbook', left: true, make: () => Props.makePassbook() },
   cash: { name: '一疊鈔票', make: () => { const m = Props.makeCash({ rubber: true }), g = new THREE.Group(); m.position.y = 0.02; g.add(m); return g; } },
   cash3: { name: '三張百元鈔', make: grp((g) => { for (let i = -1; i < 2; i++) add(g, billGeo(), billInk(100), i * 0.045, 0.05 - Math.abs(i) * 0.008, i * 0.004, Math.PI / 2, 0, 0).rotation.set(Math.PI / 2, i * 0.32, 0); }) },
+  piggy: { name: '豬公撲滿', hit: 'plastic', make: grp((g) => {
+    const p = std(0xe8475a, 0.28), d = std(0xc22f42, 0.35), k = std(0x1c1416, 0.3), y = std(0xf4c542, 0.35, 0.4);
+    add(g, ball(0.1), p, 0, 0.115, 0).scale.set(1, 0.92, 1.16); add(g, ball(0.066), p, 0, 0.135, 0.095); add(g, cyl(0.03, 0.033, 0.03), d, 0, 0.125, 0.162, Math.PI / 2);
+    for (const s of [-1, 1]) { add(g, ball(0.0065), k, s * 0.011, 0.127, 0.177); add(g, ball(0.0105), k, s * 0.034, 0.158, 0.147); add(g, once('ear', () => new THREE.ConeGeometry(0.026, 0.046, 10)), d, s * 0.046, 0.2, 0.082, 0.35, 0, s * -0.45); for (const z of [-0.055, 0.06]) add(g, cyl(0.022, 0.026, 0.05), d, s * 0.05, 0.024, z); }
+    add(g, box(0.05, 0.004, 0.009), k, 0, 0.2075, -0.012); add(g, once('curl', () => new THREE.TorusGeometry(0.015, 0.005, 6, 14, 5)), d, 0, 0.13, -0.125, 0, Math.PI / 2);
+    add(g, once('belt', () => new THREE.TorusGeometry(0.0935, 0.006, 6, 30)), y, 0, 0.112, 0.012);
+    for (const s of [-1, 1]) label(g, 'fu', 0.062, 0.062, (c, w, h, T) => { c.fillStyle = '#f4c542'; c.fillRect(0, 0, w, h); T('福', w / 2, h * 0.53, w * 0.76, '#b3261e'); }, s * 0.1005, 0.118, 0.0).rotation.y = s * Math.PI / 2; }) },
+  notebook: { name: '老師的筆記', left: true, hit: 'book', make: grp((g) => {
+    add(g, box(0.2, 0.27, 0.05), std(0x23563f, 0.75), 0, 0.09); add(g, box(0.188, 0.258, 0.04), std(0xf4efdf, 0.9), 0.008, 0.09); [0xe5484d, 0xf4c542, 0x4aa8ff, 0x55c46a, 0xff8a3d].forEach((c, i) => add(g, box(0.02, 0.022, 0.004), std(c, 0.6), 0.108, 0.19 - i * 0.042, 0.012 - i * 0.006));
+    label(g, 'note', 0.14, 0.12, (c, w, h, T) => { c.fillStyle = '#fbf7ea'; c.fillRect(0, 0, w, h); T('理財', w / 2, h * 0.34, 82, '#1b1b1b'); T('第一冊', w / 2, h * 0.76, 44, '#d0211c'); }, 0, 0.11, 0.0256); }) },
+  flower: { name: '一枝花', hit: 'soft', make: grp((g) => { const s = std(0x3f8a45); add(g, cyl(0.004, 0.005, 0.26, 6), s, 0, 0.06); for (const k of [-1, 1]) add(g, ball(0.024), s, k * 0.022, 0.06 + k * 0.02, 0, 0, 0, k * 0.7).scale.set(1.2, 0.3, 0.7); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; add(g, ball(0.017), std(0xffc93d, 0.6), Math.sin(a) * 0.032, 0.2 + Math.cos(a) * 0.032, 0.008).scale.set(0.8, 1.1, 0.45); } add(g, ball(0.021), std(0x6b4a2f, 0.8), 0, 0.2, 0.014).scale.z = 0.6; }) },
+  cactus: { name: '仙人掌', hit: 'click', make: grp((g) => { const s = std(0x4d9a57, 0.7); add(g, cyl(0.045, 0.034, 0.06), std(0xc4703f, 0.8), 0, 0.03); add(g, cyl(0.026, 0.028, 0.1, 10), s, 0, 0.105); add(g, ball(0.026), s, 0, 0.155); add(g, ball(0.017), s, 0.034, 0.12); add(g, ball(0.015), s, -0.034, 0.1); add(g, ball(0.012), std(0xff6f91), 0.006, 0.182); }) },
   // ---- 襄理奉上的（雙手捧，原點在底部中間） ----
   eggroll: { name: '蛋捲禮盒', both: true, make: gift(0xb3262d, 0xe8c25a, '蛋捲') },
   eggroll2: { name: '兩盒蛋捲', both: true, make: () => { const g = new THREE.Group(), a = GEAR.eggroll.make(), b = GEAR.eggroll.make(); b.position.y = 0.122; b.rotation.y = 0.12; g.add(a, b); return g; } },

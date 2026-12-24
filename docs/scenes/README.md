@@ -102,7 +102,10 @@ node tools/check-scenes.mjs --docs   # 檢查，並重新產生這裡的 .md 和
 | [yu_1](yu_1.md) 阿嬤幣 |  | yu |  | 2 |  | [yu_2](yu_2.md)，240 秒後 |
 | [yu_2](yu_2.md) 阿嬤本人 |  | yu | `yu_met` | 3 |  |  |
 | [yu_3](yu_3.md) 坐隔壁的新人 |  | yu | `yu_2_done` | 3 |  |  |
+| [angel_shield](angel_shield.md) 我幫你罵 | 正向 |  |  | 3 |  |  |
+| [first_pay](first_pay.md) 第一份薪水 | 正向 |  |  | 3 |  |  |
 | [nurse_sleep](nurse_sleep.md) 下一位 | 正向 |  |  | 2 |  |  |
+| [peipei_ace](peipei_ace.md) 迴光返照 | 正向 |  |  | 3 | with peipei |  |
 | [peipei_lunch](peipei_lunch.md) 差一塊錢 | 正向 |  |  | 2 | slot lunch、with peipei |  |
 | [regular_grandma](regular_grandma.md) 我明天也有事要辦 | 正向 |  |  | 2 |  |  |
 | [widow_phone](widow_phone.md) 我現在不方便接電話 | 正向 |  |  | 2 |  |  |

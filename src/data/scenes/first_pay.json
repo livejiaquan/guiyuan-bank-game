@@ -1,0 +1,165 @@
+{
+  "id": "first_pay",
+  "title": "第一份薪水",
+  "kind": "nice",
+  "arc": null,
+  "needs": [],
+  "weight": 3,
+  "boss": true,
+  "todo": ["風險屬性問卷由誰協助填寫、櫃員能不能問，待真櫃員校對", "儲蓄險與基金的說明、銷售資格與轉介理專的流程，待真櫃員校對"],
+  "start": "open",
+  "cast": {
+    "npc": {"name": "剛領薪水的新鮮人", "look": {"arch": "office", "outfit": "白襯衫、長褲，吊牌沒剪", "prop": "薪資單"}, "voice": "Autonoe", "persona": "二十三歲女性，剛畢業、上班第一個月。聲音亮、乾淨，標準國語，句子快、會自己接自己的話。認真到有點好笑，講前男友的時候反而最冷靜。不要裝可愛。"}
+  },
+  "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，辦什麼", "who": "you", "say": "您好，今天要辦什麼？", "how": "標準笑容", "tone": "polite", "to": "a"},
+        {"label": "恭喜，領薪水了", "who": "you", "say": "恭喜，第一次領薪水？", "how": "看到她把薪資單抱在胸前", "tone": "warm", "to": "b"}
+      ],
+      "silence": "a"
+    },
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "我今天，第一次領薪水！", "how": "忍了一路，終於講出來", "mood": "cheerful", "vol": "normal"},
+        {"id": "a_2", "who": "npc", "text": "一個月三千，可以理財嗎？", "how": "突然小聲，怕被笑", "mood": "polite", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "可以，先填問卷", "who": "you", "say": "可以。先了解您，再談錢。", "how": "沒有客套，抽出一張問卷", "tone": "warm", "to": "quiz"},
+        {"label": "是三十個便當", "who": "you", "say": "三千，是三十個便當。", "how": "換算單位", "tone": "snarky", "to": "lunch"}
+      ],
+      "silence": "quiz"
+    },
+    "b": {
+      "lines": [
+        {"id": "b_1", "who": "npc", "text": "你怎麼知道！我臉上有寫嗎？", "how": "薪資單舉到你面前，還是溫的", "mood": "cheerful", "vol": "loud"},
+        {"id": "b_2", "who": "npc", "text": "一個月剩三千，可以理財嗎？", "how": "笑容小一點，手指比一個三", "mood": "polite", "vol": "low"}
+      ],
+      "to": "quiz"
+    },
+    "lunch": {
+      "lines": [
+        {"id": "lunch_1", "who": "npc", "text": "二十七個。我算過，便當漲價了。", "how": "完全沒有被冒犯，拿出手機裡的表格", "mood": "neutral", "vol": "normal"}
+      ],
+      "to": "quiz"
+    },
+    "quiz": {
+      "lines": [
+        {"id": "quiz_1", "who": "you", "text": "第一題。您能接受虧損多少？", "how": "照著問卷念", "mood": "neutral", "vol": "normal", "fx": "give:quiz"},
+        {"id": "quiz_2", "who": "npc", "text": "虧損……我前男友那種，算嗎？", "how": "很認真在思考，不是在開玩笑", "mood": "neutral", "vol": "normal"},
+        {"id": "quiz_3", "who": "boss", "text": "儲蓄險！推儲蓄險！", "how": "從客人背後冒出來，用嘴型，搓手指", "mood": "smug", "vol": "whisper", "fx": "sign:money", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "請問虧了幾年", "who": "you", "say": "請問，那個虧了幾年？", "how": "筆準備好了", "tone": "deadpan", "to": "ex"},
+        {"label": "後面那位在比錢", "who": "you", "say": "後面那位在比，要您買儲蓄險。", "how": "直接口譯", "tone": "blunt", "to": "trans"},
+        {"label": "有一張很適合您", "who": "you", "say": "其實，有一張儲蓄險很適合您。", "how": "照著襄理的嘴型講", "tone": "polite", "to": "push"}
+      ],
+      "silence": "trans"
+    },
+    "ex": {
+      "lines": [
+        {"id": "ex_1", "who": "npc", "text": "三年。還借走兩萬，說下個月還。", "how": "像在報財報，一點情緒都沒有", "mood": "neutral", "vol": "normal"},
+        {"id": "ex_2", "who": "you", "text": "……那個，叫呆帳。", "how": "很輕，職業性的哀悼", "mood": "neutral", "vol": "low"},
+        {"id": "ex_3", "who": "boss", "text": "六年期！六年！", "how": "手比六，整個人在抖", "mood": "plead", "vol": "whisper", "fx": "sign:six", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "幾年內會用到", "who": "you", "say": "第二題。這筆錢，幾年內會用到？", "how": "當作沒看到襄理", "tone": "polite", "to": "plan"},
+        {"label": "這張跑不掉", "who": "you", "say": "儲蓄險不會跑掉，很適合您。", "how": "決定配合襄理一次", "tone": "polite", "to": "push"}
+      ],
+      "silence": "trans"
+    },
+    "trans": {
+      "lines": [
+        {"id": "trans_1", "who": "npc", "text": "……後面，是有誰嗎？", "how": "順著你的眼睛，慢慢轉過去", "mood": "neutral", "vol": "low"},
+        {"id": "trans_2", "who": "boss", "text": "我在看，天花板有沒有漏水。", "how": "立刻抬頭，手背在後面，吹口哨", "mood": "neutral", "vol": "normal", "fx": "sign:ceiling", "cam": "two"},
+        {"id": "trans_3", "who": "npc", "text": "漏水，是比這個六嗎？", "how": "很單純的求知，手學得一模一樣", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "那是綁六年的意思", "who": "you", "say": "那個六，是要您綁六年。", "how": "忠實口譯", "tone": "blunt", "to": "bought"},
+        {"label": "我們看第二題", "who": "you", "say": "我們看第二題。何時會用到？", "how": "把她的注意力拉回來", "tone": "polite", "to": "plan"}
+      ],
+      "silence": "bought"
+    },
+    "bought": {
+      "lines": [
+        {"id": "bought_1", "who": "npc", "text": "那他自己，有買嗎？", "how": "非常致命的一題，問得很天真", "mood": "cheerful", "vol": "normal"},
+        {"id": "bought_2", "who": "boss", "text": "……我買的是，隔壁那家的。", "how": "聲音越來越小，領帶都歪了", "mood": "scared", "vol": "low", "cam": "two"},
+        {"id": "bought_3", "who": "npc", "text": "那我也去隔壁問問看。", "how": "恍然大悟，真的要走", "mood": "cheerful", "vol": "normal"},
+        {"id": "bought_4", "who": "boss", "text": "小姐留步！我們慢慢談！", "how": "雙手合十，差點跪下去", "mood": "plead", "vol": "loud", "fx": "sign:pray", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "您先把問卷寫完", "who": "you", "say": "問卷寫完，去哪一家都用得到。", "how": "真心話，襄理的臉垮下來", "tone": "polite", "to": "rule"},
+        {"label": "出門右轉", "who": "you", "say": "出門右轉，紅燈那邊。", "how": "很熱心地指路", "tone": "snarky", "to": "treat"}
+      ],
+      "silence": "treat"
+    },
+    "plan": {
+      "lines": [
+        {"id": "plan_1", "who": "npc", "text": "三年後！我想去看極光。", "how": "眼睛亮起來，馬上又收斂", "mood": "cheerful", "vol": "normal"},
+        {"id": "plan_2", "who": "boss", "text": "綁！綁久一點！", "how": "在後面跳腳，抹脖子", "mood": "angry", "vol": "whisper", "fx": "sign:cut", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "三年要用，別綁六年", "who": "you", "say": "三年後要用，就別綁六年。", "how": "直接講給兩個人聽", "tone": "blunt", "to": "rule"},
+        {"label": "那先存極光", "who": "you", "say": "那先存極光。別的不急。", "how": "笑出來", "tone": "warm", "to": "treat"}
+      ],
+      "silence": "rule"
+    },
+    "rule": {
+      "lines": [
+        {"id": "rule_1", "who": "you", "text": "投資會賺，也會賠。賠的是您自己。", "how": "一個字一個字講清楚", "mood": "neutral", "vol": "normal"},
+        {"id": "rule_2", "who": "npc", "text": "跟談戀愛一樣。", "how": "馬上懂了", "mood": "neutral", "vol": "normal"},
+        {"id": "rule_3", "who": "you", "text": "比較好的是，這個有問卷。", "how": "把問卷轉給她簽名", "mood": "neutral", "vol": "low"},
+        {"id": "rule_4", "who": "you", "text": "商品請理專說明，您聽完自己決定。", "how": "照規矩轉介，不多講一句", "mood": "neutral", "vol": "normal"},
+        {"id": "rule_5", "who": "npc", "text": "好！我上一個，根本沒填問卷！", "how": "人生突然通了，整個大廳都聽到", "mood": "cheerful", "vol": "loud"}
+      ],
+      "end": {"outcome": "stay_served", "log": "來賓完成風險問卷，並比照評估前一段感情。商品說明轉由理專辦理，投資與否由來賓自行決定。"}
+    },
+    "treat": {
+      "lines": [
+        {"id": "treat_1", "who": "npc", "text": "那我今天，可以先慶祝嗎？", "how": "小小聲，像在問能不能請假", "mood": "cheerful", "vol": "low"},
+        {"id": "treat_2", "who": "npc", "text": "我要加滷蛋！還要雞腿！", "how": "宣布人生第一筆投資", "mood": "cheerful", "vol": "loud"},
+        {"id": "treat_3", "who": "boss", "text": "……雞腿，我也想吃。", "how": "從背後幽幽地說，手終於放下來", "mood": "complain", "vol": "normal", "fx": "sign:ceiling", "cam": "two"}
+      ],
+      "end": {"outcome": "left_happy", "log": "來賓決議以雞腿便當一個慶祝首份薪資，其餘款項暫存活期。襄理於大廳表達相同需求。"}
+    },
+    "push": {
+      "lines": [
+        {"id": "push_1", "who": "npc", "text": "好啊！聽起來就跟存錢一樣！", "how": "完全相信你，眼睛亮亮的", "mood": "cheerful", "vol": "loud"},
+        {"id": "push_2", "who": "boss", "text": "漂亮！再推！", "how": "在後面用力搓手指", "mood": "cheerful", "vol": "whisper", "fx": "sign:money", "cam": "two"},
+        {"id": "push_3", "who": "npc", "text": "那我中間要用，拿得回來嗎？", "how": "筆停下來，問到重點了", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "對不起，會虧", "who": "you", "say": "對不起。提早解約會虧，我們重來。", "how": "良心回來了，把 DM 收掉", "tone": "blunt", "to": "rule"},
+        {"label": "放心，保證不虧", "who": "you", "say": "您放心，保證不會虧。", "how": "講完，背後有點涼", "tone": "polite", "to": "lie"}
+      ],
+      "silence": "lie"
+    },
+    "lie": {
+      "lines": [
+        {"id": "lie_1", "who": "npc", "text": "太好了！我打給我媽講！", "how": "手機已經撥出去了", "mood": "cheerful", "vol": "loud", "act": "phone"},
+        {"id": "lie_2", "who": "npc", "text": "媽，她說保證不虧。……喔，好。", "how": "聽了三秒，表情慢慢變了", "mood": "neutral", "vol": "normal", "act": "phone"},
+        {"id": "lie_3", "who": "you", "text": "……您母親，怎麼說？", "how": "笑容還掛著，眼睛沒有", "mood": "scared", "vol": "low"},
+        {"id": "lie_4", "who": "npc", "text": "她以前，在銀行做稽核。", "how": "很有禮貌地轉達，收起手機", "mood": "polite", "vol": "normal"},
+        {"id": "lie_5", "who": "npc", "text": "她現在過來，叫你們都不要動。", "how": "自己找位子坐好，也沒有生氣", "mood": "polite", "vol": "low"},
+        {"id": "lie_6", "who": "boss", "text": "……我可以，先請假嗎？", "how": "臉白了，雙手合十", "mood": "scared", "vol": "whisper", "fx": "sign:pray", "cam": "two"}
+      ],
+      "end": {"outcome": "wait_mother", "log": "來賓家長（前稽核人員）得知「保證不虧」一詞，正趕赴本行。承辦行員及襄理依指示未移動。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "你還好嗎？是不是太累了？", "how": "被打到，第一個反應是關心你", "mood": "scared", "vol": "normal"},
+      {"id": "hit_2", "who": "boss", "text": "新鮮人你也丟！她才第一天有錢！", "how": "從背後衝出來擋，忘記自己在躲", "mood": "scared", "vol": "loud"},
+      {"id": "hit_3", "who": "npc", "text": "沒關係。我上班，也有人丟我。", "how": "把東西撿起來，擺回你桌上", "mood": "neutral", "vol": "low"}
+    ],
+    "end": {"outcome": "left_hit", "log": "物品擊中來賓。來賓表示職場常見，並將該物品歸還。襄理於掩護來賓時暴露位置。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "boss", "text": "小姐，我來為您服務！", "how": "等這一刻等很久了", "mood": "cheerful", "vol": "normal"},
+      {"id": "leave_2", "who": "npc", "text": "你是剛剛，在後面跳舞的那位？", "how": "記得很清楚", "mood": "polite", "vol": "normal"}
+    ],
+    "end": {"outcome": "wait_ignored", "log": "承辦行員離席。襄理主動接手，惟來賓要求先說明舞蹈內容。"}
+  }
+}
