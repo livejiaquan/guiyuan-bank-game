@@ -27,7 +27,7 @@ async function open(seed) {
   page.on('pageerror', (e) => allErrors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/favicon|Failed to load resource|AudioContext/.test(m.text())) allErrors.push('console: ' + m.text()); });
   await page.addInitScript((sd) => { let a = sd; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }, seed);
-  await page.goto(base + '?shot=play', { waitUntil: 'networkidle' });
+  await page.goto(base + '?shot=play&absurd=none', { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.__game?.shift?.phase === 'shift', null, { timeout: 60000 });
   await page.evaluate(() => {
     const g = window.__game, s = g.shift;
