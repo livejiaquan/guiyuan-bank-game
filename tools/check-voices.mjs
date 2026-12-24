@@ -55,7 +55,7 @@ for (const voice of ['coworker', 'boss', 'guard', 'police', 'announcer', 'f', 'm
     const v = window.__game.shift.voice;
     const person = NAME_PERSON(voice);
     function NAME_PERSON(id) { const s = window.__game.shift; return { coworker: s.coworker, boss: s.boss, guard: s.guard }[id] ?? (name ? null : { voiceId: id, setMouth() {} }); }
-    v.say({ name: name ?? 'A101', text, person });
+    v.play({ name: name ?? 'A101', text, person }); // 直接播：誰能開口的排隊（src/talk/director.js）不在這支測
     // 等到真的開始播（預錄檔要先下載、解碼；機器很忙的時候會超過 0.7 秒），最多等 8 秒
     for (let i = 0; i < 160 && !v.current; i++) await new Promise((res) => setTimeout(res, 50));
     await new Promise((res) => setTimeout(res, 100));
@@ -66,7 +66,7 @@ for (const voice of ['coworker', 'boss', 'guard', 'police', 'announcer', 'f', 'm
 }
 // 沒錄到的句子還是會退回瀏覽器語音
 // （headless 沒有語音引擎，utterance 馬上就結束，所以講完那一刻就要看）
-const fb = await page.evaluate(() => { const v = window.__game.shift.voice; v.say({ name: 'A101', text: '這一句絕對沒有錄過，測試用。' }); const c = v.current; v.stop(); return { fake: !!c?.fake }; });
+const fb = await page.evaluate(() => { const v = window.__game.shift.voice; v.play({ name: 'A101', text: '這一句絕對沒有錄過，測試用。' }); const c = v.current; v.stop(); return { fake: !!c?.fake }; });
 check('沒錄到的句子退回瀏覽器語音', fb.fake);
 check('沒有 JS 錯誤', errors.length === 0, errors.slice(0, 3).join(' | '));
 await browser.close();

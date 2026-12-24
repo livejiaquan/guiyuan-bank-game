@@ -85,8 +85,8 @@ export class Reactions {
 
   // ---------- 小工具 ----------
   #head(p) { return p.getHeadPosition(new THREE.Vector3()); }
-  #say(person, name, text, { interrupt = true } = {}) {
-    return this.s.voice.say({ name, text, person, at: person ? this.#head(person) : null, interrupt });
+  #say(person, name, text, { interrupt = true, ...o } = {}) {
+    return this.s.voice.say({ name, text, person, interrupt, gone: person && (() => !person.group.parent), ...o });
   }
   #later(sec, fn) { return this.stage.later(sec, fn); }
   #watch(person, sec) { this.stage.watch(person, sec); }
@@ -94,7 +94,7 @@ export class Reactions {
   #name(c) { return c.label || `A${c.number}`; }
   nameOf(c) { return this.#name(c); }
   // mayhem/catch.js（客人接住丟回來那一段）要用的幾個入口
-  say(person, name, text, o) { return this.#say(person, name, text, o); }
+  say(person, name, text, o) { return this.#say(person, name, text, { ...(o?.interrupt !== false && { tier: 'A' }), ...o }); } // 正在跟你對丟、對罵的人：當成在跟你互動
   later(sec, fn) { return this.#later(sec, fn); }
   guardReport(by, o) { return this.#guardReport(by, o); }
   // 小搗蛋第一次襄理不會知道，同一招玩第二次才記他一筆（他的耐性整班只有那麼多）
@@ -177,7 +177,8 @@ export class Reactions {
   #verb(cell, c, { atWindow = this.#atWindow(c), kind = 'ticket', proj = null } = {}) {
     const p = c.person, name = this.#name(c), s = this.s;
     if (cell.say?.includes('{o}')) cell = { ...cell, say: this.#fill(cell.say, c, kind) }; // 台詞裡的東西照實際丟的講
-    const say = (text = cell.say, d = 0.7) => this.#later(d, () => this.#say(p, name, text));
+    const spice = c.hits ? Math.min(3, 1 + c.hits) : 0; // 真的被你丟到才會罵出來，越丟罵越重
+    const say = (text = cell.say, d = 0.7) => this.#later(d, () => this.#say(p, name, text, { hit: true, spice, chance: 0.5, mood: spice ? 'furious' : undefined }));
     const log = (extra = {}) => this.ledger.log('react', this.#fill(cell.log, c, kind), { who: name, verb: cell.v, ...extra });
     const rest = (sec) => this.#later(sec, () => { if ((c.state === 'waiting' && !c.informing) || this.#atWindow(c)) p.setAction(this.#restAction(c)); });
     const patience = (d) => { const svc = s.svc; if (svc?.customer === c) svc.patience = Math.max(0.05, svc.patience - d); };
@@ -201,7 +202,7 @@ export class Reactions {
           if (o.state !== 'waiting' || o.informing) return;
           act(o.person, 'whisper', 'idle'); o.person.setExpression(i % 2 ? 'shocked' : 'angry'); this.#watch(o.person, 5);
           o.saw ??= {}; o.saw.throw_hit = (o.saw.throw_hit ?? 0) + 1; // 聽說的也算
-          if (i === 1) this.#say(o.person, this.#name(o), pickOne(LINES.whisper), { interrupt: false });
+          if (i === 1) this.#say(o.person, this.#name(o), pickOne(LINES.whisper), { interrupt: false, mood: 'whisper' });
           this.#later(4, () => { if (o.state === 'waiting' && !o.informing) o.person.setAction(o.idleAction ?? 'idle'); });
         }));
         patience(0.15);
@@ -521,7 +522,7 @@ export class Reactions {
       }
       p.setExpression('shocked');
       act(p, heavy ? 'cower' : 'hit_react', 'stunned');
-      if (i === 0) this.#later(0.35, () => this.#say(p, this.#name(o), pickOne(LINES.nearShock), { interrupt: false }));
+      if (i === 0) this.#later(0.35, () => this.#say(p, this.#name(o), pickOne(LINES.nearShock), { interrupt: false, spice: fragile ? 0 : heavy ? 2 : 1, by: true, chance: 0.6, mood: 'scared' }));
       this.#later(2.4, () => { if (o.state === 'waiting' && !o.informing) p.setAction(o.idleAction ?? 'idle'); });
     });
     mid.forEach((o, i) => {
@@ -688,7 +689,7 @@ export class Reactions {
       this.#move(g, [V(sp.at.x + 0.4, Math.min(sp.at.z - 0.45, -1.3))], 2, () => {
         faceTo(g, sp.at); g.setAction('talk');
         // 字幕加一段不成字的嘟噥聲（不用語音檔，也不打斷別人講話）
-        this.s.voice.subtitle?.('警衛阿龍', lines[(i - 1 + this.guardHeat) % lines.length], 2.2);
+        this.s.voice.subtitle?.('警衛阿龍', lines[(i - 1 + this.guardHeat) % lines.length], 2.2, { person: g, tier: 'C', mood: 'complain' });
         this.mayhem.sound?.vocal?.('mutter', false, g.group.position, { volume: 0.9 });
         this.#later(1.2, () => { sp.fix(); this.#later(0.5, next); });
       }, 'idle');
@@ -1104,14 +1105,14 @@ export class Reactions {
       this.#later(3, () => { if (c.state === 'waiting' && !c.informing) p.setAction(c.idleAction ?? 'idle'); });
       return;
     }
-    if (c.event?.arch === 'grandma') { this.#say(p, name, pickOne(LINES.lobbyGrandma), { interrupt: false }); p.setAction('wave'); this.#later(3, () => { if (c.state === 'waiting') p.setAction(c.idleAction ?? 'idle'); }); return; }
+    if (c.event?.arch === 'grandma') { this.#say(p, name, pickOne(LINES.lobbyGrandma), { interrupt: false, tier: 'C' }); p.setAction('wave'); this.#later(3, () => { if (c.state === 'waiting') p.setAction(c.idleAction ?? 'idle'); }); return; }
     if (t.temper > 0.6) {
       p.setAction('angry_point'); p.setExpression('angry');
-      this.#say(p, name, pickOne(LINES.lobbyGrab), { interrupt: false });
+      this.#say(p, name, pickOne(LINES.lobbyGrab), { interrupt: false, tier: 'B' });
       s.witness('yelled', c.pos, { radius: 7, except: c });
       this.#later(4, () => { if (c.state === 'waiting' && !c.informing) p.setAction(c.idleAction ?? 'idle'); });
     } else {
-      this.#say(p, name, pickOne(LINES.lobbyAsk), { interrupt: false });
+      this.#say(p, name, pickOne(LINES.lobbyAsk), { interrupt: false, tier: 'C' });
     }
   }
 

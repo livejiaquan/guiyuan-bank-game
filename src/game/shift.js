@@ -85,7 +85,8 @@ export class Shift {
     this.projectiles.onHit = (p, t, dir) => this.#onHit(p, t, dir);
     this.player.onAction = (a) => this.#onAction(a);
     this.player.onTap = (nx, ny, cx, cy) => this.tapAt(nx, ny, cx, cy);
-    this.voice.subtitle = (who, text, sec) => this.hud.subtitle(who, text, sec);
+    this.director = this.startTalk(this); // 誰能開口、對話框（src/talk/）
+    this.voice.subtitle = (who, text, sec, line) => (line ? this.director.pack.show(who, text, sec, line) : this.hud.subtitle(who, text, sec));
     // 下一個要點的東西：發光脈動圈
     const rc = document.createElement('canvas'); rc.width = rc.height = 128;
     { const g = rc.getContext('2d'); g.lineWidth = 12; g.strokeStyle = '#ffd21f'; g.shadowColor = '#ffd21f'; g.shadowBlur = 14; g.beginPath(); g.arc(64, 64, 44, 0, Math.PI * 2); g.stroke(); }
@@ -180,7 +181,7 @@ export class Shift {
     this.nagTimer = 18;
     this.bossTimer = 45;
     this.helpTimer = 0; this.helpTick = 0;
-    this.talk.reset(); this.peipei.reset(); this.lunch.reset();
+    this.director.reset(); this.talk.reset(); this.peipei.reset(); this.lunch.reset();
     this.rusher = null;
     this.ended = false;
     this.quitArmed = 0;
@@ -285,6 +286,7 @@ export class Shift {
     this.projectiles.update(dt);
     this.#thrownFx();
     this.money.update(dt);
+    this.director.tick(dt);
     this.voice.update(dt);
     this.hud.update(rawDt);
     this.#tickGate(dt);
@@ -520,7 +522,7 @@ export class Shift {
     }
     c.person.setExpression('happy'); c.person.setAction('wave');
     const snack = e.arch === 'grandma' || e.cat === '常客溫暖與突發';
-    this.voice.say({ group: snack ? 'grandma_snack' : 'cust_thanks', speaker: c.voice, person: c.person, name: who, at: this.#head(c) });
+    this.voice.say({ tier: snack ? 'A' : 'B', group: snack ? 'grandma_snack' : 'cust_thanks', speaker: c.voice, person: c.person, name: who, at: this.#head(c) });
     this.#endService({});
   }
 
@@ -554,17 +556,17 @@ export class Shift {
     } else if (stage === 2) {
       act('tap_counter', 'arms_crossed');
       if (soft) say({ text: one(['是不是我哪裡寫錯了？', '我可以先坐著等嗎？']) });
-      else say({ group: 'cust_angry' });
+      else say({ group: 'cust_angry', spice: 1 });
     } else if (stage === 3) {
       act(Math.random() < 0.5 ? 'lean_in' : 'sigh', 'arms_crossed');
       if (!soft) p.setExpression('angry');
-      say({ text: one(soft ? ['我、我真的有點趕……', '還是我明天再來？'] : ['你們電腦是不是又當了？', '是卡在哪裡？我看一下。', '唉……每次來都這樣。', '前面那個也沒辦這麼久。']) });
+      say({ spice: soft ? 0 : 1, text: one(soft ? ['我、我真的有點趕……', '還是我明天再來？'] : ['你們電腦是不是又當了？', '是卡在哪裡？我看一下。', '唉……每次來都這樣。', '前面那個也沒辦這麼久。']) });
     } else if (stage === 4) {
       if (soft) { act('sigh', 'beg'); p.setExpression('sad'); say({ text: one(['我真的不能再等了……', '拜託，可以快一點嗎？']) }); }
       else {
         act('slam_counter', 'slam_counter'); p.setExpression('furious');
         this.audio.play('slap', { at: this.#head(c) });
-        say({ group: 'cust_slam', interrupt: true });
+        say({ group: 'cust_slam', spice: 2, mood: 'furious', interrupt: true });
       }
     } else {
       // 等到走人。會不會客訴看人：有人摸摸鼻子走了，有人出門就打 0800
@@ -573,7 +575,7 @@ export class Shift {
         say({ text: one(['那我明天再來好了……', '沒關係，我改天再來。']), interrupt: true });
         this.ledger.log('left_waiting', `${who} 等不到，自己走了`, { who });
       } else {
-        say({ group: 'cust_leave_angry', interrupt: true });
+        say({ group: 'cust_leave_angry', spice: 2, mood: 'furious', interrupt: true });
         this.ledger.complaint('等太久沒人理', { who });
         if (Math.random() < 0.5) this.ledger.later(4 + Math.random() * 5, () => this.ledger.complaint('在櫃檯等了半天沒人理，最後沒辦成', { who, via: '0800' }), 'wait_0800');
       }
@@ -845,7 +847,7 @@ export class Shift {
         this.peipei.onPoke();
         return;
       case 'boss':
-        this.voice.say({ group: 'boss_patrol', person: this.boss, name: '林襄理' });
+        this.voice.say({ tier: 'B', group: 'boss_patrol', person: this.boss, name: '林襄理' });
         return;
       case 'boss_bell': return this.#summonBoss();
       case 'pause_sign': return this.lunch.togglePause();
@@ -876,7 +878,7 @@ export class Shift {
       return this.react.hitCustomer(c, { atWindow: true, kind: held, stampFace: true });
     }
     if (st === 'ask') {
-      this.voice.say({ name: `A${c.number}`, text: askReplyFor(e), person: c.person, at: this.#head(c) });
+      this.voice.say({ name: `A${c.number}`, text: askReplyFor(e), flow: true, gone: () => this.svc?.customer !== c, person: c.person, at: this.#head(c) });
       return this.#advance('問完了');
     }
     if (st === 'give') {
@@ -1206,7 +1208,7 @@ export class Shift {
     this.audio.play('slap', { at: this.#head(c), volume: 0.5 });
     this.#applyFx(svc.event.choices.lazy_or_risky?.fx);
     this.ledger.complaint('單子被推回來，不幫我辦', { who: `A${c.number}` });
-    this.voice.say({ group: 'cust_leave_angry', speaker: c.voice, person: c.person, name: `A${c.number}`, at: this.#head(c) });
+    this.voice.say({ group: 'cust_leave_angry', spice: 2, mood: 'furious', speaker: c.voice, person: c.person, name: `A${c.number}`, at: this.#head(c) });
     this.#endService({ angry: true });
   }
 
@@ -1319,7 +1321,7 @@ export class Shift {
         this.bossState = 'patrol_wait';
         this.bossWalker.yaw = Math.atan2(this.player.pos.x - behind.x, this.player.pos.z - behind.z);
         this.boss.lookAt(this.camera.position);
-        this.voice.say({ group: 'boss_patrol', person: this.boss, name: '林襄理' });
+        this.voice.say({ tier: 'B', group: 'boss_patrol', person: this.boss, name: '林襄理' });
         this.afterTimers.push({ t: 5, fn: () => { if (this.bossState === 'patrol_wait') { this.boss.lookAt(null); this.#bossReturn(0); } } }); // 跟著遊戲時間走
       }, 'arms_crossed');
     }

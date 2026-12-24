@@ -135,6 +135,10 @@ node tools/catch-test.mjs                # 客人接住你丟的東西丟回來�
 node tools/coin-test.mjs                # 會跑的 1 元
 node tools/absurd-test.mjs              # 八個荒唐事件（ONLY=goat,coins 只跑幾個）
 node tools/combo-test.mjs               # 武器 × 荒唐事件 × 對打接在一起的部分（ONLY=robber,rally 只跑幾個）
+node tools/talk-report.mjs               # 一班講幾句、被打斷、重複、插嘴、珮珮姐佔幾成（正常和亂玩各 3 局，約 40 秒）
+node tools/check-tts.mjs                 # 沒錄音的台詞：瀏覽器代唸、唸不出來、沒有語音功能，字幕和時間都要正常
+node tools/voice-direction.mjs           # 產生配音指示 tools/voice-direction.json（角色、情緒、強度、唸法），換語音模型重錄用；手寫的部分在 tools/voice-notes.json，試錄 12 句在 tools/voice-audition.json
+node tools/shoot-talk.mjs                # 對話框截圖，手機和桌機各 7 張，存到 docs/talk
 node tools/weapons-fps.mjs               # 平常／5 具屍體／加上連發／零錢倒滿地的畫格數對照，要單獨跑
 ```
 測試的第一個參數都可以帶網址（`playtest.mjs` 是第二個）；需要本機有 Chromium，路徑用 `CHROME` 指定。

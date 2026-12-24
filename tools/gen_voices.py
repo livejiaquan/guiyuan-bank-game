@@ -38,6 +38,9 @@ TRIM_VERSION = "trim1" if FFMPEG else "raw"
 BYTES_PER_SEC = 6000  # edge-tts 預設輸出 24 kHz 48 kbps mono mp3
 
 
+MUTE: dict = {}  # 音檔 → 這句裡要能消音的詞（spoken.json 的 mute）
+
+
 def text_key(voice_id: str, text: str) -> str:
     """跟 src/audio/voice-id.js 的 textKey 一樣：FNV-1a 32 位元，逐個 UTF-16 code unit，36 進位。"""
     b = f"{voice_id}|{text}".encode("utf-16-le")
@@ -101,9 +104,25 @@ def budget_jobs():
             continue
         for v in item["voices"]:
             pri = item.get("pris", {}).get(v, item["pri"])
-            rows.append((pri, order, text_key(v, item["text"]), say, voices[v]))
+            key = text_key(v, item["text"])
+            if item.get("mute"):
+                MUTE[key] = item["mute"]
+            rows.append((pri, order, key, say, voices[v]))
     for pri, _, key, say, v in sorted(rows, key=lambda r: (r[0], r[1])):
         yield pri, key, say, v
+
+
+def word_spans(marks, words):
+    """逐詞時間 [(起, 迄, 字)…] 裡，words 各自從第幾秒到第幾秒。同一個詞照出現順序找。"""
+    flat = [(a + (b - a) * i / len(t), a + (b - a) * (i + 1) / len(t), ch) for a, b, t in marks for i, ch in enumerate(t)]
+    text, out, pos = "".join(c for _, _, c in flat), [], 0
+    for w in words:
+        i = text.find(w, pos)
+        if i < 0:
+            return None
+        pos = i + len(w)
+        out.append([round(max(0, flat[i][0] - 0.05), 2), round(flat[pos - 1][1] + 0.05, 2)])
+    return out
 
 
 def job_hash(text, v, trimmed):
@@ -131,6 +150,17 @@ def trim_tail(path: pathlib.Path):
         tmp.unlink(missing_ok=True)
 
 
+def punch(path: pathlib.Path):
+    """罵人的聲音：壓縮、推中高頻、加大聲，聽起來像用力講。"""
+    out = path.with_suffix(".loud.mp3")
+    af = "highpass=f=110,acompressor=threshold=-24dB:ratio=6:attack=4:release=90:makeup=8dB,equalizer=f=2600:t=q:w=1:g=4,alimiter=limit=0.93"
+    try:
+        subprocess.run([FFMPEG, "-hide_banner", "-loglevel", "error", "-y", "-i", str(path), "-af", af, "-ar", "24000", "-ac", "1", "-b:a", "48k", "-write_xing", "0", "-id3v2_version", "0", str(out)], check=True, capture_output=True)
+        out.replace(path)
+    finally:
+        out.unlink(missing_ok=True)
+
+
 class Run:
     def __init__(self, args):
         self.args = args
@@ -155,7 +185,8 @@ class Run:
     def entry(self, key, text, h, lean):
         sec = round((OUT / f"{key}.mp3").stat().st_size / BYTES_PER_SEC, 2)
         if lean:  # t_*：檔名就是內容，manifest 只留秒數（開場就要下載，越小越好）
-            self.new[key] = {"seconds": sec}
+            cut = self.old.get(key, {}).get("cut")
+            self.new[key] = {"seconds": sec, **({"cut": cut} if cut else {})}
             self.new_lock[key] = self.lock[key] = h
         else:
             self.new[key] = self.old[key] = {"text": text, "seconds": sec, "hash": h}
@@ -176,15 +207,32 @@ class Run:
             self.new[key] = self.old.get(key) or {"text": text, "seconds": round(path.stat().st_size / BYTES_PER_SEC, 2), "hash": h}
         return True
 
+    async def fetch(self, key, text, v, part):
+        words = MUTE.get(key)
+        com = edge_tts.Communicate(text, v["voice"], rate=v["rate"], pitch=v["pitch"], boundary="WordBoundary" if words else "SentenceBoundary")
+        marks = []
+        with open(part, "wb") as f:
+            async for c in com.stream():
+                if c["type"] == "audio":
+                    f.write(c["data"])
+                elif c["type"] == "WordBoundary":
+                    marks.append((c["offset"] / 1e7, (c["offset"] + c["duration"]) / 1e7, c["text"]))
+        cut = word_spans(marks, words) if words else None
+        if cut:
+            self.old.setdefault(key, {})["cut"] = cut
+
     async def make(self, key, text, v, lean, trimmed):
         """錄一句（只試一次）。失敗回傳 False，要不要再試由呼叫的人決定。"""
-        path = OUT / f"{key}.mp3"
+        path, part = OUT / f"{key}.mp3", OUT / f"{key}.tmp.mp3"  # 先寫暫存檔，完整了才改名：失敗或中途停掉不會留下空檔、半截檔
         try:
-            await asyncio.wait_for(edge_tts.Communicate(text, v["voice"], rate=v["rate"], pitch=v["pitch"]).save(str(path)), timeout=30)
-            if path.stat().st_size <= 1500:
+            await asyncio.wait_for(self.fetch(key, text, v, part), timeout=30)
+            if part.stat().st_size <= 1500:
                 raise RuntimeError("empty audio")
+            if v.get("punch") and FFMPEG:
+                await asyncio.to_thread(punch, part)
+            part.replace(path)
         except Exception:  # 服務端斷線或限流
-            path.unlink(missing_ok=True)
+            part.unlink(missing_ok=True)
             return False
         if trimmed:
             await asyncio.to_thread(trim_tail, path)
@@ -235,15 +283,37 @@ class Run:
         await asyncio.gather(*(lane(voice, items) for voice, items in by_voice.items()))
 
 
+async def only(run, args):
+    """只補某一包的新句子。斷線沒錄到的，再跑一次同樣的指令會接著補。"""
+    run.new, run.new_lock = dict(run.old), dict(run.lock)
+    want = {text_key(v, i["text"]) for i in json.loads(SPOKEN.read_text(encoding="utf-8")) if args.only in i["src"] for v in i["voices"]}
+    jobs = [(k, t, v, True, True) for _, k, t, v in budget_jobs() if k in want]
+    todo = [j for j in jobs if not run.have(*j)]
+    size = sum((OUT / f"{j[0]}.mp3").stat().st_size for j in jobs if j not in todo)
+    print(f"{args.only}：{len(jobs)} 句，已有 {len(jobs) - len(todo)}，要錄 {len(todo)}，估 {(size + sum(estimate_bytes(j[1]) for j in todo)) / 1048576:.2f} MB（上限 {args.budget_mb}）")
+    if args.dry_run or not todo:
+        return
+    try:
+        await run.lanes(todo)
+    finally:
+        run.save()
+        left = [j[1] for j in jobs if not (OUT / f"{j[0]}.mp3").exists()]
+        print(f"錄了 {run.made} 句，共 {sum((OUT / f'{j[0]}.mp3').stat().st_size for j in jobs if (OUT / f'{j[0]}.mp3').exists()) / 1048576:.2f} MB；還沒錄到 {len(left)} 句 {left[:6]}")
+
+
 async def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--budget-mb", type=float, default=12.0, help="新增音檔（call2_*＋t_*）的總量上限")
     ap.add_argument("--max-minutes", type=float, default=25.0, help="最多跑幾分鐘，到了就停，下次接著做")
     ap.add_argument("--jobs", type=int, default=3, help="每個聲音同時幾個連線")
+    ap.add_argument("--only", help="只錄 spoken.json 裡 src 含這個字的（例如 talk/swears.js）；其他音檔和 manifest 原封不動，也不清舊檔")
     ap.add_argument("--dry-run", action="store_true", help="只算要錄哪些、估多大")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     run = Run(args)
+
+    if args.only:
+        return await only(run, args)
 
     # lines.json 的群組台詞、3 號叫號：缺的補錄（排在最前面）
     fixed_todo = [(k, t, v, False, False) for k, t, v in fixed_jobs() if not run.have(k, t, v, False, False)]

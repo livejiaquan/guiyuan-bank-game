@@ -5,14 +5,19 @@ import { voiceIdByName, textKey, VOICE_ALT } from './voice-id.js';
 
 const BASE = import.meta.env.BASE_URL + 'voices/';
 
+// 沒有音檔時抓這句要幾秒：括號裡的（小聲）（叮咚）不唸，只有括號的（肚子叫）照看字的時間；結尾被叮咚蓋掉的多留一聲鈴
+export const aloud = (t) => t.replace(/（[^）]*）/g, '').trim();
+export const guessSeconds = (t) => Math.max(1.2, (aloud(t) || t).length * 0.2) + (/（叮咚）$/.test(t) ? 0.8 : 0);
+
 export class VoicePlayer {
   constructor(audio) {
     this.audio = audio; // GameAudio
     this.manifest = {};
     this.cache = new Map();
     this.current = null; // { src, analyser, person, end, fake }
-    this.data = null;
-    this.subtitle = null; // (speakerName, text, seconds) => void
+    this.director = null; // 誰能開口（game/director.js），開始上班才有
+    this.bells = []; // 還沒響的消音叮咚
+    this.subtitle = null; // (名字, 文字, 秒數, 那一筆) => void
   }
 
   async load() {
@@ -61,41 +66,47 @@ export class VoicePlayer {
     for (const k of keys) if (this.manifest[k]) this.buffer(k).catch(() => {});
   }
 
-  get busy() { return !!this.current; }
+  get busy() { return this.director ? this.director.busy : !!this.current; }
 
   stop() {
+    this.turn = null;
+    for (const b of this.bells) clearTimeout(b);
+    this.bells = [];
     const c = this.current;
     if (!c) return;
     try { c.src?.stop(); } catch { /* already stopped */ }
-    if (c.fake) speechSynthesis.cancel();
+    if (c.fake) window.speechSynthesis?.cancel();
     c.person?.setMouth?.(0);
     this.current = null;
   }
 
-  // 說一句：回傳 Promise（講完 resolve）。person 可為 null（廣播）。
-  async say({ group, speaker, index, key, text, display, person = null, name = '', at = null, interrupt = true }) {
+  // 說一句。有總管（game/director.js）就交給它排隊，輪到了才真的出聲；回傳那一筆（state：wait／said／dropped）。
+  // person 可為 null（廣播）。interrupt: false＝不急，別人在講就等一下、等不到就算了。
+  say(o) { return this.director ? this.director.add(o) : this.play(o); }
+
+  count(group) { return LINES.lines[group]?.items.length ?? 0; }
+
+  // 真的出聲＋上字幕，回傳這句幾秒。mutes：[[起, 迄]…] 這幾段消音，改放叫號叮咚
+  play(o) {
+    let { group, speaker, index, key, text, person = null, name = '', at = null, mutes } = o;
     if (!key && !group && text) key = this.keyForText(text, { speaker, person, name }) ?? '__tts'; // 沒預錄到的才走瀏覽器語音
     if (!key) {
       const picked = this.pickKey(group, speaker, index);
-      if (!picked) return;
+      if (!picked) return 0;
       key = picked.key; text = text ?? picked.text;
     }
     text = text ?? this.manifest[key]?.text ?? '';
-    if (this.current && !interrupt) return;
     this.stop();
-    const seconds = this.manifest[key]?.seconds ?? Math.max(1.2, text.length * 0.2);
-    this.subtitle?.(name, display ?? text, seconds);
-    const ctx = this.audio.ctx;
-    if (ctx && this.manifest[key]) {
-      try {
-        const buf = await this.buffer(key);
-        return this.#playBuffer(buf, person, at);
-      } catch { /* 落到 TTS */ }
-    }
-    return this.#fallback(text, person, seconds);
+    const seconds = this.manifest[key]?.seconds ?? guessSeconds(text);
+    this.subtitle?.(name, o.display ?? text, seconds, o);
+    const turn = this.turn = {}; // 音檔還在抓的時候換人講了：這句就不播
+    const tts = () => { if (this.turn === turn) this.#fallback(mutes ? o.display.replace(/（叮咚）$/, '').replace(/（叮咚）/g, '，') : text, person, seconds, mutes); };
+    if (this.audio.ctx && this.manifest[key]) this.buffer(key).then((buf) => { if (this.turn === turn) this.#playBuffer(buf, person, at, mutes); }).catch(tts);
+    else tts();
+    return seconds;
   }
 
-  #playBuffer(buf, person, at) {
+  #playBuffer(buf, person, at, mutes) {
     const ctx = this.audio.ctx;
     const src = ctx.createBufferSource();
     src.buffer = buf;
@@ -108,36 +119,37 @@ export class VoicePlayer {
       p.positionX.value = at.x; p.positionY.value = at.y; p.positionZ.value = at.z;
       analyser.connect(p); out = p;
     }
-    src.connect(analyser);
+    if (mutes?.length) {
+      const g = ctx.createGain(), t0 = ctx.currentTime; src.connect(g); g.connect(analyser);
+      for (const [a, b] of mutes) {
+        g.gain.setValueAtTime(0, t0 + a); g.gain.setValueAtTime(1, t0 + b);
+      }
+      this.#ring(mutes);
+    } else src.connect(analyser);
     out.connect(this.audio.voiceBus);
     this.audio.duck?.(0.45, buf.duration);
     const cur = { src, analyser, person, data: new Float32Array(analyser.fftSize) };
     this.current = cur;
-    return new Promise((resolve) => {
-      src.onended = () => {
-        if (this.current === cur) { person?.setMouth?.(0); this.current = null; }
-        resolve();
-      };
-      src.start();
-    });
+    src.onended = () => { if (this.current === cur) { person?.setMouth?.(0); this.current = null; } };
+    src.start();
   }
 
-  #fallback(text, person, seconds) {
+  // 蓋住髒話的叫號聲
+  #ring(mutes = []) { for (const [a] of mutes) this.bells.push(setTimeout(() => this.audio.play('dingdong', { volume: 0.8 }), a * 1000)); }
+
+  #fallback(text, person, seconds, mutes) {
     const cur = { person, fake: true, t: 0 };
     this.current = cur;
-    return new Promise((resolve) => {
-      const done = () => {
-        if (this.current === cur) { person?.setMouth?.(0); this.current = null; }
-        resolve();
-      };
-      if (!('speechSynthesis' in window) || !text) { setTimeout(done, seconds * 1000); return; }
-      const u = new SpeechSynthesisUtterance(text);
-      const v = speechSynthesis.getVoices().find((x) => /zh[-_]TW/i.test(x.lang));
-      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'zh-TW';
-      u.onend = done; u.onerror = done;
-      speechSynthesis.speak(u);
-      setTimeout(done, seconds * 1000 + 4000); // 保險
-    });
+    const done = () => { if (this.current === cur) { person?.setMouth?.(0); this.current = null; } };
+    this.#ring(mutes);
+    text = aloud(text);
+    if (!window.speechSynthesis || !text) { setTimeout(done, seconds * 1000); return; }
+    const u = new SpeechSynthesisUtterance(text);
+    const v = speechSynthesis.getVoices().find((x) => /zh[-_]TW/i.test(x.lang));
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'zh-TW';
+    u.onend = done; u.onerror = () => setTimeout(done, seconds * 1000); // 唸不出來就只有字幕，嘴巴照動
+    speechSynthesis.speak(u);
+    setTimeout(done, seconds * 1000 + 4000); // 保險
   }
 
   // 每幀呼叫：嘴型
