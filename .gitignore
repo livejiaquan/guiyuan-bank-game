@@ -7,3 +7,4 @@ dist/
 tools/.venv/
 .preview/
 dist-motion/
+tools/.gemini_spend*

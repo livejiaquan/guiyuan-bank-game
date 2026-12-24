@@ -1,0 +1,158 @@
+{
+"sc_pay_3_a_1": {
+"seconds": 4.58
+},
+"sc_pay_3_a_2": {
+"seconds": 2.82
+},
+"sc_pay_3_a_c1": {
+"seconds": 3.04
+},
+"sc_pay_3_a_c2": {
+"seconds": 2.92
+},
+"sc_pay_3_bluff_1": {
+"seconds": 5.8
+},
+"sc_pay_3_bluff_2": {
+"seconds": 4.88
+},
+"sc_pay_3_bluff_3": {
+"seconds": 2.13
+},
+"sc_pay_3_bluff_4": {
+"seconds": 1.42
+},
+"sc_pay_3_call2_1": {
+"seconds": 4.03
+},
+"sc_pay_3_call2_2": {
+"seconds": 5.14
+},
+"sc_pay_3_call2_3": {
+"seconds": 2.17
+},
+"sc_pay_3_call2_4": {
+"seconds": 3.77
+},
+"sc_pay_3_call_1": {
+"seconds": 4.07
+},
+"sc_pay_3_call_2": {
+"seconds": 2.98
+},
+"sc_pay_3_call_3": {
+"seconds": 8.06
+},
+"sc_pay_3_call_c1": {
+"seconds": 4.67
+},
+"sc_pay_3_call_c2": {
+"seconds": 3.44
+},
+"sc_pay_3_fail_1": {
+"seconds": 2.81
+},
+"sc_pay_3_fail_2": {
+"seconds": 3.45
+},
+"sc_pay_3_fail_3": {
+"seconds": 3.08
+},
+"sc_pay_3_fail_c1": {
+"seconds": 2.96
+},
+"sc_pay_3_fail_c2": {
+"seconds": 2.95
+},
+"sc_pay_3_hit_1": {
+"seconds": 2.94
+},
+"sc_pay_3_hit_2": {
+"seconds": 3.01
+},
+"sc_pay_3_leave_1": {
+"seconds": 2.61
+},
+"sc_pay_3_leave_2": {
+"seconds": 4.74
+},
+"sc_pay_3_log_1": {
+"seconds": 4.91
+},
+"sc_pay_3_log_2": {
+"seconds": 6.82
+},
+"sc_pay_3_log_c1": {
+"seconds": 3.54
+},
+"sc_pay_3_log_c2": {
+"seconds": 1.87
+},
+"sc_pay_3_meeting_1": {
+"seconds": 4.56
+},
+"sc_pay_3_meeting_2": {
+"seconds": 6.59
+},
+"sc_pay_3_meeting_3": {
+"seconds": 2.64
+},
+"sc_pay_3_meeting_4": {
+"seconds": 2.24
+},
+"sc_pay_3_mum_1": {
+"seconds": 3.52
+},
+"sc_pay_3_mum_2": {
+"seconds": 4.05
+},
+"sc_pay_3_mum_3": {
+"seconds": 4.58
+},
+"sc_pay_3_mum_4": {
+"seconds": 4.49
+},
+"sc_pay_3_mum_5": {
+"seconds": 3.35
+},
+"sc_pay_3_report_1": {
+"seconds": 3.88
+},
+"sc_pay_3_report_2": {
+"seconds": 5.14
+},
+"sc_pay_3_report_3": {
+"seconds": 3.06
+},
+"sc_pay_3_report_c1": {
+"seconds": 3.48
+},
+"sc_pay_3_report_c2": {
+"seconds": 3.51
+},
+"sc_pay_3_same_1": {
+"seconds": 3.11
+},
+"sc_pay_3_same_2": {
+"seconds": 4.4
+},
+"sc_pay_3_same_c1": {
+"seconds": 3.17
+},
+"sc_pay_3_same_c2": {
+"seconds": 4.44
+},
+"sc_pay_3_wave_1": {
+"seconds": 5.7
+},
+"sc_pay_3_wave_2": {
+"seconds": 2.65
+},
+"sc_pay_3_wave_3": {
+"seconds": 3.75
+},
+"sc_pay_3_wave_4": {
+"seconds": 5.87
+}
+}

@@ -1,0 +1,134 @@
+{
+"sc_hao_2_a_1": {
+"seconds": 1.97
+},
+"sc_hao_2_a_2": {
+"seconds": 2.66
+},
+"sc_hao_2_a_3": {
+"seconds": 1.54
+},
+"sc_hao_2_a_c1": {
+"seconds": 1.98
+},
+"sc_hao_2_a_c2": {
+"seconds": 3.76
+},
+"sc_hao_2_cover_1": {
+"seconds": 3.48
+},
+"sc_hao_2_cover_2": {
+"seconds": 2.36
+},
+"sc_hao_2_cover_3": {
+"seconds": 1.82
+},
+"sc_hao_2_cover_c1": {
+"seconds": 3.62
+},
+"sc_hao_2_cover_c2": {
+"seconds": 2.76
+},
+"sc_hao_2_five_1": {
+"seconds": 2.37
+},
+"sc_hao_2_five_2": {
+"seconds": 4.26
+},
+"sc_hao_2_five_3": {
+"seconds": 3.88
+},
+"sc_hao_2_five_4": {
+"seconds": 1.92
+},
+"sc_hao_2_five_5": {
+"seconds": 3.06
+},
+"sc_hao_2_found_1": {
+"seconds": 1.62
+},
+"sc_hao_2_found_2": {
+"seconds": 3.85
+},
+"sc_hao_2_found_c1": {
+"seconds": 3.54
+},
+"sc_hao_2_found_c2": {
+"seconds": 2.68
+},
+"sc_hao_2_gang_1": {
+"seconds": 4.06
+},
+"sc_hao_2_gang_2": {
+"seconds": 2.41
+},
+"sc_hao_2_gang_3": {
+"seconds": 2.27
+},
+"sc_hao_2_gang_c1": {
+"seconds": 2.12
+},
+"sc_hao_2_gang_c2": {
+"seconds": 4.3
+},
+"sc_hao_2_hit_1": {
+"seconds": 3.43,
+"mute": [
+"恁祖媽"
+]
+},
+"sc_hao_2_hit_2": {
+"seconds": 1.54
+},
+"sc_hao_2_leave_1": {
+"seconds": 2.06
+},
+"sc_hao_2_leave_2": {
+"seconds": 2.35
+},
+"sc_hao_2_mum_1": {
+"seconds": 3.26
+},
+"sc_hao_2_mum_2": {
+"seconds": 3.2
+},
+"sc_hao_2_mum_3": {
+"seconds": 2.03
+},
+"sc_hao_2_mum_4": {
+"seconds": 1.94
+},
+"sc_hao_2_mum_5": {
+"seconds": 3.58
+},
+"sc_hao_2_point_1": {
+"seconds": 1.32
+},
+"sc_hao_2_point_2": {
+"seconds": 3.04
+},
+"sc_hao_2_point_3": {
+"seconds": 0.96
+},
+"sc_hao_2_point_c1": {
+"seconds": 3.07
+},
+"sc_hao_2_point_c2": {
+"seconds": 4.67
+},
+"sc_hao_2_war_1": {
+"seconds": 5.45
+},
+"sc_hao_2_war_2": {
+"seconds": 3.68
+},
+"sc_hao_2_war_3": {
+"seconds": 3.41
+},
+"sc_hao_2_war_4": {
+"seconds": 2.85
+},
+"sc_hao_2_war_5": {
+"seconds": 2.69
+}
+}

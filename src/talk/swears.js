@@ -53,9 +53,10 @@ export function swearFor(c, table, level, heard) {
 }
 
 // 這句要不要蓋。回傳 { display, words: [[起, 迄]…]（佔全句的比例） }，不用改就 null
-export function censorText(text = '', bleep) {
+// mute：這句要蓋的詞（對手戲的語音清單裡寫的）；沒有就看上面那張表
+export function censorText(text = '', bleep, mute) {
   if (!bleep) return BELL.test(text) ? { display: text, words: [] } : null;
-  const src = WORDS.get(text) ?? text.replace(OLD, '[靠]'), words = [];
+  const src = mute ? mute.reduce((t, w) => t.replace(w, `[${w}]`), text) : WORDS.get(text) ?? text.replace(OLD, '[靠]'), words = [];
   let display = '', n = 0;
   for (const part of src.split(/(\[.*?\])/)) {
     const w = part[0] === '[', s = plain(part);

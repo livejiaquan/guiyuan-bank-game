@@ -1,0 +1,149 @@
+{
+"sc_threads_a_1": {
+"seconds": 3.14
+},
+"sc_threads_a_2": {
+"seconds": 3.42
+},
+"sc_threads_a_3": {
+"seconds": 4.93
+},
+"sc_threads_a_c1": {
+"seconds": 3.47
+},
+"sc_threads_a_c2": {
+"seconds": 3.01
+},
+"sc_threads_comment_1": {
+"seconds": 4.34
+},
+"sc_threads_comment_2": {
+"seconds": 1.48
+},
+"sc_threads_comment_3": {
+"seconds": 3.96
+},
+"sc_threads_comment_4": {
+"seconds": 5.43
+},
+"sc_threads_comment_5": {
+"seconds": 3.91
+},
+"sc_threads_front_1": {
+"seconds": 2.56
+},
+"sc_threads_front_2": {
+"seconds": 2.37
+},
+"sc_threads_front_c1": {
+"seconds": 2.41
+},
+"sc_threads_front_c2": {
+"seconds": 4.75
+},
+"sc_threads_hello_1": {
+"seconds": 3.12
+},
+"sc_threads_hello_2": {
+"seconds": 3.81
+},
+"sc_threads_hello_c1": {
+"seconds": 1.96
+},
+"sc_threads_hello_c2": {
+"seconds": 2.4
+},
+"sc_threads_hit_1": {
+"seconds": 2.91
+},
+"sc_threads_hit_2": {
+"seconds": 3.16
+},
+"sc_threads_leave_1": {
+"seconds": 2.47
+},
+"sc_threads_leave_2": {
+"seconds": 2.95
+},
+"sc_threads_likes2_1": {
+"seconds": 2.53
+},
+"sc_threads_likes2_2": {
+"seconds": 1.62
+},
+"sc_threads_likes2_c1": {
+"seconds": 3.12
+},
+"sc_threads_likes2_c2": {
+"seconds": 4.53
+},
+"sc_threads_likes_1": {
+"seconds": 2.43
+},
+"sc_threads_likes_2": {
+"seconds": 5.2
+},
+"sc_threads_likes_3": {
+"seconds": 1.77
+},
+"sc_threads_likes_c1": {
+"seconds": 3.87
+},
+"sc_threads_likes_c2": {
+"seconds": 3.27
+},
+"sc_threads_mum_1": {
+"seconds": 3.91
+},
+"sc_threads_mum_2": {
+"seconds": 2.65
+},
+"sc_threads_mum_3": {
+"seconds": 1.2
+},
+"sc_threads_mum_4": {
+"seconds": 2.83
+},
+"sc_threads_reveal_1": {
+"seconds": 3.0
+},
+"sc_threads_reveal_2": {
+"seconds": 2.79
+},
+"sc_threads_reveal_3": {
+"seconds": 2.95
+},
+"sc_threads_reveal_4": {
+"seconds": 2.88
+},
+"sc_threads_reveal_5": {
+"seconds": 3.98
+},
+"sc_threads_silent_1": {
+"seconds": 3.28
+},
+"sc_threads_silent_2": {
+"seconds": 3.85
+},
+"sc_threads_silent_c1": {
+"seconds": 4.53
+},
+"sc_threads_silent_c2": {
+"seconds": 3.56
+},
+"sc_threads_war_1": {
+"seconds": 2.66
+},
+"sc_threads_war_2": {
+"seconds": 3.97
+},
+"sc_threads_war_3": {
+"seconds": 5.3
+},
+"sc_threads_war_4": {
+"seconds": 5.21
+},
+"sc_threads_war_5": {
+"seconds": 4.4
+}
+}

@@ -54,7 +54,7 @@ export class ScenePlay {
   }
 
   #go(id) {
-    this.node = this.def.nodes[id]; this.at = id; this.path.push(id);
+    this.node = this.def.nodes[id]; this.at = id; this.path.push(id); this.voices?.node(id);
     this.kin?.cue(id);
     this.i = 0; this.line = null; this.phase = 'line'; this.wait = 0.12;
   }
@@ -230,7 +230,7 @@ export class ScenePlay {
 
   #close(out) {
     if (this.over) return;
-    this.over = true; this.outcome = out;
+    this.over = true; this.outcome = out; this.voices?.done();
     if (this.line) this.s.director.cutOff(this.line);
     this.#release();
     this.kin?.done(true); this.guest?.done(); this.c.done?.();

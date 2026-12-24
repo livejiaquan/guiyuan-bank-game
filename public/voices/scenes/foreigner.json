@@ -1,0 +1,128 @@
+{
+"sc_foreigner_a_1": {
+"seconds": 7.08
+},
+"sc_foreigner_a_2": {
+"seconds": 4.79
+},
+"sc_foreigner_a_c1": {
+"seconds": 3.34
+},
+"sc_foreigner_a_c2": {
+"seconds": 3.32
+},
+"sc_foreigner_bag_1": {
+"seconds": 2.63
+},
+"sc_foreigner_bag_2": {
+"seconds": 6.42
+},
+"sc_foreigner_bag_3": {
+"seconds": 2.75
+},
+"sc_foreigner_bag_c1": {
+"seconds": 3.86
+},
+"sc_foreigner_bag_c2": {
+"seconds": 2.61
+},
+"sc_foreigner_card_1": {
+"seconds": 3.66
+},
+"sc_foreigner_card_2": {
+"seconds": 3.9
+},
+"sc_foreigner_card_c1": {
+"seconds": 3.2
+},
+"sc_foreigner_card_c2": {
+"seconds": 3.28
+},
+"sc_foreigner_chief_1": {
+"seconds": 2.72
+},
+"sc_foreigner_chief_2": {
+"seconds": 3.78
+},
+"sc_foreigner_chief_c1": {
+"seconds": 4.33
+},
+"sc_foreigner_chief_c2": {
+"seconds": 3.49
+},
+"sc_foreigner_hit_1": {
+"seconds": 4.7
+},
+"sc_foreigner_hit_2": {
+"seconds": 1.62
+},
+"sc_foreigner_leave_1": {
+"seconds": 3.58
+},
+"sc_foreigner_leave_2": {
+"seconds": 2.81
+},
+"sc_foreigner_matsu_1": {
+"seconds": 4.99
+},
+"sc_foreigner_matsu_2": {
+"seconds": 1.94
+},
+"sc_foreigner_matsu_3": {
+"seconds": 3.09
+},
+"sc_foreigner_matsu_4": {
+"seconds": 3.25
+},
+"sc_foreigner_matsu_5": {
+"seconds": 3.33
+},
+"sc_foreigner_mum_1": {
+"seconds": 2.81
+},
+"sc_foreigner_mum_2": {
+"seconds": 4.8
+},
+"sc_foreigner_mum_3": {
+"seconds": 2.86
+},
+"sc_foreigner_quiz_1": {
+"seconds": 3.71
+},
+"sc_foreigner_quiz_2": {
+"seconds": 2.67
+},
+"sc_foreigner_quiz_c1": {
+"seconds": 3.82
+},
+"sc_foreigner_quiz_c2": {
+"seconds": 3.3
+},
+"sc_foreigner_scooter_1": {
+"seconds": 5.12
+},
+"sc_foreigner_scooter_2": {
+"seconds": 3.06
+},
+"sc_foreigner_scooter_3": {
+"seconds": 2.25,
+"mute": [
+"靠腰"
+]
+},
+"sc_foreigner_scooter_4": {
+"seconds": 1.59
+},
+"sc_foreigner_tea_1": {
+"seconds": 3.24
+},
+"sc_foreigner_tea_2": {
+"seconds": 4.13
+},
+"sc_foreigner_tea_c1": {
+"seconds": 2.62
+},
+"sc_foreigner_tea_c2": {
+"seconds": 2.8
+}
+}
