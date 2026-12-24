@@ -100,6 +100,10 @@ export class ScenePlay {
     // 客人把手機拿起來聽；同事那幾段響的是你桌上的電話
     if (w.phone && !this.free && !this.c.staff) this.p.setAction('phone'); else if (w.person === this.p) this.p.setAction(WHOLE.has(l.act) ? l.act : 'idle');
     if (w.person && FACE[o.mood]) w.person.setExpression(FACE[o.mood]);
+    if (this.c.turn && w.person === this.p) { // 新進行員：cam two 的話是對窗口外的客人講的，其他是對你講的
+      const g = l.cam === 'two' && this.guest && !this.guest.c.dead ? this.guest.c : null;
+      this.c.turn(g?.pos); if (g) o.target = g.person.getHeadPosition(new THREE.Vector3());
+    }
     this.line = o; this.lineT = 0;
     this.s.voice.say(o);
     if (!this.free) { this.rig.shot(l.cam, vol, w.person && w.person !== this.p ? w.person : null); this.mix.line(vol); }
@@ -178,7 +182,7 @@ export class ScenePlay {
     if (!ch || !this.choices.open || (this.phase !== 'choose' && this.phase !== 'line') || this.over || this.free) return false;
     const o = this.line; this.cutIn = false;
     if (o && !this.#done()) { this.cutIn = true; this.cuts = (this.cuts ?? 0) + 1; this.s.director.cutOff(o); this.p.setExpression('shocked'); }
-    for (const f of ch.set ?? []) if (/^\w+$/.test(f)) this.flags.add(f);
+    for (const f of ch.set ?? []) this.flags.add(f);
     this.path.push(`${this.at}#${i + 1}`);
     this.choices.chosen(i);
     this.phase = 'you'; this.next = ch.to; this.wait = 0;

@@ -52,8 +52,8 @@
         {"id": "hush_3", "who": "npc", "text": "四十二歲，最難帶了。", "say": "<sigh> 四十二歲，最難帶了。", "how": "氣音嘆氣，媽媽之間交流的口氣", "mood": "whisper", "vol": "whisper"}
       ],
       "choices": [
-        {"label": "（小聲）要本人", "who": "you", "say": "（小聲）不好意思，要本人來。", "how": "用氣音講規定，一個字都沒有少", "tone": "deadpan", "to": "ring", "set": ["<whispers> 不好意思，要本人來。"]},
-        {"label": "（小聲）幾歲好帶", "who": "you", "say": "（小聲）那幾歲，比較好帶？", "how": "氣音，明知道不該問，還是問了", "tone": "warm", "to": "marry", "set": ["<whispers> 那幾歲，比較好帶？"]}
+        {"label": "（小聲）要本人", "who": "you", "say": "（小聲）不好意思，要本人來。", "how": "用氣音講規定，一個字都沒有少；「（小聲）」三個字不唸，整句用氣音", "tone": "deadpan", "to": "ring"},
+        {"label": "（小聲）幾歲好帶", "who": "you", "say": "（小聲）那幾歲，比較好帶？", "how": "氣音，明知道不該問，還是問了；「（小聲）」三個字不唸，整句用氣音", "tone": "warm", "to": "marry"}
       ],
       "silence": "assess"
     },

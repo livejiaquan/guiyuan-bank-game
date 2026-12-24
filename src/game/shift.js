@@ -282,6 +282,7 @@ export class Shift {
     this.talk.tick(dt); this.peipei.tick(dt, t); this.lunch.tick(dt);
     this.coworker.update(dt, t);
     this.bossWalker.update(dt, t);
+    if (this.trainee) { const w = this.trainee; w.update(dt, t); if (!w.leave) this.peipei.hold = Math.max(this.peipei.hold, 1); if (w.leave && !this.react.mayhem?.bodies.busy(w.person)) { const go = w.leave; w.leave = null; go(); } } // 被打倒了就等他爬起來再走
     this.guard.update(dt, t);
     this.projectiles.update(dt);
     this.#thrownFx();
@@ -489,8 +490,16 @@ export class Shift {
   // 對手戲的入口（src/scene-play/，延後載入）：演完回傳 outcome。person 不給就自己帶一個人走到窗口
   async playScene(id, opts) {
     const m = await import('../scene-play/index.js');
-    return m.playScene(this, { callNext: () => this.#callNext(), endService: (o) => this.#endService(o), bossReturn: (ms) => this.#bossReturn(ms) }, id, opts);
+    return m.playScene(this, { callNext: () => this.#callNext(), endService: (o) => this.#endService(o), bossReturn: (ms) => this.#bossReturn(ms), newStaff: (look) => this.#newStaff(look), dropStaff: () => this.dropStaff() }, id, opts);
   }
+
+  // 對手戲裡站在櫃檯內的新進行員
+  #newStaff(look) {
+    const p = prepPerson(createPerson({ seed: 41, role: 'teller', look })); p.voiceId = 'm';
+    this.scene.add(p.group); this.trainee = new Walker(p); this.refreshTargets();
+    return this.trainee;
+  }
+  dropStaff() { if (!this.trainee) return; this.scene.remove(this.trainee.person.group); this.trainee = null; this.refreshTargets(); }
 
   get inScene() { return !!this.sceneplay?.rig && !this.sceneplay.over; } // 包括被打斷、他還在喊的那幾秒：鏡頭不要自己轉去下一步
   get step() { return this.svc?.arrived && !this.inScene ? this.svc.steps[this.svc.stepIndex] : null; }
@@ -1182,6 +1191,7 @@ export class Shift {
       return this.react.hitCoworker(kind); // 她怎麼回應歸珮珮姐那邊（看 ledger 的 throw_hit／who: 'coworker'）
     }
     if (who === 'boss') { this.boss.hit(dir, 1.2); return this.react.hitBoss(kind, p); }
+    if (who === 'trainee') return target.person.hit(dir, 1);
     if (who === 'errand') return this.#hitErrand(dir);
     if (who === 'guard') { this.guard.hit(dir, 0.6); return this.react.hitGuard(kind); }
     if (who === 'police') return this.police.hit(target.person, kind, dir, p.direct !== false);
@@ -1972,6 +1982,7 @@ export class Shift {
     t.push({ person: this.coworker, kind: 'coworker' });
     if (!this.bossAway) t.push({ person: this.boss, kind: 'boss' });
     t.push({ person: this.guard, kind: 'guard' });
+    if (this.trainee) t.push({ person: this.trainee.person, kind: 'trainee' });
     if (this.errand?.npc) t.push({ person: this.errand.npc.person, kind: 'errand' });
     for (const o of this.police?.officers ?? []) t.push({ person: o, kind: 'police' });
     this.projectiles.targets = t;

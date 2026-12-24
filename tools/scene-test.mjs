@@ -73,7 +73,7 @@ for (const [id, d] of Object.entries(defs)) {
       const x = await page.evaluate(([id, r]) => window.__t.play(id, r), [id, r]);
       const last = x.path?.filter((p) => d.nodes[p]).pop(), want = d.nodes[last]?.end?.outcome;
       x.path?.forEach((p) => nodes.add(p)); ends.add(last);
-      const stay = /^stay|^served/.test(want ?? '') ? x.svc : !x.svc;
+      const stay = !d.with && !d.cast.npc?.staff && /^stay|^served/.test(want ?? '') ? x.svc : !x.svc; // 對手是同事或新進行員：窗口本來就沒有客人
       if (x.out !== want || !clean(x) || !stay || x.lines.length < 3) bad.push({ r: r.join(), out: x.out, want, diff: x.diff, over: x.over, svc: x.svc, state: x.state, n: x.lines?.length });
     }
     await page.context().close();
@@ -107,6 +107,20 @@ if (!only || only.includes('break')) {
     check(`${name}（${id}）`, (out ? x.out === out : !!x.out) && clean(x) && next, `${x.out}${x.diff.length ? '；沒還原：' + x.diff : ''}${next ? '' : '；叫不到下一位'}`);
     await page.context().close();
   }));
+  // 新進行員（yu_3）：不在客人名單裡，被打、你走開、重來、演完都要自己收乾淨
+  const NEW = {
+    '丟新進行員': ['stay_hit', `{ when: (P) => P.phase === 'choose', run: (P, s) => s.debugThrow('stamp', P.c) }`],
+    '拿槍打新進行員': ['stay_hit', `{ when: (P) => P.phase === 'choose', run: (P, s) => { const d = P.p.getHeadPosition().set(-1, 0, 0); s.react.mayhem.weapons.after.hit({ person: P.p, kind: 'trainee' }, { weapon: 'pistol', zone: 'head', dir: d }); P.p.hit(d, 1); } }`],
+    '新進行員講到一半走開': ['wait_ignored', `{ when: (P) => P.phase === 'choose', run: (P, s, g) => { g.player.keys.d = true; } }`],
+    '新進行員在場時重新開始一班': ['gone', `{ when: (P) => P.phase === 'choose', run: (P, s, g) => g.startShift() }`],
+    '新進行員演完離場': ['stay_shift', 'null'],
+  };
+  for (const [name, [want, act]] of Object.entries(NEW)) jobs.push(async () => {
+    const page = await open(), x = await page.evaluate(([act]) => window.__t.play('yu_3', [1, 1, 1], { act: (0, eval)(`(${act})`) }), [act]);
+    const left = await page.evaluate(async () => { const g = window.__game, s = g.shift; g.player.keys = {}; let n = 0; for (; n < 40 && s.trainee; n++) { g.advance(1); await window.__t.tick(); } s.refreshTargets(); return { gone: !s.trainee && !s.projectiles.targets.some((t) => t.kind === 'trainee'), sec: n }; });
+    check(name, x.out === want && clean(x) && left.gone, `${x.out}、${left.sec} 秒後離場${x.diff.length ? '；沒還原：' + x.diff : ''}`);
+    await page.context().close();
+  });
   jobs.push(async () => { // 插嘴、鍵盤、手機按鈕
     const page = await open();
     const x = await page.evaluate(() => window.__t.play('demo_ticket', [1, 1], { act: { when: (P) => P.choices?.open && P.phase === 'line', run: (P) => P.pick(0) } }));

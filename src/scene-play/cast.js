@@ -10,7 +10,8 @@ const WEAR = [
   [/舊夾克/, c1('#6d6552', { top: 'jacket', feature: 'elder', hair: 'short', hairColor: '#8d8a84' })],
   [/新買的襯衫/, c1('#f4f3ee', { skin: '#edb696', top: 'shirt', tucked: true, hair: 'flat', bottomColor: '#28314a', pants: 'slacks', accessories: [] })],
   [/油漆的工作服/, c1('#7d8791', { skin: '#edb696', top: 'jacket', hair: 'helmet', helmetColor: '#e0b13a', bottomColor: '#4a5058', shoes: 'boot', accessories: [] })],
-  [/識別證/, { top: 'shirt', feature: 'tired', accessories: ['lanyard', 'glasses'] }],
+  [/行員背心/, { top: 'vest_uniform', topColor: '#1f4d3a', topColors: ['#1f4d3a'], innerColor: '#f3f0e6', fabric: null, trim: null, hair: 'flat', bottomColor: '#2b3331', pants: 'slacks', shoes: 'leather', width: 1.08, height: 1.7, accessories: ['lanyard'] }],
+  [/^(?!.*行員).*識別證/, { top: 'shirt', feature: 'tired', accessories: ['lanyard', 'glasses'] }],
   [/花襯衫、防曬/, { fabric: 'floralB', accessories: ['bag', 'sleevelets'] }],
   [/花襯衫、涼鞋/, c1('#f2ead2', { top: 'shirt', fabric: 'floralB', trim: '#2f6f74', hair: 'short', shoes: 'slipper', pants: 'shorts', expression: 'happy' })],
   [/黑色緊身/, c1('#26262a', { top: 'tshirt', hair: 'spiky', bottomColor: '#4b5a73', pants: 'shorts', shoes: 'slipper', accessories: ['fannypack'] })],
@@ -72,6 +73,21 @@ export function callStaff(s, k, def, place) {
   const c = { person: s.coworker, staff: true, ready: false }, x = s.coworker.group.position.x, way = new THREE.Vector3(x, 0, 2.5);
   if (!s.peipei?.borrow([way, to], face(), () => { c.ready = true; })) return null;
   c.done = () => s.peipei.giveBack([way]);
+  return c;
+}
+
+// cast.npc.staff：新進行員。從後場小跑步過來，站在櫃檯裡你的左手邊（你和珮珮姐中間），演完走回後場
+export function callTrainee(s, k, def, place) {
+  const P = s.player, home = s.branch.anchors.bossDoor;
+  if (place) P.pos.set(0, 0, 1.05);
+  if (s.trainee || Math.abs(P.pos.x) > 0.6 || P.pos.z < 0.5 || P.pos.z > 1.7 || s.peipei?.present === false) return null; // 你要在自己的櫃檯，珮珮姐要在座位上（她有台詞）
+  const to = new THREE.Vector3(P.pos.x - 1.2, 0, P.pos.z - 0.32), aisle = [new THREE.Vector3(-4.4, 0, 2.4), new THREE.Vector3(-1.5, 0, 2.2)];
+  const w = k.newStaff(lookOf(def.cast.npc)), c = { person: w.person, staff: true, ready: false, voice: 'm' };
+  w.person.group.position.copy(home); w.speed = 2.6;
+  const at = (q) => Math.atan2(q.x - to.x, q.z - to.z);
+  c.turn = (q) => { const a = at(P.pos); w.yaw = q ? a + Math.atan2(Math.sin(at(q) - a), Math.cos(at(q) - a)) * 0.6 : a; }; // 對客人講話就轉過去，留一點側臉給你看
+  w.go([...aisle, to], () => { c.turn(null); c.ready = true; });
+  c.done = () => { w.speed = 1.5; w.leave = () => w.go([...aisle.slice().reverse(), home], () => k.dropStaff()); };
   return c;
 }
 

@@ -19,6 +19,8 @@ node tools/check-scenes.mjs --docs   # 檢查，並重新產生這裡的 .md 和
 | `end.set` | 收場時記住的旗標，給之後的劇本用 `needs` 接 |
 | `slot` | `closing` 只排在打烊前最後一位；`lunch` 在午休、休息室裡演 |
 | `with` | 對手是同事（`boss`、`peipei`），不是客人，所以沒有 `cast.npc` |
+| `cast.npc.staff` | `true` 表示對手是新進行員：站在櫃檯裡你的左手邊，不是窗口的客人；窗口外的客人寫在 `cast.crowd` |
+| `set` 的格式 | 只能是旗標名稱（小寫英文、數字、底線）。怎麼唸寫在 `how` |
 | `todo` | 銀行流程還沒跟真櫃員確認的地方 |
 | `outcome` 開頭 | `stay_` 留在窗口繼續辦業務；`wait_` 回去坐著等；`left_` 直接離開 |
 | `tone` | `polite` 客氣、`warm` 真心、`deadpan` 面無表情、`snarky` 嗆、`blunt` 直接 |

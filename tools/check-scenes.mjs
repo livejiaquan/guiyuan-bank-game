@@ -49,6 +49,7 @@ for (const f of files) {
   if (!Array.isArray(s.needs)) bad.push('needs 要是陣列'); else for (const n of s.needs) flagsNeed.push([id, n]);
   // with：對手是同事（襄理、珮珮姐），不是客人，就不用 cast.npc
   if (s.with ? !['boss', 'peipei', 'guard'].includes(s.with) : false) bad.push(`with「${s.with}」不認得`);
+  if (s.cast?.npc?.staff !== undefined && s.cast.npc.staff !== true) bad.push('cast.npc.staff 只能是 true');
   if (!s.with) need(s.cast?.npc, ['name', 'look', 'voice', 'persona'], 'cast.npc');
   for (const [w, c] of Object.entries(s.cast ?? {})) {
     if (!WHO.includes(w)) bad.push(`cast.${w} 不是認得的角色`);
@@ -58,7 +59,7 @@ for (const f of files) {
     voices.set(c.name, c.voice);
   }
   const nodes = s.nodes ?? {}, used = new Set();
-  const setFlags = (a) => { for (const x of a ?? []) flagsSet.add(x); };
+  const setFlags = (a, at) => { if (a !== undefined && !Array.isArray(a)) { bad.push(`${at}.set 要是陣列`); return; } for (const x of a ?? []) if (/^[a-z][a-z0-9_]*$/.test(x)) flagsSet.add(x); else bad.push(`${at}.set「${x}」不是旗標名稱（小寫英文、數字、底線）；怎麼唸要寫在 how`); };
   const checkText = (text, at, long) => {
     const n = count(text);
     if (n > LONG) bad.push(`${at} ${n} 字，超過 ${LONG}`); else if (n > LIMIT) long.push(at);
@@ -68,7 +69,7 @@ for (const f of files) {
     need(e, ['outcome', 'log'], `${at}.end`);
     if (e?.outcome && !/^(stay|wait|left)_/.test(e.outcome)) bad.push(`${at}.end.outcome「${e.outcome}」要用 stay_／wait_／left_ 開頭`);
     if (e?.later) { need(e.later, ['after', 'scene'], `${at}.end.later`); if (!ids.has(e.later.scene)) later.add(e.later.scene); }
-    setFlags(e?.set);
+    setFlags(e?.set, `${at}.end`);
   };
   const later = new Set(), long = [], total = [...Object.values(nodes), s.hit, s.leave].reduce((n, x) => n + (x?.lines?.length ?? 0) + (x?.choices?.length ?? 0), 0);
   chars += [...Object.values(nodes), s.hit, s.leave].reduce((n, x) => n + [...(x?.lines ?? []), ...(x?.choices ?? [])].reduce((m, l) => m + count(l.say ?? l.text), 0), 0);
@@ -101,7 +102,7 @@ for (const f of files) {
     if (to.includes(n.silence)) warn.push(`${at} 不講話跟某個選項走到同一個地方`);
     n.choices.forEach((c, i) => {
       const w = `${at}/選項${i + 1}`;
-      need(c, ['label', 'who', 'say', 'how', 'tone', 'to'], w); key(`sc_${id}_${at}_c${i + 1}`); setFlags(c.set);
+      need(c, ['label', 'who', 'say', 'how', 'tone', 'to'], w); key(`sc_${id}_${at}_c${i + 1}`); setFlags(c.set, w);
       if ([...c.label ?? ''].length > LABEL) bad.push(`${w}「${c.label}」${[...c.label].length} 字，超過 ${LABEL}`);
       if (!TONE.includes(c.tone)) bad.push(`${w} tone「${c.tone}」不認得`);
       checkText(c.say ?? '', w, long);

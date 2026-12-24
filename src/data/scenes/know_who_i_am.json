@@ -50,8 +50,8 @@
         {"id": "mute_2", "who": "npc", "text": "我跟你們董事長，吃過飯。不要講出去。", "say": "我跟你們董事長，吃過飯。<short pause> 不要講出去。", "how": "左右看一眼，用氣音，「吃過飯」像在講國家機密", "mood": "whisper", "vol": "whisper"}
       ],
       "choices": [
-        {"label": "（小聲）幾桌", "who": "you", "say": "（小聲）那天，總共幾桌？", "how": "學他用氣音，表情很嚴肅，像兩個人在交換情報", "tone": "deadpan", "to": "table", "set": ["<whispers> 那天，總共幾桌？"]},
-        {"label": "（小聲）怎麼叫您", "who": "you", "say": "（小聲）那他私底下，怎麼稱呼您？", "how": "氣音，往前湊一點，配合他演到底", "tone": "deadpan", "to": "call", "set": ["<whispers> 那他私底下，怎麼稱呼您？"]}
+        {"label": "（小聲）幾桌", "who": "you", "say": "（小聲）那天，總共幾桌？", "how": "學他用氣音，表情很嚴肅，像兩個人在交換情報；「（小聲）」三個字不唸，整句用氣音", "tone": "deadpan", "to": "table"},
+        {"label": "（小聲）怎麼叫您", "who": "you", "say": "（小聲）那他私底下，怎麼稱呼您？", "how": "氣音，往前湊一點，配合他演到底；「（小聲）」三個字不唸，整句用氣音", "tone": "deadpan", "to": "call"}
       ],
       "silence": "fill"
     },

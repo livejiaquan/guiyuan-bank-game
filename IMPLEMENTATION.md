@@ -161,6 +161,7 @@ node tools/build-motion-stage.mjs        # 動作展示頁包成一個 html（di
 - `demo_ticket` 是引擎自己的測試劇本，`weight` 是 0，不要排進遊戲。
 
 - **對手是同事**：劇本寫 `with: "boss"`／`"peipei"` 就沒有 `cast.npc`，引擎會請他走到你旁邊，演完自己回去。襄理請假、同事在忙、或 `slot: "lunch"` 而你不在茶水間，`playScene` 回 `'busy'`，過一陣子再叫。
+- **對手是新進行員**：`cast.npc.staff: true`（`yu_3`），站在櫃檯裡你的左手邊；你不在自己的櫃檯就回 `'busy'`。
 - **有名有姓的插話客人**：`cast.crowd` 有 `look` 的，開演就從門口走到窗口客人旁邊。`cast.phone` 有 `look`、而且那句寫 `cam: "two"` 的，人才會走進來；其他都留在電話裡。
 - `gloss` 是台語台詞的國語意思，小字放在同一個對話框裡。
 - 劇本的 `outfit` 是寫給人看的，對應到模型的是 `cast.js` 的 `WEAR`；新增角色要加一行，不然會照類型隨機穿。

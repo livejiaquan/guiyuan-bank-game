@@ -75,7 +75,7 @@
         {"id": "small_3", "who": "npc", "text": "我佇厝攏按呢講話，阮阿母睏日時。", "gloss": "我在家都這樣講話，我媽白天要睡覺。", "how": "氣音，習慣了，不覺得有什麼", "mood": "cheerful", "vol": "whisper"}
       ],
       "choices": [
-        {"label": "那錄取了", "who": "you", "say": "（小聲）錄取。", "how": "被傳染，也用氣音，比一個大拇指", "tone": "warm", "to": "hired", "set": ["<whispers> 錄取。"]},
+        {"label": "那錄取了", "who": "you", "say": "（小聲）錄取。", "how": "被傳染，也用氣音，比一個大拇指；「（小聲）」三個字不唸，整句用氣音", "tone": "warm", "to": "hired"},
         {"label": "再大聲一次", "who": "you", "say": "好。那再大聲一次，我比較習慣。", "how": "把耳塞塞進耳朵，準備好了", "tone": "deadpan", "to": "callma"}
       ],
       "silence": "mum"

@@ -19,6 +19,7 @@ export function check(def) {
   };
   if (def.with ? !['boss', 'peipei'].includes(def.with) : !def.cast?.npc) bad.push('沒有 cast.npc，with 也不是 boss 或 peipei');
   for (const l of [...Object.values(N), def.hit, def.leave].flatMap((n) => n?.lines ?? [])) if (/^(npc|crowd|phone)$/.test(l.who) && !def.cast?.[l.who]) bad.push(`${l.id} 是 ${l.who} 講的，但是 cast 沒有這個人`);
+  for (const [k, x] of [...Object.entries(N), ['hit', def.hit], ['leave', def.leave]]) for (const f of [x?.end, ...(x?.choices ?? [])].flatMap((o) => o?.set ?? [])) if (!/^[a-z][a-z0-9_]*$/.test(f)) bad.push(`${k} 的 set「${f}」不是旗標名稱`);
   goes('start', def.start);
   for (const [k, n] of Object.entries(N)) {
     lines(k, n.lines);

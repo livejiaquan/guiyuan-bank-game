@@ -172,7 +172,7 @@
         {"id": "young_2", "who": "npc", "text": "我媽以為，我在做裝潢。", "say": "<short pause> 我媽以為，我在做裝潢。", "how": "停很久才說，看著桌面，很輕", "mood": "plead", "vol": "low", "cam": "hold"}
       ],
       "choices": [
-        {"label": "現在走還來得及", "who": "you", "say": "你現在走，還來得及。165，打得通。", "how": "壓低聲音，講得很慢，不是在演勸導影片", "tone": "warm", "to": "door", "set": ["你現在走，還來得及。一六五，打得通。"]},
+        {"label": "現在走還來得及", "who": "you", "say": "你現在走，還來得及。165，打得通。", "how": "壓低聲音，講得很慢，不是在演勸導影片；165 唸成「一六五」", "tone": "warm", "to": "door"},
         {"label": "那你去學裝潢啊", "who": "you", "say": "那你去學啊。至少知道要裝潢哪裡。", "how": "嘴巴壞，但是在幫他想辦法", "tone": "snarky", "to": "learn"}
       ],
       "silence": "think"

@@ -78,7 +78,7 @@ function startShift() {
   crowd?.list.forEach((c) => crowd.remove(c));
   crowd = new Crowd(scene, branch, deck);
   shift?.sceneplay?.abort();
-  if (shift) { for (const p of [shift.coworker, shift.boss, shift.guard]) scene.remove(p.group); }
+  if (shift) { for (const p of [shift.coworker, shift.boss, shift.guard]) scene.remove(p.group); shift.dropStaff(); }
   shift = new Shift({ startTalk: talk.startTalk, scene, camera, branch, player, crowd, deck, audio, voice, hud, projectiles, money });
   shift.onStaticChange = refreshShadows;
   refreshShadows();
