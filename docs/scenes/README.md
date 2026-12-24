@@ -80,32 +80,35 @@ node tools/check-scenes.mjs --docs   # 檢查，並重新產生這裡的 .md 和
 
 沒有列出來的都是單段、不用等旗標、隨時可以排。
 
-| 劇本 | 線 | 要等的旗標 | weight | 什麼時候、跟誰 | 收場後接 |
-|---|---|---|---|---|---|
-| [hao_1](hao_1.md) 這張面就是證件 | hao |  | 2 |  | [hao_2](hao_2.md)，260 秒後 |
-| [hao_2](hao_2.md) 阿豪的媽媽 | hao | `hao_met` | 3 |  |  |
-| [hao_3](hao_3.md) 來應徵警衛 | hao | `hao_2_done` | 2 |  |  |
-| [lin_1](lin_1.md) 說我不在 | lin |  | 2 | with boss | [lin_2](lin_2.md)，260 秒後 |
-| [lin_2](lin_2.md) 三十七號 | lin | `lin_met` | 3 | with boss | [lin_3](lin_3.md)，260 秒後 |
-| [lin_3](lin_3.md) 選哪一首 | lin | `lin_2_done` | 3 | with boss |  |
-| [lin_4](lin_4.md) 大廳決賽 | lin | `lin_3_done` | 4 | with boss |  |
-| [last_one](last_one.md) 五號那筆 | memo |  | 1 | slot closing |  |
-| [memo_2](memo_2.md) 我帶菜 | memo | `memo_sent` | 3 | slot closing |  |
-| [mule_1](mule_1.md) 超不會演的車手 | mule |  | 1 |  | [mule_2](mule_2.md)，240 秒後 |
-| [mule_2](mule_2.md) 紙條背面 | mule | `mule_met` | 3 |  | [mule_3](mule_3.md)，300 秒後 |
-| [mule_3](mule_3.md) 大哥自己來了 | mule | `mule_2_done` | 3 |  |  |
-| [mule_4](mule_4.md) 裝潢哪裡 | mule | `mule_3_done` | 3 |  |  |
-| [pay_1](pay_1.md) 我們就像一個大家庭 | payroll |  | 2 |  | [pay_2](pay_2.md)，200 秒後 |
-| [pay_2](pay_2.md) 進來了沒 | payroll | `pay_met` | 3 |  | [pay_3](pay_3.md)，200 秒後 |
-| [pay_3](pay_3.md) 薪水的 root cause | payroll | `pay_2_done` | 3 |  | [pay_4](pay_4.md)，180 秒後 |
-| [pay_4](pay_4.md) 全家到齊 | payroll | `pay_3_done` | 4 |  |  |
-| [yu_1](yu_1.md) 阿嬤幣 | yu |  | 2 |  | [yu_2](yu_2.md)，240 秒後 |
-| [yu_2](yu_2.md) 阿嬤本人 | yu | `yu_met` | 3 |  |  |
-| [yu_3](yu_3.md) 坐隔壁的新人 | yu | `yu_2_done` | 3 |  |  |
-| [peipei_lunch](peipei_lunch.md) 差一塊錢 |  |  | 2 | slot lunch、with peipei |  |
-| [x_mama_house](x_mama_house.md) 要看得到媽媽的窗戶 |  | `mama_met`、`realtor_met` | 2 |  |  |
-| [x_pitch](x_pitch.md) 你先聽我講 |  | `mlm_met`、`trainer_met` | 2 |  |  |
-| [x_sugar](x_sugar.md) 他給我喝這個 |  | `taipei_met`、`tainan_met` | 2 |  |  |
+| 劇本 | 種類 | 線 | 要等的旗標 | weight | 什麼時候、跟誰 | 收場後接 |
+|---|---|---|---|---|---|---|
+| [hao_1](hao_1.md) 這張面就是證件 |  | hao |  | 2 |  | [hao_2](hao_2.md)，260 秒後 |
+| [hao_2](hao_2.md) 阿豪的媽媽 |  | hao | `hao_met` | 3 |  |  |
+| [hao_3](hao_3.md) 來應徵警衛 |  | hao | `hao_2_done` | 2 |  |  |
+| [lin_1](lin_1.md) 說我不在 |  | lin |  | 2 | with boss | [lin_2](lin_2.md)，260 秒後 |
+| [lin_2](lin_2.md) 三十七號 |  | lin | `lin_met` | 3 | with boss | [lin_3](lin_3.md)，260 秒後 |
+| [lin_3](lin_3.md) 選哪一首 |  | lin | `lin_2_done` | 3 | with boss |  |
+| [lin_4](lin_4.md) 大廳決賽 |  | lin | `lin_3_done` | 4 | with boss |  |
+| [last_one](last_one.md) 五號那筆 | 正向 | memo |  | 1 | slot closing |  |
+| [memo_2](memo_2.md) 我帶菜 | 正向 | memo | `memo_sent` | 3 | slot closing |  |
+| [mule_1](mule_1.md) 超不會演的車手 |  | mule |  | 1 |  | [mule_2](mule_2.md)，240 秒後 |
+| [mule_2](mule_2.md) 紙條背面 |  | mule | `mule_met` | 3 |  | [mule_3](mule_3.md)，300 秒後 |
+| [mule_3](mule_3.md) 大哥自己來了 |  | mule | `mule_2_done` | 3 |  |  |
+| [mule_4](mule_4.md) 裝潢哪裡 |  | mule | `mule_3_done` | 3 |  |  |
+| [pay_1](pay_1.md) 我們就像一個大家庭 |  | payroll |  | 2 |  | [pay_2](pay_2.md)，200 秒後 |
+| [pay_2](pay_2.md) 進來了沒 |  | payroll | `pay_met` | 3 |  | [pay_3](pay_3.md)，200 秒後 |
+| [pay_3](pay_3.md) 薪水的 root cause |  | payroll | `pay_2_done` | 3 |  | [pay_4](pay_4.md)，180 秒後 |
+| [pay_4](pay_4.md) 全家到齊 |  | payroll | `pay_3_done` | 4 |  |  |
+| [yu_1](yu_1.md) 阿嬤幣 |  | yu |  | 2 |  | [yu_2](yu_2.md)，240 秒後 |
+| [yu_2](yu_2.md) 阿嬤本人 |  | yu | `yu_met` | 3 |  |  |
+| [yu_3](yu_3.md) 坐隔壁的新人 |  | yu | `yu_2_done` | 3 |  |  |
+| [nurse_sleep](nurse_sleep.md) 下一位 | 正向 |  |  | 2 |  |  |
+| [peipei_lunch](peipei_lunch.md) 差一塊錢 | 正向 |  |  | 2 | slot lunch、with peipei |  |
+| [regular_grandma](regular_grandma.md) 我明天也有事要辦 | 正向 |  |  | 2 |  |  |
+| [widow_phone](widow_phone.md) 我現在不方便接電話 | 正向 |  |  | 2 |  |  |
+| [x_mama_house](x_mama_house.md) 要看得到媽媽的窗戶 |  |  | `mama_met`、`realtor_met` | 2 |  |  |
+| [x_pitch](x_pitch.md) 你先聽我講 |  |  | `mlm_met`、`trainer_met` | 2 |  |  |
+| [x_sugar](x_sugar.md) 他給我喝這個 |  |  | `taipei_met`、`tainan_met` | 2 |  |  |
 
 ### 旗標流向
 

@@ -1,6 +1,7 @@
 {
   "id": "widow_phone",
   "title": "我現在不方便接電話",
+  "kind": "nice",
   "arc": null,
   "needs": [],
   "weight": 2,

@@ -1,6 +1,7 @@
 {
   "id": "last_one",
   "title": "五號那筆",
+  "kind": "nice",
   "arc": "memo",
   "needs": [],
   "weight": 1,
