@@ -31,8 +31,7 @@ export async function run(browser, base, mode, seed, { query = '', store = null,
     const g = window.__game;
     const T = window.__pace = { now: 0, timers: [], id: 1e6, spans: [], open: new Map(), heat: [], chaosT: -99, call2: 0, chat: 0, last: 0, n: 0 };
     window.requestAnimationFrame = () => 0; g.renderer.render = () => {}; // 不用畫，快很多
-    const realClear = window.clearTimeout.bind(window), real = window.setTimeout.bind(window);
-    T.real = real;
+    const realClear = window.clearTimeout.bind(window);
     window.setTimeout = (fn, ms = 0, ...a) => { const id = T.id++; T.timers.push({ id, at: T.now + ms / 1000, fn: () => fn(...a) }); return id; };
     window.clearTimeout = (id) => { if (id >= 1e6) T.timers = T.timers.filter((t) => t.id !== id); else realClear(id); };
     let speaking = 0, sec = 2;
@@ -42,7 +41,7 @@ export async function run(browser, base, mode, seed, { query = '', store = null,
       const s = g.shift, on = new Set(); if (s.phase === 'ended') return on;
       if (s.phase === 'audit') { on.add('audit'); return on; }
       if (s.sceneplay && !s.sceneplay.over) on.add('scene:' + (s.sceneplay.def?.id ?? ''));
-      for (const e of s.absurd?.active ?? []) if (!e.over && e.state !== 'wait') on.add('absurd:' + e.name);
+      for (const e of s.absurd?.active ?? []) if (!e.over && !e.away && e.state !== 'wait') on.add('absurd:' + e.name);
       if (s.bossState !== 'office' && !['clock', 'scene', 'returning'].includes(s.bossState)) on.add('boss');
       const job = s.police.job; if (job && !job.leaving) on.add(job.type === 'patrol' ? 'patrol' : 'police:' + job.type);
       if (s.crowd.list.some((c) => c.state === 'visitor' && /家人/.test(c.label ?? c.who ?? '') )) on.add('family');
@@ -82,14 +81,14 @@ export async function run(browser, base, mode, seed, { query = '', store = null,
     };
   });
   await page.waitForFunction(() => window.__game.shift.absurd && window.__game.shift.react.mayhem.world?.ready, null, { timeout: 60000 });
-  for (let i = 0; i < 1500; i++) {
-    const done = await page.evaluate(async (mode) => {
+  for (let i = 0; i < 3000; i++) {
+    const done = await page.evaluate((mode) => {
       const g = window.__game, s = g.shift, P = g.player, T = window.__pace, V = P.pos.constructor;
       const look = (q) => { const dx = q.x - P.pos.x, dz = q.z - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(q.y - 1.62, Math.max(0.05, Math.hypot(dx, dz))); };
       const use = () => { T.step(0.07); const id = s.hover?.id; P.onAction('use'); if (id === 'counter_machine' || id === 'cash') P.onAction('useRelease'); };
       for (let k = 0; k < 4; k++) {
-        if (g.state() !== 'play' || s.phase === 'ended') return true;
-        if (s.sceneplay) { T.step(1); await new Promise((r) => T.real(r, 0)); continue; }
+        if (g.state() !== 'play' || s.phase === 'ended') { for (let n = 0; n < 40 && g.state() === 'play'; n++) T.step(0.2); return true; }
+        if (s.sceneplay) { T.step(2); return false; }
         // 亂玩的人：每隔一陣子連丟三、四樣，其他時間正常辦
         if (mode === 'wild' && T.now > (T.next ??= 25) && s.phase === 'shift') {
           T.next = T.now + 45 + Math.random() * 30;
@@ -105,7 +104,6 @@ export async function run(browser, base, mode, seed, { query = '', store = null,
         if (t.look) look(t.look);
         use(); T.step(2.5);
       }
-      await new Promise((r) => T.real(r, 0)); // 讓延後載入的東西有機會進來
       return false;
     }, mode);
     if (done) break;

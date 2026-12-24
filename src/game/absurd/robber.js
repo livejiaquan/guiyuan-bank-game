@@ -297,7 +297,7 @@ export class Robber {
     this.gone = true;
     this.#escort();
     if (this.rejected) {
-      if (this.again) { this.away = true; a.later(40, () => { this.away = false; if (!this.over && s.phase === 'shift' && s.minutes < 15 * 60 + 10) this.#enter(true); else a.finish(this, 'rejected'); }); this.again = false; return; }
+      if (this.again) { this.away = true; const back = () => { const go = s.ok('robber_again'); if (!this.over && s.phase === 'shift' && s.minutes < 15 * 60 + 10 && go >= 0) { if (!go) return a.later(0.5, back); this.away = false; this.#enter(true); } else a.finish(this, 'rejected'); }; a.later(40, back); this.again = false; return; }
       a.finish(this, this.second ? 'gaveup' : 'rejected');
       return;
     }

@@ -22,9 +22,9 @@ const FIRST = [30, 42]; // 開班先鋪陳：第一件大事最早幾秒後
 const TAIL = 24; // 打烊前留給 15:29 衝刺哥的時間
 const SMALL_WAIT = 14; // 小事還沒收，大事最多等它幾秒
 // 小事大概要多久：離下一件大事不夠久就不派
-const SMALL = { errand: 30, patrol: 34, toilet: 32, tea: 12, delivery: 14, dump: 10, call2: 4, gossip: 4 };
+const SMALL = { errand: 30, patrol: 55, toilet: 32, tea: 12, delivery: 14, dump: 10, call2: 4, gossip: 4 };
 // 不是排好的、但會佔主舞台的。ttl：等不到位子幾秒就算了；go：等到最後還是要來（有因果的）
-const BIG = { patrol_boss: { ttl: 0.5, len: 17 }, ladder: { ttl: 40, go: true }, family: { ttl: 45 }, rusher: { ttl: 60, rest: false } };
+const BIG = { patrol_boss: { ttl: 0.5, len: 17 }, ladder: { ttl: 40, go: true }, family: { ttl: 45 }, robber_again: { ttl: 60 }, rusher: { ttl: 60, rest: false } };
 const LEN = { robber: 75, goat: 75, boba: 50, coins: 75, vault: 60, temple: 60, clock: 30 }; // 荒唐事件大概幾秒，排時間用
 const RIOT = /^(throw_hit|hurt|knockdown|wp_(whip|kill|staff|report)|filmed)/; // 事件簿裡「你在鬧」的紀錄
 
@@ -36,7 +36,6 @@ export class Pace {
     this.off = globalThis.__absurdForce !== undefined && globalThis.__absurdForce !== null || new URLSearchParams(location.search).has('absurd');
     this.now = 0;
     this.on = null; // 主舞台上現在是什麼
-    this.busyT = 0; // 這件大事演多久了
     this.restAt = 0; // 喘息到什麼時候
     this.small = null; // 現在的小事
     this.hold = null; // 剛給出去的位子：事情還沒真的看得到之前先佔著 { k, until }
@@ -84,7 +83,7 @@ export class Pace {
     return k in SMALL ? this.#askSmall(k) : this.#askBig(k);
   }
   #askSmall(k) {
-    if (this.on || this.small || this.hold || this.resting || (this.item && this.item.at - this.now < SMALL[k])) return 0;
+    if (this.on || this.small || this.hold || this.run || this.resting || (this.item && this.item.at - this.now < SMALL[k]) || this.left - TAIL < SMALL[k]) return 0;
     this.#take(k, 2); this.small = k;
     return 1;
   }
@@ -96,9 +95,9 @@ export class Pace {
     // 襄理因為你鬧事走出來：跟你在鬧、警察在場是同一件事，不擋；對手戲和荒唐事件演到一半才要等
     let ok = !this.on && !this.hold && first && (B.rest === false || !this.resting);
     if (k === 'ladder') ok = !this.hold && !/^(scene|absurd|family)/.test(this.on ?? '');
-    if (k === 'patrol_boss') ok &&= !this.small && this.bossTimes < 2 && (!this.item || this.item.at - this.now > B.len + REST[0]);
-    if (ok || (B.go && waited > B.ttl)) { this.queue.delete(k); if (k === 'patrol_boss') this.bossTimes++; this.#take(k, 4); return 1; }
-    if (waited > B.ttl) { this.queue.delete(k); this.#note(`${k} 等太久，取消`); return -1; }
+    if (k === 'patrol_boss') ok = this.bossGo || ok && !this.small && this.bossTimes < 2 && this.left > 80 && (!this.item || this.item.at - this.now > B.len + REST[0]);
+    if (ok || (B.go && waited > B.ttl)) { this.queue.delete(k); if (k === 'patrol_boss') { this.bossTimes++; this.bossGo = false; } this.#take(k, 4); return 1; }
+    if (waited > B.ttl) { this.queue.delete(k); if (k !== 'patrol_boss') this.#note(`${k} 等太久，取消`); return -1; }
     return 0;
   }
   #take(k, sec) { this.hold = { k, until: this.now + sec }; this.#note(k); }
@@ -123,7 +122,6 @@ export class Pace {
     this.on = this.#onStage(); this.small = this.#smallNow();
     if (this.hold && (this.now > this.hold.until || (this.hold.k in SMALL ? this.small : this.on))) this.hold = null;
     if (this.on) {
-      this.busyT = was ? this.busyT + dt : 0;
       if (this.on !== was) this.#note(`▶ ${this.on}`);
     } else if (was) {
       this.restAt = this.now + rnd(...REST);
@@ -139,9 +137,14 @@ export class Pace {
     this.item ??= this.#next();
     const it = this.item;
     if (!it || this.now < it.at || this.hold || (this.small && this.now < it.at + SMALL_WAIT)) return;
+    if (this.#soon() && this.now < it.at + 45) return;
+    if (it.type === 'boss') { this.item = null; this.plan.splice(this.plan.indexOf(it), 1); if (s.bossState === 'office' && !s.bossBusy) { this.bossGo = true; s.bossTimer = 0; this.#take(it.id, 2); } return; }
     if (it.type === 'absurd') { this.item = null; this.plan.splice(this.plan.indexOf(it), 1); this.#take(it.id, 3); s.absurd.cue(it.id); return; }
     if (!s.svc) this.#play(it); // 手上這位辦完才演：下一位走上來的就是他
   }
+
+  // 警察已經在路上，或窗口這位多半會請警察來（關懷提問）：先不要開戲
+  #soon() { const s = this.s; return s.police.calls.some((c) => c.at - s.minutes < 6) || (!!s.svc?.arrived && s.svc.event.cat === '關懷提問與阻詐'); }
 
   // ---------- 這一班演什麼 ----------
   get left() { return (CLOSE - this.s.minutes) * this.s.secPerMin; } // 離打烊幾秒
@@ -153,7 +156,7 @@ export class Pace {
   #draw() {
     const s = this.s, S = this.story, picks = [], ab = s.absurd.names.filter((n) => n !== 'clock').map((id) => ({ type: 'absurd', id, sec: LEN[id] ?? 60, heat: 2.5 }));
     const clock = s.absurd.names.includes('clock');
-    const room = this.left - FIRST[1] - TAIL - (clock ? LEN.clock : 0), cost = (l) => l.reduce((n, x) => n + x.sec + 27, 0);
+    const room = this.left - FIRST[1] - TAIL - (clock ? LEN.clock : 0), cost = (l) => l.reduce((n, x) => n + x.sec + 32, 0);
     if (!this.#player) return ab;
     // 演過的少出現；故事線的下一段優先（看過前面的人在等後續），故事線演過的那段不重演
     const arcs = new Set(), pool = SCENES.filter((d) => d.slot !== 'lunch' && this.#open(d) && !S.last.includes(d.id) && !(d.arc && S.seen[d.id]));
@@ -169,10 +172,11 @@ export class Pace {
     while (picks.filter((p) => p.type === 'scene').length < 3) { const d = draw((x) => x.slot !== 'closing' || !picks.some((p) => p.slot === 'closing')); if (!d) break; take(d); }
     { const d = draw((x) => x.slot !== 'closing'); if (d && cost([...picks, d]) < room) take(d); }
     if (nAb > 1 && ab[1] && !clock && cost([...picks, ab[1]]) < room) picks.push(ab[1]);
+    if (!s.bossAway && cost([...picks, { sec: 17 }]) < room) picks.push({ type: 'boss', id: '襄理巡視', sec: 17, heat: 1.5 });
     // 起伏：最重的留到打烊前，其他的輕的先，荒唐事件夾在中間
     const last = picks.find((p) => p.slot === 'closing') ?? [...picks].sort((a, b) => b.heat - a.heat)[0];
     const rest = picks.filter((p) => p !== last).sort((a, b) => a.heat + Math.random() - b.heat - Math.random());
-    if (rest.length > 1 && rest[0].type === 'absurd') [rest[0], rest[1]] = [rest[1], rest[0]];
+    if (rest.length > 1 && rest[0].type !== 'scene') [rest[0], rest[1]] = [rest[1], rest[0]];
     if (last) last.final = true;
     return last ? [...rest, last] : rest;
   }
@@ -183,20 +187,20 @@ export class Pace {
     const from = Math.max(this.now, this.restAt), stop = this.now + this.left - TAIL - clock; // 最晚要在這之前演完
     const fits = (x, t = from) => t + x.sec <= stop;
     for (const x of this.plan.filter((x) => !fits(x))) { this.plan.splice(this.plan.indexOf(x), 1); this.#note(`${x.id} 時間不夠，不演`); }
-    // 排不下的時候先砍荒唐事件，喘息不壓縮
+    // 排不下的時候先砍襄理巡視和荒唐事件，喘息不壓縮
     const need0 = () => this.plan.reduce((n, x) => n + x.sec + REST[1], -REST[1]);
-    while (from + need0() > stop) { const i = this.plan.findLastIndex((x) => x.type === 'absurd' && !x.final); if (i < 0) break; this.#note(`${this.plan[i].id} 排不下，砍掉`); this.plan.splice(i, 1); }
+    while (from + need0() > stop) { const i = this.plan.findLastIndex((x) => x.type !== 'scene' && !x.final); if (i < 0) break; this.#note(`${this.plan[i].id} 排不下，砍掉`); this.plan.splice(i, 1); }
     const fin = this.plan.find((x) => x.final), due = this.plan.find((x) => x.after && x.after <= from);
     let it = due ?? this.plan.find((x) => !x.final && !x.after);
-    if (it && fin && it !== fin && from + it.sec + REST[1] + fin.sec > stop) { // 只夠再演一件：留給壓軸
+    if (it && fin && it !== fin && from + it.sec + REST[0] + 8 + fin.sec > stop) { // 只夠再演一件：留給壓軸
       for (const x of this.plan.filter((x) => x !== fin)) { this.plan.splice(this.plan.indexOf(x), 1); if (x.later) this.#carry(x.id); this.#note(`${x.id} 讓給壓軸，不演`); }
       it = null;
     }
     if (!it && !fin) return this.plan.filter((x) => x.after).sort((a, b) => a.after - b.after).map((x) => Object.assign(x, { at: Math.max(from, x.after) }))[0] ?? null;
     if (!it) { fin.at = Math.max(from, stop - fin.sec - 12); return fin; }
     // 多出來的時間平均分給每個空檔（跑腿、巡簽、下午茶在這裡），整班才不會前面擠後面空
-    const todo = this.plan.length, need = this.plan.reduce((n, x) => n + x.sec, 0) + (todo - 1) * (REST[0] + REST[1]) / 2;
-    const spare = Math.max(0, Math.min(50, (stop - from - need) / todo));
+    const todo = this.plan.length, need = this.plan.reduce((n, x) => n + x.sec, 0) + todo * (REST[1] + 10); // 10：等手上這位辦完
+    const spare = Math.max(0, Math.min(30, (stop - from - need) / todo));
     it.at = this.log.some((x) => x.what[0] === '▶') ? from + spare * rnd(0.7, 1.1) : Math.max(from, rnd(...FIRST));
     return it;
   }
@@ -210,7 +214,7 @@ export class Pace {
   }
 
   async #play(it) {
-    const s = this.s; this.item = null; this.run = it; this.#note(`對手戲 ${it.id}`);
+    const s = this.s; this.item = null; this.run = it; this.on = `scene:${it.id}`; this.#note(`▶ ${this.on}`);
     let out = 'error';
     try { out = await this.#player(it.id, {}); } catch (e) { console.error('[pacing]', it.id, e); }
     if (this.run !== it) return; // 這一班已經收掉了

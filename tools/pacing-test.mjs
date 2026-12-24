@@ -121,10 +121,10 @@ if (want('shift')) {
   if (json) fs.writeFileSync(json, JSON.stringify(rs)); if (svgOut) fs.writeFileSync(svgOut, svg(rs, '改之後：10 局的時間軸（對手戲先用假的頂著）'));
   const calm = rs.filter((r) => r.mode === 'calm'), S = calm.map(score), cause = (k) => /^(chaos|police|boss|family)/.test(k);
   // 你在鬧的時候警察和襄理會一起來，那是同一件事；除此之外不准疊
-  const bad = rs.flatMap((r) => { const b = score(r).big; return b.flatMap((x, i) => b.slice(i + 1).filter((y) => y.a < x.b - 0.5 && !(cause(x.k) && cause(y.k)) && !(r.mode === 'wild' && (cause(x.k) || cause(y.k)))).map((y) => `${r.mode}#${r.seed} ${x.k}＋${y.k}@${y.a.toFixed(0)}`)); });
+  const bad = rs.flatMap((r) => { const b = score(r).big; return b.flatMap((x, i) => b.slice(i + 1).filter((y) => y.a < x.b - 0.5 && !(cause(x.k) && cause(y.k)) && y.k !== 'police:assist' && !(r.mode === 'wild' && (cause(x.k) || cause(y.k)))).map((y) => `${r.mode}#${r.seed} ${x.k}＋${y.k}@${y.a.toFixed(0)}`)); });
   check('主舞台一次只有一件大事（你鬧出來的除外）', bad.length === 0, bad.slice(0, 5).join('、'));
-  // 喘息從大事收場算到下一件派來的大事；衝刺哥是打烊前固定的，不用等喘息
-  const gaps = S.flatMap((s) => s.big.slice(1).flatMap((x, i) => (/^(audit|rusher|chaos)/.test(x.k) || x.k === 'absurd:clock' || /^(rusher|chaos)/.test(s.big[i].k) ? [] : [+(x.a - s.big[i].b).toFixed(1)])));
+  // 喘息從大事收場算到下一件派來的大事；警察是你自己請來的，不算；衝刺哥是打烊前固定的，不用等喘息
+  const gaps = S.flatMap((s) => s.big.slice(1).flatMap((x, i) => (/^(audit|rusher|chaos|police)/.test(x.k) || x.k === 'absurd:clock' || /^(rusher|chaos)/.test(s.big[i].k) ? [] : [+(x.a - s.big[i].b).toFixed(1)])));
   check('正常辦：兩件大事中間至少喘息 19 秒', gaps.length > 0 && gaps.every((g) => g >= 19), `最短 ${Math.min(...gaps)}、中位數 ${median(gaps)}、最長 ${Math.max(...gaps)} 秒`);
   const num = (k) => S.map((s) => s.big.filter((b) => b.k.startsWith(k)).length);
   check('正常辦：一班 3～5 段對手戲', num('scene').every((n) => n >= 3 && n <= 5), num('scene').join(' ')); check('正常辦：一班 1～3 件荒唐事件（含撥鐘）', num('absurd').every((n) => n >= 1 && n <= 3), num('absurd').join(' '));
