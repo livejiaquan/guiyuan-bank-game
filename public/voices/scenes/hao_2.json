@@ -72,7 +72,7 @@
 "seconds": 2.68
 },
 "sc_hao_2_found_r2": {
-"seconds": 0.52
+"seconds": 0.58
 },
 "sc_hao_2_gang_1": {
 "seconds": 4.06
@@ -96,6 +96,12 @@
 "seconds": 3.43,
 "mute": [
 "恁祖媽"
+],
+"cut": [
+[
+1.3,
+1.94
+]
 ]
 },
 "sc_hao_2_hit_2": {

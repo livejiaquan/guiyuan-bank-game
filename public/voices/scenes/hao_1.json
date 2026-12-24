@@ -30,6 +30,12 @@
 "seconds": 2.24,
 "mute": [
 "幹"
+],
+"cut": [
+[
+0,
+0.36
+]
 ]
 },
 "sc_hao_1_hit_r2": {
@@ -174,7 +180,7 @@
 "seconds": 3.65
 },
 "sc_hao_1_who_c1": {
-"seconds": 2.82
+"seconds": 3.33
 },
 "sc_hao_1_who_c2": {
 "seconds": 3.85
