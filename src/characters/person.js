@@ -709,10 +709,11 @@ class Person {
     if (acting) acting.perform(this, next, dt, t ?? this._clock);
     else if (this._clock > 1) loadActing();
     // 上一格的樣子留著算速度；換動作的那一格把差距記下來，之後慢慢收掉
-    if (this._cut) { cutPose(this._off, this._vel, pose, this._lastPose, next, this._lastDt); this._cut = false; }
+    if (this._cut) { cutPose(this._off, this._vel, pose, this._lastPose, next, this._lastDt); this._cut = false; this._easing = true; }
     Object.assign(this._lastPose, pose);
     this._lastDt = dt;
-    settlePose(pose, next, this._off, this._vel, dt, this._settle ?? SETTLE);
+    if (this._easing) this._easing = settlePose(pose, next, this._off, this._vel, dt, this._settle ?? SETTLE);
+    else Object.assign(pose, next);
     this._springs(dt);
 
     const { hips, torso, chest } = this._model;

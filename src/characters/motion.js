@@ -738,12 +738,18 @@ export function cutPose(off, vel, now, last, next, dt) {
 }
 export function settlePose(out, next, off, vel, dt, rate) {
   const k = Math.exp(-rate * dt);
+  let left = false; // 還有沒有差距沒收完；收完就回 false，之後照抄就好
   for (const key of keys) {
-    const x = off[key], c = vel[key] + rate * x;
+    const x = off[key], v = vel[key];
+    if (x === 0 && v === 0) { out[key] = next[key]; continue; }
+    if (Math.abs(x) < 1e-5 && Math.abs(v) < 1e-4) { off[key] = vel[key] = 0; out[key] = next[key]; continue; }
+    left = true;
+    const c = v + rate * x;
     off[key] = (x + c * dt) * k;
-    vel[key] = (vel[key] - rate * c * dt) * k;
+    vel[key] = (v - rate * c * dt) * k;
     out[key] = next[key] + off[key];
   }
+  return left;
 }
 
 export function sittingDrop(progress) {
