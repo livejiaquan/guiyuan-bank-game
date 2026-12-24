@@ -696,7 +696,7 @@ export class Reactions {
       this.#move(g, [V(sp.at.x + 0.4, Math.min(sp.at.z - 0.45, -1.3))], 2, () => {
         faceTo(g, sp.at); g.setAction('talk');
         // 字幕加一段不成字的嘟噥聲（不用語音檔，也不打斷別人講話）
-        this.s.voice.subtitle?.('警衛阿龍', lines[(i - 1 + this.guardHeat) % lines.length], 2.2, { person: g, tier: 'C', mood: 'complain' });
+        if (!this.rage?.hot) this.s.voice.subtitle?.('警衛阿龍', lines[(i - 1 + this.guardHeat) % lines.length], 2.2, { person: g, tier: 'C', mood: 'complain' });
         this.mayhem.sound?.vocal?.('mutter', false, g.group.position, { volume: 0.9 });
         this.#later(1.2, () => { sp.fix(); this.#later(0.5, next); });
       }, 'idle');

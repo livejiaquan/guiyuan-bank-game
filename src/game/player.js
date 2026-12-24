@@ -181,6 +181,10 @@ export class Player {
   // 被人推、揪、打：往 dir 退、sec 秒內站不穩（走得慢、畫面晃），最多 1.2 秒
   knock(dir, speed = 3, sec = 0.5) { this.kx = dir.x * speed; this.kz = dir.z * speed; this.stunT = this.stunMax = Math.min(1.2, sec); this.guideT = 0; }
 
+  // 視線被扯開一下（角度、位移），撐 hold 秒再慢慢回來。free() 馬上放開
+  yank(o) { const k = this.calm?.() ? 0.2 : 1; this.yk = { t: 0, hold: o.hold ?? 0.1, ...Object.fromEntries(['yaw', 'pitch', 'roll', 'x', 'y', 'z'].map((n) => [n, (o[n] ?? 0) * k])) }; }
+  free() { if (this.yk) this.yk.hold = 0; }
+
   look(dx, dy) {
     this.yaw -= dx;
     this.pitch = THREE.MathUtils.clamp(this.pitch - dy, -1.1, 0.9);
@@ -261,6 +265,11 @@ export class Player {
     this.camera.rotation.order = 'YXZ';
     const reel = this.stunT > 0 ? this.stunT / this.stunMax * (this.calm?.() ? 0.02 : 0.11) : 0;
     this.camera.rotation.set(this.pitch + reel * 0.6, this.yaw, reel ? Math.sin(this.stunT * 13) * reel : 0);
+    if (this.yk) {
+      const y = this.yk; y.t += dt; const k = Math.min(1, y.t / 0.07) * (y.t < y.hold ? 1 : Math.exp(-(y.t - y.hold) * 7)), C = this.camera;
+      C.rotation.x += y.pitch * k; C.rotation.y += y.yaw * k; C.rotation.z += y.roll * k; C.position.x += y.x * k; C.position.y += y.y * k; C.position.z += y.z * k;
+      if (k < 0.01 && y.t > y.hold) this.yk = null;
+    }
     this.#animateHands(dt, t);
   }
 

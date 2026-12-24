@@ -108,6 +108,7 @@ export class Pace {
 
   // 大事進行時，路人閒聊、珮珮姐碎念、2 號叫號都先收聲；有別的小事也不再加閒聊
   hush(o) {
+    if (this.s.react.rage?.hot && o.tier !== 'A' && (o.tier === 'C' || /coworker|guard|boss/.test(o.role))) return true; // 有人衝進櫃檯了：不聊天
     if (this.off) return false;
     if (/^call2_/.test(o.key ?? '')) return !!this.on;
     return o.tier === 'C' && !!(this.on || this.small);

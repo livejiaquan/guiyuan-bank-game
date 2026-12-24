@@ -458,7 +458,7 @@ export class Lunch {
     if (near !== this.wasNear) { this.wasNear = near; if (near && s.isTouch && this.sign.up) s.player.guide(2.5); }
 
     // 肚子叫
-    if (this.hungry && s.phase === 'shift') {
+    if (this.hungry && s.phase === 'shift' && !s.react.rage?.hot) {
       this.growlT -= dt;
       if (this.growlT <= 0) {
         this.growlT = rnd(48, 70); this.growls++;

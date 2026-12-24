@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import { chromium } from 'playwright-core';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
-const url = process.argv[2]?.startsWith('http') ? process.argv[2] : 'http://127.0.0.1:5391/', N = +arg('n', 48), JOBS = 3;
+const url = process.argv[2]?.startsWith('http') ? process.argv[2] : 'http://127.0.0.1:5391/', N = +arg('n', 48), JOBS = 3, BOT = arg('bot', 'stand'); // stand 站著不動｜fight 他一靠近就一直丟他｜run 一直往沒人的地方跑
 const ARCH = ['uncle', 'auntie', 'student', 'office', 'rich', 'delivery', 'accountant', 'uncle'];
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errors = [];
@@ -18,7 +18,7 @@ async function job(k) {
   await page.addInitScript((k) => { window.requestAnimationFrame = () => 0; let a = k * 7919 + 17; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, k + 1);
   await page.goto(`${url}?shot=play&quality=low&absurd=none`, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.__game?.shift?.react?.mayhem?.world?.ready, null, { timeout: 90000, polling: 200 });
-  for (let i = k; i < N; i += JOBS) out.push(await page.evaluate(async (arch) => {
+  for (let i = k; i < N; i += JOBS) out.push(await page.evaluate(async ([arch, BOT]) => {
     const g = window.__game; g.renderer.render = () => {}; g.startShift(); const s = g.shift, P = g.player;
     // 計時器跟真的時間走，快轉的時候要讓它有機會跑
     const go = async (sec, each) => { for (let t = 0; t < sec; t += 0.2) { g.advance(0.2, 1 / 20); each?.(0.2); if ((t * 5 | 0) % 5 === 0) await new Promise((r) => setTimeout(r, 25)); } };
@@ -37,14 +37,23 @@ async function job(k) {
     };
     await go(3, look); s.debugThrow('ticket', c); await go(5, look);
     if (s.crowd.list.includes(c) && !/leaving/.test(c.state) && c.pos.distanceTo(P.pos) < 7) s.debugThrow('stamp', c);
-    await go(50, look);
+    let wait = 0; P.keys = {};
+    const play = (dt) => {
+      look(dt); if (BOT === 'stand') return;
+      const foe = s.crowd.list.filter((o) => o.rage?.lvl >= 3 && o.rage.mode === 'war').sort((a, b) => a.pos.distanceTo(P.pos) - b.pos.distanceTo(P.pos)), near = foe[0]; wait -= dt;
+      if (BOT === 'fight') { if (near && near.pos.distanceTo(P.pos) < 5 && wait <= 0) { wait = 1.4; s.debugThrow('stamp', near); r.threw = (r.threw ?? 0) + 1; } return; }
+      P.keys = {}; if (!near || near.pos.distanceTo(P.pos) > 4) return;
+      let best = 0, top = -1; for (let i = 0; i < 12; i++) { const a = i / 6 * Math.PI, x = P.pos.x - Math.sin(a) * 1.6, z = P.pos.z - Math.cos(a) * 1.6; if (P.pos.z > 0.68 && (z < 1 || z > 4 || Math.abs(x) > 8)) continue; const v = Math.min(...foe.map((o) => Math.hypot(o.pos.x - x, o.pos.z - z))); if (v > top) { top = v; best = a; } }
+      P.yaw = best; P.keys = { w: true };
+    };
+    await go(50, play); P.keys = {};
     r.back = st.backHit; r.held = +r.held.toFixed(1); r.how = c.rageEnd ?? ''; return r;
-  }, ARCH[i % ARCH.length]));
+  }, [ARCH[i % ARCH.length], BOT]));
   return out;
 }
 const R = (await Promise.all(Array.from({ length: JOBS }, (_, k) => job(k)))).flat().filter((r) => r.who); await browser.close();
 const pct = (f) => `${Math.round(R.filter(f).length / R.length * 100)}%`, avg = (L) => (L.length ? (L.reduce((a, b) => a + b, 0) / L.length).toFixed(1) : '–');
-console.log(`${R.length} 位　只動嘴 ${pct((r) => r.max === 1)}　拍桌丟東西 ${pct((r) => r.max === 2)}　闖 ${pct((r) => r.max === 3)}　動手 ${pct((r) => r.max === 4)}　→ 到③以上 ${pct((r) => r.max >= 3)}`);
+console.log(`【${{ stand: '站著不動', fight: '會還手', run: '會跑' }[BOT]}】${R.length} 位　只動嘴 ${pct((r) => r.max === 1)}　拍桌丟東西 ${pct((r) => r.max === 2)}　闖 ${pct((r) => r.max === 3)}　動手 ${pct((r) => r.max === 4)}　→ 到③以上 ${pct((r) => r.max >= 3)}`);
 console.log(`摸摸鼻子走（沒到③就離開）${pct((r) => r.max < 3 && r.gone !== null)}　55 秒後還在 ${pct((r) => r.gone === null)}`);
 console.log(`玩家被控住：平均每位 ${avg(R.map((r) => r.held))} 秒、最多 ${Math.max(...R.map((r) => r.held))} 秒　到③平均 ${avg(R.filter((r) => r.t3 != null).map((r) => r.t3))} 秒　櫃檯裡同時最多 ${Math.max(...R.map((r) => r.inside))} 位`);
 const how = {}; for (const r of R) if (r.how) how[r.how] = (how[r.how] ?? 0) + 1; if (Object.keys(how).length) console.log('怎麼走的', JSON.stringify(how));

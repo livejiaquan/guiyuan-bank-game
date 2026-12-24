@@ -15,6 +15,7 @@ await page.waitForFunction(() => window.__game?.shift?.react?.mayhem?.world?.rea
 await page.evaluate(async (id) => {
   const g = window.__game, s = g.shift, R = s.react.rage; g.advance(4);
   R.only = id === 'mob' ? 'leader' : 'bomb'; if (id === 'tie') R.force = 'grab';
+  if (id === 'greet') { for (let i = 0; i < 60 && (s.director.cur || i < 4); i++) g.advance(0.25); g.player.onAction('quick:call'); window.__c = s.svc.customer; return; } // 真的按叫號，看他走過來
   const c = window.__c = s.debugArch(id === 'tie' ? 'auntie' : 'uncle'); g.player.pitch = -0.05; g.player.yaw = 0;
   if (id !== 'greet') { g.advance(1); await new Promise((r) => setTimeout(r, 1100)); for (let i = 0; i < 40 && (i < 4 || s.director.cur || s.director.q.length); i++) g.advance(0.5); g.player.pitch = -0.05; g.player.yaw = 0; R.add(c, 2); c.rage.vault = id === 'vault' || id === 'tie'; c.rage.next = 0.3; }
 }, id);
@@ -27,6 +28,11 @@ for (let t = 0; t < sec; t += every) {
       const to = Math.atan2(-(c.pos.x - P.pos.x), -(c.pos.z - P.pos.z)), near = Math.hypot(c.pos.x - P.pos.x, c.pos.z - P.pos.z);
       P.yaw += Math.atan2(Math.sin(to - P.yaw), Math.cos(to - P.yaw)) * Math.min(1, dt * 7); P.pitch += (Math.max(-0.4, Math.min(r?.jump ? 0 : 0.35, Math.atan2(c.person.getHeadPosition(s.tmp).y - 1.68, near))) - P.pitch) * Math.min(1, dt * 5);
       k.s = run && window.__run < 7; k.d = run && window.__run > 0.9 && window.__run < 7;
+    }
+    if (id === 'greet') { // 先看三個泡泡 → 選第一個 → 他接話 → 問清楚、看證件、打電腦
+      const T = window.__g ??= { t: 0, next: 7 }; if (s.react.greet.on || T.said) T.t += dt; P.guide(1);
+      if (T.t > 1.8 && !T.said) { T.said = true; s.react.greet.pick(0); }
+      if (T.t > T.next && T.said && !s.voice.busy) { T.next = T.t + 1.8; const st = s.step; s.hover = { id: st === 'ask' ? 'customer' : st === 'id' ? 'idcard' : 'keyboard' }; P.onAction('use'); }
     }
     g.renderer.render(g.scene, g.camera);
     return [r?.lvl, r?.mode, r?.swing?.kind, c.person.action, +c.pos.x.toFixed(1), +c.pos.z.toFixed(1), +P.pos.x.toFixed(1), +P.pos.z.toFixed(1), s.react.rage.inside, 'd' + Math.hypot(c.pos.x - P.pos.x, c.pos.z - P.pos.z).toFixed(2), 'head' + c.person.getHeadPosition(s.tmp).distanceTo(g.camera.position).toFixed(2), 'pitch' + P.pitch.toFixed(2), 'stun' + (P.stunT ?? 0).toFixed(1), s.director.cur?.text].join(' ');
