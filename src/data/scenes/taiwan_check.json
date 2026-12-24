@@ -1,0 +1,134 @@
+{
+  "id": "taiwan_check",
+  "title": "檢查你的台灣價值",
+  "arc": null,
+  "needs": [],
+  "weight": 1,
+  "cast": {
+    "npc": {"name": "台灣價值糾察隊", "look": {"arch": "uncle", "outfit": "印著台灣的帽子、哨子", "prop": "檢查表"}, "voice": "Alnilam", "persona": "四十五歲男性。聲音硬、正、像教官，標準國語，每句都像在開單。心虛時清喉嚨，語速變快。"},
+    "crowd": {"name": "愛台灣的外國人", "look": {"arch": "student", "outfit": "台灣國旗色背心、夾腳拖、斗笠", "prop": "悠遊卡"}, "voice": "Puck", "persona": "三十歲出頭的外國男性，在台灣住了很久。國語非常流利，熱情到爆，音量大，偶爾英文脫口而出。口音自然就好，不要模仿或誇大，笑點是他太愛台灣，不是口音。"}
+  },
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "等一下！先檢查你的台灣價值！", "how": "哨子一吹，板夾立起來", "mood": "angry", "vol": "loud", "cam": "push"},
+        {"id": "a_2", "who": "npc", "text": "珍珠奶茶，你喝幾分糖？", "how": "筆尖抵著紙，眼神銳利", "mood": "neutral", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "無糖", "who": "you", "say": "無糖。", "how": "兩個字，坦蕩蕩", "tone": "blunt", "to": "sugar"},
+        {"label": "您先抽號", "who": "you", "say": "先生，台灣價值，也要先抽號。", "how": "笑容標準，指向抽號機", "tone": "polite", "to": "ticket"}
+      ],
+      "silence": "silent"
+    },
+    "sugar": {
+      "lines": [
+        {"id": "sugar_1", "who": "npc", "text": "無糖！你對得起台灣嗎！", "say": "<gasp> 無糖！你對得起台灣嗎！", "how": "哨子從嘴裡噴出來", "mood": "furious", "vol": "shout", "cam": "push", "act": "jab"},
+        {"id": "sugar_2", "who": "npc", "text": "扣二十分！第二題！香菜！", "how": "用力畫一個叉，紙都破了", "mood": "angry", "vol": "loud"}
+      ],
+      "choices": [
+        {"label": "不要香菜", "who": "you", "say": "老闆，不要香菜。", "how": "面不改色，火上加油", "tone": "snarky", "to": "cilantro"},
+        {"label": "您手機殼好特別", "who": "you", "say": "您的手機殼，在哪裡買的？", "how": "視線落在他手上，很客氣", "tone": "blunt", "to": "phone"}
+      ],
+      "silence": "mum"
+    },
+    "ticket": {
+      "lines": [
+        {"id": "ticket_1", "who": "npc", "text": "很好！守秩序！加十分！", "how": "意外滿意，打勾，真的去抽了一張", "mood": "smug", "vol": "loud"},
+        {"id": "ticket_2", "who": "npc", "text": "但是你剛剛，沒有說「不好意思」。扣三十。", "how": "折回來，補刀", "mood": "neutral", "vol": "normal", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "不好意思喔", "who": "you", "say": "不好意思，真的很不好意思。", "how": "鞠躬兩次，加倍奉還", "tone": "warm", "to": "cilantro"},
+        {"label": "您手機殼好特別", "who": "you", "say": "您手機殼，在哪裡買的？", "how": "視線落在他手上，很客氣", "tone": "blunt", "to": "phone"}
+      ],
+      "silence": "mum"
+    },
+    "silent": {
+      "lines": [
+        {"id": "silent_1", "who": "npc", "text": "沉默。含蓄。……加五分。", "how": "記下來，嚴肅地點頭", "mood": "neutral", "vol": "normal", "cam": "close"},
+        {"id": "silent_2", "who": "npc", "text": "但是沒有問我「食飽未」！扣五十！", "how": "突然想起來，哨子又響", "mood": "angry", "vol": "loud"}
+      ],
+      "choices": [
+        {"label": "食飽未", "who": "you", "say": "歹勢，食飽未？", "how": "認命，補上去，很真心", "tone": "warm", "to": "cilantro"},
+        {"label": "您手機殼好特別", "who": "you", "say": "您手機殼，在哪裡買的？", "how": "視線落在他手上，很客氣", "tone": "blunt", "to": "phone"}
+      ],
+      "silence": "mum"
+    },
+    "cilantro": {
+      "lines": [
+        {"id": "cilantro_1", "who": "crowd", "text": "我愛香菜！我可以幫他加分嗎！", "how": "從後面高舉斗笠，衝過來", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "cilantro_2", "who": "npc", "text": "……你誰？", "how": "被氣勢壓倒，退半步", "mood": "scared", "vol": "normal", "cam": "two"},
+        {"id": "cilantro_3", "who": "crowd", "text": "我一百分！你考我！大腸麵線！", "how": "挑戰，袖子已經捲起來", "mood": "cheerful", "vol": "loud", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "你們兩位比一場", "who": "you", "say": "太好了。兩位要不要，比一場？", "how": "把椅子拉開，讓出場地", "tone": "snarky", "to": "battle"},
+        {"label": "先看手機殼", "who": "you", "say": "比之前，先看一下兩位的手機殼。", "how": "伸手要檢查，學他的口氣", "tone": "blunt", "to": "phone"}
+      ],
+      "silence": "mum"
+    },
+    "phone": {
+      "lines": [
+        {"id": "phone_1", "who": "npc", "text": "這個？網路買的，四十九塊。", "how": "隨口回答，還有點得意", "mood": "neutral", "vol": "normal"},
+        {"id": "phone_2", "who": "crowd", "text": "後面有寫字欸。Made in……", "how": "彎下腰，湊過去要念", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "phone_3", "who": "npc", "text": "不要念！", "how": "撲過去摀住，哨子掉了", "mood": "scared", "vol": "shout", "cam": "push", "act": "guard"}
+      ],
+      "choices": [
+        {"label": "我幫您扣幾分", "who": "you", "say": "那這個，要扣幾分？", "how": "拿起他的板夾，筆已經準備好", "tone": "snarky", "to": "penalty"},
+        {"label": "您說是贈品吧", "who": "you", "say": "應該是……贈品吧？", "how": "給他一條路走，聲音很輕", "tone": "warm", "to": "gift"}
+      ],
+      "silence": "mum"
+    },
+    "battle": {
+      "lines": [
+        {"id": "battle_1", "who": "npc", "text": "颱風天！去哪裡！", "how": "出題，像槍戰", "mood": "neutral", "vol": "shout", "cam": "push"},
+        {"id": "battle_2", "who": "crowd", "text": "泛舟！唱歌！買泡麵！", "how": "秒答，三連擊", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "battle_3", "who": "npc", "text": "……拜拜！乖乖要放！", "how": "額頭冒汗，搶答鈴拍不到", "mood": "scared", "vol": "shout"},
+        {"id": "battle_4", "who": "crowd", "text": "綠色的！不能過期！", "how": "致命一擊，全大廳尖叫", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "battle_5", "who": "npc", "text": "……我輸了。你是哪裡人？", "how": "跪在地上，仰頭，真心想知道", "mood": "plead", "vol": "normal", "cam": "close"}
+      ],
+      "end": {"outcome": "wait_ticket", "log": "來賓於大廳舉辦台灣價值競賽，由一位外籍民眾獲勝。獎品為號碼牌一張。"}
+    },
+    "penalty": {
+      "lines": [
+        {"id": "penalty_1", "who": "npc", "text": "那個……不在評分範圍。", "how": "往後退，板夾搶不回來", "mood": "scared", "vol": "normal", "cam": "close"},
+        {"id": "penalty_2", "who": "crowd", "text": "扣一百！帽子也看一下！", "how": "興奮，伸手去翻他帽子的標籤", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "penalty_3", "who": "npc", "text": "帽子不行！鞋子也不行！", "how": "抱住全身，不知道該遮哪裡", "mood": "scared", "vol": "shout"},
+        {"id": "penalty_4", "who": "npc", "text": "我什麼都沒有穿……我是說，我回家換！", "how": "語無倫次，光著腳跑出去", "mood": "scared", "vol": "shout", "cam": "wide"}
+      ],
+      "end": {"outcome": "left_ran", "log": "來賓於自我檢查後表示需返家更衣。遺留鞋子一雙，產地不便透露。"}
+    },
+    "gift": {
+      "lines": [
+        {"id": "gift_1", "who": "npc", "text": "對！贈品！人家硬塞的！", "how": "抓住浮木，連連點頭", "mood": "scared", "vol": "normal"},
+        {"id": "gift_2", "who": "crowd", "text": "你剛剛說四十九塊。", "how": "記性很好，一臉誠懇", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "gift_3", "who": "npc", "text": "……運費。", "how": "停三秒，硬拗", "mood": "scared", "vol": "normal"},
+        {"id": "gift_4", "who": "crowd", "text": "沒關係，我的斗笠也是。我愛它。", "how": "拍拍他的肩膀，非常溫暖", "mood": "polite", "vol": "normal", "cam": "two"},
+        {"id": "gift_5", "who": "npc", "text": "不要安慰我！", "how": "更受傷，抱著板夾蹲下去", "mood": "angry", "vol": "shout", "cam": "two"}
+      ],
+      "end": {"outcome": "wait_ticket", "log": "來賓之手機殼經確認為贈品，運費四十九元。"}
+    },
+    "mum": {
+      "lines": [
+        {"id": "mum_1", "who": "npc", "text": "……你在扣我分數，對不對。", "how": "被看得發毛，板夾慢慢擋在胸前", "mood": "scared", "vol": "normal", "cam": "close"},
+        {"id": "mum_2", "who": "npc", "text": "我先自首。我手搖飲，都喝半糖。", "how": "壓低聲音，額頭出汗", "mood": "neutral", "vol": "normal"},
+        {"id": "mum_3", "who": "crowd", "text": "半糖！你對得起台灣嗎！", "how": "從後面怒吼，斗笠都歪了", "mood": "angry", "vol": "shout", "cam": "two"},
+        {"id": "mum_4", "who": "npc", "text": "對不起！我改！全糖！", "how": "雙手投降，哨子含在嘴裡一直響", "mood": "scared", "vol": "shout", "cam": "wide", "act": "hands_up"}
+      ],
+      "end": {"outcome": "wait_ticket", "log": "來賓主動坦承飲用半糖，經外籍民眾糾正後表示悔改。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "暴力！扣一百！", "how": "摀著頭，還在寫分數", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
+      {"id": "hit_2", "who": "npc", "text": "……不過丟得很準。棒球很好。加二十。", "how": "揉一揉，補上，公平公正", "mood": "neutral", "vol": "normal"}
+    ],
+    "end": {"outcome": "stay_hit", "log": "來賓遭物品擊中，總分負八十，棒球項目單獨加分。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "沒有說「先走囉」！扣十分！", "how": "對背影吹哨子", "mood": "angry", "vol": "loud", "cam": "wide"},
+      {"id": "leave_2", "who": "npc", "text": "……沒有人的時候，我要檢查誰？", "how": "轉一圈，慢慢看向自己的手機殼", "mood": "scared", "vol": "normal"}
+    ],
+    "end": {"outcome": "wait_ignored", "log": "承辦行員離席，來賓因未獲道別而扣十分。"}
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "id": "widow_phone",
+  "title": "我現在不方便接電話",
+  "arc": null,
+  "needs": [],
+  "weight": 2,
+  "todo": ["已故客戶帳戶的扣款和繼承流程，待真櫃員校對；劇本裡的電話費是從太太自己的帳戶扣"],
+  "cast": {
+    "npc": {"name": "來問扣款的太太", "look": {"arch": "auntie", "outfit": "素色外套、戴著舊婚戒", "prop": "兩本存摺"}, "voice": "Achernar", "persona": "五十八歲女性。聲音柔、平，標準國語帶台灣腔，愛講冷笑話，講完自己先笑。不哭、不哽咽，笑話裡的停頓才是重點。"},
+    "phone": {"name": "語音信箱裡的先生", "voice": "Alnilam", "persona": "六十歲左右男性，三年前錄的語音信箱問候語，有電話音質。不會錄音的人那種僵硬，照著唸，唸完忘記按結束，後面多了一句家常話。平常就好，不要感傷。"}
+  },
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "小姐，我想問，這個每個月扣的一百八十。", "how": "存摺打開，用筆圈起來了，圈得很工整", "mood": "polite", "vol": "low", "cam": "push"},
+        {"id": "a_2", "who": "you", "text": "是電話費。尾數三七九。", "how": "查了一下，照實說", "mood": "neutral", "vol": "low"},
+        {"id": "a_3", "who": "npc", "text": "對。那支電話，三年沒有人用了。", "how": "點頭，她其實早就知道", "mood": "neutral", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "要幫您停掉嗎", "who": "you", "say": "要幫您，取消扣款嗎？", "how": "手已經要拿表格了", "tone": "polite", "to": "stop"},
+        {"label": "是誰的電話", "who": "you", "say": "是……誰的電話？", "how": "感覺到什麼，慢慢問", "tone": "warm", "to": "who"}
+      ],
+      "silence": "wait"
+    },
+    "stop": {
+      "lines": [
+        {"id": "stop_1", "who": "npc", "text": "我每個月，都是來停的。", "how": "笑了一下，把筆蓋蓋上", "mood": "neutral", "vol": "low", "cam": "hold"},
+        {"id": "stop_2", "who": "npc", "text": "走到門口，就覺得，一百八，不貴。", "how": "自己先笑，看著門口", "mood": "cheerful", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "是誰的電話", "who": "you", "say": "那支電話，是誰的？", "how": "放下表格", "tone": "warm", "to": "who2"},
+        {"label": "那就下個月再停", "who": "you", "say": "那就，下個月再停。", "how": "把表格放回抽屜，很自然", "tone": "deadpan", "to": "month"}
+      ],
+      "silence": "mum"
+    },
+    "who": {
+      "lines": [
+        {"id": "who_1", "who": "npc", "text": "我先生的。他不在了，電話還在。", "how": "講得很順，練過的", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "who_2", "who": "npc", "text": "他以前，人在，電話都不在身上。", "how": "冷笑話，講完自己先笑", "mood": "cheerful", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "您會打去嗎", "who": "you", "say": "您會，打過去嗎？", "how": "停很久才問出口", "tone": "blunt", "to": "call"},
+        {"label": "他都放哪裡", "who": "you", "say": "那他都，把電話放在哪裡？", "how": "跟著她的話走，不碰別的", "tone": "warm", "to": "fridge"}
+      ],
+      "silence": "mum"
+    },
+    "wait": {
+      "lines": [
+        {"id": "wait_1", "who": "npc", "text": "沒關係，你不用想，要說什麼。", "how": "看你為難，反過來安慰你", "mood": "polite", "vol": "low", "cam": "close"},
+        {"id": "wait_2", "who": "npc", "text": "大家聽到「三年」，都會變這個表情。", "how": "模仿一下，有點調皮", "mood": "cheerful", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "對不起", "who": "you", "say": "……對不起。我表情很明顯喔。", "how": "摸自己的臉，老實承認", "tone": "warm", "to": "fridge"},
+        {"label": "您會打去嗎", "who": "you", "say": "您會，打過去嗎？", "how": "停很久才問出口", "tone": "blunt", "to": "call"}
+      ],
+      "silence": "mum"
+    },
+    "who2": {
+      "lines": [
+        {"id": "who2_1", "who": "npc", "text": "我先生的。他很會講實話。", "how": "拿出手機，還沒有打", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "who2_2", "who": "npc", "text": "語音信箱，第一句就是，「我現在不方便接」。", "say": "語音信箱，第一句就是，<short pause> 我現在，不方便接。", "how": "停一下，看你笑不笑", "mood": "cheerful", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "可以聽嗎", "who": "you", "say": "我……可以聽一下嗎？", "how": "很輕，怕太冒失", "tone": "blunt", "to": "call"},
+        {"label": "真的很不方便", "who": "you", "say": "……是真的，很不方便。", "how": "咬著嘴唇，還是接了這個笑話", "tone": "snarky", "to": "month"}
+      ],
+      "silence": "mum"
+    },
+    "fridge": {
+      "lines": [
+        {"id": "fridge_1", "who": "npc", "text": "冰箱。跟蔥放一起。", "how": "想起來還是覺得荒謬", "mood": "cheerful", "vol": "low"},
+        {"id": "fridge_2", "who": "npc", "text": "他說，怕它熱到。", "how": "搖頭，手指摸著戒指", "mood": "neutral", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "他聲音怎麼樣", "who": "you", "say": "他的聲音，是什麼樣子？", "how": "不知道為什麼，很想知道", "tone": "warm", "to": "call"},
+        {"label": "那蔥有沒有接", "who": "you", "say": "那，蔥有幫忙接嗎？", "how": "小小聲，說完有點怕", "tone": "snarky", "to": "month"}
+      ],
+      "silence": "mum"
+    },
+    "call": {
+      "lines": [
+        {"id": "call_1", "who": "npc", "text": "你聽。", "how": "把手機放在櫃檯上，按擴音，手很穩", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "call_2", "who": "phone", "text": "我是阿賢。現在不方便接，等一下，打給你。", "how": "僵硬，照稿唸，像在對機器鞠躬", "mood": "neutral", "vol": "low", "cam": "hold"},
+        {"id": "call_3", "who": "phone", "text": "……這樣就好了喔？欸，要按哪一個？", "how": "忘了關，遠一點的聲音，問旁邊的人", "mood": "cheerful", "vol": "low"},
+        {"id": "call_4", "who": "npc", "text": "按井字鍵啦。", "how": "對著手機回答，很自然，說完把它收起來", "mood": "cheerful", "vol": "low", "cam": "hold"},
+        {"id": "call_5", "who": "npc", "text": "三年了，還是不會按。", "how": "把存摺闔上，拉鍊拉好，笑著站起來", "mood": "neutral", "vol": "low", "cam": "close"}
+      ],
+      "end": {"outcome": "left_soft", "log": "來賓洽詢每月扣款一百八十元之來源，經確認後，維持原扣款設定。"}
+    },
+    "month": {
+      "lines": [
+        {"id": "month_1", "who": "npc", "text": "……你跟他，會很合。", "how": "笑出聲，趕快用手遮住嘴", "mood": "cheerful", "vol": "low", "cam": "close"},
+        {"id": "month_2", "who": "npc", "text": "他的笑話，也都沒有人要笑。", "how": "看著你，眼睛彎彎的", "mood": "neutral", "vol": "low"},
+        {"id": "month_3", "who": "npc", "text": "那我下個月，再來停。", "how": "把圈起來的那一頁撫平，闔上", "mood": "polite", "vol": "low", "cam": "hold"},
+        {"id": "month_4", "who": "you", "text": "好。我幫您留表格。", "how": "把那張表格收進抽屜最上面那格", "mood": "polite", "vol": "low"}
+      ],
+      "end": {"outcome": "left_soft", "log": "來賓取消扣款之申請，預計下月再行取消。"}
+    },
+    "mum": {
+      "lines": [
+        {"id": "mum_1", "who": "npc", "text": "……對，就是這樣。我們家，現在就這麼安靜。", "how": "聽了一會兒大廳的冷氣聲", "mood": "neutral", "vol": "low", "cam": "hold"},
+        {"id": "mum_2", "who": "npc", "text": "安靜也好。以前他打呼，隔壁會來敲門。", "how": "自己把話接回來", "mood": "cheerful", "vol": "low", "cam": "close"},
+        {"id": "mum_3", "who": "npc", "text": "有時候，我也想去敲一下，隔壁的門。", "how": "開玩笑，停一拍，把存摺收進包包", "mood": "neutral", "vol": "low"},
+        {"id": "mum_4", "who": "npc", "text": "那就先不停了。謝謝你，聽這個。", "how": "點頭，拍一下櫃檯，走了", "mood": "polite", "vol": "low"}
+      ],
+      "end": {"outcome": "left_soft", "log": "來賓未辦理任何變更。離去前向承辦行員致謝，事由為「聽這個」。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "……唉唷。他以前，也愛亂丟襪子。", "how": "愣一下，撿起來，摺好，放回櫃檯上", "mood": "neutral", "vol": "low", "cam": "hold"},
+      {"id": "hit_2", "who": "npc", "text": "丟得，比你準。", "how": "說完笑一下，自己走了", "mood": "cheerful", "vol": "low"}
+    ],
+    "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，將該物品摺妥後歸還。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "……你也不方便接喔。", "how": "對著空椅子講，講完自己笑了", "mood": "cheerful", "vol": "low", "cam": "wide"},
+      {"id": "leave_2", "who": "npc", "text": "沒關係，我會等一下。", "how": "坐好，把手機放在存摺上面", "mood": "neutral", "vol": "low", "cam": "hold"}
+    ],
+    "end": {"outcome": "wait_soft", "log": "承辦行員暫離，來賓表示可以等一下。"}
+  }
+}

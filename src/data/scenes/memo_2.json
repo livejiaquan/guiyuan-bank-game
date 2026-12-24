@@ -1,0 +1,122 @@
+{
+  "id": "memo_2",
+  "title": "我帶菜",
+  "arc": "memo",
+  "needs": ["memo_sent"],
+  "weight": 3,
+  "slot": "closing",
+  "todo": ["備註欄字數上限、臨櫃轉帳一元是否受理，待真櫃員校對"],
+  "cast": {
+    "npc": {"name": "等到最後的先生", "look": {"arch": "uncle", "outfit": "舊夾克、熨過的襯衫，頭上推著老花眼鏡", "prop": "翻爛的存摺"}, "voice": "Algieba", "persona": "六十歲出頭男性，話很少。聲音低、乾，國語帶一般台灣腔，語速慢，句子之間會停。不求人、不訴苦，講到女兒的時候語氣跟講天氣一樣。不要哽咽，不要演可憐，越平常越好。"}
+  },
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "小姐，我今天，沒有過號。", "how": "站在窗口，襯衫是新燙的，有點不自在", "mood": "neutral", "vol": "low", "cam": "push"},
+        {"id": "a_2", "who": "npc", "text": "五號那筆，你幫我看。我自己，看過了。", "how": "把存摺翻好了遞過來，手沒有馬上放開", "mood": "scared", "vol": "low", "cam": "hold"}
+      ],
+      "choices": [
+        {"label": "我看看", "who": "you", "say": "好，我看看。", "how": "兩隻手接，沒有客套", "tone": "warm", "to": "read"},
+        {"label": "您先說看到什麼", "who": "you", "say": "您先說。您看到什麼？", "how": "沒有接存摺，看著他", "tone": "blunt", "to": "ask"}
+      ],
+      "silence": "turn"
+    },
+    "read": {
+      "lines": [
+        {"id": "read_1", "who": "you", "text": "三千塊。備註，「有。我帶菜。」", "how": "照著唸，唸到句點，停了一下", "mood": "neutral", "vol": "low"},
+        {"id": "read_2", "who": "npc", "text": "……對。我也是，看到這樣。", "how": "點頭，像終於有人作證", "mood": "neutral", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "她有加標點", "who": "you", "say": "她還加了，兩個句點。", "how": "指著那一行，很平", "tone": "deadpan", "to": "dot"},
+        {"label": "那很好啊", "who": "you", "say": "那很好啊。", "how": "聲音很輕，不敢太高興", "tone": "warm", "to": "cook"}
+      ],
+      "silence": "mum"
+    },
+    "ask": {
+      "lines": [
+        {"id": "ask_1", "who": "npc", "text": "「有。」", "how": "只說一個字，看著你", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "ask_2", "who": "npc", "text": "後面還有三個字，我怕我看錯。", "how": "把存摺往你這邊轉，等你唸", "mood": "scared", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "我帶菜", "who": "you", "say": "「我帶菜。」您沒有看錯。", "how": "唸得清清楚楚，一個字都不省", "tone": "polite", "to": "cook"},
+        {"label": "眼鏡在頭上喔", "who": "you", "say": "您眼鏡，這次有戴。沒看錯。", "how": "指指他的臉，輕輕開個玩笑", "tone": "snarky", "to": "dot"}
+      ],
+      "silence": "mum"
+    },
+    "turn": {
+      "lines": [
+        {"id": "turn_1", "who": "npc", "text": "……你看，有四個字了。", "how": "見你在看，自己先忍不住說", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "turn_2", "who": "npc", "text": "以前三個。", "how": "補充，嘴角動了一下", "mood": "cheerful", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "還多兩個句點", "who": "you", "say": "還多兩個句點。", "how": "數完了，很認真報告", "tone": "deadpan", "to": "dot"},
+        {"label": "她要帶什麼菜", "who": "you", "say": "不知道她，會帶什麼菜。", "how": "像自己也要去吃", "tone": "warm", "to": "cook"}
+      ],
+      "silence": "mum"
+    },
+    "dot": {
+      "lines": [
+        {"id": "dot_1", "who": "npc", "text": "她小時候寫作文，都不加標點。", "how": "看著那一點，拇指摸過去", "mood": "cheerful", "vol": "low", "cam": "close"},
+        {"id": "dot_2", "who": "npc", "text": "老師寫，「請讓別人換氣」。", "how": "慢慢說，記得很清楚", "mood": "neutral", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "這次有換氣了", "who": "you", "say": "這次，有換氣了。", "how": "順著講，聲音放低", "tone": "warm", "to": "rice"},
+        {"label": "要回她什麼", "who": "you", "say": "今天，要回她什麼？", "how": "手放上鍵盤，準備好了", "tone": "polite", "to": "phone"}
+      ],
+      "silence": "mum"
+    },
+    "cook": {
+      "lines": [
+        {"id": "cook_1", "who": "npc", "text": "那我，要煮什麼？", "how": "真的在煩惱，眉頭皺著", "mood": "scared", "vol": "low", "cam": "close"},
+        {"id": "cook_2", "who": "npc", "text": "我只會煮麵。麵，她等一下就爛了。", "how": "想過很多遍的樣子", "mood": "neutral", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "煮飯就好", "who": "you", "say": "她帶菜，您煮飯。", "how": "想了想，很簡單", "tone": "deadpan", "to": "rice"},
+        {"label": "打給她問啊", "who": "you", "say": "您可以，打電話問她。", "how": "說出口，自己也停了一下", "tone": "blunt", "to": "phone"}
+      ],
+      "silence": "mum"
+    },
+    "rice": {
+      "lines": [
+        {"id": "rice_1", "who": "npc", "text": "……飯。", "how": "重複一次，像第一次聽到這個字", "mood": "neutral", "vol": "low", "cam": "hold"},
+        {"id": "rice_2", "who": "npc", "text": "飯，我會。", "how": "肩膀放下來，很小聲，很確定", "mood": "cheerful", "vol": "low", "cam": "close"},
+        {"id": "rice_3", "who": "npc", "text": "那備註，寫「飯我煮」。", "how": "把紙條翻過來，自己寫，字很大", "mood": "neutral", "vol": "low"},
+        {"id": "rice_4", "who": "you", "text": "三個字。這次，您讓她。", "how": "打進去，按下送出", "mood": "cheerful", "vol": "low"}
+      ],
+      "end": {"outcome": "left_soft", "log": "受理轉帳一筆，新臺幣壹元整。備註：飯我煮。"}
+    },
+    "phone": {
+      "lines": [
+        {"id": "phone_1", "who": "npc", "text": "……上次，是我先掛的。", "how": "手放在口袋的手機上，沒有拿出來", "mood": "neutral", "vol": "low", "cam": "hold"},
+        {"id": "phone_2", "who": "npc", "text": "這次如果打通，我等她先掛。", "how": "想好了，說得很慢", "mood": "neutral", "vol": "low"},
+        {"id": "phone_3", "who": "you", "text": "那要講很久喔。", "how": "嘴角動一下", "mood": "neutral", "vol": "low"},
+        {"id": "phone_4", "who": "npc", "text": "沒關係。電話費，比手續費便宜。", "how": "笑了一下，走到門口，停在玻璃前面，拿出手機", "mood": "cheerful", "vol": "low", "cam": "close"}
+      ],
+      "end": {"outcome": "left_soft", "log": "來賓未辦理轉帳，於本行門口使用電話，至鐵門關閉時仍在通話中。"}
+    },
+    "mum": {
+      "lines": [
+        {"id": "mum_1", "who": "npc", "text": "……你也在，看那個句點喔？", "how": "湊過來一起看，兩個人對著一行字", "mood": "neutral", "vol": "low", "cam": "hold"},
+        {"id": "mum_2", "who": "npc", "text": "我昨天，看了一個晚上。", "how": "承認，有點不好意思", "mood": "neutral", "vol": "low"},
+        {"id": "mum_3", "who": "npc", "text": "存摺快用完了。舊的，不要剪太大一刀。", "how": "把本子放在你手上，很放心", "mood": "cheerful", "vol": "low", "cam": "close"},
+        {"id": "mum_4", "who": "you", "text": "好。我剪角角就好。", "how": "拿剪刀，剪得很小很小", "mood": "polite", "vol": "low"}
+      ],
+      "end": {"outcome": "left_soft", "log": "受理更換存摺一本。舊存摺截角作廢，截角尺寸偏小。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "……沒關係。今天，什麼都沒關係。", "how": "摸一下頭，還是把存摺拿穩", "mood": "neutral", "vol": "low", "cam": "hold"},
+      {"id": "hit_2", "who": "npc", "text": "你也早點回家吃飯。", "how": "走之前說，語氣跟平常一樣", "mood": "cheerful", "vol": "low"}
+    ],
+    "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，表示今日什麼都沒關係。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "我等你。我今天，不趕。", "how": "坐下來，把存摺打開，再看一次", "mood": "neutral", "vol": "low", "cam": "wide"},
+      {"id": "leave_2", "who": "npc", "text": "……有。我帶菜。", "how": "唸給自己聽，一個字一個字", "mood": "cheerful", "vol": "low", "cam": "hold"}
+    ],
+    "end": {"outcome": "wait_soft", "log": "承辦行員暫離，來賓於窗口前反覆閱讀存摺同一行。"}
+  }
+}

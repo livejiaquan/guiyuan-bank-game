@@ -5,7 +5,7 @@
 ```sh
 node tools/check-scenes.mjs          # 檢查全部
 node tools/check-scenes.mjs mule_1   # 只看一段
-node tools/check-scenes.mjs --docs   # 檢查，並重新產生這裡的 .md
+node tools/check-scenes.mjs --docs   # 檢查，並重新產生這裡的 .md 和下面的旗標表
 ```
 
 檢查的項目：必要欄位、每條路都走得到結尾、沒有孤兒節點、不繞圈、每條路 2～4 次選擇、一句 28 字以內（長篇 45）、選項 10 字以內、語音 key 不重複、同一個人跨段聲音一樣、情緒和動作是遊戲裡真的有的、每條路至少有一次壓低聲音。估計秒數不在 45～90 只提醒，不算錯。
@@ -15,13 +15,122 @@ node tools/check-scenes.mjs --docs   # 檢查，並重新產生這裡的 .md
 | 欄位 | 意思 |
 |---|---|
 | `cast.phone`、`cast.crowd` | 電話裡的人、插話的客人，各自有名字、聲音、角色設定。有 `look` 的表示人會真的出現在大廳（例：媽寶的媽的兒子） |
+| `gloss` | 台語句的國語意思，畫面上用小字放在台詞下面，不錄音。一看就懂的不加；台語比例高又沒寫，檢查工具會提醒 |
 | `end.set` | 收場時記住的旗標，給之後的劇本用 `needs` 接 |
-| `slot: "closing"` | 只適合排在打烊前最後一位 |
+| `slot` | `closing` 只排在打烊前最後一位；`lunch` 在午休、休息室裡演 |
+| `with` | 對手是同事（`boss`、`peipei`），不是客人，所以沒有 `cast.npc` |
 | `todo` | 銀行流程還沒跟真櫃員確認的地方 |
 | `outcome` 開頭 | `stay_` 留在窗口繼續辦業務；`wait_` 回去坐著等；`left_` 直接離開 |
 | `tone` | `polite` 客氣、`warm` 真心、`deadpan` 面無表情、`snarky` 嗆、`blunt` 直接 |
 
 `act` 用 `src/characters/moves.js` 的動作名或 `performance.js` 的手勢名。約定範例裡的 `point` 沒有這個名字，指人請用 `jab`。
+
+## 全部劇本
+
+### 故事線
+
+| 線 | 順序 | 跟別人怎麼撞在一起 |
+|---|---|---|
+| 車手 | [超不會演的車手](mule_1.md) → [紙條背面](mule_2.md) → [大哥自己來了](mule_3.md) → [裝潢哪裡](mule_4.md) | 大哥到場時，阿豪認出他就是叫自己去柬埔寨的人 |
+| 阿豪和他媽 | [這張面就是證件](hao_1.md) → [阿豪的媽媽](hao_2.md) → [來應徵警衛](hao_3.md) | 他媽媽的老闆，就是拖薪轉的那位 |
+| 幣圈小宇 | [阿嬤幣](yu_1.md) → [阿嬤本人](yu_2.md) → [坐隔壁的新人](yu_3.md) | 阿嬤就是「我家己的錢」那位；上班第一個客人是慣老闆 |
+| 拖薪轉的老闆 | [我們就像一個大家庭](pay_1.md) → [進來了沒](pay_2.md) → [薪水的 root cause](pay_3.md) → [全家到齊](pay_4.md) | 工程師是他的員工；最後由阿豪的媽媽帶頭 |
+| 襄理的電話 | [說我不在](lin_1.md) → [三十七號](lin_2.md) → [選哪一首](lin_3.md) → [大廳決賽](lin_4.md) | 台南人在決賽現場；珮珮姐早就知道金庫裡是誰在唱（差一塊錢） |
+| 五號那筆 | [五號那筆](last_one.md) → [我帶菜](memo_2.md) | 隔一班之後再出現 |
+
+### 角色交會（兩個人都見過才會出現）
+
+- [要看得到媽媽的窗戶](x_mama_house.md)：需要 `mama_met`、`realtor_met`
+- [你先聽我講](x_pitch.md)：需要 `mlm_met`、`trainer_met`
+- [他給我喝這個](x_sugar.md)：需要 `taipei_met`、`tainan_met`
+
+### 安靜的
+
+- [五號那筆](last_one.md)
+- [我帶菜](memo_2.md)
+- [差一塊錢](peipei_lunch.md)
+- [我明天也有事要辦](regular_grandma.md)
+- [我現在不方便接電話](widow_phone.md)
+- [下一位](nurse_sleep.md)
+
+### 單段奧客
+
+[我家己的錢](ama_300k.md)、[我當兵的時候](army.md)、[寶寶有喜歡](baby.md)、[提款卡的 root cause](engineer_8d.md)、[台灣很不 international](fake_abc.md)、[比台灣人還台灣人](foreigner.md)、[你知道我是誰嗎](know_who_i_am.md)、[他會怕生](mama_boy.md)、[我不是直銷喔](mlm.md)、[這個金庫很不錯](realtor.md)、[你們的水好悲傷](tainan.md)、[我是不是過橋了](taipei.md)、[檢查你的台灣價值](taiwan_check.md)、[都是政府害的](taxi.md)、[三太子說不行](temple.md)、[我現在就發脆](threads.md)、[你的存款核心很弱](trainer.md)、[牠的存款比你多](vip_dog.md)、[手續費可以用限動抵嗎](wanghong.md)
+
+<!-- 自動 -->
+### 排程要看的
+
+沒有列出來的都是單段、不用等旗標、隨時可以排。
+
+| 劇本 | 線 | 要等的旗標 | weight | 什麼時候、跟誰 | 收場後接 |
+|---|---|---|---|---|---|
+| [hao_1](hao_1.md) 這張面就是證件 | hao |  | 2 |  | [hao_2](hao_2.md)，260 秒後 |
+| [hao_2](hao_2.md) 阿豪的媽媽 | hao | `hao_met` | 3 |  |  |
+| [hao_3](hao_3.md) 來應徵警衛 | hao | `hao_2_done` | 2 |  |  |
+| [lin_1](lin_1.md) 說我不在 | lin |  | 2 | with boss | [lin_2](lin_2.md)，260 秒後 |
+| [lin_2](lin_2.md) 三十七號 | lin | `lin_met` | 3 | with boss | [lin_3](lin_3.md)，260 秒後 |
+| [lin_3](lin_3.md) 選哪一首 | lin | `lin_2_done` | 3 | with boss |  |
+| [lin_4](lin_4.md) 大廳決賽 | lin | `lin_3_done` | 4 | with boss |  |
+| [last_one](last_one.md) 五號那筆 | memo |  | 1 | slot closing |  |
+| [memo_2](memo_2.md) 我帶菜 | memo | `memo_sent` | 3 | slot closing |  |
+| [mule_1](mule_1.md) 超不會演的車手 | mule |  | 1 |  | [mule_2](mule_2.md)，240 秒後 |
+| [mule_2](mule_2.md) 紙條背面 | mule | `mule_met` | 3 |  | [mule_3](mule_3.md)，300 秒後 |
+| [mule_3](mule_3.md) 大哥自己來了 | mule | `mule_2_done` | 3 |  |  |
+| [mule_4](mule_4.md) 裝潢哪裡 | mule | `mule_3_done` | 3 |  |  |
+| [pay_1](pay_1.md) 我們就像一個大家庭 | payroll |  | 2 |  | [pay_2](pay_2.md)，200 秒後 |
+| [pay_2](pay_2.md) 進來了沒 | payroll | `pay_met` | 3 |  | [pay_3](pay_3.md)，200 秒後 |
+| [pay_3](pay_3.md) 薪水的 root cause | payroll | `pay_2_done` | 3 |  | [pay_4](pay_4.md)，180 秒後 |
+| [pay_4](pay_4.md) 全家到齊 | payroll | `pay_3_done` | 4 |  |  |
+| [yu_1](yu_1.md) 阿嬤幣 | yu |  | 2 |  | [yu_2](yu_2.md)，240 秒後 |
+| [yu_2](yu_2.md) 阿嬤本人 | yu | `yu_met` | 3 |  |  |
+| [yu_3](yu_3.md) 坐隔壁的新人 | yu | `yu_2_done` | 3 |  |  |
+| [peipei_lunch](peipei_lunch.md) 差一塊錢 |  |  | 2 | slot lunch、with peipei |  |
+| [x_mama_house](x_mama_house.md) 要看得到媽媽的窗戶 |  | `mama_met`、`realtor_met` | 2 |  |  |
+| [x_pitch](x_pitch.md) 你先聽我講 |  | `mlm_met`、`trainer_met` | 2 |  |  |
+| [x_sugar](x_sugar.md) 他給我喝這個 |  | `taipei_met`、`tainan_met` | 2 |  |  |
+
+### 旗標流向
+
+| 旗標 | 誰設（哪種收場） | 誰用 |
+|---|---|---|
+| `hao_2_done` | [hao_2](hao_2.md)（每種收場都設，含被打和你走掉） | [hao_3](hao_3.md) |
+| `hao_met` | [hao_1](hao_1.md)（每種收場都設，含被打和你走掉） | [hao_2](hao_2.md) |
+| `lin_2_done` | [lin_2](lin_2.md)（每種收場都設，含被打和你走掉） | [lin_3](lin_3.md) |
+| `lin_3_done` | [lin_3](lin_3.md)（每種收場都設，含被打和你走掉） | [lin_4](lin_4.md) |
+| `lin_met` | [lin_1](lin_1.md)（每種收場都設，含被打和你走掉） | [lin_2](lin_2.md) |
+| `mama_met` | [mama_boy](mama_boy.md)（每種收場都設，含被打和你走掉） | [x_mama_house](x_mama_house.md) |
+| `memo_sent` | [last_one](last_one.md)（`send`、`win`、`fight`、`type`） | [memo_2](memo_2.md) |
+| `mlm_met` | [mlm](mlm.md)（每種收場都設，含被打和你走掉） | [x_pitch](x_pitch.md) |
+| `mule_2_done` | [mule_2](mule_2.md)（每種收場都設，含被打和你走掉） | [mule_3](mule_3.md) |
+| `mule_3_done` | [mule_3](mule_3.md)（每種收場都設，含被打和你走掉） | [mule_4](mule_4.md) |
+| `mule_met` | [mule_1](mule_1.md)（每種收場都設，含被打和你走掉） | [mule_2](mule_2.md) |
+| `pay_2_done` | [pay_2](pay_2.md)（每種收場都設，含被打和你走掉） | [pay_3](pay_3.md) |
+| `pay_3_done` | [pay_3](pay_3.md)（每種收場都設，含被打和你走掉） | [pay_4](pay_4.md) |
+| `pay_met` | [pay_1](pay_1.md)（每種收場都設，含被打和你走掉） | [pay_2](pay_2.md) |
+| `realtor_met` | [realtor](realtor.md)（每種收場都設，含被打和你走掉） | [x_mama_house](x_mama_house.md) |
+| `tainan_met` | [tainan](tainan.md)（每種收場都設，含被打和你走掉） | [x_sugar](x_sugar.md) |
+| `taipei_met` | [taipei](taipei.md)（每種收場都設，含被打和你走掉） | [x_sugar](x_sugar.md) |
+| `trainer_met` | [trainer](trainer.md)（每種收場都設，含被打和你走掉） | [x_pitch](x_pitch.md) |
+| `yu_2_done` | [yu_2](yu_2.md)（每種收場都設，含被打和你走掉） | [yu_3](yu_3.md) |
+| `yu_met` | [yu_1](yu_1.md)（每種收場都設，含被打和你走掉） | [yu_2](yu_2.md) |
+| `hao_guard` | [hao_3](hao_3.md)（`callma`、`hired`） | 還沒有人用 |
+| `hao_hero` | [mule_3](mule_3.md)（`chase`、`brawl`） | 還沒有人用 |
+| `haoma_payroll` | [hao_2](hao_2.md)（`war`、`five`） | 還沒有人用 |
+| `know_118_friend` | [know_who_i_am](know_who_i_am.md)（`kind`） | 還沒有人用 |
+| `lin_clue` | [lin_1](lin_1.md)（`num`） | 還沒有人用 |
+| `lin_done` | [lin_4](lin_4.md)（`wrong`、`chorus`、`sell`、`leave`） | 還沒有人用 |
+| `lin_song` | [lin_3](lin_3.md)（`creative`、`yes`） | 還沒有人用 |
+| `mama_soft` | [mama_boy](mama_boy.md)（`proud`、`let_go`、`cooker`、`quiet`） | 還沒有人用 |
+| `memo_dad` | [last_one](last_one.md)（`win`） | 還沒有人用 |
+| `mule_named` | [mule_1](mule_1.md)（`name`） | 還沒有人用 |
+| `mule_trust` | [mule_1](mule_1.md)（`door`、`learn`、`think`）、[mule_2](mule_2.md)（`eat`） | 還沒有人用 |
+| `payroll_won` | [pay_4](pay_4.md)（`cookie`、`stamp`、`chase`、`mum`） | 還沒有人用 |
+| `peipei_coin` | [peipei_lunch](peipei_lunch.md)（`found`、`song`） | 還沒有人用 |
+| `yu_colleague` | [yu_3](yu_3.md)（`calc`、`scream`、`mum`） | 還沒有人用 |
+| `yu_job` | [yu_2](yu_2.md)（`boss`、`thirty`） | 還沒有人用 |
+<!-- 自動 -->
+
+不講話通常會走到 `mum` 這個節點，每一段都有自己的沉默收場。
 
 ## 參考
 

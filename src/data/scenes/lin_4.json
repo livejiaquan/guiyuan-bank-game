@@ -1,0 +1,126 @@
+{
+  "id": "lin_4",
+  "title": "大廳決賽",
+  "arc": "lin",
+  "needs": ["lin_3_done"],
+  "weight": 4,
+  "with": "boss",
+  "cast": {
+    "phone": {"name": "歌唱節目的製作人", "voice": "Achernar", "persona": "三十多歲女性，只從電話裡出現，有電話音質。聲音柔、快、熱情，標準國語，講話像在錄外景，非常有耐心地追著人跑。"},
+    "crowd": {"name": "全糖台南人", "look": {"arch": "uncle", "outfit": "花襯衫、涼鞋", "prop": "一罐砂糖"}, "voice": "Umbriel", "persona": "四十歲男性。聲音鬆、慢、誠懇，國語帶自然的南部腔，句尾「捏、啦」輕輕拖。不是找麻煩，是真的替人難過。"}
+  },
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "phone", "text": "各位觀眾！三十七號，在銀行上班的林先生！", "how": "從架在櫃檯上的手機裡大喊，全大廳鼓掌", "mood": "cheerful", "vol": "shout", "cam": "wide"},
+        {"id": "a_2", "who": "peipei", "text": "我壓你第一名，兩百塊，不要害我。", "how": "替他拉正領帶，手勁很大", "mood": "smug", "vol": "normal", "cam": "two"},
+        {"id": "a_3", "who": "boss", "text": "桂圓，我忘詞了。整首。", "how": "笑容僵在臉上，嘴唇沒動，汗滴到領帶", "mood": "scared", "vol": "whisper", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "看我嘴型", "who": "you", "say": "看我嘴型，我幫您。", "how": "躲在螢幕後面，用力比口型", "tone": "warm", "to": "lips"},
+        {"label": "唱業績那個版本", "who": "you", "say": "就唱業績！您絕對不會忘！", "how": "把業績報表塞進他手裡", "tone": "snarky", "to": "sales"}
+      ],
+      "silence": "frozen"
+    },
+    "lips": {
+      "lines": [
+        {"id": "lips_1", "who": "boss", "text": "我──的──心，沒有──魚？", "how": "看著你的嘴，每個字都猜錯，感情滿分", "mood": "cheerful", "vol": "shout", "cam": "push", "act": "spread"},
+        {"id": "lips_2", "who": "crowd", "text": "這歌詞很有意境捏。", "how": "感動，手上的糖罐跟著搖", "mood": "cheerful", "vol": "normal", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "不是魚，是你", "who": "you", "say": "是「你」！不是「魚」！", "how": "用氣音怒吼，手刀往下劈", "tone": "blunt", "to": "wrong"},
+        {"label": "將錯就錯", "who": "you", "say": "好，就魚。大家跟著唱！", "how": "放棄，舉起雙手帶觀眾", "tone": "deadpan", "to": "chorus"}
+      ],
+      "silence": "mum"
+    },
+    "sales": {
+      "lines": [
+        {"id": "sales_1", "who": "boss", "text": "信用卡──！還差──十二張──！", "how": "一秒找回靈魂，高音穿過天花板", "mood": "cheerful", "vol": "shout", "cam": "push"},
+        {"id": "sales_2", "who": "peipei", "text": "基金──也沒有──人要買──", "how": "自動和聲，三度音，完美", "mood": "cheerful", "vol": "shout", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "有人要辦卡嗎", "who": "you", "say": "現場有沒有人，要辦卡！", "how": "拿起麥克風，趁氣氛最好", "tone": "snarky", "to": "sell"},
+        {"label": "副歌！大家一起", "who": "you", "say": "副歌！大家一起！", "how": "整個人站到椅子上", "tone": "warm", "to": "chorus"}
+      ],
+      "silence": "mum"
+    },
+    "frozen": {
+      "lines": [
+        {"id": "frozen_1", "who": "phone", "text": "林先生？林先生？……是藝術嗎？", "how": "空白五秒，努力救場", "mood": "scared", "vol": "normal"},
+        {"id": "frozen_2", "who": "crowd", "text": "好安靜喔。我聽得到我的糖在融化。", "how": "小聲跟旁邊的人說", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "frozen_3", "who": "boss", "text": "桂圓，你說句話。", "how": "眼神求救，像阿凱第一次站在窗口", "mood": "plead", "vol": "whisper", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "微笑", "who": "you", "say": "微笑。然後，唱您最熟的。", "how": "很輕，把業績報表推過去", "tone": "deadpan", "to": "sales2"},
+        {"label": "襄理，繼續", "who": "you", "say": "襄理，繼續。", "how": "只講兩個字，他聽懂了", "tone": "warm", "to": "chorus"}
+      ],
+      "silence": "mum"
+    },
+    "sales2": {
+      "lines": [
+        {"id": "sales2_1", "who": "boss", "text": "……本月目標，三十件。", "how": "對著報表唸，唸著唸著，有了旋律", "mood": "neutral", "vol": "normal", "cam": "hold"},
+        {"id": "sales2_2", "who": "boss", "text": "已完成──十八件──！", "how": "大爆發，連點鈔機都跟著打拍子", "mood": "cheerful", "vol": "shout", "cam": "push", "act": "spread"}
+      ],
+      "choices": [
+        {"label": "有人要辦卡嗎", "who": "you", "say": "還差十二件！誰要幫他！", "how": "對著大廳喊，拍櫃檯", "tone": "snarky", "to": "sell"},
+        {"label": "大家一起唱", "who": "you", "say": "來！大家一起！十二件！", "how": "雙手指揮，根本不會指揮", "tone": "warm", "to": "chorus"}
+      ],
+      "silence": "mum"
+    },
+    "wrong": {
+      "lines": [
+        {"id": "wrong_1", "who": "boss", "text": "你──！你──！你──！", "how": "終於對了，太用力，手指著你，全場以為你被告白", "mood": "scared", "vol": "shout", "cam": "push"},
+        {"id": "wrong_2", "who": "peipei", "text": "喔喔喔──！", "how": "起鬨，拍桌子", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "wrong_3", "who": "boss", "text": "不是你！我結婚二十六年了！", "how": "麥克風沒關，傳遍全國", "mood": "scared", "vol": "shout"},
+        {"id": "wrong_4", "who": "phone", "text": "收視率破表了！", "how": "歡呼，有人在丟紙花", "mood": "cheerful", "vol": "shout"},
+        {"id": "wrong_5", "who": "phone", "text": "老婆傳簡訊來了，「晚上回家唱」。", "how": "唸出來，笑到講不下去", "mood": "cheerful", "vol": "normal"}
+      ],
+      "end": {"outcome": "stay_show", "log": "襄理於決賽中向全國觀眾說明其婚姻狀況。成績第四名。", "set": ["lin_done"]}
+    },
+    "chorus": {
+      "lines": [
+        {"id": "chorus_1", "who": "crowd", "text": "沒有──魚──！", "how": "第一個跟上，搖著糖罐當沙鈴", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "chorus_2", "who": "guard", "text": "沒有──魚──！", "how": "阿龍閉著眼睛唱，警棍當螢光棒", "mood": "cheerful", "vol": "shout", "cam": "wide"},
+        {"id": "chorus_3", "who": "boss", "text": "沒有──魚──！", "how": "完全放開了，西裝外套甩到吊扇上", "mood": "cheerful", "vol": "shout", "cam": "push", "act": "dance"},
+        {"id": "chorus_4", "who": "phone", "text": "瘋了！整間銀行都瘋了！第一名！", "how": "尖叫，然後停一下", "mood": "cheerful", "vol": "shout"},
+        {"id": "chorus_5", "who": "phone", "text": "……抱歉，第四名。我太激動了。", "how": "冷靜下來更正", "mood": "neutral", "vol": "normal"}
+      ],
+      "end": {"outcome": "stay_show", "log": "襄理以改編歌詞獲第四名。大廳全體民眾參與合唱，無人記得原本歌詞。", "set": ["lin_done"]}
+    },
+    "sell": {
+      "lines": [
+        {"id": "sell_1", "who": "crowd", "text": "我辦！半糖的有沒有？沒有？全糖我也辦！", "how": "激動舉手，以為卡片可以選甜度", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "sell_2", "who": "phone", "text": "我也辦！表格傳真過來！", "how": "主持人自己也失控", "mood": "cheerful", "vol": "shout"},
+        {"id": "sell_3", "who": "boss", "text": "十二件！十二件了！", "how": "跪在地上，麥克風舉向天花板，比得獎還激動", "mood": "cheerful", "vol": "shout", "cam": "push", "act": "cheer"},
+        {"id": "sell_4", "who": "phone", "text": "林先生，您第四名喔。", "how": "小心地插話", "mood": "neutral", "vol": "normal"},
+        {"id": "sell_5", "who": "boss", "text": "誰管那個！業績達標了！", "how": "熱淚盈眶，職業病贏了", "mood": "cheerful", "vol": "shout"}
+      ],
+      "end": {"outcome": "stay_show", "log": "襄理決賽第四名，惟當月信用卡業績於副歌期間達標，係本行首例。", "set": ["lin_done"]}
+    },
+    "mum": {
+      "lines": [
+        {"id": "mum_1", "who": "phone", "text": "導播，還要等嗎？剩一分鐘……", "how": "忘了關麥克風，全大廳都聽得到", "mood": "scared", "vol": "whisper"},
+        {"id": "mum_2", "who": "boss", "text": "……我自己來。", "how": "看你一眼，不等提詞了，放下歌詞本", "mood": "neutral", "vol": "low", "cam": "hold"},
+        {"id": "mum_3", "who": "boss", "text": "愛──！", "how": "第一個音就對了，整個大廳的紙都在抖", "mood": "cheerful", "vol": "shout", "cam": "push", "act": "spread"},
+        {"id": "mum_4", "who": "crowd", "text": "我的糖，全部都化了捏。", "how": "呆呆地看著罐子，聲音飄飄的", "mood": "cheerful", "vol": "low", "cam": "two"},
+        {"id": "mum_5", "who": "phone", "text": "第四名！我心中的第一名！", "how": "哭著宣布，聲音全糊在一起", "mood": "cheerful", "vol": "shout"}
+      ],
+      "end": {"outcome": "stay_show", "log": "襄理未經提詞，獨力完成演出，獲第四名。民眾一罐砂糖結塊。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "boss", "text": "現場直播欸！", "how": "抱頭，音卻沒有斷，還加了抖音", "mood": "scared", "vol": "shout", "cam": "push", "act": "guard"},
+      {"id": "hit_2", "who": "phone", "text": "特效！好逼真的特效！", "how": "佩服", "mood": "cheerful", "vol": "shout"}
+    ],
+    "end": {"outcome": "stay_hit", "log": "襄理演唱期間遭物品擊中，製作單位列為舞台效果。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "boss", "text": "桂圓！桂圓！……好，我自己來。", "how": "看著你走，吸一口氣，把麥克風握緊", "mood": "scared", "vol": "whisper", "cam": "wide"},
+      {"id": "leave_2", "who": "boss", "text": "愛──！", "how": "從背後傳來，這次沒有停", "mood": "cheerful", "vol": "shout"}
+    ],
+    "end": {"outcome": "stay_show", "log": "承辦行員離席，襄理獨力完成演出。成績第四名。", "set": ["lin_done"]}
+  }
+}

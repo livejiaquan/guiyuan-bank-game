@@ -1,0 +1,124 @@
+{
+  "id": "nurse_sleep",
+  "title": "下一位",
+  "arc": null,
+  "needs": [],
+  "weight": 2,
+  "cast": {
+    "npc": {"name": "剛下夜班的護理師", "look": {"arch": "office", "outfit": "外套裡面還穿著工作服、頭髮快散了", "prop": "超商咖啡"}, "voice": "Kore", "persona": "二十九歲女性。聲音啞、輕、慢，標準國語，累到句子只講一半，反應慢兩拍，冷面好笑。"},
+    "crowd": {"name": "排隊的先生", "voice": "Iapetus", "persona": "四十一歲男性，等候區的客人。聲音疲倦，國語帶一般台灣腔，像三天沒睡好，隨口插話。"}
+  },
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "下一位……不對，我是下一位。", "how": "走到窗口，自己先叫號，愣兩秒", "mood": "neutral", "vol": "low", "cam": "push"},
+        {"id": "a_2", "who": "npc", "text": "你好，今天，哪裡不舒服？", "how": "照平常的問法，問完閉了一下眼睛", "mood": "neutral", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "腰", "who": "you", "say": "腰。", "how": "很誠實，反射性回答", "tone": "deadpan", "to": "waist"},
+        {"label": "您剛下班？", "who": "you", "say": "您剛下大夜班喔？", "how": "看到外套裡面的工作服，聲音放輕", "tone": "warm", "to": "shift"}
+      ],
+      "silence": "nod"
+    },
+    "waist": {
+      "lines": [
+        {"id": "waist_1", "who": "npc", "text": "多久了？一到十分，幾分？", "how": "自動接下去，手在找不存在的筆", "mood": "neutral", "vol": "low"},
+        {"id": "waist_2", "who": "you", "text": "三年。……月底，八分。", "how": "跟著答，發現好像有人真的在問", "mood": "neutral", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "那您幾分", "who": "you", "say": "那您呢？您幾分？", "how": "反問，兩個人隔著玻璃", "tone": "warm", "to": "score"},
+        {"label": "我們先辦業務", "who": "you", "say": "……我們，先辦您的。", "how": "清醒過來，把話推回去", "tone": "polite", "to": "form"}
+      ],
+      "silence": "mum"
+    },
+    "shift": {
+      "lines": [
+        {"id": "shift_1", "who": "npc", "text": "嗯。十二床……沒事了。", "how": "只講一半，後半句吞回去，看著咖啡", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "shift_2", "who": "npc", "text": "我要，換地址。我搬家了。", "how": "想起來了，慢慢把證件放上來", "mood": "neutral", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "新家遠嗎", "who": "you", "say": "好。新家，住得習慣嗎？", "how": "接過證件，閒聊的口氣", "tone": "polite", "to": "form"},
+        {"label": "十二床怎麼了", "who": "you", "say": "十二床……怎麼了？", "how": "問得很小聲，她可以不答", "tone": "blunt", "to": "score"}
+      ],
+      "silence": "mum"
+    },
+    "nod": {
+      "lines": [
+        {"id": "nod_1", "who": "npc", "text": "沒關係，不舒服，可以先不要講。", "how": "以為你是病人，拍拍櫃檯", "mood": "polite", "vol": "low", "cam": "close"},
+        {"id": "nod_2", "who": "npc", "text": "我們先，量個……", "how": "手伸到一半，停在半空中，眼皮掉下來", "mood": "neutral", "vol": "low", "cam": "hold"}
+      ],
+      "choices": [
+        {"label": "您先坐", "who": "you", "say": "您坐著辦就好。椅子在後面。", "how": "指椅子，用很小的聲音", "tone": "warm", "to": "form"},
+        {"label": "我量您好了", "who": "you", "say": "今天，換我量您。一到十分？", "how": "把她的話還給她", "tone": "deadpan", "to": "score"}
+      ],
+      "silence": "mum"
+    },
+    "score": {
+      "lines": [
+        {"id": "score_1", "who": "npc", "text": "……七分。", "how": "想了很久，看著天花板的燈", "mood": "neutral", "vol": "low", "cam": "hold"},
+        {"id": "score_2", "who": "npc", "text": "十二床，今天自己下床走路。走到門口，跟我說，欸，早安。", "how": "講到這裡，有一點笑", "mood": "cheerful", "vol": "low"},
+        {"id": "score_3", "who": "npc", "text": "所以，扣一分。六分。", "how": "重新計分，揉揉眼睛", "mood": "neutral", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "早安", "who": "you", "say": "早安。", "how": "停一下，學十二床的口氣", "tone": "warm", "to": "sleep"},
+        {"label": "我也扣一分", "who": "you", "say": "那我也扣一分。七分。", "how": "按住自己的腰，不服輸", "tone": "snarky", "to": "laugh"}
+      ],
+      "silence": "mum"
+    },
+    "form": {
+      "lines": [
+        {"id": "form_1", "who": "npc", "text": "地址……我只記得，電梯壞掉，六樓。", "how": "閉著眼睛想，頭慢慢往前", "mood": "neutral", "vol": "low"},
+        {"id": "form_2", "who": "npc", "text": "路名是……是……", "how": "聲音越來越慢，額頭輕輕碰到玻璃，叩", "mood": "neutral", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "讓她睡", "who": "you", "say": "……沒關係。慢慢想。", "how": "聲音幾乎聽不見，手放在叫號鍵上，沒有按", "tone": "warm", "to": "sleep"},
+        {"label": "小姐？六樓？", "who": "you", "say": "小姐？……六樓，然後呢？", "how": "輕輕敲玻璃，不忍心太大聲", "tone": "polite", "to": "laugh"}
+      ],
+      "silence": "mum"
+    },
+    "sleep": {
+      "lines": [
+        {"id": "sleep_1", "who": "crowd", "text": "……要叫她嗎？", "how": "走到旁邊，壓低聲音，自己的號碼牌捏在手上", "mood": "polite", "vol": "whisper", "cam": "two"},
+        {"id": "sleep_2", "who": "guard", "text": "噓。我去把冷氣，關小一點。", "how": "踮著腳走過去，鑰匙用手握住，不讓它響", "mood": "whisper", "vol": "whisper", "cam": "two"},
+        {"id": "sleep_3", "who": "you", "text": "大廳的燈，也暗一排吧。", "how": "過了四個號碼，沒有人說話，只有點鈔機停下來的聲音", "mood": "neutral", "vol": "whisper", "cam": "hold"},
+        {"id": "sleep_4", "who": "npc", "text": "……幾點了？有人罵我嗎？", "how": "抬頭，額頭一個紅紅的印子", "mood": "scared", "vol": "low", "cam": "close"},
+        {"id": "sleep_5", "who": "crowd", "text": "有。我罵得，很小聲。", "how": "排隊的先生，很認真地用氣音說", "mood": "cheerful", "vol": "whisper", "cam": "two"}
+      ],
+      "end": {"outcome": "stay_soft", "log": "來賓於窗口小憩十九分鐘。期間大廳以手勢叫號，無人提出申訴。"}
+    },
+    "laugh": {
+      "lines": [
+        {"id": "laugh_1", "who": "npc", "text": "……你剛剛，是不是有叫我的床號？", "how": "驚醒，看著你，自己笑了", "mood": "cheerful", "vol": "low", "cam": "close"},
+        {"id": "laugh_2", "who": "you", "text": "六樓，沒有床號。", "how": "忍著笑", "mood": "neutral", "vol": "low"},
+        {"id": "laugh_3", "who": "npc", "text": "對喔。我家，只有我一床。", "how": "笑到趴在櫃檯上，肩膀一抖一抖", "mood": "cheerful", "vol": "low"},
+        {"id": "laugh_4", "who": "npc", "text": "好了，我想起來了。永安街，十二號。……又是十二。", "how": "慢慢寫，寫完看著那個數字，點點頭", "mood": "polite", "vol": "low", "cam": "hold"}
+      ],
+      "end": {"outcome": "stay_soft", "log": "來賓辦理通訊地址變更。新址門牌與某病床號碼相同，來賓表示可以接受。"}
+    },
+    "mum": {
+      "lines": [
+        {"id": "mum_1", "who": "npc", "text": "……你也是站一整天的那種，對不對？", "how": "看了你一會兒，用專業的眼睛", "mood": "neutral", "vol": "low", "cam": "hold"},
+        {"id": "mum_2", "who": "npc", "text": "來，手給我。這裡，按三十秒。", "how": "隔著窗口，按住你手上的一個穴道，很用力，很準", "mood": "polite", "vol": "low"},
+        {"id": "mum_3", "who": "npc", "text": "……二十八，二十九。", "how": "數到一半自己快睡著，還是數完了", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "mum_4", "who": "npc", "text": "好了。下一位。", "how": "鬆手，拿起咖啡，慢慢走出去，忘記要辦什麼", "mood": "polite", "vol": "low"}
+      ],
+      "end": {"outcome": "left_soft", "log": "來賓為承辦行員按壓穴道三十秒後離去，原欲辦理事項雙方均已忘記。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "……意識清楚。沒有流血。", "how": "摸一下自己的額頭，檢查完，還是很平靜", "mood": "neutral", "vol": "low", "cam": "hold"},
+      {"id": "hit_2", "who": "npc", "text": "你比較嚴重。你，要不要坐一下？", "how": "看著你，是真的在問", "mood": "neutral", "vol": "low"}
+    ],
+    "end": {"outcome": "stay_hit", "log": "來賓遭物品擊中，自行評估後，認為承辦行員狀況較為嚴重。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "好，你先去。病人……客人，我幫你看。", "how": "點頭，轉身面對大廳", "mood": "polite", "vol": "low", "cam": "wide"},
+      {"id": "leave_2", "who": "npc", "text": "下一位，哪裡不舒服？", "how": "對排隊的先生說，很自然", "mood": "neutral", "vol": "low", "cam": "two"},
+      {"id": "leave_3", "who": "crowd", "text": "……都不太舒服。", "how": "想了一下，在她面前坐下來", "mood": "neutral", "vol": "low", "cam": "two"}
+    ],
+    "end": {"outcome": "wait_soft", "log": "承辦行員離席，來賓代為叫號三位，均獲得休息建議。"}
+  }
+}
