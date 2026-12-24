@@ -84,18 +84,16 @@
       "lines": [
         {"id": "boss_1", "who": "boss", "text": "阿姨，不好意思，這是規定。", "how": "小跑步出來，笑容滿面，雙手合十", "mood": "polite", "vol": "normal", "cam": "two"},
         {"id": "boss_2", "who": "npc", "text": "規定啥人定的？叫伊出來！", "how": "找到更大的目標，眼睛發亮", "mood": "angry", "vol": "loud", "cam": "two"},
-        {"id": "boss_3", "who": "boss", "text": "……金管會。", "how": "笑容開始抖", "mood": "scared", "vol": "normal"},
-        {"id": "boss_4", "who": "npc", "text": "叫伊來！我等！我時間誠濟！", "how": "椅子拉過來坐下，從菜籃拿出瓜子", "mood": "furious", "vol": "shout", "cam": "two", "act": "akimbo"},
-        {"id": "boss_5", "who": "boss", "text": "桂圓，你有金管會的電話嗎？", "how": "退到你旁邊，是真的在問", "mood": "plead", "vol": "low", "cam": "close"}
+        {"id": "boss_3", "who": "boss", "text": "……金管會。", "how": "笑容開始抖", "mood": "scared", "vol": "low"},
+        {"id": "boss_4", "who": "npc", "text": "叫伊來！我等！我時間誠濟！", "how": "椅子拉過來坐下，從菜籃拿出瓜子，襄理退了半步", "mood": "furious", "vol": "shout", "cam": "two", "act": "akimbo"}
       ],
       "end": {"outcome": "wait_ticket", "log": "來賓指定與金管會當面對談，自備瓜子等候。"}
     },
     "trust": {
       "lines": [
         {"id": "trust_1", "who": "npc", "text": "……會。", "how": "停很久，表情沉下來，像要講一個秘密", "mood": "neutral", "vol": "low", "cam": "close"},
-        {"id": "trust_2", "who": "npc", "text": "伊頂個月講欲減肥。舊年嘛講過。", "how": "一條一條算，很痛心", "mood": "complain", "vol": "normal"},
-        {"id": "trust_3", "who": "npc", "text": "今仔日出門，閣講袂受氣！", "how": "越講越大聲", "mood": "angry", "vol": "loud"},
-        {"id": "trust_4", "who": "npc", "text": "你看！又閣予伊騙去矣！", "how": "拍桌，對自己非常失望", "mood": "furious", "vol": "shout", "cam": "push", "act": "pound"}
+        {"id": "trust_2", "who": "npc", "text": "伊講欲減肥！今仔日閣講袂受氣！", "how": "一條一條算，越講越大聲", "mood": "angry", "vol": "loud"},
+        {"id": "trust_3", "who": "npc", "text": "你看！又閣予伊騙去矣！", "how": "拍桌，對自己非常失望", "mood": "furious", "vol": "shout", "cam": "push", "act": "pound"}
       ],
       "end": {"outcome": "stay_served", "log": "來賓經自我檢視後，表示曾多次遭本人欺騙，金額不詳。"}
     },
@@ -121,7 +119,7 @@
     "mum": {
       "lines": [
         {"id": "mum_1", "who": "npc", "text": "恬恬矣？無話通講矣乎？", "how": "很得意，贏了", "mood": "smug", "vol": "normal", "cam": "close"},
-        {"id": "mum_2", "who": "npc", "text": "這步有效。後擺去菜市仔，嘛按呢殺價。", "how": "壓低聲音學起來，慢慢轉身，瞪著後面的阿姨不說話", "mood": "smug", "vol": "low"},
+        {"id": "mum_2", "who": "npc", "text": "這步有效。後擺買菜，嘛按呢殺價。", "how": "壓低聲音學起來，慢慢轉身，瞪著後面的阿姨不說話", "mood": "smug", "vol": "low"},
         {"id": "mum_3", "who": "crowd", "text": "……你看我幹嘛？我沒有賣菜啊。", "how": "被瞪到發毛，往旁邊挪一個位子", "mood": "scared", "vol": "normal", "cam": "two"}
       ],
       "end": {"outcome": "wait_ticket", "log": "來賓習得沉默之力量，現於等候區練習中。"}

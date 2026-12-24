@@ -36,7 +36,7 @@
       "lines": [
         {"id": "long_1", "who": "guard", "text": "嗯……你站一下我看看。", "how": "繞著他走一圈，像在選西瓜", "mood": "neutral", "vol": "normal", "cam": "two"},
         {"id": "long_2", "who": "npc", "text": "按呢？", "how": "立正，全身繃緊，不敢呼吸", "mood": "scared", "vol": "normal"},
-        {"id": "long_3", "who": "guard", "text": "這工作，站八個小時，然後什麼都不要發生。", "say": "這工作，就是站八個小時，<short pause> 然後，什麼都不要發生。", "how": "很慢，像在傳授武功", "mood": "neutral", "vol": "normal", "cam": "two"}
+        {"id": "long_3", "who": "guard", "text": "這工作，站八個小時，然後什麼都不要發生。", "say": "這工作，站八個小時，<short pause> 然後，什麼都不要發生。", "how": "很慢，像在傳授武功", "mood": "neutral", "vol": "normal", "cam": "two"}
       ],
       "choices": [
         {"label": "搶匪來怎麼辦", "who": "you", "say": "那搶匪來，怎麼辦？", "how": "幫忙出題，問的是兩個人", "tone": "blunt", "to": "rob"},

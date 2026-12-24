@@ -1,0 +1,135 @@
+{
+  "id": "tainan",
+  "title": "你們的水好悲傷",
+  "arc": null,
+  "needs": [],
+  "weight": 1,
+  "cast": {
+    "npc": {"name": "全糖台南人", "look": {"arch": "uncle", "outfit": "花襯衫、涼鞋", "prop": "一罐砂糖"}, "voice": "Umbriel", "persona": "四十歲男性。聲音鬆、慢、誠懇，國語帶自然的南部腔，句尾「捏、啦」輕輕拖。不是找麻煩，是真的替人難過。"},
+    "crowd": {"name": "排隊的先生", "voice": "Iapetus", "persona": "四十一歲男性，等候區的客人。聲音疲倦，國語帶一般台灣腔，像三天沒睡好，隨口插話。"}
+  },
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "不好意思，你們飲水機的水，是不是壞掉了？", "how": "端著紙杯，非常誠懇，很擔心", "mood": "plead", "vol": "normal", "cam": "push"},
+        {"id": "a_2", "who": "npc", "text": "……沒有甜捏。", "how": "怕傷你的心，小聲說", "mood": "scared", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "水本來就沒味道", "who": "you", "say": "先生，水，本來就沒有甜。", "how": "耐心，像在講一件很基本的事", "tone": "polite", "to": "plain"},
+        {"label": "哪裡壞掉", "who": "you", "say": "喝起來，是哪裡壞掉？", "how": "真的去看飲水機的燈", "tone": "warm", "to": "sad"}
+      ],
+      "silence": "taste"
+    },
+    "plain": {
+      "lines": [
+        {"id": "plain_1", "who": "npc", "text": "……誰跟你講的？", "how": "放下杯子，眼神心疼，像你被騙了", "mood": "scared", "vol": "normal", "cam": "close"},
+        {"id": "plain_2", "who": "npc", "text": "你從小，就喝這種水長大喔？", "how": "聲音溫柔，差點要抱你", "mood": "plead", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "那台南的水呢", "who": "you", "say": "那台南的水，打開就是甜的嗎？", "how": "好奇，身體往前", "tone": "snarky", "to": "tap"},
+        {"label": "您要辦什麼", "who": "you", "say": "……先生，今天要辦什麼？", "how": "被同情得很不自在，趕快轉移", "tone": "polite", "to": "sugar"}
+      ],
+      "silence": "mum"
+    },
+    "sad": {
+      "lines": [
+        {"id": "sad_1", "who": "npc", "text": "沒有壞。是你們台北的水，喝起來好悲傷喔。", "how": "望著杯子，嘆氣", "mood": "complain", "vol": "normal"},
+        {"id": "sad_2", "who": "crowd", "text": "這裡是新北。", "how": "閉著眼睛更正", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "sad_3", "who": "npc", "text": "那更悲傷了捏。", "how": "搖頭，拍拍他", "mood": "plead", "vol": "normal", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "有沒有解藥", "who": "you", "say": "那，有沒有藥可以救？", "how": "配合他的病情，憂心地問", "tone": "snarky", "to": "sugar"},
+        {"label": "台南的水甜嗎", "who": "you", "say": "台南的水，真的是甜的？", "how": "半信半疑，想確認", "tone": "blunt", "to": "tap"}
+      ],
+      "silence": "mum"
+    },
+    "taste": {
+      "lines": [
+        {"id": "taste_1", "who": "npc", "text": "你不講話，是喝太久，沒力氣了齁？", "how": "從你的沉默看出血糖問題", "mood": "plead", "vol": "normal", "cam": "close"},
+        {"id": "taste_2", "who": "npc", "text": "嘴巴打開，我幫你看一下。", "how": "真的湊過來，像醫生", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "我有吃早餐", "who": "you", "say": "我有吃早餐啦。鹹的。", "how": "往後躲，下意識解釋", "tone": "polite", "to": "sugar"},
+        {"label": "是有點沒力氣", "who": "you", "say": "……是有一點。你們那邊，都怎麼活？", "how": "趴下來，被說中了", "tone": "warm", "to": "tap"}
+      ],
+      "silence": "mum"
+    },
+    "tap": {
+      "lines": [
+        {"id": "tap_1", "who": "npc", "text": "我們那邊，醬油是甜的，冬瓜茶是水。", "how": "扳手指，講得像傳說", "mood": "cheerful", "vol": "normal"},
+        {"id": "tap_2", "who": "npc", "text": "感冒的話，醫生會說，多喝冬瓜茶。", "how": "補充醫學知識，很認真", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "醫生講的？", "who": "you", "say": "哪一科的醫生？", "how": "瞇起眼睛，職業性關懷提問", "tone": "blunt", "to": "doctor"},
+        {"label": "給我喝一口", "who": "you", "say": "……給我喝一口看看。", "how": "放棄抵抗，把紙杯遞出去", "tone": "warm", "to": "sugar"}
+      ],
+      "silence": "mum"
+    },
+    "sugar": {
+      "lines": [
+        {"id": "sugar_1", "who": "npc", "text": "沒關係，我有準備。", "how": "從花襯衫裡掏出一個大罐子，很安靜地放下", "mood": "polite", "vol": "normal"},
+        {"id": "sugar_2", "who": "crowd", "text": "那個是……什麼？白白的。", "how": "坐直，左右看有沒有監視器", "mood": "scared", "vol": "normal", "cam": "two"},
+        {"id": "sugar_3", "who": "npc", "text": "我有自己帶糖。", "say": "<short pause> 我有自己帶糖。", "how": "停一下，打開蓋子，很聖潔", "mood": "neutral", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "加一點就好", "who": "you", "say": "一點點就好，一點點。", "how": "手比一公分，已經後悔", "tone": "warm", "to": "pour"},
+        {"label": "整罐都要登記", "who": "you", "say": "三公斤以上，要大額登記。", "how": "拿出表格，面不改色", "tone": "deadpan", "to": "declare"}
+      ],
+      "silence": "mum"
+    },
+    "pour": {
+      "lines": [
+        {"id": "pour_1", "who": "npc", "text": "好，一點點。", "how": "倒了八秒，沒有停，糖滿出來", "mood": "cheerful", "vol": "normal"},
+        {"id": "pour_2", "who": "you", "text": "……你這個叫，一點點？", "how": "看著湯匙可以站起來的紙杯", "mood": "scared", "vol": "normal"},
+        {"id": "pour_3", "who": "npc", "text": "對啊，微糖。", "how": "誠懇", "mood": "neutral", "vol": "normal"},
+        {"id": "pour_4", "who": "you", "text": "我看得到明年了！", "how": "喝下去，三秒，眼睛瞪大，站起來", "mood": "cheerful", "vol": "shout", "cam": "push"},
+        {"id": "pour_5", "who": "crowd", "text": "我也要！給我一杯！", "how": "衝過來，手都在抖", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "pour_6", "who": "peipei", "text": "三號！我今天可以對帳對到天亮！", "how": "三個人一起亢奮，點鈔機都被拍到停不下來", "mood": "cheerful", "vol": "shout", "cam": "two"}
+      ],
+      "end": {"outcome": "stay_sugar", "log": "來賓提供微糖飲水三杯，本行當日結帳提前四十七分鐘完成，隨後集體趴下。", "set": ["tainan_met"]}
+    },
+    "declare": {
+      "lines": [
+        {"id": "declare_1", "who": "npc", "text": "用途喔？喝水。", "how": "老實填，一筆一畫", "mood": "neutral", "vol": "normal"},
+        {"id": "declare_2", "who": "npc", "text": "來源，糖廠。受益人，大家。", "how": "寫得很漂亮，毫無破綻", "mood": "neutral", "vol": "normal"},
+        {"id": "declare_3", "who": "boss", "text": "桂圓，為什麼有一袋白色粉末在櫃檯上？", "how": "腳步停住，聲音飄起來", "mood": "scared", "vol": "normal", "cam": "two"},
+        {"id": "declare_4", "who": "npc", "text": "你試一口就知道了捏。", "how": "熱情，湯匙遞過去", "mood": "polite", "vol": "normal", "cam": "two"},
+        {"id": "declare_5", "who": "boss", "text": "警衛！警衛！……欸，好甜。", "how": "叫到一半，舌頭先投降", "mood": "scared", "vol": "shout", "cam": "wide"}
+      ],
+      "end": {"outcome": "stay_served", "log": "來賓申報白色結晶粉末三公斤，經襄理親自檢驗為二號砂糖。", "set": ["tainan_met"]}
+    },
+    "doctor": {
+      "lines": [
+        {"id": "doctor_1", "who": "npc", "text": "……我阿嬤啦。", "how": "想很久，誠實，語氣還是很有權威", "mood": "neutral", "vol": "normal", "cam": "close"},
+        {"id": "doctor_2", "who": "npc", "text": "她九十三歲，每天三杯，都自己騎車。", "how": "有數據支持，扳手指", "mood": "neutral", "vol": "normal"},
+        {"id": "doctor_3", "who": "crowd", "text": "我三十歲開始不喝糖，現在走路會喘。", "how": "低頭看自己，動搖了", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "doctor_4", "who": "npc", "text": "你看！臨床實驗！", "how": "手一拍，結案，開始倒糖給全大廳", "mood": "cheerful", "vol": "loud", "cam": "two"}
+      ],
+      "end": {"outcome": "stay_sugar", "log": "來賓引用其祖母之臨床資料，說服現場七位民眾參與試驗。", "set": ["tainan_met"]}
+    },
+    "mum": {
+      "lines": [
+        {"id": "mum_1", "who": "npc", "text": "……已經說不出話了。", "how": "心疼，把你的保溫杯拿過去", "mood": "plead", "vol": "normal", "cam": "close"},
+        {"id": "mum_2", "who": "npc", "text": "我幫你調整一下，你不要動。", "how": "沙──倒糖的聲音，很長，很溫柔", "mood": "neutral", "vol": "normal"},
+        {"id": "mum_3", "who": "npc", "text": "好了。明天就會有笑容了捏。", "how": "蓋上蓋子，搖一搖，雙手奉還", "mood": "polite", "vol": "normal"},
+        {"id": "mum_4", "who": "you", "text": "……那是，熱美式。", "how": "低頭看，非常小聲，來不及了", "mood": "scared", "vol": "normal"}
+      ],
+      "end": {"outcome": "stay_served", "log": "承辦行員之保溫杯遭來賓善意調整，含糖量約為該杯體積之三分之一。", "set": ["tainan_met"]}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "……你看，血糖低，脾氣就會不好。", "how": "揉著額頭，完全理解，沒有生氣", "mood": "plead", "vol": "normal", "cam": "push"},
+      {"id": "hit_2", "who": "npc", "text": "來，張嘴。", "how": "一顆糖果已經遞到你面前", "mood": "polite", "vol": "normal"}
+    ],
+    "end": {"outcome": "stay_hit", "log": "來賓遭物品擊中，診斷承辦行員為糖分不足，並當場給予治療。", "set": ["tainan_met"]}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "走路要慢慢走喔，會暈！", "how": "對背影叮嚀", "mood": "plead", "vol": "normal", "cam": "wide"},
+      {"id": "leave_2", "who": "npc", "text": "你也來一點？你看起來，更悲傷。", "how": "轉頭問排隊的先生", "mood": "neutral", "vol": "normal", "cam": "two"}
+    ],
+    "end": {"outcome": "wait_ignored", "log": "承辦行員離席，來賓逐一為飲水機旁民眾加糖。", "set": ["tainan_met"]}
+  }
+}

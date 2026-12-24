@@ -1,0 +1,120 @@
+{
+  "id": "x_pitch",
+  "title": "你先聽我講",
+  "arc": null,
+  "needs": ["mlm_met", "trainer_met"],
+  "weight": 2,
+  "cast": {
+    "npc": {"name": "直銷大姐", "look": {"arch": "auntie", "outfit": "套裝、胸前一排獎章", "prop": "一疊試用包"}, "voice": "Sulafat", "persona": "五十歲女性。聲音甜、黏、親熱，國語帶自然台灣腔，語速中等，一直往前靠。被戳破時笑容不變，語速變快。"},
+    "crowd": {"name": "健身教練", "look": {"arch": "delivery", "outfit": "緊身背心、毛巾", "prop": "哨子和手搖杯"}, "voice": "Sadachbia", "persona": "三十歲男性。聲音爆亮、有節奏，每句都像在喊口令，熱血到分不清場合，對每個人都是真心鼓勵。"}
+  },
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "弟弟，你練這麼壯，肝指數多少？", "how": "側身，對隔壁排隊的教練伸手", "mood": "smug", "vol": "normal", "cam": "push"},
+        {"id": "a_2", "who": "crowd", "text": "姊姊！你包包這麼重，核心很弱喔！", "how": "同時轉身，兩個人四目相交", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "a_3", "who": "npc", "text": "你先聽我講。", "how": "笑容不變，往前一步", "mood": "smug", "vol": "low", "cam": "two"},
+        {"id": "a_4", "who": "crowd", "text": "你先蹲下！", "how": "也往前一步，中間隔著你的窗口", "mood": "cheerful", "vol": "loud", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "兩位先抽號", "who": "you", "say": "兩位，要推銷，請先抽號。", "how": "標準微笑，把號碼機轉過去", "tone": "polite", "to": "rules"},
+        {"label": "我當裁判", "who": "you", "say": "這樣好了，我當裁判。一人一分鐘。", "how": "按下計時器，拉椅子坐好", "tone": "snarky", "to": "judge"}
+      ],
+      "silence": "clash"
+    },
+    "rules": {
+      "lines": [
+        {"id": "rules_1", "who": "npc", "text": "我八十八號，發發，我先！", "how": "亮號碼牌，掐著時機", "mood": "cheerful", "vol": "normal", "cam": "two"},
+        {"id": "rules_2", "who": "crowd", "text": "我八十九！但是我體能好！", "how": "不服，原地開始抬腿", "mood": "cheerful", "vol": "shout", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "比誰先成交", "who": "you", "say": "不然，誰先成交，誰先辦。", "how": "點火，語氣像在建議", "tone": "snarky", "to": "judge"},
+        {"label": "你們互相買", "who": "you", "say": "不然你們，互相買一買？", "how": "很累，提出最快的辦法", "tone": "deadpan", "to": "swap"}
+      ],
+      "silence": "mum"
+    },
+    "judge": {
+      "lines": [
+        {"id": "judge_1", "who": "npc", "text": "一罐三千八！喝了，不用運動！", "how": "搶拍，試用包撒出去", "mood": "smug", "vol": "loud", "cam": "two"},
+        {"id": "judge_2", "who": "crowd", "text": "一堂一千五！動了，不用吃藥！", "how": "拍手壓過去，節奏加快", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "judge_3", "who": "npc", "text": "你那個會流汗！", "how": "甜味掉了，直接吼", "mood": "furious", "vol": "shout", "cam": "two"},
+        {"id": "judge_4", "who": "crowd", "text": "你那個會拉肚子！", "how": "吼回去，毛巾甩到你臉上", "mood": "furious", "vol": "shout", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "平手，加賽", "who": "you", "say": "平手。加賽一局。", "how": "吹他的哨子，看熱鬧不嫌事大", "tone": "snarky", "to": "riot"},
+        {"label": "其實可以合作", "who": "you", "say": "等一下。你們，其實可以合作。", "how": "忽然有個可怕的靈感", "tone": "warm", "to": "merge"}
+      ],
+      "silence": "mum"
+    },
+    "clash": {
+      "lines": [
+        {"id": "clash_1", "who": "npc", "text": "妹妹，他們練那個，都有打針。", "how": "湊過來，氣音，抹黑", "mood": "whisper", "vol": "whisper", "cam": "close"},
+        {"id": "clash_2", "who": "crowd", "text": "姊，她那罐，糖比手搖杯還多。", "how": "從另一邊湊過來，也小聲不了", "mood": "cheerful", "vol": "normal", "cam": "close"},
+        {"id": "clash_3", "who": "npc", "text": "……你說什麼？", "how": "慢慢轉過去，還在笑，嘴角抽一下", "mood": "smug", "vol": "normal", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "他說糖很多", "who": "you", "say": "他說，您那罐，糖很多。", "how": "照實轉達，一個字都沒少", "tone": "blunt", "to": "riot"},
+        {"label": "兩位可以合作", "who": "you", "say": "兩位這麼會講，怎麼不合作？", "how": "夾在中間，只想活下去", "tone": "warm", "to": "merge"}
+      ],
+      "silence": "mum"
+    },
+    "swap": {
+      "lines": [
+        {"id": "swap_1", "who": "npc", "text": "……你買我的，我買你的？", "how": "停下來，眼睛開始算", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "swap_2", "who": "crowd", "text": "三千八，減一千五……", "how": "數手指，算不出來，肌肉幫不上忙", "mood": "neutral", "vol": "normal", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "差兩千三", "who": "you", "say": "差兩千三。我幫你們轉。", "how": "按計算機，喀喀，服務到底", "tone": "polite", "to": "merge"},
+        {"label": "您賺，他虧", "who": "you", "say": "姊賺，弟弟虧。", "how": "直接講，然後把椅子往後滑", "tone": "blunt", "to": "riot"}
+      ],
+      "silence": "mum"
+    },
+    "riot": {
+      "lines": [
+        {"id": "riot_1", "who": "crowd", "text": "你叫我買糖水！我體脂八趴欸！", "how": "撕開背心，扣子彈到天花板", "mood": "furious", "vol": "shout", "cam": "two", "act": "rage"},
+        {"id": "riot_2", "who": "npc", "text": "我這個是健康事業！你那個是，流汗事業！", "how": "把獎章一枚一枚拆下來丟", "mood": "furious", "vol": "shout", "cam": "two", "act": "sleeves"},
+        {"id": "riot_3", "who": "crowd", "text": "後面的！支持運動的，站起來！", "how": "轉身拉票，毛巾揮舞", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
+        {"id": "riot_4", "who": "npc", "text": "不想動的！坐下！", "how": "也轉身，手一壓，全大廳刷一聲坐下", "mood": "furious", "vol": "shout", "cam": "two"},
+        {"id": "riot_5", "who": "crowd", "text": "……全部都坐下了。", "how": "看著滿場，音量掉到底，毛巾垂下來", "mood": "scared", "vol": "low", "cam": "two"},
+        {"id": "riot_6", "who": "guard", "text": "我本來就坐著。", "how": "無辜，舉手澄清立場", "mood": "neutral", "vol": "normal", "cam": "wide"}
+      ],
+      "end": {"outcome": "stay_loud", "log": "兩位來賓於大廳進行公開辯論，民眾以坐姿表決，「不想動」一方全數通過。"}
+    },
+    "merge": {
+      "lines": [
+        {"id": "merge_1", "who": "npc", "text": "喝我的，做你的。……三十六罐，配三十六堂！", "how": "眼睛亮起來，兩手比在一起", "mood": "cheerful", "vol": "normal", "cam": "two"},
+        {"id": "merge_2", "who": "crowd", "text": "喝一口！做一下！最後一口！", "how": "試了，興奮，節奏馬上出來", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "merge_3", "who": "npc", "text": "健康流汗事業！", "how": "當場成立，兩個人擊掌，震到窗口玻璃", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "merge_4", "who": "npc", "text": "妹妹，現在加入，你就是第一個。", "how": "兩張笑臉同時轉過來，一左一右", "mood": "smug", "vol": "normal", "cam": "push", "act": "lean_in"},
+        {"id": "merge_5", "who": "crowd", "text": "先蹲。", "how": "把哨子掛到你脖子上", "mood": "cheerful", "vol": "normal", "cam": "push"},
+        {"id": "merge_6", "who": "you", "text": "我只是想活到五點半！", "how": "被夾在中間，仰天長嘯", "mood": "scared", "vol": "shout", "cam": "push"}
+      ],
+      "end": {"outcome": "stay_served", "log": "兩位來賓於窗口前創業成功，承辦行員在非自願情況下成為創始會員。"}
+    },
+    "mum": {
+      "lines": [
+        {"id": "mum_1", "who": "npc", "text": "你看，她在聽我的。", "how": "指著你的表情，當作勝利", "mood": "smug", "vol": "normal", "cam": "close"},
+        {"id": "mum_2", "who": "crowd", "text": "姊，她那個是，乳酸堆積。", "how": "也指著你，專業判讀", "mood": "cheerful", "vol": "normal", "cam": "close"},
+        {"id": "mum_3", "who": "npc", "text": "……她是不是，很久沒休息了？", "how": "湊近看，推銷的聲音不見了一半", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "mum_4", "who": "crowd", "text": "欸，我們小聲一點。", "how": "用氣音，非常不習慣，兩個人踮腳退開", "mood": "scared", "vol": "whisper", "cam": "two"},
+        {"id": "mum_5", "who": "npc", "text": "（小聲）那我們，去外面吵。", "say": "<whispers> 那我們，去外面吵。", "how": "還是笑著，指指門外", "mood": "whisper", "vol": "whisper", "cam": "two"}
+      ],
+      "end": {"outcome": "left_outside", "log": "兩位來賓見承辦行員疲態後，自行移駕門外爭吵，音量恢復。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "噢！他打我！", "how": "第一時間指教練", "mood": "scared", "vol": "shout", "cam": "push", "act": "guard"},
+      {"id": "hit_2", "who": "crowd", "text": "我沒有！我都是用蹲的！", "how": "雙手舉高，順便做了一下", "mood": "scared", "vol": "shout", "cam": "two"}
+    ],
+    "end": {"outcome": "stay_hit", "log": "來賓遭物品擊中，誤認係競爭對手所為，雙方情勢升高。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "她走了。那我們講給誰聽？", "how": "頓失目標，兩個人站在原地", "mood": "scared", "vol": "normal", "cam": "two"},
+      {"id": "leave_2", "who": "crowd", "text": "……姊，你先講。我真的想聽。", "how": "停一下，蹲著說，很有誠意", "mood": "cheerful", "vol": "normal", "cam": "two"}
+    ],
+    "end": {"outcome": "wait_ignored", "log": "承辦行員離席，兩位來賓輪流推銷對方，至打烊前各成交一件。"}
+  }
+}

@@ -22,6 +22,7 @@ const ARCH = new Set([...names(src('looks.js').slice(src('looks.js').indexOf('co
 const LIMIT = 28, LONG = 45, LABEL = 10, SEC = [45, 90], PICKS = [2, 4];
 const MOST = 50, LOOSE = new Set(['know_who_i_am', 'mama_boy']); // 單段最多錄幾句；樣稿兩段已核可，不縮
 const bare = (t) => t.replace(/<[^>]*>/g, ''), count = (t) => (bare(t).match(/[\p{L}\p{N}]/gu) ?? []).length;
+const same = (t) => (bare(t).replace(/（[^）]*）/g, '').match(/[\p{L}\p{N}]/gu) ?? []).join('');
 const RATE = { whisper: 3.8, low: 3.7, normal: 4.4, loud: 4.4, shout: 4.2 };
 function seconds(text, vol = 'normal') {
   const n = (re) => (text.match(re) ?? []).length;
@@ -80,6 +81,7 @@ for (const f of files) {
       if (!MOOD.includes(l.mood)) bad.push(`${w} mood「${l.mood}」不在 performance.js`);
       if (l.act && !ACT.has(l.act)) bad.push(`${w} act「${l.act}」不是現有的動作`);
       if (/<[^>]*>/.test(l.text)) bad.push(`${w} 字幕裡有聲音標籤，要放 say`);
+      if (l.say && same(l.say) !== same(l.text)) warn.push(`${w} 字幕跟唸的不一樣：「${l.text}」／「${l.say}」`);
       checkText(l.text, w, long); if (l.say) checkText(l.say, `${w}.say`, []);
     }
     if (at === 'hit' || at === 'leave') { checkEnd(n.end, at); continue; }

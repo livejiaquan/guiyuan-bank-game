@@ -1,0 +1,132 @@
+{
+  "id": "regular_grandma",
+  "title": "我明天也有事要辦",
+  "arc": null,
+  "needs": [],
+  "weight": 2,
+  "cast": {
+    "npc": {"name": "常客阿嬤", "look": {"arch": "grandma", "outfit": "開襟毛衣、手提布袋", "prop": "布袋裡的橘子"}, "voice": "Aoede", "persona": "七十六歲女性。聲音輕、暖、有點沙，國語帶自然台灣國語，語速慢，話題會飄。知道自己在打擾人，所以每次都先找一個理由。不要可憐，不要裝可愛。"},
+    "crowd": {"name": "排隊的先生", "voice": "Iapetus", "persona": "四十一歲男性，等候區的客人。聲音疲倦，國語帶一般台灣腔，像三天沒睡好，隨口插話。"}
+  },
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "小姐，我來刷摺。昨天刷過了，今天再刷一次。", "how": "慢慢坐下來，布袋放腿上，先笑", "mood": "cheerful", "vol": "low", "cam": "push"},
+        {"id": "a_2", "who": "npc", "text": "看有沒有，自己長出來。", "how": "把存摺遞過來，本子很新，因為上禮拜才換", "mood": "neutral", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "我幫您看", "who": "you", "say": "好，我看看，有沒有長。", "how": "接過來，配合地翻開", "tone": "warm", "to": "same"},
+        {"label": "昨天才來過啊", "who": "you", "say": "阿嬤，您昨天、前天，都有來。", "how": "沒有趕人，只是說出來", "tone": "deadpan", "to": "again"}
+      ],
+      "silence": "quiet"
+    },
+    "same": {
+      "lines": [
+        {"id": "same_1", "who": "you", "text": "……沒有。一塊都沒有長。", "how": "報告，很遺憾的樣子", "mood": "neutral", "vol": "low"},
+        {"id": "same_2", "who": "npc", "text": "沒關係，它比較慢。跟我一樣。", "how": "安慰你，也安慰存摺", "mood": "cheerful", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "您唸給我聽", "who": "you", "say": "不然，我唸一遍給您聽？", "how": "隨口說的，看她眼睛亮了，才發現說對了", "tone": "snarky", "to": "voice"},
+        {"label": "您袋子裡是什麼", "who": "you", "say": "您袋子裡，今天是什麼？", "how": "探頭看，聞到橘子的味道", "tone": "warm", "to": "orange"}
+      ],
+      "silence": "mum"
+    },
+    "again": {
+      "lines": [
+        {"id": "again_1", "who": "npc", "text": "……有喔？我以為，沒有人記得。", "how": "摸摸頭髮，有點被抓到，又有點高興", "mood": "scared", "vol": "low", "cam": "close"},
+        {"id": "again_2", "who": "npc", "text": "那我明天，換辦別的。你們還有什麼可以辦？", "how": "很認真，想找一個不打擾人的理由", "mood": "neutral", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "有，唸餘額", "who": "you", "say": "有一項，叫唸餘額。要用聽的。", "how": "現編的，表情很專業", "tone": "snarky", "to": "voice"},
+        {"label": "您手上好多張", "who": "you", "say": "阿嬤，您怎麼抽了，五張號碼牌？", "how": "看見她手裡一疊，愣住", "tone": "blunt", "to": "ticket"}
+      ],
+      "silence": "mum"
+    },
+    "quiet": {
+      "lines": [
+        {"id": "quiet_1", "who": "npc", "text": "你忙，你忙。我坐一下，不講話。", "how": "以為吵到你，把椅子往旁邊挪一點", "mood": "polite", "vol": "low", "cam": "close"},
+        {"id": "quiet_2", "who": "npc", "text": "……這裡的椅子，會有人來坐旁邊。", "how": "過一會兒，自己說，看著等候區", "mood": "neutral", "vol": "low", "cam": "hold"}
+      ],
+      "choices": [
+        {"label": "您抽了好多張", "who": "you", "say": "阿嬤，您手上怎麼，有五張號碼牌？", "how": "輕輕問，指著她的手", "tone": "blunt", "to": "ticket"},
+        {"label": "您坐我這邊", "who": "you", "say": "您坐我這邊吧，這邊有冷氣。", "how": "把旁邊的椅子拉過來，拍一拍", "tone": "warm", "to": "voice"}
+      ],
+      "silence": "mum"
+    },
+    "voice": {
+      "lines": [
+        {"id": "voice_1", "who": "npc", "text": "好啊，你唸。慢慢唸。", "how": "坐正，兩手疊好，像在聽收音機", "mood": "cheerful", "vol": "low", "cam": "close"},
+        {"id": "voice_2", "who": "you", "text": "兩萬，三千，六百，一十二元。", "how": "照她的速度，一個一個放下來", "mood": "neutral", "vol": "low"},
+        {"id": "voice_3", "who": "npc", "text": "我家電視，也會講話。它都不等我。", "how": "聽完才說，笑笑的", "mood": "neutral", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "那我再唸一次", "who": "you", "say": "那我再唸一次。這次有利息。", "how": "翻到前一頁，故意找一行出來唸", "tone": "warm", "to": "tomorrow"},
+        {"label": "換您唸給我聽", "who": "you", "say": "換您唸。我也很久，沒聽人講話了。", "how": "把存摺轉過去，趴在桌上聽", "tone": "snarky", "to": "read"}
+      ],
+      "silence": "mum"
+    },
+    "orange": {
+      "lines": [
+        {"id": "orange_1", "who": "npc", "text": "橘子。一顆給你，一顆給那個很懶的小姐。", "how": "一顆一顆拿出來，都擦過了", "mood": "cheerful", "vol": "low"},
+        {"id": "orange_2", "who": "npc", "text": "還有一顆，給襄理。他唱歌，喉嚨會乾。", "how": "壓低聲音，原來大家都知道", "mood": "neutral", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "您自己的呢", "who": "you", "say": "那您自己的呢？", "how": "數了一下，袋子空了", "tone": "warm", "to": "tomorrow"},
+        {"label": "您怎麼都知道", "who": "you", "say": "阿嬤，您怎麼什麼都知道？", "how": "笑出來，很佩服", "tone": "deadpan", "to": "ticket"}
+      ],
+      "silence": "mum"
+    },
+    "ticket": {
+      "lines": [
+        {"id": "ticket_1", "who": "npc", "text": "喔，這個喔。有人很急，我就跟他換。", "how": "把號碼牌攤開，像一手好牌", "mood": "smug", "vol": "low", "cam": "close"},
+        {"id": "ticket_2", "who": "crowd", "text": "……上次就是她換給我的。我女兒發燒那天。", "how": "排隊的先生在後面，很小聲", "mood": "polite", "vol": "low", "cam": "two"},
+        {"id": "ticket_3", "who": "npc", "text": "燒有沒有退？", "how": "馬上回頭問，記得", "mood": "cheerful", "vol": "low", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "那您不就等更久", "who": "you", "say": "那您不就，要等很久？", "how": "輕輕問", "tone": "deadpan", "to": "tomorrow"},
+        {"label": "謝謝您", "who": "you", "say": "……難怪，那天都沒有人罵我。", "how": "想起那一天，慢慢說", "tone": "warm", "to": "read"}
+      ],
+      "silence": "mum"
+    },
+    "tomorrow": {
+      "lines": [
+        {"id": "tomorrow_1", "who": "npc", "text": "小姐，你明天，有上班嗎？", "how": "收好東西，站起來，又問一句，好像只是順口", "mood": "neutral", "vol": "low", "cam": "hold"},
+        {"id": "tomorrow_2", "who": "you", "text": "有啊。", "how": "沒有多想", "mood": "neutral", "vol": "low"},
+        {"id": "tomorrow_3", "who": "npc", "text": "那我明天，也有事要辦。", "how": "點點頭，安排好了，慢慢走出去", "mood": "cheerful", "vol": "low", "cam": "close"}
+      ],
+      "end": {"outcome": "left_soft", "log": "來賓辦理刷摺一次，餘額未變動。預告明日有事要辦，事由未定。"}
+    },
+    "read": {
+      "lines": [
+        {"id": "read_1", "who": "npc", "text": "兩萬，三千……這個字，好小。", "how": "瞇著眼，手指一行一行走", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "read_2", "who": "npc", "text": "我以前，在學校廣播室，唸過失物招領。", "how": "忽然想起來，背挺直了一點", "mood": "cheerful", "vol": "low"},
+        {"id": "read_3", "who": "npc", "text": "「有同學，撿到，一把雨傘。」", "how": "用當年的聲音，字正腔圓，大廳慢慢安靜下來", "mood": "polite", "vol": "low", "cam": "hold"},
+        {"id": "read_4", "who": "crowd", "text": "……是我的。", "how": "排隊的先生半睡半醒，舉手，幾個人笑了", "mood": "neutral", "vol": "low", "cam": "two"}
+      ],
+      "end": {"outcome": "left_soft", "log": "來賓於窗口示範失物招領廣播一則。無人遺失雨傘。"}
+    },
+    "mum": {
+      "lines": [
+        {"id": "mum_1", "who": "npc", "text": "……我也不急著講。", "how": "剝橘子，剝得很慢，一絲一絲撕掉", "mood": "neutral", "vol": "low", "cam": "hold"},
+        {"id": "mum_2", "who": "npc", "text": "來，這半給你。甜的那邊。", "how": "放在你的印泥旁邊，下面墊著號碼牌", "mood": "cheerful", "vol": "low", "cam": "close"},
+        {"id": "mum_3", "who": "you", "text": "……謝謝阿嬤。", "how": "吃了，鼻音有一點重，沒有多說", "mood": "polite", "vol": "low"}
+      ],
+      "end": {"outcome": "left_soft", "log": "來賓於窗口停留十一分鐘，辦理事項：無。橘子半顆，已簽收。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "……你是不是，還沒吃飯？", "how": "嚇一跳，手按著胸口，第一句還是問這個", "mood": "scared", "vol": "low", "cam": "hold"},
+      {"id": "hit_2", "who": "npc", "text": "橘子放這裡。我明天，再來。", "how": "把橘子放好，擺正，慢慢站起來", "mood": "polite", "vol": "low"}
+    ],
+    "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，留下橘子一顆。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "去忙，去忙。我坐一下。", "how": "揮揮手，很習慣", "mood": "polite", "vol": "low", "cam": "wide"},
+      {"id": "leave_2", "who": "npc", "text": "你旁邊，有沒有人坐？", "how": "轉頭，問隔壁排隊的先生", "mood": "cheerful", "vol": "low", "cam": "two"}
+    ],
+    "end": {"outcome": "wait_soft", "log": "承辦行員離席，來賓改至等候區，與另一位來賓比鄰而坐。"}
+  }
+}

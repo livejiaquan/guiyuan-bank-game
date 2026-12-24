@@ -13,7 +13,7 @@
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "Excuse me？我的中文，不是很 good。", "how": "墨鏡推到頭上，每個字都在飄", "mood": "smug", "vol": "normal", "cam": "push"},
-        {"id": "a_2", "who": "npc", "text": "我剛從 L.A. 回來，那個 deposit，中文怎麼講？", "say": "我剛從 L.A. 回來。那個，deposit，中文怎麼講？", "how": "手在空中轉，找一個其實很近的字", "mood": "complain", "vol": "normal"}
+        {"id": "a_2", "who": "npc", "text": "我剛從 L.A. 回來，那個 deposit，中文怎麼講？", "say": "我剛從 L.A. 回來。那個，deposit，中文怎麼講？", "how": "手在空中轉，找一個其實很近的字", "mood": "complain", "vol": "low"}
       ],
       "choices": [
         {"label": "您是說「存錢」", "who": "you", "say": "您是說，存錢嗎？", "how": "耐心，字正腔圓地教她", "tone": "polite", "to": "save"},
@@ -23,7 +23,7 @@
     },
     "save": {
       "lines": [
-        {"id": "save_1", "who": "npc", "text": "對！Chwun chien！好難喔！", "say": "對！純，淺！好難喔！", "how": "故意念歪，很得意自己的發音", "mood": "cheerful", "vol": "normal", "cam": "close"},
+        {"id": "save_1", "who": "npc", "text": "對！純──淺！好難喔！", "how": "故意念歪，很得意自己的發音", "mood": "cheerful", "vol": "normal", "cam": "close"},
         {"id": "save_2", "who": "npc", "text": "台灣的 service，真的很不 international 耶。", "say": "<sigh> 台灣的 service，真的很不 international 耶。", "how": "嘆氣，環顧四周", "mood": "complain", "vol": "normal"}
       ],
       "choices": [
@@ -68,7 +68,7 @@
     },
     "passport": {
       "lines": [
-        {"id": "passport_1", "who": "npc", "text": "護照……在行李箱啦，還沒整理。", "how": "手按住包包，眼神飄走", "mood": "scared", "vol": "normal"},
+        {"id": "passport_1", "who": "npc", "text": "護照……在行李箱啦，還沒整理。", "how": "手按住包包，眼神飄走", "mood": "scared", "vol": "low"},
         {"id": "passport_2", "who": "crowd", "text": "你行李箱的貼條，寫嘉義欸。", "how": "看著那條行李貼，唸出來", "mood": "neutral", "vol": "normal", "cam": "two"}
       ],
       "choices": [

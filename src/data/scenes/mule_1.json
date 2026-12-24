@@ -72,7 +72,7 @@
       "lines": [
         {"id": "where_1", "who": "npc", "text": "哥，她問我裝潢哪裡，紙上沒有寫。", "how": "背過去摀著手機，氣音很急，以為你聽不到", "mood": "whisper", "vol": "whisper", "cam": "close", "act": "cup"},
         {"id": "where_2", "who": "phone", "text": "講地點！隨便講一個地點！", "how": "電話裡傳來，壓著火，每個字都快", "mood": "angry", "vol": "normal"},
-        {"id": "where_3", "who": "npc", "text": "喔。他說，柬埔寨。", "say": "喔。<short pause> 他說，裝潢，柬埔寨。", "how": "轉回來，如釋重負，認真轉達", "mood": "polite", "vol": "normal", "cam": "push"},
+        {"id": "where_3", "who": "npc", "text": "喔。他說，裝潢，柬埔寨。", "say": "喔。<short pause> 他說，裝潢，柬埔寨。", "how": "轉回來，如釋重負，認真轉達", "mood": "polite", "vol": "normal", "cam": "push"},
         {"id": "where_4", "who": "phone", "text": "我是叫你講你家！", "how": "從聽筒炸出來，連窗口都聽得到", "mood": "furious", "vol": "loud"}
       ],
       "choices": [

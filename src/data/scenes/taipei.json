@@ -14,7 +14,7 @@
       "lines": [
         {"id": "a_1", "who": "npc", "text": "請問一下，這裡還是台北嗎？", "how": "抓著絲巾，聲音很輕，像迷路的公主", "mood": "scared", "vol": "normal", "cam": "push"},
         {"id": "a_2", "who": "crowd", "text": "新北啦！過橋就是了！", "how": "隨口回答，毛巾擦汗", "mood": "neutral", "vol": "normal", "cam": "two"},
-        {"id": "a_3", "who": "npc", "text": "天啊，我過橋了。難怪耳朵痛痛的。", "say": "<gasp> 天啊，我過橋了。<short pause> 難怪我耳朵痛痛的。", "how": "倒抽一口氣，扶住櫃檯", "mood": "scared", "vol": "low", "cam": "close", "act": "heart"}
+        {"id": "a_3", "who": "npc", "text": "天啊，我過橋了。難怪我耳朵痛痛的。", "say": "<gasp> 天啊，我過橋了。<short pause> 難怪我耳朵痛痛的。", "how": "倒抽一口氣，扶住櫃檯", "mood": "scared", "vol": "low", "cam": "close", "act": "heart"}
       ],
       "choices": [
         {"label": "那是高山症", "who": "you", "say": "海拔差兩公尺，會有點不適應。", "how": "很專業地安撫，遞上一杯水", "tone": "snarky", "to": "altitude"},

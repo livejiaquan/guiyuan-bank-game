@@ -1,0 +1,129 @@
+{
+  "id": "army",
+  "title": "我當兵的時候",
+  "arc": null,
+  "needs": [],
+  "weight": 1,
+  "cast": {
+    "npc": {"name": "我當兵的時候", "look": {"arch": "uncle", "outfit": "迷彩帽、口袋很多的背心", "prop": "水壺"}, "voice": "Sadaltager", "persona": "五十八歲男性。聲音粗、大、愛回憶，國語帶台灣腔，講當年一定放慢加重。被問細節就清喉嚨。"},
+    "crowd": {"name": "阿豪", "look": {"arch": "delivery", "outfit": "黑色緊身上衣、金項鍊、夾腳拖", "prop": "檳榔盒裡裝喉糖"}, "voice": "Algenib", "persona": "二十歲男性。胸腔出力，聲音粗，國台語混著講，每句都像要打架。一提到媽媽，音量立刻剩三分之一，變成小學生。"}
+  },
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "等十分鐘就在那邊叫！你們就是沒當過兵！", "how": "對著全大廳開砲，迷彩帽壓低", "mood": "furious", "vol": "shout", "cam": "push"},
+        {"id": "a_2", "who": "npc", "text": "我當兵的時候，扛著槍，跑五千公尺！", "how": "雙手叉腰，望向遠方，配樂都出來了", "mood": "smug", "vol": "loud", "act": "hands_hips"}
+      ],
+      "choices": [
+        {"label": "叫的是您欸", "who": "you", "say": "先生，剛剛在叫的，是您。", "how": "翻一下抽號紀錄，很客氣", "tone": "blunt", "to": "you"},
+        {"label": "然後呢", "who": "you", "say": "哇。然後呢？", "how": "托著下巴，忍住呵欠", "tone": "warm", "to": "shark"}
+      ],
+      "silence": "atten"
+    },
+    "you": {
+      "lines": [
+        {"id": "you_1", "who": "npc", "text": "……我那是，精神喊話！", "how": "卡一下，胸挺得更高", "mood": "scared", "vol": "normal"},
+        {"id": "you_2", "who": "crowd", "text": "叔叔！我嘛欲聽！我欲去做兵矣！", "how": "從後面跑過來，立正，眼睛發亮", "mood": "cheerful", "vol": "loud", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "他要入伍了", "who": "you", "say": "這位弟弟要入伍了，您教教他。", "how": "把觀眾送上門", "tone": "warm", "to": "shark"},
+        {"label": "您哪個單位", "who": "you", "say": "請問，您是哪個單位的？", "how": "拿起筆，查證的口氣", "tone": "blunt", "to": "unit"}
+      ],
+      "silence": "mum"
+    },
+    "shark": {
+      "lines": [
+        {"id": "shark_1", "who": "npc", "text": "海裡面，還有鯊魚！", "how": "手比成魚鰭，繞一圈", "mood": "smug", "vol": "shout", "cam": "push"},
+        {"id": "shark_2", "who": "crowd", "text": "幹！鯊魚！幾隻！", "how": "完全相信，蹲低，聽得滿頭汗", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "shark_3", "who": "npc", "text": "三隻！我用刺刀！", "how": "越講越大，手上的水壺當刺刀", "mood": "smug", "vol": "shout", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "刺刀在水裡", "who": "you", "say": "陸軍，為什麼在海裡？", "how": "歪頭，抓到一個小地方", "tone": "deadpan", "to": "unit"},
+        {"label": "鯊魚叫什麼", "who": "you", "say": "那三隻，叫什麼名字？", "how": "溫柔地問，像在問寵物", "tone": "snarky", "to": "name"}
+      ],
+      "silence": "mum"
+    },
+    "atten": {
+      "lines": [
+        {"id": "atten_1", "who": "npc", "text": "看到長官，不會敬禮嗎！", "how": "以為你被震懾，再加碼", "mood": "furious", "vol": "shout", "cam": "push"},
+        {"id": "atten_2", "who": "crowd", "text": "長官好！", "how": "阿豪在後面大聲回答，拖鞋併攏，啪", "mood": "polite", "vol": "shout", "cam": "two", "act": "salute"},
+        {"id": "atten_3", "who": "npc", "text": "……好，稍息。", "how": "第一次有人理他，有點不習慣", "mood": "cheerful", "vol": "normal", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "長官哪個單位", "who": "you", "say": "報告長官，請問單位？", "how": "配合地坐直，要寫進表格", "tone": "polite", "to": "unit"},
+        {"label": "長官講鯊魚", "who": "you", "say": "長官，講您最厲害的那次。", "how": "推坑，手比「請」", "tone": "snarky", "to": "name"}
+      ],
+      "silence": "mum"
+    },
+    "name": {
+      "lines": [
+        {"id": "name_1", "who": "npc", "text": "叫……大白、二白、小白。", "how": "沒想到有人問，現場取名", "mood": "smug", "vol": "normal"},
+        {"id": "name_2", "who": "crowd", "text": "小白敢毋是，頂擺來開戶彼隻羊？", "how": "歪頭，記得很清楚", "mood": "scared", "vol": "normal", "cam": "two"},
+        {"id": "name_3", "who": "npc", "text": "鯊魚就不能叫小白嗎！", "how": "惱羞，帽子一拍", "mood": "angry", "vol": "loud", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "在哪裡看到的", "who": "you", "say": "那三隻，您在哪裡看到的？", "how": "問得很輕，怕驚動他", "tone": "blunt", "to": "book"},
+        {"label": "帶弟弟操一下", "who": "you", "say": "長官，那您現在，帶他操一次。", "how": "把大廳讓出來，椅子推開", "tone": "snarky", "to": "drill"}
+      ],
+      "silence": "mum"
+    },
+    "unit": {
+      "lines": [
+        {"id": "unit_1", "who": "npc", "text": "……替代役。", "say": "<throat-clearing> 替代役。", "how": "清喉嚨，帽子拉低，很快", "mood": "scared", "vol": "low", "cam": "close"},
+        {"id": "unit_2", "who": "crowd", "text": "哪一種替代役？打海豹的喔？", "how": "還抱著希望", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "unit_3", "who": "npc", "text": "……圖書館。", "how": "停兩拍，連水壺都放下了", "mood": "scared", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "那鯊魚呢", "who": "you", "say": "那，鯊魚是？", "how": "問得很輕，怕驚動他", "tone": "blunt", "to": "book"},
+        {"label": "圖書館也很危險", "who": "you", "say": "圖書館也很危險。書很重。", "how": "誠懇，給他台階", "tone": "warm", "to": "drill"}
+      ],
+      "silence": "mum"
+    },
+    "book": {
+      "lines": [
+        {"id": "book_1", "who": "npc", "text": "……圖書館。第三排，左邊。《海洋大百科》。", "how": "背得很熟，書號都記得", "mood": "scared", "vol": "low", "cam": "close"},
+        {"id": "book_2", "who": "crowd", "text": "恁爸相信你欸！我連刺刀攏買好矣！", "how": "少年心碎，怒吼，檳榔盒裡的喉糖灑一地", "mood": "furious", "vol": "shout", "cam": "two", "act": "rage"},
+        {"id": "book_3", "who": "npc", "text": "那本三公斤！從三樓搬到一樓！電梯還壞掉！", "how": "不甘示弱，尊嚴之戰", "mood": "angry", "vol": "shout", "cam": "two"},
+        {"id": "book_4", "who": "crowd", "text": "三公斤！阮阿母一隻手就提會起來！", "how": "吼回去，兩個人頭頂著頭", "mood": "angry", "vol": "shout", "cam": "two"},
+        {"id": "book_5", "who": "npc", "text": "……你阿母，哪個單位的？", "how": "被震住，聲音變小，真心請教", "mood": "scared", "vol": "normal", "cam": "two"}
+      ],
+      "end": {"outcome": "wait_loud", "log": "來賓之鯊魚經查出自《海洋大百科》。另一位來賓之母親疑似戰力更高。"}
+    },
+    "drill": {
+      "lines": [
+        {"id": "drill_1", "who": "npc", "text": "全部都有！向右──看！", "how": "重拾威嚴，全大廳反射性轉頭，包括襄理", "mood": "polite", "vol": "shout", "cam": "push"},
+        {"id": "drill_2", "who": "crowd", "text": "一！", "how": "阿豪開始報數，後面真的有人接「二」", "mood": "polite", "vol": "shout", "cam": "two"},
+        {"id": "drill_3", "who": "boss", "text": "三！……欸，我為什麼。", "how": "從後面喊出來，當過兵的身體記憶", "mood": "polite", "vol": "shout", "cam": "wide"},
+        {"id": "drill_4", "who": "npc", "text": "圖書館守則第一條！", "how": "挺胸，青筋爆出，用盡全力大吼", "mood": "polite", "vol": "shout"},
+        {"id": "drill_5", "who": "npc", "text": "……保持安靜。", "how": "湊到你面前，氣音，非常認真，全大廳鴉雀無聲", "mood": "whisper", "vol": "whisper", "cam": "close"}
+      ],
+      "end": {"outcome": "wait_quiet", "log": "來賓集合大廳民眾十七人，下達「保持安靜」口令，成效為本月最佳。"}
+    },
+    "mum": {
+      "lines": [
+        {"id": "mum_1", "who": "npc", "text": "很好。沉得住氣。你適合站哨。", "how": "點點頭，難得稱讚", "mood": "smug", "vol": "normal", "cam": "close"},
+        {"id": "mum_2", "who": "npc", "text": "我站哨的時候，一整晚沒有人來。", "how": "往回憶裡走，聲音慢下來", "mood": "neutral", "vol": "normal"},
+        {"id": "mum_3", "who": "npc", "text": "……因為九點，就閉館了。", "how": "講太順，說溜了，自己停住", "mood": "scared", "vol": "low"},
+        {"id": "mum_4", "who": "crowd", "text": "閉館？啥物部隊會閉館！", "how": "耳朵很尖，衝過來", "mood": "scared", "vol": "loud", "cam": "two"}
+      ],
+      "end": {"outcome": "wait_ashamed", "log": "來賓於無人詢問之情況下，透露其駐地每晚九時閉館。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "敵襲！臥倒！", "how": "反應超快，整個人趴到地上", "mood": "scared", "vol": "shout", "cam": "push", "act": "flattened"},
+      {"id": "hit_2", "who": "crowd", "text": "佗位！佗位！", "how": "阿豪也趴了，後面趴一排", "mood": "scared", "vol": "shout", "cam": "two"},
+      {"id": "hit_3", "who": "npc", "text": "……書架倒的時候，我也是這樣趴。", "how": "趴著，小聲跟旁邊的人說", "mood": "scared", "vol": "normal"}
+    ],
+    "end": {"outcome": "wait_hit", "log": "來賓遭物品擊中後下令全員臥倒，大廳清空約四十秒。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "逃兵！", "how": "手指背影，聲音顫抖", "mood": "angry", "vol": "shout", "cam": "wide"},
+      {"id": "leave_2", "who": "crowd", "text": "長官，伊去便所。", "how": "幫你報告，立正", "mood": "neutral", "vol": "normal", "cam": "two"},
+      {"id": "leave_3", "who": "npc", "text": "……我那時候，也是都躲在廁所看漫畫。", "how": "放鬆下來，靠著櫃檯聊起來", "mood": "neutral", "vol": "normal", "cam": "two"}
+    ],
+    "end": {"outcome": "wait_ignored", "log": "承辦行員離席，來賓與另一位來賓交流服役心得，主題為漫畫。"}
+  }
+}

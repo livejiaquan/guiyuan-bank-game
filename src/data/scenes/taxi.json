@@ -59,7 +59,7 @@
       "lines": [
         {"id": "torn_1", "who": "npc", "text": "你看！連印錢都印成這樣！政府……", "how": "抓到鐵證，舉高給全場看", "mood": "angry", "vol": "loud", "cam": "push"},
         {"id": "torn_2", "who": "crowd", "text": "那是檳榔汁吧。", "how": "湊過去看，聞一下", "mood": "neutral", "vol": "normal", "cam": "two"},
-        {"id": "torn_3", "who": "npc", "text": "……", "say": "<throat-clearing> 那個。", "how": "張開嘴，沒有聲音，把嘴巴擦一下", "mood": "scared", "vol": "normal", "cam": "two"}
+        {"id": "torn_3", "who": "npc", "text": "……那個。", "say": "<throat-clearing> 那個。", "how": "張開嘴，沒有聲音，把嘴巴擦一下", "mood": "scared", "vol": "normal", "cam": "two"}
       ],
       "choices": [
         {"label": "誰家的檳榔", "who": "you", "say": "那，是誰的檳榔？", "how": "慢慢問，把鈔票翻面", "tone": "snarky", "to": "betel"},
