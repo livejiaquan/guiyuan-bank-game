@@ -134,7 +134,9 @@ node tools/weapons-test.mjs              # 防身用品：拿用收、弱勢打�
 node tools/catch-test.mjs                # 客人接住你丟的東西丟回來（約一分鐘）；跟武器接在一起的部分在 weapons-test 的 catch
 node tools/coin-test.mjs                # 會跑的 1 元
 node tools/cross-test.mjs               # 奧客發作和警察追捕碰在一起：警察優先、奧客放手看戲、喘息時間（約半分鐘）
-node tools/police-stuck.mjs              # 放倒 1、5、10、全部客人，員警都不會卡住
+node tools/police-stuck.mjs              # 放倒 1、5、10、全部客人，員警都不會卡住；保釋回來再做到打烊
+node tools/bail-test.mjs                # 保釋過場：回來乾不乾淨、略過、暫停、轉向、重新開始、太晚被抓、第二次被抓
+node tools/bail-fps.mjs                 # 保釋過場每一段的畫格數
 node tools/shoot-v5.mjs docs/v5          # 五段對手戲從頭演到 war_／win_／back_，手機直式影片（DRY=1 只檢查不拍）
 node tools/absurd-test.mjs              # 八個荒唐事件（ONLY=goat,coins 只跑幾個）
 node tools/combo-test.mjs               # 武器 × 荒唐事件 × 對打接在一起的部分（ONLY=robber,rally 只跑幾個）
@@ -176,6 +178,13 @@ node tools/build-motion-stage.mjs        # 動作展示頁包成一個 html（di
 - 襄理送贈品送到一半警察來了：不算他贏。警察追你的時候襄理不會再跑出來。
 - 警察的事結束，看戲的人撂一句就走，不會接著打你。帶人回來算帳的（`back_`）等警察走了才來。
 - 節奏總管：追捕、員警撤了但還會再來、奧客在鬧，都算同一段大事，全部結束才開始算 20～35 秒喘息。
+
+## 第一次被抓：保釋過場（src/game/bail.js，被追時才下載）
+- 第一次被帶走 → `bail.js` 演完回櫃檯；第二次 → `endNow('arrested')`。請假模式照舊關會議室。次數在 `chase.arrests`。
+- 演的時候 `shift.bail` 有值，`shift.update()` 只跑它，分行停住；測試要檢查「有沒有卡住」時先排除 `shift.bail`。
+- 進派出所那一刻 `#tidy()` 把追捕、對手戲、荒唐事件、奧客怒氣、地上的人、排隊全部收乾淨。之後新增會跨時間的系統，要在這裡補一行收尾，並在 `tools/bail-test.mjs` 的 `dirt()` 加一項。
+- 自動測試如果一口氣推時間，先 `await shift.police.chase.preload()`，不然過場來不及下載。
+- 段落、數字和檢查方法在 `docs/bail/README.md`。
 
 ## 對手戲（src/scene-play/）
 第一人稱不切畫面，鏡頭推近一位客人，你一句他一句。整包延後載入，劇本在 `src/data/scenes/<id>.json`，格式和編劇規則看 `docs/scenes/README.md`。
