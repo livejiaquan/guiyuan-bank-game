@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { WEAPONS } from './mayhem/weapon-table.js';
 import { SEE } from './notice-lines.js';
 import { turn } from './walk.js';
+import { Moments } from './moments.js';
 
 const V = (x, z) => new THREE.Vector3(x, 0, z);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -26,7 +27,7 @@ const STYLES = { film: (t) => t.phoneHappy * 1.5, gawk: (t) => t.humor * 1.2, bl
 
 export class Notice {
   constructor(react) {
-    this.r = react; this.s = react.s; this.f = new THREE.Vector3(); this.people = new Map();
+    this.r = react; this.s = react.s; this.f = new THREE.Vector3(); this.people = new Map(); this.more = new Moments(this); // more：冷場、廣播、一次一件事（moments.js）
     this.stats = {}; // 測試看的：誰用什麼方式反應過
     this.clear();
   }
@@ -36,10 +37,12 @@ export class Notice {
     this.sayCd = 0; this.used = {}; this.spots = new Map(); this.cop = null; this.orders = 0; this.logged = 0; this.shotCd = 0;
     if (this.s.police) this.s.police.standoff = false;
     if (this.s.boss) this.s.boss.group.position.y = 0;
+    this.more.clear();
   }
   dispose() { this.clear(); }
 
   // ---------- 給別人問的 ----------
+  get hush() { return this.more.hush; } // 武器剛打中人：這幾秒不要派別的事（pacing.js 的 ask 會問）
   // 窗口這位現在不敢動（你拿著武器對著他，或剛收起來還在緩）：業務停住、耐心不扣
   get frozen() { const c = this.s.svc?.arrived && this.s.svc.customer, st = c && this.people.get(c.person); return !!st && (st.lvl === 2 || st.shock > 0); }
   // 他還在緩的時候你跟他講話：先回一句，不往下辦。回 true 表示這裡接手
@@ -56,7 +59,7 @@ export class Notice {
   // ---------- 每格 ----------
   tick(dt) {
     if (dt <= 0) return;
-    this.clock += dt; this.sayCd -= dt; this.shotCd -= dt;
+    this.clock += dt; this.sayCd -= dt; this.shotCd -= dt; this.more.tick(dt);
     for (let i = this.timers.length - 1; i >= 0; i--) { const q = this.timers[i]; if ((q.t -= dt) <= 0) { this.timers.splice(i, 1); try { q.fn(); } catch (e) { console.error(e); } } }
     for (const st of this.people.values()) st.move?.(dt);
     if ((this.acc += dt) < STEP) return;
@@ -85,17 +88,18 @@ export class Notice {
     if (key !== this.key) { this.key = key; this.up = 0; }
     if (!key) { this.target = null; return; }
     this.up += dt; if (this.up < 0.3) return;
-    const cast = this.#cast(), eye = s.camera.position, f = s.player.forward(this.f), h = Math.hypot(f.x, f.z) || 1e-3, fx = f.x / h, fz = f.z / h, reach = Math.min(18, WEAPONS[key].reach * 1.25);
+    const cast = this.#cast(), eye = s.camera.position, f = s.player.forward(this.f), h = Math.hypot(f.x, f.z) || 1e-3, fx = f.x / h, fz = f.z / h, reach = Math.min(18, Math.max(WEAPONS[key].reach * 1.25, SIGHT[key] * 0.8));
     // 準星壓在誰身上：把人當成一根直的柱子
     let best = null, bd = reach;
     for (const o of cast) {
       const g = o.person.group.position, dx = g.x - eye.x, dz = g.z - eye.z; o.d = Math.hypot(dx, dz);
       const along = dx * fx + dz * fz; if (along < 0.2 || along > bd) continue;
+      if (eye.z > 0.6 && g.z < -0.5 && eye.y + f.y / h * (eye.z - 0.1) / Math.max(0.2, -fz) < 1.08) continue; // 低頭看桌上的單據：槍口對著的是櫃檯
       const y = eye.y + f.y / h * along, top = o.c?.sit > 0.5 ? 1.35 : 1.9;
       if (Math.abs(dx * fz - dz * fx) < 0.3 + along * 0.02 && y > -0.1 && y < top) { best = o; bd = along; }
     }
     this.target = best?.person ?? null;
-    if (best) { const st = this.#state(best); st.seen = this.clock; if (this.clock - st.aimed > 0.35) st.aimT = 0; st.aimT += dt; if (st.aimT >= 0.2) st.aimed = this.clock; else st.aimed = Math.max(st.aimed, this.clock - 0.34); st.d = best.d; }
+    if (best) { const st = this.#state(best); st.seen = this.clock; if (this.clock - st.aimAt > 0.35) st.aimT = 0; st.aimAt = this.clock; if ((st.aimT += dt) > 0.19) st.aimed = this.clock; st.d = best.d; } // 掃過去不算，停在他身上 0.2 秒才算
     // 其他人輪流：背對著你、又離得遠的看不到
     for (let k = 0; k < Math.min(PER, cast.length); k++) {
       const o = cast[this.i++ % cast.length]; if (o === best) continue;
@@ -106,7 +110,7 @@ export class Notice {
   }
   #state(o) {
     let st = this.people.get(o.person); if (st) return st;
-    st = { ...o, lvl: 0, t: 0, step: 0, seen: -9, aimed: -9, aimT: 0, times: 0, shock: 0, glance: 0, look: undefined, act: null, face: o.person._expression, d: 9 };
+    st = { ...o, lvl: 0, t: 0, step: 0, seen: -9, aimed: -9, aimAt: -9, aimT: 0, times: 0, shock: 0, glance: 0, look: undefined, act: null, face: o.person._expression, d: 9 };
     if (o.c) this.#nature(st);
     this.people.set(o.person, st);
     return st;
@@ -126,7 +130,7 @@ export class Notice {
     const s = this.s, now = this.clock, W = this.key;
     if (!st.person.group.parent || (st.c && (st.c.dead || !s.crowd.list.includes(st.c)))) { this.#stool(st, 0); this.people.delete(st.person); return; }
     const want = !W ? 0 : now - st.aimed < (st.lvl === 2 ? 0.9 : 0.15) ? 2 : now - st.seen < FORGET ? 1 : 0;
-    if (want !== st.lvl) { st.was = st.lvl; st.lvl = want; st.t = 0; st.step = 0; if (want) { st.times += want > st.was ? 1 : 0; st.kindOf = W; } } else st.t += dt;
+    if (want !== st.lvl) { st.was = st.lvl; st.lvl = want; st.t = 0; st.step = 0; if (want) { st.times += want > st.was ? 1 : 0; st.kindOf = W; st.glance = 0; } } else st.t += dt;
     if (st.kind === 'cust') this.#cust(st, dt); else if (st.kind === 'coworker') this.#peipei(st, dt); else if (st.kind === 'boss') this.#boss(st, dt); else this.#guard(st, dt);
   }
   #mark(st, what) { (this.stats[st.kind === 'cust' ? (st.soft ? 'soft' : st.bold ? 'bold' : 'cust') : st.kind] ??= {})[what] = 1; st.did = what; }
@@ -134,7 +138,7 @@ export class Notice {
   // 別的系統正在用這個人（被打倒、對丟、演對手戲、發作、走路）就不要搶
   #free(st) {
     const s = this.s, c = st.c, m = this.r.mayhem;
-    if (m.bodies?.busy?.(st.person) || s.sceneplay?.p === st.person) return false;
+    if (st.mute > this.clock || m.bodies?.busy?.(st.person) || s.sceneplay?.p === st.person) return false;
     if (!c) return true;
     return !c.path.length && !c.informing && !c.abOwner && !c.kin && !c.staff && !(c.rage && c.rage.mode !== 'stew') && ['waiting', 'at_window'].includes(c.state) && !m.catches?.acts?.some((x) => x.c === c);
   }
@@ -142,8 +146,8 @@ export class Notice {
   #say(st, key, { now = false, tier, mood } = {}) {
     const s = this.s, [voice, ...L] = SEE[key];
     if (!now && this.sayCd > 0) return false;
-    const V0 = st.person.voiceId ?? st.c?.voice, speaker = voice === 'mad' ? `${st.c.voice === 'm' ? 'm' : 'f'}_mad` : V0;
-    const M = s.voice.manifest, find = (t) => (t[0] === '@' ? `${t.slice(1)}_${st.c?.voice === 'm' ? 'm' : 'f'}` : s.voice.keyForText(t, { speaker, person: st.person }));
+    const V0 = st.person.voiceId ?? st.c?.voice, speaker = voice === 'mad' ? `${/^m/.test(st.c.voice) ? 'm' : 'f'}_mad` : V0;
+    const M = s.voice.manifest, find = (t) => (t[0] === '@' ? `${t.slice(1)}_${/^m/.test(st.c?.voice ?? '') ? 'm' : 'f'}` : s.voice.keyForText(t, { speaker, person: st.person }));
     const ready = L.map((t) => [find(t), t]).filter(([k]) => k && M[k] && !s.director.heard.has(M[k].text)); // 這個聲音有錄、這一班還沒講過
     if (!ready.length) return false;
     const [k, t] = ready[Math.floor(Math.random() * ready.length)], name = st.c ? this.r.nameOf(st.c) : st.kind === 'coworker' ? '珮珮姐' : st.kind === 'boss' ? '林襄理' : '警衛阿龍';
@@ -168,7 +172,7 @@ export class Notice {
           st.step = 1; st.shock = rnd(...CALM); this.#mark(st, 'hands_up'); this.#leaveSpot(st);
           p.nudge?.('torso', -3.4, 0, 0); p.nudge?.('head', -4, 0, 0);
           if (free) { this.#act(st, 'hands_up', 'shocked'); if (gun && st.times < 2) this.r.mayhem.bodies?.fumble?.(p, V(0, -0.2)); }
-          this.r.mayhem.sound?.vocal?.('gasp', c.voice !== 'm', c.pos, { volume: 0.6 });
+          this.r.mayhem.sound?.vocal?.('gasp', !/^m/.test(c.voice), c.pos, { volume: 0.6 });
           this.#later(0.55, () => { if (st.lvl === 2) this.#say(st, 'aim', { now: true }); });
           if (win && !this.logged++) s.ledger.log('wp_aim', `行員手持${WEAPONS[st.kindOf].name}請 ${this.r.nameOf(c)} 稍候，來賓表示不急`, { who: this.r.nameOf(c) });
         } else if (st.step === 1 && st.t > 4) { st.step = 2; if (free) this.#act(st, 'beg', 'sad'); this.#say(st, 'aimMore', { now: true }); }
@@ -183,7 +187,7 @@ export class Notice {
       st.look = st.style !== 'blind';
       if (st.step === 0) {
         st.step = 1; if (!free) return;
-        if (st.bold) { this.#mark(st, 'stare'); this.#act(st, 'arms_crossed', 'angry'); return; }
+        if (st.bold && (c.rage || (this.used.stare ?? 0) < 1)) { this.used.stare = (this.used.stare ?? 0) + 1; this.#mark(st, 'stare'); this.#act(st, c.sit > 0.5 ? 'sit_arms_crossed' : 'arms_crossed', 'angry'); return; } // 瞪你的一次一個就好，其他人照個性
         if (win) { this.#mark(st, 'freeze'); this.#act(st, st.was === 2 ? 'hands_up' : 'peek', 'shocked'); return; } // 在窗口：看著你手上那個
         if (!gun && st.d > 4.5) { this.#act(st, 'peek', 'shocked'); return; }
         this.#seen(st);
@@ -196,7 +200,7 @@ export class Notice {
     if (st.shock > 0) { st.look = true; if (free && st.act && p.action !== st.act) p.setAction(st.act); return; }
     if (!st.glance && (st.act || st.hiding || st.was)) {
       const held = p.action === st.act; st.glance = st.was || st.act ? GLANCE : 0;
-      if (st.hiding) this.#back(st);
+      if (st.hiding || st.home) this.#back(st);
       else if (held && free) p.setAction(this.#rest(st));
       if (free) p.setExpression(st.bold ? 'angry' : win ? 'shocked' : st.face ?? 'neutral');
       st.act = null; if (!st.bold) this.#say(st, win ? 'afterWin' : 'after');
@@ -230,12 +234,12 @@ export class Notice {
     const n = Math.hypot(at.x - P.x, at.z - P.z) || 1;
     const spot = V(clamp(at.x + (at.x - P.x) / n * 0.7, -8.3, 8.3), clamp(at.z + (at.z - P.z) / n * 0.7, -13.2, -1.2));
     p.setExpression('shocked'); st.act = null;
-    c.goTo(s.crowd.route(c.pos, spot), () => { c.face(Math.atan2(P.x - c.pos.x, P.z - c.pos.z)); this.#act(st, 'cower', 'shocked'); }, { run: true });
+    c.goTo(s.crowd.route(c.pos, spot), () => { if (!st.hiding || c.state !== 'waiting') return; c.face(Math.atan2(P.x - c.pos.x, P.z - c.pos.z)); this.#act(st, 'cower', 'shocked'); }, { run: true });
   }
   #leaveSpot(st) { if (st.hiding) { this.spots.delete(st.hiding - 1); st.hiding = 0; st.home = true; } }
   #back(st) {
-    const { c } = st, s = this.s; this.#leaveSpot(st);
-    if (c.state !== 'waiting' || !c.seat || c.path.length || c.pos.distanceTo(c.seat.pos) < 0.9) return;
+    const { c } = st, s = this.s; this.#leaveSpot(st); st.home = false;
+    if (c.state !== 'waiting' || !c.seat || c.pos.distanceTo(c.seat.pos) < 0.5) return; // 還在跑去躲的路上就收起來了：直接折回去
     const seat = c.seat; c.goTo(s.crowd.route(c.pos, seat.pos), () => { c.face(seat.face); c.person.setAction(c.idleAction); });
   }
   // 長輩、移工、被騙的人：不嚇他們。停下來看你一眼，擔心你
@@ -298,7 +302,7 @@ export class Notice {
     if (busy) { st.look = undefined; if (!st.lvl) this.people.delete(p); return; }
     if (st.lvl) {
       if (!office) {
-        if (s.bossState !== 'patrol' && s.bossState !== 'patrol_wait') { if (st.lvl === 2 && !st.step) { st.step = 1; this.#mark(st, 'aim'); this.#say(st, 'bossAim', { now: true }); } return; } // 正在講你、出來賠罪：講完那一段
+        if (s.bossState !== 'patrol' && s.bossState !== 'patrol_wait') { if (st.lvl === 2 && !st.step && s.bossState !== 'returning') { st.step = 1; this.#mark(st, 'aim'); this.#say(st, 'bossAim', { now: true }); } return; } // 正在講你、出來賠罪：講完那一段
         if (!st.step) { // 舉著手，慢慢後退兩步，轉身就跑
           st.step = 1; this.#mark(st, 'retreat'); W.path = []; W.cb = null; s.bossState = 'returning'; W.yaw = Math.atan2(s.player.pos.x - g.x, s.player.pos.z - g.z);
           st.look = true; this.#act(st, 'hands_up', 'shocked'); this.#say(st, st.lvl === 2 ? 'bossAim' : 'boss', { now: true });
@@ -349,6 +353,7 @@ export class Notice {
 
   // ---------- 你真的開槍了（mayhem/cleanup.js 叫） ----------
   shot() {
+    this.more.shot(); for (const x of this.people.values()) if (x.kind === 'cust') x.mute = this.clock + 4.5; // 槍響那幾秒照 cleanup.js 的 #panic 演：抱頭、趴下、跑
     const s = this.s, st = this.#state({ person: s.guard, kind: 'guard', d: 9 }), P = s.police;
     if (this.shotCd > 0 || P.chasing || P.present || this.r.guardBusy || this.radio || !this.#free(st) || flat(s.guard.group.position, GUARD_HOME) > 0.6) return;
     this.shotCd = 45; this.radio = true; st.seen = this.clock; st.lvl = 1; st.step = 1; this.#mark(st, 'radio');

@@ -423,12 +423,14 @@ export class Police {
     const lv = this.level;
     this.visits++;
     for (const o of this.officers) { faceTo(o, s.camera.position); this.stage.watch(o, 30); }
-    const why = call.text || '有民眾報案說行員拿東西丟人';
+    const guns = this.r.mayhem.weapons?.after.count.shots ?? 0, shots = guns > (this.shotsTold ?? 0); this.shotsTold = guns; // 這一趟之前你開過槍：講的是槍，不是「東西不能丟」
+    const why = call.text || (shots ? '有人報案說銀行裡有槍聲' : '有民眾報案說行員拿東西丟人');
     this.ledger.log('police_visit', `派出所員警到櫃檯前：${why}`, { who: call.who ?? '', level: lv });
     const open = call.assault ? '丟警察，這個叫妨害公務，你知道嗎？'
       : call.onSite ? '我在旁邊看得很清楚。'
         : call.jump ? `你好，派出所。有人報案，說這邊的行員對客人動手，${call.elder ? '客人年紀還不小' : '人都被弄哭了'}。`
-          : lv === 1 ? '你好，派出所。有民眾報案，說這邊有行員拿東西丟人。3 號櫃檯，是你嗎？' : '派出所。又是 3 號櫃檯。';
+          : shots ? '派出所。有人報案，說這裡有槍聲。'
+            : lv === 1 ? '你好，派出所。有民眾報案，說這邊有行員拿東西丟人。3 號櫃檯，是你嗎？' : '派出所。又是 3 號櫃檯。';
     if (lv === 1) {
       job.seq = this.stage.seq([
         () => this.#osay(0, open),
@@ -436,8 +438,8 @@ export class Police {
         () => this.#osay(0, '手先放桌上，我看得到的地方。'),
         3.0,
         () => this.r.bossComes('警察來了', '警察先生不好意思，是我們管教不周，內部一定檢討……', null),
-        () => { act(a, 'point_down', 'talk'); this.#say(a, NAMES[0], '這次先口頭勸導。客人再怎麼樣，東西不能丟，好不好？'); },
-        () => this.ledger.log('police_warn', '員警口頭勸導：客人再怎麼樣，東西不能丟'), // 襄理已經出來鞠躬了，這一筆不再另外算
+        () => { act(a, 'point_down', 'talk'); if (shots) this.#say(a, NAMES[0], '我講白一點。再有下一次，就是請你回所裡說明了。'); else this.#say(a, NAMES[0], '這次先口頭勸導。客人再怎麼樣，東西不能丟，好不好？'); },
+        () => this.ledger.log('police_warn', shots ? '員警口頭勸導：營業大廳不可以有槍聲' : '員警口頭勸導：客人再怎麼樣，東西不能丟'), // 襄理已經出來鞠躬了，這一筆不再另外算
         4.8,
         () => this.#leave(),
       ]);
@@ -550,12 +552,16 @@ export class Police {
   // 回傳 true 表示這通電話是打給派出所（阻詐護鈔、或有人在櫃檯咆哮）
   phone(svc) {
     const s = this.s;
-    if (s.phase !== 'shift' || !svc?.arrived || svc.policeAsked || this.holding) return false;
-    if (this.job || this.calls.some((c) => c.type !== 'report')) return false;
+    if (s.phase !== 'shift' || !svc?.arrived) return false;
+    // 已經報過案、人在路上或就在現場：講實話，不出團購專線的笑話
+    const coming = svc.policeAsked || this.holding || this.calls.some((c) => c.svc === svc);
+    if (coming || this.chasing) { s.audio.play('phone_dial'); s.hud.toast('派出所：「已經派人過去了，請稍等。」'); return true; }
+    this.calls = this.calls.filter((c) => !c.svc || c.svc === s.svc); // 上一位的案子，人已經走了：不用派了
     const c = svc.customer;
     const scam = svc.event?.cat === '關懷提問與阻詐' && !svc.phoneSmashed;
     const rowdy = !scam && !this.r.isFragileCust(c) && ((svc.warned ?? 0) >= 4 || (c.pokes ?? 0) >= 4 || c.rowdy);
     if (!scam && !rowdy) return false;
+    if (rowdy && this.job && this.job.type !== 'patrol') { s.hud.toast('派出所：「員警已經在你們那邊了。」'); return true; } // 詐騙案照樣排進去，現場的事處理完就換這一件
     svc.policeAsked = true;
     this.holdSvc = svc;
     s.audio.play('phone_dial');

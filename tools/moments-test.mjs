@@ -1,0 +1,97 @@
+// 冷場、廣播、一次一件事、辦公椅、開槍後的警察（src/game/moments.js）的檢查。遊戲時間自己推；四頁同時跑，約一分鐘。
+// node tools/moments-test.mjs [url]　ONLY=lines,cold,mic,stage,law
+import { readFileSync } from 'node:fs';
+import { SAY, MIC } from '../src/game/moment-lines.js';
+import { textKey } from '../src/audio/voice-id.js';
+import { check, done, launch } from './notice-lib.mjs';
+const url = process.argv[2] ?? 'http://127.0.0.1:5391/', only = (process.env.ONLY ?? 'lines,cold,mic,stage,law').split(',');
+
+if (only.includes('lines')) {
+  const man = JSON.parse(readFileSync(new URL('../public/voices/manifest.json', import.meta.url))), has = (v, t) => !!(t[0] === '@' ? man[t.slice(1)] ?? man[`${t.slice(1)}_${v}`] : man[textKey(v, t)]);
+  const who = (k) => (/^(hit)/.test(k) ? ['m_mad', 'f_mad'] : /^(ride|enough|pelt|tour|shotRide|backPeipei)/.test(k) ? ['coworker'] : /^(rep|boss)/.test(k) ? ['boss'] : ['m', 'f']), none = [], thin = [];
+  for (const [k, L] of Object.entries(SAY)) { const V = who(k); for (const t of L) if (!V.some((v) => has(v, t))) none.push(`${k}：${t}`); for (const v of V) if (!L.some((t) => has(v, t))) thin.push(`${k}/${v}`); }
+  for (const m of MIC) if (m.text && !has('announcer', m.text)) none.push(`廣播：${m.text}`);
+  check('台詞表每一句都有錄音', !none.length, none); check('每種聲音每一組至少有一句', !thin.length, thin);
+}
+const { open, close } = await launch(url);
+const G = {
+  async cold() {
+    const page = await open(), run = (f) => page.evaluate(f); let r;
+    r = await run(async () => {
+      const s = await T.fresh(); for (let i = 0; i < 50 && s.crowd.list.filter((c) => c.state === 'waiting' && !c.path.length).length < 5; i++) await T.go(1);
+      const c = s.debugArch('uncle'), M = T.N.more, rows = []; await T.go(1);
+      for (let i = 1; i <= 5; i++) { T.said.length = 0; const f = M.force(c); s.debugHit('stamp', c); let moved = 0, look = 0, max = 0; await T.go(3.2, () => { const L = s.crowd.list.filter((x) => x !== c && x.state === 'waiting'); moved = Math.max(moved, L.filter((x) => x.path.length).length); max = Math.max(max, L.filter((x) => /peek|film|hands_up|cower|whisper|hit_react/.test(x.person.action)).length); }); rows.push({ n: c.hits, f: +f.toFixed(2), look: max, moved, said: T.said.length }); if (!s.crowd.list.includes(c)) break; }
+      return rows;
+    });
+    check('連續丟同一個人：力道一次比一次大、每次都有人出聲', r.length >= 4 && r.every((x, i) => !i || x.f > r[i - 1].f) && r.every((x) => x.said > 0) && r[3].look > 1, r);
+    r = await run(async () => { const s = await T.fresh(); for (let i = 0; i < 50 && s.crowd.list.filter((c) => c.state === 'waiting' && !c.path.length).length < 4; i++) await T.go(1); const f = s.debugArch('office'); await T.go(1); const c = s.crowd.list.find((x) => x.state === 'waiting' && !x.path.length && x.pos.z < -2 && !s.react.isFragileCust(x)); T.said.length = 0; const acts = new Set(); s.debugHit('ticket', c); await T.go(4, () => acts.add(f.person.action)); return { acts: [...acts], stray: T.N.more.stats.stray, said: T.said.map((x) => x.join('：')), back: f.person.action }; });
+    check('丟歪砸到後面的人：窗口這位蹲一下、回頭看、講一句', r.stray === 1 && r.acts.includes('cower') && r.acts.includes('peek') && r.said.length >= 1, r);
+    r = await run(async () => { const s = await T.fresh(), out = []; const M = T.N.more; for (const set of ['idle', 'perf', 'throw', 'shot', 'armed', 'again', 'again2']) { T.said.length = 0; if (set === 'throw') { s.ledger.log('throw_hit', 'x', { who: 'x' }); s.ledger.log('throw_hit', 'y', { who: 'y' }); } if (set === 'shot') M.shotT = M.t; if (set === 'armed') T.hold('pistol'); if (set === 'again') { T.hold(null); M.shotT = -99; } await T.go(0.3); M.report(); await T.go(4.5); out.push([set, M.stats.report, T.said.map((x) => x[1]).join('｜'), !!s.director.heard.size]); } return out; });
+    check('跟襄理報告：每次都有回話，看狀況', r.every((x) => x[2] && !/^…+$/.test(x[2])) && r[3][1] === 'repShot' && r[4][1] === 'repArmed' && r[2][1] === 'repThrow', r);
+    r = await run(async () => { const s = await T.fresh(); s.debugArch('office'); await T.go(1); s.svc.fake = 'pending'; T.said.length = 0; const acts = new Set(); T.N.more.fake(s.svc); await T.go(7, () => acts.add(s.svc?.customer.person.action)); return { acts: [...acts], said: T.said.map((x) => x.join('：')) }; });
+    check('抓到偽鈔：客人有反應', r.said.length >= 1 && r.acts.length >= 3, r);
+    r = await run(async () => { const s = await T.fresh(); for (let i = 0; i < 50 && s.crowd.list.filter((c) => c.state === 'waiting' && !c.path.length).length < 4; i++) await T.go(1); T.said.length = 0; T.N.more.back(); await T.go(7); return { n: T.N.more.stats.back, said: T.said.map((x) => x.join('：')) }; });
+    check('保釋回來：大廳的人看你、有人講話', r.n >= 3 && r.said.length >= 1, r);
+    r = await run(async () => {
+      const s = await T.fresh(), k = s.absurd.rocket, M = T.N.more; await T.go(1); k.riding = true; T.said.length = 0; const run = async (x, z, vx) => { k.pos.set(x, 0, z); for (let i = 0; i < 6; i++) { k.vel.set(vx, 0, 0); s.player.pos.set(k.pos.x, 0, k.pos.z); await T.go(0.3); } };
+      await run(-1.5, 2.3, 2.2); const a = { ...M.stats }; await run(-4, 2.3, 2); const b = { ...M.stats }; M.lookCd = {}; k.pos.set(-2, 0, 2.4); M.shot(); await T.go(2); return { a, b, c: { ...M.stats }, said: T.said.map((x) => x.join('：')) };
+    });
+    check('滑椅子、滑椅子開槍：珮珮姐和襄理有人看、有人講', r.a.coworker && r.b.bossRide && r.c.ooh && r.said.length >= 3, r);
+    r = await run(async () => {
+      const s = await T.fresh(), k = s.absurd.rocket, M = T.N.more; s.player.pos.set(0, 0, 1.05); const from = k.pos.clone(); let min = 9, sat = 0, t0 = 0; await T.go(110, (t) => { s.nextArrival = 9; if (s.pace) s.pace.item = null; if (M.stats.tour && !t0) t0 = t; min = Math.min(min, k.pos.distanceTo(s.player.pos)); if (s.coworker.sitHeight > 0.4) sat++; });
+      return { tour: M.stats.tour, t0: +t0.toFixed(0), min: +min.toFixed(1), moved: +k.pos.distanceTo(from).toFixed(1), at: k.pos.toArray().map((x) => +x.toFixed(1)), sat: +(sat / 10).toFixed(1), state: s.peipei.state, x: +s.coworker.group.position.x.toFixed(1), left: !!M.tour };
+    });
+    check('沒事的時候珮珮姐自己滑一下辦公椅，停在你旁邊，然後回座位', r.tour === 1 && r.min < 2.4 && !r.left && r.x < -2, r);
+    check('冷場：沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();
+  },
+  async mic() {
+    const page = await open(), run = (f) => page.evaluate(f); let r;
+    r = await run(async () => {
+      const s = await T.fresh(), out = []; for (let i = 0; i < 10; i++) {
+        if (i === 3) s.debugArch('office'); if (i === 6) s.debugArch('grandma'); if (i === 7) s.debugArch('uncle');
+        s.micCd = 0; s.voice.say({ name: '林襄理', person: s.boss, text: '大家記得，服務熱忱！微笑！', key: 'boss_patrol_0', tier: 'A', flow: true }); await T.go(1); T.said.length = 0; let at = null; 
+        const c = s.svc?.arrived ? (s.react.isFragileCust(s.svc.customer) ? 'soft' : 'cust') : 'none'; window.__game.player.onAction('quick:mic');
+        await T.go(1.2, (t) => { if (at === null && s.director.cur?.name === '3 號櫃檯廣播') at = t; }); out.push([c, T.N.more.mics.at(-1), at, s.director.cur?.text?.slice(0, 16)]); await T.go(8);
+      } return out;
+    });
+    const ids = r.map((x) => x[1]);
+    check('廣播：按下去 1 秒內一定開始播，別人在講也插隊', r.every((x) => x[2] !== null && x[2] <= 1), r);
+    check('廣播：同一句隔三次以上才會再用；長輩在窗口就請警衛倒水', ids.every((x, i) => x === 'water' || (x !== ids[i - 1] && x !== ids[i - 2])) && r.filter((x) => x[0] === 'soft').every((x) => x[1] === 'water'), ids);
+    check('廣播：沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();
+  },
+  async stage() {
+    const page = await open(), run = (f) => page.evaluate(f); let r;
+    r = await run(async () => {
+      const s = await T.fresh(), R = s.react.rage, M = T.N.more; for (let i = 0; i < 50 && s.crowd.list.filter((c) => c.state === 'waiting' && R.can(c)).length < 1; i++) await T.go(1);
+      const a = s.crowd.list.find((c) => c.state === 'waiting' && R.can(c)), c = s.debugArch(null, { cat: '關懷提問與阻詐', fragile: true }); R.only = 'bomb'; R.add(a, 2); a.rage.lvl = 3; a.rage.cap = 'war'; a.rage.next = 0; let war = 0;
+      const st = M.stage; await T.go(12, () => { s.svc && (s.svc.patience = 1); if (a.rage?.mode === 'war') war = 1; }); const still = s.svc?.customer === c; s.react.k.endService({}); s.svc = null; let t1 = 0; await T.go(20, (t) => { if (!t1 && a.rage?.mode === 'war') t1 = t; }); return { cat: c?.event?.cat, st, still, war, t1: +t1.toFixed(1), mode: a.rage?.mode ?? a.rageEnd };
+    });
+    check('窗口在擋詐騙：奧客先在外面瞪，辦完才翻櫃檯', r.st && !r.war && r.t1 > 0, r);
+    r = await run(async () => { const s = await T.fresh(); const c = s.debugArch('uncle'); await T.go(1); const a = T.N.hush; T.W.after.hit({ kind: 'customer', customer: c, person: c.person }, { weapon: 'whip', zone: 'body', power: 0.7, dir: new c.pos.constructor(0, 0, -1), at: c.pos.clone() }); const b = T.N.hush; await T.go(3); return { a, b, c: T.N.hush }; });
+    check('武器打中之後安靜 2.5 秒', !r.a && r.b && !r.c, r);
+    check('一次一件事：沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();
+  },
+  async law() {
+    const page = await open(), run = (f) => page.evaluate(f); let r;
+    const shoot = async (busy) => run(`(async () => {
+      const s = await T.fresh(), A = T.W.after, pol = s.police; for (let i = 0; i < 40 && s.crowd.waiting.length < 5; i++) await T.go(1);
+      const n0 = s.crowd.waiting.length; if (${busy}) { pol.job = { type: 'patrol', cleanup() {} }; pol.present = false; }
+      const snd = []; const pl = s.audio.play.bind(s.audio); s.audio.play = (n, o) => { if (/siren/.test(n)) snd.push(n + (o?.volume ?? 1)); return pl(n, o); };
+      T.hold('pistol'); A.shot('pistol', s.player.pos.clone()); T.hold(null); let goal = 0, tCome = 0, tIn = 0; const acts = new Set();
+      await T.go(75, (t) => { if (t < 3) for (const c of s.crowd.waiting) acts.add(c.person.action); if (A.goal()?.goal.includes('快到了')) goal += 0.1; if (!tCome && A.cops.state === 'coming') tCome = t; if (!tIn && (pol.present || pol.chasing)) tIn = t; });
+      return { n0, n1: s.crowd.waiting.length, acts: [...acts], snd, goal: +goal.toFixed(1), tCome: +tCome.toFixed(0), tIn: +tIn.toFixed(0), state: A.cops.state }; })()`);
+    r = await shoot(false); check('開一槍、收起來：50 秒內員警真的到，提示最多掛 13 秒，警笛分次', r.tIn > 0 && r.tIn <= 52 && r.goal <= 13 && r.snd.length >= 3, r);
+    r = await shoot(true); check('員警正在巡簽時開槍：照樣來處理', r.tIn > 0 && r.tIn <= 52 && r.goal <= 13, r);
+    r = await run(async () => { const s = await T.fresh(), pol = s.police; T.W.after.count.shots = 2; pol.call('report', { delay: 0 }); T.said.length = 0; await T.go(45); return T.said.filter((x) => /員/.test(x[0])).map((x) => x[1]); });
+    check('開過槍：員警勸導講槍聲，不講「東西不能丟」', r.some((x) => /槍聲/.test(x)) && !r.some((x) => /東西不能丟/.test(x)), r);
+    r = await run(async () => { const s = await T.fresh(), pol = s.police; const c = s.debugArch(null, { cat: '關懷提問與阻詐', fragile: true }); const t = []; const h = s.hud.toast.bind(s.hud); s.hud.toast = (x, ...a) => { t.push(x); return h(x, ...a); }; const use = () => { s.hover = { id: 'phone' }; window.__game.player.onAction('use'); }; use(); await T.go(0.5); use(); await T.go(0.5); s.svc && use(); return { cat: c?.event?.cat, asked: s.svc?.policeAsked, t, calls: pol.calls.map((x) => x.type), job: pol.job?.type }; });
+    check('報案電話打第二次：不會變成團購專線', r.t.length > 0 && !r.t.some((x) => /團購/.test(x)) && r.asked, r);
+    r = await run(async () => { const s = await T.fresh(); T.at(-1.6, 1.4); const w = s.coworker; let far = 0; const y0 = w.getHeadPosition(new w.group.position.constructor()).y; let low = 9; T.W.after.hit({ kind: 'coworker', person: w }, { weapon: 'shotgun', zone: 'body', power: 2.4, dir: new w.group.position.constructor(-1, 0, 0), at: w.group.position.clone() }); await T.go(4, () => { low = Math.min(low, w.getHeadPosition(new w.group.position.constructor()).y); }); T.said.length = 0; await T.go(8); return { y0: +y0.toFixed(2), low: +low.toFixed(2), after: +w.getHeadPosition(new w.group.position.constructor()).y.toFixed(2) }; });
+    check('珮珮姐吃霰彈：真的倒下，過一下爬起來', r.low < r.y0 - 0.5 && r.after > r.y0 - 0.25, r);
+    r = await run(async () => { const s = await T.fresh(); s.ledger.log('police_arrest', '你被員警開槍打中，倒地後上銬，架出大廳，回派出所做筆錄'); s.s.perf = 0; s.s.boss = 10; T.W.after.count.ended = 2; T.W.after.count.names.push('A101 高先生', 'A102 陳小姐'); s.endNow('bailed'); await T.go(1); return s.s.facts.weapons; });
+    check('日報：列出被打倒的是誰', r?.names?.length === 2, r);
+    check('警察：沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();
+  },
+};
+await Promise.all(Object.keys(G).filter((k) => only.includes(k)).map((k) => G[k]()));
+await close(); done();

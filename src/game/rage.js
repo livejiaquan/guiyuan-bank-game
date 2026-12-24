@@ -82,7 +82,7 @@ export class Rage {
   hit(c, { hard = false } = {}) {
     if (!this.can(c)) return false;
     let r = c.rage; const first = !r;
-    r ??= this.#start(c, hard ? 2 : 1); r.hits++;
+    r ??= this.#start(c, hard ? 2 : 1); r.hits++; r.hitT = this.time;
     if (r.mode === 'exit') return true;
     if (r.hits >= 3 && r.cap !== 'war') { r.cap = 'war'; if (r.mode === 'out') r.mode = 'stew'; }
     if (r.mode === 'war' && !r.climb && !r.jump) this.#daze(r);
@@ -91,9 +91,10 @@ export class Rage {
     // 夠狠才嚇得跑：連打好幾下
     if (r.lvl >= 3 && r.hits >= 6 && Math.random() < (r.type === 'bomb' ? 0.08 : 0.18) + (r.hits - 6) * 0.05) { this.#exit(r, 'scared'); return true; }
     this.#to(r, r.lvl + (hard ? 2 : 1)); r.next = r.mode === 'stew' ? 1.1 : Math.min(r.next, 0.7);
-    if (Math.random() < 0.6) this.r.later(0.6, () => { if (c.rage === r) this.#yell(r, 'up', { spice: Math.min(3, 1 + r.hits), hit: true }); });
+    if (!this.r.notice && Math.random() < 0.6) this.r.later(0.6, () => { if (c.rage === r) this.#yell(r, 'up', { spice: Math.min(3, 1 + r.hits), hit: true }); });
     return true;
   }
+  shout(c) { const r = c.rage; if (r) this.#yell(r, 'up', { spice: Math.min(3, 1 + r.hits), hit: true }); return !!r; } // 連續被丟（moments.js）
   // 你還手：手上那一下斷掉，揪著你的也放開，停一下才能再來
   #daze(r) {
     const s = this.s;
@@ -292,6 +293,8 @@ export class Rage {
   #storm(r) {
     const { c, p } = r, s = this.s, A = r.acts;
     if (s.police?.chasing || this.law) return this.#yield(r); // 警察在追你：這時候沒有人會再衝進來
+    const M = this.r.notice?.more; // 一次一件大事：窗口在擋詐騙、演對手戲、你剛開槍打中人，先在外面瞪。你剛剛才打他的不等
+    if (M && (M.stage || M.wait) && s.svc?.customer !== c && this.time - (r.hitT ?? -99) > 6) { r.next = 1; if (this.r.mayhem.bodies?.busy?.(p) || c.path.length) return; p.setAction(c.sit > 0.5 ? 'sit_arms_crossed' : 'arms_crossed'); return; }
     if (c.state !== 'visitor') this.#loose(r);
     if (r.type === 'victim' && !r.wept) { r.wept = true; p.setExpression('crying'); this.#yell(r, 'victim'); A.start(c, p, 'lie_down'); r.next = 5; if (Math.random() < 0.6) this.r.later(1.5, () => this.#boss('客人躺在地上')); return; }
     if (r.type === 'flop' && !r.wept) { r.wept = true; this.#yell(r, 'flop'); A.start(c, p, 'lie_down'); r.next = rnd(8, 12); return; }
