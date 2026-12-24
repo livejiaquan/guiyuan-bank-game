@@ -147,6 +147,8 @@ node tools/absurd-test.mjs              # 八個荒唐事件（ONLY=goat,coins �
 node tools/combo-test.mjs               # 武器 × 荒唐事件 × 對打接在一起的部分（ONLY=robber,rally 只跑幾個）
 node tools/talk-report.mjs               # 一班講幾句、被打斷、重複、插嘴、珮珮姐佔幾成（正常和亂玩各 3 局，約 40 秒）
 node tools/check-tts.mjs                 # 沒錄音的台詞：瀏覽器代唸、唸不出來、沒有語音功能，字幕和時間都要正常
+node tools/voice-coverage.mjs            # 每一句會講出來的話都有錄音：掃整個 src（含現場組字、直接上字幕），有缺就列出來。加了台詞一定要跑
+node tools/chaos-test.mjs --voices       # 亂玩時真的講到的句子有沒有錄音（加 --only 和 --seed 指定劇本、種子）；辨識核對結果在 docs/voices/語音核對.md
 node tools/check-casting.mjs             # 客人講的話跟年紀、性別、身分對不對得上（事件庫全部跑過，不用開瀏覽器）；改開場白或事件庫之後要跑
 python3 tools/gen_voices.py --provider gemini   # 照配音指示重錄，只錄有改的；要設 GOOGLE_APPLICATION_CREDENTIALS，累積 NT$170 自動停；對手戲加 --scenes 劇本資料夾 --cap-ntd 上限，另外記帳（說明在 tools/gemini_tts.py）
 python3 tools/check_recordings.py --report r.json   # 用本機語音辨識核對音檔和台詞（要另外裝 faster-whisper，見檔頭）
