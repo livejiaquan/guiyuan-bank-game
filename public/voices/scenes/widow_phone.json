@@ -1,0 +1,128 @@
+{
+"sc_widow_phone_a_1": {
+"seconds": 6.04
+},
+"sc_widow_phone_a_2": {
+"seconds": 4.55
+},
+"sc_widow_phone_a_3": {
+"seconds": 4.08
+},
+"sc_widow_phone_a_c1": {
+"seconds": 3.72
+},
+"sc_widow_phone_a_c2": {
+"seconds": 2.66
+},
+"sc_widow_phone_call_1": {
+"seconds": 0.75
+},
+"sc_widow_phone_call_2": {
+"seconds": 4.49
+},
+"sc_widow_phone_call_3": {
+"seconds": 3.45
+},
+"sc_widow_phone_call_4": {
+"seconds": 1.8
+},
+"sc_widow_phone_call_5": {
+"seconds": 3.0
+},
+"sc_widow_phone_fridge_1": {
+"seconds": 3.48
+},
+"sc_widow_phone_fridge_2": {
+"seconds": 2.75
+},
+"sc_widow_phone_fridge_c1": {
+"seconds": 3.87
+},
+"sc_widow_phone_fridge_c2": {
+"seconds": 2.55
+},
+"sc_widow_phone_hit_1": {
+"seconds": 3.62
+},
+"sc_widow_phone_hit_2": {
+"seconds": 1.44
+},
+"sc_widow_phone_leave_1": {
+"seconds": 3.8
+},
+"sc_widow_phone_leave_2": {
+"seconds": 1.93
+},
+"sc_widow_phone_month_1": {
+"seconds": 3.58
+},
+"sc_widow_phone_month_2": {
+"seconds": 3.11
+},
+"sc_widow_phone_month_3": {
+"seconds": 2.48
+},
+"sc_widow_phone_month_4": {
+"seconds": 2.86
+},
+"sc_widow_phone_mum_1": {
+"seconds": 5.81
+},
+"sc_widow_phone_mum_2": {
+"seconds": 4.65
+},
+"sc_widow_phone_mum_3": {
+"seconds": 4.57
+},
+"sc_widow_phone_mum_4": {
+"seconds": 2.65
+},
+"sc_widow_phone_stop_1": {
+"seconds": 2.26
+},
+"sc_widow_phone_stop_2": {
+"seconds": 3.77
+},
+"sc_widow_phone_stop_c1": {
+"seconds": 2.82
+},
+"sc_widow_phone_stop_c2": {
+"seconds": 5.26
+},
+"sc_widow_phone_wait_1": {
+"seconds": 2.67
+},
+"sc_widow_phone_wait_2": {
+"seconds": 3.72
+},
+"sc_widow_phone_wait_c1": {
+"seconds": 3.38
+},
+"sc_widow_phone_wait_c2": {
+"seconds": 3.13
+},
+"sc_widow_phone_who2_1": {
+"seconds": 4.29
+},
+"sc_widow_phone_who2_2": {
+"seconds": 6.8
+},
+"sc_widow_phone_who2_c1": {
+"seconds": 3.57
+},
+"sc_widow_phone_who2_c2": {
+"seconds": 2.62
+},
+"sc_widow_phone_who_1": {
+"seconds": 3.38
+},
+"sc_widow_phone_who_2": {
+"seconds": 4.37
+},
+"sc_widow_phone_who_c1": {
+"seconds": 2.32
+},
+"sc_widow_phone_who_c2": {
+"seconds": 3.08
+}
+}

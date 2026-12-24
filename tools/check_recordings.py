@@ -109,6 +109,11 @@ def spans(clip, words, sec):
     return out
 
 
+def wrong(r):
+    """台語句辨識不了，只看長度和音量。"""
+    return [b for b in r["bad"] if not r.get("tai") or b in ("太長", "太短", "音量")]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default=str(ROOT / "public" / "voices"))
@@ -116,6 +121,7 @@ def main():
     ap.add_argument("--model", default="small")
     ap.add_argument("--suspects", help="只驗這份報告裡可疑的")
     ap.add_argument("--scenes", help="驗對手戲：劇本資料夾")
+    ap.add_argument("--keys", help="只驗這些 key（檔案，一行一個）")
     ap.add_argument("--cuts", action="store_true", help="只跑有髒話要消音的句子，把時間點寫進 manifest")
     ap.add_argument("--threads", type=int, default=2)
     ap.add_argument("--max-minutes", type=float, default=60)
@@ -136,7 +142,10 @@ def main():
     rep = json.loads(rp.read_text(encoding="utf-8")) if rp.exists() else {}
     keys = [k for k in manifest if k in clips]
     if a.suspects:
-        keys = [k for k, r in json.loads(pathlib.Path(a.suspects).read_text(encoding="utf-8")).items() if r["bad"] and k in manifest]
+        keys = [k for k, r in json.loads(pathlib.Path(a.suspects).read_text(encoding="utf-8")).items() if wrong(r) and k in manifest]
+    if a.keys:
+        want = set(pathlib.Path(a.keys).read_text().split())
+        keys = [k for k in keys if k in want]
     if a.cuts:
         keys = [k for k in keys if clips[k].get("mute")]
     sha = {k: hashlib.sha1((folder / f"{k}.mp3").read_bytes()).hexdigest()[:12] for k in keys}
@@ -152,7 +161,7 @@ def main():
                     f.cancel()
                 break
             say, sec = clips[k]["say"], manifest[k]["seconds"]
-            segs, _ = model.transcribe(pcm(folder / f"{k}.mp3"), language="zh", beam_size=1, condition_on_previous_text=False, word_timestamps=bool(clips[k].get("mute")))
+            segs, _ = model.transcribe(pcm(folder / f"{k}.mp3"), language="zh", beam_size=1, condition_on_previous_text=False, chunk_length=10 if sec < 9.5 and a.model == "small" else 30, word_timestamps=bool(clips[k].get("mute")))
             segs = list(segs)
             heard = "".join(s.text for s in segs).strip()
             r, miss, extra = score(say, heard)
@@ -187,7 +196,7 @@ def main():
             d = json.loads(p.read_text(encoding="utf-8"))
             p.write_text(json.dumps({k: manifest[k] for k in d}, ensure_ascii=False, indent=0), encoding="utf-8")
     done = [rep[k] for k in keys if rep.get(k, {}).get("sha") == sha[k]]
-    bad = [r for r in done if r["bad"]]
+    bad = [r for r in done if wrong(r)]
     print(f"驗了 {len(done)}/{len(keys)}，平均相符 {sum(r['ratio'] for r in done) / max(1, len(done)):.3f}，可疑 {len(bad)}")
 
 

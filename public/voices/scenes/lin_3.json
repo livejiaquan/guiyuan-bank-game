@@ -1,0 +1,161 @@
+{
+"sc_lin_3_a_1": {
+"seconds": 3.1
+},
+"sc_lin_3_a_2": {
+"seconds": 3.91
+},
+"sc_lin_3_a_3": {
+"seconds": 4.96
+},
+"sc_lin_3_a_c1": {
+"seconds": 2.64
+},
+"sc_lin_3_a_c2": {
+"seconds": 4.45
+},
+"sc_lin_3_creative_1": {
+"seconds": 2.98
+},
+"sc_lin_3_creative_2": {
+"seconds": 2.63
+},
+"sc_lin_3_creative_3": {
+"seconds": 2.01
+},
+"sc_lin_3_creative_4": {
+"seconds": 3.37
+},
+"sc_lin_3_hit_1": {
+"seconds": 2.72
+},
+"sc_lin_3_hit_2": {
+"seconds": 1.38
+},
+"sc_lin_3_leave_1": {
+"seconds": 3.5
+},
+"sc_lin_3_leave_2": {
+"seconds": 2.45
+},
+"sc_lin_3_mic_1": {
+"seconds": 4.13
+},
+"sc_lin_3_mic_2": {
+"seconds": 2.29
+},
+"sc_lin_3_mic_c1": {
+"seconds": 2.4
+},
+"sc_lin_3_mic_c2": {
+"seconds": 3.9
+},
+"sc_lin_3_mum_1": {
+"seconds": 2.48
+},
+"sc_lin_3_mum_2": {
+"seconds": 2.7
+},
+"sc_lin_3_mum_3": {
+"seconds": 3.22
+},
+"sc_lin_3_mum_4": {
+"seconds": 3.42
+},
+"sc_lin_3_mum_5": {
+"seconds": 2.14
+},
+"sc_lin_3_open_1": {
+"seconds": 2.52
+},
+"sc_lin_3_open_2": {
+"seconds": 1.27
+},
+"sc_lin_3_open_3": {
+"seconds": 3.36
+},
+"sc_lin_3_open_c1": {
+"seconds": 3.11
+},
+"sc_lin_3_open_c2": {
+"seconds": 2.76
+},
+"sc_lin_3_overtime_1": {
+"seconds": 4.28
+},
+"sc_lin_3_overtime_2": {
+"seconds": 2.83
+},
+"sc_lin_3_overtime_c1": {
+"seconds": 2.11
+},
+"sc_lin_3_overtime_c2": {
+"seconds": 2.95
+},
+"sc_lin_3_second_1": {
+"seconds": 5.64
+},
+"sc_lin_3_second_2": {
+"seconds": 2.77
+},
+"sc_lin_3_second_3": {
+"seconds": 1.05
+},
+"sc_lin_3_second_c1": {
+"seconds": 3.65
+},
+"sc_lin_3_second_c2": {
+"seconds": 3.63
+},
+"sc_lin_3_sing2_1": {
+"seconds": 2.18
+},
+"sc_lin_3_sing2_2": {
+"seconds": 1.39
+},
+"sc_lin_3_sing2_3": {
+"seconds": 3.04
+},
+"sc_lin_3_sing2_c1": {
+"seconds": 3.04
+},
+"sc_lin_3_sing2_c2": {
+"seconds": 3.67
+},
+"sc_lin_3_sing_1": {
+"seconds": 0.38
+},
+"sc_lin_3_sing_2": {
+"seconds": 1.66
+},
+"sc_lin_3_sing_c1": {
+"seconds": 2.24
+},
+"sc_lin_3_sing_c2": {
+"seconds": 2.49
+},
+"sc_lin_3_why_1": {
+"seconds": 3.89
+},
+"sc_lin_3_why_2": {
+"seconds": 2.37
+},
+"sc_lin_3_why_c1": {
+"seconds": 0.66
+},
+"sc_lin_3_why_c2": {
+"seconds": 3.43
+},
+"sc_lin_3_yes_1": {
+"seconds": 0.94
+},
+"sc_lin_3_yes_2": {
+"seconds": 3.26
+},
+"sc_lin_3_yes_3": {
+"seconds": 2.3
+},
+"sc_lin_3_yes_4": {
+"seconds": 2.56
+}
+}

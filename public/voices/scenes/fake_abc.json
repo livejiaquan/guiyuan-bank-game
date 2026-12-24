@@ -1,0 +1,131 @@
+{
+"sc_fake_abc_a_1": {
+"seconds": 4.96
+},
+"sc_fake_abc_a_2": {
+"seconds": 4.97
+},
+"sc_fake_abc_a_c1": {
+"seconds": 2.64
+},
+"sc_fake_abc_a_c2": {
+"seconds": 3.4
+},
+"sc_fake_abc_bus_1": {
+"seconds": 4.77
+},
+"sc_fake_abc_bus_2": {
+"seconds": 4.7
+},
+"sc_fake_abc_bus_3": {
+"seconds": 4.54
+},
+"sc_fake_abc_bus_4": {
+"seconds": 3.89
+},
+"sc_fake_abc_english_1": {
+"seconds": 1.98
+},
+"sc_fake_abc_english_2": {
+"seconds": 2.32
+},
+"sc_fake_abc_english_c1": {
+"seconds": 3.19
+},
+"sc_fake_abc_english_c2": {
+"seconds": 1.58
+},
+"sc_fake_abc_five_1": {
+"seconds": 2.72
+},
+"sc_fake_abc_five_2": {
+"seconds": 3.47
+},
+"sc_fake_abc_five_3": {
+"seconds": 1.99
+},
+"sc_fake_abc_five_c1": {
+"seconds": 3.33
+},
+"sc_fake_abc_five_c2": {
+"seconds": 3.0
+},
+"sc_fake_abc_hit_1": {
+"seconds": 4.09
+},
+"sc_fake_abc_hit_2": {
+"seconds": 3.25
+},
+"sc_fake_abc_hmm_1": {
+"seconds": 3.41
+},
+"sc_fake_abc_hmm_2": {
+"seconds": 3.26
+},
+"sc_fake_abc_hmm_c1": {
+"seconds": 4.08
+},
+"sc_fake_abc_hmm_c2": {
+"seconds": 2.56
+},
+"sc_fake_abc_leave_1": {
+"seconds": 2.99
+},
+"sc_fake_abc_leave_2": {
+"seconds": 1.85
+},
+"sc_fake_abc_leave_3": {
+"seconds": 2.62
+},
+"sc_fake_abc_mum_1": {
+"seconds": 2.68
+},
+"sc_fake_abc_mum_2": {
+"seconds": 2.71
+},
+"sc_fake_abc_mum_3": {
+"seconds": 4.11
+},
+"sc_fake_abc_mum_4": {
+"seconds": 2.05
+},
+"sc_fake_abc_native_1": {
+"seconds": 3.92,
+"mute": [
+"機車"
+]
+},
+"sc_fake_abc_native_2": {
+"seconds": 4.44
+},
+"sc_fake_abc_native_3": {
+"seconds": 2.99
+},
+"sc_fake_abc_native_4": {
+"seconds": 1.63
+},
+"sc_fake_abc_passport_1": {
+"seconds": 4.24
+},
+"sc_fake_abc_passport_2": {
+"seconds": 4.9
+},
+"sc_fake_abc_passport_c1": {
+"seconds": 4.03
+},
+"sc_fake_abc_passport_c2": {
+"seconds": 2.51
+},
+"sc_fake_abc_save_1": {
+"seconds": 4.24
+},
+"sc_fake_abc_save_2": {
+"seconds": 4.12
+},
+"sc_fake_abc_save_c1": {
+"seconds": 3.15
+},
+"sc_fake_abc_save_c2": {
+"seconds": 3.22
+}
+}

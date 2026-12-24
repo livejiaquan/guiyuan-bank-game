@@ -1,0 +1,176 @@
+{
+"sc_mule_3_a_1": {
+"seconds": 3.0
+},
+"sc_mule_3_a_2": {
+"seconds": 2.53,
+"mute": [
+"幹"
+]
+},
+"sc_mule_3_a_c1": {
+"seconds": 4.12
+},
+"sc_mule_3_a_c2": {
+"seconds": 3.39
+},
+"sc_mule_3_brawl_1": {
+"seconds": 1.67
+},
+"sc_mule_3_brawl_2": {
+"seconds": 1.71
+},
+"sc_mule_3_brawl_3": {
+"seconds": 2.77
+},
+"sc_mule_3_brawl_4": {
+"seconds": 1.32
+},
+"sc_mule_3_brawl_5": {
+"seconds": 4.85
+},
+"sc_mule_3_call_1": {
+"seconds": 3.23
+},
+"sc_mule_3_call_2": {
+"seconds": 2.93
+},
+"sc_mule_3_call_3": {
+"seconds": 2.54
+},
+"sc_mule_3_call_c1": {
+"seconds": 2.4
+},
+"sc_mule_3_call_c2": {
+"seconds": 4.61
+},
+"sc_mule_3_chase_1": {
+"seconds": 1.19
+},
+"sc_mule_3_chase_2": {
+"seconds": 2.56
+},
+"sc_mule_3_chase_3": {
+"seconds": 2.73
+},
+"sc_mule_3_chase_4": {
+"seconds": 1.73
+},
+"sc_mule_3_chase_5": {
+"seconds": 1.14
+},
+"sc_mule_3_form_1": {
+"seconds": 4.99
+},
+"sc_mule_3_form_2": {
+"seconds": 2.9
+},
+"sc_mule_3_form_3": {
+"seconds": 2.01
+},
+"sc_mule_3_form_4": {
+"seconds": 4.68
+},
+"sc_mule_3_form_5": {
+"seconds": 1.65
+},
+"sc_mule_3_hand_1": {
+"seconds": 1.89
+},
+"sc_mule_3_hand_2": {
+"seconds": 3.29
+},
+"sc_mule_3_hand_c1": {
+"seconds": 3.62
+},
+"sc_mule_3_hand_c2": {
+"seconds": 3.31
+},
+"sc_mule_3_hao_1": {
+"seconds": 2.49
+},
+"sc_mule_3_hao_2": {
+"seconds": 3.43
+},
+"sc_mule_3_hao_3": {
+"seconds": 3.24
+},
+"sc_mule_3_hao_c1": {
+"seconds": 1.83
+},
+"sc_mule_3_hao_c2": {
+"seconds": 3.26
+},
+"sc_mule_3_hit_1": {
+"seconds": 2.56
+},
+"sc_mule_3_hit_2": {
+"seconds": 2.2
+},
+"sc_mule_3_leave_1": {
+"seconds": 1.89
+},
+"sc_mule_3_leave_2": {
+"seconds": 3.89
+},
+"sc_mule_3_mum_1": {
+"seconds": 3.59
+},
+"sc_mule_3_mum_2": {
+"seconds": 2.26
+},
+"sc_mule_3_mum_3": {
+"seconds": 2.47
+},
+"sc_mule_3_mum_4": {
+"seconds": 5.1
+},
+"sc_mule_3_smile_1": {
+"seconds": 2.29
+},
+"sc_mule_3_smile_2": {
+"seconds": 3.14
+},
+"sc_mule_3_smile_3": {
+"seconds": 2.18
+},
+"sc_mule_3_smile_4": {
+"seconds": 4.98
+},
+"sc_mule_3_stare_1": {
+"seconds": 1.86
+},
+"sc_mule_3_stare_2": {
+"seconds": 3.28
+},
+"sc_mule_3_stare_c1": {
+"seconds": 2.89
+},
+"sc_mule_3_stare_c2": {
+"seconds": 2.53
+},
+"sc_mule_3_use_1": {
+"seconds": 2.97
+},
+"sc_mule_3_use_2": {
+"seconds": 3.71
+},
+"sc_mule_3_use_c1": {
+"seconds": 1.45
+},
+"sc_mule_3_use_c2": {
+"seconds": 2.86
+},
+"sc_mule_3_write_1": {
+"seconds": 1.6
+},
+"sc_mule_3_write_2": {
+"seconds": 2.06
+},
+"sc_mule_3_write_c1": {
+"seconds": 3.44
+},
+"sc_mule_3_write_c2": {
+"seconds": 4.72
+}
+}

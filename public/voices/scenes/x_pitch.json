@@ -1,0 +1,140 @@
+{
+"sc_x_pitch_a_1": {
+"seconds": 3.14
+},
+"sc_x_pitch_a_2": {
+"seconds": 3.44
+},
+"sc_x_pitch_a_3": {
+"seconds": 1.74
+},
+"sc_x_pitch_a_4": {
+"seconds": 1.08
+},
+"sc_x_pitch_a_c1": {
+"seconds": 2.97
+},
+"sc_x_pitch_a_c2": {
+"seconds": 3.75
+},
+"sc_x_pitch_clash_1": {
+"seconds": 3.96
+},
+"sc_x_pitch_clash_2": {
+"seconds": 3.33
+},
+"sc_x_pitch_clash_3": {
+"seconds": 2.3
+},
+"sc_x_pitch_clash_c1": {
+"seconds": 4.03
+},
+"sc_x_pitch_clash_c2": {
+"seconds": 3.12
+},
+"sc_x_pitch_hit_1": {
+"seconds": 2.47
+},
+"sc_x_pitch_hit_2": {
+"seconds": 2.4
+},
+"sc_x_pitch_judge_1": {
+"seconds": 2.77
+},
+"sc_x_pitch_judge_2": {
+"seconds": 3.14
+},
+"sc_x_pitch_judge_3": {
+"seconds": 1.37
+},
+"sc_x_pitch_judge_4": {
+"seconds": 1.58
+},
+"sc_x_pitch_judge_c1": {
+"seconds": 3.24
+},
+"sc_x_pitch_judge_c2": {
+"seconds": 4.05
+},
+"sc_x_pitch_leave_1": {
+"seconds": 3.31
+},
+"sc_x_pitch_leave_2": {
+"seconds": 2.66
+},
+"sc_x_pitch_merge_1": {
+"seconds": 4.28
+},
+"sc_x_pitch_merge_2": {
+"seconds": 2.95
+},
+"sc_x_pitch_merge_3": {
+"seconds": 2.39
+},
+"sc_x_pitch_merge_4": {
+"seconds": 2.49
+},
+"sc_x_pitch_merge_5": {
+"seconds": 0.73
+},
+"sc_x_pitch_merge_6": {
+"seconds": 2.8
+},
+"sc_x_pitch_mum_1": {
+"seconds": 2.85
+},
+"sc_x_pitch_mum_2": {
+"seconds": 3.13
+},
+"sc_x_pitch_mum_3": {
+"seconds": 4.58
+},
+"sc_x_pitch_mum_4": {
+"seconds": 1.73
+},
+"sc_x_pitch_mum_5": {
+"seconds": 2.3
+},
+"sc_x_pitch_riot_1": {
+"seconds": 3.81
+},
+"sc_x_pitch_riot_2": {
+"seconds": 5.12
+},
+"sc_x_pitch_riot_3": {
+"seconds": 3.24
+},
+"sc_x_pitch_riot_4": {
+"seconds": 1.47
+},
+"sc_x_pitch_riot_5": {
+"seconds": 2.51
+},
+"sc_x_pitch_riot_6": {
+"seconds": 2.02
+},
+"sc_x_pitch_rules_1": {
+"seconds": 2.99
+},
+"sc_x_pitch_rules_2": {
+"seconds": 3.09
+},
+"sc_x_pitch_rules_c1": {
+"seconds": 3.79
+},
+"sc_x_pitch_rules_c2": {
+"seconds": 3.51
+},
+"sc_x_pitch_swap_1": {
+"seconds": 3.02
+},
+"sc_x_pitch_swap_2": {
+"seconds": 3.78
+},
+"sc_x_pitch_swap_c1": {
+"seconds": 3.62
+},
+"sc_x_pitch_swap_c2": {
+"seconds": 2.31
+}
+}
