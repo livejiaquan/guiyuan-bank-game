@@ -56,6 +56,7 @@ export const BANK = {
   microwave_hum: { files: ['microwave_hum_1'], gain: 1, vary: 0, loop: 3.0 },
   coin_counter: { files: ['coin_counter_1'], gain: 1, vary: 0, loop: 2.4 },
   garbage_truck: { files: ['garbage_truck_1'], gain: 1, vary: 0 },
+  car_pull_away: { files: ['car_pull_away_1'], gain: 1, vary: 0 },
   queue_chime: { files: ['queue_chime_1'], gain: 1, vary: 0, synth: true },
   count_done_beep: { files: ['count_done_beep_1'], gain: 1, vary: 0, synth: true },
   atm_key: { files: ['atm_key_1'], gain: 1, vary: 0.01, synth: true },
