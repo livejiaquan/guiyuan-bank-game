@@ -5,13 +5,22 @@
   "needs": [],
   "weight": 1,
   "todo": ["代辦開戶的實際規定（本人未到場可否辦理、需要哪些文件）待真櫃員校對"],
+  "start": "open",
   "cast": {
-    "npc": {"name": "媽寶的媽", "look": {"arch": "auntie", "outfit": "花襯衫、防曬袖套、大包包", "prop": "兒童水壺"}, "voice": "Vindemiatrix", "persona": "六十多歲女性。聲音軟、碎、停不下來，國語帶自然台灣腔。對兒子的事什麼都大驚小怪，對別人的事什麼都直接問。是真的愛他，也真的不知道怎麼停。"},
-    "phone": {"name": "四十二歲的小朋友", "look": {"arch": "office", "outfit": "襯衫、識別證", "prop": "號碼牌"}, "voice": "Enceladus", "persona": "四十二歲男性，媽寶的媽的兒子。聲音低、穩、成熟，標準國語，語速慢。完全是正常的大人，早就習慣媽媽這樣，無奈裡有疼惜，從不對她大聲。"},
+    "npc": {"name": "媽寶的媽", "look": {"arch":"auntie","outfit":"花襯衫、防曬袖套、大包包","prop":"兒童水壺"}, "voice": "Vindemiatrix", "persona": "六十多歲女性。聲音軟、碎、停不下來，國語帶自然台灣腔。對兒子的事什麼都大驚小怪，對別人的事什麼都直接問。是真的愛他，也真的不知道怎麼停。"},
+    "phone": {"name": "四十二歲的小朋友", "look": {"arch":"office","outfit":"襯衫、識別證","prop":"號碼牌"}, "voice": "Enceladus", "persona": "四十二歲男性，媽寶的媽的兒子。聲音低、穩、成熟，標準國語，語速慢。完全是正常的大人，早就習慣媽媽這樣，無奈裡有疼惜，從不對她大聲。"},
     "crowd": {"name": "排隊的先生", "voice": "Iapetus", "persona": "四十一歲男性，等候區的客人。聲音疲倦，國語帶一般台灣腔，像三天沒睡好，隨口插話。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，辦什麼", "who": "you", "say": "您好，請問要辦什麼？", "how": "微笑，看到兒童水壺就知道不妙", "tone": "polite", "to": "a"},
+        {"label": "又幫兒子辦？", "who": "you", "say": "又幫兒子辦？他今年幾歲？", "how": "筆停下來，抬頭看她", "tone": "snarky", "to": "age"},
+        {"label": "本人沒來不能辦", "who": "you", "say": "本人沒來，不能辦。", "how": "先講清楚，手按著表格", "tone": "blunt", "to": "must"}
+      ],
+      "silence": "assess"
+    },
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "小姐，我來幫我兒子開戶。", "how": "笑咪咪，語氣像幫小孩報名才藝班", "mood": "polite", "vol": "normal", "cam": "push"},
@@ -21,18 +30,18 @@
         {"label": "開戶要本人來", "who": "you", "say": "不好意思，開戶要本人過來喔。", "how": "標準微笑，標準句子，今天講第八次了", "tone": "polite", "to": "must"},
         {"label": "我拿貼紙給他", "who": "you", "say": "弟弟喜歡什麼？我拿貼紙給他。", "how": "是真心的，已經拉開抽屜在找", "tone": "warm", "to": "sticker"}
       ],
-      "silence": "hush"
+      "silence": "assess"
     },
     "must": {
       "lines": [
-        {"id": "must_1", "who": "npc", "text": "要本人？他才剛睡醒欸！", "say": "<gasp> 要本人？他才剛睡醒欸！", "how": "倒抽一口氣，像聽到要抽血", "mood": "scared", "vol": "loud", "cam": "push", "act": "heart"},
-        {"id": "must_2", "who": "npc", "text": "你小聲一點，會嚇到他。", "how": "馬上壓低，食指放嘴巴，看一眼門外", "mood": "whisper", "vol": "whisper", "cam": "close"}
+        {"id": "must_r1", "who": "npc", "text": "規定是人訂的！你去改！", "how": "兒童水壺往櫃檯一敲", "mood": "angry", "vol": "loud", "cam": "push", "act": "slam"},
+        {"id": "must_r2", "who": "npc", "text": "他被嚇到，晚上睡不好，你負責？", "how": "壓低聲音，像在恐嚇", "mood": "angry", "vol": "low", "cam": "close"}
       ],
       "choices": [
         {"label": "弟弟幾歲", "who": "you", "say": "那弟弟，今年幾歲？", "how": "筆停在表格上，有不好的預感，維持微笑", "tone": "deadpan", "to": "age"},
-        {"label": "我去車上辦", "who": "you", "say": "還是我出去，在車窗旁邊幫他辦？", "how": "客氣到底，其實是在酸，沒想到對方會當真", "tone": "snarky", "to": "car"}
+        {"label": "我去車上辦", "who": "you", "say": "還是我出去，在車窗旁邊幫他辦？", "how": "客氣到底，其實是在酸，沒想到對方會當真", "tone": "snarky", "to": "ring"}
       ],
-      "silence": "ring"
+      "silence": "back"
     },
     "sticker": {
       "lines": [
@@ -40,20 +49,8 @@
         {"id": "sticker_2", "who": "npc", "text": "才四十二歲而已，還是小朋友啊！", "how": "順口補充，理所當然，寵愛地笑", "mood": "smug", "vol": "normal"}
       ],
       "choices": [
-        {"label": "貼紙我先收回", "who": "you", "say": "……那貼紙，我先收回來。", "how": "手停在半空，慢慢把抽屜推回去", "tone": "deadpan", "to": "marry"},
+        {"label": "貼紙我先收回", "who": "you", "say": "……那貼紙，我先收回來。", "how": "手停在半空，慢慢把抽屜推回去", "tone": "deadpan", "to": "war"},
         {"label": "恐龍都成年了", "who": "you", "say": "四十二歲，恐龍都成年了。", "how": "很認真地算，語氣平得像在報匯率", "tone": "snarky", "to": "ring"}
-      ],
-      "silence": "assess"
-    },
-    "hush": {
-      "lines": [
-        {"id": "hush_1", "who": "npc", "text": "對對對，就是這樣，小小聲。", "how": "氣音，非常滿意，以為你在配合", "mood": "cheerful", "vol": "whisper", "cam": "close"},
-        {"id": "hush_2", "who": "npc", "text": "我講話也很小聲，都是為了他。", "how": "氣音，說得很犧牲，完全忘記自己平常多大聲", "mood": "smug", "vol": "whisper"},
-        {"id": "hush_3", "who": "npc", "text": "四十二歲，最難帶了。", "say": "<sigh> 四十二歲，最難帶了。", "how": "氣音嘆氣，媽媽之間交流的口氣", "mood": "whisper", "vol": "whisper"}
-      ],
-      "choices": [
-        {"label": "（小聲）要本人", "who": "you", "say": "（小聲）不好意思，要本人來。", "how": "用氣音講規定，一個字都沒有少；「（小聲）」三個字不唸，整句用氣音", "tone": "deadpan", "to": "ring"},
-        {"label": "（小聲）幾歲好帶", "who": "you", "say": "（小聲）那幾歲，比較好帶？", "how": "氣音，明知道不該問，還是問了；「（小聲）」三個字不唸，整句用氣音", "tone": "warm", "to": "marry"}
       ],
       "silence": "assess"
     },
@@ -61,36 +58,14 @@
       "lines": [
         {"id": "age_1", "who": "npc", "text": "才四十二歲而已，還是小朋友啊！", "say": "<sigh> 才四十二歲而已，還是小朋友啊！", "how": "揮揮手，覺得你大驚小怪", "mood": "smug", "vol": "normal"},
         {"id": "age_2", "who": "crowd", "text": "我四十一，我有三個小孩。", "how": "沒有抬頭，累到沒有起伏", "mood": "neutral", "vol": "normal", "cam": "two"},
-        {"id": "age_3", "who": "npc", "text": "唉唷，那你媽媽怎麼沒陪你來？", "how": "真心替他擔心，馬上轉過去", "mood": "scared", "vol": "normal", "cam": "two"},
+        {"id": "age_3", "who": "npc", "text": "唉唷，那你媽媽怎麼沒陪你來？", "how": "真心替他擔心，馬上轉過去", "mood": "smug", "vol": "normal", "cam": "two"},
         {"id": "age_4", "who": "npc", "text": "欸，小姐，你結婚了沒？會不會煮飯？", "how": "轉回來上下打量，聲音變得很親", "mood": "whisper", "vol": "low", "cam": "close", "act": "lean_in"}
       ],
       "choices": [
         {"label": "會，泡麵", "who": "you", "say": "會，泡麵。加蛋算進階。", "how": "毫不猶豫，像在報證照", "tone": "snarky", "to": "noodle"},
-        {"label": "那他會嗎", "who": "you", "say": "那他呢？他會不會煮飯？", "how": "笑容沒變，把問題原封不動推回去", "tone": "blunt", "to": "cook"}
+        {"label": "那他會嗎", "who": "you", "say": "那他呢？他會不會煮飯？", "how": "笑容沒變，把問題原封不動推回去", "tone": "blunt", "to": "war"}
       ],
       "silence": "assess"
-    },
-    "marry": {
-      "lines": [
-        {"id": "marry_1", "who": "npc", "text": "小姐，你很會帶小孩欸。", "how": "越看越滿意，聲音放低，靠過來", "mood": "whisper", "vol": "low", "cam": "close", "act": "lean_in"},
-        {"id": "marry_2", "who": "npc", "text": "你結婚了沒？會不會煮飯？", "how": "兩題連著問，中間沒有換氣", "mood": "cheerful", "vol": "normal"}
-      ],
-      "choices": [
-        {"label": "會，泡麵", "who": "you", "say": "會，泡麵。加蛋算進階。", "how": "毫不猶豫，像在報證照", "tone": "snarky", "to": "noodle"},
-        {"label": "那他會嗎", "who": "you", "say": "那他呢？他會不會煮飯？", "how": "笑容沒變，把問題原封不動推回去", "tone": "blunt", "to": "cook"}
-      ],
-      "silence": "assess"
-    },
-    "car": {
-      "lines": [
-        {"id": "car_1", "who": "npc", "text": "可以喔？那你敲窗戶，要敲三下。", "how": "完全當真，感激，開始交代注意事項", "mood": "cheerful", "vol": "normal"},
-        {"id": "car_2", "who": "npc", "text": "敲兩下他以為是警察，會趴下去。", "how": "氣音，很嚴肅，這是重點", "mood": "whisper", "vol": "whisper", "cam": "close"}
-      ],
-      "choices": [
-        {"label": "他怎麼上班", "who": "you", "say": "那他平常，怎麼去上班？", "how": "筆已經放下了，純粹想知道", "tone": "deadpan", "to": "work"},
-        {"label": "那敲四下呢", "who": "you", "say": "那敲四下呢？", "how": "明知道不該問，停一拍，還是問了", "tone": "snarky", "to": "four"}
-      ],
-      "silence": "ring"
     },
     "ring": {
       "lines": [
@@ -100,27 +75,18 @@
       ],
       "choices": [
         {"label": "先生您好", "who": "you", "say": "先生您好，請問要辦什麼？", "how": "越過媽媽看他，鬆一口氣，終於有大人來了", "tone": "polite", "to": "son"},
-        {"label": "弟弟好勇敢", "who": "you", "say": "哇，弟弟自己走進來，好勇敢喔。", "how": "幼兒園老師的聲音，對著四十二歲的男人", "tone": "snarky", "to": "brave"}
+        {"label": "弟弟好勇敢", "who": "you", "say": "哇，弟弟自己走進來，好勇敢喔。", "how": "幼兒園老師的聲音，對著四十二歲的男人", "tone": "snarky", "to": "war"}
       ],
       "silence": "proud"
     },
     "son": {
       "lines": [
         {"id": "son_1", "who": "phone", "text": "我想開一個，我媽看不到的帳戶。", "how": "微微彎腰，壓低聲音，很有禮貌", "mood": "whisper", "vol": "low", "cam": "close", "act": "lean_in"},
-        {"id": "son_2", "who": "npc", "text": "什麼帳戶，媽媽看不到！", "how": "從旁邊擠進來，每個字都聽得一清二楚", "mood": "angry", "vol": "loud", "cam": "two"},
-        {"id": "son_3", "who": "phone", "text": "……就是這種帳戶。", "say": "<sigh> 就是，這種帳戶。", "how": "閉一下眼睛，平靜地說完", "mood": "complain", "vol": "low", "cam": "hold"}
+        {"id": "son_2", "who": "npc", "text": "什麼帳戶，媽媽看不到！", "how": "從旁邊擠進來，每個字都聽得一清二楚", "mood": "furious", "vol": "loud", "cam": "two"},
+        {"id": "son_3", "who": "phone", "text": "……就是這種帳戶。", "say": "<sigh> 就是，這種帳戶。", "how": "閉一下眼睛，平靜地說完", "mood": "complain", "vol": "low", "cam": "hold"},
+        {"id": "son_4", "who": "npc", "text": "是你教他的！你這個行員！", "how": "兒子不能罵，馬上轉過來找你，鞋子踩上櫃檯", "mood": "furious", "vol": "shout", "cam": "push", "act": "climb"}
       ],
-      "end": {"outcome": "stay_served", "log": "本人到場。來賓洽詢僅本人可查詢之帳戶，家屬於現場表示異議。", "set": ["mama_met"]}
-    },
-    "brave": {
-      "lines": [
-        {"id": "brave_1", "who": "phone", "text": "謝謝。我底下，帶三十個人。", "how": "面不改色，有禮貌地收下稱讚", "mood": "polite", "vol": "normal", "cam": "two"},
-        {"id": "brave_2", "who": "npc", "text": "對！他國小也是當班長！", "how": "馬上接話，驕傲得不得了", "mood": "cheerful", "vol": "loud"},
-        {"id": "brave_3", "who": "phone", "text": "媽。我四十二歲了。", "how": "很輕，不是生氣，講過很多次", "mood": "complain", "vol": "low", "cam": "close"},
-        {"id": "brave_4", "who": "npc", "text": "媽媽知道。水壺有沒有帶？", "how": "聲音也跟著小下來，還是問了", "mood": "cheerful", "vol": "low"},
-        {"id": "brave_5", "who": "phone", "text": "……有。", "how": "停很久，認了，有一點笑意", "mood": "neutral", "vol": "low", "cam": "hold"}
-      ],
-      "end": {"outcome": "stay_served", "log": "本人到場。經確認有攜帶水壺。", "set": ["mama_met"]}
+      "end": {"outcome": "war_son", "log": "本人到場洽詢僅本人可查詢之帳戶。家屬認定係行員教唆，並攀登櫃檯。", "set": ["mama_met"]}
     },
     "proud": {
       "lines": [
@@ -129,90 +95,56 @@
         {"id": "proud_3", "who": "phone", "text": "我知道啊。", "how": "停一下，語氣很平常", "mood": "neutral", "vol": "low", "cam": "two"},
         {"id": "proud_4", "who": "phone", "text": "我那天，有走慢一點。", "how": "輕輕說完，像在講一件小事", "mood": "cheerful", "vol": "low", "cam": "hold"}
       ],
-      "end": {"outcome": "stay_served", "log": "本人到場。母子於窗口前短暫交談，後續業務由本人自行辦理。", "set": ["mama_soft", "mama_met"]}
+      "end": {"outcome": "stay_served", "log": "本人到場。母子於窗口前短暫交談，後續業務由本人自行辦理。", "set": ["mama_soft","mama_met"]}
     },
     "noodle": {
       "lines": [
-        {"id": "noodle_1", "who": "npc", "text": "加蛋喔……", "how": "抬頭看天花板，心裡在打分數，拖得很長", "mood": "neutral", "vol": "low", "cam": "close"},
-        {"id": "noodle_2", "who": "npc", "text": "可以教。你休禮拜幾？", "how": "突然下定決心，翻出行事曆", "mood": "cheerful", "vol": "normal"},
-        {"id": "noodle_3", "who": "npc", "text": "我搬過去，教你們兩個。", "how": "當成最大的好消息，慢慢說", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}
+        {"id": "noodle_r1", "who": "npc", "text": "泡麵？你配不上我兒子！", "how": "上下打量，手揮一揮", "mood": "angry", "vol": "loud", "cam": "push"},
+        {"id": "noodle_r2", "who": "npc", "text": "不過可以來打掃。禮拜六，八點。", "how": "改口很快，像在施捨", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"},
+        {"id": "noodle_r3", "who": "you", "text": "我禮拜六休假。", "how": "嘴巴在笑，眼睛沒有", "mood": "neutral", "vol": "low"},
+        {"id": "noodle_4", "who": "boss", "text": "桂圓！去！顧客至上！", "how": "探出頭，連幾點都幫你記了", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "noodle_5", "who": "npc", "text": "廁所要用跪的刷喔。", "how": "拍拍你的手，滿意地走掉", "mood": "smug", "vol": "normal", "cam": "close"}
       ],
-      "end": {"outcome": "wait_ticket", "log": "來賓詢問承辦行員排休日期，已婉拒。開戶請本人另行到場。", "set": ["mama_met"]}
-    },
-    "cook": {
-      "lines": [
-        {"id": "cook_1", "who": "npc", "text": "他怎麼會！他連瓦斯都不敢開！", "how": "覺得問題太荒謬，揮手，音量上來", "mood": "scared", "vol": "loud"},
-        {"id": "cook_2", "who": "npc", "text": "……我如果不在了，誰煮給他吃。", "how": "笑容還在臉上，聲音已經掉下去，像不小心講出來的", "mood": "neutral", "vol": "low", "cam": "hold"}
-      ],
-      "choices": [
-        {"label": "讓他自己抽號碼", "who": "you", "say": "那從今天開始，讓他自己抽號碼牌。", "how": "收起服務腔，慢慢說，沒有要教訓人", "tone": "warm", "to": "let_go"},
-        {"label": "電鍋按下去就好", "who": "you", "say": "電鍋，按下去就好。", "how": "不會安慰人，只好講實際的，語氣笨拙", "tone": "deadpan", "to": "cooker"}
-      ],
-      "silence": "quiet"
-    },
-    "let_go": {
-      "lines": [
-        {"id": "let_go_1", "who": "npc", "text": "……他如果按錯呢？", "how": "想了很久，是真的在擔心", "mood": "scared", "vol": "low", "cam": "close"},
-        {"id": "let_go_2", "who": "you", "text": "按錯，就再抽一張。", "how": "很輕，像在說一件很小的事", "mood": "neutral", "vol": "low"},
-        {"id": "let_go_3", "who": "npc", "text": "……也是喔。", "how": "第一次停下來，慢慢點頭", "mood": "neutral", "vol": "low", "cam": "hold"},
-        {"id": "let_go_4", "who": "npc", "text": "那我躲在柱子後面看，可以嗎？", "how": "氣音，討價還價，她已經盡力了", "mood": "whisper", "vol": "whisper", "cam": "close", "act": "lean_in"}
-      ],
-      "end": {"outcome": "wait_ticket", "log": "已告知開戶須本人到場。來賓同意由其子自行抽號，並申請於柱子後方觀看。", "set": ["mama_soft", "mama_met"]}
-    },
-    "cooker": {
-      "lines": [
-        {"id": "cooker_1", "who": "npc", "text": "……他小時候，有自己按過一次。", "how": "想起來了，臉慢慢軟下來", "mood": "neutral", "vol": "normal", "cam": "close"},
-        {"id": "cooker_2", "who": "npc", "text": "插頭沒有插。", "how": "停一拍，據實以告", "mood": "neutral", "vol": "low"},
-        {"id": "cooker_3", "who": "npc", "text": "他等了兩個小時，還跟我說，快好了。", "how": "笑著講，講到最後聲音有點飄", "mood": "cheerful", "vol": "low", "cam": "hold"}
-      ],
-      "end": {"outcome": "wait_ticket", "log": "已告知開戶須本人到場。來賓與承辦行員討論電鍋之操作。", "set": ["mama_soft", "mama_met"]}
-    },
-    "quiet": {
-      "lines": [
-        {"id": "quiet_1", "who": "npc", "text": "我有要教他。他都說，媽，你先不要看。", "how": "低頭弄包包的帶子，慢慢說", "mood": "neutral", "vol": "low", "cam": "hold"},
-        {"id": "quiet_2", "who": "phone", "text": "媽，好了沒？我買便當了，你那個不要辣。", "how": "電話裡傳來，低沉、平常的口氣，旁邊有塑膠袋聲", "mood": "neutral", "vol": "normal"},
-        {"id": "quiet_3", "who": "npc", "text": "……他會自己買便當了欸。", "how": "掛掉電話，愣愣地看著你，像在宣布好消息", "mood": "cheerful", "vol": "low", "cam": "close"}
-      ],
-      "end": {"outcome": "left_soft", "log": "來賓接獲來電後離去，表示其子已會自行購買便當。", "set": ["mama_soft", "mama_met"]}
-    },
-    "work": {
-      "lines": [
-        {"id": "work_1", "who": "npc", "text": "我載他去啊。我坐他辦公室後面。", "how": "理所當然，不懂這有什麼好問的", "mood": "smug", "vol": "normal"},
-        {"id": "work_2", "who": "npc", "text": "他同事都說，他們公司，很像家。", "how": "非常得意，這是她聽過最好的稱讚", "mood": "cheerful", "vol": "normal"},
-        {"id": "work_3", "who": "npc", "text": "只是他最近，每天都說要加班。", "say": "<short pause> 只是他最近，每天都說要加班。", "how": "停一拍，有點困惑，壓低聲音", "mood": "neutral", "vol": "low", "cam": "close"}
-      ],
-      "end": {"outcome": "wait_ticket", "log": "已告知開戶須本人到場。據來賓所述，本人近期加班頻繁。", "set": ["mama_met"]}
-    },
-    "four": {
-      "lines": [
-        {"id": "four_1", "who": "npc", "text": "……四下是吃飯。他會直接下車。", "how": "臉色一變，壓低聲音，像提到禁忌", "mood": "scared", "vol": "low", "cam": "close"},
-        {"id": "four_2", "who": "npc", "text": "寶貝！還沒有要吃飯喔！", "how": "轉身對著大門喊，整條街都聽得到", "mood": "cheerful", "vol": "shout", "cam": "wide"},
-        {"id": "four_3", "who": "crowd", "text": "……害我也餓了。", "how": "揉著肚子，有氣無力", "mood": "neutral", "vol": "low", "cam": "two"}
-      ],
-      "end": {"outcome": "wait_ticket", "log": "已告知開戶須本人到場。本行不提供車窗敲擊服務。", "set": ["mama_met"]}
+      "end": {"outcome": "win_cleaning", "log": "承辦行員經襄理指派，於週六前往來賓住處提供延伸服務。", "set": ["mama_met"]}
     },
     "assess": {
       "lines": [
         {"id": "assess_1", "who": "npc", "text": "不講話。文靜。好。", "how": "氣音，一項一項打勾", "mood": "whisper", "vol": "whisper", "cam": "close"},
         {"id": "assess_2", "who": "npc", "text": "來，看這邊，我拍一張給他看。", "how": "手機已經舉起來了，按快門", "mood": "cheerful", "vol": "normal", "act": "film"},
-        {"id": "assess_3", "who": "npc", "text": "他回了：「媽，不要再拍行員了。」", "say": "他回了。<short pause> 媽，不要再拍行員了。", "how": "戴上老花眼鏡，一個字一個字唸，唸完自己沉默", "mood": "neutral", "vol": "low", "cam": "close"},
-        {"id": "assess_4", "who": "npc", "text": "……上次我拍郵差，他也不高興。", "how": "收起手機，小聲抱怨，覺得兒子很難伺候", "mood": "complain", "vol": "low"}
+        {"id": "assess_r3", "who": "you", "text": "阿姨，照片請刪掉。", "how": "手伸出去，語氣很平", "mood": "neutral", "vol": "low"},
+        {"id": "assess_r4", "who": "npc", "text": "來不及了，社區三百個媽媽都看到。", "how": "螢幕轉過來，訊息一直跳", "mood": "smug", "vol": "normal", "cam": "close"},
+        {"id": "assess_5", "who": "npc", "text": "她們說，便宜點可以考慮。", "how": "小聲補一句，笑著走開", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}
       ],
-      "end": {"outcome": "wait_ticket", "log": "已告知開戶須本人到場。來賓拍攝承辦行員一張，據悉並非第一張。", "set": ["mama_met"]}
+      "end": {"outcome": "win_photo", "log": "來賓拍攝承辦行員一張並供社區媽媽評選。評選結果未通知本人。", "set": ["mama_met"]}
+    },
+    "back": {
+      "lines": [
+        {"id": "back_1", "who": "npc", "text": "好！你不辦！大家都不要辦！", "how": "整疊開戶表格掃到地上", "mood": "furious", "vol": "shout", "cam": "wide", "act": "sweep"},
+        {"id": "back_2", "who": "npc", "text": "我每天來。來到你辦為止。", "how": "把水壺背帶拉緊，指指地上的位子", "mood": "smug", "vol": "low", "cam": "close", "act": "jab"}
+      ],
+      "end": {"outcome": "back_daily", "log": "已告知開戶須本人到場。來賓表示將每日到行，並已選定座位。", "set": ["mama_met"]}
+    },
+    "war": {
+      "lines": [
+        {"id": "war_1", "who": "npc", "text": "你敢欺負我兒子！", "how": "整個大廳都在看她拍桌", "mood": "furious", "vol": "shout", "cam": "push", "act": "slam"},
+        {"id": "war_2", "who": "phone", "text": "媽，她沒有……", "how": "聲音很累，像講過一千次", "mood": "complain", "vol": "low"},
+        {"id": "war_3", "who": "npc", "text": "你媽沒教你，我來教。", "how": "一把揪住你的領子，水壺舉起來", "mood": "furious", "vol": "low", "cam": "close", "act": "grab_tie"}
+      ],
+      "end": {"outcome": "war_mom", "log": "來賓代替承辦行員之母親進行管教，教具為兒童水壺。", "set": ["mama_met"]}
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "你打我？我兒子就在外面喔！", "how": "尖叫，抓著包包，往門口看", "mood": "scared", "vol": "shout", "cam": "push", "act": "guard"},
-      {"id": "hit_2", "who": "npc", "text": "……你不要出去，你會嚇到他。", "how": "突然想到，比被打更緊張，馬上改用氣音", "mood": "whisper", "vol": "whisper", "cam": "close"}
-    ],
-    "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，仍要求本行全體同仁降低音量。", "set": ["mama_met"]}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "你打我？我兒子就在外面喔！", "how": "尖叫，抓著包包，往門口看", "mood": "furious", "vol": "shout", "cam": "push", "act": "guard"},
+        {"id": "hit_r2", "who": "npc", "text": "我替他打回去！", "how": "水壺甩成流星錘", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge"}
+      ],
+      "end": {"outcome": "war_hit", "log": "來賓遭物品擊中，由其本人代替其子還擊。", "set": ["mama_met"]}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "欸，你要去看他喔？", "how": "以為你要出去找她兒子，緊張又期待", "mood": "scared", "vol": "normal", "cam": "wide"},
-      {"id": "leave_2", "who": "npc", "text": "走路小聲一點！", "how": "對著你的背影叮嚀，自己一點都不小聲", "mood": "polite", "vol": "loud"}
-    ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員中途離席，來賓提醒其放輕腳步。", "set": ["mama_met"]}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "欸，你要去看他喔？", "how": "以為你要出去找她兒子，緊張又期待", "mood": "angry", "vol": "normal", "cam": "wide"},
+        {"id": "leave_r2", "who": "npc", "text": "不准去吵他！回來！", "how": "張開手臂追上來攔你", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge"}
+      ],
+      "end": {"outcome": "war_leave", "log": "承辦行員中途離席，來賓研判其欲接近車輛，展開攔截。", "set": ["mama_met"]}
+    }
 }
