@@ -213,7 +213,7 @@ export class Shift {
       this.pace = p.start(this);
       this.absurd = m.start(this, {
         pick: (kind, mesh, name) => this.#pick(kind, mesh, name), drop: () => this.#drop(), clearHeld: () => this.#clearHeld(),
-        advance: () => this.#advance(), endService: (o) => this.#endService(o), monitor: (lines) => this.#monitor(lines), callNext: () => this.#callNext(),
+        advance: () => this.#advance(), endService: (o) => this.#endService(o), monitor: (lines) => this.#monitor(lines), callNext: () => { this.note?.(); this.#callNext(); },
       });
     });
   }
@@ -503,7 +503,7 @@ export class Shift {
   // 對手戲的入口（src/scene-play/，延後載入）：演完回傳 outcome。person 不給就自己帶一個人走到窗口
   async playScene(id, opts) {
     const m = await import('../scene-play/index.js');
-    return m.playScene(this, { callNext: () => this.#callNext(), endService: (o) => this.#endService(o), bossReturn: (ms) => this.#bossReturn(ms), newStaff: (look) => this.#newStaff(look), dropStaff: () => this.dropStaff() }, id, opts);
+    return m.playScene(this, { callNext: () => { this.note?.(); this.#callNext(); }, endService: (o) => this.#endService(o), bossReturn: (ms) => this.#bossReturn(ms), newStaff: (look) => this.#newStaff(look), dropStaff: () => this.dropStaff() }, id, opts);
   }
 
   // 對手戲裡站在櫃檯內的新進行員

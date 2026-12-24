@@ -133,7 +133,7 @@ const INSIDE = () => {
         if (this.held('enabled', !P.enabled && !caught) > 1) this.fail(3, 'player:disabled', '玩家的操作被關掉超過 1 秒，沒有還回來');
         if (![P.pos.x, P.pos.y, P.pos.z, P.yaw, P.pitch, cam.position.x, cam.position.y, cam.position.z].every(Number.isFinite)) this.fail(3, 'player:nan', '玩家或鏡頭的位置變成 NaN');
         const calm = !inScene && !ride;
-        if (this.held('fov', calm && cam.userData.fovOverride !== undefined) > 3) this.fail(2, 'cam:fov', `鏡頭視野沒還回來（停在 ${cam.fov.toFixed(0)}）`);
+        if (this.held('fov', calm && !ch?.act?.again && cam.userData.fovOverride !== undefined) > 3) this.fail(2, 'cam:fov', `鏡頭視野沒還回來（停在 ${cam.fov.toFixed(0)}）`);
         if (this.held('far', calm && Math.hypot(cam.position.x - P.pos.x, cam.position.z - P.pos.z) > 0.8) > 3) this.fail(2, 'cam:far', `鏡頭離玩家 ${Math.hypot(cam.position.x - P.pos.x, cam.position.z - P.pos.z).toFixed(1)} 公尺`);
         if (this.held('mix', calm && (g.audio.sceneMix ?? [1, 1]).some((x) => x !== 1)) > 3) this.fail(2, 'vol:scene', `對手戲演完，環境音和音效沒還回來（${g.audio.sceneMix}）`);
         if (this.held('cls', calm && (document.body.classList.contains('in-scene') || (!!document.getElementById('sceneSay') && !s.react.greet?.ui))) > 3) this.fail(2, 'cam:ui', '對手戲演完，選項或上下黑邊還留在畫面上');
@@ -225,6 +225,7 @@ const INSIDE = () => {
         const n = nav.routeTo(g.branch.colliders, STAFF_PASS, P.pos, new V(q.x, 0, q.z)); P.yaw = Math.atan2(-(n.x - P.pos.x), -(n.z - P.pos.z)); P.pitch = 0;
         await this.run(DT);
         if (Math.hypot(P.pos.x - last.x, P.pos.z - last.z) > 0.15) { last = P.pos.clone(); still = 0; }
+        else if (this.s.bail) break; // 走到一半被帶走
         else if (P.enabled && (still += DT) > 6) {
           if (g.branch.colliders.some((c) => q.x > c.minX - 0.28 && q.x < c.maxX + 0.28 && q.z > c.minZ - 0.28 && q.z < c.maxZ + 0.28)) break; // 目標坐在椅子上、點在家具裡，本來就走不進去：走到旁邊就好
           this.fail(2, 'player:walk', `玩家用走的走不過去：卡在 ${xz(P.pos)}，要去 ${xz(q)}`); break; }
@@ -273,8 +274,8 @@ const INSIDE = () => {
       const keep = P.pos.clone(), yaw = P.yaw; let best = 0;
       for (const k of ['w', 's', 'a', 'd']) { P.pos.copy(keep); this.key(k, false); await this.run(0.3); dispatchEvent(new KeyboardEvent('keyup', { key: k })); if (!this.playing()) return; best = Math.max(best, Math.hypot(P.pos.x - keep.x, P.pos.z - keep.z)); if (best > 0.3) break; }
       P.pos.copy(keep); P.yaw = yaw; this.probes = (this.probes ?? 0) + 1;
-      if (best < 0.1) this.fail(3, 'player:stuck', `玩家在 ${xz(keep)} 四個方向都走不動`);
-      function D_busy() { const ch = C.s.police.chase; return !!C.D.drag || !!(ch?.act || ch?.locked || ch?.hands || ch?.hidden) || C.P.shotDown || C.P.stunT > 0; }
+      if (best < 0.1 && !s.bail) this.fail(3, 'player:stuck', `玩家在 ${xz(keep)} 四個方向都走不動`);
+      function D_busy() { const ch = C.s.police.chase; return !!C.s.bail || !!C.D.drag || !!(ch?.act || ch?.locked || ch?.hands || ch?.hidden) || C.P.shotDown || C.P.stunT > 0; }
     },
     // 開演一段對手戲（先把窗口清出來）。回傳正在演的那一段
     async scene(id) {

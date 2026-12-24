@@ -87,9 +87,10 @@ const G = {
       { const s = await T.fresh(); s.absurd.begin('goat'); await T.go(6); o.ab0 = s.absurd.active.length; await T.jail(); await T.home(); o.absurd = T.dirt(); await T.go(3); }
       { const s = await T.fresh(); s.playScene('engineer_8d', { place: true }).catch(() => {}); for (let i = 0; i < 100 && !s.sceneplay?.on; i++) await T.sleep(30); await T.go(3); o.sc0 = !!s.sceneplay?.on; T.kill(2); await T.jail(); await T.home(); o.scene = T.dirt(); }
       { const s = await T.fresh(); s.debugArch('uncle'); await T.go(4); o.svc0 = !!s.svc; await T.jail(); await T.home(); o.svc = T.dirt(); }
+      { const s = await T.fresh(); await T.jail(); await T.home(); await T.go(2); const had = !!s.note; s.playScene('engineer_8d', { place: true }).catch(() => {}); for (let i = 0; i < 100 && !s.sceneplay?.on; i++) await T.sleep(30); await T.go(6); o.play = [had, !s.note, !!s.svc]; }
       return o; });
     check('奧客追著你打的時候被抓：回來乾淨', r.rage0 > 0 && !r.rage.length, [r.rage0, r.rage]); check('荒唐事件（山羊）進行中被抓：回來乾淨', r.ab0 > 0 && !r.absurd.length, [r.ab0, r.absurd]);
-    check('對手戲進行中被抓：回來乾淨', r.sc0 && !r.scene.length, [r.sc0, r.scene]); check('窗口正在辦業務被抓：回來乾淨', r.svc0 && !r.svc.length, [r.svc0, r.svc]);
+    check('對手戲進行中被抓：回來乾淨', r.sc0 && !r.scene.length, [r.sc0, r.scene]); check('紙條還沒撕，對手戲的客人就來了：紙條先收掉，業務照開', r.play?.[0] && r.play[1] && r.play[2], r.play); check('窗口正在辦業務被抓：回來乾淨', r.svc0 && !r.svc.length, [r.svc0, r.svc]);
   },
   async rest(run) {
     const r = await run(async () => { const g = window.__game, s = await T.fresh(), W = s.react.mayhem.weapons, A = W.after; T.kill(3); await T.jail(); await T.home(); let cop = null, lock = null; await T.go(75, (t) => { if (s.police.officers.length) cop ??= t; if (!(W.lockT > 0)) lock ??= t; return false; }); const o = { cop, lock, keeper: A.keeper }; o.close = await T.close(); return o; });
