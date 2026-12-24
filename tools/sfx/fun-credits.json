@@ -252,33 +252,377 @@
  },
  "wp_shot": {
   "wp_shot_1": [
+   "Red_Library_Guns_Misc__R12-23-Sharp Pistol File with Reverb.mp3",
    "SSE_Library_GUNS__GUNPis_Big optical gun shot_CS_USC.mp3",
    "SSE_Library_GUNS__GUNShotg_Gun Shot; very big_CS_USC.mp3",
    "SSE_Library_WEAPONS__WEAPWhip_Whip crack_CS_USC.mp3"
   ],
   "wp_shot_2": [
-   "SSE_Library_GUNS__GUNPis_Classic large gun optical gun shots; dull_CS_USC.mp3",
+   "Red_Library_Guns_Misc__R12-23-Sharp Pistol File with Reverb.mp3",
+   "SSE_Library_GUNS__GUNPis_Big optical gun shot; close_CS_USC.mp3",
    "SSE_Library_GUNS__GUNShotg_Gun Shot; very big_CS_USC.mp3",
    "SSE_Library_WEAPONS__WEAPWhip_Whip crack_CS_USC.mp3"
   ],
   "wp_shot_3": [
-   "SSE_Library_GUNS__GUNPis_big revolver shots_CS_USC.mp3",
+   "Red_Library_Guns_Misc__R12-23-Sharp Pistol File with Reverb.mp3",
+   "SSE_Library_GUNS__GUNPis_Exterior pistol shots_CS_USC.mp3",
+   "SSE_Library_GUNS__GUNShotg_Gun Shot; very big_CS_USC.mp3",
+   "SSE_Library_WEAPONS__WEAPWhip_Whip crack_CS_USC.mp3"
+  ],
+  "wp_shot_4": [
+   "Red_Library_Guns_Misc__R12-23-Sharp Pistol File with Reverb.mp3",
+   "SSE_Library_GUNS__GUNRif_Big optical gun shots with ricochets_CS_USC.mp3",
+   "SSE_Library_GUNS__GUNShotg_Gun Shot; very big_CS_USC.mp3",
+   "SSE_Library_WEAPONS__WEAPWhip_Whip crack_CS_USC.mp3"
+  ],
+  "wp_shot_5": [
+   "Red_Library_Guns_Misc__R12-23-Sharp Pistol File with Reverb.mp3",
+   "SSE_Library_GUNS__GUNPis_Exterior pistol shots_CS_USC.mp3",
    "SSE_Library_GUNS__GUNShotg_Gun Shot; very big_CS_USC.mp3",
    "SSE_Library_WEAPONS__WEAPWhip_Whip crack_CS_USC.mp3"
   ]
  },
  "wp_boom": {
   "wp_boom_1": [
-   "SSE_Library_GUNS__GUNMech_Loading shotgun; indoors_CS_USC.mp3",
-   "SSE_Library_GUNS__GUNShotg_Classic western shotgun blast with reverb_CS_USC.mp3",
+   "Red_Library_Guns_Misc__R11-48-Shotgun Blast.mp3",
+   "Red_Library_Guns_Misc__R12-23-Sharp Pistol File with Reverb.mp3",
+   "SSE_Library_GUNS__GUNShotg_Gun Shot; very big_CS_USC.mp3",
    "SSE_Library_GUNS__GUNShotg_Shotgun_CS_USC.mp3",
    "SSE_Library_WEAPONS__WEAPWhip_Whip crack_CS_USC.mp3"
   ],
   "wp_boom_2": [
-   "GOLD_TAPE_35_Gun_Shots__G35-03-Shotgun Blasts.mp3",
-   "SSE_Library_GUNS__GUNMech_Loading shotgun; indoors_CS_USC.mp3",
+   "GOLD_TAPE_35_Gun_Shots__G35-11-Shotgun with Reload.mp3",
+   "Red_Library_Guns_Misc__R11-48-Shotgun Blast.mp3",
+   "Red_Library_Guns_Misc__R12-23-Sharp Pistol File with Reverb.mp3",
    "SSE_Library_GUNS__GUNShotg_Gun Shot; very big_CS_USC.mp3",
    "SSE_Library_WEAPONS__WEAPWhip_Whip crack_CS_USC.mp3"
+  ],
+  "wp_boom_3": [
+   "GOLD_TAPE_35_Gun_Shots__G35-11-Shotgun with Reload.mp3",
+   "Red_Library_Guns_Misc__R11-48-Shotgun Blast.mp3",
+   "Red_Library_Guns_Misc__R12-23-Sharp Pistol File with Reverb.mp3",
+   "SSE_Library_GUNS__GUNShotg_Gun Shot; very big_CS_USC.mp3",
+   "SSE_Library_WEAPONS__WEAPWhip_Whip crack_CS_USC.mp3"
+  ],
+  "wp_boom_4": [
+   "Red_Library_Guns_Misc__R11-48-Shotgun Blast.mp3",
+   "Red_Library_Guns_Misc__R12-23-Sharp Pistol File with Reverb.mp3",
+   "SSE_Library_GUNS__GUNShotg_Classic western shotgun blast with reverb_CS_USC.mp3",
+   "SSE_Library_GUNS__GUNShotg_Gun Shot; very big_CS_USC.mp3",
+   "SSE_Library_WEAPONS__WEAPWhip_Whip crack_CS_USC.mp3"
+  ]
+ },
+ "wp_tail": {
+  "wp_tail_1": [
+   "SSE_Library_GUNS__GUNPis_Exterior pistol shots_CS_USC.mp3"
+  ],
+  "wp_tail_2": [
+   "SSE_Library_GUNS__GUNPis_Exterior pistol shots_CS_USC.mp3"
+  ],
+  "wp_tail_3": [
+   "SSE_Library_GUNS__GUNPis_Exterior pistol shots; medium distance_CS_USC.mp3"
+  ],
+  "wp_tail_4": [
+   "SSE_Library_GUNS__GUNPis_Exterior pistol shots; medium distance_CS_USC.mp3"
+  ]
+ },
+ "wp_tail_big": {
+  "wp_tail_big_1": [
+   "SSE_Library_GUNS__GUNRif_Rifle shots with good reverb_CS_USC.mp3"
+  ],
+  "wp_tail_big_2": [
+   "SSE_Library_GUNS__GUNRif_Rifle shots with good reverb_CS_USC.mp3"
+  ],
+  "wp_tail_big_3": [
+   "SSE_Library_GUNS__GUNRif_Rifle shots with good reverb_CS_USC.mp3"
+  ],
+  "wp_tail_big_4": [
+   "SSE_Library_GUNS__GUNRif_Rifle shots with good reverb_CS_USC.mp3"
+  ]
+ },
+ "wp_mech": {
+  "wp_mech_1": [
+   "SSE_Library_GUNS__GUNMech_Slide breech pistol; indoors_CS_USC.mp3"
+  ],
+  "wp_mech_2": [
+   "SSE_Library_GUNS__GUNMech_Slide breech pistol; indoors_CS_USC.mp3"
+  ],
+  "wp_mech_3": [
+   "SSE_Library_GUNS__GUNMech_Slide breech pistol; indoors_CS_USC.mp3"
+  ],
+  "wp_mech_4": [
+   "Red_Library_Guns_Misc__R12-26-Guns Cocking.mp3"
+  ]
+ },
+ "wp_draw": {
+  "wp_draw_1": [
+   "Red_Library_Foley_Props_1__R12-62-Bridle and Leather Foley.mp3",
+   "Red_Library_Guns_Misc__R12-26-Guns Cocking.mp3"
+  ],
+  "wp_draw_2": [
+   "Red_Library_Foley_Props_1__R12-62-Bridle and Leather Foley.mp3",
+   "Red_Library_Guns_Misc__R12-26-Guns Cocking.mp3"
+  ],
+  "wp_draw_3": [
+   "Red_Library_Foley_Props_4__R26-20-Foley Saddle Leather and Chains.mp3",
+   "Red_Library_Guns_Misc__R12-26-Guns Cocking.mp3"
+  ],
+  "wp_draw_4": [
+   "Red_Library_Foley_Props_1__R12-62-Bridle and Leather Foley.mp3",
+   "Red_Library_Guns_Misc__R12-26-Guns Cocking.mp3"
+  ]
+ },
+ "wp_holster": {
+  "wp_holster_1": [
+   "Red_Library_Foley_Props_1__R10-12-Heavy Leather and Wood Foley.mp3",
+   "Red_Library_Impacts__R28-56-Sand Bags Dropped onto Wood Floor.mp3",
+   "SSE_Library_GUNS__GUNMech_38 colt; pistol pulling back hammer; open_CS_USC.mp3"
+  ],
+  "wp_holster_2": [
+   "Red_Library_Foley_Props_1__R12-62-Bridle and Leather Foley.mp3",
+   "Red_Library_Impacts__R28-56-Sand Bags Dropped onto Wood Floor.mp3",
+   "SSE_Library_GUNS__GUNMech_38 colt; pistol pulling back hammer; open_CS_USC.mp3"
+  ],
+  "wp_holster_3": [
+   "Red_Library_Foley_Props_1__R10-12-Heavy Leather and Wood Foley.mp3",
+   "Red_Library_Impacts__R28-56-Sand Bags Dropped onto Wood Floor.mp3",
+   "SSE_Library_GUNS__GUNMech_38 colt; pistol pulling back hammer; open_CS_USC.mp3"
+  ],
+  "wp_holster_4": [
+   "Red_Library_Foley_Props_1__R12-62-Bridle and Leather Foley.mp3",
+   "Red_Library_Impacts__R28-56-Sand Bags Dropped onto Wood Floor.mp3",
+   "SSE_Library_GUNS__GUNMech_38 colt; pistol pulling back hammer; open_CS_USC.mp3"
+  ]
+ },
+ "wp_dry": {
+  "wp_dry_1": [
+   "SSE_Library_GUNS__GUNMech_38 colt; pistol pulling back hammer; open_CS_USC.mp3"
+  ],
+  "wp_dry_2": [
+   "SSE_Library_GUNS__GUNMech_38 colt; pistol pulling back hammer; open_CS_USC.mp3"
+  ],
+  "wp_dry_3": [
+   "SSE_Library_GUNS__GUNMech_38 colt; pistol pulling back hammer; open_CS_USC.mp3"
+  ],
+  "wp_dry_4": [
+   "SSE_Library_GUNS__GUNMech_38 colt; pistol pulling back hammer; open_CS_USC.mp3"
+  ]
+ },
+ "wp_mag_out": {
+  "wp_mag_out_1": [
+   "COMMONS__Shaking_coins_in_palm.mp3",
+   "SSE_Library_GUNS__GUNMech_38 colt; pistol pulling back hammer; open_CS_USC.mp3",
+   "SSE_Library_GUNS__GUNMech_Loading a clip into a rifle_CS_USC.mp3"
+  ],
+  "wp_mag_out_2": [
+   "COMMONS__Shaking_coins_in_palm.mp3",
+   "Red_Library_Guns_Misc__R12-26-Guns Cocking.mp3",
+   "SSE_Library_GUNS__GUNMech_38 colt; pistol pulling back hammer; open_CS_USC.mp3"
+  ],
+  "wp_mag_out_3": [
+   "COMMONS__Shaking_coins_in_palm.mp3",
+   "SSE_Library_GUNS__GUNMech_38 colt; pistol pulling back hammer; open_CS_USC.mp3",
+   "SSE_Library_GUNS__GUNMech_Loading a clip into a rifle_CS_USC.mp3"
+  ],
+  "wp_mag_out_4": [
+   "COMMONS__Shaking_coins_in_palm.mp3",
+   "Red_Library_Guns_Misc__R12-26-Guns Cocking.mp3",
+   "SSE_Library_GUNS__GUNMech_38 colt; pistol pulling back hammer; open_CS_USC.mp3"
+  ]
+ },
+ "wp_mag_in": {
+  "wp_mag_in_1": [
+   "COMMONS__English_coins.mp3",
+   "COMMONS__Shaking_coins_in_palm.mp3",
+   "SSE_Library_GUNS__GUNMech_Loading a clip into a rifle_CS_USC.mp3"
+  ],
+  "wp_mag_in_2": [
+   "COMMONS__English_coins.mp3",
+   "COMMONS__Shaking_coins_in_palm.mp3",
+   "SSE_Library_GUNS__GUNMech_Loading a clip into a rifle_CS_USC.mp3"
+  ],
+  "wp_mag_in_3": [
+   "COMMONS__English_coins.mp3",
+   "COMMONS__Shaking_coins_in_palm.mp3",
+   "SSE_Library_GUNS__GUNMech_Loading a clip into a rifle_CS_USC.mp3"
+  ],
+  "wp_mag_in_4": [
+   "COMMONS__English_coins.mp3",
+   "COMMONS__Shaking_coins_in_palm.mp3",
+   "SSE_Library_GUNS__GUNMech_Loading a clip into a rifle_CS_USC.mp3"
+  ]
+ },
+ "wp_slide": {
+  "wp_slide_1": [
+   "SSE_Library_GUNS__GUNMech_Slide breech pistol; indoors_CS_USC.mp3"
+  ],
+  "wp_slide_2": [
+   "SSE_Library_GUNS__GUNMech_Slide breech pistol; indoors_CS_USC.mp3"
+  ],
+  "wp_slide_3": [
+   "Red_Library_Guns_Misc__R12-26-Guns Cocking.mp3"
+  ],
+  "wp_slide_4": [
+   "Red_Library_Guns_Misc__R12-25-Rifle Cocking.mp3"
+  ]
+ },
+ "wp_shell": {
+  "wp_shell_1": [
+   "Red_Library_Foley_Props_1__R15-81-Metal Clanking Coins.mp3"
+  ],
+  "wp_shell_2": [
+   "COMMONS__Coins_dropped_in_wooden_moneybox.mp3"
+  ],
+  "wp_shell_3": [
+   "Red_Library_Foley_Props_1__R15-81-Metal Clanking Coins.mp3"
+  ],
+  "wp_shell_4": [
+   "COMMONS__Coins_dropped_in_wooden_moneybox.mp3"
+  ],
+  "wp_shell_5": [
+   "Red_Library_Foley_Props_1__R15-81-Metal Clanking Coins.mp3"
+  ]
+ },
+ "wp_pump": {
+  "wp_pump_1": [
+   "Red_Library_Foley_Props_4__R22-35-Wood Foley - Hollow Flat Surface.mp3",
+   "SSE_Library_GUNS__GUNMech_Winchester rifle cocking lever; cocking_CS_USC.mp3"
+  ],
+  "wp_pump_2": [
+   "Red_Library_Foley_Props_4__R22-35-Wood Foley - Hollow Flat Surface.mp3",
+   "SSE_Library_GUNS__GUNMech_Winchester rifle cocking lever; cocking_CS_USC.mp3"
+  ],
+  "wp_pump_3": [
+   "Red_Library_Foley_Props_4__R22-35-Wood Foley - Hollow Flat Surface.mp3",
+   "SSE_Library_GUNS__GUNMech_Loading shotgun; indoors_CS_USC.mp3"
+  ],
+  "wp_pump_4": [
+   "Red_Library_Foley_Props_4__R22-35-Wood Foley - Hollow Flat Surface.mp3",
+   "SSE_Library_GUNS__GUNMech_Winchester rifle cocking lever; cocking_CS_USC.mp3"
+  ]
+ },
+ "wp_longan": {
+  "wp_longan_1": [
+   "Red_Library_Foley_Props_4__R21-39-Nut Shells Breaking.mp3",
+   "Red_Library_Foley_Props_4__R22-35-Wood Foley - Hollow Flat Surface.mp3",
+   "Red_Library_Impacts__R28-56-Sand Bags Dropped onto Wood Floor.mp3"
+  ],
+  "wp_longan_2": [
+   "Red_Library_Foley_Props_4__R21-39-Nut Shells Breaking.mp3",
+   "Red_Library_Foley_Props_4__R22-35-Wood Foley - Hollow Flat Surface.mp3",
+   "Red_Library_Impacts__R28-56-Sand Bags Dropped onto Wood Floor.mp3"
+  ],
+  "wp_longan_3": [
+   "Red_Library_Foley_Props_4__R21-39-Nut Shells Breaking.mp3",
+   "Red_Library_Foley_Props_4__R22-35-Wood Foley - Hollow Flat Surface.mp3",
+   "Red_Library_Impacts__R28-56-Sand Bags Dropped onto Wood Floor.mp3"
+  ],
+  "wp_longan_4": [
+   "Red_Library_Foley_Props_4__R21-39-Nut Shells Breaking.mp3",
+   "Red_Library_Foley_Props_4__R22-35-Wood Foley - Hollow Flat Surface.mp3",
+   "Red_Library_Impacts__R28-56-Sand Bags Dropped onto Wood Floor.mp3"
+  ]
+ },
+ "wp_hit_wood": {
+  "wp_hit_wood_1": [
+   "GOLD_TAPE_26_Crashes__G26-12a-Wood Splinters.mp3",
+   "Red_Library_Foley_Props_1__R12-47-Hit or Hammer Wood.mp3",
+   "SSE_Library_WEAPONS__WEAPArro_Arrow being shot into hard wood_CS_USC.mp3"
+  ],
+  "wp_hit_wood_2": [
+   "GOLD_TAPE_26_Crashes__G26-12a-Wood Splinters.mp3",
+   "Red_Library_Foley_Props_1__R12-47-Hit or Hammer Wood.mp3",
+   "SSE_Library_WEAPONS__WEAPArro_Arrow being shot into hard wood_CS_USC.mp3"
+  ],
+  "wp_hit_wood_3": [
+   "GOLD_TAPE_26_Crashes__G26-12a-Wood Splinters.mp3",
+   "Red_Library_Foley_Props_1__R12-47-Hit or Hammer Wood.mp3",
+   "SSE_Library_WEAPONS__WEAPArro_Arrow being shot into hard wood_CS_USC.mp3"
+  ],
+  "wp_hit_wood_4": [
+   "GOLD_TAPE_26_Crashes__G26-12a-Wood Splinters.mp3",
+   "Red_Library_Foley_Props_1__R12-47-Hit or Hammer Wood.mp3",
+   "SSE_Library_WEAPONS__WEAPArro_Arrow being shot into hard wood_CS_USC.mp3"
+  ]
+ },
+ "wp_hit_metal": {
+  "wp_hit_metal_1": [
+   "Red_Library_Metal__R15-07-Metal Clangs and Hollow Hits.mp3",
+   "SSE_Library_BULLETS__BLLTRico_Rifle ricochets_CS_USC.mp3"
+  ],
+  "wp_hit_metal_2": [
+   "Red_Library_Metal__R15-07-Metal Clangs and Hollow Hits.mp3",
+   "SSE_Library_BULLETS__BLLTRico_Rifle ricochets_CS_USC.mp3"
+  ],
+  "wp_hit_metal_3": [
+   "Red_Library_Metal__R15-05-Clanging Metal.mp3",
+   "SSE_Library_BULLETS__BLLTRico_Rifle ricochets_CS_USC.mp3"
+  ],
+  "wp_hit_metal_4": [
+   "Red_Library_Metal__R15-07-Metal Clangs and Hollow Hits.mp3",
+   "SSE_Library_BULLETS__BLLTRico_Rifle ricochets_CS_USC.mp3"
+  ]
+ },
+ "wp_hit_glass": {
+  "wp_hit_glass_1": [
+   "Red_Library_Foley_Props_5__R28-32-Bottles Moving on Wood Surface.mp3",
+   "SSE_Library_GLASS__GLASBrk_Small & medium glass breaking; many takes_CS_USC.mp3"
+  ],
+  "wp_hit_glass_2": [
+   "Red_Library_Foley_Props_5__R28-32-Bottles Moving on Wood Surface.mp3",
+   "SSE_Library_GLASS__GLASBrk_Small & medium glass breaking; many takes_CS_USC.mp3"
+  ],
+  "wp_hit_glass_3": [
+   "Red_Library_Foley_Props_5__R28-32-Bottles Moving on Wood Surface.mp3",
+   "SSE_Library_GLASS__GLASBrk_Small & medium glass breaking; many takes_CS_USC.mp3"
+  ],
+  "wp_hit_glass_4": [
+   "Red_Library_Foley_Props_5__R28-32-Bottles Moving on Wood Surface.mp3",
+   "SSE_Library_GLASS__GLASCrsh_Small glass breaks_CS_USC.mp3"
+  ]
+ },
+ "wp_hit_cloth": {
+  "wp_hit_cloth_1": [
+   "Red_Library_Fights__R15-20-Padded Hits.mp3",
+   "Red_Library_Foley_Props_2__R18-13-Heavy Clothing Movement in Room.mp3",
+   "Red_Library_Impacts__R28-56-Sand Bags Dropped onto Wood Floor.mp3"
+  ],
+  "wp_hit_cloth_2": [
+   "Red_Library_Fights__R15-20-Padded Hits.mp3",
+   "Red_Library_Foley_Props_2__R18-13-Heavy Clothing Movement in Room.mp3",
+   "Red_Library_Impacts__R28-56-Sand Bags Dropped onto Wood Floor.mp3"
+  ],
+  "wp_hit_cloth_3": [
+   "Red_Library_Fights__R15-20-Padded Hits.mp3",
+   "Red_Library_Foley_Props_2__R18-13-Heavy Clothing Movement in Room.mp3",
+   "Red_Library_Impacts__R28-56-Sand Bags Dropped onto Wood Floor.mp3"
+  ],
+  "wp_hit_cloth_4": [
+   "Red_Library_Fights__R15-20-Padded Hits.mp3",
+   "Red_Library_Foley_Props_2__R18-13-Heavy Clothing Movement in Room.mp3",
+   "Red_Library_Impacts__R28-56-Sand Bags Dropped onto Wood Floor.mp3"
+  ]
+ },
+ "wp_hit_hard": {
+  "wp_hit_hard_1": [
+   "GOLD_TAPE_26_Crashes__G26-12a-Wood Splinters.mp3",
+   "Red_Library_Crashes__R27-17-Drop Object on Hard Surface.mp3",
+   "Red_Library_Impacts__R28-55-Thumps on Large Hollow Wooden Surface.mp3"
+  ],
+  "wp_hit_hard_2": [
+   "GOLD_TAPE_26_Crashes__G26-12a-Wood Splinters.mp3",
+   "Red_Library_Crashes__R27-17-Drop Object on Hard Surface.mp3",
+   "Red_Library_Impacts__R28-55-Thumps on Large Hollow Wooden Surface.mp3"
+  ],
+  "wp_hit_hard_3": [
+   "GOLD_TAPE_26_Crashes__G26-12a-Wood Splinters.mp3",
+   "Red_Library_Crashes__R27-17-Drop Object on Hard Surface.mp3",
+   "Red_Library_Impacts__R28-55-Thumps on Large Hollow Wooden Surface.mp3"
+  ],
+  "wp_hit_hard_4": [
+   "GOLD_TAPE_26_Crashes__G26-12a-Wood Splinters.mp3",
+   "Red_Library_Crashes__R27-17-Drop Object on Hard Surface.mp3",
+   "Red_Library_Impacts__R28-55-Thumps on Large Hollow Wooden Surface.mp3"
   ]
  },
  "belt_whip": {

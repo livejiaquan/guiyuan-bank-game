@@ -61,6 +61,7 @@ body.touch .hw-hk { display: none; }
   box-shadow: 0 3px 7px rgba(0,0,0,.35);
 }
 #held.empty { color: #77736a; background: #efeadb; }
+#held.low { color: #fff; background: #b3261c; }
 
 /* ---------- 搖桿 ---------- */
 #stick {

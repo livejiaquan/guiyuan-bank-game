@@ -167,7 +167,7 @@ export class Aftermath {
     hand.getWorldPosition(v2); prop.position.copy(p.group.worldToLocal(v2)); prop.position.y += 0.05; prop.position.z += 0.03;
   }
   returned() {
-    this.s.hud.toast(`${this.keeper}把東西放回抽屜了`);
+    if (this.w.unlocked) this.s.hud.toast(`${this.keeper}把防身用品放回抽屜了，${this.s.player.isTouch ? '按紅鍵上面那顆' : '按 H'}拔出來`, '', 3600);
     const c = this.granny; this.granny = null;
     this.grannyProp?.parent?.remove(this.grannyProp); this.grannyProp = null;
     if (c && !c.dead && this.s.crowd.list.includes(c)) { const T = this.keeper === '老師'; this.#say(c.person, this.#name(c), T ? lines('teacher')[1] : lines('grandma')[2], T ? c.voice : 'grandma'); }

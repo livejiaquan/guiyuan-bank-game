@@ -1,6 +1,8 @@
 """把 credits.json（銀行）和 fun-credits.json（打擊、人聲）合成一份 public/sfx/CREDITS.md。"""
 import json, os, urllib.parse
 HERE = os.path.dirname(os.path.abspath(__file__))
+# 有些檔在套件的子資料夾裡，網址要補上（paths.json：套件__檔名 → 子資料夾）
+PATHS = json.load(open(HERE + '/paths.json')) if os.path.exists(HERE + '/paths.json') else {}
 COMMONS = {'Typing_fast': 'stephan', 'Typing_medium_speed': 'teto_yasha', 'Bag_of_coins': 'cori', 'English_coins': 'cori'}  # 其餘都是 ezwa
 
 def write():
@@ -17,7 +19,7 @@ def write():
                     if pack == 'COMMONS':
                         stem = rest.rsplit('.', 1)[0]
                         L.append(f'| {name} | {f}.mp3 | Wikimedia Commons（{COMMONS.get(stem, "ezwa")}） | {stem}.ogg | https://commons.wikimedia.org/wiki/File:{stem}.ogg | 公有領域 |'); continue
-                    rest = rest.replace('__', '/')
+                    rest = PATHS.get(s, rest.replace('__', '/'))
                     L.append(f'| {name} | {f}.mp3 | {pack} | {rest} | https://archive.org/download/{pack}/{urllib.parse.quote(rest)} | CC0 1.0 |')
     open(HERE + '/../../public/sfx/CREDITS.md', 'w').write('\n'.join(L) + '\n')
 

@@ -104,7 +104,8 @@ function pause() {
   hud.view('paused');
   hush();
   document.exitPointerLock?.();
-  hud.panel(`<h1>暫停</h1>
+  const armed = shift?.hand?.gear?.unlocked && !player.isTouch; // 拿過防身用品：把按鍵寫出來
+  hud.panel(`<h1>暫停</h1>${armed ? '<p class="fine">防身用品：左鍵出手、R 換彈、滾輪換一把、H 收起來</p>' : ''}
     <div class="row"><button class="primary" id="resume">繼續上班</button><button class="ghost" id="howto2">怎麼玩</button><button class="ghost" id="toMenu">回標題</button></div>`, 'slim');
   document.getElementById('resume').onclick = resume;
   document.getElementById('howto2').onclick = () => { hud.panel(hud.howtoHtml() + '<div class="row"><button class="primary" id="resume">繼續上班</button></div>'); document.getElementById('resume').onclick = resume; };
