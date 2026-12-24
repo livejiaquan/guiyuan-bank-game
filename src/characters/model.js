@@ -156,8 +156,17 @@ export function makeParts() {
       const [other, from, to] = part.userData.blend ?? bone.userData.blend ?? [];
       const first = boneId(bone);
       const second = other ? boneId(other) : first;
+      // 袖子最上面那段跟著胸口（top：[胸口, 從哪個高度開始, 到哪裡, 最多跟多少]），手抬起來肩線才不會整顆鼓起來
+      const [root, low, high, most] = part.userData.top ?? [];
+      const third = root ? boneId(root) : first;
       for (let i = 0; i < count; i++) {
         let weight = 0;
+        if (root && position.getY(i) > low) {
+          const t = Math.min(1, (position.getY(i) - low) / (high - low));
+          const share = Math.round(most * t * t * (3 - 2 * t) * 255);
+          indices.set([first, third], i * 4); weights.set([255 - share, share], i * 4);
+          continue;
+        }
         if (other) {
           const t = Math.min(1, Math.max(0, (position.getY(i) - from) / (to - from)));
           weight = Math.round(t * t * (3 - 2 * t) * 255);
@@ -352,13 +361,13 @@ const pelvis = lathe(10, [
 ]);
 const armRows = {
   long: [[-ARM, 0, 0], [-ARM, 0.033, 0.036], [-0.50, 0.034, 0.037], [-0.33, 0.041, 0.044],
-    [-0.30, 0.042, 0.045], [-0.27, 0.043, 0.046], [-0.13, 0.048, 0.052], [-0.03, 0.050, 0.054],
-    [0.010, 0.040, 0.044], [0.026, 0, 0]],
+    [-0.30, 0.042, 0.045], [-0.27, 0.043, 0.046], [-0.13, 0.048, 0.052], [-0.085, 0.050, 0.054], [-0.045, 0.050, 0.054],
+    [-0.014, 0.041, 0.047], [0.004, 0.020, 0.026], [0.008, 0, 0]],
   bare: [[-ARM, 0, 0], [-ARM, 0.029, 0.032], [-0.48, 0.031, 0.034], [-0.33, 0.038, 0.040],
-    [-0.30, 0.038, 0.041], [-0.27, 0.039, 0.042], [-0.13, 0.043, 0.046], [-0.02, 0.046, 0.048], [0, 0, 0]],
-  short: [[-0.165, 0, 0], [-0.165, 0.054, 0.057], [-0.10, 0.051, 0.055], [-0.03, 0.051, 0.055],
-    [0.010, 0.041, 0.045], [0.026, 0, 0]],
-  cap: [[-0.050, 0, 0], [-0.050, 0.050, 0.054], [-0.03, 0.051, 0.055], [0.010, 0.041, 0.045], [0.026, 0, 0]],
+    [-0.30, 0.038, 0.041], [-0.27, 0.039, 0.042], [-0.13, 0.043, 0.046], [-0.075, 0.045, 0.048], [-0.04, 0.045, 0.048], [-0.012, 0.030, 0.034], [0, 0, 0]],
+  short: [[-0.165, 0, 0], [-0.165, 0.054, 0.057], [-0.10, 0.051, 0.055], [-0.07, 0.051, 0.055], [-0.04, 0.050, 0.054],
+    [-0.012, 0.041, 0.047], [0.004, 0.020, 0.026], [0.008, 0, 0]],
+  cap: [[-0.050, 0, 0], [-0.050, 0.050, 0.054], [-0.03, 0.049, 0.053], [-0.010, 0.040, 0.046], [0.005, 0.020, 0.026], [0.009, 0, 0]],
 };
 const legRows = {
   pants: [[-LEG - 0.012, 0, 0], [-LEG - 0.012, 0.058, 0.064], [-0.60, 0.056, 0.061], [-0.45, 0.060, 0.065],
@@ -587,10 +596,18 @@ function buildArm({ mesh }, torso, side, look) {
     const part = mesh(upper, shape('arm-' + name, 8, () => armRows[name]), color, 0, 0, 0, 1, 1, 1);
     part.userData.blend = [lower, -UPPER_ARM + 0.045, -UPPER_ARM - 0.045];
     if (band) part.userData.fabric = [fabric, 0.125, ...band];
+    part.userData.top = top3;
     return part;
   };
-  // 肩膀那顆圓的：手舉起來的時候袖子和身體中間才不會裂開
-  mesh(upper, 'curl', length ? sleeve : skin, -side * 0.018, -0.006, 0, 0.104, 0.098, 0.106);
+  // 袖子裡面墊一顆小的，手舉高時才不會扁掉；脖子到肩膀再補一段斜的，肩線才順
+  const top3 = [torso, -0.10, 0.0, 0.85];
+  const pad = shape('pad', 8, () => [[-0.5, 0, 0], [-0.32, 0.38, 0.38], [0, 0.5, 0.5], [0.32, 0.38, 0.38], [0.5, 0, 0]]);
+  const inside = mesh(upper, pad, length ? sleeve : skin, -side * 0.008, -0.030, 0, 0.098, 0.098, 0.104);
+  inside.userData.top = [torso, -0.08, 0.03, 0.5];
+  if (length) inside.userData.fabric = [fabric, 0.125, 0.84, 1];
+  const slope = mesh(torso, pad, topColor, side * 0.112, 0.492, -0.004, 0.196, 0.078, 0.140);
+  slope.rotation.z = -side * 0.24;
+  slope.userData.fabric = [look.fabric ?? (top === 'hoodie' || top === 'cardigan' ? 'knit' : 'cloth'), 0.25, 0.87, 0.98];
   if (length === 2) {
     tube('long', sleeve, [0, 1]);
     mesh(lower, 'tube', shade(look.trim ?? sleeve, top === 'vest_uniform' ? 0.86 : 0.74), 0, -LOWER_ARM + 0.018, 0, 0.074, 0.030, 0.080);
