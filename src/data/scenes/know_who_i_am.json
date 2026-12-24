@@ -21,7 +21,7 @@
     },
     "floor": {
       "lines": [
-        {"id": "floor_1", "who": "npc", "text": "這五萬，存進去。", "how": "整疊鈔票甩過櫃檯，散了一地，像在灑紙錢", "mood": "smug", "vol": "loud", "cam": "wide", "act": "throw_at_you"},
+        {"id": "floor_1", "who": "npc", "text": "這五萬，存進去。", "how": "整疊鈔票甩過櫃檯，散了一地，像在灑紙錢", "mood": "smug", "vol": "loud", "cam": "wide", "act": "throw_at_you", "fx": "cash:18"},
         {"id": "floor_2", "who": "npc", "text": "掉地上了。撿啊。", "how": "雙手插口袋，等著看你蹲下去", "mood": "smug", "vol": "low", "cam": "close"}
       ],
       "choices": [
@@ -178,9 +178,9 @@
     },
     "bossin": {
       "lines": [
-        {"id": "bossin_1", "who": "boss", "text": "先生先生！有話好說！我們有誠意！", "how": "從辦公室小跑步出來，鞋子差點掉", "mood": "scared", "vol": "loud", "cam": "two"},
-        {"id": "bossin_2", "who": "npc", "text": "襄理！她罵我！她叫我去死！", "how": "眼淚說來就來，手還偷偷指著你", "mood": "plead", "vol": "shout", "cam": "close"},
-        {"id": "bossin_3", "who": "boss", "text": "桂圓……跟人家道個歉。", "how": "壓低聲音，不敢看你", "mood": "scared", "vol": "low", "cam": "two"}
+        {"id": "bossin_1", "who": "boss", "text": "先生先生！有話好說！我們有誠意！", "how": "從辦公室小跑步出來，鞋子差點掉", "mood": "scared", "vol": "loud", "cam": "two", "fx": "enter"},
+        {"id": "bossin_2", "who": "npc", "text": "襄理！她罵我！她叫我去死！", "how": "眼淚說來就來，手還偷偷指著你", "mood": "plead", "vol": "shout", "cam": "close", "fx": "tears"},
+        {"id": "bossin_3", "who": "boss", "text": "桂圓……跟人家道個歉。", "how": "壓低聲音，不敢看你", "mood": "scared", "vol": "low", "cam": "two", "fx": "bows"}
       ],
       "choices": [
         {"label": "我還沒開始罵", "who": "you", "say": "我沒罵他。我還沒開始。", "how": "袖子慢慢捲起來", "tone": "snarky", "to": "tie"},
@@ -190,7 +190,7 @@
     },
     "sorry": {
       "lines": [
-        {"id": "sorry_1", "who": "boss", "text": "這盒蛋捲，您帶回去消消氣。", "how": "雙手奉上，腰彎得比客人的膝蓋低", "mood": "scared", "vol": "normal", "cam": "two"},
+        {"id": "sorry_1", "who": "boss", "text": "這盒蛋捲，您帶回去消消氣。", "how": "雙手奉上，腰彎得比客人的膝蓋低", "mood": "scared", "vol": "normal", "cam": "two", "fx": "gift:eggroll"},
         {"id": "sorry_2", "who": "npc", "text": "早這樣，不就好了？", "how": "眼淚瞬間收乾，把蛋捲夾在腋下", "mood": "smug", "vol": "normal", "cam": "close"},
         {"id": "sorry_3", "who": "you", "text": "你剛剛那滴眼淚，是假的。", "how": "咬著牙，壓著聲音", "mood": "neutral", "vol": "low"},
         {"id": "sorry_4", "who": "npc", "text": "是假的啊。蛋捲是真的。", "how": "湊到你面前笑，輕輕拍兩下櫃檯", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}

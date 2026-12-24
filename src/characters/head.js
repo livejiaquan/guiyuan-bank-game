@@ -113,6 +113,26 @@ function hairShell(style) {
 const hairGeometry = Object.fromEntries(['short', 'long', 'bob', 'bangs', 'flat', 'perm', 'helmet'].map(name => [name, hairShell(name)]));
 const SHELL = { long: 'long', bob: 'bob', ponytail: 'bangs', bun: 'bangs', perm: 'perm', flat: 'flat', spiky: 'flat', cap: 'flat' };
 
+// 條碼頭的一撮：貼著頭皮，從左耳上面梳到右邊，越往後越細
+function strand(i) {
+  const g = new THREE.PlaneGeometry(1, 1, 14, 1), p = g.attributes.position;
+  for (let k = 0; k < p.count; k++) {
+    const u = p.getX(k) + 0.5, a = -1.35 + 2.3 * u;
+    const z = 0.052 - i * 0.021 - 0.018 * u * u - p.getY(k) * 0.017 * (1 - 0.7 * u);
+    let r = 0; // 從頭的中心往外走，走到頭皮為止
+    for (; r < 0.14; r += 0.001) {
+      const y = 0.02 + r * Math.cos(a), n = PROFILE.findIndex(q => q[0] > y);
+      if (n < 1) break;
+      const [A, B] = [PROFILE[n - 1], PROFILE[n]], t = (y - A[0]) / (B[0] - A[0]), at = c => A[c] + (B[c] - A[c]) * t;
+      if (((r * Math.sin(a)) / at(1)) ** 2 + ((z - at(3)) / at(2)) ** 2 > 1) break;
+    }
+    r += 0.008;
+    p.setXYZ(k, r * Math.sin(a), 0.02 + r * Math.cos(a), z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 // 地中海：只剩兩側和後面一圈
 function addFringe(mesh, pivot, hairColor) {
   mesh(pivot, 'orb', hairColor, 0, 0.017, -0.046, 0.176, 0.102, 0.092);
@@ -164,12 +184,7 @@ function addHair(plain, pivot, look) {
     addFringe(mesh, pivot, hairColor);
     if (hair === 'combover') {
       // 條碼頭：幾撮頭髮從旁邊梳過去
-      for (let i = 0; i < 5; i++) {
-        const z = -0.050 + i * 0.026;
-        const top = 0.118 * Math.sqrt(1 - (z / 0.105) ** 2);
-        mesh(pivot, 'box', i % 2 ? dark : hairColor, 0, top + 0.004, z, 0.150, 0.004, 0.012).rotation.z = 0.10;
-        mesh(pivot, 'box', hairColor, -0.072, top - 0.022, z, 0.050, 0.004, 0.012).rotation.z = 0.95;
-      }
+      for (let i = 0; i < 6; i++) mesh(pivot, strand(i), i % 2 ? dark : hairColor, 0, 0, 0, 1, 1, 1);
     }
   } else {
     mesh(pivot, hairGeometry[SHELL[hair] ?? 'short'], hairColor, 0, 0, 0, 1, 1, 1);

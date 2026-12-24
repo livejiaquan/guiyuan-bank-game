@@ -29,6 +29,7 @@ export class Rig {
 
   // 換鏡位。other：插話的人，轉過去看他
   shot(cam, vol = 'normal', other = null) {
+    this.set = null;
     if (cam === 'hold' && this.name && (!other || other === this.who)) return; // 不動
     if (cam === 'wide') other = null; // 拉開看全身，不轉去看講話的人
     const name = other ? (cam === 'close' ? 'close' : 'two') : cam === 'two' ? 'hold' : cam ?? BY_VOL[vol] ?? 'hold';
@@ -36,6 +37,9 @@ export class Rig {
     this.who = other ?? this.p;
     if (vol === 'shout' && !this.calm) { this.kick = 1; this.shake = 0.5; }
   }
+
+  // 要看道具、看整個人的時候（stagecraft.js）：對準 p，臉佔 size，身體往後仰 back 公尺（給向量就是往那邊挪），aim 可以把對準的點拉到道具那邊
+  stage(p, size, back = 0, aim = null) { this.who = p; this.size = size; this.want = 0; this.set = { back: back.x === undefined ? back : 0, to: back.x === undefined ? null : back, aim }; this.name = 'stage'; }
 
   // 奧客的大動作（game/rage-acts.js）：震一下、被揪著往前扯、探出櫃檯往下看
   jolt(sec, amp) { if (!this.calm) this.shake = Math.max(this.shake, Math.min(0.9, sec * 1.5 + amp * 4)); }
@@ -54,16 +58,16 @@ export class Rig {
     if (this.rest <= 0) { this.offY = damp(this.offY, 0, 1.8, dt); this.offP = damp(this.offP, 0, 1.8, dt); }
     this.kick = damp(this.kick, 0, 2.2, dt); this.shake = Math.max(0, this.shake - dt);
     // 臉的位置：跟著，但不要跟著每個點頭晃
-    this.who.getHeadPosition(h);
+    this.who.getHeadPosition(h); this.set?.aim?.(h);
     if (h.distanceTo(this.face) > 1) this.turning = 1; // 轉去看別人：從現在的角度轉過去，不是直線滑過去
     this.face.lerp(h, 1 - Math.exp(-(this.turning ? 60 : 7) * dt)); this.turning = 0;
     const want = Math.max(0, (this.want + 0.10 * quiet) * (this.calm ? 0.6 : 1) - 0.12 * this.kick) * ease;
     d.copy(this.face).sub(cam.position); const far = Math.hypot(d.x, d.z) || 1;
-    const lean = this.pull > 0 ? 0.5 : this.over ? 0.62 : this.#room(want, d.x / far, d.z / far);
+    const lean = this.pull > 0 ? 0.5 : this.over ? 0.62 : this.set?.back ? -this.set.back : this.#room(want, d.x / far, d.z / far);
     this.lean = damp(this.lean, lean, lean < this.lean || this.pull > 0 ? 11 : slow, dt); // 他湊過來就退快一點
     const L = this.lean;
-    this.off.set(d.x / far * L, (this.face.y - cam.position.y) * Math.min(1, L) * 0.35, d.z / far * L);
-    this.off.y += this.rise * 0.34;
+    this.off.set(d.x / far * L, (this.face.y - cam.position.y) * Math.min(1, Math.max(0, L)) * 0.35, d.z / far * L);
+    this.off.y += this.rise * 0.34; this.off.add((this.side ??= new THREE.Vector3()).lerp(this.set?.to ?? ZERO, 1 - Math.exp(-5 * dt)));
     eye.copy(cam.position).add(this.off);
     // 視野：臉佔畫面的比例 → 幾度
     const dist = Math.max(0.4, eye.distanceTo(this.face)), size = this.size * (1 + (this.calm ? 0 : 0.14 * quiet) - 0.12 * this.kick);
@@ -117,4 +121,4 @@ export class Rig {
   }
   drop() { delete this.cam.userData.fovOverride; this.cam.fov = baseFov(); this.cam.updateProjectionMatrix(); this.out = null; this.dim.remove(); }
 }
-const v3 = new THREE.Vector3();
+const v3 = new THREE.Vector3(), ZERO = new THREE.Vector3();

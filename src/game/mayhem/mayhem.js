@@ -292,7 +292,7 @@ export class Mayhem {
   // 準星對著可以拿的小物按「用」：回 { kind, mesh, name }，沒有就回 null
   take(id) { return typeof id === 'string' && id.startsWith('mh:') ? this.breakables.take(id) : null; }
   // 要丟出去的模型；不是這邊的東西回 null
-  meshFor(kind) { return this.breakables.meshFor(kind); }
+  meshFor(kind) { return this.breakables.meshFor(kind) ?? this.extra?.(kind); } // extra：對手戲掉出來的東西（scene-play/gear.js）
   // 手上的東西放下來（沒丟）
   putBack(kind) { this.breakables.release(kind, false); }
   // 客人丟回來、掉在桌上地上的東西：準星對得到的那些模型；撿起來回 { kind, mesh, name }

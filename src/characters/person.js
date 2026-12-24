@@ -3,7 +3,7 @@ import { featurePatch, featurePrint, getFaceAtlas, makeStampMaterial } from './f
 import { facePatch } from './head.js';
 import { resolveLook } from './looks.js';
 import { buildActionProps, buildModel, joint, makeParts, HIP_Y, HEAD_Y, SHOULDER_X, SHOULDER_Y, UPPER_ARM, LOWER_ARM, THIGH, SHIN } from './model.js';
-import { ACTIONS, GAITS, actionExpressions, cutPose, freeArm, locomote, rest, samplePose, settlePose, sittingDrop } from './motion.js';
+import { GAITS, actionExpressions, cutPose, freeArm, locomote, rest, samplePose, settlePose, sittingDrop, supported } from './motion.js';
 
 export { ARCHETYPES } from './looks.js';
 
@@ -26,7 +26,6 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 const MAX_YAW = THREE.MathUtils.degToRad(70);
 const MAX_PITCH = THREE.MathUtils.degToRad(30);
 const clamp = THREE.MathUtils.clamp;
-const supportedActions = new Set([...ACTIONS, 'sit']);
 const CLOSED_EYES = new Set(['happy', 'dizzy', 'crying', 'sleepy']);
 // 可以被額外轉動、彈動的部位（給 hit() 之類的反應用）
 const RIG_PARTS = ['head', 'torso', 'hips', 'armL', 'armR', 'legL', 'legR'];
@@ -205,7 +204,7 @@ class Person {
   }
 
   setAction(name) {
-    if (name === this._action || !supportedActions.has(name)) return;
+    if (name === this._action || !supported.has(name)) return;
     this._cut = true;
     this._lost.clear();
     this._action = name;
