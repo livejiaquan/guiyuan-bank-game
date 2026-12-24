@@ -62,7 +62,7 @@ if (want('rules')) {
   const bz = await page.evaluate(async () => {
     const g = window.__game, p = g.shift.pace, tries = [], real = globalThis.__playScene; g.shift.police.patrols = []; g.shift.bossTimer = 1e9; g.shift.errandCd = 1e9;
     globalThis.__playScene = async (id) => { tries.push([id, +p.now.toFixed(1)]); return 'busy'; };
-    for (let i = 0; i < 1200 && tries.length < 6; i++) { g.advance(0.1, 0.1); await 0; await 0; if (g.shift.svc) { const c = g.shift.svc.customer; g.shift.react.k.endService({}); c.pos.set(0, 0, -11.8); } }
+    for (let i = 0; i < 1200 && tries.length < 6; i++) { g.advance(0.1, 0.1); if (p.plan?.some((x) => x.type !== 'scene')) p.plan = p.plan.filter((x) => x.type === 'scene'); /* 換到荒唐事件會占住舞台，這裡只看對手戲 */ await 0; await 0; if (g.shift.svc) { const c = g.shift.svc.customer; g.shift.react.k.endService({}); c.pos.set(0, 0, -11.8); } }
     globalThis.__playScene = real; return { tries, played: p.played ?? [], seen: Object.keys(p.story.seen), kept: tries[0] && p.plan.some((x) => x.id === tries[0][0]) };
   });
   check('對手戲回 busy：隔 5 秒左右再試，第 5 次換別段，不算演過', bz.tries.length === 6 && bz.tries.slice(1, 4).every((x, i) => x[0] === bz.tries[0][0] && x[1] - bz.tries[i][1] >= 4.9) && bz.tries[4][0] !== bz.tries[0][0] && !bz.played.length && !bz.seen.length && bz.kept, JSON.stringify(bz));
