@@ -9,6 +9,7 @@ import { cast, Kin, Guest } from './cast.js';
 import { Acts, ACTS, way } from '../game/rage-acts.js';
 
 const THINK = 8; // 幾秒沒選就是不講話
+const OPEN = 4.5; // 開場那個只有選項的節點：等太久會像當住
 const WALK = 0.75; // 離開原位多遠算走掉
 const MOODS = { whisper: 'whisper' };
 const GAIN = { whisper: 0.7, low: 0.8, normal: 1, loud: 1.2, shout: 1.5 };
@@ -139,7 +140,7 @@ export class ScenePlay {
     this.#play(dt);
     if (this.over) return;
     if (this.free) { this.#ease(raw); return; }
-    this.rig.tick(raw, this.phase === 'choose' && this.think > 0 ? this.think / THINK : 0);
+    this.rig.tick(raw, this.phase === 'choose' && this.think > 0 ? this.think / this.max : 0);
     this.mix.tick(dt);
     this.choices.tick(dt);
   }
@@ -153,6 +154,14 @@ export class ScenePlay {
     if (!this.p.group.parent) return 'gone';
     if (!this.free && this.on && c.state && c.state !== 'at_window' && c.state !== 'visitor') return 'gone'; // 別的事把他請走了
     return null;
+  }
+
+  get max() { return this.path.length === 1 && !this.node?.lines?.length ? OPEN : THINK; }
+  // 等你開口的時候他不會呆站著：盯著你 → 敲桌子 → 看錶
+  #waiting() {
+    if (this.c.staff) return;
+    const a = this.think > 3 ? 'check_watch' : this.think > 1.3 ? 'tap_counter' : 'idle';
+    if (this.p.action !== a) { this.p.setAction(a); if (a !== 'idle') this.p.setExpression('bored'); }
   }
 
   #play(dt) {
@@ -178,8 +187,9 @@ export class ScenePlay {
       return;
     }
     if (this.phase === 'choose') {
-      this.think += dt; this.choices.fade(this.think / THINK);
-      if (this.think >= THINK) { this.choices.clear(); this.said = null; this.path.push('…'); this.#go(N.silence); }
+      this.think += dt; this.choices.fade(this.think / this.max);
+      if (this.max === OPEN) this.#waiting();
+      if (this.think >= this.max) { this.choices.clear(); this.said = null; this.path.push('…'); this.#go(N.silence); }
     }
   }
 
@@ -192,6 +202,7 @@ export class ScenePlay {
     for (const f of ch.set ?? []) this.flags.add(f);
     this.path.push(`${this.at}#${i + 1}`);
     this.choices.chosen(i);
+    if (this.max === OPEN && !this.c.staff) { this.p.setAction('idle'); this.p.setExpression('neutral'); }
     this.phase = 'you'; this.next = ch.to; this.wait = 0;
     this.#say({ id: `${this.at}_c${i + 1}`, who: 'you', text: ch.say, gloss: ch.gloss, mood: ch.tone, vol: ch.vol ?? 'normal', cam: 'hold' });
     return true;

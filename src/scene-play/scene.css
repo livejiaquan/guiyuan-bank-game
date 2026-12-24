@@ -28,6 +28,9 @@ body.in-scene.touch #subtitle { bottom: 145px; } /* 看不到臉的人講話：�
 
 /* 手機：靠右下、拇指的弧度裡，在「丟」的上面。不蓋到臉 */
 body.touch #sceneSay { left: auto; top: auto; right: max(14px, env(safe-area-inset-right)); bottom: calc(134px + env(safe-area-inset-bottom)); align-items: flex-end; gap: 9px; }
+body.raging .deck-keys { visibility: hidden; } /* 有人衝進櫃檯：只留「丟」 */
+body.raging .deck-keys * { pointer-events: none; }
+body.touch.greeting #sceneSay { bottom: calc(184px + env(safe-area-inset-bottom)); } /* 平常叫號那幾顆鍵還在：放在它們上面 */
 body.touch #sceneSay .say { min-height: 52px; min-width: 168px; justify-content: center; border-radius: 16px 16px 5px 16px; font-size: 18.5px; }
 body.touch #sceneSay .talk { text-align: left; max-width: 82vw; }
 body.touch #sceneSay kbd { display: none; }

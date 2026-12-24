@@ -30,20 +30,20 @@ addMotions({
   // 揪住領帶往自己這邊扯
   rage_grab(pose, time) {
     const k = ease(time, 0, 0.18), yank = ease(time, 0.26, 0.42), s = Math.sin(time * 19) * 0.02 * yank;
-    pose.lean = 0.4 * k - 0.14 * yank; pose.nod = -0.2; pose.jut = 0.05;
-    pose.rx = 0.05 + s; pose.ry = mix(0.4, 0.52, k); pose.rz = mix(0.2, 0.52, k) - 0.16 * yank;
+    pose.lean = 0.2 * k - 0.12 * yank; pose.nod = -0.12; pose.jut = 0.04;
+    pose.rx = 0.05 + s; pose.ry = mix(0.4, 0.84, k); pose.rz = mix(0.2, 0.46, k) - 0.14 * yank;
     pose.lx = -0.24; pose.ly = mix(restY, 0.6, yank); pose.lz = mix(0.05, 0.12, yank);
   },
   // 兩手往前猛推
   rage_shove(pose, time) {
     const back = ease(time, 0, 0.2), go = ease(time, 0.22, 0.33), out = 1 - ease(time, 0.6, 0.95);
-    hands(pose, 0.15, mix(restY, 0.46, back * out), mix(0.04, mix(0.14, 0.53, go), back * out));
+    hands(pose, 0.15, mix(restY, mix(0.6, 0.86, go), back * out), mix(0.04, mix(0.14, 0.53, go), back * out));
     pose.palmX = -1.3 * back; pose.lean = (-0.1 * back + 0.42 * go) * out; pose.nod = -0.15;
   },
   // 高舉過頭往下打（雨傘、鞋子、號碼機）
   rage_strike(pose, time) {
     const up = ease(time, 0, 0.32), go = ease(time, 0.36, 0.48), out = 1 - ease(time, 0.75, 1.1);
-    pose.rx = mix(restX, mix(0.26, 0.08, go), up * out); pose.ry = mix(restY, mix(0.92, 0.36, go), up * out); pose.rz = mix(0.04, mix(-0.08, 0.5, go), up * out);
+    pose.rx = mix(restX, mix(0.26, 0.08, go), up * out); pose.ry = mix(restY, mix(0.98, 0.74, go), up * out); pose.rz = mix(0.04, mix(-0.08, 0.5, go), up * out);
     pose.rightPalmX = -0.9 * up; pose.twist = (0.32 * up - 0.7 * go) * out; pose.lean = (-0.12 * up + 0.42 * go) * out;
     pose.lx = -0.2; pose.ly = 0.34 * up; pose.lz = 0.24 * up; pose.nod = -0.1;
   },

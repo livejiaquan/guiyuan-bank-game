@@ -493,6 +493,7 @@ export class Catches {
     }
     if (c.state === 'called' || s.phase !== 'shift') return;
     // 你繼續做事（幫他辦、叫號、辦別人的）、沒有再丟：碎念幾句，氣消了
+    if (r.rage?.can(c)) { if (q.t > 6) { this.#end(q); r.rage.add(c, 2); } return; } // 奧客不會自己消氣：等你按鈴叫襄理等 6 秒，沒等到就由 rage.js 接著算帳
     if (this.#worked(q.work)) {
       q.stage = 'cool'; q.t = 0;
       r.ledger.log('catch_end', `${q.name} 看你繼續做事，碎念了幾句，氣消了`, { who: q.name });
