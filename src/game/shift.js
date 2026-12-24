@@ -16,6 +16,7 @@ import { Lunch } from './lunch.js';
 import { makeTicket, makeStampProp, makePassbook, makeIdCard, makeForm, makeCash, makeCoin, makeStampMark, makeDmFlyer, makeBentoBox } from './props.js';
 import { routeTo } from '../scene/nav.js';
 import { grab } from '../load.js';
+import { foresee, stockOpening } from '../audio/stock.js';
 
 // 上班中第一次用到才需要的分塊：標題畫面閒著的時候先抓好，用到時就不用等、斷網也照演。一個一個來，不跟畫面搶
 export async function warm() {
@@ -211,6 +212,7 @@ export class Shift {
     this.hud.deckBadges?.(this.bentoBites, this.s.perf);
     this.hud.queue(0, this.crowd.waiting.length);
     this.hud.task(null);
+    this.#after(() => stockOpening(this), 2500);
     this.ambience = this.audio.loop?.('amb_lobby', { volume: 0.55 });
     this.street = this.audio.loop?.('amb_street', { at: { x: 0, y: 1.5, z: -15 }, volume: 0.8 });
     // 荒唐突發事件（搶匪抽號碼牌、山羊開戶……）：整包延後載入，不佔首屏
@@ -386,6 +388,7 @@ export class Shift {
     };
     c.onAtWindow = () => this.#customerArrived();
     this.hud.task(this.svc);
+    foresee(this, c, EMO_GROUP[c.event.emo] ?? 'cust_angry');
   }
 
   #customerArrived() {

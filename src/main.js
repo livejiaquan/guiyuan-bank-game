@@ -175,13 +175,15 @@ document.getElementById('endingsBtn').onclick = () => {
 // 主迴圈
 const clock = new THREE.Clock();
 function frame() {
-  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  const real = clock.getDelta(), dt = Math.min(real, 0.05), t = clock.elapsedTime;
   if (state === 'menu' || !shift) {
     menuCamera(dt);
   } else if (state === 'play' || state === 'ending') {
+    voice.step = Math.min(real, 0.5); // 講話照真的時間走，不管影格率和慢動作（talk/director.js）
     shift.refreshTargets();
     player.update(state === 'play' ? dt * shift.timeScale : 0, t);
     shift.update(dt, t);
+    voice.step = null;
     const baseFov = camera.userData.fovOverride ?? (innerWidth < innerHeight ? 78 : 70); // 直向手機用廣一點
     camera.fov = THREE.MathUtils.damp(camera.fov, baseFov, 8, dt);
     camera.updateProjectionMatrix();

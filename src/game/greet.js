@@ -21,6 +21,7 @@ export class Greet {
     const nice = !this.r.rage?.can(c), hi = c.voice === 'm' && Math.random() < 0.5 ? SIR : pick(HI);
     this.list = nice ? [hi, pick(WARM.filter((w) => w[1] !== hi[1]))] : [hi, svc.steps.includes('count') && Math.random() < 0.6 ? CASH : s.minutes > 14 * 60 + 20 && Math.random() < 0.5 ? LONG : pick(RUDE), NONE];
     Object.assign(this, { on: true, svc, c, opening, seen, t: 0 });
+    s.voice.prefetch(this.list.map(([, text, key, seconds]) => { if (key) s.voice.manifest[key] ??= { text, seconds }; return text && (key ?? s.voice.keyForText(text, { speaker: 'self' })); })); // 你能選的都先抓
     this.ui = new Choices(s, this); this.ui.show(this.list.map(([label]) => ({ label })));
     document.body.classList.add('greeting'); c.person.setAction('idle');
     return true;
@@ -49,10 +50,11 @@ export class Greet {
     const { c, s } = this;
     if (s.svc !== this.svc || c.dead || s.sceneplay || s.police?.chasing) return this.end(); // 警察在追你：不招呼了
     c.person.getHeadPosition(this.rig.face); this.ui.tick(dt);
-    if (!this.on) { if ((this.doneT -= dt) <= 0) this.end(); return; }
+    if (!this.on) { if (!s.director.cur?.own && (this.doneT -= dt) <= 0) this.end(); return; }
     this.t += dt; this.ui.fade(this.t / WAIT);
     if (this.t > 1.9 && c.person.action === 'idle') c.person.setAction(this.r.rage?.can(c) ? 'tap_counter' : 'peek');
     if (this.t >= WAIT) this.pick(0);
   }
-  end() { this.on = false; document.body.classList.remove('greeting'); this.ui?.dispose(); this.ui = null; }
+  end() { const d = this.s.director, o = d.cur; if (this.ui && o?.own && !o.scene && !o.chase) d.cutOff(o); // 泡泡收掉，話也停：不要只剩聲音
+    this.on = false; document.body.classList.remove('greeting'); this.ui?.dispose(); this.ui = null; }
 }

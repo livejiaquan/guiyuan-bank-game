@@ -275,6 +275,7 @@ export class Police {
   call(reason, { who = '', text = '', jump = 0, delay, elder = false } = {}) {
     const s = this.s;
     if (reason === 'hurt') this.struckPerson();
+    if (!this.stocked) { this.stocked = true; import('../audio/stock.js').then((m) => m.stockPolice(s.voice)).catch(() => {}); }
     if (s.phase !== 'shift' || this.holding) return;
     if (this.present) {
       const soon = s.minutes - this.lastVisitMin < VISIT_GAP_MIN; // 這一趟已經處理過你，現場只會再喊一聲

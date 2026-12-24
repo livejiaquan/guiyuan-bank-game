@@ -16,6 +16,8 @@ export async function sceneVoices(voice, def) {
     node(id) {
       const n = def.nodes[id] ?? def[id];
       voice.prefetch([...(n?.lines ?? []).map((l) => `sc_${def.id}_${l.id}`), ...(n?.choices ?? []).map((c, i) => `sc_${def.id}_${id}_c${i + 1}`)]);
+      const first = (to) => def.nodes?.[to]?.lines?.slice(0, 2).map((l) => `sc_${def.id}_${l.id}`) ?? []; // 接下來可能走到的節點：頭兩句先抓
+      voice.prefetch([n?.to, n?.silence, ...(n?.choices ?? []).map((c) => c.to)].filter(Boolean).flatMap(first));
     },
     done() { for (const k in list) voice.cache.delete(k); },
   };

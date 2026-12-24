@@ -93,6 +93,9 @@ export class GameAudio {
     return this.#ctx
   }
 
+  // 量音量用（tools/loud-test.mjs）：說話那一路、背景那幾路
+  taps() { const b = this.#buses; return { voice: b.voice, back: [b.bed, b.fx] } }
+
   get voiceBus() {
     return this.#buses?.voice ?? null
   }

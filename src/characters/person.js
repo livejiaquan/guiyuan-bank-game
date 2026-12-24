@@ -178,6 +178,7 @@ class Person {
     if (!this._talk || this._talk.over || this._talk.heard) this.speak({ mood: null, seconds: buffer?.duration });
     this._talk.heard = { buffer, at: this._talk.t };
   }
+  sync(t) { const k = this._talk; if (k?.heard && !k.over) k.t = Math.max(k.t, k.heard.at + t); }
   // ---- 被打的反應（mayhem/bodies.js 呼叫）----
   // 站得住的：踉蹌、扶一下、站穩瞪回去。dir 世界方向、S 力道 0～1、type flinch｜stagger｜hop。演技還沒載好回 false，那邊用自己的舊做法
   // room：{ far 能退多遠, grab 可以扶的地方（世界座標）, bump 被擋住 }，bodies.js 先算好
