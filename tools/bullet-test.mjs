@@ -31,7 +31,7 @@ const AIM = () => {
     cross() {
       RC ??= new K.s.ray.constructor(); g.scene.updateMatrixWorld(); const cam = g.camera, o = new V().setFromMatrixPosition(cam.matrixWorld), d = new V(0, 0, -1).transformDirection(cam.matrixWorld);
       RC.set(o, d); RC.far = 60; RC.camera = cam; if (K.k - (this.listK ?? -99) > 8) { this.listK = K.k; this.list = []; g.scene.traverseVisible((x) => { if (x.isMesh && this.solid(x)) { if (x.isSkinnedMesh) x.computeBoundingSphere?.(); this.list.push(x); } }); } const list = this.list;
-      const h = RC.intersectObjects(list, false)[0]; return { o, d, at: h ? h.point.clone() : null, dist: h?.distance ?? null, what: h ? label(h.object) : '沒有東西', glass: !!h && (h.object.material.transparent ?? false), person: h ? this.person(h.object) : null, no: !!h?.object.userData.noCollide };
+      const hits = RC.intersectObjects(list, false), h = hits[0], pane = (q) => !!q && !!q.object.material.transparent && (q.object.material.opacity ?? 1) < 0.6, behind = []; if (pane(h)) for (const q of hits.slice(1)) { behind.push(q.distance); if (!pane(q)) break; } return { o, d, behind, at: h ? h.point.clone() : null, dist: h?.distance ?? null, what: h ? label(h.object) : '沒有東西', glass: !!h && (h.object.material.transparent ?? false), person: h ? this.person(h.object) : null, no: !!h?.object.userData.noCollide };
     },
     near(p) { return this.everyone().some((q) => { const g = q.group.position; return Math.hypot(p.x - g.x, p.z - g.z) < 0.5 && p.y < g.y + 2; }); },
     tracer() { const W = K.W; if (W.lastShot) return { from: W.lastShot.from.clone(), to: W.lastShot.to.map((p) => p.clone()) }; const l = this.lines; if (!l?.length) return null; return { from: l[0].p.clone().sub(l[0].h), to: l.map((q) => q.p.clone().add(q.h)) }; },
@@ -49,7 +49,9 @@ const AIM = () => {
     const pellets = key === 'shotgun' && !W.lastShot && B.lines.length < 8, t = pellets ? null : B.tracer(), model = W.models[key], muzzle = model.localToWorld(model.userData.muzzle.clone()); if (!t) { B.hitWho = null; B.shots.push({ key, near: true, what: c.what, dist: c.dist }); return out; }
     const ang = (p) => Math.acos(Math.min(1, p.clone().sub(c.o).normalize().dot(c.d))) * D, to = t.to[0]; // 第一條是中間那一發
     const at = c.at ?? c.o.clone().addScaledVector(c.d, 40), hit = B.hitWho; B.hitWho = null;
-    B.shots.push({ key, what: c.what, no: c.no, glass: c.glass, dist: +(c.dist ?? 40).toFixed(2), got: +to.distanceTo(c.o).toFixed(2), cm: +(to.distanceTo(at) * 100).toFixed(1), deg: +ang(to).toFixed(2), sky: !c.at, muzzle: +(t.from.distanceTo(muzzle) * 100).toFixed(1), tip: +(B.tip(model, muzzle, c.d) * 100).toFixed(1), person: !!c.person, same: hit ? hit === c.person : null, hitWho: !!hit || (!c.person && B.near(to)) });
+    // 玻璃第一槍一定要擋住，打裂的地方第二槍可以穿過去（武器組的設計）。哪裡打過由測試自己記，不問遊戲
+    if (B.holesOf !== K.s) { B.holesOf = K.s; B.holes = []; } const again = !!c.behind.length && B.holes.some((p) => p.distanceTo(at) < 0.4), got = to.distanceTo(c.o), passed = again && c.behind.some((d) => Math.abs(d - got) < 0.12); if (c.glass) B.holes.push(at.clone()); B.holes.push(to.clone());
+    B.shots.push({ key, what: c.what, no: c.no, glass: c.glass, again, passed, dist: +(c.dist ?? 40).toFixed(2), got: +to.distanceTo(c.o).toFixed(2), cm: +(to.distanceTo(at) * 100).toFixed(1), deg: +ang(to).toFixed(2), sky: !c.at, muzzle: +(t.from.distanceTo(muzzle) * 100).toFixed(1), tip: +(B.tip(model, muzzle, c.d) * 100).toFixed(1), person: !!c.person, same: hit ? hit === c.person : null, hitWho: !!hit || (!c.person && B.near(to)) });
     return out;
   };
   const af = K.W.after, h0 = af.hit.bind(af); af.hit = (t, ...a) => { B.hitWho ??= t.person; return h0(t, ...a); };
@@ -69,10 +71,10 @@ async function shoot(G, where, x, z, yaw, pitch, more = {}) {
 }
 const judge = async (G, r, where) => {
   if (!r) { const st = await G.page.evaluate(() => `手上 ${K.W.cur ?? '沒有武器'}，沒收倒數 ${(K.W.lockT ?? 0).toFixed(1)} 秒，紅鍵寫「${document.querySelector('#tThrow span').textContent}」`); bad(G, `${where}：按下去沒有開槍`, `${G.device}　${st}`); return; }
-  if (r.near) return;
+  if (r.near || r.passed) return; // passed：打在已經裂開的玻璃上，穿過去打到後面的東西
   const off = !r.sky && !r.person && !r.hitWho && r.cm > LIMIT.cm && r.deg > LIMIT.deg, deep = !r.sky && !r.person && !r.hitWho && r.cm > LIMIT.cm && !off; // deep：方向對，但穿過去或提早停
   let first = false;
-  if (deep) first = bad(G, `${where}：${r.got > r.dist ? '穿過' : '打在空氣上，還沒到'}「${r.what}」`, `準星指著「${r.what}」（${r.dist} m），子彈打到 ${r.got} m 的地方，差 ${r.cm} 公分`);
+  if (deep) first = bad(G, `${where}：${r.got > r.dist ? '穿過' : '打在空氣上，還沒到'}「${r.what}」`, `準星指著「${r.what}」（${r.dist} m），子彈打到 ${r.got} m 的地方，差 ${r.cm} 公分${r.glass ? r.again ? '（這裡之前打裂過，但子彈停的地方後面沒有東西）' : '（這片玻璃這裡還沒打過，第一槍一定要擋住）' : ''}`);
   if (off) first = bad(G, `${where}：打歪`, `準星指著「${r.what}」（${r.dist} m），子彈歪了 ${r.deg} 度、${r.cm} 公分`) || first;
   if (r.person && r.same !== true) first = bad(G, `${where}：準星在人身上卻沒打到他`, `準星在人身上（${r.dist} m），子彈${r.hitWho ? '打到別人' : `打到 ${r.got} m 的地方`}`) || first;
   if (!r.person && r.hitWho && r.deg > (G.touch ? 9 : 2.5)) first = bad(G, `${where}：自動瞄準帶太遠`, `準星沒有對到人，子彈被帶到 ${r.deg} 度外的人身上`) || first;
@@ -94,9 +96,9 @@ async function volley(G, gun, n) {
     const edge = await page.evaluate(async (y) => { let was = null; await B.face(0, 1.05, y, -0.4); const at = (p) => { K.P.pitch = p; K.g.camera.rotation.x = p; K.g.camera.updateMatrixWorld(true); return B.cross().dist ?? 40; }; for (let p = -0.75; p < 0.15; p += 0.02) { const d = at(p); if (was !== null && d - was > 1.5) return p; was = d; } return null; }, yaw);
     if (edge === null) continue; for (const d of [-0.035, -0.02, 0.005, 0.015]) await judge(G, await shoot(G, '櫃檯邊', 0, 1.05, yaw, edge + d), '櫃檯邊');
   }
-  // 玻璃：找得到的每一片透明的大片玻璃各打一槍
+  // 玻璃：找得到的每一片透明的大片玻璃，同一個地方打兩槍（第一槍要擋住）
   const glass = await page.evaluate(() => { const V = K.V, out = []; K.g.scene.traverseVisible((o) => { if (!o.isMesh || !B.solid(o) || !(o.material.transparent && (o.material.opacity ?? 1) < 0.6) || !o.geometry?.attributes.position || o.isInstancedMesh) return; o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld), s = b.getSize(new V()); if (Math.max(s.x, s.z) < 0.5 || s.y < 0.4 || b.max.z < -20) return; const c = b.getCenter(new V()); out.push([c.x + 0.07, c.y, c.z, s.z < s.x]); }); return out.slice(0, 14); });
-  for (const [x, y, z, flat] of glass) { const px = flat ? x : x - 1.8 * Math.sign(x || 1), pz = flat ? z + 1.8 : z; await judge(G, await shoot(G, '玻璃', px, pz, Math.atan2(-(x - px), -(z - pz)), Math.atan2(y - 1.62, 1.8)), '玻璃'); }
+  for (const [x, y, z, flat] of glass) for (const again of [0, 1]) { const px = flat ? x : x - 1.8 * Math.sign(x || 1), pz = flat ? z + 1.8 : z; await judge(G, await shoot(G, '玻璃', px, pz, Math.atan2(-(x - px), -(z - pz)), Math.atan2(y - 1.62, 1.8)), '玻璃'); }
   // 鐵門：關到底、關一半
   for (const open of [0, 0.5]) { await page.evaluate(async (o) => { const s = K.s; s.gateAnim = null; s.branch.anchors.gate.set(o); s.onStaticChange?.(); s.refreshTargets?.(); await K.run(0.1); }, open); const z = await page.evaluate(() => { const v = new K.V(); K.s.branch.anchors.gate.group.getWorldPosition(v); return v.z; }); for (const [x, up] of [[0, open ? 0.35 : -0.1], [-0.8, open ? 0.3 : 0.1], [0.9, open ? 0.32 : -0.25]]) await judge(G, await shoot(G, open ? '鐵門關一半' : '鐵門關上', x, z + 3, 0, up), open ? '鐵門關一半' : '鐵門關上'); }
   await page.evaluate(() => { K.s.branch.anchors.gate.set(1); K.s.onStaticChange?.(); });
@@ -122,8 +124,8 @@ await Promise.all(DEVICES.map(async (device) => {
 await browser.close();
 
 // ---------- 結果 ----------
-const q = (l, p) => (l.length ? l.slice().sort((a, b) => a - b)[Math.min(l.length - 1, Math.floor(l.length * p))] : null), good = rows.filter((r) => !r.none && !r.near);
-console.log(`打了 ${rows.length} 槍，${((Date.now() - t0) / 1000).toFixed(0)} 秒\n`);
+const q = (l, p) => (l.length ? l.slice().sort((a, b) => a - b)[Math.min(l.length - 1, Math.floor(l.length * p))] : null), good = rows.filter((r) => !r.none && !r.near && !r.passed), through = rows.filter((r) => r.passed).length;
+console.log(`打了 ${rows.length} 槍（其中 ${through} 槍從裂開的玻璃穿過去，不算差距），${((Date.now() - t0) / 1000).toFixed(0)} 秒\n`);
 console.log('| 位置 | 槍數 | 差幾公分（中位） | 最大 | 差幾度（最大） | 超過標準 |\n|---|---|---|---|---|---|');
 const group = (r) => (['櫃檯邊', '玻璃', '鐵門關上', '鐵門關一半', '人的頭', '人的胸口', '人的旁邊'].includes(r.where) ? r.where : r.sky ? '沒有東西' : r.dist < 3 ? '近（3 公尺內）' : r.dist < 8 ? '中（3～8 公尺）' : '遠（8 公尺外）');
 for (const w of ['近（3 公尺內）', '中（3～8 公尺）', '遠（8 公尺外）', '櫃檯邊', '玻璃', '鐵門關上', '鐵門關一半', '人的頭', '人的胸口', '人的旁邊']) { const l = good.filter((r) => group(r) === w); if (l.length) console.log(`| ${w} | ${l.length} | ${q(l.map((r) => r.cm), 0.5)} | ${Math.max(...l.map((r) => r.cm))} | ${Math.max(...l.map((r) => r.deg))} | ${/^人/.test(w) ? l.filter((r) => r.person && r.same !== true).length : l.filter((r) => r.cm > LIMIT.cm && !r.hitWho).length} |`); }
