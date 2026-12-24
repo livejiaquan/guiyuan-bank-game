@@ -35,6 +35,15 @@
 "sc_pay_1_dishes_c2": {
 "seconds": 2.72
 },
+"sc_pay_1_fired_2": {
+"seconds": 2.6
+},
+"sc_pay_1_fired_3": {
+"seconds": 3.35
+},
+"sc_pay_1_fired_4": {
+"seconds": 4.16
+},
 "sc_pay_1_hit_1": {
 "seconds": 5.5
 },
@@ -59,23 +68,17 @@
 "sc_pay_1_lunar_4": {
 "seconds": 4.72
 },
-"sc_pay_1_lunar_5": {
-"seconds": 2.64
+"sc_pay_1_lunar_6": {
+"seconds": 3.57
+},
+"sc_pay_1_lunar_7": {
+"seconds": 2.1
+},
+"sc_pay_1_lunar_r5": {
+"seconds": 3.78
 },
 "sc_pay_1_mum_1": {
 "seconds": 5.95
-},
-"sc_pay_1_mum_2": {
-"seconds": 1.41
-},
-"sc_pay_1_mum_3": {
-"seconds": 1.89
-},
-"sc_pay_1_mum_4": {
-"seconds": 4.26
-},
-"sc_pay_1_mum_5": {
-"seconds": 3.1
 },
 "sc_pay_1_no_1": {
 "seconds": 5.82
@@ -86,11 +89,20 @@
 "sc_pay_1_no_3": {
 "seconds": 4.74
 },
-"sc_pay_1_no_4": {
-"seconds": 3.39
+"sc_pay_1_no_r4": {
+"seconds": 3.47
 },
-"sc_pay_1_no_5": {
-"seconds": 2.96
+"sc_pay_1_no_r5": {
+"seconds": 3.47
+},
+"sc_pay_1_open_c1": {
+"seconds": 2.23
+},
+"sc_pay_1_open_c2": {
+"seconds": 3.1
+},
+"sc_pay_1_open_c3": {
+"seconds": 2.87
 },
 "sc_pay_1_rent_1": {
 "seconds": 3.99
@@ -130,6 +142,12 @@
 },
 "sc_pay_1_son_5": {
 "seconds": 1.36
+},
+"sc_pay_1_son_6": {
+"seconds": 3.3
+},
+"sc_pay_1_son_7": {
+"seconds": 3.92
 },
 "sc_pay_1_tea_1": {
 "seconds": 5.55

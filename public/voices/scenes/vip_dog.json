@@ -11,6 +11,24 @@
 "sc_vip_dog_a_c2": {
 "seconds": 2.84
 },
+"sc_vip_dog_back_1": {
+"seconds": 3.68
+},
+"sc_vip_dog_back_2": {
+"seconds": 2.86
+},
+"sc_vip_dog_bite_1": {
+"seconds": 3.4
+},
+"sc_vip_dog_bite_2": {
+"seconds": 4.54
+},
+"sc_vip_dog_bite_c1": {
+"seconds": 3.0
+},
+"sc_vip_dog_bite_c2": {
+"seconds": 3.84
+},
 "sc_vip_dog_cannot_1": {
 "seconds": 3.16
 },
@@ -32,29 +50,17 @@
 "sc_vip_dog_chase_3": {
 "seconds": 2.37
 },
-"sc_vip_dog_chase_4": {
-"seconds": 3.12
+"sc_vip_dog_chase_r4": {
+"seconds": 1.79
 },
-"sc_vip_dog_chase_5": {
-"seconds": 3.83
+"sc_vip_dog_chase_r5": {
+"seconds": 3.53
 },
 "sc_vip_dog_hit_1": {
 "seconds": 5.94
 },
-"sc_vip_dog_hit_2": {
-"seconds": 2.87
-},
-"sc_vip_dog_invest_1": {
-"seconds": 3.22
-},
-"sc_vip_dog_invest_2": {
-"seconds": 3.15
-},
-"sc_vip_dog_invest_3": {
-"seconds": 4.17
-},
-"sc_vip_dog_invest_4": {
-"seconds": 1.15
+"sc_vip_dog_hit_r2": {
+"seconds": 2.58
 },
 "sc_vip_dog_judge_1": {
 "seconds": 3.19
@@ -71,20 +77,17 @@
 "sc_vip_dog_leave_1": {
 "seconds": 7.08
 },
-"sc_vip_dog_leave_2": {
-"seconds": 2.16
+"sc_vip_dog_leave_r2": {
+"seconds": 3.41
 },
-"sc_vip_dog_mum_1": {
-"seconds": 4.43
+"sc_vip_dog_open_c1": {
+"seconds": 2.26
 },
-"sc_vip_dog_mum_2": {
-"seconds": 3.42
+"sc_vip_dog_open_c2": {
+"seconds": 3.96
 },
-"sc_vip_dog_mum_3": {
-"seconds": 0.98
-},
-"sc_vip_dog_mum_4": {
-"seconds": 6.61
+"sc_vip_dog_open_c3": {
+"seconds": 4.26
 },
 "sc_vip_dog_paw_1": {
 "seconds": 6.88
@@ -92,11 +95,29 @@
 "sc_vip_dog_paw_2": {
 "seconds": 3.12
 },
+"sc_vip_dog_paw_3": {
+"seconds": 2.77
+},
 "sc_vip_dog_paw_c1": {
 "seconds": 2.92
 },
 "sc_vip_dog_paw_c2": {
 "seconds": 2.68
+},
+"sc_vip_dog_paw_c3": {
+"seconds": 3.22
+},
+"sc_vip_dog_poop_1": {
+"seconds": 3.35
+},
+"sc_vip_dog_poop_2": {
+"seconds": 3.11
+},
+"sc_vip_dog_poop_3": {
+"seconds": 2.92
+},
+"sc_vip_dog_poop_4": {
+"seconds": 3.52
 },
 "sc_vip_dog_resume_1": {
 "seconds": 1.56
@@ -104,26 +125,26 @@
 "sc_vip_dog_resume_2": {
 "seconds": 2.38
 },
-"sc_vip_dog_resume_3": {
-"seconds": 2.3
+"sc_vip_dog_resume_c1": {
+"seconds": 3.2
 },
-"sc_vip_dog_resume_4": {
-"seconds": 3.87
+"sc_vip_dog_resume_c2": {
+"seconds": 3.73
 },
-"sc_vip_dog_resume_5": {
-"seconds": 3.6
+"sc_vip_dog_resume_r3": {
+"seconds": 1.88
 },
 "sc_vip_dog_salary_1": {
 "seconds": 5.29
-},
-"sc_vip_dog_salary_2": {
-"seconds": 2.21
 },
 "sc_vip_dog_salary_c1": {
 "seconds": 4.55
 },
 "sc_vip_dog_salary_c2": {
 "seconds": 4.47
+},
+"sc_vip_dog_salary_r2": {
+"seconds": 3.49
 },
 "sc_vip_dog_shake_1": {
 "seconds": 4.08
@@ -137,16 +158,28 @@
 "sc_vip_dog_shake_c2": {
 "seconds": 3.86
 },
-"sc_vip_dog_stamped_1": {
-"seconds": 4.98
+"sc_vip_dog_shame_1": {
+"seconds": 6.21
 },
-"sc_vip_dog_stamped_2": {
-"seconds": 3.36
+"sc_vip_dog_shame_2": {
+"seconds": 3.68
 },
-"sc_vip_dog_stamped_3": {
-"seconds": 4.66
+"sc_vip_dog_shame_3": {
+"seconds": 3.13
 },
-"sc_vip_dog_stamped_4": {
-"seconds": 1.54
+"sc_vip_dog_shame_4": {
+"seconds": 3.56
+},
+"sc_vip_dog_shame_5": {
+"seconds": 3.71
+},
+"sc_vip_dog_war_1": {
+"seconds": 4.81
+},
+"sc_vip_dog_war_2": {
+"seconds": 2.81
+},
+"sc_vip_dog_war_3": {
+"seconds": 3.04
 }
 }

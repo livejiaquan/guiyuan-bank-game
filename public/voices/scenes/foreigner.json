@@ -1,4 +1,19 @@
 {
+"sc_foreigner_a3_1": {
+"seconds": 3.63
+},
+"sc_foreigner_a3_2": {
+"seconds": 2.48
+},
+"sc_foreigner_a3_3": {
+"seconds": 3.91
+},
+"sc_foreigner_a3_c1": {
+"seconds": 3.08
+},
+"sc_foreigner_a3_c2": {
+"seconds": 3.57
+},
 "sc_foreigner_a_1": {
 "seconds": 7.08
 },
@@ -53,8 +68,8 @@
 "sc_foreigner_hit_1": {
 "seconds": 4.7
 },
-"sc_foreigner_hit_2": {
-"seconds": 1.62
+"sc_foreigner_hit_r2": {
+"seconds": 1.98
 },
 "sc_foreigner_leave_1": {
 "seconds": 3.58
@@ -77,14 +92,26 @@
 "sc_foreigner_matsu_5": {
 "seconds": 3.33
 },
-"sc_foreigner_mum_1": {
-"seconds": 2.81
+"sc_foreigner_mum_4": {
+"seconds": 2.68
 },
-"sc_foreigner_mum_2": {
-"seconds": 4.8
+"sc_foreigner_mum_r1": {
+"seconds": 2.18
 },
-"sc_foreigner_mum_3": {
+"sc_foreigner_mum_r2": {
+"seconds": 2.57
+},
+"sc_foreigner_mum_r3": {
+"seconds": 1.91
+},
+"sc_foreigner_open_c1": {
+"seconds": 3.85
+},
+"sc_foreigner_open_c2": {
 "seconds": 2.86
+},
+"sc_foreigner_open_c3": {
+"seconds": 2.68
 },
 "sc_foreigner_quiz_1": {
 "seconds": 3.71
@@ -110,8 +137,14 @@
 "靠腰"
 ]
 },
-"sc_foreigner_scooter_4": {
-"seconds": 1.59
+"sc_foreigner_scooter_5": {
+"seconds": 4.41
+},
+"sc_foreigner_scooter_6": {
+"seconds": 2.62
+},
+"sc_foreigner_scooter_r3": {
+"seconds": 2.79
 },
 "sc_foreigner_tea_1": {
 "seconds": 3.24

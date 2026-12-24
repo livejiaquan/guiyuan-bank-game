@@ -1,0 +1,39 @@
+// 對手戲有沒有哪一句掉回瀏覽器代唸：真的開遊戲，用 playScene 載入那一段（清單跟著進來），再把每一句台詞和選項用 voice.play 真的播一次。
+// node tools/scene-voice-test.mjs [網址]     ONLY=pay_4,baby 只測幾段；JOBS=4 開幾頁
+import { readFileSync, readdirSync } from 'node:fs';
+import { chromium } from 'playwright-core';
+const base = process.argv[2] ?? 'http://localhost:5173/', only = process.env.ONLY?.split(','), t0 = Date.now();
+const defs = readdirSync('src/data/scenes').filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(`src/data/scenes/${f}`))).filter((d) => d.weight !== 0 && (!only || only.includes(d.id)));
+const spoken = (t) => /[\u4e00-\u9fffA-Za-z0-9]/.test(t.replace(/（[^）]*）/g, '')); // 只有動作的句子本來就沒有聲音
+const lines = (d) => [...Object.entries(d.nodes), ['hit', d.hit], ['leave', d.leave]].flatMap(([at, n]) => [...(n.lines ?? []).map((l) => [`sc_${d.id}_${l.id}`, l.say ?? l.text]), ...(n.choices ?? []).map((c, i) => [`sc_${d.id}_${at}_c${i + 1}`, c.say ?? c.text])]);
+const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+let at = 0, n = 0, mute = 0; const fake = [], errors = [];
+await Promise.all(Array.from({ length: +(process.env.JOBS ?? 4) }, async () => {
+  const page = await (await browser.newContext({ viewport: { width: 320, height: 240 } })).newPage();
+  page.on('pageerror', (e) => { if (!/Pointer Lock/.test(e.message)) errors.push(e.message); });
+  await page.goto(base + '?quality=low', { waitUntil: 'networkidle' });
+  await page.click('#begin');
+  await page.waitForFunction(() => window.__game?.shift?.voice && window.__game.audio?.ctx, null, { timeout: 60000 });
+  await page.evaluate(() => { window.requestAnimationFrame = () => 0; }); // 不用畫面，省電腦
+  while (at < defs.length) {
+    const d = defs[at++], list = lines(d).filter(([, t]) => spoken(t) || !++mute);
+    const bad = await page.evaluate(async ([id, list]) => {
+      const s = window.__game.shift, v = s.voice, out = [], wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      s.playScene(id).catch((e) => out.push([id, String(e)]));
+      for (let i = 0; i < 200 && !v.manifest[list[0][0]]; i++) await wait(25); // 等引擎把這段的清單抓進來
+      v.director = null;
+      for (const [key, text] of list) {
+        v.play({ key, text });
+        for (let i = 0; i < 800 && !v.current; i++) await wait(10);
+        if (!v.current?.src || v.current.fake) out.push([key, text]);
+        v.stop(); v.cache.delete(key);
+      }
+      return out;
+    }, [d.id, list]);
+    n += list.length; fake.push(...bad);
+  }
+}));
+await browser.close();
+for (const [k, t] of fake.slice(0, 30)) console.log('代唸', k, t);
+console.log(`${fake.length || errors.length ? 'FAIL' : 'PASS'} ${defs.length} 段 ${n} 句，代唸 ${fake.length} 句（另有 ${mute} 句只有動作，沒有聲音）${errors.length ? '；JS 錯誤 ' + errors.slice(0, 2) : ''}，${((Date.now() - t0) / 1000).toFixed(0)} 秒`);
+process.exit(fake.length || errors.length ? 1 : 0);

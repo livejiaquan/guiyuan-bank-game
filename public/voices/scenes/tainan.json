@@ -1,9 +1,9 @@
 {
 "sc_tainan_a_1": {
-"seconds": 5.1
+"seconds": 5.15
 },
 "sc_tainan_a_2": {
-"seconds": 2.29
+"seconds": 2.15
 },
 "sc_tainan_a_c1": {
 "seconds": 3.91
@@ -11,62 +11,53 @@
 "sc_tainan_a_c2": {
 "seconds": 3.94
 },
-"sc_tainan_declare_1": {
-"seconds": 3.13
+"sc_tainan_back_1": {
+"seconds": 3.03
 },
-"sc_tainan_declare_2": {
-"seconds": 4.5
-},
-"sc_tainan_declare_3": {
-"seconds": 4.39
-},
-"sc_tainan_declare_4": {
-"seconds": 2.4
+"sc_tainan_back_2": {
+"seconds": 3.25
 },
 "sc_tainan_declare_5": {
 "seconds": 2.64
 },
-"sc_tainan_doctor_1": {
-"seconds": 2.01
+"sc_tainan_doctor_c1": {
+"seconds": 2.32
 },
-"sc_tainan_doctor_2": {
-"seconds": 5.03
+"sc_tainan_doctor_c2": {
+"seconds": 3.75
 },
-"sc_tainan_doctor_3": {
-"seconds": 3.86
+"sc_tainan_doctor_r1": {
+"seconds": 2.58
 },
-"sc_tainan_doctor_4": {
-"seconds": 2.11
+"sc_tainan_doctor_r2": {
+"seconds": 4.04
 },
 "sc_tainan_hit_1": {
-"seconds": 4.71
+"seconds": 4.57
 },
-"sc_tainan_hit_2": {
-"seconds": 1.91
+"sc_tainan_hit_r2": {
+"seconds": 2.6
 },
 "sc_tainan_leave_1": {
-"seconds": 2.4
+"seconds": 2.71
 },
-"sc_tainan_leave_2": {
-"seconds": 4.99
+"sc_tainan_leave_r2": {
+"seconds": 2.21
 },
-"sc_tainan_mum_1": {
-"seconds": 2.5
+"sc_tainan_open_c1": {
+"seconds": 2.27
 },
-"sc_tainan_mum_2": {
-"seconds": 1.91
+"sc_tainan_open_c2": {
+"seconds": 3.96
 },
-"sc_tainan_mum_3": {
-"seconds": 3.19
-},
-"sc_tainan_mum_4": {
-"seconds": 4.89
+"sc_tainan_open_c3": {
+"seconds": 3.89
 },
 "sc_tainan_plain_1": {
-"seconds": 2.69
+"seconds": 1.84
 },
 "sc_tainan_plain_2": {
-"seconds": 3.19
+"seconds": 3.36
 },
 "sc_tainan_plain_c1": {
 "seconds": 4.51
@@ -74,32 +65,20 @@
 "sc_tainan_plain_c2": {
 "seconds": 2.72
 },
-"sc_tainan_pour_1": {
-"seconds": 1.25
+"sc_tainan_pour_r1": {
+"seconds": 2.97
 },
-"sc_tainan_pour_2": {
-"seconds": 3.26
+"sc_tainan_pour_r2": {
+"seconds": 2.78
 },
-"sc_tainan_pour_3": {
-"seconds": 1.75
-},
-"sc_tainan_pour_4": {
-"seconds": 2.4
-},
-"sc_tainan_pour_5": {
-"seconds": 1.7
-},
-"sc_tainan_pour_6": {
-"seconds": 4.19
+"sc_tainan_pour_r4": {
+"seconds": 2.84
 },
 "sc_tainan_sad_1": {
-"seconds": 6.23
+"seconds": 5.27
 },
 "sc_tainan_sad_2": {
 "seconds": 1.72
-},
-"sc_tainan_sad_3": {
-"seconds": 2.0
 },
 "sc_tainan_sad_c1": {
 "seconds": 2.81
@@ -107,26 +86,41 @@
 "sc_tainan_sad_c2": {
 "seconds": 3.14
 },
-"sc_tainan_sugar_1": {
-"seconds": 2.04
+"sc_tainan_sad_r3": {
+"seconds": 2.91
 },
-"sc_tainan_sugar_2": {
-"seconds": 3.2
+"sc_tainan_shame_1": {
+"seconds": 1.85
+},
+"sc_tainan_shame_2": {
+"seconds": 3.53
+},
+"sc_tainan_shame_3": {
+"seconds": 2.54
+},
+"sc_tainan_shame_4": {
+"seconds": 6.11
+},
+"sc_tainan_shame_5": {
+"seconds": 3.18
+},
+"sc_tainan_sugar2_2": {
+"seconds": 2.63
+},
+"sc_tainan_sugar2_c1": {
+"seconds": 4.87
+},
+"sc_tainan_sugar2_c2": {
+"seconds": 5.44
 },
 "sc_tainan_sugar_3": {
-"seconds": 1.4
-},
-"sc_tainan_sugar_c1": {
-"seconds": 1.7
-},
-"sc_tainan_sugar_c2": {
-"seconds": 2.82
+"seconds": 2.57
 },
 "sc_tainan_tap_1": {
-"seconds": 4.77
+"seconds": 4.66
 },
 "sc_tainan_tap_2": {
-"seconds": 3.92
+"seconds": 4.62
 },
 "sc_tainan_tap_c1": {
 "seconds": 1.72
@@ -135,15 +129,24 @@
 "seconds": 2.63
 },
 "sc_tainan_taste_1": {
-"seconds": 4.74
+"seconds": 3.86
 },
 "sc_tainan_taste_2": {
-"seconds": 1.94
+"seconds": 2.47
 },
 "sc_tainan_taste_c1": {
 "seconds": 3.12
 },
 "sc_tainan_taste_c2": {
 "seconds": 5.73
+},
+"sc_tainan_war_1": {
+"seconds": 3.54
+},
+"sc_tainan_war_2": {
+"seconds": 2.75
+},
+"sc_tainan_war_3": {
+"seconds": 1.98
 }
 }

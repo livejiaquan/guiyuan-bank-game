@@ -18,6 +18,7 @@
 import argparse
 import base64
 import concurrent.futures as cf
+import fcntl
 import hashlib
 import json
 import os
@@ -39,7 +40,7 @@ LOCK = ROOT / "tools" / "voices.lock.json"
 SPEND = ROOT / "tools" / ".gemini_spend.json"
 SCENE_LOCK = ROOT / "tools" / "scene-voices.lock.json"
 SCENE_SPEND = ROOT / "tools" / ".gemini_spend_scenes.json"  # 對手戲另外記帳
-SWEAR = re.compile(r"幹(?=[！，])|靠[腰北]|靠(?=[！，…])|恁祖媽|(?<=很)機車(?=欸)")  # 對手戲裡要能消音的詞
+SWEAR = re.compile(r"幹(?=[！，─])|靠[腰北]|靠(?=[！，…])|恁祖媽|(?<=很)機車(?=欸)")  # 對手戲裡要能消音的詞
 DIRECTION = json.loads((ROOT / "tools" / "voice-direction.json").read_text(encoding="utf-8"))
 CAST = json.loads((ROOT / "tools" / "gemini-voices.json").read_text(encoding="utf-8"))
 MODEL = "gemini-3.8-flash-tts"
@@ -74,6 +75,13 @@ STAFF = {"you": "self", "boss": "boss", "peipei": "coworker", "guard": "guard"} 
 VOL = {"whisper": "湊近講悄悄話，用氣音", "low": "壓低音量", "normal": "平常音量", "loud": "大聲", "shout": "用喊的，整個大廳都聽得到"}
 
 
+PUSH = {
+    "shout": " 這是真的吵架：火已經爆了，整句用吼的，第一個字就炸開，咬字又重又急，聲音頂到有點沙啞。不要演成喜劇，不要像唸稿。",
+    "loud": " 口氣很衝、不耐煩、瞧不起人，字咬重，尾音往下砸，帶著壓迫感。不要客氣，不要像唸稿。",
+    "war": " 這是真的在威脅人：聲音沉下來，咬著牙一個字一個字，下一秒就要動手。不要演成喜劇。",
+}
+
+
 def scene_clips(folder):
     """對手戲劇本 → 跟 voice-direction.json 一樣的錄音清單。weight 0 的是引擎測試用，不錄。"""
     out = []
@@ -81,9 +89,9 @@ def scene_clips(folder):
         s = json.loads(f.read_text(encoding="utf-8"))
         if s.get("weight") == 0:
             continue
-        rows = []
+        rows, hostile = [], any(n.startswith("war") for n in s["nodes"])  # 有 war_ 收場的才是奧客
         for at, node in [*s["nodes"].items(), ("hit", s["hit"]), ("leave", s["leave"])]:
-            rows += [(ln["id"], ln["who"], ln) for ln in node.get("lines", [])]
+            rows += [(ln["id"], ln["who"], {**ln, "at": at}) for ln in node.get("lines", [])]
             rows += [(f"{at}_c{i}", "you", c) for i, c in enumerate(node.get("choices", []), 1)]
         for lid, who, ln in rows:
             if who in STAFF:
@@ -95,7 +103,10 @@ def scene_clips(folder):
             text = ln.get("say") or ln["text"]
             tai = "台詞裡用台語寫的字用台語唸。" if ln.get("gloss") else ""
             mute = SWEAR.findall(ln.get("text") or ln["say"])
-            out.append({"key": f"sc_{s['id']}_{lid}", "scene": s["id"], "who": who, "name": name, "cast": voice, "say": re.sub(r"（[^）]*）", "", text).strip(),
+            push = ""  # how 常常只寫動作，奧客發火時補一句聲音怎麼兇。不算進 hash，免得沿用的句子都變成「演法有改」
+            if hostile and who == "npc":
+                push = PUSH.get(ln.get("vol"), "") or (PUSH["war"] if ln["at"].startswith("war") else "")
+            out.append({"push": push, "key": f"sc_{s['id']}_{lid}", "scene": s["id"], "who": who, "name": name, "cast": voice, "say": re.sub(r"（[^）]*）", "", text).strip(),
                         "style": f"{base} 這一句的演法：{VOL[ln.get('vol', 'normal')]}。{ln['how']} {tai}".strip(), "tai": bool(tai), **({"mute": mute} if mute else {})})
     dup = len(out) - len({c["key"] for c in out})
     if dup:
@@ -137,10 +148,18 @@ def guess_ntd(clip):
     return ((len(style(clip)) + len(clip["say"])) * USD_TEXT + sec * AUDIO_TOK_PER_SEC * USD_AUDIO) * NTD
 
 
+BUDGET = json.loads((ROOT / "tools" / "gemini-budget.json").read_text())  # 使用者同意的這一批：兩本帳從 base 起合計最多再花 cap，其中 reserve 留給第二批
+
+
+def spent():
+    return sum(json.loads(p.read_text())["ntd"] for p in (SPEND, SCENE_SPEND) if p.exists())
+
+
 class Purse:
     """記帳。送出前先把估價扣住，所以同時好幾個請求也不會一起衝過上限。"""
 
-    def __init__(self, cap, book):
+    def __init__(self, cap, book, reserve=False):
+        self.total = BUDGET["base"] + BUDGET["cap"] - (0 if reserve else BUDGET["reserve"])
         self.cap, self.book, self.lock, self.held = cap, book, threading.Lock(), 0.0
         self.d = {"ntd": 0.0, "requests": 0, "text_tokens": 0, "audio_tokens": 0, "unknown": 0}
         if book.exists():
@@ -150,6 +169,8 @@ class Purse:
         with self.lock:
             if self.d["ntd"] + self.held + ntd * 2 > self.cap:
                 raise Stop(f"到花費上限：已記 NT${self.d['ntd']:.2f}，上限 {self.cap}")
+            if spent() + self.held + ntd * 2 > self.total:
+                raise Stop(f"到兩本帳合計上限：這批已花 NT${spent() - BUDGET['base']:.2f}，可以花到 {self.total - BUDGET['base']:.0f}")
             self.held += ntd * 2
 
     def settle(self, ntd, usage=None, charged=True):
@@ -223,14 +244,14 @@ class Gate:
 
 def request(clip, token, purse):
     body = json.dumps({
-        "contents": [{"role": "user", "parts": [{"text": say(clip), "speechMetadata": {"style": style(clip)}}]}],
+        "contents": [{"role": "user", "parts": [{"text": say(clip), "speechMetadata": {"style": style(clip) + clip.get("push", "")}}]}],
         "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": cast(clip)}}}},
     }).encode()
     url = f"https://aiplatform.googleapis.com/v1beta1/projects/{token.sa['project_id']}/locations/global/publishers/google/models/{MODEL}:generateContent"
     auth, est = token.get(), guess_ntd(clip)
     purse.hold(est)
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, data=body, headers={"Authorization": f"Bearer {auth}", "Content-Type": "application/json"}), timeout=90) as r:
+        with urllib.request.urlopen(urllib.request.Request(url, data=body, headers={"Authorization": f"Bearer {auth}", "Content-Type": "application/json"}), timeout=40) as r:
             data = json.loads(r.read())
     except urllib.error.HTTPError as e:
         purse.settle(est, charged=e.code >= 500)
@@ -277,6 +298,8 @@ def main(argv):
     ap.add_argument("--scenes", help="改錄這個資料夾裡的對手戲劇本")
     ap.add_argument("--keys", help="只錄這些 key（檔案，一行一個）")
     ap.add_argument("--redo", help="這些 key 就算錄過也重錄（檔案，一行一個）")
+    ap.add_argument("--restyle", action="store_true", help="對手戲：字沒改、演法改過的也重錄。中斷再跑不會重複錄")
+    ap.add_argument("--use-reserve", action="store_true", help="動用留給第二批的錢")
     ap.add_argument("--out", help="存到別的資料夾試聽，不動遊戲裡的音檔")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--max-minutes", type=float, default=60)
@@ -307,7 +330,7 @@ def main(argv):
     if a.scenes:
         scene_report(clips)
     stamp = scene_hash if a.scenes else clip_hash
-    same = (lambda c: lock.get(c["key"], "").split(":")[0] == stamp(c).split(":")[0]) if a.scenes else (lambda c: lock.get(c["key"]) == stamp(c))
+    same = (lambda c: lock.get(c["key"], "").split(":")[0] == stamp(c).split(":")[0]) if a.scenes and not a.restyle else (lambda c: lock.get(c["key"]) == stamp(c))
     todo = [c for c in clips if c["key"] in redo or not same(c) or not (out / f"{c['key']}.mp3").exists()]
     if a.scenes:
         skip = {c["key"] for c in todo}
@@ -319,10 +342,12 @@ def main(argv):
             if old.get("mute") != c.get("mute"):
                 old = {"seconds": old["seconds"], **({"mute": c["mute"]} if c.get("mute") else {})}
             manifest[c["key"]] = old
-    purse = Purse(a.cap_ntd, SCENE_SPEND if a.scenes else SPEND)
-    print(f"共 {len(clips)} 句，要錄 {len(todo)}，估 NT${sum(map(guess_ntd, todo)):.0f}；已記帳 NT${purse.d['ntd']:.2f}／上限 {a.cap_ntd:.0f}", flush=True)
+    purse = Purse(a.cap_ntd, SCENE_SPEND if a.scenes else SPEND, a.use_reserve)
+    print(f"共 {len(clips)} 句，要錄 {len(todo)}，估 NT${sum(map(guess_ntd, todo)):.0f}；已記帳 NT${purse.d['ntd']:.2f}／上限 {a.cap_ntd:.0f}；兩本帳合計這批已花 NT${spent() - BUDGET['base']:.2f}／{purse.total - BUDGET['base']:.0f}", flush=True)
     if a.dry_run:
         return 0
+    one_at_a_time = open(ROOT / "tools" / ".gemini_spend.lock", "w")  # 同時開兩個會看不到對方扣住的錢
+    fcntl.flock(one_at_a_time, fcntl.LOCK_EX | fcntl.LOCK_NB)
     gate, mu = Gate(), threading.Lock()
     end, t0, made, failed, why = time.monotonic() + a.max_minutes * 60, time.monotonic(), 0, {}, []
 

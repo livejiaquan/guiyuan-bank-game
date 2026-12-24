@@ -1,10 +1,4 @@
 {
-"sc_lin_3_a_1": {
-"seconds": 3.1
-},
-"sc_lin_3_a_2": {
-"seconds": 3.91
-},
 "sc_lin_3_a_3": {
 "seconds": 4.96
 },
@@ -25,6 +19,9 @@
 },
 "sc_lin_3_creative_4": {
 "seconds": 3.37
+},
+"sc_lin_3_creative_5": {
+"seconds": 3.92
 },
 "sc_lin_3_hit_1": {
 "seconds": 2.72

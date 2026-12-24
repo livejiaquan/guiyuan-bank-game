@@ -1,10 +1,4 @@
 {
-"sc_lin_2_a_1": {
-"seconds": 4.46
-},
-"sc_lin_2_a_2": {
-"seconds": 5.28
-},
 "sc_lin_2_a_3": {
 "seconds": 3.03
 },
@@ -61,6 +55,9 @@
 },
 "sc_lin_2_installment_5": {
 "seconds": 1.97
+},
+"sc_lin_2_installment_6": {
+"seconds": 2.65
 },
 "sc_lin_2_leave_1": {
 "seconds": 2.69
@@ -121,5 +118,8 @@
 },
 "sc_lin_2_song_4": {
 "seconds": 2.68
+},
+"sc_lin_2_song_5": {
+"seconds": 4.13
 }
 }

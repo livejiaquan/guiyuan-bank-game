@@ -1,0 +1,6 @@
+{
+ "about": "使用者同意的花費：兩本帳（一般、對手戲）從 base 起合計最多再花 cap（台幣），reserve 留給第二批，要加 --use-reserve 才能用。gemini_tts.py 每送一句前檢查。",
+ "base": 234.2906,
+ "cap": 80,
+ "reserve": 6
+}

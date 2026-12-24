@@ -74,6 +74,12 @@
 "sc_nurse_sleep_nod_c2": {
 "seconds": 4.79
 },
+"sc_nurse_sleep_open_c1": {
+"seconds": 1.77
+},
+"sc_nurse_sleep_open_c2": {
+"seconds": 1.95
+},
 "sc_nurse_sleep_score_1": {
 "seconds": 3.32
 },

@@ -17,17 +17,32 @@
 "sc_army_atten_2": {
 "seconds": 1.11
 },
-"sc_army_atten_3": {
-"seconds": 3.51
-},
 "sc_army_atten_c1": {
 "seconds": 2.7
 },
 "sc_army_atten_c2": {
 "seconds": 2.75
 },
-"sc_army_book_1": {
-"seconds": 6.59
+"sc_army_atten_r3": {
+"seconds": 3.73
+},
+"sc_army_back_1": {
+"seconds": 2.62
+},
+"sc_army_back_2": {
+"seconds": 3.76
+},
+"sc_army_barge_1": {
+"seconds": 2.67
+},
+"sc_army_barge_2": {
+"seconds": 2.38
+},
+"sc_army_barge_c1": {
+"seconds": 4.08
+},
+"sc_army_barge_c2": {
+"seconds": 3.22
 },
 "sc_army_book_2": {
 "seconds": 4.21
@@ -38,68 +53,80 @@
 "sc_army_book_4": {
 "seconds": 3.62
 },
-"sc_army_book_5": {
-"seconds": 2.61
+"sc_army_demo_1": {
+"seconds": 2.87
 },
-"sc_army_drill_1": {
-"seconds": 2.86
+"sc_army_demo_2": {
+"seconds": 2.21
 },
-"sc_army_drill_2": {
-"seconds": 0.73
+"sc_army_demo_3": {
+"seconds": 2.21
 },
-"sc_army_drill_3": {
-"seconds": 2.75
-},
-"sc_army_drill_4": {
-"seconds": 2.4
-},
-"sc_army_drill_5": {
-"seconds": 1.9
+"sc_army_demo_4": {
+"seconds": 3.85
 },
 "sc_army_hit_1": {
 "seconds": 1.41
 },
-"sc_army_hit_2": {
-"seconds": 1.39
-},
-"sc_army_hit_3": {
-"seconds": 4.55
+"sc_army_hit_r2": {
+"seconds": 2.56
 },
 "sc_army_leave_1": {
 "seconds": 0.94
 },
-"sc_army_leave_2": {
-"seconds": 1.56
+"sc_army_leave_r2": {
+"seconds": 2.2
 },
-"sc_army_leave_3": {
-"seconds": 4.61
+"sc_army_medal_1": {
+"seconds": 2.32
 },
-"sc_army_mum_1": {
-"seconds": 3.77
+"sc_army_medal_2": {
+"seconds": 2.36
 },
-"sc_army_mum_2": {
-"seconds": 3.63
+"sc_army_medal_3": {
+"seconds": 5.02
 },
-"sc_army_mum_3": {
-"seconds": 3.03
+"sc_army_medal_4": {
+"seconds": 3.27
 },
-"sc_army_mum_4": {
-"seconds": 3.14
+"sc_army_name2_2": {
+"seconds": 2.94
+},
+"sc_army_name2_c1": {
+"seconds": 3.56
+},
+"sc_army_name2_c2": {
+"seconds": 2.28
 },
 "sc_army_name_1": {
 "seconds": 4.79
 },
-"sc_army_name_2": {
-"seconds": 3.06
+"sc_army_open_c1": {
+"seconds": 2.4
 },
-"sc_army_name_3": {
-"seconds": 2.18
+"sc_army_open_c2": {
+"seconds": 3.46
 },
-"sc_army_name_c1": {
-"seconds": 3.6
+"sc_army_open_c3": {
+"seconds": 3.04
 },
-"sc_army_name_c2": {
-"seconds": 3.8
+"sc_army_pushup_1": {
+"seconds": 2.32
+},
+"sc_army_pushup_2": {
+"seconds": 3.28
+},
+"sc_army_pushup_c1": {
+"seconds": 2.39
+},
+"sc_army_pushup_c2": {
+"seconds": 4.91
+},
+"sc_army_shame_4": {
+"seconds": 4.51
+},
+"sc_army_shame_5": {
+"seconds": 4.17
 },
 "sc_army_shark_1": {
 "seconds": 2.89
@@ -119,31 +146,40 @@
 "sc_army_shark_c2": {
 "seconds": 3.46
 },
+"sc_army_unit2_2": {
+"seconds": 3.35
+},
+"sc_army_unit2_c1": {
+"seconds": 4.0
+},
+"sc_army_unit2_c2": {
+"seconds": 3.14
+},
+"sc_army_unit2_c3": {
+"seconds": 2.97
+},
 "sc_army_unit_1": {
 "seconds": 2.11
 },
-"sc_army_unit_2": {
-"seconds": 2.57
+"sc_army_war_1": {
+"seconds": 2.96
 },
-"sc_army_unit_3": {
-"seconds": 2.1
+"sc_army_war_2": {
+"seconds": 3.15
 },
-"sc_army_unit_c1": {
-"seconds": 2.58
+"sc_army_war_3": {
+"seconds": 1.7
 },
-"sc_army_unit_c2": {
-"seconds": 3.49
+"sc_army_you2_2": {
+"seconds": 3.38
+},
+"sc_army_you2_c1": {
+"seconds": 2.82
+},
+"sc_army_you2_c2": {
+"seconds": 4.73
 },
 "sc_army_you_1": {
 "seconds": 3.85
-},
-"sc_army_you_2": {
-"seconds": 2.7
-},
-"sc_army_you_c1": {
-"seconds": 3.1
-},
-"sc_army_you_c2": {
-"seconds": 3.08
 }
 }

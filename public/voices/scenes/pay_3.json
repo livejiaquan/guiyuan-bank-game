@@ -23,6 +23,12 @@
 "sc_pay_3_bluff_4": {
 "seconds": 1.42
 },
+"sc_pay_3_bluff_6": {
+"seconds": 2.94
+},
+"sc_pay_3_bluff_r2": {
+"seconds": 3.55
+},
 "sc_pay_3_call2_1": {
 "seconds": 4.03
 },
@@ -34,6 +40,9 @@
 },
 "sc_pay_3_call2_4": {
 "seconds": 3.77
+},
+"sc_pay_3_call2_5": {
+"seconds": 4.51
 },
 "sc_pay_3_call_1": {
 "seconds": 4.07
@@ -101,6 +110,12 @@
 "sc_pay_3_meeting_4": {
 "seconds": 2.24
 },
+"sc_pay_3_meeting_6": {
+"seconds": 4.06
+},
+"sc_pay_3_meeting_r3": {
+"seconds": 1.9
+},
 "sc_pay_3_mum_1": {
 "seconds": 3.52
 },
@@ -115,6 +130,15 @@
 },
 "sc_pay_3_mum_5": {
 "seconds": 3.35
+},
+"sc_pay_3_open_c1": {
+"seconds": 2.53
+},
+"sc_pay_3_open_c2": {
+"seconds": 4.11
+},
+"sc_pay_3_open_c3": {
+"seconds": 2.96
 },
 "sc_pay_3_report_1": {
 "seconds": 3.88
@@ -154,5 +178,8 @@
 },
 "sc_pay_3_wave_4": {
 "seconds": 5.87
+},
+"sc_pay_3_wave_5": {
+"seconds": 4.63
 }
 }

@@ -17,35 +17,44 @@
 "sc_temple_candy_2": {
 "seconds": 5.32
 },
-"sc_temple_candy_3": {
-"seconds": 4.27
-},
 "sc_temple_candy_4": {
 "seconds": 4.44
 },
-"sc_temple_card_1": {
-"seconds": 5.85
+"sc_temple_candy_6": {
+"seconds": 3.11
 },
-"sc_temple_card_2": {
-"seconds": 3.51
+"sc_temple_candy_r3": {
+"seconds": 2.08
 },
-"sc_temple_card_3": {
-"seconds": 4.48
+"sc_temple_candy_r4": {
+"seconds": 3.52
 },
-"sc_temple_card_4": {
-"seconds": 2.7
+"sc_temple_curse2_1": {
+"seconds": 2.59
 },
-"sc_temple_dark_1": {
-"seconds": 6.66
+"sc_temple_curse2_2": {
+"seconds": 4.1
 },
-"sc_temple_dark_2": {
-"seconds": 2.06
+"sc_temple_curse_1": {
+"seconds": 3.15
 },
-"sc_temple_dark_c1": {
-"seconds": 2.25
+"sc_temple_curse_2": {
+"seconds": 4.6
 },
-"sc_temple_dark_c2": {
-"seconds": 3.3
+"sc_temple_curse_c1": {
+"seconds": 3.03
+},
+"sc_temple_curse_c2": {
+"seconds": 2.87
+},
+"sc_temple_exor_3": {
+"seconds": 3.64
+},
+"sc_temple_exor_4": {
+"seconds": 2.59
+},
+"sc_temple_exor_5": {
+"seconds": 3.05
 },
 "sc_temple_exorcise_1": {
 "seconds": 0.67
@@ -53,23 +62,29 @@
 "sc_temple_exorcise_2": {
 "seconds": 3.24
 },
-"sc_temple_exorcise_3": {
-"seconds": 4.65
+"sc_temple_fee_1": {
+"seconds": 5.82
 },
-"sc_temple_exorcise_4": {
-"seconds": 3.33
+"sc_temple_fee_2": {
+"seconds": 3.08
+},
+"sc_temple_fee_3": {
+"seconds": 1.77
+},
+"sc_temple_fee_4": {
+"seconds": 5.78
 },
 "sc_temple_hit_1": {
 "seconds": 2.19
 },
-"sc_temple_hit_2": {
-"seconds": 8.95
+"sc_temple_hit_r2": {
+"seconds": 3.16
 },
 "sc_temple_leave_1": {
 "seconds": 5.66
 },
-"sc_temple_leave_2": {
-"seconds": 2.92
+"sc_temple_leave_r2": {
+"seconds": 4.35
 },
 "sc_temple_loan_1": {
 "seconds": 4.54
@@ -83,14 +98,14 @@
 "sc_temple_loan_c2": {
 "seconds": 4.78
 },
-"sc_temple_mum_1": {
-"seconds": 3.45
+"sc_temple_open_c1": {
+"seconds": 2.26
 },
-"sc_temple_mum_2": {
-"seconds": 7.71
+"sc_temple_open_c2": {
+"seconds": 2.87
 },
-"sc_temple_mum_3": {
-"seconds": 3.68
+"sc_temple_open_c3": {
+"seconds": 4.92
 },
 "sc_temple_poe_1": {
 "seconds": 3.8
@@ -98,14 +113,17 @@
 "sc_temple_poe_2": {
 "seconds": 2.28
 },
-"sc_temple_poe_3": {
-"seconds": 2.75
-},
 "sc_temple_poe_4": {
 "seconds": 2.53
 },
-"sc_temple_poe_5": {
-"seconds": 3.94
+"sc_temple_poe_c1": {
+"seconds": 3.77
+},
+"sc_temple_poe_c2": {
+"seconds": 3.33
+},
+"sc_temple_poe_r3": {
+"seconds": 2.95
 },
 "sc_temple_score_1": {
 "seconds": 5.35
@@ -113,17 +131,32 @@
 "sc_temple_score_2": {
 "seconds": 5.79
 },
+"sc_temple_score_3": {
+"seconds": 3.2
+},
 "sc_temple_score_c1": {
 "seconds": 4.52
 },
 "sc_temple_score_c2": {
 "seconds": 2.52
 },
+"sc_temple_shame_1": {
+"seconds": 5.68
+},
+"sc_temple_shame_2": {
+"seconds": 2.49
+},
+"sc_temple_shame_3": {
+"seconds": 3.61
+},
+"sc_temple_shame_4": {
+"seconds": 3.12
+},
+"sc_temple_shame_5": {
+"seconds": 3.1
+},
 "sc_temple_sign_1": {
 "seconds": 4.41
-},
-"sc_temple_sign_2": {
-"seconds": 2.55
 },
 "sc_temple_sign_c1": {
 "seconds": 1.89
@@ -131,19 +164,28 @@
 "sc_temple_sign_c2": {
 "seconds": 4.48
 },
+"sc_temple_sign_r2": {
+"seconds": 2.67
+},
 "sc_temple_trance_1": {
 "seconds": 2.17
-},
-"sc_temple_trance_2": {
-"seconds": 2.44
-},
-"sc_temple_trance_3": {
-"seconds": 4.34
 },
 "sc_temple_trance_c1": {
 "seconds": 2.12
 },
 "sc_temple_trance_c2": {
 "seconds": 2.62
+},
+"sc_temple_trance_r2": {
+"seconds": 3.25
+},
+"sc_temple_war_1": {
+"seconds": 2.32
+},
+"sc_temple_war_2": {
+"seconds": 3.74
+},
+"sc_temple_war_3": {
+"seconds": 4.63
 }
 }

@@ -1,9 +1,9 @@
 {
 "sc_trainer_a_1": {
-"seconds": 4.84
+"seconds": 4.9
 },
 "sc_trainer_a_2": {
-"seconds": 3.92
+"seconds": 3.21
 },
 "sc_trainer_a_c1": {
 "seconds": 2.63
@@ -11,14 +11,8 @@
 "sc_trainer_a_c2": {
 "seconds": 3.17
 },
-"sc_trainer_ama_1": {
-"seconds": 4.24
-},
 "sc_trainer_ama_2": {
 "seconds": 2.74
-},
-"sc_trainer_ama_3": {
-"seconds": 2.99
 },
 "sc_trainer_ama_c1": {
 "seconds": 3.01
@@ -26,62 +20,65 @@
 "sc_trainer_ama_c2": {
 "seconds": 4.49
 },
+"sc_trainer_ama_r1": {
+"seconds": 2.88
+},
+"sc_trainer_ama_r3": {
+"seconds": 3.29
+},
 "sc_trainer_coach_1": {
 "seconds": 2.88
 },
-"sc_trainer_coach_2": {
-"seconds": 1.27
+"sc_trainer_contract_1": {
+"seconds": 2.45
 },
-"sc_trainer_coach_3": {
-"seconds": 2.08
+"sc_trainer_contract_2": {
+"seconds": 1.7
 },
-"sc_trainer_coach_4": {
-"seconds": 2.61
+"sc_trainer_contract_3": {
+"seconds": 3.67
+},
+"sc_trainer_contract_4": {
+"seconds": 3.44
 },
 "sc_trainer_counter_1": {
-"seconds": 1.86
+"seconds": 2.04
 },
 "sc_trainer_counter_2": {
 "seconds": 2.86
 },
 "sc_trainer_counter_3": {
-"seconds": 2.56
+"seconds": 2.98
 },
 "sc_trainer_counter_4": {
 "seconds": 2.97
 },
-"sc_trainer_counter_5": {
-"seconds": 3.09
+"sc_trainer_counter_r5": {
+"seconds": 2.31
 },
-"sc_trainer_counter_6": {
-"seconds": 4.9
-},
-"sc_trainer_debt_1": {
-"seconds": 3.61
-},
-"sc_trainer_debt_2": {
-"seconds": 1.89
-},
-"sc_trainer_debt_3": {
-"seconds": 3.11
-},
-"sc_trainer_debt_4": {
-"seconds": 3.59
-},
-"sc_trainer_debt_5": {
-"seconds": 3.17
+"sc_trainer_counter_r6": {
+"seconds": 3.18
 },
 "sc_trainer_hit_1": {
-"seconds": 2.68
+"seconds": 2.84
 },
-"sc_trainer_hit_2": {
-"seconds": 2.43
+"sc_trainer_hit_r2": {
+"seconds": 1.38
+},
+"sc_trainer_hold2_1": {
+"seconds": 3.15
+},
+"sc_trainer_hold2_c1": {
+"seconds": 3.43
+},
+"sc_trainer_hold2_c2": {
+"seconds": 4.44
 },
 "sc_trainer_hold_1": {
-"seconds": 2.95
+"seconds": 3.21
 },
 "sc_trainer_hold_2": {
-"seconds": 3.29
+"seconds": 4.04
 },
 "sc_trainer_hold_c1": {
 "seconds": 2.87
@@ -90,10 +87,10 @@
 "seconds": 2.81
 },
 "sc_trainer_last_1": {
-"seconds": 3.35
+"seconds": 3.32
 },
 "sc_trainer_last_2": {
-"seconds": 3.64
+"seconds": 4.69
 },
 "sc_trainer_last_c1": {
 "seconds": 4.59
@@ -102,28 +99,28 @@
 "seconds": 5.32
 },
 "sc_trainer_leave_1": {
-"seconds": 3.01
+"seconds": 2.88
 },
-"sc_trainer_leave_2": {
-"seconds": 2.67
+"sc_trainer_leave_r2": {
+"seconds": 2.73
 },
-"sc_trainer_mum_1": {
-"seconds": 2.26
+"sc_trainer_open_c1": {
+"seconds": 3.26
 },
-"sc_trainer_mum_2": {
-"seconds": 2.3
+"sc_trainer_open_c2": {
+"seconds": 3.46
 },
-"sc_trainer_mum_3": {
-"seconds": 2.78
-},
-"sc_trainer_mum_4": {
-"seconds": 4.14
+"sc_trainer_open_c3": {
+"seconds": 4.21
 },
 "sc_trainer_rep_1": {
-"seconds": 2.51
+"seconds": 2.39
 },
 "sc_trainer_rep_2": {
 "seconds": 3.84
+},
+"sc_trainer_rep_3": {
+"seconds": 2.73
 },
 "sc_trainer_rep_c1": {
 "seconds": 3.22
@@ -131,16 +128,37 @@
 "sc_trainer_rep_c2": {
 "seconds": 4.36
 },
-"sc_trainer_weak_1": {
-"seconds": 2.76
+"sc_trainer_shame_2": {
+"seconds": 2.45
 },
-"sc_trainer_weak_2": {
-"seconds": 4.37
+"sc_trainer_shame_3": {
+"seconds": 3.39
+},
+"sc_trainer_shame_4": {
+"seconds": 2.61
+},
+"sc_trainer_shame_5": {
+"seconds": 2.94
+},
+"sc_trainer_war_1": {
+"seconds": 2.54
+},
+"sc_trainer_war_2": {
+"seconds": 2.43
+},
+"sc_trainer_war_3": {
+"seconds": 1.67
 },
 "sc_trainer_weak_c1": {
 "seconds": 2.39
 },
 "sc_trainer_weak_c2": {
 "seconds": 2.15
+},
+"sc_trainer_weak_r1": {
+"seconds": 2.29
+},
+"sc_trainer_weak_r2": {
+"seconds": 1.99
 }
 }

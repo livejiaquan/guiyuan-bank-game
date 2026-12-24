@@ -116,6 +116,12 @@
 "sc_last_one_machine_c2": {
 "seconds": 3.74
 },
+"sc_last_one_open_c1": {
+"seconds": 2.77
+},
+"sc_last_one_open_c2": {
+"seconds": 2.69
+},
 "sc_last_one_read_1": {
 "seconds": 1.7
 },

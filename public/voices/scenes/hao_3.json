@@ -14,6 +14,15 @@
 "sc_hao_3_a_c2": {
 "seconds": 3.33
 },
+"sc_hao_3_again_1": {
+"seconds": 2.5
+},
+"sc_hao_3_again_c1": {
+"seconds": 3.36
+},
+"sc_hao_3_again_c2": {
+"seconds": 2.99
+},
 "sc_hao_3_callma_1": {
 "seconds": 3.0
 },
@@ -32,17 +41,23 @@
 "sc_hao_3_hired_2": {
 "seconds": 2.85
 },
-"sc_hao_3_hired_3": {
-"seconds": 1.08
+"sc_hao_3_hired_5": {
+"seconds": 2.81
 },
-"sc_hao_3_hired_4": {
-"seconds": 3.0
+"sc_hao_3_hired_r3": {
+"seconds": 3.11
+},
+"sc_hao_3_hired_r4": {
+"seconds": 2.4
 },
 "sc_hao_3_hit_1": {
-"seconds": 0.35
+"seconds": 0.35,
+"mute": [
+"幹"
+]
 },
-"sc_hao_3_hit_2": {
-"seconds": 3.72
+"sc_hao_3_hit_r2": {
+"seconds": 2.7
 },
 "sc_hao_3_leave_1": {
 "seconds": 1.02
@@ -76,6 +91,18 @@
 },
 "sc_hao_3_mum_4": {
 "seconds": 2.74
+},
+"sc_hao_3_mum_5": {
+"seconds": 1.84
+},
+"sc_hao_3_open_c1": {
+"seconds": 2.41
+},
+"sc_hao_3_open_c2": {
+"seconds": 1.86
+},
+"sc_hao_3_open_c3": {
+"seconds": 1.8
 },
 "sc_hao_3_rob_1": {
 "seconds": 3.58
