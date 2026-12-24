@@ -115,7 +115,7 @@ export class Aftermath {
     this.cops = { state: 'idle', t: 0, eta: 0, left: -999, siren: false, seen: 0 };
     this.count = { ended: 0, kept: 0, hid: 0, shots: 0, visits: 0 };
     this.haulI = Math.floor(Math.random() * 8); this.bossI = 0; this.bossCd = 0; this.sayCd = 0; this.panicCd = 0; this.propCd = {}; this.newT = 0; this.refused = 0;
-    this.keeper = '阿嬤'; this.patrolSaid = false; this.jamLogged = false; this.granny = null; this.logN = {};
+    this.keeper = '阿嬤'; this.tired = 0; this.patrolSaid = false; this.jamLogged = false; this.granny = null; this.logN = {};
     this.grannyProp?.parent?.remove(this.grannyProp); this.grannyProp = null;
   }
 
@@ -738,7 +738,7 @@ export class Aftermath {
     else if (k.state === 'called') {
       if ((k.t -= dt) <= 0) {
         k.state = 'coming'; k.siren = false;
-        k.eta = Math.max(this.clock + rnd(...policeEta(this.count.ended - (k.seen ?? 0))), this.count.ended > (k.seen ?? 0) ? 0 : k.left + POLICE_REVISIT);
+        k.eta = Math.max(this.clock + (this.tired ?? 0) + rnd(...policeEta(this.count.ended - (k.seen ?? 0))), this.count.ended > (k.seen ?? 0) ? 0 : k.left + POLICE_REVISIT);
         this.#log('wp_report', '民眾於騎樓撥打 110：銀行裡有槍聲', { who: '民眾' });
       }
     } else if (k.state === 'coming') {

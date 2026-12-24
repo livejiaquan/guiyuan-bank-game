@@ -116,6 +116,7 @@ const INSIDE = () => {
     watch(same, m0, a0, p0) {
       const s = this.s, P = this.P, cam = g.camera, st = g.state(), D = this.D, pol = s.police;
       if (st === 'paused') return;
+      if (s.bail) { this.bailAt ??= this.t; this.since = {}; this.dueAt = null; if (this.t - this.bailAt > 30) this.fail(3, 'bail:long', `保釋過場 30 秒還沒演完（${s.bail.shot}）`); return; } this.bailAt = null; // 演過場時分行停住，下面都不算
       // 1 時間有在走
       if (same && st === 'play') {
         if (this.held('clock', s.phase === 'shift' && s.minutes <= m0) > 5) this.fail(3, 'time:clock', '時鐘停住超過 5 秒');

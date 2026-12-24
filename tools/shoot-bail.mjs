@@ -1,5 +1,5 @@
 // 保釋過場錄影（手機直式）。node tools/shoot-bail.mjs <輸出資料夾> [baseUrl]
-// JOBS=first,second　first：打人、被抓、保釋、回來撕紙條叫號；second：第二次被抓到結局　STEP=0.05 每格幾秒　SNAP=1 只看縮圖（每 0.5 秒一張，半分鐘跑完）　PICK=0 派出所那句不選
+// JOBS=first,second　first：打人、被抓、保釋、回來撕紙條叫號；second：第二次被抓到結局　STEP=0.05 每格幾秒　SNAP=1 只看縮圖（每 0.5 秒一張，半分鐘跑完）　PICK=0 派出所那句不選　HIT=0 沒打過人（旁邊是路人）
 import { mkdirSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -19,7 +19,7 @@ async function shoot(job) {
   let n = 0, t = 0; const log = [];
   const frame = async () => {
     const st = await page.evaluate((dt) => {
-      const g = window.__game, s = g.shift, k = Math.ceil(dt / 0.05); for (let i = 0; i < k; i++) { g.advance(dt / k, dt / k); const b = s.bail; if (window.__pick !== false && b?.ui?.open && b.t > 2.1) b.pick(b.q ? 1 : 0); } g.renderer.render(g.scene, g.camera);
+      const g = window.__game, s = g.shift, k = Math.ceil(dt / 0.05); for (let i = 0; i < k; i++) { g.advance(dt / k, dt / k); const b = s.bail; if (window.__pick !== false && b?.ui?.open && b.t > b.h + 1.7) b.pick(b.q ? 1 : 0); } g.renderer.render(g.scene, g.camera);
       return { shot: s.bail?.shot ?? null, act: s.police.chase.act?.stage ?? null, phase: s.phase, min: s.minutes, view: document.getElementById('app').dataset.view, sub: s.director.cur ? `${s.director.cur.name}：${s.director.cur.text}` : '' };
     }, STEP);
     await page.screenshot({ path: `${dir}/${String(n).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 82 });
@@ -29,7 +29,7 @@ async function shoot(job) {
   const hit = () => page.evaluate(() => { const s = window.__game.shift, c = s.crowd.list.find((x) => x.state === 'waiting' && !s.react.isFragileCust(x) && x.voice !== 'grandma'); if (c) c.hits = 2; });
   const pursue = () => page.evaluate(() => { const s = window.__game.shift; s.police.chase.grace = -99; s.police.pursue(2, '員警跑進來找 3 號櫃檯'); });
   const until = (stage) => page.evaluate((stage) => { const g = window.__game, s = g.shift; for (let i = 0; i < 2400 && !(stage === 'act' ? s.police.chase.act : stage === 'back' ? !s.bail && !s.police.chase.act : false); i++) g.advance(1 / 20, 1 / 20); }, stage);
-  await hit(); await pursue();
+  if (E.HIT !== '0') await hit(); await pursue();
   if (job === 'first') {
     for (let i = 0; i < 400; i++) { if (await page.evaluate(() => { const g = window.__game; g.advance(0.05, 0.05); const c = g.shift.police.chase; return !!c.act || c.units.some((u) => Math.hypot(u.g.x - g.player.pos.x, u.g.z - g.player.pos.z) < 3.4); })) break; }
     await roll(70, (st) => st.phase !== 'shift' || (st.shot === null && log.some((l) => l.shot === 'desk')));

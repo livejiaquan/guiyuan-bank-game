@@ -1,6 +1,6 @@
 // 防身用品檢查：四種武器拿、用、收；弱勢打不死；窗口客人倒下後能叫下一位；警衛收得完多具；
 // 員警到場有人／沒人兩種結果；襄理請假玩到 15:30；全程沒有 JS 錯誤；最後量用武器亂玩能撐多久。
-// node tools/weapons-test.mjs [baseUrl=http://localhost:5173/]    ONLY=basics,fragile,who,catch,cart,police,chill,pace   RUNS=3（不收屍量幾局）
+// node tools/weapons-test.mjs [baseUrl=http://localhost:5173/]    ONLY=basics,fragile,who,catch,cart,police,chill,pace   RUNS=3（不收屍量幾局）　KIND=dirty,tidy,rude,chill（pace 只跑哪幾種）
 import { chromium } from 'playwright-core';
 
 const base = process.argv[2] ?? 'http://localhost:5173/';
@@ -57,6 +57,7 @@ async function open(name, { chill = false, vp = { width: 640, height: 360 }, tou
     await page.evaluate(() => { document.getElementById('chill').checked = true; window.__game.startShift(); });
     await page.waitForFunction(() => window.__game.shift.phase === 'shift' && window.__game.shift.s.chill && window.__game.shift.react.mayhem.world?.ready, null, { timeout: 120000 });
   }
+  await page.waitForFunction(() => window.__game.shift.police.chase); await page.evaluate(() => window.__game.shift.police.chase.preload()); // 保釋過場先下載好：下面是一口氣推時間，不會讓瀏覽器有空下載
   await page.evaluate(HELPERS);
   return page;
 }
@@ -315,19 +316,19 @@ if (want('police')) jobs.push((async () => {
   const visit = `let t = 0, seen = false; while (T.alive() && t < 70) { g.advance(0.5); t += 0.5; if (s.police.present) seen = true; if (seen && !s.police.present && !s.police.job) break; }`;
   const A1 = await open('police-found');
   const a = await A1.evaluate(new Function(`const { g, s, A } = T; const ok = T.hunt(T.targets()[0]); g.advance(3); const goalBefore = (A.debug('eta', 30), g.advance(1), document.getElementById('goalText').textContent); A.debug('eta', 0); ${visit} return { ok, t, seen, goalBefore, phase: s.phase, kinds: T.kinds(), dbg: A.debug('state') };`));
-  const aEnd = await ending(A1); await A1.context().close();
+  const aEnd = a.kinds.police_bail === 1 && a.phase === 'shift' ? 'bail' : a.phase; await A1.context().close();
   const B1 = await open('police-clean');
   const b = await B1.evaluate(new Function(`const { g, s, A } = T; let n = 0; for (const c of T.targets().slice(0, 4)) { if (n < 2 && T.hunt(c)) n++; } g.advance(3); T.W.debug('equip', null); A.callGuard(true); let w = 0; while ((A.job || A.pending()) && w < 80) { g.advance(0.5); w += 0.5; } A.debug('eta', 30); g.advance(1); const goalBefore = document.getElementById('goalText').textContent; A.debug('eta', 0); ${visit} g.advance(2); return { n, t, seen, goalBefore, phase: s.phase, state: g.state(), level: s.police.level, kinds: T.kinds() };`));
   await B1.context().close();
   const C1 = await open('police-saw');
   const c = await C1.evaluate(new Function(`const { g, s, A } = T; T.hunt(T.targets()[0]); g.advance(3); T.W.debug('equip', null); A.callGuard(true); let w = 0; while ((A.job || A.pending()) && w < 80) { g.advance(0.5); w += 0.5; } A.debug('eta', 0); w = 0; while (!s.police.present && w < 30) { g.advance(0.5); w += 0.5; } g.advance(2); T.W.debug('equip', 'pistol'); T.P.pos.set(0, 0, -9); T.fireAt({ x: 0, y: 3, z: -13.9 }); let t = 0; while (T.alive() && t < 40) { g.advance(0.5); t += 0.5; } return { t, kinds: T.kinds() };`));
-  const cEnd = await ending(C1); await C1.context().close();
+  const cEnd = c.kinds.police_bail === 1 ? 'bail' : '沒有'; await C1.context().close();
   console.log('[員警到場]');
   check('快到之前提示條會講還有幾具', /警察快到了，還有 1 具/.test(a.goalBefore), a.goalBefore);
-  check('到場時地上有人 → 帶走（arrested）', a.ok && a.seen && aEnd === 'arrested', `結局 ${aEnd}，${a.t} 秒` + (aEnd === 'arrested' ? '' : JSON.stringify([a.ok, a.dbg, a.kinds])));
+  check('到場時地上有人 → 帶走，襄理領回來繼續上班', a.ok && a.seen && aEnd === 'bail', `結局 ${aEnd}，${a.t} 秒` + (aEnd === 'bail' ? '' : JSON.stringify([a.ok, a.dbg, a.kinds])));
   check('處理乾淨時提示條改口', /地上是乾淨的/.test(b.goalBefore), b.goalBefore);
   check('到場時已處理乾淨 → 巡一圈走人，繼續上班', b.n === 2 && b.seen && b.state === 'play' && b.phase === 'shift' && (b.kinds.wp_police_clean ?? 0) === 1 && !b.kinds.police_arrest, `從進門到離開 ${b.t} 秒`);
-  check('在員警面前開槍 → 直接帶走', cEnd === 'arrested' && (c.kinds.police_arrest ?? 0) === 1, `結局 ${cEnd}`);
+  check('在員警面前開槍 → 直接帶走（第一次會領回來）', cEnd === 'bail' && (c.kinds.police_arrest ?? 0) === 1, `結局 ${cEnd}`);
   notes.push(`員警巡一圈（進門到離開）${b.t} 秒`);
 })());
 
@@ -343,8 +344,8 @@ const PACE = ([mode, cap]) => {
   // 被阿嬤沒收就停手（空手按下去會變成丟東西）
   const press = (c, weapon) => { for (let n = 0; n < 3 && W.cur && !c.dead && s.crowd.list.includes(c); n++) { T.fireAt(weapon === 'pistol' ? T.head(c) : T.chest(c)); fired++; g.advance(0.35); t += 0.35; if (weapon === 'whip') break; } };
   while (T.alive() && s.phase === 'shift' && t < cap) {
-    const k = A.cops, cop = s.police.present || k.state === 'onsite';
-    const hush = (tidy && k.state === 'coming' && k.eta - A.clock < 45) || (cop && !rude);
+    const k = A.cops, cop = s.police.present || k.state === 'onsite', kept = !!s.bail || (A.keeper === '警衛阿龍' && W.lockT > 0); // kept：保釋回來，武器還在警衛那邊
+    const hush = (tidy && k.state === 'coming' && k.eta - A.clock < 45) || (cop && !rude) || kept;
     if (!hush) {
       const w = s.svc?.arrived ? s.svc.customer : null;
       const L = T.targets().filter((c) => c.state === 'waiting');
@@ -365,6 +366,7 @@ const PACE = ([mode, cap]) => {
 };
 const paceRows = [];
 async function pace(label, mode, { chill = false, cap = 640 } = {}) {
+  if (process.env.KIND && !process.env.KIND.split(',').includes(chill ? 'chill' : mode)) return;
   const page = await open(label, { chill });
   const r = await page.evaluate(PACE, [mode, cap]);
   let end = null;
@@ -391,7 +393,7 @@ if (paceRows.length) {
   const closed = (r) => r.phase !== 'shift' && r.phase !== 'ended' && r.minutes >= 930;
   if (dirty.length) {
     const ts = dirty.map((r) => r.t), avg = Math.round(ts.reduce((a, b) => a + b, 0) / ts.length);
-    check('一般模式不收屍、也不跑不躲：警察來抓，最後被帶走，最短 40 秒以上', dirty.every((r) => r.end === 'arrested') && Math.min(...ts) >= 40, `平均 ${avg}、最短 ${Math.min(...ts)}、最長 ${Math.max(...ts)}；結局 ${dirty.map((r) => r.end ?? r.phase).join('、')}`);
+    check('一般模式不收屍、也不跑不躲：第一次保釋、第二次結局，平均 240 秒以上、最短 120 秒以上', dirty.every((r) => r.end === 'arrested') && avg >= 240 && Math.min(...ts) >= 120, `平均 ${avg}、最短 ${Math.min(...ts)}、最長 ${Math.max(...ts)}；結局 ${dirty.map((r) => r.end ?? r.phase).join('、')}`);
     check('不收屍的都是被員警帶走', dirty.every((r) => r.end === 'arrested'), dirty.map((r) => r.end ?? r.phase).join('、'));
   }
   if (tidy) {
