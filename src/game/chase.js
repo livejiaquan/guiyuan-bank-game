@@ -183,6 +183,7 @@ export class Chase {
     const s = this.s, P = this.P, B = s.react.mayhem?.bodies;
     u.t += dt;
     const D = STATES[u.st];
+    if (this.locked && B?.isDown(u.p)) { u.t -= dt; u.v = 0; return; } // 會議室那段：追捕已經結束，被撞倒就躺著，爬起來繼續走，不回頭抓人
     if (u.st !== 'down' && B?.isDown(u.p)) { if (u.st === 'rush') { /* 撲上去的時候擋不住 */ } else return this.#fell(u); }
     if (u.stun > 0 && u.st !== 'rush') { u.stun -= dt; u.v = 0; return; }
     if (u.t > D.max && !u.climb) { // 逾時：照表走下一步
