@@ -5,7 +5,7 @@ import * as THREE from 'three';
 const WEAR = [
   [/西裝/, { top: 'suit', topColors: ['#4a4650'], fabric: 'cloth', bottomColor: '#3a3740', hair: 'combover', tie: 1, width: 1.22 }],
   [/夾克/, { top: 'jacket', topColors: ['#6d6552'], fabric: 'cloth', feature: 'elder', hair: 'short', hairColors: ['#8d8a84'] }],
-  [/新買的襯衫/, { top: 'shirt', topColors: ['#f4f3ee'], topColor: '#f4f3ee', fabric: 'cloth', tucked: true, bottomColor: '#28314a', pants: 'slacks', accessories: [] }],
+  [/新買的襯衫/, { skin: '#edb696', top: 'shirt', topColors: ['#f4f3ee'], topColor: '#f4f3ee', fabric: 'cloth', tucked: true, bottomColor: '#28314a', pants: 'slacks', accessories: [] }],
   [/識別證/, { accessories: ['lanyard', 'glasses'] }],
   [/花襯衫/, { fabric: 'floralB', accessories: ['bag'] }],
 ];

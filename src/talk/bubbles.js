@@ -143,6 +143,10 @@ export class Bubbles {
   // 頭上：正上方放不下就往旁邊讓，尾巴一直指著他
   #above(b, taken, W, H) {
     const { x, y } = b.p, base = y - b.h - TAIL;
+    if (b.line?.phone) { // 電話裡的人：從手機底下冒出來，不蓋到拿手機那個人的臉
+      const bx = Math.max(PAD, Math.min(W - b.w - PAD, x - b.w * 0.6)), by = Math.min(H * 0.62, y + 0.115 * H);
+      return { x: bx, y: by, tx: Math.max(16, Math.min(b.w - 16, x - bx)), ty: 0, r: Math.PI };
+    }
     for (const [dx, dy] of [[0, 0], [0.32, 0], [-0.32, 0], [0, -34], [0.55, 26], [-0.55, 26], [0.62, 74], [-0.62, 74], [0, -80]]) {
       const bx = Math.max(PAD, Math.min(W - b.w - PAD, x - b.w / 2 + dx * (b.w + 40))), by = Math.max(PAD, base + dy);
       if (by + b.h > H - PAD || Math.abs(bx + b.w / 2 - x) > b.w / 2 + 90) continue;
@@ -152,6 +156,7 @@ export class Bubbles {
       if (beside) { const right = bx > x; return { x: bx, y: by, tx: right ? 0 : b.w, ty: Math.max(14, Math.min(b.h - 14, y - by + 14)), r: right ? Math.PI / 2 : -Math.PI / 2 }; }
       return { x: bx, y: by, tx: Math.max(16, Math.min(b.w - 16, x - bx)), ty: b.h, r: 0 };
     }
+    if (b.vol) { const bx = Math.max(PAD, Math.min(W - b.w - PAD, x - b.w / 2)); return { x: bx, y: Math.max(bx < 125 ? 86 : PAD, base), tx: Math.max(16, Math.min(b.w - 16, x - bx)), ty: b.h, r: 0 }; } // 對手戲：一定放在頭上
     return null;
   }
 

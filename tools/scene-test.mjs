@@ -105,7 +105,7 @@ if (!only || only.includes('break')) {
   }));
   jobs.push(async () => { // 插嘴、鍵盤、手機按鈕
     const page = await open();
-    const x = await page.evaluate(() => window.__t.play('demo_ticket', [1, 1], { act: { when: (P) => P.choices.open && P.phase === 'line', run: (P) => P.pick(0) } }));
+    const x = await page.evaluate(() => window.__t.play('demo_ticket', [1, 1], { act: { when: (P) => P.choices?.open && P.phase === 'line', run: (P) => P.pick(0) } }));
     check('他還在講就能選：他的話斷掉、換你講', x.cuts === 1 && x.out === 'stay_happy' && clean(x), { cuts: x.cuts, out: x.out, diff: x.diff });
     const b = await page.evaluate(async () => { const g = window.__game, s = g.shift; g.player.pos.set(0, 0, 1.05); s.playScene('demo_ticket'); while (!s.sceneplay) await new Promise((r) => setTimeout(r, 10)); const P = s.sceneplay; for (let i = 0; i < 400 && P.phase !== 'choose'; i++) g.advance(1 / 15, 1 / 15);
       const face = P.p.getHeadPosition().project(g.camera), fy = (0.5 - face.y * 0.5) * innerHeight, fh = innerHeight * P.rig.size / 2; await new Promise((r) => setTimeout(r, 500));

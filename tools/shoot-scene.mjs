@@ -16,6 +16,7 @@ await page.goto(base + '?shot=play&absurd=none', { waitUntil: 'networkidle' });
 await page.waitForFunction(() => window.__game?.shift?.react?.mayhem?.world?.ready, null, { timeout: 60000, polling: 200 });
 await page.evaluate(async (id) => { const g = window.__game; g.advance(2); g.shift.playScene(id).then((r) => { window.__out = r; }); }, id);
 await page.waitForFunction(() => window.__game.shift.sceneplay, null, { polling: 50 });
+await page.waitForTimeout(1100); await page.evaluate(() => window.__game.advance(0.05)); // 叫號廣播是真的時間 0.9 秒後才講
 let n = 0, t = 0, window_end; writeFileSync(`${out}/log.txt`, '');
 for (; t < sec; t += every) {
   const st = await page.evaluate(({ dt, picks, what, t }) => {

@@ -41,7 +41,7 @@ export class ScenePlay {
     this.rig = new Rig(s, this.p); this.mix = new Mix(s, this.p); this.choices = new Choices(s, this);
     s.director.take(this);
     document.body.classList.add('in-scene');
-    s.hud.goal(null); P.guideT = 0; P.autoTarget = null;
+    s.hud.goal(null); s.hud.subTimer = 0.01; P.guideT = 0; // 上一位客人的字幕也收掉 P.autoTarget = null;
     this.p.setAction('idle');
     // 任何方式打到他（丟、蓋章、武器、推）最後都會呼叫 person.hit 或讓他站不穩
     const proto = Object.getPrototypeOf(this.p).hit;
@@ -72,13 +72,23 @@ export class ScenePlay {
     if (who === 'boss') return s.bossAway ? null : { person: s.boss, name: '林襄理' };
     const eye = this.p.group.position; // 圍觀的人：離他最近、還醒著的那一位，一段戲裡都是同一個人
     const man = N ? /先生|伯|哥|弟/.test(N) : null, fits = (c) => c !== this.c && c !== this.kin?.c && !c.dead && (man == null || (c.voice === 'm') === man);
-    if (!s.crowd.list.includes(this.fan)) this.fan = s.crowd.list.filter((c) => fits(c) && c.state === 'waiting').sort((a, b) => a.pos.distanceTo(eye) - b.pos.distanceTo(eye))[0];
+    if (!s.crowd.list.includes(this.fan) || this.fan.state !== 'waiting' || !this.#sees(this.fan)) this.fan = s.crowd.list.filter((c) => fits(c) && c.state === 'waiting').sort((a, b) => a.pos.distanceTo(eye) - b.pos.distanceTo(eye)).find((c) => this.#sees(c)) ?? null;
     return this.fan ? { person: this.fan.person, name: N ?? '旁邊的客人', speaker: this.fan.voice } : { person: null, name: N ?? '旁邊的客人' };
+  }
+
+  // 從你站的地方看不看得到他的臉：沒被螢幕、柱子、眼前這位客人擋住，也不是背對著你
+  #sees(c) {
+    const from = v.set(this.home.x, 1.62, this.home.z).clone(), to = c.person.getHeadPosition(new THREE.Vector3()).sub(from), far = to.length(); to.normalize();
+    const yaw = c.person.group.rotation.y, npc = this.p.getHeadPosition(new THREE.Vector3()).sub(from).normalize();
+    if (-(Math.sin(yaw) * to.x + Math.cos(yaw) * to.z) < 0.35 || npc.angleTo(to) < 0.13) return false;
+    const still = [], low = to.clone().multiplyScalar(far); low.y -= 0.3; // 臉和胸口都要看得到
+    this.s.scene.traverseVisible((o) => { if (o.isMesh && !o.isSkinnedMesh && !o.material.transparent) still.push(o); });
+    return [to, low.normalize()].every((d) => !new THREE.Raycaster(from, d, 0.1, far - 0.45).intersectObjects(still, false).length);
   }
 
   #say(l) {
     const w = this.#speaker(l.who); if (!w) return null;
-    const vol = l.vol ?? (/^（小聲）/.test(l.text) ? 'whisper' : 'normal'), act = ACT[l.act] ?? l.act ?? (vol === 'whisper' ? 'cup' : undefined);
+    const vol = l.vol ?? (/^（小聲）/.test(l.text) ? 'whisper' : 'normal'), act = WHOLE.has(l.act) ? undefined : ACT[l.act] ?? l.act ?? (vol === 'whisper' ? 'cup' : undefined);
     const o = { ...w, key: `sc_${this.def.id}_${l.id}`, text: l.text, mood: l.mood ?? MOODS[vol] ?? 'neutral', vol, act, tier: 'A', flow: true, scene: this, gain: GAIN[vol], own: l.who === 'you' };
     o.gone = () => this.over || this.line !== o; // 還在排隊、戲已經收了：不要再講
     if (w.phone && !this.free) this.p.setAction('phone'); else if (w.person === this.p) this.p.setAction(WHOLE.has(l.act) ? l.act : 'idle');
