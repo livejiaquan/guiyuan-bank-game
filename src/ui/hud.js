@@ -302,7 +302,7 @@ export class Hud {
     $('subWho').textContent = who || '';
     $('subText').textContent = text;
     $('subtitle').classList.remove('hidden');
-    this.subTimer = Math.max(2.2, seconds + 1.2);
+    this.subTimer = Math.max(2.2, seconds + 1.2); this.subLine = null; // 跟著哪一句收（talk/bubbles.js）
   }
 
   // 以前是畫面中央的大字卡，現在只是一則普通通知

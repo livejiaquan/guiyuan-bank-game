@@ -1,6 +1,7 @@
 // 你能講的話：浮在他旁邊的回話泡泡，尾巴朝你這邊，像還沒講出口的話。
 // 桌機在臉的旁邊（1／2／3、滑鼠點、滾輪選了再按左鍵）；手機在右下拇指按得到的地方，每顆至少 48px 高。
 // 沒有倒數條：你一直不講，泡泡自己慢慢淡掉。選了的那一顆會長大變成你真的講出口的話。
+import { typed } from '../talk/timing.js';
 import * as THREE from 'three';
 const p = new THREE.Vector3();
 
@@ -45,20 +46,20 @@ export class Choices {
   // 你講出口的話（talk/bubbles.js 轉過來的）：就在剛剛那顆泡泡裡一個字一個字出來
   speak(line, sec) {
     if (!this.mine) { this.clear(); this.el.append(this.mine = document.createElement('div')); } // 劇本安排你自己講的
-    this.line = line; this.t = 0; this.sec = sec;
+    this.line = line; this.n = 0;
     this.mine.className = `say mine talk v-${line.vol}`; this.el.className = 'open talking';
     this.mine.replaceChildren(this.a = document.createElement('span'), this.b = document.createElement('i'));
     if (line.gloss) { const g = document.createElement('small'); g.className = 'gloss'; g.textContent = line.gloss; this.mine.append(g); }
     this.b.textContent = line.text;
     this.place();
   }
-  started(line) { if (line === this.line) { this.t = 0; this.sec = line.seconds; } }
+  started(line) { if (line === this.line) this.n = -1; } // 真的出聲了：從第一個字重新對
 
   clear() { this.open = false; this.mine = this.line = null; this.list = []; this.el.replaceChildren(); this.el.className = ''; }
 
   tick(dt) {
     if (this.line && !this.list.length && this.line.state !== 'wait' && this.s.director.cur !== this.line) { this.clear(); return; }
-    if (this.line) { this.t += dt; const T = this.line.text, n = Math.min(T.length, Math.ceil(T.length * this.t / (this.sec * 0.88))); if (n !== this.n) { this.n = n; this.a.textContent = T.slice(0, n); this.b.textContent = T.slice(n); } }
+    if (this.line) { const T = this.line.text, n = this.s.director.cur === this.line ? typed(this.line) : this.line.state === 'wait' ? 0 : T.length; if (n !== this.n) { this.n = n; this.a.textContent = T.slice(0, n); this.b.textContent = T.slice(n); } }
     if (this.el.firstChild) this.place();
   }
   // 桌機：貼在臉的右邊（放不下就左邊）。手機的位置寫在 CSS

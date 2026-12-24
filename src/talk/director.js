@@ -3,9 +3,12 @@
 //   B 針對你剛做的事的反應：等空檔，超過 4 秒就不講了
 //   C 閒聊：A 講完 3 秒內不准插，而且要安靜一陣子才輪得到
 // 做法參考 Valve 的 response system（條件挑句、講過不重複）和一般 bark 系統（優先順序、冷卻、逾時放棄）。
-// 時間用遊戲的時間算，不看音檔真的播完沒，測試快轉時才會一樣。
+// 一句話講到哪裡，看錄音真的播到哪裡（voice.pos），不看遊戲時間：影格掉了、慢動作、網路慢都不會歪。
+// 測試快轉（main.js 的 advance）沒有真的時間，就照遊戲時間算；快轉過的那一句會一直照遊戲時間（o.loose）。
+import { speakable } from '../audio/voice-id.js';
 const COOL = { peipei: 45, guard: 18, boss: 20, crowd: 5 }; // 同一種人兩句之間至少隔幾秒（A 級和回應你的不受限）
 export const LATE = 0.35; // 音檔要抓一下：對話框和動作最多等這麼久
+const WAIT = 1.5, GIVE = 12; // 音檔還沒到：最多等 1.5 秒才先出字；再等到 12 秒真的沒有就放棄。到了一律從頭播，字重新對時
 const TTL = { A: 10, B: 4, C: 2.5 }, C_GAP = 14;
 const ROLES = [[/珮珮/, 'peipei'], [/襄理/, 'boss'], [/阿龍/, 'guard'], [/警員|員警/, 'police'], [/叫號/, 'call'], [/廣播|^你/, 'you']];
 const ACTS = /^(throw|hurt|mic|gate|wp_|reject|obj_|alarm|shove|knockdown|poke|absurd)/; // 事件簿裡「你剛做的事」
@@ -52,6 +55,7 @@ export class Director {
     if (o.person) this.q = this.q.filter((x) => x.person !== o.person || x.tier < o.tier || x.flow || role === 'police' || this.#drop(x)); // 同一個人改口：只講最新的
     this.q.push(o);
     this.#pump();
+    if (o.state === 'wait') this.v.prefetch([o.key ?? this.v.keyForText(o.text, o)]); // 排隊的時候先抓
     return o;
   }
 
@@ -122,13 +126,16 @@ export class Director {
     if (!o.text && !o.key) { o.state = 'dropped'; return; }
     if (o.role !== 'call' && o.role !== 'police' && !o.flow && this.heard.has(o.text)) { this.stats.repeat++; o.state = 'dropped'; return; }
     if (o.role !== 'call') this.heard.add(o.text);
+    Object.assign(o, { sounding: false, over: false, loose: false, acted: false, lead: 0, hang: 0, stall: 0, pos: 0 });
     o.state = 'said'; o.t0 = this.now; o.mood ??= this.#mood(o);
     const p = o.person;
     if (p) o.at = p.getHeadPosition?.(this.s.tmp.clone());
+    // 「……」：只出對話框和動作，不佔住說話的位置（對手戲的停頓照舊等它）
+    if (!o.key && !o.flow && !speakable(o.text)) { o.acted = true; this.v.subtitle?.(o.name, o.text, 1.6, o); p?.speak?.({ mood: o.mood, seconds: 1.6, text: o.text, target: o.target ?? this.s.camera.position, first: o.act }); return; }
     this.cur = o; this.stats.said++;
     this.pack?.censor(o, this.v);
     // 音檔要抓一下才有聲音：真的出聲那一刻重新算長度，框、動作、聲音才會一起結束
-    o.started = () => { o.sounding = true; if (this.cur !== o) return; if (this.now > o.t0) { o.left = o.seconds; this.pack?.started(o); } this.#act(o); };
+    o.started = () => { o.sounding = true; if (this.cur !== o) return; o.left = o.seconds; o.pos = 0; this.pack?.started(o); this.#act(o); };
     o.left = o.seconds = this.v.play(o);
     if (o.sounding) this.#act(o);
     if (o.tier === 'C') this.nextC = this.now + o.seconds + C_GAP;
@@ -140,6 +147,26 @@ export class Director {
     if (o.acted || !o.seconds) return;
     o.acted = true;
     o.person?.speak?.({ mood: o.mood, seconds: o.seconds, text: o.display ?? o.text, target: o.target ?? this.s.camera.position, first: o.act });
+  }
+
+  // 這句可以上字了：出聲了，或等不到了
+  open(o) { return this.cur !== o || (o.loose || this.v.step == null ? o.sounding || this.now - o.t0 >= LATE : o.sounding ? o.pos >= (o.lead ?? 0) : o.hang > WAIT); }
+
+  // 這句還剩多久
+  #clock(c, dt) {
+    const real = this.v.step; if (real == null) c.loose = true;
+    if (c.loose) c.left -= dt;
+    else {
+      const at = this.v.pos(c);
+      if (at != null) {
+        c.stall = at > c.pos ? 0 : c.stall + real; if (c.stall > 2) c.loose = true; // 聲音卡死了：不要整場戲跟著停
+        c.left = Math.max(0.001, c.seconds - at);
+      } else if (c.over) c.left = 0;
+      else if (c.sounding) { c.left -= real; if (this.v.reading(c)) c.left = Math.max(0.01, c.left); } // 瀏覽器代唸：唸完才收
+      else if ((c.hang += real) > WAIT) { c.left -= real; if (c.left <= 0 && c.hang < GIVE) c.left = 0.01; }
+    }
+    c.pos = c.seconds - c.left;
+    if (!c.acted && (c.loose ? this.now - c.t0 > LATE : c.hang > WAIT)) this.#act(c);
   }
 
   #end(cut) {
@@ -162,8 +189,7 @@ export class Director {
   tick(dt) {
     this.now += dt;
     const c = this.cur;
-    if (c && !c.acted && this.now - c.t0 > LATE) this.#act(c);
-    if (c && (c.left -= dt) <= 0) this.#end(false);
+    if (c) { this.#clock(c, dt); if (c.left <= 0) this.#end(false); }
     if (this.q.length) {
       this.q = this.q.filter((o) => {
         if (this.#gone(o)) return this.#drop(o);

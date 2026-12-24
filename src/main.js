@@ -102,6 +102,7 @@ function pause() {
   player.onAction?.('useRelease'); // 按著的動作先放開，暫停中收不到放開鍵
   state = 'paused'; player.enabled = false; // 暫停時按鍵、滑鼠都不作用
   hud.view('paused');
+  hush();
   document.exitPointerLock?.();
   hud.panel(`<h1>暫停</h1>
     <div class="row"><button class="primary" id="resume">繼續上班</button><button class="ghost" id="howto2">怎麼玩</button><button class="ghost" id="toMenu">回標題</button></div>`, 'slim');
@@ -110,9 +111,16 @@ function pause() {
   document.getElementById('toMenu').onclick = () => location.reload();
 }
 function resume() {
-  state = 'play'; player.enabled = true; hud.view('play');
+  state = 'play'; player.enabled = true; hud.view('play'); hush();
   if (!player.isTouch && !params.has('shot')) Promise.resolve(canvas.requestPointerLock?.()).catch(() => {});
 }
+
+// 暫停、切到別的 App：聲音跟字一起停在原位，回來一起接著走。
+// 手機接電話、鎖螢幕會把聲音停掉，要玩家點一下才准再開：開不起來就跳暫停選單，不要變成沒有聲音繼續演
+const hush = () => { const off = state === 'paused' || document.hidden; audio.freeze(off); voice.freeze(off); };
+for (const [on, type] of [[document, 'visibilitychange'], [window, 'pageshow'], [window, 'pagehide'], [window, 'focus']]) on.addEventListener(type, hush);
+for (const type of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, () => audio.wake(), { capture: true, passive: true }); // 系統只認這幾種「點了一下」
+audio.onBlocked = () => { if (!document.hidden && !params.has('shot')) pause(); };
 
 let lastEnding = null;
 function onEnd(key, s) {
@@ -167,13 +175,15 @@ document.getElementById('endingsBtn').onclick = () => {
 // 主迴圈
 const clock = new THREE.Clock();
 function frame() {
-  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  const real = clock.getDelta(), dt = Math.min(real, 0.05), t = clock.elapsedTime;
   if (state === 'menu' || !shift) {
     menuCamera(dt);
   } else if (state === 'play' || state === 'ending') {
+    voice.step = Math.min(real, 0.5); // 講話照真的時間走，不管影格率和慢動作（talk/director.js）
     shift.refreshTargets();
     player.update(state === 'play' ? dt * shift.timeScale : 0, t);
     shift.update(dt, t);
+    voice.step = null;
     const baseFov = camera.userData.fovOverride ?? (innerWidth < innerHeight ? 78 : 70); // 直向手機用廣一點
     camera.fov = THREE.MathUtils.damp(camera.fov, baseFov, 8, dt);
     camera.updateProjectionMatrix();

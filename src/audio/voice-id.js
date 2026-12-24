@@ -28,3 +28,5 @@ export function textKey(voiceId, text) {
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
   return 't_' + (h >>> 0).toString(36);
 }
+
+export const speakable = (t = '') => /[\p{L}\p{N}]/u.test(t.replace(/（[^）]*）/g, '')); // 「……」這種沒有字可以唸

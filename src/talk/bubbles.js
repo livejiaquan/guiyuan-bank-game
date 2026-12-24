@@ -4,7 +4,8 @@
 //   窗口那位客人在畫面外、沒有人的聲音（你、手機那頭）、或怎麼排都會擋到按鍵 → 走下方字幕
 // 同時最多 3 個（手機 2 個）：正在講的 > 窗口客人 > 罵你的 > 近的 > 遠的。還在排隊等開口的人頭上是小小的「…」。
 import * as THREE from 'three';
-import { LATE, PREF } from './director.js';
+import { PREF } from './director.js';
+import { typed } from './timing.js';
 
 const FAR = 9; // 超過幾公尺的路人只剩「…」
 const PAD = 8, TAIL = 11, HOLD = 0.3;
@@ -22,15 +23,23 @@ export class Bubbles {
     document.getElementById('hud').prepend(this.root);
   }
 
+  get mine() { return this.s.bail?.ui ?? this.s.sceneplay?.choices ?? this.s.react.greet?.ui; } // 你講的話寫在哪裡：回話泡泡
   clear() { for (const b of this.list) b.el.remove(); this.list = []; }
   get max() { return innerWidth < 741 || innerHeight < 521 ? 2 : 3; }
 
   show(who, text, sec, line) {
-    if (line.own) return (this.s.sceneplay?.choices ?? this.s.react.greet?.ui)?.speak(line, sec); // 對手戲裡你自己講的話
+    if (line.own) { const ui = this.mine; if (ui) return ui.speak(line, sec); } // 對手戲裡你自己講的話
     const person = line.anchor ?? line.person ?? null, call = /廣播/.test(who);
-    if (PREF.sub === 'bottom' || !(person?.getHeadPosition || call)) return this.s.hud.subtitle(who, line.gloss ? `${text}（${line.gloss}）` : text, sec);
+    if (PREF.sub === 'bottom' || !(person?.getHeadPosition || call)) return this.#low(who, line.gloss ? `${text}（${line.gloss}）` : text, sec, line);
     this.list = this.list.filter((b) => { if (b.person !== person || b.call !== call) return true; b.el.remove(); return false; });
     this.#add({ person, call, who, text, line, vol: line.vol, len: sec, mood: line.vol === 'shout' ? 'furious' : line.vol === 'whisper' ? 'whisper' : line.vol && line.mood === 'furious' ? 'angry' : line.mood ?? 'neutral', left: Math.max(1.8, sec + 0.9), live: sec, cust: !!line.cust, a: line.tier === 'A', angry: line.hit || /furious|angry/.test(line.mood ?? '') });
+  }
+
+  // 下方字幕：出聲了才上，跟著聲音收
+  #low(who, text, sec, line) {
+    const d = this.s.director, go = () => { this.late = null; this.s.hud.subtitle(who, text, sec); this.s.hud.subLine = line; };
+    if (d.cur !== line || d.v.step == null || line.sounding) return go();
+    this.late = { line, go };
   }
 
   #add(b) {
@@ -63,7 +72,7 @@ export class Bubbles {
   }
 
   // 真的出聲了：從這一刻算起
-  started(line) { const b = this.list.find((x) => x.line === line); if (b) { b.live = b.len = line.seconds; b.left = Math.max(1.8, line.seconds + 0.9); } }
+  started(line) { const b = this.list.find((x) => x.line === line); if (b) { b.live = b.len = line.seconds; b.left = Math.max(1.8, line.seconds + 0.9); b.age = 0; } }
 
   // 被打斷：框很快收掉
   cut(line) { const b = this.list.find((x) => x.line === line); if (!b) return; b.left = Math.min(b.left, b.vol ? 0.7 : 0.35); b.stop = true; if (b.vol && b.n < b.text.length) b.now.textContent += '—'; }
@@ -84,11 +93,14 @@ export class Bubbles {
   }
 
   tick(dt) {
-    const s = this.s, d = s.director;
+    const s = this.s, d = s.director, step = d.v.step ?? dt, c = d.cur;
+    if (this.late) { if (c !== this.late.line) this.late = null; else if (d.open(c)) this.late.go(); }
+    if (c && s.hud.subLine === c && s.hud.subTimer > 0) s.hud.subTimer = c.left + 1.2;
     for (let i = this.list.length - 1; i >= 0; i--) {
       const b = this.list[i];
-      b.left -= dt; b.live -= dt;
-      if (b.vol && b.line.state === 'said') { const n = Math.ceil(b.text.length * Math.min(1, (b.len - b.live) / (b.len * 0.88))); if (n !== b.n && !b.stop) { b.n = n; b.now.textContent = b.text.slice(0, n); b.rest.textContent = b.text.slice(n); } }
+      b.age = (b.age ?? 0) + step;
+      if (c && b.line === c) { b.live = c.left; b.left = Math.max(c.left + 0.9, 1.8 - b.age); } else { b.left -= step; b.live -= step; }
+      if (b.vol && b.line.state === 'said') { const n = b.line === c ? typed(c) : b.text.length; if (n !== b.n && !b.stop) { b.n = n; b.now.textContent = b.text.slice(0, n); b.rest.textContent = b.text.slice(n); } }
       if (b.left <= 0 || (b.person?.group && !b.person.group.parent) || (b.dots && b.line.state !== 'wait')) { b.el.remove(); this.list.splice(i, 1); }
     }
     if (PREF.sub === 'head') for (const o of d.q) if (o.person && o.wait > 0.3 && o.tier !== 'A' && !this.list.some((b) => b.person === o.person)) this.#add({ person: o.person, line: o, dots: true, left: 9, live: 0, who: '', mood: 'dots' });
@@ -110,7 +122,7 @@ export class Bubbles {
     this.list.sort((a, b) => a.rank - b.rank);
     let n = 0; const shown = []; // 這一格已經放好的框，後面的一律不准疊上去
     for (const b of this.list) {
-      if (!b.dots && !b.line.sounding && d.now - b.line.t0 < LATE) continue; // 還沒出聲：等一下聲音
+      if (!b.dots && b.line.state === 'said' && !d.open(b.line)) continue; // 還沒出聲：等一下聲音
       let at = null, mode = 'hide';
       if (n < this.max) {
         const on = !b.line?.aside && b.p.front && b.p.x > -10 && b.p.x < W + 10 && b.p.y > 0 && b.p.y < H;
@@ -118,7 +130,7 @@ export class Bubbles {
         if (small !== !!b.small) { b.small = small; b.el.classList.toggle('tiny', small); b.name.nextSibling.textContent = small ? '…' : b.text; if (small) b.svg?.remove(); b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; if (!small) this.#measure(b); }
         if (on) at = this.#above(b, taken, W, H) ?? (b.cust && !b.dots ? this.#hat(b, W, H) : null);
         else if (!b.dots && !small && (!b.cust || b.line.aside)) at = this.#edge(b, taken, W, H);
-        mode = at ? (on ? 'head' : 'edge') : b.live > 0 && !b.dots && (b.a || b.cust) ? 'bottom' : 'hide';
+        mode = at ? (on ? 'head' : 'edge') : b.live > 0 && !b.dots && (b.a || b.cust || b.line === c) ? 'bottom' : 'hide';
       }
       // 換地方要穩定一下才換，低頭抬頭的時候不會閃來閃去
       if (mode === 'head' && b.mode === 'edge') b.mode = null;
@@ -128,7 +140,7 @@ export class Bubbles {
       }
       if (b.mode === null) {
         b.mode = mode; b.want = null; b.x = null;
-        if (mode === 'bottom') { s.hud.subtitle(b.who, b.line?.gloss ? `${b.text}（${b.line.gloss}）` : b.text, b.live); b.sub = true; } else if (b.sub) { s.hud.subTimer = 0.01; b.sub = false; }
+        if (mode === 'bottom') { s.hud.subtitle(b.who, b.line?.gloss ? `${b.text}（${b.line.gloss}）` : b.text, b.live); s.hud.subLine = b.line; b.sub = true; } else if (b.sub) { s.hud.subTimer = 0.01; b.sub = false; }
         b.name.hidden = mode !== 'edge' || !b.who;
         if (mode === 'edge' || b.wide) { b.wide = mode === 'edge'; b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; if (b.mood === 'furious') this.#measure(b); }
       }

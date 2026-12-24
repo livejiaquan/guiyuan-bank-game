@@ -75,7 +75,7 @@ export class Chase {
     const s = this.s, pol = this.pol;
     if (this.act || s.phase === 'ended' || s.phase === 'audit' || this.clock < this.grace) return false;
     if (this.on) { this.#raise(lv); return true; }
-    { const d = s.director; if (d?.q) d.q = d.q.filter((o) => !['police', 'call', 'boss'].includes(o.role)); if (['call', 'boss'].includes(d?.cur?.role)) d.cur.left = 0; } // 還沒講出口的勸導、叫號、業績都不講了
+    { const d = s.director; if (d?.q) d.q = d.q.filter((o) => !['police', 'call', 'boss'].includes(o.role)); if (['call', 'boss'].includes(d?.cur?.role)) d.cutOff(d.cur); } // 還沒講出口的勸導、叫號、業績都不講了
     pol.takeOver(); // 手上原本的事（簽名、陪客人、勸導）先放下
     this.on = true; this.lv = lv; this.T = 0; this.unseen = 0; this.inside = false; this.warned = 0; this.armedT = 0; this.stillT = 0; this.shotAt = 0; this.ordered = false; this.asked = false; this.told = false; this.fought = false; this.slips = lv > 2 ? 1 : 2; this.backup = 0; this.comeback = null; this.rounds++;
     this.lastSeen = this.P.pos.clone(); this.enterAt = null;

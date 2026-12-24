@@ -8,6 +8,7 @@ import { prepPerson } from './quality.js';
 import { act } from './stage.js';
 import { addMotions } from '../characters/motion.js';
 import { Choices } from '../scene-play/choices.js';
+import { guessSeconds } from '../audio/voice.js';
 import '../scene-play/scene.css';
 import { BAIL_LINES as L } from './bail-lines.js';
 
@@ -119,7 +120,8 @@ export class Bail {
 
   // 接手：從這一刻起分行停住
   start(u, rival) {
-    const s = this.s, P = s.player; s.bail = this; this.u = u; this.copName = s.police.nameOf(u.p) ?? '員警'; this.rival = rival; this.m0 = s.minutes; this.late = s.phase !== 'shift' || s.minutes > CLOSE - KEEP - 5;
+    const s = this.s, P = s.player, o = s.director.cur; if (o && o.role !== 'police') s.director.cutOff(o); // 大廳的閒聊不帶進警車
+    s.bail = this; this.u = u; this.copName = s.police.nameOf(u.p) ?? '員警'; this.rival = rival; this.m0 = s.minutes; this.late = s.phase !== 'shift' || s.minutes > CLOSE - KEEP - 5;
     this.m1 = this.late ? Math.max(s.minutes, CLOSE) : Math.min(s.minutes + JUMP, CLOSE - KEEP); this.hurt = null;
     P.enabled = true; P.pace = 0; // 開著才按得到暫停和選項；位置和鏡頭每格都由這裡決定
     s.director.q = []; s.timeScale = 1; s.slowmo = 0; s.audio.setScene?.(0.35, 1);
@@ -131,16 +133,18 @@ export class Bail {
 
   // ---------- 每格（shift.js 呼叫） ----------
   tick(dt, t) {
-    const s = this.s, P = s.player; this.t += dt; this.now = t; P.pace = 0; P.stick.x = P.stick.y = 0; P.guideT = 0; P.autoTarget = null; s.hud.goal(null);
+    const s = this.s, P = s.player, talking = s.director.cur || s.director.q.length; this.t += dt;
+    if (talking && this.t > this.len && (this.over += dt) < 4) this.t = this.len; // 話還沒講完（網路慢，聲音晚到）：這個鏡頭多停一下，不要切到尾巴
+    this.now = t; P.pace = 0; P.stick.x = P.stick.y = 0; P.guideT = 0; P.autoTarget = null; s.hud.goal(null);
     if (this.i === 0) this.#car(dt); else if (this.i === 1) this.#station(dt); else if (this.i === 2) this.#boss(dt); else if (this.i === 3) this.#door(dt); else this.#desk(dt);
     s.director.tick(dt); s.voice.update(dt); s.hud.update(dt); if (this.ui) { this.u.p.getHeadPosition(this.rig.face); this.ui.tick(dt); }
-    this.#fade(dt); if (this.t >= this.len) this.#next();
+    this.#fade(dt); if (this.t >= this.len && !(this.over < 4 && (s.director.cur || s.director.q.length))) this.#next();
   }
   // 點畫面、按任何動作鍵：跳到下一段
   tap() { if (this.t > TAP) { this.log.push(`skip:${this.shot}`); this.#next(); } }
 
   #next() {
-    const s = this.s; this.#hush(); this.ui?.dispose(); this.ui = null; this.i++; this.t = 0; this.cues = new Set();
+    const s = this.s; if (this.i >= 0) this.#hush(); this.ui?.dispose(); this.ui = null; this.i++; this.t = this.over = 0; this.cues = new Set();
     this.log.push(this.shot ?? 'end'); this.dark = this.i !== 2 && this.shot ? 1 : 0; this.#fade(0); // 派出所到襄理進門是同一個鏡頭；最後一段直接接回遊戲
     if (this.i === 0) this.#carIn(); else if (this.i === 1) { this.#tidy(); this.#stationIn(); } else if (this.i === 2) this.#bossIn(); else if (this.i === 3) this.#doorIn(); else if (this.i === 4) this.#deskIn(); else this.#end();
   }
@@ -148,12 +152,14 @@ export class Bail {
   #hush() { const d = this.s.director; d.q = []; if (d.cur) d.cutOff(d.cur); d.pack?.clear?.(); }
   #cue(name, at, fn) { if (this.t >= at && !this.cues.has(name)) { this.cues.add(name); fn(); } }
   #say(name, person, line, o = {}) { return this.s.voice.say({ name, person, text: line[0], tier: 'A', flow: true, chase: true, ...o }); }
+  // 這句錄音幾秒：鏡頭照話的長度留，不是話照鏡頭切
+  #sec(line, person, speaker) { const v = this.s.voice, k = v.keyForText(line[0], { person, speaker }); return v.manifest[k]?.seconds ?? guessSeconds(line[0]); }
   #cam(eye, yaw, pitch, roll = 0) { const s = this.s, P = s.player, c = s.camera; c.position.copy(eye); c.rotation.set(pitch, yaw, roll); P.pos.set(eye.x, 0, eye.z); P.yaw = yaw; P.pitch = pitch; }
   #look(eye, to, roll = 0) { const dx = to.x - eye.x, dz = to.z - eye.z; this.#cam(eye, Math.atan2(-dx, -dz), Math.atan2(to.y - eye.y, Math.hypot(dx, dz)), roll); }
 
   // ---------- 1 警車後座 ----------
   #carIn() {
-    const s = this.s, w = s.coworker, G = w.group; this.len = 3.2; this.cab.visible = true; if (this.c.car) this.c.car.visible = false;
+    const s = this.s, w = s.coworker, G = w.group; this.len = Math.max(3.2, 0.95 + this.#sec(L.peipei.wave[0], w)); this.cab.visible = true; if (this.c.car) this.c.car.visible = false;
     for (const o of s.police.officers) o.group.visible = false;
     const d = this.driver = s.police.officers.find((o) => o !== this.u.p) ?? this.u.p; d.sitHeight = 0.42; d.lookAt?.(null); act(d, 'sit_talk'); d.group.visible = true; // 另一位員警開車
     s.peipei.mv.path = []; G.visible = true; G.position.set(0.1, 0, -15.4); G.rotation.y = Math.PI * 0.9; w.lookAt(null); act(w, 'wave'); w.setExpression('happy');
@@ -169,7 +175,7 @@ export class Bail {
     const turn = 1 - smooth((t - 0.45) / 0.6); if (turn) this.#cam(eye, s.player.yaw + 2.5 * turn, s.player.pitch * (1 - turn) - 0.06 * turn, 0); // 先看到前座隔板，再回頭看分行
     this.c.cuffs(true, 1, bump * 2);
     w.group.rotation.y = Math.atan2(eye.x - w.group.position.x, eye.z - w.group.position.z); w.update(dt, this.now); s.guard.update(dt, this.now); for (const c of s.crowd.list) c.person.update(dt, this.now);
-    this.#cue('wave', 0.75, () => this.#say('珮珮姐', w, L.peipei.wave[0], POSE));
+    this.#cue('wave', 0.75, () => { s.audio.setScene?.(0.35, 0.18, 0.3); this.#say('珮珮姐', w, L.peipei.wave[0], POSE); }); // 引擎聲退下去，聽得到她講話
   }
 
   // ---------- 分行收乾淨 ----------
@@ -213,26 +219,26 @@ export class Bail {
 
   // ---------- 2 派出所：問一句，回一句 ----------
   #stationIn() {
-    const s = this.s; this.len = this.hurt ? 5.0 : 4.2; this.h = this.hurt ? 1.25 : 0.5; this.at = 0; DESK.on = true; s.audio.setScene?.(0, 1, 0.1); s.boss.group.visible = false;
+    const s = this.s; this.glare = pick(L.crowd.bandage); this.h = this.hurt ? 0.2 + this.#sec(this.glare, this.sit, this.sit.voiceId) : 0.5; this.at = 0; DESK.on = true; s.audio.setScene?.(0, 1, 0.1); s.boss.group.visible = false;
     this.#put(this.u.p, 0.16, -0.7, 0, 'sit_desk_type', 0.455); this.u.p.setExpression('bored'); this.#put(this.sit, 1.25, 0.25, -0.91, this.hurt ? 'sit_arms_crossed' : 'sit_scroll', 0.455); this.sit.setExpression(this.hurt ? 'angry' : 'neutral');
     this.room.userData.set(this.m0); this.room.userData.door.rotation.y = 0; this.room.userData.seal.visible = false;
-    this.q = Math.random() < 0.5 ? 0 : 1; this.keys = 0;
+    this.q = Math.random() < 0.5 ? 0 : 1; this.keys = 0; this.len = this.h + 0.9 + this.#sec(L.cop.ask[this.q], this.u.p);
   }
   #station(dt) {
     const s = this.s, t = this.t, h = this.h, cop = this.u.p, eye = V(AT.x + 0.02, 1.24, AT.z + 1.2), side = 1 - smooth((t - h + 0.1) / 0.45), q = this.picked ? t - this.at : -1; // 先看到旁邊那位（被你打過的會瞪你、酸你一句），再轉回來回話
     // 你回了話：停下來、看你一眼，講完才繼續打
-    if (this.picked) { DESK.on = q > 1.9; if (q > 0.25 && q < 1.9) cop.lookAt(s.camera.position); else if (q > 2) cop.lookAt(V(AT.x + 0.5, 1.0, AT.z - 0.1)); }
+    if (this.picked) { const a = this.mine + 0.7; DESK.on = q > a; if (q > 0.25 && q < a) cop.lookAt(s.camera.position); else if (q > a) cop.lookAt(V(AT.x + 0.5, 1.0, AT.z - 0.1)); }
     this.#people(dt); this.#hands(1); if (DESK.on && (this.keys += dt) > 0.7) { this.keys = 0; s.audio.play('keyboard', { at: V(AT.x + 0.16, 0.8, AT.z - 0.2), volume: 0.7 }); }
     this.#cam(eye, lerp(-0.03, -0.85, side), lerp(-0.12, -0.1, side) + Math.sin(t * 1.4) * 0.004); this.c.cuffs(true, 1, Math.sin(t * 1.7) * 0.004);
-    if (this.hurt) this.#cue('glare', 0.12, () => this.#say(this.hurt.label || `A${this.hurt.number}`, this.sit, pick(L.crowd.bandage), { speaker: this.sit.voiceId, ...POSE }));
-    this.#cue('ask', h + 0.1, () => { this.#hush(); this.#say(this.copName, cop, L.cop.ask[this.q], POSE); cop.lookAt(s.camera.position); });
+    if (this.hurt) this.#cue('glare', 0.12, () => this.#say(this.hurt.label || `A${this.hurt.number}`, this.sit, this.glare, { speaker: this.sit.voiceId, ...POSE }));
+    this.#cue('ask', h + 0.1, () => { this.#say(this.copName, cop, L.cop.ask[this.q], POSE); cop.lookAt(s.camera.position); });
     this.#cue('menu', h + 0.7, () => { this.ui = new Choices(s, this); this.ui.show(L.self[`ask${this.q}`].map(([label]) => ({ label }))); });
     if (this.ui?.open) this.ui.fade((t - h - 0.7) / (this.len - h - 0.7));
-    if (q > 1.2) this.#cue('noted', 0, () => this.#say(this.copName, cop, L.cop.noted[this.chose], POSE));
+    if (q > this.mine) this.#cue('noted', 0, () => this.#say(this.copName, cop, L.cop.noted[this.chose], POSE));
     this.sit.lookAt(this.hurt || side > 0.5 ? s.camera.position : null);
   }
   pick(i) {
-    if (!this.ui?.open || this.i !== 1) return; this.picked = true; this.chose = i; this.at = this.t; this.ui.chosen(i); this.#hush(); this.len = this.t + 2.9;
+    if (!this.ui?.open || this.i !== 1) return; this.picked = true; this.chose = i; this.at = this.t; this.ui.chosen(i); this.#hush(); this.mine = this.#sec(L.self[`ask${this.q}`][i], null, 'self'); this.len = this.t + this.mine + this.#sec(L.cop.noted[i], this.u.p) + 0.3;
     this.#say('你', null, L.self[`ask${this.q}`][i], { speaker: 'self', own: true, mood: 'complain' }); this.log.push(`pick:${i}`);
   }
   // 量手腕現在多高，差多少補多少：每位員警身高不同，指尖都要碰到鍵盤
@@ -240,44 +246,46 @@ export class Bail {
   #people(dt) { for (const p of [this.u.p, this.sit, this.s.boss]) if (p.group.visible) p.update(dt, this.now); }
 
   // ---------- 3 時鐘快轉，襄理來簽名 ----------
-  #bossIn() { const s = this.s; this.len = 4.7; s.boss.group.visible = false; }
+  #bossIn() { const s = this.s, b = s.boss; this.nag = L.boss.nag[s.s.perf ? 0 : pick([0, 1])]; this.sign = Math.max(3.15, 1.4 + this.#sec(L.boss.sorry[0], b)); this.len = this.sign + Math.max(1.55, 0.2 + this.#sec(this.nag, b)); s.boss.group.visible = false; }
   #boss(dt) {
-    const s = this.s, t = this.t, R = this.room.userData, b = s.boss, G = b.group, eye = V(AT.x + 0.02, 1.24, AT.z + 1.2);
+    const s = this.s, t = this.t, R = this.room.userData, b = s.boss, G = b.group, eye = V(AT.x + 0.02, 1.24, AT.z + 1.2), sign = this.sign, free = sign + 1.05;
     // 指針多轉一整圈，最後停在回去的時間
     const k = smooth((t - 0.15) / 1.3), m = lerp(this.m0, this.m1 + 60, k); R.set(k >= 1 ? this.m1 : m); s.hud.clock(Math.min(CLOSE, lerp(this.m0, this.m1, k)), this.m1 >= 15 * 60 + 15);
     if (t < 1.3 && Math.floor(t * 14) !== this.tickN) { this.tickN = Math.floor(t * 14); s.audio.play('o_click', { volume: 0.35, rate: 1.7 }); }
-    const see = smooth((t - 1.35) / 0.5), stand = smooth((t - 4.2) / 0.7), zoom = smooth(t / 0.3) * (1 - see), c = s.camera, wide = innerWidth < innerHeight ? 78 : 70;
+    const see = smooth((t - 1.35) / 0.5), stand = smooth((t - free) / 0.7), zoom = smooth(t / 0.3) * (1 - see), c = s.camera, wide = innerWidth < innerHeight ? 78 : 70;
     this.#cam(eye.setY(1.24 + 0.36 * stand), lerp(lerp(-0.03, -0.1, zoom), 0.2, see), lerp(lerp(-0.12, 0.26, zoom), -0.09, see)); c.userData.fovOverride = c.fov = lerp(wide, 40, zoom); c.updateProjectionMatrix();
-    if (t < 4.2) this.c.cuffs(true, 1, -0.12 * zoom);
+    if (t < free) this.c.cuffs(true, 1, -0.12 * zoom);
     this.#cue('in', 1.3, () => { this.#put(b, -1.05, -2.1, 0.3, 'walk'); s.audio.play('door_slide', { at: V(AT.x - 1, 1, AT.z - 2.2), volume: 0.8 }); this.#say('林襄理', b, L.boss.sorry[0], POSE); });
     R.door.rotation.y = -1.9 * smooth((t - 1.2) / 0.35);
     if (t > 1.3) { const w = smooth((t - 1.3) / 0.9); G.position.x = AT.x + lerp(-1.05, -0.62, w); G.position.z = AT.z + lerp(-2.1, -0.62, w); G.rotation.y = lerp(0.3, 0.95, w); }
     this.#cue('bow', 2.2, () => act(b, 'bow'));
-    this.#cue('sign', 3.15, () => { act(b, 'write'); this.#say('林襄理', b, L.boss.nag[this.s.s.perf ? 0 : pick([0, 1])], POSE); });
-    this.#cue('seal', 3.7, () => { R.seal.visible = true; s.audio.play('stamp', { volume: 1 }); });
-    this.#cue('free', 4.2, () => { this.c.cuffs(false); s.audio.play('s_metal_1', { volume: 0.8, rate: 1.6 }); act(b, 'angry_point', 'scold'); b.lookAt(s.camera.position); });
+    this.#cue('sign', sign, () => { act(b, 'write'); this.#say('林襄理', b, this.nag, POSE); });
+    this.#cue('seal', sign + 0.55, () => { R.seal.visible = true; s.audio.play('stamp', { volume: 1 }); });
+    this.#cue('free', free, () => { this.c.cuffs(false); s.audio.play('s_metal_1', { volume: 0.8, rate: 1.6 }); act(b, 'angry_point', 'scold'); b.lookAt(s.camera.position); });
     this.#people(dt);
   }
 
   // ---------- 4 走回分行 ----------
   #doorIn() {
-    const s = this.s, b = s.boss; this.len = 2.6; this.c.cuffs(false); this.c.jailed = null; this.#leaveStation(); s.camera.userData.fovOverride = undefined; s.audio.setScene?.(1, 1, 0.2); s.hud.clock(Math.min(CLOSE, this.m1), this.m1 >= 15 * 60 + 15);
-    b.group.visible = !s.bossAway; b.sitHeight = 0; b.group.position.set(-0.75, 0, -14.6); b.group.rotation.y = 0; b.lookAt(null); act(b, 'walk'); this.#say('林襄理', b, L.boss.nag[2], POSE);
+    const s = this.s, b = s.boss; this.c.cuffs(false); this.c.jailed = null; this.#leaveStation(); s.camera.userData.fovOverride = undefined; s.audio.setScene?.(1, 1, 0.2); s.hud.clock(Math.min(CLOSE, this.m1), this.m1 >= 15 * 60 + 15);
+    b.group.visible = !s.bossAway; b.sitHeight = 0; b.group.position.set(-0.75, 0, -14.6); b.group.rotation.y = 0; b.lookAt(null); act(b, 'walk');
     const spots = [[0.95, -11.3], [-0.55, -11.1], [1.75, -11.5], [-1.35, -11.6]];
     this.fans = s.crowd.waiting.filter((c) => !s.react.isFragileCust(c) && c.voice !== 'grandma').slice(0, 4);
     this.fans.forEach((c, i) => { c.sit = 0; c.fresh = false; c.pos.set(spots[i][0], 0, spots[i][1]); c.person.group.rotation.y = c.targetYaw = Math.atan2(0.2 - spots[i][0], -14.5 - spots[i][1]); c.person.lookAt(s.camera.position); act(c.person, ['clap', 'cheer', 'film', 'clap'][i]); c.person.setExpression('happy'); });
+    // 襄理唸你，或大廳的人虧你：一次一個人講，講完
+    const f = Math.random() < 0.5 && this.fans[0], line = f ? pick(L.crowd.back) : L.boss.nag[2]; this.len = Math.max(2.6, 0.2 + this.#sec(line, f ? f.person : b, f?.voice));
+    if (f) this.#say(s.react.nameOf(f), f.person, line, { speaker: f.voice, mood: 'smug' }); else this.#say('林襄理', b, line, POSE);
     s.audio.play('door_chime', { volume: 0.7 }); s.audio.play('claps_few', { volume: 0.9 }); s.audio.play('laugh_small', { volume: 0.9 });
   }
   #door(dt) {
     const s = this.s, k = clamp(this.t / this.len, 0, 1), b = this.t * 8, eye = V(0.25, 1.6 + Math.abs(Math.sin(b)) * 0.03, lerp(-16.0, -13.3, k));
     this.#cam(eye, Math.PI + Math.sin(this.t * 1.9) * 0.1, -0.1, Math.sin(b) * 0.008); if (Math.floor(b / Math.PI) !== this.foot) { this.foot = Math.floor(b / Math.PI); s.audio.play('footstep', { volume: 0.6 }); }
     const q = smooth(k * 1.4 - 0.3); s.boss.group.position.z = lerp(-14.1, -11.2, k); s.boss.group.position.x = lerp(0.1, -2.7, q); s.boss.group.rotation.y = -0.9 * Math.sin(q * Math.PI); s.boss.update(dt, this.now); s.guard.update(dt, this.now); for (const c of this.fans) c.person.lookAt(eye); for (const c of s.crowd.list) c.person.update(dt, this.now);
-    const f = this.fans[0]; if (f) this.#cue('jeer', 1.3, () => { this.#hush(); this.#say(s.react.nameOf(f), f.person, pick(L.crowd.back), { speaker: f.voice, mood: 'smug' }); });
   }
 
   // ---------- 5 回到位子 ----------
   #deskIn() {
-    const s = this.s, w = s.coworker; this.len = 2.7; this.#home(); if (!this.late) this.#note();
+    const s = this.s, w = s.coworker; this.len = Math.max(2.7, 0.2 + this.#sec(L.peipei.water[0], w)); this.#home(); if (!this.late) this.#note();
     w.group.visible = true; w.group.position.set(-1.0, 0, 1.3); w.setExpression('neutral'); act(w, 'hand_cup'); w.lookAt(s.camera.position);
     const cup = this.cup = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.027, 0.09, 14), mat(0xfbfbf7)), at = w._model?.arms?.[1]?.hand; cup.position.set(0, -0.08, 0.035); at?.add(cup);
     this.#say('珮珮姐', w, L.peipei.water[0], POSE);

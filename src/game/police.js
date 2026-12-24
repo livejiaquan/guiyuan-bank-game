@@ -275,6 +275,7 @@ export class Police {
   call(reason, { who = '', text = '', jump = 0, delay, elder = false } = {}) {
     const s = this.s;
     if (reason === 'hurt') this.struckPerson();
+    if (!this.stocked) { this.stocked = true; import('../audio/stock.js').then((m) => m.stockPolice(s.voice)).catch(() => {}); }
     if (s.phase !== 'shift' || this.holding) return;
     if (this.present) {
       const soon = s.minutes - this.lastVisitMin < VISIT_GAP_MIN; // 這一趟已經處理過你，現場只會再喊一聲
@@ -627,7 +628,6 @@ export class Police {
     this.#spawn(1);
     const o = this.officers[0];
     const job = this.job = { type: 'rowdy', cleanup: () => { this.holdSvc = null; } };
-    const sir = c.voice === 'm' ? '先生' : '小姐';
     s.audio.play('walkie_talkie', { at: { x: 0, y: 1.5, z: -15 }, volume: 0.7 });
     const gone = () => {
       if (this.#stillHere(svc)) return false;
@@ -643,7 +643,7 @@ export class Police {
         if (gone()) return;
         this.visits++;
         faceTo(o, c.pos);
-        this.#osay(0, `${sir}，這裡是公共場所，後面還有人在等。有話好好講。`);
+        this.#osay(0, c.voice === 'm' ? '先生，這裡是公共場所，後面還有人在等。有話好好講。' : '小姐，這裡是公共場所，後面還有人在等。有話好好講。');
       },
       4.2,
       () => { if (gone()) return; act(p, 'film', 'phone'); p.setExpression('angry'); this.#say(p, name, '警察了不起喔？我錄起來！我要 PO 網！'); },
