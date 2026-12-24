@@ -90,6 +90,19 @@ if (want('rules')) {
     let n = 0; while (p.on === 'riot' && n++ < 400) { p.plan = []; adv(0.1); } o.end = n / 10; o.rest = +(p.restAt - p.now).toFixed(1); return o;
   });
   check('你連續亂丟算一件大事，不會再派事過來', c.on === 'riot' && c.errand === 0, c); check('鬧完也要喘息', c.rest >= 19.5 && c.end >= 5 && c.end < 25, c);
+  // 襄理巡視是墊檔的：還沒湊到 3 段對手戲，時間剛剛好就不排，寬裕才排
+  await fresh();
+  const bp = await page.evaluate(() => {
+    const g = window.__game, s = g.shift, p = s.pace, o = {}; g.advance(1, 0.1); s.police.patrols = [];
+    const clock = s.absurd.names.includes('clock') ? 34 : 0, need = 17 + 35 + 60 + 45 + 60; // 巡視＋喘息＋兩段對手戲
+    for (const [k, more] of [['tight', 10], ['roomy', 60]]) {
+      const sc = (id, final) => ({ type: 'scene', id, sec: 60, w: 1, heat: 1, got: true, final });
+      s.minutes = 15 * 60 + 30 - (need + 24 + clock + more) / s.secPerMin; p.restAt = 0; p.on = null; p.hold = null; p.played = ['演過一段']; p.item = null; p.plan = [{ type: 'boss', id: '襄理巡視', sec: 17, heat: 1.5 }, sc('甲'), sc('乙', true)];
+      g.advance(0.1, 0.1); o[k] = p.plan.some((x) => x.type === 'boss'); o[k + 'Scenes'] = p.plan.filter((x) => x.type === 'scene').length; o[k + 'On'] = p.on;
+    }
+    return o;
+  });
+  check('只演過 1 段、時間剛好：巡視讓給對手戲；時間寬裕：巡視照排', !bp.tight && bp.roomy && bp.tightScenes === 2 && bp.roomyScenes === 2, bp);
   // 指定事件的網址照舊
   await fresh('&absurd=robber');
   const f = await page.evaluate(() => { const g = window.__game, s = g.shift; g.advance(4, 0.1); return { on: s.absurd.active.map((e) => e.name), off: s.pace.off, ok: s.ok('errand') }; });

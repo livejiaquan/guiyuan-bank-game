@@ -26,7 +26,7 @@ const HELPERS = () => {
     // 指定了稱呼、來的卻不是他（有 14% 會改派成外送員，他本來就打得到）：請走換一位
     cust(arch = 'uncle', o = { fragile: false }) { let c; for (let i = 0; i < 12; i++) { c = this.arrive(arch, o); if (!o.who || !c || c.event.who === o.who) break; } return c; },
     arrive(arch, o) { const old = s.svc?.customer; if (old) { s.react.k.endService({}); old.pos.set(0, 0, -11.8); } /* 上一位先離開窗口，不然兩個人疊在同一個位置，會打到前面那位 */ s.debugArch(arch, { who: o.fragile === false ? { uncle: '開計程車的大哥', office: '房仲業務' }[arch] : null, ...o }); g.advance(7); // uncle、office 裡有退休阿伯、退休老師（打不死），一般客人要指定
-      const c = s.svc?.customer; for (let i = 0; i < 20 && c && s.react.mayhem.bodies.busy(c.person); i++) g.advance(0.5); /* 剛被旁邊倒下的人撞倒：等他站起來 */ P.pos.set(0, 0, 1.05); return c; },
+      const c = s.svc?.customer; for (let i = 0; i < 20 && c && (s.react.mayhem.bodies.busy(c.person) || this.head(c).y < 1.4); i++) g.advance(0.5); /* 剛被旁邊倒下的人撞倒：等他站起來；趴在檯面上簽東西：身體被檯面擋住，等他直起來 */ P.pos.set(0, 0, 1.05); return c; },
     // 對著 q 用現在手上的武器按一下
     fireAt(q) { this.look(q); g.advance(0.05); this.look(q); /* 站的地方有椅子會被推開一點，站穩了再瞄一次 */ W.debug('ready'); P.onAction('throw'); },
     // 在大廳裡走到一位客人旁邊，對著他打到倒為止。回傳有沒有倒

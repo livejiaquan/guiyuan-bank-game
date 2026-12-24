@@ -130,7 +130,7 @@ export class Pace {
       if (this.on !== was) this.#note(`▶ ${this.on}`);
     } else if (was) {
       // 你請來處理客人的警察是辦業務的一部分，不是高潮：人走了停一下就好
-      this.restAt = Math.max(this.restAt, this.now + (was === 'police:called' ? 8 : rnd(...REST)));
+      this.restAt = Math.max(this.restAt, this.now + (was === 'police:called' ? 8 : this.#tight ? REST[0] : rnd(...REST)));
       this.#note(`■ ${was}`);
       this.item = null; // 重新算下一件排什麼、排在什麼時候
     }
@@ -155,6 +155,8 @@ export class Pace {
   #soon() { const s = this.s; return s.police.calls.some((c) => c.at - s.minutes < 6) || (!!s.svc?.arrived && s.svc.event.cat === '關懷提問與阻詐'); }
 
   // ---------- 這一班演什麼 ----------
+  // 剩下的對手戲快排不下了：喘息就用最短的 20 秒，不要多等那十幾秒，結果你剛好請警察來，壓軸就沒了
+  get #tight() { const l = (this.plan ?? []).filter((x) => x.type === 'scene'); return !!l.length && l.reduce((n, x) => n + x.sec + 45, 60) > this.left - TAIL - (this.s.absurd?.names.includes('clock') ? LEN.clock : 0); }
   get left() { return (CLOSE - this.s.minutes) * this.s.secPerMin; } // 離打烊幾秒
   get #player() { return globalThis.__playScene ?? this.s.playScene?.bind(this.s); }
 
@@ -180,7 +182,7 @@ export class Pace {
     while (picks.filter((p) => p.type === 'scene').length < 3) { const d = draw((x) => x.slot !== 'closing' || !picks.some((p) => p.slot === 'closing')); if (!d) break; take(d); }
     { const d = draw((x) => x.slot !== 'closing'); if (d && cost([...picks, d]) < room) take(d); }
     if (nAb > 1 && ab[1] && !clock && cost([...picks, ab[1]]) < room) picks.push(ab[1]);
-    if (!s.bossAway && cost([...picks, { sec: 17 }]) < room) picks.push({ type: 'boss', id: '襄理巡視', sec: 17, heat: 1.5 });
+    if (!s.bossAway && !picks.some((p) => p.sec > 120) && cost([...picks, { sec: 17 }]) < room) picks.push({ type: 'boss', id: '襄理巡視', sec: 17, heat: 1.5 });
     // 起伏：最重的留到打烊前，其他的輕的先，荒唐事件夾在中間
     const last = picks.find((p) => p.slot === 'closing') ?? picks.filter((p) => p.type === 'scene').sort((a, b) => b.heat - a.heat)[0] ?? picks[0]; // 壓軸是對手戲：荒唐事件比較長，排最後常常被別的事擠掉
     const rest = picks.filter((p) => p !== last).sort((a, b) => a.heat + Math.random() - b.heat - Math.random());
@@ -204,10 +206,11 @@ export class Pace {
     // 排不下的時候先砍襄理巡視和荒唐事件，喘息不壓縮
     const need0 = () => this.plan.reduce((n, x) => n + x.sec + REST[1], -REST[1]);
     while (from + need0() > stop) { const i = this.plan.findLastIndex((x) => x.type !== 'scene' && !x.final); if (i < 0) break; this.#note(`${this.plan[i].id} 排不下，砍掉`); this.plan.splice(i, 1); }
-    // 荒唐事件開始前先確認：演完它還排得下，讓這一班湊到 3 段對手戲（每段多留 45 秒給喘息和手上那位）；排不下就讓開
-    for (let a; (a = this.plan.find((x) => !x.final && !x.after)) && a.type === 'absurd' && this.#player;) {
+    // 荒唐事件和襄理巡視開始前先確認：演完它還排得下，讓這一班湊到 3 段對手戲（每段多留 45 秒給喘息和手上那位）；排不下就讓開。
+    // 巡視是墊檔的、拜拜那件要將近三分鐘：再多留 30 秒才准排（奧客發作、你請警察來都會用掉時間）：以前拜拜那件 170 秒演完再接巡視，最後一段對手戲就沒了
+    for (let a; (a = this.plan.find((x) => !x.final && !x.after)) && a.type !== 'scene' && this.#player;) {
       const more = this.plan.filter((x) => x.type === 'scene' && !x.after).map((x) => x.sec + 45).sort((x, y) => x - y).slice(0, Math.max(0, 3 - (this.played?.length ?? 0)));
-      if (from + a.sec + REST[1] + more.reduce((n, x) => n + x, 0) - (more.length ? 45 : REST[1]) <= stop) break;
+      if (from + a.sec + REST[1] + more.reduce((n, x) => n + x, 0) - (more.length ? 45 : REST[1]) + ((a.type === 'boss' || a.sec > 120) && more.length ? 30 : 0) <= stop) break;
       this.plan.splice(this.plan.indexOf(a), 1); this.#note(`${a.id} 排不下，砍掉`);
     }
     const fin = this.plan.find((x) => x.final), due = this.plan.find((x) => x.after && x.after <= from);

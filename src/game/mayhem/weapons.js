@@ -415,7 +415,10 @@ export class Weapons {
       const ox = o.x - g.x, oz = o.z - g.z, a = d.x * d.x + d.z * d.z;
       const b = ox * d.x + oz * d.z, c = ox * ox + oz * oz - r * r, disc = b * b - a * c;
       if (a >= 1e-8 && disc >= 0) {
-        const tb = Math.max(0, (-b - Math.sqrt(disc)) / a), y = o.y + d.y * tb;
+        const far = (-b + Math.sqrt(disc)) / a;
+        let tb = Math.max(0, (-b - Math.sqrt(disc)) / a), y = o.y + d.y * tb;
+        // 他往後仰或彎腰時頭變低：從上往下打，會從圓柱的頂面進去，不是側面
+        if (y >= top && d.y < 0) { const tc = (top - 0.001 - o.y) / d.y; if (tc <= far) { tb = tc; y = top - 0.001; } }
         if (tb < bd && y > g.y - 0.02 && y < top) { bd = tb; best = { target: t, zone: y < g.y + H * 0.45 ? 'legs' : 'body' }; }
       }
       if (best) found.push({ ...best, dist: bd, obj: p.group });
