@@ -18,7 +18,7 @@ const STUN = 1.2;       // 一次最多站不穩幾秒
 const FED_UP = [26, 38]; // 闖進來鬧幾秒沒人處理，阿龍或襄理就會出面
 const TOO_LONG = 65;    // 再怎樣也不會鬧超過這麼久
 // 每種人鬧到哪裡：[衝進來, 留在外面叫囂錄影告狀]，剩下的撂一句話就走。再被你丟（第三下起）誰都會衝進來
-const ODDS = { bomb: [0.8, 0.08], sly: [0.52, 0.28], victim: [0.62, 0.2], leader: [0.68, 0.16], flop: [0.74, 0.08], runner: [0.56, 0.04] };
+const ODDS = { bomb: [0.86, 0.08], sly: [0.6, 0.3], victim: [0.7, 0.2], leader: [0.75, 0.15], flop: [0.82, 0.08], runner: [0.64, 0.1] };
 const DOOR = V(0.4, -12.3), GUARD_HOME = V(3.3, -12.7);
 // 個性。bomb 一上來就爆、sly 陰的、victim 裝可憐、leader 吆喝大家、flop 賴著躺、runner 打了就跑
 const CALM = new Set(['sneak', 'won', 'scared', 'beaten', 'victim']); // 不是用罵的
@@ -80,7 +80,7 @@ export class Rage {
     if (r.loot) this.#dropLoot(r);
     if (first && !hard) { r.next = 3.4; return false; } // 第一下先照每種人自己的反應，然後開始算帳
     // 夠狠才嚇得跑：連打好幾下
-    if (r.hits >= 4 && Math.random() < (r.type === 'bomb' ? 0.08 : 0.2) + (r.hits - 4) * 0.05) { this.#exit(r, 'scared'); return true; }
+    if (r.lvl >= 3 && r.hits >= 6 && Math.random() < (r.type === 'bomb' ? 0.08 : 0.18) + (r.hits - 6) * 0.05) { this.#exit(r, 'scared'); return true; }
     this.#to(r, r.lvl + (hard ? 2 : 1)); r.next = r.mode === 'stew' ? 1.1 : Math.min(r.next, 0.7);
     if (Math.random() < 0.6) this.r.later(0.6, () => { if (c.rage === r) this.#yell(r, 'up', { spice: Math.min(3, 1 + r.hits), hit: true }); });
     return true;
@@ -160,6 +160,7 @@ export class Rage {
     if (r.swing) return this.#swing(r, dt);
     if (r.mode === 'war') return this.#fight(r, dt);
     if (r.mode === 'out') return this.#outside(r, dt);
+    if (r.warT > TOO_LONG) return this.#exit(r, 'tired');
     if (r.warT > r.limit) return this.#ending(r); // 躺著不走的也要有人來處理
     if (r.acts.busy && !r.acts.cur.hold) return;
     // 你正在幫他辦：先忍著

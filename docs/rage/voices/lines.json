@@ -403,7 +403,7 @@
    "intensity": 1,
    "how": "哄人，理由講得很真誠"
   },
-  "先生！先生！那裡不能進去！": {
+  "欸！欸！那裡不能進去！": {
    "emotion": "scared",
    "intensity": 3,
    "how": "隔著整個大廳喊，難得大聲，越喊越急"
@@ -2647,11 +2647,11 @@
    "src": "rage-lines.js"
   },
   {
-   "key": "t_1eh4rua",
+   "key": "t_19ngfea",
    "voice": "guard",
    "persona": "guard",
-   "subtitle": "先生！先生！那裡不能進去！",
-   "say": "先生！先生！那裡不能進去！",
+   "subtitle": "欸！欸！那裡不能進去！",
+   "say": "欸！欸！那裡不能進去！",
    "emotion": "scared",
    "intensity": 3,
    "how": "隔著整個大廳喊，難得大聲，越喊越急",

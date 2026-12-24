@@ -202,6 +202,9 @@ node tools/build-motion-stage.mjs        # 動作展示頁包成一個 html（di
 - 怎麼惹到：丟他、蓋他、亂退件、廣播唸他、一直戳他、讓他等到沒耐心、開場就兇他。第一下輕的先照反應表演，之後都歸 rage.js。
 - 四級只升不降：1 嘴 → 2 拍桌、掃桌面、丟東西 → 3 闖（側門、翻櫃檯、躺地上、叫人圍）→ 4 動手（推、揪領帶、打、砸螢幕）。你正在幫他辦事時會暫停。
 - 個性六種（`BY_ARCH` 決定誰比較像哪種）：bomb、sly、victim、leader、flop、runner。測試可用 `react.rage.only = 'bomb'` 指定。
+- 不是每個人都敢闖（`ODDS`）：有的留在外面叫囂、錄影、找襄理告狀，有的撂一句話就走；第三下起誰都會闖。陰的進來只錄影不動手，賴著躺的不動手。
+- 圍攻各站一個方位、輪流往前動手（`#spot`、`turn`）。你丟中他，他那一下就斷掉、停 1.2 秒（`#daze`）。有人闖進來時（`hot`）叫號鍵收起來、同事只講現場的話。
+- 新台詞的錄音清單和演法在 `docs/rage/voices/`：`notes` 併進 `tools/voice-notes.json`，再照 `tools/gemini_tts.py` 的步驟錄。
 - 櫃檯裡同時最多 3 位（`MAX_IN`）；打到你之後全部的人至少隔 4.5 秒才會再打到（`MERCY`）；一次站不穩最多 1.2 秒（`player.knock`）。
 - 怎麼走：倒地三次（beaten）、連打很多下（scared，機率）、鬧 26～38 秒後阿龍架走（guard）或襄理送贈品（won）、打了就跑（hitrun）、打烊（closed）。不甘心的過幾分鐘帶人回來，太晚就在鐵門外等。
 - 給別的檔用：`react.rage.war(c, name)` 馬上動手、`promise(c, name)` 之後回來、`add(c, n)` 惹到他、`busy`、`inside`。警察要把人帶走，直接 `crowd.leave(c)`，rage 會自己收掉。
