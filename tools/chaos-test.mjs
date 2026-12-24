@@ -141,7 +141,7 @@ const INSIDE = () => {
       // 2b 奧客發作、被抓
       if (st === 'play' && s.phase !== 'ended') {
         const ch = pol.chase, R = s.react.rage; let inn = 0;
-        for (const q of R.list) {
+        for (const q of R?.list ?? [] /* 剛開班還在載 */) {
           if ((q.lvl >= 3 || q.mode === 'out') && !/exit|watch/.test(q.mode)) q.chaos0 ??= this.t; else q.chaos0 = undefined;
           if (q.mode === 'war' && q.c.pos.z > 0.68) inn++;
           if (this.t - (q.chaos0 ?? this.t) > 90) this.fail(3, 'rage:long', `${this.who(q.c)} 發作 90 秒還沒有結果（${q.type}、第 ${q.lvl} 級、${q.mode}，在 ${xz(q.c.pos)}）`);
