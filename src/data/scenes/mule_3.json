@@ -98,7 +98,7 @@
         {"id": "form_4", "who": "guard", "text": "先生，外面有兩位穿制服的，也要請你填。", "how": "站到他旁邊，客氣地搭上他的肩膀", "mood": "polite", "vol": "normal", "cam": "two"},
         {"id": "form_5", "who": "npc", "text": "表格都一樣嗎！", "how": "被帶走時還在喊，真的想知道", "mood": "angry", "vol": "loud", "cam": "wide"}
       ],
-      "end": {"outcome": "left_arrested", "log": "林姓男子填寫表格期間員警到場。緊急聯絡人欄由承辦行員代填。", "set": ["mule_3_done"]}
+      "end": {"outcome": "left_arrested", "log": "蔡姓男子填寫表格期間員警到場。緊急聯絡人欄由承辦行員代填。", "set": ["mule_3_done"]}
     },
     "smile": {
       "lines": [
@@ -107,7 +107,7 @@
         {"id": "smile_3", "who": "npc", "text": "我不笑了！我不領了！", "how": "拍桌，墨鏡飛出去", "mood": "furious", "vol": "loud", "cam": "push", "act": "slap"},
         {"id": "smile_4", "who": "guard", "text": "先生，警察說你先不要走，微笑也可以。", "how": "擋在門口，老實轉達", "mood": "neutral", "vol": "normal", "cam": "two"}
       ],
-      "end": {"outcome": "left_arrested", "log": "林姓男子因無法維持微笑而放棄提領，於門口與員警相遇。", "set": ["mule_3_done"]}
+      "end": {"outcome": "left_arrested", "log": "蔡姓男子因無法維持微笑而放棄提領，於門口與員警相遇。", "set": ["mule_3_done"]}
     },
     "chase": {
       "lines": [
@@ -117,7 +117,7 @@
         {"id": "chase_4", "who": "npc", "text": "救命啊！叫警察！", "how": "自己喊出來，喊完停住，全場安靜", "mood": "plead", "vol": "shout", "cam": "wide"},
         {"id": "chase_5", "who": "peipei", "text": "幫你叫了。", "how": "喝一口茶，輕輕放下杯子", "mood": "smug", "vol": "normal"}
       ],
-      "end": {"outcome": "left_arrested", "log": "林姓男子於大廳奔跑兩圈後，自行要求本行報警。本行配合辦理。", "set": ["hao_hero", "mule_3_done"]}
+      "end": {"outcome": "left_arrested", "log": "蔡姓男子於大廳奔跑兩圈後，自行要求本行報警。本行配合辦理。", "set": ["hao_hero", "mule_3_done"]}
     },
     "brawl": {
       "lines": [
@@ -136,7 +136,7 @@
         {"id": "mum_3", "who": "npc", "text": "可是我這次又還沒偷到！", "how": "想到這點，覺得很冤，喊了出來", "mood": "angry", "vol": "loud", "cam": "push"},
         {"id": "mum_4", "who": "guard", "text": "先生，你先坐。外面有人想跟你聊這個。", "how": "搬椅子給他，客客氣氣", "mood": "polite", "vol": "normal", "cam": "two"}
       ],
-      "end": {"outcome": "left_arrested", "log": "林姓男子於無人提問之情況下，自行說明原委。員警隨後到場。", "set": ["mule_3_done"]}
+      "end": {"outcome": "left_arrested", "log": "蔡姓男子於無人提問之情況下，自行說明原委。員警隨後到場。", "set": ["mule_3_done"]}
     }
   },
   "hit": {
@@ -144,13 +144,13 @@
       {"id": "hit_1", "who": "npc", "text": "噢！阿凱說的是真的！", "how": "抱頭，原來情報是對的", "mood": "scared", "vol": "loud", "cam": "push", "act": "guard"},
       {"id": "hit_2", "who": "npc", "text": "銀行可以這樣打人喔！我要報警！", "how": "掏出手機，看著螢幕，又慢慢收回去", "mood": "angry", "vol": "loud"}
     ],
-    "end": {"outcome": "left_hit", "log": "林姓男子遭物品擊中，一度欲報警，思考後作罷。", "set": ["mule_3_done"]}
+    "end": {"outcome": "left_hit", "log": "蔡姓男子遭物品擊中，一度欲報警，思考後作罷。", "set": ["mule_3_done"]}
   },
   "leave": {
     "lines": [
       {"id": "leave_1", "who": "npc", "text": "喂！我台詞還沒講完！", "how": "對著空窗口揮小抄", "mood": "angry", "vol": "normal", "cam": "wide"},
       {"id": "leave_2", "who": "npc", "text": "……原來被丟在這裡，是這種感覺。", "how": "四下看看，小聲說，有點想起誰", "mood": "plead", "vol": "low"}
     ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員中途離席，林姓男子於窗口獨自練習台詞。員警於稍後到場。", "set": ["mule_3_done"]}
+    "end": {"outcome": "wait_ignored", "log": "承辦行員中途離席，蔡姓男子於窗口獨自練習台詞。員警於稍後到場。", "set": ["mule_3_done"]}
   }
 }

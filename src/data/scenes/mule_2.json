@@ -113,10 +113,10 @@
       "lines": [
         {"id": "nameb_1", "who": "phone", "text": "姓王。", "how": "順口，太快", "mood": "neutral", "vol": "normal"},
         {"id": "nameb_2", "who": "phone", "text": "……不對，姓陳。", "how": "想起上次用的是另一個", "mood": "scared", "vol": "normal"},
-        {"id": "nameb_3", "who": "npc", "text": "他姓林啦。", "how": "湊過來小聲更正，怕你表格寫錯", "mood": "whisper", "vol": "whisper", "cam": "close"},
+        {"id": "nameb_3", "who": "npc", "text": "他姓蔡啦。", "how": "湊過來小聲更正，怕你表格寫錯", "mood": "whisper", "vol": "whisper", "cam": "close"},
         {"id": "nameb_4", "who": "phone", "text": "阿凱！", "how": "吼完才發現把阿凱的名字也講出去了", "mood": "furious", "vol": "shout"}
       ],
-      "end": {"outcome": "left_caught", "log": "電話中男子先後自稱王姓、陳姓，經來賓當場更正為林姓。已依規定通報。", "set": ["mule_2_done"], "later": {"after": 300, "scene": "mule_3"}}
+      "end": {"outcome": "left_caught", "log": "電話中男子先後自稱王姓、陳姓，經來賓當場更正為蔡姓。已依規定通報。", "set": ["mule_2_done"], "later": {"after": 300, "scene": "mule_3"}}
     },
     "weather": {
       "lines": [

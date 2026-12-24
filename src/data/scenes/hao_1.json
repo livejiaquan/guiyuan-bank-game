@@ -14,8 +14,8 @@
   "nodes": {
     "a": {
       "lines": [
-        {"id": "a_1", "who": "npc", "text": "看啥潲？恁爸來領錢啦！", "how": "走路帶風，手掌拍在櫃檯上，整個大廳一震", "mood": "furious", "vol": "shout", "cam": "push", "act": "slap"},
-        {"id": "a_2", "who": "npc", "text": "這條街，啥人毋捌我！", "say": "這條街，啥人，毋捌我！", "how": "下巴抬高，回頭掃一圈，等人認", "mood": "smug", "vol": "loud", "act": "thumb"}
+        {"id": "a_1", "who": "npc", "text": "看啥潲？恁爸來領錢啦！", "gloss": "看什麼看？老子來領錢啦！", "how": "走路帶風，手掌拍在櫃檯上，整個大廳一震", "mood": "furious", "vol": "shout", "cam": "push", "act": "slap"},
+        {"id": "a_2", "who": "npc", "text": "這條街，啥人毋捌我！", "say": "這條街，啥人，毋捌我！", "gloss": "這條街，誰不認識我！", "how": "下巴抬高，回頭掃一圈，等人認", "mood": "smug", "vol": "loud", "act": "thumb"}
       ],
       "choices": [
         {"label": "請出示雙證件", "who": "you", "say": "您好，雙證件麻煩一下。", "how": "音量是他的五分之一，笑容完全沒動", "tone": "polite", "to": "card"},
@@ -25,9 +25,9 @@
     },
     "card": {
       "lines": [
-        {"id": "card_1", "who": "npc", "text": "證件？恁爸這張面，就是證件啦！", "how": "手指戳自己的臉，戳得很大力", "mood": "furious", "vol": "loud", "cam": "push", "act": "jab"},
+        {"id": "card_1", "who": "npc", "text": "證件？恁爸這張面，就是證件啦！", "gloss": "證件？老子這張臉，就是證件啦！", "how": "手指戳自己的臉，戳得很大力", "mood": "furious", "vol": "loud", "cam": "push", "act": "jab"},
         {"id": "card_2", "who": "crowd", "text": "那正反面都要影印喔。", "how": "隨口提醒，很懂流程", "mood": "neutral", "vol": "normal", "cam": "two"},
-        {"id": "card_3", "who": "npc", "text": "啥人佮你講話！", "how": "轉頭吼，脖子青筋都出來", "mood": "furious", "vol": "shout", "cam": "two"}
+        {"id": "card_3", "who": "npc", "text": "啥人佮你講話！", "gloss": "誰在跟你講話！", "how": "轉頭吼，脖子青筋都出來", "mood": "furious", "vol": "shout", "cam": "two"}
       ],
       "choices": [
         {"label": "臉請貼近一點", "who": "you", "say": "好，臉請貼近機器，我掃描。", "how": "公事公辦，指著影印機", "tone": "deadpan", "to": "scan"},
@@ -37,9 +37,9 @@
     },
     "who": {
       "lines": [
-        {"id": "who_1", "who": "npc", "text": "你毋捌我？阿豪！豪哥！", "how": "大受打擊，報名號一次比一次大聲", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
+        {"id": "who_1", "who": "npc", "text": "你毋捌我？阿豪！豪哥！", "gloss": "你不認識我？阿豪！豪哥！", "how": "大受打擊，報名號一次比一次大聲", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
         {"id": "who_2", "who": "crowd", "text": "喔！賣雞排那個阿豪？", "how": "恍然大悟，很熱情", "mood": "cheerful", "vol": "loud", "cam": "two"},
-        {"id": "who_3", "who": "npc", "text": "……彼是我同學啦！", "how": "被認錯，氣勢歪了一下", "mood": "scared", "vol": "loud", "cam": "two"}
+        {"id": "who_3", "who": "npc", "text": "……彼是我同學啦！", "gloss": "……那個是我同學啦！", "how": "被認錯，氣勢歪了一下", "mood": "scared", "vol": "loud", "cam": "two"}
       ],
       "choices": [
         {"label": "雞排幫我留一塊", "who": "you", "say": "那雞排，幫我留一塊，不要切。", "how": "語氣自然，像真的在點餐", "tone": "snarky", "to": "riot"},
@@ -49,7 +49,7 @@
     },
     "quiet": {
       "lines": [
-        {"id": "quiet_1", "who": "npc", "text": "看啥？驚矣乎？", "how": "湊到玻璃前，鼻息都噴上去了", "mood": "furious", "vol": "loud", "cam": "close"},
+        {"id": "quiet_1", "who": "npc", "text": "看啥？驚矣乎？", "gloss": "看什麼？怕了吧？", "how": "湊到玻璃前，鼻息都噴上去了", "mood": "furious", "vol": "loud", "cam": "close"},
         {"id": "quiet_2", "who": "npc", "text": "……你講話啊。", "how": "沒有台詞可接，開始不自在", "mood": "scared", "vol": "normal"},
         {"id": "quiet_3", "who": "crowd", "text": "他鼻子貼到玻璃了啦！", "how": "向大家轉播，很開心", "mood": "neutral", "vol": "loud", "cam": "two"}
       ],
@@ -61,9 +61,9 @@
     },
     "scan": {
       "lines": [
-        {"id": "scan_1", "who": "npc", "text": "按呢喔？", "how": "半信半疑，真的把臉湊過去", "mood": "angry", "vol": "normal"},
+        {"id": "scan_1", "who": "npc", "text": "按呢喔？", "gloss": "這樣喔？", "how": "半信半疑，真的把臉湊過去", "mood": "angry", "vol": "normal"},
         {"id": "scan_2", "who": "crowd", "text": "眼睛要閉起來啦！會傷眼睛！", "how": "熱心過頭，整間都在看", "mood": "cheerful", "vol": "shout", "cam": "two"},
-        {"id": "scan_3", "who": "npc", "text": "恁咧耍恁爸是毋是！", "how": "發現被耍，整個炸開，拍得筆都跳起來", "mood": "furious", "vol": "shout", "cam": "push", "act": "slap"}
+        {"id": "scan_3", "who": "npc", "text": "恁咧耍恁爸是毋是！", "gloss": "你們在耍老子是不是！", "how": "發現被耍，整個炸開，拍得筆都跳起來", "mood": "furious", "vol": "shout", "cam": "push", "act": "slap"}
       ],
       "choices": [
         {"label": "沒有，要蓋章", "who": "you", "say": "沒有。真的只差您母親的印章。", "how": "兩手一攤，誠懇得像在道歉", "tone": "polite", "to": "seal"},
@@ -73,8 +73,8 @@
     },
     "seal": {
       "lines": [
-        {"id": "seal_1", "who": "npc", "text": "……啊？愛阮阿母的印仔？", "say": "<throat-clearing> 啊？愛阮阿母的印仔？", "how": "音量瞬間掉光，停兩拍，肩膀縮起來", "mood": "scared", "vol": "normal", "cam": "close"},
-        {"id": "seal_2", "who": "npc", "text": "毋通敲予伊，拜託。", "how": "往前靠，聲音像小學生，真的在求你", "mood": "scared", "vol": "low"}
+        {"id": "seal_1", "who": "npc", "text": "……啊？愛阮阿母的印仔？", "say": "<throat-clearing> 啊？愛阮阿母的印仔？", "gloss": "……啊？要我媽媽的印章？", "how": "音量瞬間掉光，停兩拍，肩膀縮起來", "mood": "scared", "vol": "normal", "cam": "close"},
+        {"id": "seal_2", "who": "npc", "text": "毋通敲予伊，拜託。", "gloss": "不要打給她，拜託。", "how": "往前靠，聲音像小學生，真的在求你", "mood": "scared", "vol": "low"}
       ],
       "choices": [
         {"label": "已經撥了", "who": "you", "say": "不好意思，已經在撥了。", "how": "按下擴音鍵，嘟聲響遍大廳", "tone": "snarky", "to": "mother"},
@@ -84,54 +84,54 @@
     },
     "mother": {
       "lines": [
-        {"id": "mother_1", "who": "phone", "text": "喂！啥人！我咧上班！", "how": "接起來就是吼，背景有機器聲，全大廳往後仰", "mood": "furious", "vol": "shout"},
+        {"id": "mother_1", "who": "phone", "text": "喂！啥人！我咧上班！", "gloss": "喂！誰！我在上班！", "how": "接起來就是吼，背景有機器聲，全大廳往後仰", "mood": "furious", "vol": "shout"},
         {"id": "mother_2", "who": "npc", "text": "……阿母，是我啦。", "how": "氣音，頭低到看不見臉", "mood": "scared", "vol": "whisper", "cam": "close"},
-        {"id": "mother_3", "who": "phone", "text": "陳家豪！你佇銀行創啥！你毋是講你佇圖書館！", "how": "連名帶姓，一口氣沒有換", "mood": "furious", "vol": "shout"},
+        {"id": "mother_3", "who": "phone", "text": "陳家豪！你佇銀行創啥！你毋是講你佇圖書館！", "gloss": "陳家豪！你在銀行幹嘛！你不是說你在圖書館！", "how": "連名帶姓，一口氣沒有換", "mood": "furious", "vol": "shout"},
         {"id": "mother_4", "who": "crowd", "text": "太太！他拍桌子！我有看到！", "how": "舉手檢舉，興奮到破音", "mood": "cheerful", "vol": "shout", "cam": "two"},
-        {"id": "mother_5", "who": "phone", "text": "你共我徛佇遐！我這馬過去！", "how": "掛電話像摔東西，嘟──", "mood": "furious", "vol": "shout"}
+        {"id": "mother_5", "who": "phone", "text": "你共我徛佇遐！我這馬過去！", "gloss": "你給我站在那裡！我現在過去！", "how": "掛電話像摔東西，嘟──", "mood": "furious", "vol": "shout"}
       ],
       "end": {"outcome": "wait_grounded", "log": "來賓致電家長。家長表示即刻前來，來賓請求躲入櫃檯後方，未獲同意。", "set": ["hao_met"], "later": {"after": 260, "scene": "hao_2"}}
     },
     "self": {
       "lines": [
-        {"id": "self_1", "who": "npc", "text": "喂，阿母，你有食飽未？", "how": "深呼吸三次才按，聲音甜到認不出來", "mood": "polite", "vol": "low", "cam": "close"},
-        {"id": "self_2", "who": "phone", "text": "你欲提偌濟錢？", "how": "一秒看穿，很冷靜，比吼更可怕", "mood": "angry", "vol": "normal"},
+        {"id": "self_1", "who": "npc", "text": "喂，阿母，你有食飽未？", "gloss": "喂，媽，你吃飽了嗎？", "how": "深呼吸三次才按，聲音甜到認不出來", "mood": "polite", "vol": "low", "cam": "close"},
+        {"id": "self_2", "who": "phone", "text": "你欲提偌濟錢？", "gloss": "你要領多少錢？", "how": "一秒看穿，很冷靜，比吼更可怕", "mood": "angry", "vol": "normal"},
         {"id": "self_3", "who": "npc", "text": "……五百。", "how": "手在櫃檯底下偷偷比，怕你聽到", "mood": "scared", "vol": "low"},
-        {"id": "self_4", "who": "phone", "text": "五百！恁爸五百！你按呢去共人拍桌！", "how": "爆炸，連「恁爸」都學他", "mood": "furious", "vol": "shout"}
+        {"id": "self_4", "who": "phone", "text": "五百！恁爸五百！你按呢去共人拍桌！", "gloss": "五百！老子五百！你這樣去跟人家拍桌！", "how": "爆炸，連「恁爸」都學他", "mood": "furious", "vol": "shout"}
       ],
       "end": {"outcome": "wait_grounded", "log": "來賓原欲提領五百元。家長於電話中已完整轉述其拍桌經過，並表示即刻前來。", "set": ["hao_met"], "later": {"after": 260, "scene": "hao_2"}}
     },
     "riot": {
       "lines": [
-        {"id": "riot_1", "who": "npc", "text": "笑啥！恁攏笑啥！", "how": "對著整個大廳吼，手到處指", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
+        {"id": "riot_1", "who": "npc", "text": "笑啥！恁攏笑啥！", "gloss": "笑什麼！你們都在笑什麼！", "how": "對著整個大廳吼，手到處指", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
         {"id": "riot_2", "who": "crowd", "text": "你兇什麼兇！我兒子都比你大！", "how": "站起來對嗆，皮包甩過肩", "mood": "angry", "vol": "shout", "cam": "two", "act": "jab"},
         {"id": "riot_3", "who": "npc", "text": "來啊！出來講啊！", "how": "捲袖子，捲半天才想到自己穿無袖", "mood": "furious", "vol": "shout", "cam": "two", "act": "sleeves"},
         {"id": "riot_4", "who": "guard", "text": "好了！兩個都坐下！", "how": "阿龍難得大聲，連電話都不敢響", "mood": "angry", "vol": "loud", "cam": "wide"},
-        {"id": "riot_5", "who": "npc", "text": "……伊先的。", "how": "指著阿姨告狀，像在跟老師說話", "mood": "scared", "vol": "low", "cam": "close"}
+        {"id": "riot_5", "who": "npc", "text": "……伊先的。", "gloss": "……是她先的。", "how": "指著阿姨告狀，像在跟老師說話", "mood": "scared", "vol": "low", "cam": "close"}
       ],
       "end": {"outcome": "wait_grounded", "log": "來賓與另一位來賓發生口角，經警衛制止後並排罰坐。家長已接獲通知。", "set": ["hao_met"], "later": {"after": 260, "scene": "hao_2"}}
     },
     "mum": {
       "lines": [
         {"id": "mum_1", "who": "npc", "text": "講話啊！恁爸……", "how": "第二句接不下去，手舉在半空中", "mood": "angry", "vol": "loud", "cam": "push"},
-        {"id": "mum_2", "who": "npc", "text": "……恁爸是毋是，愛先提號碼牌？", "how": "湊過來小聲問，突然沒把握", "mood": "scared", "vol": "low", "cam": "close"},
+        {"id": "mum_2", "who": "npc", "text": "……恁爸是毋是，愛先提號碼牌？", "gloss": "……老子是不是，要先抽號碼牌？", "how": "湊過來小聲問，突然沒把握", "mood": "scared", "vol": "low", "cam": "close"},
         {"id": "mum_3", "who": "crowd", "text": "要啦。你插我的隊，我A88。", "how": "揮著號碼牌，忍他很久了", "mood": "complain", "vol": "normal", "cam": "two"},
-        {"id": "mum_4", "who": "npc", "text": "……歹勢，我去提。", "how": "彎腰，倒退著走，還幫阿姨把椅子推正", "mood": "polite", "vol": "low", "cam": "two", "act": "bow"}
+        {"id": "mum_4", "who": "npc", "text": "……歹勢，我去提。", "gloss": "……不好意思，我去抽。", "how": "彎腰，倒退著走，還幫阿姨把椅子推正", "mood": "polite", "vol": "low", "cam": "two", "act": "bow"}
       ],
       "end": {"outcome": "wait_ticket", "log": "來賓經長時間注視後，主動補抽號碼牌。其母親稍後將到行瞭解。", "set": ["hao_met"], "later": {"after": 260, "scene": "hao_2"}}
     }
   },
   "hit": {
     "lines": [
-      {"id": "hit_1", "who": "npc", "text": "幹！你知影我啥人無！", "how": "暴怒，抓著頭，準備翻桌", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
-      {"id": "hit_2", "who": "npc", "text": "……你毋通共阮阿母講我予人拍。", "how": "翻到一半停住，小聲拜託，覺得丟臉", "mood": "scared", "vol": "normal", "cam": "close"}
+      {"id": "hit_1", "who": "npc", "text": "幹！你知影我啥人無！", "gloss": "幹！你知不知道我是誰！", "how": "暴怒，抓著頭，準備翻桌", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
+      {"id": "hit_2", "who": "npc", "text": "……你毋通共阮阿母講我予人拍。", "gloss": "……你不要跟我媽說我被打。", "how": "翻到一半停住，小聲拜託，覺得丟臉", "mood": "scared", "vol": "normal", "cam": "close"}
     ],
     "end": {"outcome": "wait_hit", "log": "來賓遭物品擊中，要求本行對其母親保密。", "set": ["hao_met"], "later": {"after": 260, "scene": "hao_2"}}
   },
   "leave": {
     "lines": [
-      {"id": "leave_1", "who": "npc", "text": "欸！你是欲走去佗！", "how": "對背影吼，拍桌聲沒人理", "mood": "angry", "vol": "shout", "cam": "wide", "act": "jab"},
-      {"id": "leave_2", "who": "npc", "text": "……這馬是按怎？我兇予啥人看？", "how": "轉一圈沒觀眾，手慢慢放下來", "mood": "neutral", "vol": "normal"}
+      {"id": "leave_1", "who": "npc", "text": "欸！你是欲走去佗！", "gloss": "欸！你要跑去哪裡！", "how": "對背影吼，拍桌聲沒人理", "mood": "angry", "vol": "shout", "cam": "wide", "act": "jab"},
+      {"id": "leave_2", "who": "npc", "text": "……這馬是按怎？我兇予啥人看？", "gloss": "……現在是怎樣？我兇給誰看？", "how": "轉一圈沒觀眾，手慢慢放下來", "mood": "neutral", "vol": "normal"}
     ],
     "end": {"outcome": "wait_ignored", "log": "承辦行員離席。來賓因無人觀看，音量逐漸恢復正常。", "set": ["hao_met"], "later": {"after": 260, "scene": "hao_2"}}
   }

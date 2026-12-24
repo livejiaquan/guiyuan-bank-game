@@ -24,7 +24,7 @@
     "you": {
       "lines": [
         {"id": "you_1", "who": "npc", "text": "……我那是，精神喊話！", "how": "卡一下，胸挺得更高", "mood": "scared", "vol": "normal"},
-        {"id": "you_2", "who": "crowd", "text": "叔叔！我嘛欲聽！我欲去做兵矣！", "how": "從後面跑過來，立正，眼睛發亮", "mood": "cheerful", "vol": "loud", "cam": "two"}
+        {"id": "you_2", "who": "crowd", "text": "叔叔！我嘛欲聽！我欲去做兵矣！", "gloss": "叔叔！我也要聽！我要去當兵了！", "how": "從後面跑過來，立正，眼睛發亮", "mood": "cheerful", "vol": "loud", "cam": "two"}
       ],
       "choices": [
         {"label": "他要入伍了", "who": "you", "say": "這位弟弟要入伍了，您教教他。", "how": "把觀眾送上門", "tone": "warm", "to": "shark"},
@@ -59,7 +59,7 @@
     "name": {
       "lines": [
         {"id": "name_1", "who": "npc", "text": "叫……大白、二白、小白。", "how": "沒想到有人問，現場取名", "mood": "smug", "vol": "normal"},
-        {"id": "name_2", "who": "crowd", "text": "小白敢毋是，頂擺來開戶彼隻羊？", "how": "歪頭，記得很清楚", "mood": "scared", "vol": "normal", "cam": "two"},
+        {"id": "name_2", "who": "crowd", "text": "小白敢毋是，頂擺來開戶彼隻羊？", "gloss": "小白不是上次來開戶的那隻羊嗎？", "how": "歪頭，記得很清楚", "mood": "scared", "vol": "normal", "cam": "two"},
         {"id": "name_3", "who": "npc", "text": "鯊魚就不能叫小白嗎！", "how": "惱羞，帽子一拍", "mood": "angry", "vol": "loud", "cam": "two"}
       ],
       "choices": [
@@ -83,9 +83,9 @@
     "book": {
       "lines": [
         {"id": "book_1", "who": "npc", "text": "……圖書館。第三排，左邊。《海洋大百科》。", "how": "背得很熟，書號都記得", "mood": "scared", "vol": "low", "cam": "close"},
-        {"id": "book_2", "who": "crowd", "text": "恁爸相信你欸！我連刺刀攏買好矣！", "how": "少年心碎，怒吼，檳榔盒裡的喉糖灑一地", "mood": "furious", "vol": "shout", "cam": "two", "act": "rage"},
+        {"id": "book_2", "who": "crowd", "text": "恁爸相信你欸！我連刺刀攏買好矣！", "gloss": "老子相信你欸！我連刺刀都買好了！", "how": "少年心碎，怒吼，檳榔盒裡的喉糖灑一地", "mood": "furious", "vol": "shout", "cam": "two", "act": "rage"},
         {"id": "book_3", "who": "npc", "text": "那本三公斤！從三樓搬到一樓！電梯還壞掉！", "how": "不甘示弱，尊嚴之戰", "mood": "angry", "vol": "shout", "cam": "two"},
-        {"id": "book_4", "who": "crowd", "text": "三公斤！阮阿母一隻手就提會起來！", "how": "吼回去，兩個人頭頂著頭", "mood": "angry", "vol": "shout", "cam": "two"},
+        {"id": "book_4", "who": "crowd", "text": "三公斤！阮阿母一隻手就提會起來！", "gloss": "三公斤！我媽一隻手就提得起來！", "how": "吼回去，兩個人頭頂著頭", "mood": "angry", "vol": "shout", "cam": "two"},
         {"id": "book_5", "who": "npc", "text": "……你阿母，哪個單位的？", "how": "被震住，聲音變小，真心請教", "mood": "scared", "vol": "normal", "cam": "two"}
       ],
       "end": {"outcome": "wait_loud", "log": "來賓之鯊魚經查出自《海洋大百科》。另一位來賓之母親疑似戰力更高。"}
@@ -105,7 +105,7 @@
         {"id": "mum_1", "who": "npc", "text": "很好。沉得住氣。你適合站哨。", "how": "點點頭，難得稱讚", "mood": "smug", "vol": "normal", "cam": "close"},
         {"id": "mum_2", "who": "npc", "text": "我站哨的時候，一整晚沒有人來。", "how": "往回憶裡走，聲音慢下來", "mood": "neutral", "vol": "normal"},
         {"id": "mum_3", "who": "npc", "text": "……因為九點，就閉館了。", "how": "講太順，說溜了，自己停住", "mood": "scared", "vol": "low"},
-        {"id": "mum_4", "who": "crowd", "text": "閉館？啥物部隊會閉館！", "how": "耳朵很尖，衝過來", "mood": "scared", "vol": "loud", "cam": "two"}
+        {"id": "mum_4", "who": "crowd", "text": "閉館？啥物部隊會閉館！", "gloss": "閉館？什麼部隊會閉館！", "how": "耳朵很尖，衝過來", "mood": "scared", "vol": "loud", "cam": "two"}
       ],
       "end": {"outcome": "wait_ashamed", "log": "來賓於無人詢問之情況下，透露其駐地每晚九時閉館。"}
     }
@@ -113,7 +113,7 @@
   "hit": {
     "lines": [
       {"id": "hit_1", "who": "npc", "text": "敵襲！臥倒！", "how": "反應超快，整個人趴到地上", "mood": "scared", "vol": "shout", "cam": "push", "act": "flattened"},
-      {"id": "hit_2", "who": "crowd", "text": "佗位！佗位！", "how": "阿豪也趴了，後面趴一排", "mood": "scared", "vol": "shout", "cam": "two"},
+      {"id": "hit_2", "who": "crowd", "text": "佗位！佗位！", "gloss": "哪裡！哪裡！", "how": "阿豪也趴了，後面趴一排", "mood": "scared", "vol": "shout", "cam": "two"},
       {"id": "hit_3", "who": "npc", "text": "……書架倒的時候，我也是這樣趴。", "how": "趴著，小聲跟旁邊的人說", "mood": "scared", "vol": "normal"}
     ],
     "end": {"outcome": "wait_hit", "log": "來賓遭物品擊中後下令全員臥倒，大廳清空約四十秒。"}
@@ -121,7 +121,7 @@
   "leave": {
     "lines": [
       {"id": "leave_1", "who": "npc", "text": "逃兵！", "how": "手指背影，聲音顫抖", "mood": "angry", "vol": "shout", "cam": "wide"},
-      {"id": "leave_2", "who": "crowd", "text": "長官，伊去便所。", "how": "幫你報告，立正", "mood": "neutral", "vol": "normal", "cam": "two"},
+      {"id": "leave_2", "who": "crowd", "text": "長官，伊去便所。", "gloss": "長官，她去上廁所。", "how": "幫你報告，立正", "mood": "neutral", "vol": "normal", "cam": "two"},
       {"id": "leave_3", "who": "npc", "text": "……我那時候，也是都躲在廁所看漫畫。", "how": "放鬆下來，靠著櫃檯聊起來", "mood": "neutral", "vol": "normal", "cam": "two"}
     ],
     "end": {"outcome": "wait_ignored", "log": "承辦行員離席，來賓與另一位來賓交流服役心得，主題為漫畫。"}

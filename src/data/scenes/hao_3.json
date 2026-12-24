@@ -12,8 +12,8 @@
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "我來應徵警衛！", "how": "踢正步進來，拍桌，拍完趕快用袖子把桌子擦乾淨", "mood": "furious", "vol": "shout", "cam": "push", "act": "slap"},
-        {"id": "a_2", "who": "npc", "text": "……履歷佇遮，雙手予你。", "how": "音量收回來，兩手奉上，紙是粉紅色的", "mood": "polite", "vol": "normal", "cam": "close", "act": "offer"},
-        {"id": "a_3", "who": "npc", "text": "阮阿母改過的，無錯字。", "how": "補一句，怕你不相信", "mood": "scared", "vol": "low"}
+        {"id": "a_2", "who": "npc", "text": "……履歷佇遮，雙手予你。", "gloss": "……履歷在這裡，雙手給您。", "how": "音量收回來，兩手奉上，紙是粉紅色的", "mood": "polite", "vol": "normal", "cam": "close", "act": "offer"},
+        {"id": "a_3", "who": "npc", "text": "阮阿母改過的，無錯字。", "gloss": "我媽改過的，沒有錯字。", "how": "補一句，怕你不相信", "mood": "scared", "vol": "low"}
       ],
       "choices": [
         {"label": "專長：大聲？", "who": "you", "say": "專長這欄，你寫「大聲」。", "how": "低頭看履歷，把那兩個字唸得很平", "tone": "deadpan", "to": "skill"},
@@ -23,7 +23,7 @@
     },
     "skill": {
       "lines": [
-        {"id": "skill_1", "who": "npc", "text": "對！我示範予你聽！", "how": "一秒進入狀況，肺活量全開", "mood": "smug", "vol": "shout", "cam": "push"},
+        {"id": "skill_1", "who": "npc", "text": "對！我示範予你聽！", "gloss": "對！我示範給你聽！", "how": "一秒進入狀況，肺活量全開", "mood": "smug", "vol": "shout", "cam": "push"},
         {"id": "skill_2", "who": "peipei", "text": "我耳環掉了啦。", "how": "趴到地上找，聲音從桌子底下飄出來", "mood": "complain", "vol": "normal", "cam": "two"}
       ],
       "choices": [
@@ -35,7 +35,7 @@
     "long": {
       "lines": [
         {"id": "long_1", "who": "guard", "text": "嗯……你站一下我看看。", "how": "繞著他走一圈，像在選西瓜", "mood": "neutral", "vol": "normal", "cam": "two"},
-        {"id": "long_2", "who": "npc", "text": "按呢？", "how": "立正，全身繃緊，不敢呼吸", "mood": "scared", "vol": "normal"},
+        {"id": "long_2", "who": "npc", "text": "按呢？", "gloss": "這樣？", "how": "立正，全身繃緊，不敢呼吸", "mood": "scared", "vol": "normal"},
         {"id": "long_3", "who": "guard", "text": "這工作，站八個小時，然後什麼都不要發生。", "say": "這工作，站八個小時，<short pause> 然後，什麼都不要發生。", "how": "很慢，像在傳授武功", "mood": "neutral", "vol": "normal", "cam": "two"}
       ],
       "choices": [
@@ -46,8 +46,8 @@
     },
     "show": {
       "lines": [
-        {"id": "show_1", "who": "npc", "text": "你無講話，是佇考我乎？", "how": "自己解讀，馬上立正站好", "mood": "scared", "vol": "normal", "cam": "close"},
-        {"id": "show_2", "who": "npc", "text": "報告！我袂振動！", "how": "對著空氣大喊，眼睛直視前方", "mood": "polite", "vol": "shout"},
+        {"id": "show_1", "who": "npc", "text": "你無講話，是佇考我乎？", "gloss": "你不講話，是在考我嗎？", "how": "自己解讀，馬上立正站好", "mood": "scared", "vol": "normal", "cam": "close"},
+        {"id": "show_2", "who": "npc", "text": "報告！我袂振動！", "gloss": "報告！我不會動！", "how": "對著空氣大喊，眼睛直視前方", "mood": "polite", "vol": "shout"},
         {"id": "show_3", "who": "guard", "text": "他站的那邊，是廁所門口。", "how": "慢慢走過來，跟你說", "mood": "neutral", "vol": "normal", "cam": "two"}
       ],
       "choices": [
@@ -58,7 +58,7 @@
     },
     "rob": {
       "lines": [
-        {"id": "rob_1", "who": "npc", "text": "我就共伊講！這條街啥人毋捌我！", "how": "整套搬出來，氣勢滿分", "mood": "furious", "vol": "shout", "cam": "push", "act": "sleeves"},
+        {"id": "rob_1", "who": "npc", "text": "我就共伊講！這條街啥人毋捌我！", "gloss": "我就跟他說！這條街誰不認識我！", "how": "整套搬出來，氣勢滿分", "mood": "furious", "vol": "shout", "cam": "push", "act": "sleeves"},
         {"id": "rob_2", "who": "guard", "text": "要先叫他抽號碼牌。", "how": "搖搖頭，經驗之談", "mood": "neutral", "vol": "normal", "cam": "two"},
         {"id": "rob_3", "who": "npc", "text": "……蛤？", "how": "世界觀被動搖", "mood": "scared", "vol": "normal", "cam": "two"}
       ],
@@ -70,9 +70,9 @@
     },
     "small": {
       "lines": [
-        {"id": "small_1", "who": "npc", "text": "按呢，有較細聲無？", "how": "用盡全力講悄悄話，整張臉都在用力", "mood": "whisper", "vol": "whisper", "cam": "close"},
+        {"id": "small_1", "who": "npc", "text": "按呢，有較細聲無？", "gloss": "這樣，有比較小聲嗎？", "how": "用盡全力講悄悄話，整張臉都在用力", "mood": "whisper", "vol": "whisper", "cam": "close"},
         {"id": "small_2", "who": "guard", "text": "很好。講電話的人都沒被你吵醒。", "how": "也跟著小聲，兩個大男人面對面氣音", "mood": "whisper", "vol": "whisper", "cam": "two"},
-        {"id": "small_3", "who": "npc", "text": "我佇厝攏按呢講話，阮阿母睏日時。", "how": "氣音，習慣了，不覺得有什麼", "mood": "cheerful", "vol": "whisper"}
+        {"id": "small_3", "who": "npc", "text": "我佇厝攏按呢講話，阮阿母睏日時。", "gloss": "我在家都這樣講話，我媽白天要睡覺。", "how": "氣音，習慣了，不覺得有什麼", "mood": "cheerful", "vol": "whisper"}
       ],
       "choices": [
         {"label": "那錄取了", "who": "you", "say": "（小聲）錄取。", "how": "被傳染，也用氣音，比一個大拇指", "tone": "warm", "to": "hired", "set": ["<whispers> 錄取。"]},
@@ -82,9 +82,9 @@
     },
     "callma": {
       "lines": [
-        {"id": "callma_1", "who": "npc", "text": "阿母！我欲去食頭路矣！", "how": "對著天花板大喊，燈管閃一下", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
+        {"id": "callma_1", "who": "npc", "text": "阿母！我欲去食頭路矣！", "gloss": "媽！我要去上班了！", "how": "對著天花板大喊，燈管閃一下", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
         {"id": "callma_2", "who": "peipei", "text": "陳家豪！你給我小聲一點！", "how": "珮珮姐也吼了，全場凍結", "mood": "angry", "vol": "shout", "cam": "two"},
-        {"id": "callma_3", "who": "npc", "text": "……你哪會知影我全名？", "how": "嚇到，退一步，立正", "mood": "scared", "vol": "low"},
+        {"id": "callma_3", "who": "npc", "text": "……你哪會知影我全名？", "gloss": "……你怎麼知道我全名？", "how": "嚇到，退一步，立正", "mood": "scared", "vol": "low"},
         {"id": "callma_4", "who": "peipei", "text": "你媽上次喊的，整條街現在都認識你了。", "how": "坐回去，恢復懶洋洋", "mood": "smug", "vol": "normal"}
       ],
       "end": {"outcome": "wait_hired", "log": "應徵者試喊一次，本行燈管更換一支。現在整條街都認識他了。", "set": ["hao_guard"]}
@@ -100,9 +100,9 @@
     },
     "mum": {
       "lines": [
-        {"id": "mum_1", "who": "npc", "text": "報告！我有佇聽！", "how": "受不了安靜，自己大聲回答沒有人問的問題", "mood": "polite", "vol": "shout", "cam": "push", "act": "salute"},
+        {"id": "mum_1", "who": "npc", "text": "報告！我有佇聽！", "gloss": "報告！我有在聽！", "how": "受不了安靜，自己大聲回答沒有人問的問題", "mood": "polite", "vol": "shout", "cam": "push", "act": "salute"},
         {"id": "mum_2", "who": "guard", "text": "她在考你的耐心，我以前也考過。", "how": "湊到他耳邊，像傳祕笈", "mood": "whisper", "vol": "whisper", "cam": "two"},
-        {"id": "mum_3", "who": "npc", "text": "愛考偌久？", "how": "用盡全力講悄悄話", "mood": "scared", "vol": "whisper"},
+        {"id": "mum_3", "who": "npc", "text": "愛考偌久？", "gloss": "要考多久？", "how": "用盡全力講悄悄話", "mood": "scared", "vol": "whisper"},
         {"id": "mum_4", "who": "guard", "text": "我到現在，還沒考完。", "how": "望著大門，很遠，很淡", "mood": "neutral", "vol": "low", "cam": "two"}
       ],
       "end": {"outcome": "wait_hired", "log": "應徵者通過耐心測驗。警衛表示該測驗已進行十一年。"}
@@ -111,7 +111,7 @@
   "hit": {
     "lines": [
       {"id": "hit_1", "who": "npc", "text": "幹──", "how": "本能反應，手舉到一半", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
-      {"id": "hit_2", "who": "npc", "text": "……這嘛是考題乎？報告，我無振動。", "how": "硬生生收回來，立正，嘴角在抖", "mood": "polite", "vol": "normal"}
+      {"id": "hit_2", "who": "npc", "text": "……這嘛是考題乎？報告，我無振動。", "gloss": "……這也是考題嗎？報告，我沒有動。", "how": "硬生生收回來，立正，嘴角在抖", "mood": "polite", "vol": "normal"}
     ],
     "end": {"outcome": "wait_hit", "log": "應徵者遭物品擊中，仍維持立正，警衛表示肯定。"}
   },

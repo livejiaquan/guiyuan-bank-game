@@ -13,7 +13,7 @@
   "nodes": {
     "a": {
       "lines": [
-        {"id": "a_1", "who": "npc", "text": "小姐！啥物號做阿嬤幣？", "how": "拉著孫子的耳朵走進來，菜籃放上櫃檯", "mood": "angry", "vol": "loud", "cam": "push", "act": "jab"},
+        {"id": "a_1", "who": "npc", "text": "小姐！啥物號做阿嬤幣？", "gloss": "小姐！什麼叫做阿嬤幣？", "how": "拉著孫子的耳朵走進來，菜籃放上櫃檯", "mood": "angry", "vol": "loud", "cam": "push", "act": "jab"},
         {"id": "a_2", "who": "crowd", "text": "阿嬤，小聲一點，大家在看……", "how": "歪著頭被拉著走，臉丟光了", "mood": "scared", "vol": "low", "cam": "two"}
       ],
       "choices": [
@@ -24,9 +24,9 @@
     },
     "explain": {
       "lines": [
-        {"id": "explain_1", "who": "npc", "text": "佮我有啥物關係？", "how": "非常務實，等答案", "mood": "neutral", "vol": "normal", "cam": "close"},
+        {"id": "explain_1", "who": "npc", "text": "佮我有啥物關係？", "gloss": "跟我有什麼關係？", "how": "非常務實，等答案", "mood": "neutral", "vol": "normal", "cam": "close"},
         {"id": "explain_2", "who": "crowd", "text": "……沒有關係。", "how": "小到快聽不見", "mood": "scared", "vol": "low", "cam": "two"},
-        {"id": "explain_3", "who": "npc", "text": "無關係？啊無，哪會使用我的名！", "how": "版權意識突然覺醒，手指點著桌面", "mood": "angry", "vol": "loud", "cam": "two", "act": "wag"}
+        {"id": "explain_3", "who": "npc", "text": "無關係？啊無，哪會使用我的名！", "gloss": "沒關係？那怎麼可以用我的名字！", "how": "版權意識突然覺醒，手指點著桌面", "mood": "angry", "vol": "loud", "cam": "two", "act": "wag"}
       ],
       "choices": [
         {"label": "可以去告他們", "who": "you", "say": "阿嬤，這個可以告，叫肖像權。", "how": "壓低聲音，一臉認真地煽動", "tone": "snarky", "to": "sue"},
@@ -36,9 +36,9 @@
     },
     "surprise": {
       "lines": [
-        {"id": "surprise_1", "who": "npc", "text": "驚喜？我八十歲矣，驚就有，無喜！", "how": "轉過去瞪孫子，一個字一個字糾正", "mood": "angry", "vol": "loud", "cam": "two"},
+        {"id": "surprise_1", "who": "npc", "text": "驚喜？我八十歲矣，驚就有，無喜！", "gloss": "驚喜？我八十歲了，只有驚，沒有喜！", "how": "轉過去瞪孫子，一個字一個字糾正", "mood": "angry", "vol": "loud", "cam": "two"},
         {"id": "surprise_2", "who": "crowd", "text": "本來是有的啦，差一點點……", "how": "用手指比一公分", "mood": "plead", "vol": "normal", "cam": "two"},
-        {"id": "surprise_3", "who": "npc", "text": "差偌濟？", "how": "語氣突然很溫柔，是陷阱", "mood": "smug", "vol": "normal", "cam": "close"}
+        {"id": "surprise_3", "who": "npc", "text": "差偌濟？", "gloss": "差多少？", "how": "語氣突然很溫柔，是陷阱", "mood": "smug", "vol": "normal", "cam": "close"}
       ],
       "choices": [
         {"label": "差一個月球", "who": "you", "say": "差大概，三十八萬公里。", "how": "查過了，準確地回答", "tone": "snarky", "to": "sue"},
@@ -48,8 +48,8 @@
     },
     "stare": {
       "lines": [
-        {"id": "stare_1", "who": "npc", "text": "小姐，你無講話，就是足嚴重。", "how": "人生經驗，一看就懂", "mood": "smug", "vol": "normal", "cam": "close"},
-        {"id": "stare_2", "who": "npc", "text": "你家己講！", "how": "往孫子腰上一戳", "mood": "angry", "vol": "loud", "cam": "two"},
+        {"id": "stare_1", "who": "npc", "text": "小姐，你無講話，就是足嚴重。", "gloss": "小姐，你不講話，就是很嚴重。", "how": "人生經驗，一看就懂", "mood": "smug", "vol": "normal", "cam": "close"},
+        {"id": "stare_2", "who": "npc", "text": "你家己講！", "gloss": "你自己講！", "how": "往孫子腰上一戳", "mood": "angry", "vol": "loud", "cam": "two"},
         {"id": "stare_3", "who": "crowd", "text": "歸零了啦！", "how": "被戳出來的，大聲到全場都知道", "mood": "scared", "vol": "loud", "cam": "two"}
       ],
       "choices": [
@@ -60,9 +60,9 @@
     },
     "sue": {
       "lines": [
-        {"id": "sue_1", "who": "npc", "text": "告！我欲做董事長！阿嬤幣的阿嬤，就是我！", "how": "菜籃一拍，蔥都跳出來", "mood": "angry", "vol": "loud", "cam": "push"},
+        {"id": "sue_1", "who": "npc", "text": "告！我欲做董事長！阿嬤幣的阿嬤，就是我！", "gloss": "告！我要當董事長！阿嬤幣的阿嬤，就是我！", "how": "菜籃一拍，蔥都跳出來", "mood": "angry", "vol": "loud", "cam": "push"},
         {"id": "sue_2", "who": "crowd", "text": "阿嬤，那個沒有公司啦！", "how": "急著解釋", "mood": "scared", "vol": "normal", "cam": "two"},
-        {"id": "sue_3", "who": "npc", "text": "無公司？啊伊的錢拿去佗？", "how": "問得又快又準", "mood": "smug", "vol": "loud"},
+        {"id": "sue_3", "who": "npc", "text": "無公司？啊伊的錢拿去佗？", "gloss": "沒公司？那他的錢拿去哪了？", "how": "問得又快又準", "mood": "smug", "vol": "loud"},
         {"id": "sue_4", "who": "you", "text": "……這題，老師也答不出來。", "how": "服氣，放下筆", "mood": "neutral", "vol": "normal"}
       ],
       "choices": [
@@ -73,9 +73,9 @@
     },
     "money": {
       "lines": [
-        {"id": "money_1", "who": "npc", "text": "伊家己的錢？偌濟？", "how": "停下來，算術開始跑", "mood": "neutral", "vol": "normal", "cam": "close"},
+        {"id": "money_1", "who": "npc", "text": "伊家己的錢？偌濟？", "gloss": "他自己的錢？多少？", "how": "停下來，算術開始跑", "mood": "neutral", "vol": "normal", "cam": "close"},
         {"id": "money_2", "who": "crowd", "text": "三萬二。打工一年的。", "how": "盯著鞋尖", "mood": "plead", "vol": "low", "cam": "two"},
-        {"id": "money_3", "who": "npc", "text": "三萬二！我蔥一把二十，你算看覓！", "how": "拿一把蔥當計算機揮", "mood": "angry", "vol": "loud", "cam": "two", "act": "chop"},
+        {"id": "money_3", "who": "npc", "text": "三萬二！我蔥一把二十，你算看覓！", "gloss": "三萬二！我蔥一把二十，你自己算算看！", "how": "拿一把蔥當計算機揮", "mood": "angry", "vol": "loud", "cam": "two", "act": "chop"},
         {"id": "money_4", "who": "crowd", "text": "……一千六百把。", "how": "真的算出來了，自己嚇到", "mood": "scared", "vol": "normal", "cam": "two"}
       ],
       "choices": [
@@ -86,29 +86,29 @@
     },
     "boss": {
       "lines": [
-        {"id": "boss_1", "who": "npc", "text": "小姐，恁遮有咧倩人無？", "how": "慢慢轉過來，打量你隔壁的空位", "mood": "smug", "vol": "normal", "cam": "close"},
+        {"id": "boss_1", "who": "npc", "text": "小姐，恁遮有咧倩人無？", "gloss": "小姐，你們這裡有沒有在請人？", "how": "慢慢轉過來，打量你隔壁的空位", "mood": "smug", "vol": "normal", "cam": "close"},
         {"id": "boss_2", "who": "crowd", "text": "阿嬤！", "how": "知道她在想什麼，抗議", "mood": "scared", "vol": "loud", "cam": "two"},
-        {"id": "boss_3", "who": "npc", "text": "伊算錢真緊，賠錢嘛真緊，佇遮攏用會著！", "how": "推銷孫子，像在賣魚", "mood": "smug", "vol": "loud", "cam": "two"},
+        {"id": "boss_3", "who": "npc", "text": "伊算錢真緊，賠錢嘛真緊，佇遮攏用會著！", "gloss": "他算錢很快，賠錢也很快，在這裡都用得到！", "how": "推銷孫子，像在賣魚", "mood": "smug", "vol": "loud", "cam": "two"},
         {"id": "boss_4", "who": "peipei", "text": "叫他明天來啦，我缺人搬團購。", "how": "從旁邊接話，決定得很隨便", "mood": "smug", "vol": "normal"}
       ],
       "end": {"outcome": "stay_served", "log": "來賓向本行推薦其孫，強調計算迅速。資深行員當場表示有搬運需求。", "set": ["yu_job", "yu_2_done"]}
     },
     "thirty": {
       "lines": [
-        {"id": "thirty_1", "who": "npc", "text": "我欲領三十萬。", "how": "很平常，像在買菜", "mood": "neutral", "vol": "normal"},
+        {"id": "thirty_1", "who": "npc", "text": "我欲領三十萬。", "gloss": "我要領三十萬。", "how": "很平常，像在買菜", "mood": "neutral", "vol": "normal"},
         {"id": "thirty_2", "who": "you", "text": "阿嬤，請問用途是……", "how": "話還沒講完就後悔了", "mood": "polite", "vol": "normal"},
-        {"id": "thirty_3", "who": "npc", "text": "閣問！逐擺攏問！我食到八十歲，敢會予人騙！", "how": "菜籃跳起來，蘿蔔滾到地上", "mood": "furious", "vol": "shout", "cam": "push", "act": "pound"},
+        {"id": "thirty_3", "who": "npc", "text": "閣問！逐擺攏問！我食到八十歲，敢會予人騙！", "gloss": "還問！每次都問！我活到八十歲，怎麼會被騙！", "how": "菜籃跳起來，蘿蔔滾到地上", "mood": "furious", "vol": "shout", "cam": "push", "act": "pound"},
         {"id": "thirty_4", "who": "crowd", "text": "就是說嘛。", "how": "難得有人跟他同一國", "mood": "smug", "vol": "normal", "cam": "two"},
-        {"id": "thirty_5", "who": "npc", "text": "你恬恬！你上捷予人騙！", "how": "蔥直接打下去，啪一聲", "mood": "furious", "vol": "shout", "cam": "two", "act": "chop"}
+        {"id": "thirty_5", "who": "npc", "text": "你恬恬！你上捷予人騙！", "gloss": "你閉嘴！你最常被騙！", "how": "蔥直接打下去，啪一聲", "mood": "furious", "vol": "shout", "cam": "two", "act": "chop"}
       ],
       "end": {"outcome": "stay_served", "log": "來賓對關懷提問表示不滿，惟同意其孫需要關懷提問。提領作業依規定辦理。", "set": ["yu_job", "yu_2_done"]}
     },
     "mum": {
       "lines": [
-        {"id": "mum_1", "who": "npc", "text": "無講話，著是有道理。", "how": "點點頭，替你翻譯", "mood": "neutral", "vol": "normal", "cam": "close"},
-        {"id": "mum_2", "who": "npc", "text": "你看人這个小姐，這才叫做穩！", "how": "拿你當教材，蔥指著孫子", "mood": "angry", "vol": "loud", "cam": "two", "act": "chop"},
+        {"id": "mum_1", "who": "npc", "text": "無講話，著是有道理。", "gloss": "不講話，是有道理的。", "how": "點點頭，替你翻譯", "mood": "neutral", "vol": "normal", "cam": "close"},
+        {"id": "mum_2", "who": "npc", "text": "你看人這个小姐，這才叫做穩！", "gloss": "你看人家這位小姐，這才叫做穩！", "how": "拿你當教材，蔥指著孫子", "mood": "angry", "vol": "loud", "cam": "two", "act": "chop"},
         {"id": "mum_3", "who": "crowd", "text": "她只是傻眼……", "how": "小小聲反駁，還往後躲", "mood": "complain", "vol": "normal", "cam": "two"},
-        {"id": "mum_4", "who": "npc", "text": "我嘛是。我已經傻眼八十年矣。", "how": "湊近你，壓低聲音，像在跟同事抱怨", "mood": "smug", "vol": "low", "cam": "close"}
+        {"id": "mum_4", "who": "npc", "text": "我嘛是。我已經傻眼八十年矣。", "gloss": "我也是。我已經傻眼八十年了。", "how": "湊近你，壓低聲音，像在跟同事抱怨", "mood": "smug", "vol": "low", "cam": "close"}
       ],
       "end": {"outcome": "stay_served", "log": "來賓與承辦行員就「傻眼」一詞達成共識。", "set": ["yu_2_done"]}
     }
@@ -116,14 +116,14 @@
   "hit": {
     "lines": [
       {"id": "hit_1", "who": "crowd", "text": "欸！那是我阿嬤欸！", "how": "擋在前面，兩支手機都丟了", "mood": "scared", "vol": "loud", "cam": "push", "act": "guard"},
-      {"id": "hit_2", "who": "npc", "text": "你手機摔去矣。", "how": "看著地上，很冷靜，嘴角有一點點往上", "mood": "neutral", "vol": "normal", "cam": "close"}
+      {"id": "hit_2", "who": "npc", "text": "你手機摔去矣。", "gloss": "你手機摔到地上了。", "how": "看著地上，很冷靜，嘴角有一點點往上", "mood": "neutral", "vol": "normal", "cam": "close"}
     ],
     "end": {"outcome": "left_hit", "log": "物品飛向來賓，由其孫以身體及手機兩支擋下。", "set": ["yu_2_done"]}
   },
   "leave": {
     "lines": [
-      {"id": "leave_1", "who": "npc", "text": "小姐！驚啥！我閣未問完！", "how": "對背影喊，中氣十足", "mood": "angry", "vol": "loud", "cam": "wide"},
-      {"id": "leave_2", "who": "npc", "text": "來，你坐遐，換你做行員予我問。", "how": "指著孫子，開始自己審", "mood": "neutral", "vol": "normal", "cam": "two"}
+      {"id": "leave_1", "who": "npc", "text": "小姐！驚啥！我閣未問完！", "gloss": "小姐！怕什麼！我還沒問完！", "how": "對背影喊，中氣十足", "mood": "angry", "vol": "loud", "cam": "wide"},
+      {"id": "leave_2", "who": "npc", "text": "來，你坐遐，換你做行員予我問。", "gloss": "來，你坐那裡，換你當行員給我問。", "how": "指著孫子，開始自己審", "mood": "neutral", "vol": "normal", "cam": "two"}
     ],
     "end": {"outcome": "wait_ignored", "log": "承辦行員離席期間，來賓自行對其孫進行關懷提問。", "set": ["yu_2_done"]}
   }

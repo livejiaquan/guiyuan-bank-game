@@ -23,6 +23,10 @@ const LIMIT = 28, LONG = 45, LABEL = 10, SEC = [45, 90], PICKS = [2, 4];
 const MOST = 50, LOOSE = new Set(['know_who_i_am', 'mama_boy']); // 單段最多錄幾句；樣稿兩段已核可，不縮
 const bare = (t) => t.replace(/<[^>]*>/g, ''), count = (t) => (bare(t).match(/[\p{L}\p{N}]/gu) ?? []).length;
 const same = (t) => (bare(t).replace(/（[^）]*）/g, '').match(/[\p{L}\p{N}]/gu) ?? []).join('');
+// 台文字佔一句的比例太高又沒有 gloss（國語意思），不懂台語的人會漏掉笑點。一看就懂的先拿掉再算
+const TAIWANESE = /佇|咧|毋|袂|閣|欲|予|佮|啥|攏|偌|遮|遐|這馬|阮|恁|伊|矣|乎|捌|按怎|按呢|嘛(?=無|是|會|欲|按|有)|厝|頭家|逐|誠(?!懇|實)|彼|佗|摃|揣|揹|囝|印仔|敢會|啊無|看覓|頂擺|後擺|今仔日|家己|目睭|食(?!物|品|堂)|共(?=我|伊|人|你|阮)|會使|創啥|轉去|賰|爾爾|徛|頭殼|無(?=講話|人|佇|錯|公司|振動|關係)/g;
+const EASY = /歹勢|水啦|恁爸|食飽未|阿母/g, MUCH = 0.2;
+const taiwanese = (t) => { const s = t.replace(EASY, ''); return ((s.match(TAIWANESE) ?? []).join('').length) / Math.max(1, count(s)); };
 const RATE = { whisper: 3.8, low: 3.7, normal: 4.4, loud: 4.4, shout: 4.2 };
 function seconds(text, vol = 'normal') {
   const n = (re) => (text.match(re) ?? []).length;
@@ -82,6 +86,8 @@ for (const f of files) {
       if (l.act && !ACT.has(l.act)) bad.push(`${w} act「${l.act}」不是現有的動作`);
       if (/<[^>]*>/.test(l.text)) bad.push(`${w} 字幕裡有聲音標籤，要放 say`);
       if (l.say && same(l.say) !== same(l.text)) warn.push(`${w} 字幕跟唸的不一樣：「${l.text}」／「${l.say}」`);
+      if (l.gloss === undefined && taiwanese(l.text) >= MUCH) warn.push(`${w} 台語比較多，要加 gloss：「${l.text}」`);
+      if (l.gloss !== undefined && (!l.gloss || l.gloss === l.text || count(l.gloss) > LIMIT)) bad.push(`${w} gloss 不能空白、跟台詞一樣或超過 ${LIMIT} 字`);
       checkText(l.text, w, long); if (l.say) checkText(l.say, `${w}.say`, []);
     }
     if (at === 'hit' || at === 'leave') { checkEnd(n.end, at); continue; }
@@ -147,7 +153,7 @@ if (docs) {
   const T = { polite: '客氣', warm: '真心', deadpan: '面無表情', snarky: '嗆', blunt: '直接' };
   for (const s of all) {
     const name = (w) => s.cast[w]?.name ?? { you: YOU, guard: '警衛阿龍', peipei: '珮珮姐', boss: '林襄理' }[w] ?? w;
-    const say = (n) => n.lines.map((l) => `- **${name(l.who)}**${V[l.vol] ? `（${V[l.vol]}）` : ''}：${l.text}  \n  <sub>${l.how}</sub>`).join('\n');
+    const say = (n) => n.lines.map((l) => `- **${name(l.who)}**${V[l.vol] ? `（${V[l.vol]}）` : ''}：${l.text}${l.gloss ? `（${l.gloss}）` : ''}  \n  <sub>${l.how}</sub>`).join('\n');
     const end = (e) => `\n\n> 收場 \`${e.outcome}\`　事件簿：${e.log}${e.set ? `　記住：${e.set.join('、')}` : ''}${e.later ? `　之後：${e.later.scene}` : ''}`;
     const out = [`# ${s.title}`, `\`${s.id}\`　由 \`node tools/check-scenes.mjs --docs\` 產生，要改請改 JSON。`,
       Object.values(s.cast).map((c) => `- **${c.name}**（${c.voice}${c.look ? `；${c.look.outfit}，${c.look.prop}` : ''}）：${c.persona}`).join('\n')];
@@ -155,6 +161,21 @@ if (docs) {
     out.push(`## 被丟東西或攻擊\n\n${say(s.hit)}${end(s.hit.end)}`, `## 你走掉\n\n${say(s.leave)}${end(s.leave.end)}`);
     fs.writeFileSync(path.join(DOCS, `${s.id}.md`), out.join('\n\n') + '\n');
   }
+  // README 的排程表和旗標流向：<!-- 自動 --> 兩個記號中間整段重寫
+  const link = (id) => `[${id}](${id}.md)`, ends = (s) => [...Object.entries(s.nodes), ['hit', s.hit], ['leave', s.leave]].filter(([, n]) => n.end);
+  const flow = new Map();
+  for (const s of all) for (const [k, n] of ends(s)) for (const x of n.end.set ?? []) { const m = flow.get(x) ?? flow.set(x, new Map()).get(x); m.set(s, [...(m.get(s) ?? []), k]); }
+  const wants = (x) => all.filter((s) => s.needs.includes(x));
+  const row = (x) => `| \`${x}\` | ${[...flow.get(x)].map(([s, ks]) => `${link(s.id)}（${ks.length === ends(s).length ? '每種收場都設，含被打和你走掉' : ks.map((k) => `\`${k}\``).join('、')}）`).join('、')} | ${wants(x).map((s) => link(s.id)).join('、') || '還沒有人用'} |`;
+  const names = [...flow.keys()].sort((a, b) => !wants(a).length - !wants(b).length || (a < b ? -1 : 1));
+  const plan = all.filter((s) => s.arc || s.needs.length || s.slot || s.with).sort((a, b) => ((a.arc ?? '~') < (b.arc ?? '~') ? -1 : (a.arc ?? '~') > (b.arc ?? '~') ? 1 : 0) || a.needs.length - b.needs.length || (a.id < b.id ? -1 : 1));
+  const next = (s) => [...new Set(ends(s).map(([, n]) => n.end.later).filter(Boolean).map((l) => `${link(l.scene)}，${l.after} 秒後`))].join('、');
+  const auto = ['### 排程要看的', '', '沒有列出來的都是單段、不用等旗標、隨時可以排。', '', '| 劇本 | 線 | 要等的旗標 | weight | 什麼時候、跟誰 | 收場後接 |', '|---|---|---|---|---|---|',
+    ...plan.map((s) => `| ${link(s.id)} ${s.title} | ${s.arc ?? ''} | ${s.needs.map((n) => `\`${n}\``).join('、')} | ${s.weight} | ${[s.slot && `slot ${s.slot}`, s.with && `with ${s.with}`].filter(Boolean).join('、')} | ${next(s)} |`),
+    '', '### 旗標流向', '', '| 旗標 | 誰設（哪種收場） | 誰用 |', '|---|---|---|', ...names.map(row)].join('\n');
+  const readme = path.join(DOCS, 'README.md'), old = fs.readFileSync(readme, 'utf8'), cut = old.split('<!-- 自動 -->');
+  if (cut.length !== 3) throw new Error('README.md 要有兩個 <!-- 自動 --> 記號');
+  fs.writeFileSync(readme, `${cut[0]}<!-- 自動 -->\n${auto}\n<!-- 自動 -->${cut[2]}`);
   console.log(`已寫出 docs/scenes/ 的 ${all.length} 份劇本`);
 }
 process.exit(errors ? 1 : 0);
