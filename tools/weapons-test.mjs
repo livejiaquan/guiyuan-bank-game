@@ -195,7 +195,7 @@ if (want('who')) jobs.push((async () => {
     out.chain = [];
     for (const k of ['shotgun', 'pistol', 'shotgun', 'pistol']) {
       tick(); const old = T.cust('office', { who: '退休老師', fragile: false }), victim = T.cust(); if (!old || !victim) continue;
-      old.state = 'waiting'; old.path = []; old.seat = null; old.pos.set(0.25, 0, -2.5); victim.pos.set(0, 0, -1.6); W.lockT = 0; W.debug('equip', k);
+      old.state = 'waiting'; old.path = []; old.seat = null; old.pos.set(0.25, 0, -2.5); victim.pos.set(0, 0, -1.6); g.advance(0.05); old.pos.set(0.25, 0, -2.5); /* 人搬過去要等一格畫面才更新，不然瞄到的是他原本的頭 */ W.lockT = 0; W.debug('equip', k);
       let hurt = false; for (let i = 0; i < 3 && !victim.dead; i++) { T.fireAt(T.head(victim)); old.pos.set(0.25, 0, -2.5); }
       for (let i = 0; i < 40; i++) { g.advance(0.05); hurt ||= B.busy(old.person) || !!old.dead; }
       out.chain.push({ k, killed: !!victim.dead, hurt });
