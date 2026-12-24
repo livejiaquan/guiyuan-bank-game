@@ -329,6 +329,7 @@ export class Rage {
       if (r.acts.cur?.set && r.acts.cur.t > 1.5) { r.climb = false; p.setAction('rage_vault'); r.jump = { t: 0, z: c.pos.z, y: p.group.position.y }; }
       return;
     }
+    if (P.z > INSIDE && c.pos.z < INSIDE && this.inside > MAX_IN) { r.mode = 'stew'; r.in = false; r.close = 0; c.path = []; c.onArrive = null; if (this.turn === r) this.turn = null; r.next = 0.6; return; } // 你從大廳跑回櫃檯：裡面滿了，他留在外面等位子（#storm）
     if (r.warT > TOO_LONG) return this.#exit(r, 'tired');
     if (r.warT > r.limit) return this.#ending(r);
     r.next -= dt; r.chaseT -= dt; r.hush = (r.hush ?? 0) - dt;
