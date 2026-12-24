@@ -334,8 +334,8 @@ export class Rage {
     if (r.warT > r.limit) return this.#ending(r);
     r.next -= dt; r.chaseT -= dt; r.hush = (r.hush ?? 0) - dt;
     if (r.daze > 0) { r.daze -= dt; return; }
-    const goal = this.#spot(r), rad = r.rad;
-    if (d > rad + 0.3 || (P.z > INSIDE) !== (c.pos.z > INSIDE)) {
+    const goal = this.#spot(r), rad = r.rad; // 已經站到你面前的多留一點餘裕：剛輪到的人從 1.28 公尺往前擠，不能馬上又算「沒到位」，不然兩個人每格互換，誰都不動手
+    if (d > rad + (r.close ? 0.65 : 0.3) || (P.z > INSIDE) !== (c.pos.z > INSIDE)) {
       r.close = 0; if (c.path.length) { r.acts.barge(c); r.p.setExpression('furious'); }
       if (r.chaseT <= 0) {
         // 追不到：先換一條路，再不行就在原地丟東西，最後放棄
