@@ -45,6 +45,9 @@ export class Rage {
   }
   clear() { document.body.classList.remove('raging'); this.wasHot = false; this.turn = null; this.due = 0; this.shooed = false; this.sore = this.ran = 0; for (const r of this.list) { r.acts.stop(); r.c.rage = null; } this.list.length = 0; this.later.length = 0; this.#fixScreen(); }
 
+  // 換班：砸壞的螢幕換新、他搶在手上的東西收掉（分行整場只有一間，不收會留到下一班）
+  dispose() { this.#fixScreen(); for (const r of this.list) { r.loot?.mesh.removeFromParent(); r.loot = null; } this.clear(); }
+
   // ---------- 誰會被惹毛 ----------
   can(c) {
     const e = c?.event;
