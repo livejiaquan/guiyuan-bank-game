@@ -15,7 +15,7 @@ if (LOW) setAtlasScale(0.75); // 省電模式：人物貼圖 2048 → 1536，顯
 // 這樣大廳裡才有一個會把東西接住丟回來的人。
 const DELIVERY_CATS = ['硬幣換鈔與現金', '存提匯款與票據', '奧客台詞與排隊', '證件印章與密碼'];
 export function recastDelivery(event, force = false) {
-  if (!event || event.protected || event.visitor || event.kind) return event;
+  if (!event || event.protected || event.visitor || event.kind || event.back) return event; // back：回來的是同一個人
   if (!force && (!['student', 'uncle', 'office'].includes(event.arch) || !DELIVERY_CATS.includes(event.cat) || /眼眶|快哭/.test(event.emo ?? '') || Math.random() > 0.14)) return event;
   return { ...event, arch: 'delivery', who: '外送員' };
 }
@@ -37,7 +37,7 @@ export class Customer {
     this.colliders = colliders;
     const female = event?.look?.female ?? (/阿嬤|阿姨|老闆娘|媽媽|會計姐|護理師/.test(event?.who ?? '') || (!/大叔|阿伯|大哥|老闆|業務/.test(event?.who ?? '') && Math.random() < 0.45));
     this.voice = event?.arch === 'grandma' ? 'grandma' : female ? 'f' : 'm';
-    this.person = prepPerson(createPerson(this.born = { seed: seedCounter++, role: 'customer', archetype: event?.arch ?? 'uncle', who: event?.who, look: { ...event?.look, female, ...(event?.protected && { wig: false }) } }));
+    this.person = prepPerson(createPerson(this.born = { seed: event?.seed ?? seedCounter++, role: 'customer', archetype: event?.arch ?? 'uncle', who: event?.who, look: { ...event?.look, female, ...(event?.protected && { wig: false }) } }));
     this.person.voiceId = this.voice; // 直接給文字的台詞用這個人的聲音（audio/voice-id.js）
     this.state = 'outside';
     this.path = [];

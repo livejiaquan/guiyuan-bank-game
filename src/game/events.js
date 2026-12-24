@@ -141,6 +141,9 @@ export function bizOf(e) {
   return BIZ_BY_CAT[e?.cat] ?? '臨櫃業務';
 }
 
+// 掛失、開戶、繼承、刷摺沒有「這一筆多少錢」：單子和螢幕上不寫金額
+export const amountOf = (e) => (e?.amount && !/^(開戶與|證件印章|繼承與)/.test(e.cat ?? '') && !/開戶|帳戶|掛失|變更|繼承|存摺|理財/.test(bizOf(e)) ? e.amount : '');
+
 const pickHash = (arr, seedStr = '') => {
   let h = 2166136261;
   for (let i = 0; i < seedStr.length; i++) h = Math.imul(h ^ seedStr.charCodeAt(i), 16777619);
@@ -197,7 +200,13 @@ export function openingLineFor(e) {
   if (e.id === 'R1529') return '等一下鐵門不要拉！我存錢、開戶順便換日幣，兩分鐘就好！';
   const t = e.title ?? '', cat = e.cat ?? '', amt = e.amount || '這筆錢', who = e.who ?? '';
   const k = e.id ?? t;
-  if (who === '真・大戶' || (who === '穿拖鞋的大哥' && !/聲音越來越大|理直氣壯/.test(e.emo ?? ''))) {
+  // 事件庫寫明「不辦」的題目，客人講的話要對得上（判定在 verdict.js）。阿嬤另外講
+  if (e.arch !== 'grandma') {
+    if (/^(開戶理由說不清|非地緣開戶被拒)$/.test(t) || (/警示/.test(t) && /退休|老闆/.test(who))) return '我開個戶問那麼多幹嘛？我朋友說借他收網拍貨款一個月給我五千塊啊！';
+    if (/警示/.test(t)) return '為什麼我帳戶變警示凍結不能領薪水？我只是把提款卡寄給網友抽獎而已啊！';
+    if (/^(健保卡可以嗎|身分證被扣在別家)$/.test(t)) return '上次 3 號櫃檯那個男的明明說不用帶證件就可以辦，你們規定每天改喔！';
+  }
+  if (cat !== '繼承與家庭' && (who === '真・大戶' || (who === '穿拖鞋的大哥' && !/聲音越來越大|理直氣壯/.test(e.emo ?? '')))) {
     return pickHash([
       `拍謝拍謝剛去買菜穿拖鞋，幫我辦一下${amt}，慢慢來我不趕時間～`,
       '辛苦你們了今天人這麼多，單子我有先寫好，你看哪裡要補章跟我說。',

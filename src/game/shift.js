@@ -3,7 +3,8 @@ import { prepPerson } from './quality.js';
 import * as THREE from 'three';
 import { createPerson } from '../characters/person.js';
 import { WINDOWS_X, COUNTER_TOP, drawMonitor, drawMemo, STAFF_PASS } from '../scene/branch.js';
-import { STEP_DEFS, deskItemsFor, bizOf, accountInfoFor, openingLineFor, askReplyFor, roastLineFor } from './events.js';
+import { verdictOf } from './verdict.js';
+import { STEP_DEFS, deskItemsFor, bizOf, amountOf, accountInfoFor, openingLineFor, askReplyFor, roastLineFor } from './events.js';
 import { ERRANDS } from './errands.js';
 import { Reactions } from './reactions.js';
 import { Police } from './police.js';
@@ -386,17 +387,18 @@ export class Shift {
       this.tutorialPicked = true;
       if (!this.deck.first(c.event)) for (let i = 0; i < 60; i++) { const e = this.deck.draw({ book: true }); const st = this.deck.stepsFor(e); if (!e.protected && st.length <= 3 && st.includes('id')) { c.event = e; break; } }
     }
-    const steps = c.event === RUSHER_EVENT ? ['ask', 'id', 'count', 'stamp', 'give'] : this.deck.stepsFor(c.event);
+    const verdict = c.event === RUSHER_EVENT ? null : verdictOf(c.event); // 這位該不該辦（verdict.js）
+    const steps = c.event === RUSHER_EVENT ? ['ask', 'id', 'count', 'stamp', 'give'] : verdict?.steps ? [...verdict.steps] : this.deck.stepsFor(c.event);
     const acct = accountInfoFor(c.event, c.number);
     let flaw = null;
-    if (this.s.served >= 1 && !c.event.protected && c.event !== RUSHER_EVENT && !acct.vip && Math.random() < 0.34) {
+    if (this.s.served >= 1 && !c.event.protected && c.event !== RUSHER_EVENT && !acct.vip && !verdict && Math.random() < 0.34) {
       if (steps.includes('id') && Math.random() < 0.55) flaw = 'supermarket';
       else if (steps.includes('stamp')) flaw = 'scribble';
     }
     this.svc = {
       customer: c, event: c.event, steps, stepIndex: 0, patience: 1, arrived: false, items: {}, warned: 0,
       scamPhone: c.event.protected && c.event.cat === '關懷提問與阻詐', phoneSmashed: false,
-      acct, flaw, flawState: flaw ? 'hidden' : 'none', dmPushed: false,
+      acct, flaw, flawState: flaw ? 'hidden' : 'none', dmPushed: false, verdict,
     };
     c.onAtWindow = () => this.#customerArrived();
     this.hud.task(this.svc);
@@ -421,7 +423,7 @@ export class Shift {
       if (e.arch === 'rusher') {
         this.voice.say({ group: 'rusher', speaker: c.voice, person: c.person, name: `A${c.number}`, at: this.#head(c) });
       } else if (openLine) {
-        this.voice.say({ name: `A${c.number}`, text: openLine, person: c.person, at: this.#head(c) });
+        this.voice.say({ name: `A${c.number}`, text: openLine, flow: true, gone: () => this.svc !== svc, person: c.person, at: this.#head(c) }); // flow：你問了他一定要答，不會因為別人講過就不講
       } else {
         const group = EMO_GROUP[e.emo] ?? 'cust_angry';
         this.voice.say({ group, speaker: c.voice, person: c.person, name: `A${c.number}`, at: this.#head(c) });
@@ -432,7 +434,7 @@ export class Shift {
       this.afterTimers.push({ t: 4.2, fn: () => { if (this.svc === svc && svc.stepIndex === 0) opening(); } });
     } else opening();
     this.#monitor([
-      `A${c.number}　${bizOf(e)}${e.amount ? '・' + e.amount : ''}`,
+      `A${c.number}　${bizOf(e)}${amountOf(e) ? '・' + amountOf(e) : ''}`,
       `存款餘額：${svc.acct.balance}`,
       svc.acct.tag,
       `今日協銷業績：${this.s.perf} / 3`,
@@ -574,7 +576,7 @@ export class Shift {
     if (e.cat === '關懷提問與阻詐') {
       this.s.scamsStopped++;
       this.ledger.log('scam_stopped', `${who} 那筆${e.amount ? ' ' + e.amount : '錢'}沒有匯出去`, { who });
-    }
+    } else if (svc.verdict) this.#badOk(svc);
     c.person.setExpression('happy'); c.person.setAction('wave');
     const snack = e.arch === 'grandma' || e.cat === '常客溫暖與突發';
     if (!this.react.daily?.done(svc)) this.voice.say({ tier: snack ? 'A' : 'B', group: snack ? 'grandma_snack' : 'cust_thanks', speaker: c.voice, person: c.person, name: who, at: this.#head(c) });
@@ -817,6 +819,7 @@ export class Shift {
           this.hud.toast('⚠️ 瑕疵單據也蓋核准？！帳務正確度 -16', 'bad');
           svc.flaw = null; svc.flawState = 'missed';
         }
+        if (svc?.verdict?.id === 'scam') { this.#drop(); return this.#paidScam(svc); } // 正在被騙的那筆，你蓋了核准
         if (st === 'stamp') { this.#advance('蓋好了'); this.#drop(); } // 蓋完自動放回，免得下一步按 E 變成蓋客人臉
         else { this.s.accuracy -= 2; this.hud.toast('蓋了一個不用蓋的章', 'bad'); }
         return;
@@ -863,7 +866,7 @@ export class Shift {
             `客戶查詢：A${svc.customer.number}（${bizOf(e)}）`,
             `可用餘額：${svc.acct.balance}`,
             svc.acct.tag,
-            e.cat === '關懷提問與阻詐' ? '!大額警示：請執行關懷提問並通報165' : svc.flaw ? '!單據異常：請用【退件章】退回' : '帳戶狀態：正常',
+            ...(svc.verdict?.screen ?? [e.cat === '關懷提問與阻詐' ? '!大額警示：請執行關懷提問並通報165' : svc.flaw ? '!單據異常：請用【退件章】退回' : '帳戶狀態：正常']),
           ]);
         }
         return this.#advance('查詢完成');
@@ -966,16 +969,51 @@ export class Shift {
     const svc = this.svc;
     if (!svc?.arrived) return;
     const c = svc.customer;
+    if (svc.verdict) return this.#decline(svc);
     if (svc.flaw) {
       // 真的有問題：退件，他回去重寫／回家拿證件
       this.s.flawsCaught++;
       this.react.caught(c, svc.flaw);
-      svc.flaw = null; svc.flawState = 'done';
+      svc.flaw = null; svc.flawState = 'done'; this.#counted(svc);
       this.afterTimers.push({ t: 2.6, fn: () => { if (this.svc === svc) this.#endService({}); } });
       return;
     }
     // 單子沒問題卻蓋退件
     this.react.rejectSpite(c);
+  }
+
+  // 退件也是辦了一位
+  #counted(svc) { const who = `A${svc.customer.number}`; this.s.served++; this.ledger.log('served', `${who} ${bizOf(svc.event)}：說明原因後退件`, { who }); }
+
+  // 不能辦的退件（verdict.js）：講清楚、請他找對的人
+  #decline(svc) {
+    if (svc.judged) return; svc.judged = true;
+    const c = svc.customer, v = svc.verdict, who = `A${c.number}`, p = c.person, e = svc.event;
+    this.ledger.log('declined', v.log.replace('{n}', who), { who, verdict: v.id });
+    this.#applyFx({ conscience: 4, accuracy: 2 });
+    if (v.id === 'scam') return this.#finishProfessional();
+    this.#counted(svc); svc.stepIndex = svc.steps.length; this.hud.task(svc);
+    p.setExpression('neutral'); p.setAction('shrug');
+    this.voice.say({ name: who, text: v.say[c.voice] ?? v.say.m, flow: true, person: p, at: this.#head(c) });
+    this.afterTimers.push({ t: 4.6, fn: () => { if (this.svc === svc) this.#endService({}); } });
+    if (v.back) this.ledger.later(3 + Math.random() * 2, () => { // 他拿了證件回來，號碼還是原來那張，先叫到他
+      if (this.phase !== 'shift' || this.minutes > CLOSE - 5) return;
+      const b = this.crowd.arrive({ ...e, back: true, open: v.again[c.voice] ?? v.again.m, steps: ['id', 'computer', 'stamp'], look: { ...e.look, female: c.voice === 'f' }, seed: c.born.seed });
+      b.number = c.number; this.ledger.log('back_with_id', `${who} 拿著證件回來了`, { who });
+    }, 'back_with_id');
+  }
+
+  // 不能辦的你核准了：當下沒事，過一陣子後果找上門
+  #badOk(svc) {
+    const who = `A${svc.customer.number}`, v = svc.verdict, amt = amountOf(svc.event), text = (t) => t.replace('{n}', who).replace('{amt}', amt ? ` ${amt}` : '錢');
+    this.ledger.log('bad_ok', text(v.bad), { who, verdict: v.id }); this.#applyFx({ accuracy: -14, conscience: -10 });
+    const [a, b] = v.late[0], hit = () => { if (svc.sued) return; svc.sued = true; this.audio.play('phone_notify'); this.ledger.log('bad_ok_late', text(v.late[1]), { who, boss: 2 }); };
+    this.ledger.later(a + Math.random() * (b - a), hit, 'bad_ok_late'); this.ledger.atAudit(() => { hit(); }); // 太晚核准的，抓帳的時候才接到電話
+  }
+  #paidScam(svc) {
+    const c = svc.customer; this.#badOk(svc); c.person.setAction('idle');
+    this.voice.say({ tier: 'B', group: 'cust_thanks', speaker: c.voice, person: c.person, name: `A${c.number}`, at: this.#head(c) });
+    this.#endService({});
   }
 
   #useMic() {
@@ -1769,8 +1807,10 @@ export class Shift {
       if (held === 'reject_stamp') { goal = '點單據蓋【退件】'; icon = '🔴'; kind = 'alert'; mark = at(svc.items.form); }
       else { goal = '單據有鬼！拿起紅色【退件章】'; icon = '🚨'; kind = 'alert'; mark = at(a.rejectStamp); }
       tgt = { pos: desk, look: mark };
+    } else if (st === 'stamp' && svc.verdict && held !== 'stamp' && held !== 'reject_stamp') {
+      goal = '他剛剛講的，可以辦嗎？核准章、退件章選一個'; icon = '🤔'; tgt = { pos: desk, look: at(a.stamp).lerp(at(a.rejectStamp), 0.5) }; // 要你自己判斷：不指哪一個
     } else if (st === 'stamp') {
-      if (held === 'stamp') { goal = '點單據，蓋章！'; mark = at(svc.items.form); }
+      if (held === 'stamp' || (svc.verdict && held === 'reject_stamp')) { goal = '點單據，蓋章！'; mark = at(svc.items.form); }
       else { goal = '先拿起印章'; mark = at(a.stamp); }
       tgt = { pos: desk, look: mark };
     } else if (st === 'passbook') {
@@ -1980,14 +2020,14 @@ export class Shift {
   debugFake() { const svc = this.svc; if (!svc) return; const i = svc.steps.indexOf('count'); if (i < 0) svc.steps.splice(svc.stepIndex, 0, 'count'); else svc.stepIndex = i; svc.fake = 'shown'; this.#spawnFakeBill(); this.hud.task(svc); }
   debugErrand(id) { if (this.errand) this.#clearErrand(); const keep = ERRANDS.filter((e) => e.id !== id).map((e) => e.id); this.errandsDone = new Set(keep); this.#startErrand(); this.errandsDone = new Set(); }
   get errandInfo() { const e = this.errand; return e ? { id: e.def.id, x: e.spot.x, z: e.spot.z } : null; }
-  // 測試用：叫一位指定類型的客人到窗口。arch：客人類型；cat：業務類別；fragile：要不要脆弱的人（預設不要）；id：日常的客人哪一位（daily-people.js）
+  // 測試用：叫一位指定類型的客人到窗口。arch：客人類型；cat：業務類別；fragile：要不要脆弱的人（預設不要）；id：指定哪一位（日常的客人或事件庫的編號）
   debugArch(arch, { cat = null, fragile = arch === 'grandma', who = null, id = null } = {}) {
     if (this.svc) this.#endService({});
     let e = null;
     const recast = arch === 'delivery' && !fragile; // 不脆弱的 delivery ＝ 外送員（由學生類事件改扮）；脆弱的 ＝ 事件庫裡原本的移工
     const want = recast ? 'student' : arch;
     // 直接從事件庫挑，不經過 deck.draw（那會把「用過的原型」記下來，連續呼叫幾次就抽乾）
-    const pool = id ? this.deck.people.filter((x) => x.id === id) : this.deck.events.filter((x) => (!cat || x.cat === cat) && (!want || x.arch === want) && (!who || x.who === who)
+    const pool = id ? [...this.deck.people, ...this.deck.events].filter((x) => x.id === id) : this.deck.events.filter((x) => (!cat || x.cat === cat) && (!want || x.arch === want) && (!who || x.who === who)
       && (fragile === !!(x.protected || x.arch === 'grandma' || /眼眶|快哭/.test(x.emo ?? ''))) && (cat || fragile || x.cat !== '關懷提問與阻詐'));
     if (pool.length) { const x = pool[Math.floor(Math.random() * pool.length)]; e = recast ? recastDelivery(x, true) : x; }
     if (!e) return null;

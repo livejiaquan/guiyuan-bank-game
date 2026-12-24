@@ -1,6 +1,6 @@
 // HTML 疊層：時鐘、號碼單、字幕、提示、面板、開場群組訊息、下班日報。沒有量表、沒有分數。
 import { FONT } from '../scene/textures.js';
-import { STEP_DEFS, bizOf } from '../game/events.js';
+import { STEP_DEFS, bizOf, amountOf } from '../game/events.js';
 import { fmtClock } from '../game/ledger.js';
 
 const $ = (id) => document.getElementById(id);
@@ -72,7 +72,8 @@ const SPICY = [
   [90, /^(throw_hit|throw_owned|poke|reject_spite|mic_roast|mic_peipei|jelly|grease_slip|alarm_false)$/],
   [80, /^(complaint|filmed|police_visit|police_called|boss_talk|boss_summon|caught_eating|peipei_tattle|catch_end|catch_stray)$/], // catch_end：接住丟回來那一段最後怎麼收場
   [75, /^react$/], // 被丟的人、旁邊的人怎麼反應
-  [70, /^(scam_stopped|informer_stopped|patrol_forged_found|mule_fled|gift|comeback)$/],
+  [85, /^bad_ok/], // 不能辦的你核准了，後來找上門
+  [70, /^(scam_stopped|declined|informer_stopped|patrol_forged_found|mule_fled|gift|comeback)$/],
   [60, /^(shove|shove_done|shove_fail|peipei_takeover|peipei_dump|cover_peipei|share_snack|left_waiting|gate_early|flaw_missed|errand_missed|cash_lost|cash_found|cash_diff)$/],
   [10, /^(pause_|microwave|bento|tea_|cracker|mic_test|cash_ok)/],
 ];
@@ -126,7 +127,7 @@ const OOPS_KINDS = new RegExp('^(' + [
   'police_warn', 'police_id', 'police_arrest', 'patrol_forged_found', 'alarm_false', 'alarm_report', // 驚動警察
   'hurt', 'filmed', 'viral', 'gate_flatten', // 有人受傷、被拍、被壓到
   'bounce', 'shove_fail', 'left_waiting', 'away', 'away_cut_in', 'pause_ignored', // 客人被晾著、被踢皮球
-  'flaw_missed', 'cash_diff', 'cash_lost', // 沒看出問題、帳不平
+  'flaw_missed', 'bad_ok', 'bad_ok_late', 'cash_diff', 'cash_lost', // 沒看出問題、帳不平
 ].join('|') + ')$');
 export function isOops(t) {
   if (OOPS_KINDS.test(t.kind ?? '')) return true;
@@ -207,7 +208,7 @@ export class Hud {
     const e = svc.event;
     $('taskNo').textContent = 'A' + svc.customer.number;
     $('taskWho').textContent = bizOf(e);
-    $('taskTitle').textContent = e.amount ? `NT$ ${e.amount}` : '';
+    $('taskTitle').textContent = amountOf(e) ? `NT$ ${amountOf(e)}` : '';
     const row = $('taskSteps');
     row.innerHTML = svc.steps.map((st, i) => {
       const d = STEP_DEFS[st];
