@@ -531,11 +531,10 @@ export class Catches {
     if (!q) return false;
     const { c, person } = q;
     if (s.bossAway) {
-      // 襄理請假：珮珮姐代答（字幕就是原本按鈴那一句），他改口說要報警
+      // 襄理請假：珮珮姐代答，他改口說要報警
       q.belled = true; q.stage = 'chill'; q.t = 0; q.todo.length = 0; this.#thrown(q);
       r.stage.watch(s.coworker, 3);
-      s.voice.subtitle?.('珮珮姐', '襄理今天請假，鈴按了沒有人出來', 2.6, { person: s.coworker, tier: 'B', mood: 'neutral' });
-      m.sound.vocal('mutter', true, s.coworker.group.position, { volume: 0.9 });
+      s.voice.say({ name: '珮珮姐', text: '襄理今天請假，鈴按了也沒有人出來。', person: s.coworker, tier: 'A', mood: 'neutral' });
       q.todo.push(
         { at: 2.4, fn: () => { this.#pose(q, 'scold'); person.setExpression('furious'); r.say(person, q.name, CATCH.noBoss[0]); } },
         { at: 5.6, fn: () => {

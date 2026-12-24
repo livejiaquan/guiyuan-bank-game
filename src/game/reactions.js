@@ -684,7 +684,7 @@ export class Reactions {
     const g = this.s.guard;
     if (this.guardBusy || !spots?.length || this.mayhem.bodies?.busy?.(g)) return false;
     this.guardBusy = true;
-    const lines = ['（碎念）又倒了……這個月第幾次了。', '（碎念）我是警衛，不是擺紅龍的。', '（碎念）扶好了，拜託不要再撞。', '（碎念）等一下又要寫報告……'];
+    const lines = ['又倒了……這個月第幾次了。', '我是警衛，不是擺紅龍的。', '扶好了，拜託不要再撞。', '等一下又要寫報告……'];
     this.ledger.log('guard_tidy', '警衛阿龍碎念著把倒掉的紅龍柱一根一根扶起來');
     let i = 0;
     const next = () => {
@@ -696,9 +696,8 @@ export class Reactions {
       }
       this.#move(g, [V(sp.at.x + 0.4, Math.min(sp.at.z - 0.45, -1.3))], 2, () => {
         faceTo(g, sp.at); g.setAction('talk');
-        // 字幕加一段不成字的嘟噥聲（不用語音檔，也不打斷別人講話）
-        if (!this.rage?.hot) this.s.voice.subtitle?.('警衛阿龍', lines[(i - 1 + this.guardHeat) % lines.length], 2.2, { person: g, tier: 'C', mood: 'complain' });
-        this.mayhem.sound?.vocal?.('mutter', false, g.group.position, { volume: 0.9 });
+        // 碎念有錄音，照規矩排隊：有人在講話就不念了
+        if (!this.rage?.hot) this.s.voice.say({ name: '警衛阿龍', text: lines[(i - 1 + this.guardHeat) % lines.length], person: g, interrupt: false, tier: 'C', mood: 'complain' });
         this.#later(1.2, () => { sp.fix(); this.#later(0.5, next); });
       }, 'idle');
     };
