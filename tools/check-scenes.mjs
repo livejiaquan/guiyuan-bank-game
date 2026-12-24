@@ -42,7 +42,7 @@ const lastNpc = (n) => n.lines.filter((l) => !['you', 'guard'].includes(l.who)).
 const kind = (n) => /^(win|war|back)_/.test(n.end.outcome) || HOT.has(lastNpc(n)?.mood) ? 'hot' : lastNpc(n)?.mood === 'complain' ? 'grump' : 'soft';
 const bare = (t) => t.replace(/<[^>]*>/g, ''), count = (t) => (bare(t).match(/[\p{L}\p{N}]/gu) ?? []).length;
 const same = (t) => (bare(t).replace(/（[^）]*）/g, '').match(/[\p{L}\p{N}]/gu) ?? []).join('');
-// 台文字佔一句的比例太高又沒有 gloss（國語意思），不懂台語的人會漏掉笑點。一看就懂的先拿掉再算
+// 台語句：大字 text 用國語，實際唸的台語放 say，小字 gloss 是台語原文。大字裡台文字太多，不懂台語的人會漏掉笑點。一看就懂的先拿掉再算
 const TAIWANESE = /佇|咧|毋|袂|閣|欲|予|佮|啥|攏|偌|遮|遐|這馬|阮|恁|伊|矣|乎|捌|按怎|按呢|嘛(?=無|是|會|欲|按|有)|厝|頭家|逐|誠(?!懇|實)|彼|佗|摃|揣|揹|囝|印仔|敢會|啊無|看覓|頂擺|後擺|今仔日|家己|目睭|食(?!物|品|堂)|共(?=我|伊|人|你|阮)|會使|創啥|轉去|賰|爾爾|徛|頭殼|無(?=講話|人|佇|錯|公司|振動|關係)/g;
 const EASY = /歹勢|水啦|恁爸|食飽未|阿母/g, MUCH = 0.2;
 const taiwanese = (t) => { const s = t.replace(EASY, ''); return ((s.match(TAIWANESE) ?? []).join('').length) / Math.max(1, count(s)); };
@@ -111,8 +111,9 @@ for (const f of files) {
       if (l.act && !ACT.has(l.act)) bad.push(`${w} act「${l.act}」不是現有的動作`);
       for (const x of badFx(l)) bad.push(`${w} ${x}`);
       if (/<[^>]*>/.test(l.text)) bad.push(`${w} 字幕裡有聲音標籤，要放 say`);
-      if (l.say && same(l.say) !== same(l.text)) warn.push(`${w} 字幕跟唸的不一樣：「${l.text}」／「${l.say}」`);
-      if (l.gloss === undefined && taiwanese(l.text) >= MUCH) warn.push(`${w} 台語比較多，要加 gloss：「${l.text}」`);
+      if (l.gloss === undefined && l.say && same(l.say) !== same(l.text)) warn.push(`${w} 字幕跟唸的不一樣：「${l.text}」／「${l.say}」`);
+      if (taiwanese(l.text) >= MUCH) warn.push(`${w} 大字台語太多，text 改寫國語、台語放 say 和 gloss：「${l.text}」`);
+      if (l.gloss !== undefined && same(l.say ?? '') !== same(l.gloss)) bad.push(`${w} 小字 gloss 要跟實際唸的 say 一樣：「${l.gloss}」／「${l.say}」`);
       if (l.gloss !== undefined && (!l.gloss || l.gloss === l.text || count(l.gloss) > LIMIT)) bad.push(`${w} gloss 不能空白、跟台詞一樣或超過 ${LIMIT} 字`);
       checkText(l.text, w, long); if (l.say) checkText(l.say, `${w}.say`, []);
     }

@@ -124,7 +124,7 @@
     "shame": {
       "lines": [
         {"id": "shame_1", "who": "crowd", "text": "接了接了！開擴音！", "how": "搶過手機高舉，整排人圍過來", "mood": "cheerful", "vol": "loud", "cam": "two"},
-        {"id": "shame_2", "who": "crowd", "text": "她說：「死囝仔，我喝無糖的！」", "gloss": "她說：「死孩子，我喝無糖的！」", "how": "轉述，忍笑忍到發抖", "mood": "angry", "vol": "normal", "cam": "two"},
+        {"id": "shame_2", "who": "crowd", "text": "她說：「死小孩，我喝無糖的！」", "say": "她說：「死囝仔，我喝無糖的！」", "gloss": "她說：「死囝仔，我喝無糖的！」", "how": "轉述，忍笑忍到發抖", "mood": "angry", "vol": "normal", "cam": "two"},
         {"id": "shame_3", "who": "you", "text": "九十三歲。無糖。", "how": "寫在白板上，給大家看", "mood": "neutral", "vol": "low"},
         {"id": "shame_4", "who": "crowd", "text": "兇手是你啦！哈哈哈！", "how": "全大廳笑翻，有人把飲料倒掉", "mood": "cheerful", "vol": "shout", "cam": "two"},
         {"id": "shame_5", "who": "npc", "text": "我阿嬤被你們收買了！走著瞧捏！", "how": "抱著糖罐往外走，糖一路漏成一條線", "mood": "furious", "vol": "shout", "cam": "wide", "act": "sweep"}

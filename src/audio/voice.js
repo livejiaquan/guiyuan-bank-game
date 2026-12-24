@@ -42,7 +42,9 @@ export class VoicePlayer {
     const spec = LINES.lines[group];
     if (!spec) return null;
     const i = index ?? Math.floor(Math.random() * spec.items.length);
-    const key = `${group}_${i}` + (spec.who === 'mf' ? `_${speaker || 'm'}` : '');
+    let key = `${group}_${i}` + (spec.who === 'mf' ? `_${speaker || 'm'}` : '');
+    // 阿嬤講的另外錄（tools/extract_lines.mjs 的 GRANDMA_GROUPS）；真的沒有才借一般人的
+    if (!this.manifest[key] && spec.who === 'mf') { key = textKey(speaker, spec.items[i]); if (!this.manifest[key]) key = `${group}_${i}_${VOICE_ALT[speaker] ?? 'm'}`; }
     return { key, text: spec.items[i] };
   }
 

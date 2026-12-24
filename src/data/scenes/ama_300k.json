@@ -21,8 +21,8 @@
     },
     "a": {
       "lines": [
-        {"id": "a_1", "who": "npc", "text": "小姐啊，我等欲一點鐘矣呢！", "gloss": "小姐啊，我等到快一點了耶！", "how": "菜籃重重放上來，中氣十足", "mood": "angry", "vol": "loud", "cam": "push"},
-        {"id": "a_2", "who": "npc", "text": "我家己的錢，欲領三十萬，閣愛問東問西！", "gloss": "我自己的錢，要領三十萬，還要問東問西！", "how": "數落的節奏，手指點櫃檯", "mood": "angry", "vol": "loud", "act": "wag"}
+        {"id": "a_1", "who": "npc", "text": "小姐啊，我等到快一點了耶！", "say": "小姐啊，我等欲一點鐘矣呢！", "gloss": "小姐啊，我等欲一點鐘矣呢！", "how": "菜籃重重放上來，中氣十足", "mood": "angry", "vol": "loud", "cam": "push"},
+        {"id": "a_2", "who": "npc", "text": "我自己的錢，要領三十萬，還要問東問西！", "say": "我家己的錢，欲領三十萬，閣愛問東問西！", "gloss": "我家己的錢，欲領三十萬，閣愛問東問西！", "how": "數落的節奏，手指點櫃檯", "mood": "angry", "vol": "loud", "act": "wag"}
       ],
       "choices": [
         {"label": "請問用途", "who": "you", "say": "阿嬤，請問這筆錢要做什麼用？", "how": "很有禮貌，已經準備好被罵", "tone": "polite", "to": "use"},
@@ -32,9 +32,9 @@
     },
     "use": {
       "lines": [
-        {"id": "use_1", "who": "npc", "text": "詐騙？我食到八十歲矣，敢會予人騙去？", "gloss": "詐騙？我活到八十歲了，怎麼會被人騙？", "how": "吼到老花眼鏡滑下來", "mood": "furious", "vol": "shout", "cam": "push", "act": "pound"},
+        {"id": "use_1", "who": "npc", "text": "詐騙？我活到八十歲了，哪會被人騙去？", "say": "詐騙？我食到八十歲矣，敢會予人騙去？", "gloss": "詐騙？我食到八十歲矣，敢會予人騙去？", "how": "吼到老花眼鏡滑下來", "mood": "furious", "vol": "shout", "cam": "push", "act": "pound"},
         {"id": "use_2", "who": "crowd", "text": "阿姨，她問一下，是為你好啦。", "how": "在後面幫腔，想當和事佬", "mood": "polite", "vol": "normal", "cam": "two"},
-        {"id": "use_3", "who": "npc", "text": "伊問我有熟識對方無！對方就是我！", "gloss": "她問我認不認識對方！對方就是我！", "how": "轉過去評理，越講越氣，邏輯完美", "mood": "angry", "vol": "loud", "cam": "two"}
+        {"id": "use_3", "who": "npc", "text": "她問我認不認識對方！對方就是我！", "say": "伊問我有熟識對方無！對方就是我！", "gloss": "伊問我有熟識對方無！對方就是我！", "how": "轉過去評理，越講越氣，邏輯完美", "mood": "angry", "vol": "loud", "cam": "two"}
       ],
       "choices": [
         {"label": "您認識您嗎", "who": "you", "say": "所以，您認識您自己嗎？", "how": "照表格念，念完自己也抬頭", "tone": "deadpan", "to": "self"},
@@ -44,8 +44,8 @@
     },
     "agree": {
       "lines": [
-        {"id": "agree_1", "who": "npc", "text": "五題？我國校攏無寫遮濟！", "gloss": "五題？我讀小學都沒寫這麼多！", "how": "瞪大眼睛，覺得被坑了", "mood": "angry", "vol": "loud", "cam": "close"},
-        {"id": "agree_2", "who": "npc", "text": "好，你問。我看你偌會問。", "gloss": "好，你問。我看你多會問。", "how": "拉椅子坐下，雙手抱胸，應考", "mood": "neutral", "vol": "normal"}
+        {"id": "agree_1", "who": "npc", "text": "五題？我讀小學都沒寫這麼多！", "say": "五題？我國校攏無寫遮濟！", "gloss": "五題？我國校攏無寫遮濟！", "how": "瞪大眼睛，覺得被坑了", "mood": "angry", "vol": "loud", "cam": "close"},
+        {"id": "agree_2", "who": "npc", "text": "好，你問。我看你多會問。", "say": "好，你問。我看你偌會問。", "gloss": "好，你問。我看你偌會問。", "how": "拉椅子坐下，雙手抱胸，應考", "mood": "neutral", "vol": "normal"}
       ],
       "choices": [
         {"label": "有人打電話教您？", "who": "you", "say": "第一題，有人打電話，教您來領錢嗎？", "how": "盯著她的眼睛，語氣放慢", "tone": "blunt", "to": "quiz"},
@@ -55,8 +55,8 @@
     },
     "stare": {
       "lines": [
-        {"id": "stare_1", "who": "npc", "text": "你看我創啥？我面頂有寫詐騙乎？", "gloss": "你看我幹嘛？我臉上有寫詐騙嗎？", "how": "湊近玻璃，用袖子擦一下，讓你看清楚", "mood": "angry", "vol": "normal", "cam": "close"},
-        {"id": "stare_2", "who": "npc", "text": "欲問就問！恬恬咧看，誠無禮貌！", "gloss": "要問就問！不講話一直看，真沒禮貌！", "how": "催你，比你還急", "mood": "angry", "vol": "loud"}
+        {"id": "stare_1", "who": "npc", "text": "你看我幹嘛？我臉上有寫詐騙齁？", "say": "你看我創啥？我面頂有寫詐騙乎？", "gloss": "你看我創啥？我面頂有寫詐騙乎？", "how": "湊近玻璃，用袖子擦一下，讓你看清楚", "mood": "angry", "vol": "normal", "cam": "close"},
+        {"id": "stare_2", "who": "npc", "text": "要問就問！不講話一直看，真沒禮貌！", "say": "欲問就問！恬恬咧看，誠無禮貌！", "gloss": "欲問就問！恬恬咧看，誠無禮貌！", "how": "催你，比你還急", "mood": "angry", "vol": "loud"}
       ],
       "choices": [
         {"label": "有人教您領錢嗎", "who": "you", "say": "有沒有人打電話，教您來領錢？", "how": "盯著她的眼睛，語氣放慢", "tone": "blunt", "to": "quiz"},
@@ -66,8 +66,8 @@
     },
     "self": {
       "lines": [
-        {"id": "self_1", "who": "npc", "text": "……我佮我，熟識八十年矣。", "gloss": "……我跟我，認識八十年了。", "how": "認真想過才回答，語氣正式", "mood": "neutral", "vol": "normal", "cam": "close"},
-        {"id": "self_2", "who": "npc", "text": "伊人袂歹，就是較無耐性！", "gloss": "她人不壞，就是比較沒耐性！", "how": "替自己講好話，像介紹朋友", "mood": "smug", "vol": "loud"},
+        {"id": "self_1", "who": "npc", "text": "……我跟我，認識八十年了。", "say": "……我佮我，熟識八十年矣。", "gloss": "……我佮我，熟識八十年矣。", "how": "認真想過才回答，語氣正式", "mood": "neutral", "vol": "normal", "cam": "close"},
+        {"id": "self_2", "who": "npc", "text": "她人不壞，就是比較沒耐性！", "say": "伊人袂歹，就是較無耐性！", "gloss": "伊人袂歹，就是較無耐性！", "how": "替自己講好話，像介紹朋友", "mood": "smug", "vol": "loud"},
         {"id": "self_3", "who": "crowd", "text": "這句是真的。", "how": "小聲跟旁邊的人說", "mood": "smug", "vol": "low", "cam": "two"}
       ],
       "choices": [
@@ -78,9 +78,9 @@
     },
     "quiz": {
       "lines": [
-        {"id": "quiz_1", "who": "npc", "text": "有！阮孫仔！叫我買啥物阿嬤幣！", "gloss": "有！我孫子！叫我買什麼阿嬤幣！", "how": "想到就火，拍大腿", "mood": "angry", "vol": "loud", "cam": "push"},
+        {"id": "quiz_1", "who": "npc", "text": "有！我孫子！叫我買什麼阿嬤幣！", "say": "有！阮孫仔！叫我買啥物阿嬤幣！", "gloss": "有！阮孫仔！叫我買啥物阿嬤幣！", "how": "想到就火，拍大腿", "mood": "angry", "vol": "loud", "cam": "push"},
         {"id": "quiz_2", "who": "you", "text": "……阿嬤，這個就是了。", "how": "筆停住，抓到了", "mood": "scared", "vol": "normal"},
-        {"id": "quiz_3", "who": "npc", "text": "我知影啊。所以欲領出來，藏予伊揣無。", "gloss": "我知道啊。所以要領出來，藏到他找不到。", "how": "左右看，氣音，老謀深算", "mood": "smug", "vol": "whisper", "cam": "close"}
+        {"id": "quiz_3", "who": "npc", "text": "我知道啊。所以要領出來，藏到他找不到。", "say": "我知影啊。所以欲領出來，藏予伊揣無。", "gloss": "我知影啊。所以欲領出來，藏予伊揣無。", "how": "左右看，氣音，老謀深算", "mood": "smug", "vol": "whisper", "cam": "close"}
       ],
       "choices": [
         {"label": "您要藏哪裡", "who": "you", "say": "那您要藏在哪裡？", "how": "壓不住好奇，身體往前", "tone": "snarky", "to": "hide"},
@@ -91,17 +91,17 @@
     "boss": {
       "lines": [
         {"id": "boss_1", "who": "boss", "text": "阿姨，不好意思，這是規定。", "how": "小跑步出來，笑容滿面，雙手合十", "mood": "polite", "vol": "normal", "cam": "two", "fx": "enter"},
-        {"id": "boss_2", "who": "npc", "text": "規定啥人定的？叫伊出來！", "gloss": "規定是誰定的？叫他出來！", "how": "找到更大的目標，眼睛發亮", "mood": "angry", "vol": "loud", "cam": "two"},
+        {"id": "boss_2", "who": "npc", "text": "規定是誰定的？叫他出來！", "say": "規定啥人定的？叫伊出來！", "gloss": "規定啥人定的？叫伊出來！", "how": "找到更大的目標，眼睛發亮", "mood": "angry", "vol": "loud", "cam": "two"},
         {"id": "boss_3", "who": "boss", "text": "……金管會。", "how": "笑容開始抖", "mood": "scared", "vol": "low"},
-        {"id": "boss_4", "who": "npc", "text": "叫伊來！我等！我時間誠濟！", "gloss": "叫他來！我等！我時間很多！", "how": "椅子拉過來坐下，從菜籃拿出瓜子，襄理退了半步", "mood": "furious", "vol": "shout", "cam": "two", "act": "akimbo"}
+        {"id": "boss_4", "who": "npc", "text": "叫他來！我等！我時間很多！", "say": "叫伊來！我等！我時間誠濟！", "gloss": "叫伊來！我等！我時間誠濟！", "how": "椅子拉過來坐下，從菜籃拿出瓜子，襄理退了半步", "mood": "furious", "vol": "shout", "cam": "two", "act": "akimbo"}
       ],
       "end": {"outcome": "wait_ticket", "log": "來賓指定與金管會當面對談，自備瓜子等候。"}
     },
     "trust": {
       "lines": [
         {"id": "trust_1", "who": "npc", "text": "……會。", "how": "停很久，表情沉下來，像要講一個秘密", "mood": "neutral", "vol": "low", "cam": "close"},
-        {"id": "trust_2", "who": "npc", "text": "伊講欲減肥！今仔日閣講袂受氣！", "gloss": "她說要減肥！今天又說不生氣！", "how": "一條一條算，越講越大聲", "mood": "angry", "vol": "loud"},
-        {"id": "trust_3", "who": "npc", "text": "你看！又閣予伊騙去矣！", "gloss": "你看！又被她騙了！", "how": "拍桌，對自己非常失望", "mood": "furious", "vol": "shout", "cam": "push", "act": "pound"}
+        {"id": "trust_2", "who": "npc", "text": "她說要減肥！今天又說不生氣！", "say": "伊講欲減肥！今仔日閣講袂受氣！", "gloss": "伊講欲減肥！今仔日閣講袂受氣！", "how": "一條一條算，越講越大聲", "mood": "angry", "vol": "loud"},
+        {"id": "trust_3", "who": "npc", "text": "你看！又被她騙了！", "say": "你看！又閣予伊騙去矣！", "gloss": "你看！又閣予伊騙去矣！", "how": "拍桌，對自己非常失望", "mood": "furious", "vol": "shout", "cam": "push", "act": "pound"}
       ],
       "end": {"outcome": "stay_served", "log": "來賓經自我檢視後，表示曾多次遭本人欺騙，金額不詳。"}
     },
@@ -109,7 +109,7 @@
       "lines": [
         {"id": "hide_1", "who": "npc", "text": "米甕。", "how": "氣音，兩個字，像國家機密", "mood": "whisper", "vol": "whisper", "cam": "close", "act": "lean_in"},
         {"id": "hide_2", "who": "crowd", "text": "米甕喔！我以前也放米甕！", "how": "熱情加入，整個大廳都聽到", "mood": "cheerful", "vol": "loud", "cam": "two"},
-        {"id": "hide_3", "who": "npc", "text": "你哪會聽著！", "gloss": "你怎麼會聽到！", "how": "暴怒，祕密洩漏", "mood": "furious", "vol": "shout", "cam": "two"},
+        {"id": "hide_3", "who": "npc", "text": "你怎麼會聽到！", "say": "你哪會聽著！", "gloss": "你哪會聽著！", "how": "暴怒，祕密洩漏", "mood": "furious", "vol": "shout", "cam": "two"},
         {"id": "hide_4", "who": "crowd", "text": "現在小偷都先看米甕啦！要放冷凍庫！", "how": "好心分享，更大聲", "mood": "neutral", "vol": "loud", "cam": "two"},
         {"id": "hide_5", "who": "guard", "text": "……我家也是冷凍庫。", "how": "默默從門口說，開始擔心", "mood": "scared", "vol": "normal", "cam": "wide"}
       ],
@@ -117,17 +117,17 @@
     },
     "fix": {
       "lines": [
-        {"id": "fix_1", "who": "npc", "text": "定存喔？利息偌濟？", "gloss": "定存喔？利息多少？", "how": "態度變了，拿出老花眼鏡", "mood": "neutral", "vol": "normal", "cam": "close"},
+        {"id": "fix_1", "who": "npc", "text": "定存喔？利息多少？", "say": "定存喔？利息偌濟？", "gloss": "定存喔？利息偌濟？", "how": "態度變了，拿出老花眼鏡", "mood": "neutral", "vol": "normal", "cam": "close"},
         {"id": "fix_2", "who": "you", "text": "一年，百分之一點七。", "how": "標準報價，笑容可掬", "mood": "polite", "vol": "normal"},
-        {"id": "fix_3", "who": "npc", "text": "遮爾少！你才是詐騙！", "gloss": "這麼少！你才是詐騙！", "how": "整個大廳回頭", "mood": "furious", "vol": "shout", "cam": "push", "act": "pound"},
-        {"id": "fix_4", "who": "npc", "text": "……印仔佇遮。蓋較正咧。", "gloss": "……印章在這裡。蓋正一點。", "how": "罵完馬上把印章放上來，交代你要蓋正", "mood": "neutral", "vol": "normal"}
+        {"id": "fix_3", "who": "npc", "text": "這麼少！你才是詐騙！", "say": "遮爾少！你才是詐騙！", "gloss": "遮爾少！你才是詐騙！", "how": "整個大廳回頭", "mood": "furious", "vol": "shout", "cam": "push", "act": "pound"},
+        {"id": "fix_4", "who": "npc", "text": "……印章在這裡。蓋正一點。", "say": "……印仔佇遮。蓋較正咧。", "gloss": "……印仔佇遮。蓋較正咧。", "how": "罵完馬上把印章放上來，交代你要蓋正", "mood": "neutral", "vol": "normal"}
       ],
       "end": {"outcome": "stay_served", "log": "來賓指稱本行利率為詐騙，隨後辦理定期存款三十萬元。"}
     },
     "mum": {
       "lines": [
-        {"id": "mum_1", "who": "npc", "text": "恬恬矣？無話通講矣乎？", "gloss": "不講話了？沒話說了吧？", "how": "很得意，贏了", "mood": "smug", "vol": "normal", "cam": "close"},
-        {"id": "mum_2", "who": "npc", "text": "這步有效。後擺買菜，嘛按呢殺價。", "gloss": "這招有效。以後買菜，也這樣殺價。", "how": "壓低聲音學起來，慢慢轉身，瞪著後面的阿姨不說話", "mood": "smug", "vol": "low"},
+        {"id": "mum_1", "who": "npc", "text": "沒聲音了？沒話講了齁？", "say": "恬恬矣？無話通講矣乎？", "gloss": "恬恬矣？無話通講矣乎？", "how": "很得意，贏了", "mood": "smug", "vol": "normal", "cam": "close"},
+        {"id": "mum_2", "who": "npc", "text": "這招有效。以後買菜，也這樣殺價。", "say": "這步有效。後擺買菜，嘛按呢殺價。", "gloss": "這步有效。後擺買菜，嘛按呢殺價。", "how": "壓低聲音學起來，慢慢轉身，瞪著後面的阿姨不說話", "mood": "smug", "vol": "low"},
         {"id": "mum_3", "who": "crowd", "text": "……你看我幹嘛？我沒有賣菜啊。", "how": "被瞪到發毛，往旁邊挪一個位子", "mood": "scared", "vol": "normal", "cam": "two"}
       ],
       "end": {"outcome": "wait_ticket", "log": "來賓習得沉默之力量，現於等候區練習中。"}
@@ -135,15 +135,15 @@
   },
   "hit": {
       "lines": [
-        {"id": "hit_1", "who": "npc", "text": "夭壽！你摃我！我八十歲矣呢！", "gloss": "夭壽！你打我！我八十歲了耶！", "how": "氣勢完全沒有減少，菜籃已經舉起來了", "mood": "furious", "vol": "shout", "cam": "push", "act": "pound"},
-        {"id": "hit_2", "who": "npc", "text": "予你一條菜頭！", "gloss": "給你一條白蘿蔔！", "how": "蘿蔔飛進窗口，手臂很有力", "mood": "furious", "vol": "shout", "act": "throw_fwd"}
+        {"id": "hit_1", "who": "npc", "text": "夭壽！你打我！我八十歲了耶！", "say": "夭壽！你摃我！我八十歲矣呢！", "gloss": "夭壽！你摃我！我八十歲矣呢！", "how": "氣勢完全沒有減少，菜籃已經舉起來了", "mood": "furious", "vol": "shout", "cam": "push", "act": "pound"},
+        {"id": "hit_2", "who": "npc", "text": "賞你一條菜頭！", "say": "予你一條菜頭！", "gloss": "予你一條菜頭！", "how": "蘿蔔飛進窗口，手臂很有力", "mood": "furious", "vol": "shout", "act": "throw_fwd"}
       ],
       "end": {"outcome": "left_hit", "log": "來賓遭物品擊中後，以白蘿蔔一條還擊，命中印表機。"}
     },
   "leave": {
       "lines": [
-        {"id": "leave_1", "who": "npc", "text": "走佗？換我問你！你欲去佗？用途是啥！", "gloss": "跑去哪？換我問你！你要去哪？用途是什麼！", "how": "對背影關懷提問，學得很快", "mood": "angry", "vol": "loud", "cam": "wide"},
-        {"id": "leave_2", "who": "npc", "text": "……遐爾簡單，我嘛會曉做。", "gloss": "……這麼簡單，我也會做。", "how": "自己坐到窗口前，拿起筆", "mood": "smug", "vol": "normal"}
+        {"id": "leave_1", "who": "npc", "text": "跑去哪？換我問你！你要去哪？用途是什麼！", "say": "走佗？換我問你！你欲去佗？用途是啥！", "gloss": "走佗？換我問你！你欲去佗？用途是啥！", "how": "對背影關懷提問，學得很快", "mood": "angry", "vol": "loud", "cam": "wide"},
+        {"id": "leave_2", "who": "npc", "text": "……這麼簡單，我也會做。", "say": "……遐爾簡單，我嘛會曉做。", "gloss": "……遐爾簡單，我嘛會曉做。", "how": "自己坐到窗口前，拿起筆", "mood": "smug", "vol": "normal"}
       ],
       "end": {"outcome": "wait_ignored", "log": "承辦行員離席，來賓對其進行關懷提問，未獲回答。"}
     }

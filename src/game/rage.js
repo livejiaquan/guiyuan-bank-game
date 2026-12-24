@@ -101,8 +101,8 @@ export class Rage {
   war(c, name) { if (!c.rage && !this.can(c)) return void this.s.crowd.leave(c, { angry: true }); if (name) c.label ??= name; const r = c.rage ?? this.#start(c, 3); r.cap = 'war'; if (/flop|victim|sly/.test(r.type)) r.type = 'bomb'; /* 談崩就是要動手，不躺地上、不偷拍 */ this.#to(r, 3); this.#loose(r); r.next = 0.3; }
   // 撂話走人（outcome 開頭 back_、被趕出去不甘心的）：過幾分鐘帶人回來，快打烊了就改成在門口等
   promise(c, name = this.#name(c)) {
-    const keep = { arch: c.event?.arch ?? 'uncle', look: c.event?.look, who: name };
-    if (this.back < 2 && this.s.minutes < 15 * 60 + 18) { this.back++; this.s.ledger.later(rnd(4, 7), () => this.#return(keep), 'rage_back'); } else this.gate.push(name);
+    const keep = { arch: c.event?.arch ?? 'uncle', look: c.event?.look, who: name, voice: c.voice === 'm' ? 'm_mad' : 'f_mad' };
+    if (this.back < 2 && this.s.minutes < 15 * 60 + 18) { this.back++; this.s.ledger.later(rnd(4, 7), () => this.#return(keep), 'rage_back'); } else this.gate.push(keep);
   }
 
   // ---------- 每格 ----------
@@ -524,9 +524,9 @@ export class Rage {
   }
 
   // ---------- 回來算帳 ----------
-  #return({ arch, look, who }) {
-    const s = this.s; if (s.phase !== 'shift') { this.gate.push(who); return; }
-    if (s.sceneplay?.on || s.police?.holding || s.police?.chasing) return void s.ledger.later(0.5, () => this.#return({ arch, look, who }), 'rage_back');
+  #return({ arch, look, who, voice }) {
+    const s = this.s; if (s.phase !== 'shift') { this.gate.push({ who, voice }); return; }
+    if (s.sceneplay?.on || s.police?.holding || s.police?.chasing) return void s.ledger.later(0.5, () => this.#return({ arch, look, who, voice }), 'rage_back');
     const team = [s.crowd.visitor(arch, { who, look, x: -1 }), s.crowd.visitor(pick(['uncle', 'delivery', 'student']), { who: `${who} 的朋友`, x: 1 })];
     this.due = this.time + 14; s.refreshTargets(); s.ledger.log('rage_back', `${who} 帶著朋友回來了`, { who });
     s.audio.play('door_chime', { at: { x: 0, y: 2.5, z: -13.8 }, volume: 0.6 });
@@ -541,10 +541,10 @@ export class Rage {
   }
   // 打烊了：鐵門外面有人在敲
   #atGate() {
-    const s = this.s, who = this.gate[0], at = { x: 0, y: 1.2, z: -14 }; this.gate.length = 0;
+    const s = this.s, { who, voice } = this.gate[0], at = { x: 0, y: 1.2, z: -14 }; this.gate.length = 0;
     s.ledger.log('rage_gate', `打烊後，${who} 還坐在鐵門外面等你下班`, { who });
     for (const t of [3, 3.4, 3.8, 9, 9.4]) this.r.later(t, () => s.audio.play('hit_hard', { at, volume: 0.9 }));
-    this.r.later(4.4, () => s.voice.say({ name: `（鐵門外）${who}`, text: pick(RAGE.gate), at, interrupt: false, tier: 'A' }));
+    this.r.later(4.4, () => s.voice.say({ name: `（鐵門外）${who}`, text: pick(RAGE.gate), speaker: voice, at, interrupt: false, tier: 'A' }));
   }
 
   #yell(r, key, o = {}) { this.r.say(r.p, this.#name(r.c), pick(RAGE[key]), { speaker: CALM.has(key) ? r.c.voice : `${r.c.voice}_mad`, mood: r.type === 'sly' && r.lvl < 4 ? 'polite' : key === 'victim' ? 'plead' : 'furious', interrupt: false, tier: r.follower ? 'B' : 'A', chance: 0.5, ...o }); }

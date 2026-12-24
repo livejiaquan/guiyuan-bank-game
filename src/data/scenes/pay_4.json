@@ -22,7 +22,7 @@
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "小姐！快！開門！讓我進去櫃檯！", "how": "西裝皺了，保溫杯只剩蓋子，後面全是腳步聲", "mood": "scared", "vol": "shout", "cam": "push", "act": "guard"},
-        {"id": "a_2", "who": "crowd", "text": "佇遐！共伊圍起來！", "gloss": "在那裡！把他圍起來！", "how": "安全帽高舉，帶著十二個人衝進大廳", "mood": "furious", "vol": "shout", "cam": "two", "act": "jab"},
+        {"id": "a_2", "who": "crowd", "text": "在那裡！把他圍起來！", "say": "佇遐！共伊圍起來！", "gloss": "佇遐！共伊圍起來！", "how": "安全帽高舉，帶著十二個人衝進大廳", "mood": "furious", "vol": "shout", "cam": "two", "act": "jab"},
         {"id": "a_3", "who": "npc", "text": "……大家庭，今天全員到齊了。", "how": "整理領帶，擠出笑容，聲音在抖", "mood": "polite", "vol": "low", "cam": "close"}
       ],
       "choices": [
@@ -34,7 +34,7 @@
     "ticket": {
       "lines": [
         {"id": "ticket_1", "who": "npc", "text": "各位家人，我們坐下來，喝個下午茶……", "how": "手往外推，一步一步退到櫃檯邊", "mood": "scared", "vol": "normal", "cam": "two", "act": "roll"},
-        {"id": "ticket_2", "who": "crowd", "text": "下午茶？你扣我兩千箍，予我兩塊餅！", "gloss": "下午茶？你扣我兩千塊，給我兩塊餅！", "how": "餅乾摔在櫃檯上，碎片彈到你頭髮", "mood": "furious", "vol": "shout", "cam": "push", "act": "pound"}
+        {"id": "ticket_2", "who": "crowd", "text": "下午茶？你扣我兩千塊，給我兩塊餅！", "say": "下午茶？你扣我兩千箍，予我兩塊餅！", "gloss": "下午茶？你扣我兩千箍，予我兩塊餅！", "how": "餅乾摔在櫃檯上，碎片彈到你頭髮", "mood": "furious", "vol": "shout", "cam": "push", "act": "pound"}
       ],
       "choices": [
         {"label": "那餅是我們的", "who": "you", "say": "等等，這片餅，是我抽屜的。", "how": "撿起碎片，認出過期的日期", "tone": "blunt", "to": "cookie"},
@@ -45,7 +45,7 @@
     "transfer": {
       "lines": [
         {"id": "transfer_1", "who": "npc", "text": "當然，當然。只是我今天，沒帶印章。", "how": "摸遍口袋，笑著，演得很流暢", "mood": "smug", "vol": "normal", "cam": "close"},
-        {"id": "transfer_2", "who": "crowd", "text": "伊頷頸彼條項鍊，就是印仔！", "gloss": "他脖子上那條項鍊，就是印章！", "how": "眼睛像老鷹，指著領口", "mood": "furious", "vol": "shout", "cam": "two", "act": "jab"},
+        {"id": "transfer_2", "who": "crowd", "text": "他脖子上那條項鍊，就是印章！", "say": "伊頷頸彼條項鍊，就是印仔！", "gloss": "伊頷頸彼條項鍊，就是印仔！", "how": "眼睛像老鷹，指著領口", "mood": "furious", "vol": "shout", "cam": "two", "act": "jab"},
         {"id": "transfer_3", "who": "npc", "text": "這是裝飾！", "how": "雙手護住脖子", "mood": "scared", "vol": "shout"}
       ],
       "choices": [
@@ -57,8 +57,8 @@
     "corner": {
       "lines": [
         {"id": "corner_1", "who": "npc", "text": "你說句話啊！你不是很有潛力嗎！", "how": "抓著窗口邊緣，指節發白", "mood": "scared", "vol": "loud", "cam": "push", "act": "clasp"},
-        {"id": "corner_2", "who": "crowd", "text": "小姐，你毋免驚，阮無欲摃你！", "gloss": "小姐，你不用怕，我們沒有要打你！", "how": "很有禮貌，用吼的", "mood": "furious", "vol": "shout", "cam": "two"},
-        {"id": "corner_3", "who": "crowd", "text": "阮欲摃的是伊！", "gloss": "我們要打的是他！", "how": "補充說明", "mood": "furious", "vol": "shout", "cam": "two"}
+        {"id": "corner_2", "who": "crowd", "text": "小姐，你免驚，我們沒有要打你！", "say": "小姐，你毋免驚，阮無欲摃你！", "gloss": "小姐，你毋免驚，阮無欲摃你！", "how": "很有禮貌，用吼的", "mood": "furious", "vol": "shout", "cam": "two"},
+        {"id": "corner_3", "who": "crowd", "text": "我們要打的是他！", "say": "阮欲摃的是伊！", "gloss": "阮欲摃的是伊！", "how": "補充說明", "mood": "furious", "vol": "shout", "cam": "two"}
       ],
       "choices": [
         {"label": "要打請到外面", "who": "you", "say": "不好意思，要打請到外面。", "how": "標準服務用語，手比出大門的方向", "tone": "polite", "to": "chase"},
@@ -71,7 +71,7 @@
         {"id": "chant_1", "who": "crowd", "text": "還錢！還錢！還錢！", "how": "帶頭喊，腳跺地板，整間銀行在震", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
         {"id": "chant_2", "who": "peipei", "text": "還錢！還錢！……欸，我也喊什麼。", "how": "喊到一半才想到自己沒被欠，繼續喊", "mood": "cheerful", "vol": "shout", "cam": "two"},
         {"id": "chant_3", "who": "npc", "text": "你們這樣，我明年聖誕交換禮物就不辦了！", "how": "溫暖全部掉光，聲音尖到破掉", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
-        {"id": "chant_4", "who": "crowd", "text": "你舊年予我一粒電池！三號的！", "gloss": "你去年給我一顆電池！三號的！", "how": "積怨爆發，全場倒抽一口氣", "mood": "furious", "vol": "shout", "cam": "two"}
+        {"id": "chant_4", "who": "crowd", "text": "你去年給我一顆電池！三號的！", "say": "你舊年予我一粒電池！三號的！", "gloss": "你舊年予我一粒電池！三號的！", "how": "積怨爆發，全場倒抽一口氣", "mood": "furious", "vol": "shout", "cam": "two"}
       ],
       "choices": [
         {"label": "一顆電池？", "who": "you", "say": "……一顆？連一對都沒有？", "how": "終於真的生氣了，站起來", "tone": "blunt", "to": "stamp"},
@@ -95,8 +95,8 @@
       "lines": [
         {"id": "stamp_1", "who": "npc", "text": "……輕一點，那是我爸給我的。", "how": "終於拿下來，聲音小得像小孩", "mood": "plead", "vol": "low", "cam": "close"},
         {"id": "stamp_2", "who": "you", "text": "十二張，我蓋很快。", "how": "砰、砰、砰，節奏越來越爽", "mood": "neutral", "vol": "normal"},
-        {"id": "stamp_3", "who": "crowd", "text": "入來矣！三萬二！入來矣！", "gloss": "進來了！三萬二！進來了！", "how": "手機舉高，叮咚聲此起彼落", "mood": "cheerful", "vol": "shout", "cam": "two", "act": "cheer"},
-        {"id": "stamp_4", "who": "crowd", "text": "啊下午茶彼兩千咧！", "gloss": "那下午茶那兩千呢！", "how": "高興三秒，想起來了，全部人又轉頭看他", "mood": "angry", "vol": "shout", "cam": "two"},
+        {"id": "stamp_3", "who": "crowd", "text": "進來了！三萬二！進來了！", "say": "入來矣！三萬二！入來矣！", "gloss": "入來矣！三萬二！入來矣！", "how": "手機舉高，叮咚聲此起彼落", "mood": "cheerful", "vol": "shout", "cam": "two", "act": "cheer"},
+        {"id": "stamp_4", "who": "crowd", "text": "那下午茶那兩千呢！", "say": "啊下午茶彼兩千咧！", "gloss": "啊下午茶彼兩千咧！", "how": "高興三秒，想起來了，全部人又轉頭看他", "mood": "angry", "vol": "shout", "cam": "two"},
         {"id": "stamp_r5", "who": "npc", "text": "你蓋的章，我告到你賠光。", "how": "扯回項鍊，眼睛只看你一個人", "mood": "furious", "vol": "low", "cam": "close"}
       ],
       "end": {"outcome": "back_sue", "log": "薪資十二筆轉帳完成。來賓西裝外套一件，由警衛保管中。來賓表示將委請律師對承辦行員提告。", "set": ["payroll_won"]}
@@ -104,9 +104,9 @@
     "chase": {
       "lines": [
         {"id": "chase_1", "who": "guard", "text": "……我在看公告。", "how": "慢慢轉過身去，非常專心地讀牆上的利率表", "mood": "neutral", "vol": "normal", "cam": "wide"},
-        {"id": "chase_2", "who": "crowd", "text": "走佗去！", "gloss": "往哪跑！", "how": "十二個人追著他繞大廳，安全帽在空中飛", "mood": "furious", "vol": "shout", "cam": "two", "act": "sleeves"},
+        {"id": "chase_2", "who": "crowd", "text": "往哪跑！", "say": "走佗去！", "gloss": "走佗去！", "how": "十二個人追著他繞大廳，安全帽在空中飛", "mood": "furious", "vol": "shout", "cam": "two", "act": "sleeves"},
         {"id": "chase_3", "who": "npc", "text": "公司就是你們的家！不要拆自己的家！", "how": "邊跑邊喊，皮鞋掉了一隻", "mood": "scared", "vol": "shout", "cam": "wide", "fx": "drop:shoe"},
-        {"id": "chase_4", "who": "crowd", "text": "阮這馬就轉厝，共厝稅提轉來！", "gloss": "我們現在就回家，把房租收回來！", "how": "撿起皮鞋當證物，喘著吼", "mood": "furious", "vol": "shout", "cam": "push"},
+        {"id": "chase_4", "who": "crowd", "text": "我們現在就回家，把房租收回來！", "say": "阮這馬就轉厝，共厝稅提轉來！", "gloss": "阮這馬就轉厝，共厝稅提轉來！", "how": "撿起皮鞋當證物，喘著吼", "mood": "furious", "vol": "shout", "cam": "push"},
         {"id": "chase_5", "who": "npc", "text": "我轉！我轉！我現在就轉！", "how": "投降，趴在你的窗口，額頭貼著玻璃", "mood": "furious", "vol": "shout"},
         {"id": "chase_6", "who": "you", "text": "十二筆，成功。", "how": "按下確認，只講給自己聽", "mood": "neutral", "vol": "low"},
         {"id": "chase_7", "who": "npc", "text": "我記住你們每一個！每一個！", "how": "鞋子只剩一隻，單腳跳著罵出去", "mood": "furious", "vol": "shout", "cam": "wide"}
@@ -116,10 +116,10 @@
     "mum": {
       "lines": [
         {"id": "mum_1", "who": "npc", "text": "大家……不要突然安靜，好可怕。", "how": "吼叫聲一瞬間全停了，只剩他自己的呼吸", "mood": "smug", "vol": "low", "cam": "two"},
-        {"id": "mum_2", "who": "crowd", "text": "阮逐個月，攏是按呢恬恬咧等。", "gloss": "我們每個月，都是這樣靜靜地等。", "how": "沒有吼，聲音很低，比吼還重", "mood": "angry", "vol": "low", "cam": "close"},
+        {"id": "mum_2", "who": "crowd", "text": "我們每個月，都是這樣靜靜地等。", "say": "阮逐個月，攏是按呢恬恬咧等。", "gloss": "阮逐個月，攏是按呢恬恬咧等。", "how": "沒有吼，聲音很低，比吼還重", "mood": "angry", "vol": "low", "cam": "close"},
         {"id": "mum_3", "who": "peipei", "text": "轉吧。", "how": "嘴唇動一下，全大廳都聽到了", "mood": "neutral", "vol": "whisper", "cam": "two"},
         {"id": "mum_r4", "who": "npc", "text": "好啊。帳戶裡，有八十七塊。", "how": "慢慢攤開手，一點都不怕了", "mood": "smug", "vol": "low", "cam": "close"},
-        {"id": "mum_r5", "who": "crowd", "text": "八十七？阮十二个人咧！", "gloss": "八十七？我們有十二個人欸！", "how": "安全帽掉在地上", "mood": "furious", "vol": "shout", "cam": "two"},
+        {"id": "mum_r5", "who": "crowd", "text": "八十七？我們有十二個人欸！", "say": "八十七？阮十二个人咧！", "gloss": "八十七？阮十二个人咧！", "how": "安全帽掉在地上", "mood": "furious", "vol": "shout", "cam": "two"},
         {"id": "mum_6", "who": "npc", "text": "公司我昨天賣了。各位，保重。", "how": "整整領帶，從大家中間走出去", "mood": "smug", "vol": "normal", "cam": "wide"}
       ],
       "end": {"outcome": "win_escape", "log": "來賓之公司已於昨日出售，薪資帳戶餘額八十七元。勞工局已受理，本行提供影本。"}
@@ -128,7 +128,7 @@
   "hit": {
       "lines": [
         {"id": "hit_1", "who": "npc", "text": "連你也打我！", "how": "捂著頭，不敢相信世界", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
-        {"id": "hit_2", "who": "crowd", "text": "丟予好！閣來一个！", "gloss": "丟得好！再來一個！", "how": "全場歡聲雷動，有人遞東西給你", "mood": "cheerful", "vol": "shout", "cam": "two", "act": "cheer"},
+        {"id": "hit_2", "who": "crowd", "text": "丟得好！再來一個！", "say": "丟予好！閣來一个！", "gloss": "丟予好！閣來一个！", "how": "全場歡聲雷動，有人遞東西給你", "mood": "cheerful", "vol": "shout", "cam": "two", "act": "cheer"},
         {"id": "hit_3", "who": "npc", "text": "我先開除你！", "how": "甩開員工，保溫杯舉高衝向你", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge"}
       ],
       "end": {"outcome": "war_hit", "log": "承辦行員之物品擊中來賓，獲十二位民眾起立鼓掌。來賓宣布開除承辦行員，並親自執行。"}
@@ -136,7 +136,7 @@
   "leave": {
       "lines": [
         {"id": "leave_1", "who": "npc", "text": "你不要走！你走了，就只剩我跟家人了！", "how": "聲音慘烈", "mood": "scared", "vol": "shout", "cam": "wide"},
-        {"id": "leave_2", "who": "crowd", "text": "……頭家，坐。", "gloss": "……老闆，坐。", "how": "音量突然正常，大家圍成一圈，拉椅子的聲音", "mood": "smug", "vol": "normal", "cam": "two"}
+        {"id": "leave_2", "who": "crowd", "text": "……老闆，坐。", "say": "……頭家，坐。", "gloss": "……頭家，坐。", "how": "音量突然正常，大家圍成一圈，拉椅子的聲音", "mood": "smug", "vol": "normal", "cam": "two"}
       ],
       "end": {"outcome": "wait_family", "log": "承辦行員離席。來賓與其員工召開家庭會議，會議氣氛安靜。"}
     }

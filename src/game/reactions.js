@@ -1141,7 +1141,7 @@ export class Reactions {
     s.crowd.calledNumber += 2 + Math.floor(Math.random() * 3);
     this.k.leds();
     s.audio.play('dingdong'); this.#later(0.3, () => s.audio.play('dingdong')); this.#later(0.6, () => s.audio.play('number_beep'));
-    s.voice.say({ key: '__tts', name: '叫號廣播', text: '來賓……A1……A1……請到……來賓……', display: '來賓……A1……A1……請到……來賓……' });
+    s.voice.say({ name: '叫號廣播', text: '來賓……A1……A1……請到……來賓……' });
     const pool = s.crowd.list.filter((c) => c.state === 'waiting' && c !== s.svc?.customer && !c.informing).sort(() => Math.random() - 0.5).slice(0, 3);
     pool.forEach((c, i) => {
       c.goTo(s.crowd.route(c.pos, V(-1.2 + i * 1.2 + rnd(-0.2, 0.2), -1.6 - Math.random() * 0.4)), () => {

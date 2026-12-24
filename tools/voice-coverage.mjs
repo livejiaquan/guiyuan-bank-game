@@ -50,6 +50,7 @@ const SAY = /^#?(say|osay|yell|line|speak|custSay|tell|boss|cop)$/, SKIP = new S
 const zh = /[\u4e00-\u9fff]/;
 const walkDir = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walkDir(`${d}/${e.name}`) : e.name.endsWith('.js') ? [`${d}/${e.name}`] : []));
 for (const file of walkDir('src')) {
+  if (file !== 'src/audio/voice.js' && /__tts/.test(fs.readFileSync(path.join(ROOT, file), 'utf8'))) fail.push(`指定用瀏覽器代唸　${file}`);
   const src = fs.readFileSync(path.join(ROOT, file), 'utf8'), line = (n) => src.slice(0, n.start).split('\n').length;
   const kids = (n) => Object.entries(n).flatMap(([k, v]) => (k === 'parent' ? [] : Array.isArray(v) ? v : [v])).filter((v) => v && typeof v.type === 'string');
   const texts = (n) => {
