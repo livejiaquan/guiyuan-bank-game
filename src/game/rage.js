@@ -16,6 +16,7 @@ const MAX_IN = 3;       // 櫃檯裡同時最多幾位，其他的在外面叫�
 const MERCY = 4.5;      // 打到你一次之後，全部的人至少隔幾秒才會再打到
 const STUN = 1.2;       // 一次最多站不穩幾秒
 const FED_UP = [26, 38]; // 闖進來鬧幾秒沒人處理，阿龍或襄理就會出面
+const TOO_LONG = 65;    // 再怎樣也不會鬧超過這麼久
 const DOOR = V(0.4, -12.3), GUARD_HOME = V(3.3, -12.7);
 // 個性。bomb 一上來就爆、sly 陰的、victim 裝可憐、leader 吆喝大家、flop 賴著躺、runner 打了就跑
 const CALM = new Set(['sneak', 'won', 'scared', 'beaten', 'victim']); // 不是用罵的
@@ -238,6 +239,7 @@ export class Rage {
       if (r.acts.cur?.set && r.acts.cur.t > 1.5) { r.climb = false; p.setAction('rage_vault'); r.jump = { t: 0, z: c.pos.z, y: p.group.position.y }; }
       return;
     }
+    if (r.warT > TOO_LONG) return this.#exit(r, 'tired');
     if (r.warT > r.limit) return this.#ending(r);
     r.next -= dt; r.chaseT -= dt; r.hush = (r.hush ?? 0) - dt;
     if (d > 1.05) {
@@ -354,6 +356,7 @@ export class Rage {
     const text = { won: '拿著贈品，像得獎一樣走了', scared: '被你嚇到用跑的出去', beaten: '一拐一拐走出去，說自己是滑倒', guard: '被警衛阿龍架了出去', hitrun: '打了就跑，車還停在紅線' }[how];
     if (text) s.ledger.log('rage_end', `${this.#name(c)} ${text}`, { who: this.#name(c), how });
     if (how === 'won') s.ledger.complaint('服務態度不佳，主管已致贈衛生紙', { who: this.#name(c), via: '當場' });
+    if (how === 'guard' || how === 'won') for (const o of this.list) if (o !== r && o.lvl >= 3) this.r.later(rnd(2, 7), () => { if (o.c.rage === o) this.#exit(o, 'tired'); }); // 帶頭的走了，其他人也散了
     run ||= how === 'scared'; c.speed = how === 'beaten' ? 0.85 : run ? 1.6 : 1.45;
     if (r.follower ? false : Math.random() < { guard: 0.5, beaten: 0.45, tired: 0.4, hitrun: 0.3, closed: 1 }[how]) this.promise(c);
     c.goTo(way(s, c.pos, DOOR), () => { r.door = 0.01; }, { run });

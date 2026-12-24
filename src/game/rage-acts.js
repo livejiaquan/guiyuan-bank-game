@@ -23,10 +23,11 @@ export function way(s, from, to) {
   const inn = from.z > INSIDE, dest = to.z > INSIDE, out = [];
   const lobby = (a, b) => (s.crowd.aroundBelts ? s.crowd.aroundBelts(a, s.crowd.route(a, b)) : [b]);
   const aisle = (a, b) => (Math.abs(a.x - b.x) < 1.4 ? [b.clone()] : [V(a.x + Math.sign(b.x - a.x) * 0.6, AISLE), V(b.x - Math.sign(b.x - a.x) * 0.6, AISLE), b.clone()]);
+  const door = Math.abs(from.x - GX) < 0.8 && from.z > -1.6 && from.z < 1.4; // 已經在側門中間：不要又走回門口（邊追邊重排路線時會原地打轉）
   if (inn && dest) return aisle(from, to);
-  if (!inn && !dest) return from.x > 8.1 && from.z > -1.3 ? [GATE[0].clone(), ...lobby(GATE[0], to)] : lobby(from, to);
-  if (inn) out.push(...aisle(from, GATE[1]), GATE[0].clone(), ...lobby(GATE[0], to));
-  else out.push(...lobby(from, GATE[0]), GATE[1].clone(), ...aisle(GATE[1], to));
+  if (!inn && !dest) return door || (from.x > 8.1 && from.z > -1.3) ? [GATE[0].clone(), ...lobby(GATE[0], to)] : lobby(from, to);
+  if (inn) out.push(...(door ? [] : aisle(from, GATE[1])), GATE[0].clone(), ...lobby(GATE[0], to));
+  else out.push(...(door ? [] : lobby(from, GATE[0])), GATE[1].clone(), ...aisle(GATE[1], to));
   return out;
 }
 // 站到你面前多遠的地方（從他過來的那一邊）
