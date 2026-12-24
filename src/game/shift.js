@@ -489,7 +489,7 @@ export class Shift {
   // 對手戲的入口（src/scene-play/，延後載入）：演完回傳 outcome。person 不給就自己帶一個人走到窗口
   async playScene(id, opts) {
     const m = await import('../scene-play/index.js');
-    return m.playScene(this, { callNext: () => this.#callNext(), endService: (o) => this.#endService(o) }, id, opts);
+    return m.playScene(this, { callNext: () => this.#callNext(), endService: (o) => this.#endService(o), bossReturn: (ms) => this.#bossReturn(ms) }, id, opts);
   }
 
   get step() { return this.svc?.arrived && !this.sceneplay?.on ? this.svc.steps[this.svc.stepIndex] : null; }

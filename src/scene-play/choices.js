@@ -48,6 +48,7 @@ export class Choices {
     this.line = line; this.t = 0; this.sec = sec;
     this.mine.className = `say mine talk v-${line.vol}`; this.el.className = 'open talking';
     this.mine.replaceChildren(this.a = document.createElement('span'), this.b = document.createElement('i'));
+    if (line.gloss) { const g = document.createElement('small'); g.className = 'gloss'; g.textContent = line.gloss; this.mine.append(g); }
     this.b.textContent = line.text;
     this.place();
   }

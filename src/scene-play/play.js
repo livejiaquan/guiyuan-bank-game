@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { Rig } from './camera.js';
 import { Choices } from './choices.js';
 import { Mix } from './sound.js';
-import { cast, Kin } from './cast.js';
+import { cast, Kin, Guest } from './cast.js';
 
 const THINK = 8; // 幾秒沒選就是不講話
 const WALK = 0.75; // 離開原位多遠算走掉
@@ -24,12 +24,13 @@ export class ScenePlay {
     this.over = false;
     this.free = false; // 被打斷：鏡頭已經還給你，只剩他把那句話講完
     this.flags = new Set(); this.path = []; this.t = 0;
-    this.c = cast(shift, kit, def, who); // Customer；不是客人就包一個 { person }
+    this.c = cast(shift, kit, def, who); // Customer；同事是 { person, staff, ready, done }
     this.p = this.c.person;
+    this.guest = def.cast.crowd?.look ? new Guest(this) : null; // 插話的人有名有姓：真的走進大廳
     this.phase = 'pre';
   }
 
-  get name() { return this.def.cast.npc.name; }
+  get name() { return this.def.cast.npc?.name ?? { boss: '林襄理', peipei: '珮珮姐' }[this.def.with]; }
   get face() { return this.free ? null : this.rig?.who ?? this.p; } // 對話框不要蓋到誰的臉（talk/bubbles.js）
 
   // ---------- 開場 ----------
@@ -38,7 +39,8 @@ export class ScenePlay {
     this.on = true; this.t = 0;
     this.home = P.pos.clone(); this.gun = s.react.mayhem.weapons?.cur ?? null;
     this.c.label = this.name;
-    this.rig = new Rig(s, this.p); this.mix = new Mix(s, this.p); this.choices = new Choices(s, this);
+    const K = this.k.parts ?? { Rig, Mix, Choices }; // 測試只走邏輯時換成空的（tools/scene-logic.mjs）
+    this.rig = new K.Rig(s, this.p); this.mix = new K.Mix(s, this.p); this.choices = new K.Choices(s, this);
     s.director.take(this);
     document.body.classList.add('in-scene');
     s.hud.goal(null); s.hud.subTimer = 0.01; P.guideT = 0; // 上一位客人的字幕也收掉 P.autoTarget = null;
@@ -60,16 +62,17 @@ export class ScenePlay {
   // ---------- 誰在講 ----------
   #speaker(who) {
     const s = this.s;
-    if (who === 'npc') return { person: this.p, name: this.name, speaker: this.c.voice };
+    if (who === 'npc' || who === this.def.with) return { person: this.p, name: this.name, speaker: this.c.voice ?? this.p.voiceId };
     if (who === 'you') return { person: null, name: '你' };
     const N = this.def.cast[who]?.name;
     if (who === 'phone') {
       if (this.kin?.here) return { person: this.kin.c.person, name: N, speaker: this.kin.c.voice }; // 電話那頭的人已經走進來了
-      return { person: null, name: N ?? '電話裡的人', phone: true, at: this.p.getHeadPosition(new THREE.Vector3()), anchor: this.handset ??= { getHeadPosition: (t) => { this.p.getHandPosition(t, 1); t.y -= 0.12; return t; } } };
+      return { person: null, name: N ?? '電話裡的人', phone: true, at: this.p.getHeadPosition(new THREE.Vector3()), anchor: this.handset ??= { getHeadPosition: (t) => { if (this.c.staff) t.copy(this.s.camera.position).lerp(this.p.getHeadPosition(v), 0.6).setY(1.32); else { this.p.getHandPosition(t, 1); t.y -= 0.12; } return t; } } };
     }
     if (who === 'peipei') return { person: s.coworker, name: '珮珮姐' };
     if (who === 'guard') return { person: s.guard, name: '警衛阿龍' };
     if (who === 'boss') return s.bossAway ? null : { person: s.boss, name: '林襄理' };
+    if (this.guest) return { person: this.guest.c.dead ? null : this.guest.c.person, name: N, speaker: this.guest.c.voice };
     const eye = this.p.group.position; // 圍觀的人：離他最近、還醒著的那一位，一段戲裡都是同一個人
     const man = N ? /先生|伯|哥|弟/.test(N) : null, fits = (c) => c !== this.c && c !== this.kin?.c && !c.dead && (man == null || (c.voice === 'm') === man);
     if (!s.crowd.list.includes(this.fan) || this.fan.state !== 'waiting' || !this.#sees(this.fan)) this.fan = s.crowd.list.filter((c) => fits(c) && c.state === 'waiting').sort((a, b) => a.pos.distanceTo(eye) - b.pos.distanceTo(eye)).find((c) => this.#sees(c)) ?? null;
@@ -89,9 +92,10 @@ export class ScenePlay {
   #say(l) {
     const w = this.#speaker(l.who); if (!w) return null;
     const vol = l.vol ?? (/^（小聲）/.test(l.text) ? 'whisper' : 'normal'), act = WHOLE.has(l.act) ? undefined : ACT[l.act] ?? l.act ?? (vol === 'whisper' ? 'cup' : undefined);
-    const o = { ...w, key: `sc_${this.def.id}_${l.id}`, text: l.text, mood: l.mood ?? MOODS[vol] ?? 'neutral', vol, act, tier: 'A', flow: true, scene: this, gain: GAIN[vol], own: l.who === 'you' };
+    const o = { ...w, key: `sc_${this.def.id}_${l.id}`, text: l.text, mood: l.mood ?? MOODS[vol] ?? 'neutral', vol, act, tier: 'A', flow: true, scene: this, gain: GAIN[vol], own: l.who === 'you', gloss: l.gloss };
     o.gone = () => this.over || this.line !== o; // 還在排隊、戲已經收了：不要再講
-    if (w.phone && !this.free) this.p.setAction('phone'); else if (w.person === this.p) this.p.setAction(WHOLE.has(l.act) ? l.act : 'idle');
+    // 客人把手機拿起來聽；同事那幾段響的是你桌上的電話
+    if (w.phone && !this.free && !this.c.staff) this.p.setAction('phone'); else if (w.person === this.p) this.p.setAction(WHOLE.has(l.act) ? l.act : 'idle');
     if (w.person && FACE[o.mood]) w.person.setExpression(FACE[o.mood]);
     this.line = o; this.lineT = 0;
     this.s.voice.say(o);
@@ -109,14 +113,14 @@ export class ScenePlay {
     const lost = this.#lost();
     if (lost) { this.#close(lost); return; }
     if (this.phase === 'pre') {
-      if (this.c.state === undefined || this.c.state === 'at_window' || this.c.state === 'visitor' && !this.c.path.length) this.#begin();
+      if (this.c.staff ? this.c.ready : this.c.state === undefined || this.c.state === 'at_window' || this.c.state === 'visitor' && !this.c.path.length) this.#begin();
       else if (this.t > 45) this.#close('gone');
       return;
     }
     if (!this.free) {
       const m = s.react.mayhem, gun = m.weapons?.cur ?? null;
       if (!gun) this.gun = null;
-      if (this.struck || m.bodies.busy(this.p) || this.p._reel || m.catches.acts.some((q) => q.person === this.p) || (gun && gun !== this.gun)) return this.#break('hit');
+      if (this.struck || m.bodies.busy(this.p) || this.p._reel || m.catches.acts.some((q) => q.person === this.p) || this.guest?.struck || (gun && gun !== this.gun)) return this.#break('hit');
       if (Math.hypot(P.pos.x - this.home.x, P.pos.z - this.home.z) > WALK) return this.#break('leave');
     }
     this.#play(dt);
@@ -152,7 +156,7 @@ export class ScenePlay {
         if (this.p !== o.person && !this.free) this.rig.shot(null, 'normal', null); // 轉回來看他
         return;
       }
-      if (this.i < L.length && this.kin?.late(L[this.i], dt)) return; // 他正走過來，等他站定
+      if (this.i < L.length && (this.kin?.late(L[this.i], dt) || this.guest?.late(L[this.i], dt))) return; // 他正走過來，等他站定
       if (this.i < L.length && /^…/.test(L[this.i].text) && !this.held) { this.held = true; this.wait = 0.45; return; } // 「……」先停一拍
       this.held = false;
       while (this.i < L.length) if (this.#say(L[this.i++])) return;
@@ -175,7 +179,7 @@ export class ScenePlay {
     this.path.push(`${this.at}#${i + 1}`);
     this.choices.chosen(i);
     this.phase = 'you'; this.next = ch.to; this.wait = 0;
-    this.#say({ id: `${this.at}_c${i + 1}`, who: 'you', text: ch.say, mood: ch.tone, vol: ch.vol ?? 'normal', cam: 'hold' });
+    this.#say({ id: `${this.at}_c${i + 1}`, who: 'you', text: ch.say, gloss: ch.gloss, mood: ch.tone, vol: ch.vol ?? 'normal', cam: 'hold' });
     return true;
   }
 
@@ -222,7 +226,7 @@ export class ScenePlay {
     this.over = true; this.outcome = out;
     if (this.line) this.s.director.cutOff(this.line);
     this.#release();
-    this.kin?.done(true);
+    this.kin?.done(true); this.guest?.done(); this.c.done?.();
     this.s.director.give(this);
     if (this.s.sceneplay === this && !this.rig) this.s.sceneplay = null;
     if (this.p.group.parent && !this.c.dead) this.p.lookAt(null);

@@ -17,7 +17,8 @@ export function check(def) {
       if (l.cam && !CAM.has(l.cam)) bad.push(`${l.id} 的 cam 看不懂：${l.cam}`);
     }
   };
-  if (!def.cast?.npc) bad.push('沒有 cast.npc');
+  if (def.with ? !['boss', 'peipei'].includes(def.with) : !def.cast?.npc) bad.push('沒有 cast.npc，with 也不是 boss 或 peipei');
+  for (const l of [...Object.values(N), def.hit, def.leave].flatMap((n) => n?.lines ?? [])) if (/^(npc|crowd|phone)$/.test(l.who) && !def.cast?.[l.who]) bad.push(`${l.id} 是 ${l.who} 講的，但是 cast 沒有這個人`);
   goes('start', def.start);
   for (const [k, n] of Object.entries(N)) {
     lines(k, n.lines);

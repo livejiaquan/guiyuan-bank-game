@@ -22,7 +22,7 @@ for (; t < sec; t += every) {
   const st = await page.evaluate(({ dt, picks, what, t }) => {
     const g = window.__game, s = g.shift, P = s.sceneplay; g.advance(dt, Math.min(dt, 1 / 30)); window.__k ??= 0;
     if (P && P.choices?.open) { const w = picks[window.__k] ?? 1; if (w < 0) { P.pick(-w - 1); window.__k++; } else if (w === 0) { if (window.__open !== P.at) { window.__open = P.at; window.__k++; } } else if (window.__open !== P.at && P.phase === 'choose' && P.think > 1.2) { P.pick(w - 1); window.__k++; } }
-    if (what && !window.__did && t >= what.at) { window.__did = 1; if (what.act === 'throw') { s.held = null; g.player.onAction('throw'); } if (what.act === 'walk') g.player.keys.d = true; if (what.act === 'gun') s.react.mayhem.weapons.debugEquip?.('pistol'); }
+    if (what && !window.__did && t >= what.at) { window.__did = 1; if (what.act === 'throw') { s.debugThrow('stamp', P.c); } if (what.act === 'walk') g.player.keys.d = true; if (what.act === 'gun') s.react.mayhem.weapons.debugEquip?.('pistol'); }
     g.renderer.render(g.scene, g.camera);
     return { at: P?.at, phase: P?.phase, on: P?.on, line: P?.line?.text, who: P?.line?.name, fov: +g.camera.fov.toFixed(1), lean: P?.rig ? +P.rig.lean.toFixed(2) : null, mix: s.audio.sceneMix, out: window.__out };
   }, { dt: every, picks, what, t });

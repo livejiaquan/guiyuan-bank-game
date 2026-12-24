@@ -87,7 +87,7 @@ function startShift() {
   shift.start({ chill: document.getElementById('chill').checked });
   hud.view('play');
   state = 'play';
-  if (params.has('scene')) shift.playScene(params.get('scene'));
+  if (params.has('scene')) shift.playScene(params.get('scene'), { place: true });
   if (!player.isTouch && !params.has('shot')) Promise.resolve(canvas.requestPointerLock?.()).catch(() => {});
 }
 

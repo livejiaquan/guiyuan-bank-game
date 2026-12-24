@@ -28,7 +28,7 @@ export class Bubbles {
   show(who, text, sec, line) {
     if (line.own) return this.s.sceneplay?.choices.speak(line, sec); // 對手戲裡你自己講的話
     const person = line.anchor ?? line.person ?? null, call = /廣播/.test(who);
-    if (PREF.sub === 'bottom' || !(person?.getHeadPosition || call)) return this.s.hud.subtitle(who, text, sec);
+    if (PREF.sub === 'bottom' || !(person?.getHeadPosition || call)) return this.s.hud.subtitle(who, line.gloss ? `${text}（${line.gloss}）` : text, sec);
     this.list = this.list.filter((b) => { if (b.person !== person || b.call !== call) return true; b.el.remove(); return false; });
     this.#add({ person, call, who, text, line, vol: line.vol, len: sec, mood: line.vol === 'shout' ? 'furious' : line.vol === 'whisper' ? 'whisper' : line.vol && line.mood === 'furious' ? 'angry' : line.mood ?? 'neutral', left: Math.max(1.8, sec + 0.9), live: sec, cust: !!line.cust, a: line.tier === 'A', angry: line.hit || /furious|angry/.test(line.mood ?? '') });
   }
@@ -40,6 +40,7 @@ export class Bubbles {
     const t = document.createElement('span'); t.textContent = b.dots ? '…' : b.text;
     if (b.vol) { b.now = document.createElement('em'); b.rest = document.createElement('em'); b.rest.className = 'rest'; b.rest.textContent = b.text; t.replaceChildren(b.now, b.rest); } // 對手戲：一個字一個字出來，框先留好大小
     b.box.append(b.name, t);
+    if (b.line?.gloss && !b.dots) { const g = document.createElement('small'); g.className = 'gloss'; g.textContent = b.line.gloss; b.box.append(g); } // 台語的國語意思
     b.tail = document.createElement('i'); b.el.append(b.tail);
     b.el.style.visibility = 'hidden';
     this.root.append(b.el);
@@ -112,7 +113,7 @@ export class Bubbles {
       if (n < this.max) {
         const on = b.p.front && b.p.x > -10 && b.p.x < W + 10 && b.p.y > 0 && b.p.y < H;
         const small = !b.dots && !b.a && b.person && b.p.d > FAR;
-        if (small !== !!b.small) { b.small = small; b.el.classList.toggle('tiny', small); b.box.lastChild.textContent = small ? '…' : b.text; if (small) b.svg?.remove(); b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; if (!small) this.#measure(b); }
+        if (small !== !!b.small) { b.small = small; b.el.classList.toggle('tiny', small); b.name.nextSibling.textContent = small ? '…' : b.text; if (small) b.svg?.remove(); b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; if (!small) this.#measure(b); }
         if (on) at = this.#above(b, taken, W, H);
         else if (!b.dots && !small && !b.cust) at = this.#edge(b, taken, W, H);
         mode = at ? (on ? 'head' : 'edge') : b.live > 0 && !b.dots && (b.a || b.cust) ? 'bottom' : 'hide';
@@ -125,7 +126,7 @@ export class Bubbles {
       }
       if (b.mode === null) {
         b.mode = mode; b.want = null; b.x = null;
-        if (mode === 'bottom') { s.hud.subtitle(b.who, b.text, b.live); b.sub = true; } else if (b.sub) { s.hud.subTimer = 0.01; b.sub = false; }
+        if (mode === 'bottom') { s.hud.subtitle(b.who, b.line?.gloss ? `${b.text}（${b.line.gloss}）` : b.text, b.live); b.sub = true; } else if (b.sub) { s.hud.subTimer = 0.01; b.sub = false; }
         b.name.hidden = mode !== 'edge' || !b.who;
         if (mode === 'edge' || b.wide) { b.wide = mode === 'edge'; b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; if (b.mood === 'furious') this.#measure(b); }
       }
