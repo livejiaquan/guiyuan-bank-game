@@ -22,11 +22,12 @@ export class Bubbles {
     document.getElementById('hud').prepend(this.root);
   }
 
+  get mine() { return this.s.bail?.ui ?? this.s.sceneplay?.choices ?? this.s.react.greet?.ui; } // 你講的話寫在哪裡：回話泡泡
   clear() { for (const b of this.list) b.el.remove(); this.list = []; }
   get max() { return innerWidth < 741 || innerHeight < 521 ? 2 : 3; }
 
   show(who, text, sec, line) {
-    if (line.own) return (this.s.sceneplay?.choices ?? this.s.react.greet?.ui)?.speak(line, sec); // 對手戲裡你自己講的話
+    if (line.own) return this.mine?.speak(line, sec); // 對手戲裡你自己講的話
     const person = line.anchor ?? line.person ?? null, call = /廣播/.test(who);
     if (PREF.sub === 'bottom' || !(person?.getHeadPosition || call)) return this.s.hud.subtitle(who, line.gloss ? `${text}（${line.gloss}）` : text, sec);
     this.list = this.list.filter((b) => { if (b.person !== person || b.call !== call) return true; b.el.remove(); return false; });
