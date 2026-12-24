@@ -7,7 +7,7 @@
     python3 tools/gen_voices.py --provider gemini --redo keys.txt        # 這些 key 重錄（一行一個）
 
     python3 tools/gen_voices.py --provider gemini --scenes src/data/scenes --dry-run    # 對手戲劇本：句數、估價、誰用哪個聲音
-    python3 tools/gen_voices.py --provider gemini --scenes src/data/scenes --cap-ntd N  # 開錄；沒有明講上限就不錄
+    python3 tools/gen_voices.py --provider gemini --scenes src/data/scenes --cap-ntd N  # 開錄；沒有明講上限就不錄。id 和字都沒變的沿用舊音檔
 
 對手戲的聲音照劇本 cast.voice，跟同一段的同事撞聲音的改用 gemini-voices.json 的 _scene；玩家、襄理、珮珮姐、阿龍用 gemini-voices.json 裡同一個聲音。
 
@@ -125,6 +125,11 @@ def scene_report(clips):
 
 def clip_hash(clip):
     return "g" + hashlib.sha1("|".join([MODEL, PROCESS, cast(clip), style(clip), say(clip)]).encode()).hexdigest()[:11]
+
+
+def scene_hash(clip):
+    """對手戲只認字和聲音：劇本改了演法（how）、字沒改，就沿用錄好的，不再花錢。後面接完整的 hash，才知道演法有沒有改過。"""
+    return hashlib.sha1("|".join([MODEL, PROCESS, cast(clip), say(clip)]).encode()).hexdigest()[:10] + ":" + clip_hash(clip)
 
 
 def guess_ntd(clip):
@@ -301,12 +306,24 @@ def main(argv):
         clips = [c for c in clips if c["key"] in pick]
     if a.scenes:
         scene_report(clips)
-    todo = [c for c in clips if c["key"] in redo or lock.get(c["key"]) != clip_hash(c) or not (out / f"{c['key']}.mp3").exists()]
+    stamp = scene_hash if a.scenes else clip_hash
+    same = (lambda c: lock.get(c["key"], "").split(":")[0] == stamp(c).split(":")[0]) if a.scenes else (lambda c: lock.get(c["key"]) == stamp(c))
+    todo = [c for c in clips if c["key"] in redo or not same(c) or not (out / f"{c['key']}.mp3").exists()]
+    if a.scenes:
+        skip = {c["key"] for c in todo}
+        keep = [c for c in clips if c["key"] not in skip]
+        gone = [k for k in lock if k not in live]
+        print(f"沿用 {len(keep)} 句（其中 {sum(lock[c['key']] != stamp(c) for c in keep)} 句演法有改、字沒改，想照新演法重錄就用 --redo），新錄 {len(todo)} 句；劇本裡已經沒有的舊句子 {len(gone)} 句（音檔留著）")
+        for c in keep:  # 刪掉又加回來的句子，清單要補回去；消音的詞照現在的劇本
+            old = manifest.get(c["key"]) or {"seconds": round((out / f"{c['key']}.mp3").stat().st_size / 6000, 2)}
+            if old.get("mute") != c.get("mute"):
+                old = {"seconds": old["seconds"], **({"mute": c["mute"]} if c.get("mute") else {})}
+            manifest[c["key"]] = old
     purse = Purse(a.cap_ntd, SCENE_SPEND if a.scenes else SPEND)
     print(f"共 {len(clips)} 句，要錄 {len(todo)}，估 NT${sum(map(guess_ntd, todo)):.0f}；已記帳 NT${purse.d['ntd']:.2f}／上限 {a.cap_ntd:.0f}", flush=True)
-    if a.dry_run or not todo:
+    if a.dry_run:
         return 0
-    token, gate, mu = Token(), Gate(), threading.Lock()
+    gate, mu = Gate(), threading.Lock()
     end, t0, made, failed, why = time.monotonic() + a.max_minutes * 60, time.monotonic(), 0, {}, []
 
     def save():
@@ -324,6 +341,12 @@ def main(argv):
             tmp = p.with_suffix(".tmp")
             tmp.write_text(json.dumps(dict(sorted(d.items())), ensure_ascii=False, indent=0), encoding="utf-8")
             tmp.replace(p)
+
+    if not todo:
+        if a.scenes:
+            save()
+        return 0
+    token = Token()
 
     def one(clip):
         nonlocal made
@@ -354,7 +377,7 @@ def main(argv):
                 gate.good()
                 with mu:
                     manifest[k] = {"seconds": sec, **({"mute": clip["mute"]} if a.scenes and clip.get("mute") else {})} if k.startswith(("t_", "sc_")) else {"text": clip["say"], "seconds": sec}  # 字幕另外有的只留秒數
-                    lock[k] = clip_hash(clip)
+                    lock[k] = stamp(clip)
                     made += 1
                     if made % 20 == 0:
                         save()
