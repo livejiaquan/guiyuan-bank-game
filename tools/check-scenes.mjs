@@ -230,7 +230,7 @@ if (docs) {
   const flow = new Map();
   for (const s of all) for (const [k, n] of ends(s)) for (const x of n.end.set ?? []) { const m = flow.get(x) ?? flow.set(x, new Map()).get(x); m.set(s, [...(m.get(s) ?? []), k]); }
   const wants = (x) => all.filter((s) => s.needs.includes(x));
-  const row = (x) => `| \`${x}\` | ${[...flow.get(x)].map(([s, ks]) => `${link(s.id)}（${ks.length === ends(s).length ? '每種收場都設，含被打和你走掉' : ks.map((k) => `\`${k}\``).join('、')}）`).join('、')} | ${wants(x).map((s) => link(s.id)).join('、') || '還沒有人用'} |`;
+  const row = (x) => `| \`${x}\` | ${[...flow.get(x)].map(([s, ks]) => `${link(s.id)}（${ks.length === ends(s).length ? '每種收場都設，含被打和你走掉' : ks.map((k) => `\`${k}\``).join('、')}）`).join('、')} | ${wants(x).map((s) => link(s.id)).join('、') || '目前沒有劇本用到'} |`;
   const names = [...flow.keys()].sort((a, b) => !wants(a).length - !wants(b).length || (a < b ? -1 : 1));
   const plan = all.filter((s) => s.arc || s.needs.length || s.slot || s.with).sort((a, b) => ((a.arc ?? '~') < (b.arc ?? '~') ? -1 : (a.arc ?? '~') > (b.arc ?? '~') ? 1 : 0) || a.needs.length - b.needs.length || (a.id < b.id ? -1 : 1));
   const next = (s) => [...new Set(ends(s).map(([, n]) => n.end.later).filter(Boolean).map((l) => `${link(l.scene)}，${l.after} 秒後`))].join('、');
