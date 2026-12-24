@@ -21,7 +21,7 @@ const smooth = (v) => { const t = clamp(v); return t * t * (3 - 2 * t); };
 const easeOut = (v) => 1 - (1 - clamp(v)) ** 3;
 const bump = (t, a, b, c, d) => smooth((t - a) / (b - a)) * (1 - smooth((t - c) / (d - c)));
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), inverse = new THREE.Matrix4();
+const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), inverse = new THREE.Matrix4();
 
 // ================= 手勢 =================
 // 座標在胸口那根骨頭上：肩膀 (±0.186, 0.514, 0)、臉 (0, 0.735, 0.15)、手臂長 0.53。A 是主要那隻手（寫在 +x 那邊，左撇子整組鏡射）、B 是另一隻。
@@ -38,10 +38,10 @@ const G = {
   jab: { // 食指連點你
     A: [[0.22, 0.50, 0.23, -0.6, -0.30, FIST, 1, 0.15], [0.18, 0.55, 0.60, -0.9, 0, FIST, 1, 0]], B: [DOWN_FIST, DOWN_FIST], aim: 1, hold: 0.45,
     r: { lean: 0.10, chX: -0.02, chY: 0.04, jut: 0.01, nod: -0.05, sh: 0.012 }, s: { lean: 0.27, chX: 0.10, chY: -0.48, jut: 0.05, nod: 0.02, sh: 0.02, hipZ: 0.05 }, z: 0.12 },
-  thrust: { once: 2.75, hit: 0.40, z: 0.24, zAt: 0.12, aim: 1, keys: [ // 整隻手臂伸直指到你臉前面，停住，收回去再連點三下
+  thrust: { once: 2.75, hit: 0.42, z: 0.24, zAt: 0.12, aim: 1, keys: [ // 整隻手臂伸直指到你臉前面，停住，收回去再連點三下
     [0, { A: [0.23, 0.42, 0.22, -0.4, 0, FIST, 0.6, 0.2], B: DOWN_FIST, s: { lean: 0.05, nod: -0.05 } }],
     [0.28, { A: [0.27, 0.56, 0.12, -0.6, -0.4, FIST, 1, 0.5], B: DOWN_FIST, k: 0.2, s: { lean: 0.0, chX: -0.07, chY: 0.24, nod: -0.10, sh: 0.03 } }],
-    [0.40, { A: [0.18, 0.55, 0.60, -0.95, 0, FIST, 1, 0], B: [0.25, 0.10, 0.02, 0.1, 0.1, FIST, 0, 0.6], k: 1, s: { lean: 0.36, chX: 0.13, chY: -0.72, jut: 0.06, sh: 0.02, hipZ: 0.07 } }],
+    [0.42, { A: [0.18, 0.55, 0.60, -0.95, 0, FIST, 1, 0], B: [0.25, 0.10, 0.02, 0.1, 0.1, FIST, 0, 0.6], k: 1, s: { lean: 0.36, chX: 0.13, chY: -0.72, jut: 0.06, sh: 0.02, hipZ: 0.07 } }],
     [1.05, { A: [0.18, 0.55, 0.60, -0.95, 0, FIST, 1, 0], B: [0.25, 0.10, 0.02, 0.1, 0.1, FIST, 0, 0.6], k: 1, s: { lean: 0.38, chX: 0.11, chY: -0.62, jut: 0.06, tilt: 0.05, sh: 0.02, hipZ: 0.07 } }],
     [1.22, { A: [0.22, 0.52, 0.30, -0.9, -0.3, FIST, 1, 0.1], B: DOWN_FIST, k: 0.9, s: { lean: 0.30, chX: 0.04, chY: -0.14, jut: 0.04 } }],
     [1.33, { A: [0.18, 0.55, 0.60, -0.95, 0.05, FIST, 1, 0], B: DOWN_FIST, k: 1, s: { lean: 0.35, chX: 0.12, chY: -0.62, jut: 0.06, nod: 0.05, hipZ: 0.06 } }],
@@ -318,10 +318,13 @@ export function baseAction(p) {
   return null;
 }
 
-export function perform(p, pose, dt, t) {
+export function perform(p, pose, dt, t) { play(p, pose, dt, t); p._swap = p._cut; }
+function play(p, pose, dt, t) {
   const home = p.shift; let wantX = 0, wantZ = 0, wantYaw = 0;
   if (p._pointAt) p._pointAt.k = 0;
   if (p._plant) p._plant[0] = p._plant[1] = 0;
+  if (p._grab) p._grab.k = 0;
+  if (!p._reel && p._lead) p._lead = null;
   if (p._fall) { fall(p, pose); return; }
   const locked = LOCKED.test(p._action);
   let talk = p._talk;
@@ -409,7 +412,10 @@ function choose(p, talk, left) {
 const CH = ['lean', 'chX', 'nod', 'jut', 'hipZ', 'lift'], MIRRORED = ['chY', 'twist', 'sway', 'tilt', 'turn', 'hipX', 'hipRoll'];
 const hand8 = [0, 0, 0, 0, 0, 0, 0, 0];
 
+// 沒說是什麼情緒（voice.js 直接播聲音）：照現在的表情猜
+const FACE_MOOD = { furious: 'furious', angry: 'angry', smug: 'smug', happy: 'cheerful', sad: 'plead', crying: 'plead', shocked: 'scared', bored: 'complain' };
 function act(p, talk, pose, t) {
+  talk.mood ??= FACE_MOOD[shownFace(p)] ?? 'neutral';
   const mood = MOODS[talk.mood] ?? MOODS.neutral, me = styleOf(p);
   const speed = me.speed * mood.speed;
   // 情緒寫在臉上，講完還原
@@ -535,8 +541,25 @@ function aim(p, eye, side, h, k) {
   h[0] = mix(h[0], side * (v2.x + v1.x * reach), k); h[1] = mix(h[1], v2.y + v1.y * reach, k); h[2] = mix(h[2], v1.z * reach, k);
 }
 
+// 指到鏡頭前面的那隻手慢慢變大、收回來再變回去
+function nearHand(at, i, hand, distance, dt) {
+  const big = 1 + (at.i === i ? at.big * at.k * smooth((distance - 0.44) / 0.08) : 0), now = hand.scale.x;
+  if (now !== big) hand.scale.setScalar(Math.abs(big - now) < 0.002 ? big : now + (big - now) * (1 - Math.exp(-dt * 26)));
+}
+
 // person.js 解手臂之前叫：身體這一格轉到哪裡已經知道了，照新的方向瞄（不然轉身的時候手指會慢一格）
-export function aimNow(p, i, target, shoulder) {
+// 瞄準、貼檯面、扶東西的修正突然不見（換招）時，差的那一段慢慢收掉，手才不會彈一下
+export function aimNow(p, i, target, shoulder, dt) {
+  const F = (p._fix ??= [0, 1].map(() => ({ was: new THREE.Vector3(), rest: new THREE.Vector3() })))[i];
+  v3.copy(target);
+  aimAt(p, i, target, shoulder);
+  v3.subVectors(target, v3); // 這一格修正了多少
+  if (p._swap) F.rest.add(F.was).sub(v3);
+  F.was.copy(v3);
+  if (F.rest.lengthSq() > 1e-7) { target.add(F.rest); F.rest.multiplyScalar(Math.exp(-dt * 15)); }
+  if (p._pointAt) nearHand(p._pointAt, i, p._model.arms[i].hand, target.distanceTo(shoulder), dt);
+}
+function aimAt(p, i, target, shoulder) {
   const at = p._pointAt, flat = p._plant?.[i];
   if (flat > 0 && p._desk) { // 手掌拍在、撐在檯面上：對準檯面裡面 17 公分的地方，玩家才看得到
     const b = p.barrier; v1.copy(target).applyMatrix4(p._model.chest.matrixWorld);
@@ -544,6 +567,12 @@ export function aimNow(p, i, target, shoulder) {
     const wide = b.z * (p._last.x - v1.x) - b.x * (p._last.z - v1.z) + (i ? 0.25 : -0.25); // 兩手分開，在身體兩側
     v1.x += b.x * go + b.z * wide; v1.z += b.z * go - b.x * wide; v1.y = b.top + 0.032;
     target.lerp(v1.applyMatrix4(p._desk), flat);
+  }
+  const hold = p._grab;
+  if (hold?.i === i && hold.k > 0) { // 扶著東西
+    if (!p._desk) p.group.updateMatrixWorld();
+    target.lerp(v1.copy(hold.at).applyMatrix4(p._desk ?? inverse.copy(p._model.chest.matrixWorld).invert()), hold.k);
+    return;
   }
   if (!at || at.i !== i || !(at.k > 0)) return;
   if (!p._desk) p.group.updateMatrixWorld();
@@ -623,26 +652,48 @@ function fidget(p, pose, dt, t) {
 
 // ================= 被打到：努力站穩 =================
 // 遊戲那邊（mayhem/bodies.js）打到人時叫。dx、dz 是他自己座標裡往哪邊被打（z- 是往後），S 是力道 0～1，type：flinch｜stagger｜hop｜spin
-export function startReel(p, type, dx, dz, S, zone) {
-  const old = p._reel ? { x: p.shift.x, z: p.shift.z } : null;
-  p._reel = { type, dx, dz, S, zone, t: 0, side: rand() < 0.5 ? -1 : 1, from: { x: old?.x ?? p.shift.x, z: old?.z ?? p.shift.z }, far: type === 'flinch' ? 0.05 : type === 'hop' ? 0.16 : 0.16 + 0.46 * S, phase: rand() * 6 };
+export function startReel(p, type, dx, dz, S, zone, room) {
+  const far = Math.min(room?.far ?? 9, type === 'flinch' ? 0.05 : type === 'hop' ? 0.16 : room ? 9 : 0.16 + 0.46 * S), want = room ? Math.max(far, room.bump ? 0.5 : 0) : far;
+  // 退多遠就分幾步：一步大約 35 公分，越後面越小
+  const steps = far > 0.72 ? 3 : far > 0.46 ? 2 : 1, big = clamp((want - 0.4) / 0.5), run = steps === 1 ? 0.46 : 0.29 * steps + 0.06;
+  p._reel = { type, dx, dz, S, zone, t: 0, side: rand() < 0.5 ? -1 : 1, from: { x: p.shift.x, z: p.shift.z }, far, steps, big, run, grab: room?.grab ?? null, bump: !!room?.bump && big > 0.1, phase: rand() * 6 };
+  const R = p._reel; R.back = run + mix(0.49, 1.15, big); R.home = Math.max(1, (Math.hypot(R.from.x + dx * far, R.from.z + dz * far)) / 0.55); R.end = Math.max(2.7, R.back + R.home + 0.35);
+  if (R.grab) { // 離哪隻手近就用哪隻手
+    const y = p.group.rotation.y, gx = R.grab.x - p._last.x, gz = R.grab.z - p._last.z; R.hand = Math.cos(y) * gx - Math.sin(y) * gz - (R.from.x + dx * far) >= 0 ? 1 : -1;
+  }
   p._cut = true;
   if (p._talk && type !== 'flinch') p._talk.over = true;
 }
+const SHARE = [[1], [0.58, 0.42], [0.42, 0.33, 0.25]];
+// 一步一步地退，不是滑過去
+function travel(R, t) {
+  if (R.steps === 1) return easeOut(t / 0.46);
+  let sum = 0; SHARE[R.steps - 1].forEach((s, i) => { sum += s * smooth((t - 0.02 - 0.27 * i) / 0.33); });
+  return sum;
+}
 
 function reel(p, pose, dt) {
-  const R = p._reel, { S, dx, dz, side, type } = R;
+  const R = p._reel, { S, dx, dz, side, type, big } = R;
   const t = (R.t += dt);
-  const small = type === 'flinch', end = small ? 0.8 : 2.7;
-  if (t > end) { p._reel = p._lame = null; p._cut = true; p._gaze = null; if (p._face2) { p._face2 = null; p._refreshFace(); } return; }
+  const small = type === 'flinch', end = small ? 0.8 : R.end;
+  if (t > end) { p._reel = p._lame = p._lead = null; p._cut = true; p._gaze = null; if (p._face2) { p._face2 = null; p._refreshFace(); } if (R.mad) simmer(p, MOODS.angry); return; }
   const A = small ? 0.35 : mix(0.55, 1.15, S);
-  // 身體被推出去：很快到最遠，停一下，再走回來
-  const out = easeOut(t / 0.46), back = smooth((t - 0.95) / 1.0);
-  const go = R.far * out * (1 - back);
-  p.shift.x = R.from.x * (1 - out) + dx * go; p.shift.z = R.from.z * (1 - out) + dz * go; p.shift.yaw *= Math.exp(-dt * 5);
+  if (p._walk.moving) R.far *= Math.exp(-dt * 3); // 他自己走掉了：不要再拖著往後
+  // 身體被推出去：一步一步退，停一下，再走回來
+  const out = travel(R, t), back = smooth((t - R.back) / R.home), go = R.far * out;
+  p.shift.x = (R.from.x + dx * go) * (1 - back); p.shift.z = (R.from.z + dz * go) * (1 - back); p.shift.yaw *= Math.exp(-dt * 5);
+  const ahead2 = R.far * Math.max(0, travel(R, t + 0.13) - out) * big; // 腳先踩到重心要去的地方
+  (p._lead ??= { x: 0, z: 0 }).x = dx * ahead2; p._lead.z = dz * ahead2;
   // 上半身先被甩過去，再拉回來過頭，慢慢停
   const whip = Math.exp(-3.4 * t) * Math.sin(8.2 * t) * 1.35 * A, late = Math.exp(-3.2 * Math.max(0, t - 0.06)) * Math.sin(8.2 * Math.max(0, t - 0.06)) * 1.35 * A;
-  const low = bump(t, 0.05, 0.28, 0.7, 1.3) * A;
+  const low = bump(t, 0.05, 0.28, R.run + 0.24, R.run + 0.84) * A;
+  if (big > 0) {
+    // 退的時候上半身一直往那邊倒、膝蓋彎著追；停下來（或撞到東西）再往回一折
+    const m = bump(t, 0.02, 0.16, R.run - 0.12, R.run + 0.14) * big, stop = Math.max(0, t - R.run + 0.06), j = Math.exp(-4.5 * stop) * Math.sin(10 * stop) * big * (R.bump ? 1.3 : 0.8);
+    const wob = Math.sin(t * TAU / 0.54 + R.phase) * m;
+    pose.lean += dz * 0.30 * m - dz * 0.34 * j; pose.sway -= dx * 0.30 * m - dx * 0.30 * j + 0.13 * wob; pose.chZ -= 0.10 * wob; pose.chY += 0.24 * wob;
+    pose.nod += 0.22 * m - dz * 0.25 * j; pose.lift -= 0.045 * m + 0.05 * Math.max(0, j); pose.hipX += 0.03 * wob;
+  }
   pose.lean += dz * 0.42 * whip + 0.10 * low; pose.sway -= dx * 0.42 * whip;
   pose.chX += dz * 0.30 * late + (small ? 0 : 0.12 * low); pose.chZ -= dx * 0.28 * late;
   pose.chY += side * 0.42 * late * (R.zone === 'body' ? 1 : 0.6); pose.twist += side * 0.16 * whip;
@@ -652,10 +703,10 @@ function reel(p, pose, dt) {
   pose.lift -= 0.075 * low;
   if (!small && type !== 'hop') {
     // 手張開划兩下找平衡，左右不同步
-    const w = bump(t, 0.02, 0.16, 0.75, 1.25), fade = Math.exp(-1.6 * t);
+    const w = bump(t, 0.02, 0.16, mix(0.75, R.run + 0.05, big), mix(1.25, R.run + 0.5, big)), fade = Math.exp(-1.6 * t * (1 - 0.75 * big)), wide = 1 + 0.5 * big;
     for (const s of [-1, 1]) {
       const a = 9.5 * t + R.phase + (s > 0 ? 0 : 2.1), high = s === side ? 0.10 : -0.04;
-      arm(p, pose, s, [0.40 + 0.07 * Math.sin(a), 0.42 + high + 0.20 * Math.cos(a) * fade, 0.08 - dz * 0.20 + 0.17 * Math.sin(a) * fade, -1.0, -0.5, -0.05, 0, 0.35], w, false);
+      arm(p, pose, s, [0.40 + 0.07 * Math.sin(a), 0.42 + high + 0.20 * wide * Math.cos(a) * fade, 0.08 - dz * 0.20 + 0.17 * wide * Math.sin(a) * fade, -1.0, -0.5, -0.05, 0, 0.35], w, false);
     }
   }
   if (type === 'hop') {
@@ -667,8 +718,8 @@ function reel(p, pose, dt) {
     arm(p, pose, -side, [0.02, 0.0, 0.33, 0.3, 0.3, 0.6, 0, 0.2], up * 0.9, false);
   } else p._lame = null;
   // 站穩了：抬頭瞪回去，胸口起伏、拳頭握著（長輩和害怕的人只是喘口氣）
-  if (!small && t > 0.8) {
-    const k = bump(t, 0.85, 1.25, 2.2, 2.7), mad = styleOf(p).old || p._expression === 'sad' ? 0 : 1;
+  if (!small && t > R.run + 0.34) {
+    const k = bump(t, R.run + 0.39, R.run + 0.79, end - 0.5, end), mad = styleOf(p).old || p._expression === 'sad' ? 0 : 1;
     const y = p.group.rotation.y, wx = -(dx * Math.cos(y) + dz * Math.sin(y)), wz = -(-dx * Math.sin(y) + dz * Math.cos(y));
     if (p._hasTarget) p._gaze = p._target; else p._gaze = look2.set(p._last.x + wx * 2.5, 1.6, p._last.z + wz * 2.5);
     const heave = Math.sin(t * 7.5);
@@ -676,7 +727,17 @@ function reel(p, pose, dt) {
     if (mad) {
       pose.lean += 0.10 * k; pose.jut += 0.04 * k; pose.nod -= 0.03 * k;
       arm(p, pose, 1, DOWN_FIST, k, false); arm(p, pose, -1, DOWN_FIST, k, false);
-      if (!p._face2) { p._face2 = 'angry'; p._refreshFace(); }
+      if (!R.mad) { R.mad = true; p._face2 = 'angry'; p._refreshFace(); }
+    }
+  } else if (!small && !p._face2) { p._face2 = 'shocked'; p._refreshFace(); }
+  // 旁邊有椅背、紅龍、櫃檯：伸手扶住，身體往那邊靠，站穩了才放手
+  if (R.grab && !small && type !== 'hop') {
+    const k = bump(t, R.run * 0.55, R.run + 0.02, R.back - 0.1, R.back + 0.35), i = R.hand > 0 ? 1 : 0;
+    if (k > 0 && !busyHand(p, pose, i)) {
+      arm(p, pose, R.hand, [0.34, 0.22, 0.12, -1.3, -0.6, 0.35, 0, 0.35], k, false);
+      const g = (p._grab ??= { i: 0, k: 0, at: new THREE.Vector3() }); g.i = i; g.k = k; g.at.set(R.grab.x, R.grab.y + 0.035, R.grab.z);
+      pose.sway -= R.hand * 0.13 * k; pose.lean += 0.06 * k; pose.hipX -= R.hand * 0.02 * k; pose.lift -= 0.02 * k;
+      pose[i ? 'rSh' : 'lSh'] += 0.02 * k;
     }
   }
 }

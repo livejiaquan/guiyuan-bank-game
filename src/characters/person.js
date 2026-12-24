@@ -110,7 +110,7 @@ class Person {
     this.shift = { x: 0, z: 0, yaw: 0 };
     this._elbow = [new THREE.Vector3(), new THREE.Vector3()];
     this._handAt = [new THREE.Vector3(), new THREE.Vector3()];
-    this._speed = 0;
+    this._speed = this._pushX = this._pushZ = 0;
     this._last = new THREE.Vector3(NaN);
     this._step = new THREE.Vector3();
     this._blink = 1 + (seed % 7) * 0.5;
@@ -175,18 +175,16 @@ class Person {
   // 這句話的錄音開始播了（voice.js 呼叫）：動作的重音對準聲音的重音。沒有先 speak() 的話，照現在的表情自己演
   hear(buffer) {
     if (this._disposed) return;
-    if (!this._talk || this._talk.over || this._talk.heard) this.speak({ mood: this._moodNow(), seconds: buffer?.duration });
+    if (!this._talk || this._talk.over || this._talk.heard) this.speak({ mood: null, seconds: buffer?.duration });
     this._talk.heard = { buffer, at: this._talk.t };
-  }
-  _moodNow() {
-    return { furious: 'furious', angry: 'angry', smug: 'smug', happy: 'cheerful', sad: 'plead', crying: 'plead', shocked: 'scared', bored: 'complain' }[this._actionExpression ?? this._expression] ?? 'neutral';
   }
   // ---- 被打的反應（mayhem/bodies.js 呼叫）----
   // 站得住的：踉蹌、扶一下、站穩瞪回去。dir 世界方向、S 力道 0～1、type flinch｜stagger｜hop。演技還沒載好回 false，那邊用自己的舊做法
-  reel(type, dir, S, zone) {
+  // room：{ far 能退多遠, grab 可以扶的地方（世界座標）, bump 被擋住 }，bodies.js 先算好
+  reel(type, dir, S, zone, room) {
     if (!acting || this._pose.sit > 0.3) return false;
     const y = this.group.rotation.y, c = Math.cos(y), s = Math.sin(y);
-    acting.startReel(this, type, dir.x * c - dir.z * s, dir.x * s + dir.z * c, S, zone);
+    acting.startReel(this, type, dir.x * c - dir.z * s, dir.x * s + dir.z * c, S, zone, room);
     return true;
   }
   // 倒下去的：state 見 performance.js 的 fall()，每格更新；null 是起來了。回傳整個人該傾斜幾度
@@ -435,7 +433,7 @@ class Person {
     // 手舉高、往前伸的時候肩膀跟著抬、跟著往前
     upper.position.set(side * SHOULDER_X, SHOULDER_Y + pose.shoulder + pose[k + 'Sh'] + 0.014 * smooth((target.y - 0.42) / 0.45),
       0.035 * smooth((target.z - 0.22) / 0.3));
-    acting?.aimNow(this, i, target, upper.position); // 指人：用這一格的身體方向重新瞄準
+    acting?.aimNow(this, i, target, upper.position, dt); // 指人：用這一格的身體方向重新瞄準
     if (this._desk) this._liftHand(target);
     // 手再快也有極限（每秒 9 公尺，差不多是出拳）
     const was = this._handAt[i];
@@ -492,11 +490,6 @@ class Person {
     // 手腕再比手慢半拍
     if (dt > 0 && w > 0.5) hand.quaternion.slerp(quat, 1 - Math.exp(-dt * 34));
     else hand.quaternion.copy(quat);
-    const at = this._pointAt;
-    if (at) {
-      const big = 1 + (at.i === i ? at.big * at.k * smooth((distance - 0.44) / 0.08) : 0), now = hand.scale.x;
-      if (now !== big) hand.scale.setScalar(Math.abs(big - now) < 0.002 ? big : now + (big - now) * (1 - Math.exp(-dt * 26)));
-    }
     this._applyHand(this._model.arms[i], side, pose[k + 'Curl'], Math.max(pose[k + 'Index'], i ? Math.max(pose.point, pose.pick) : 0), pose, i);
   }
 
@@ -557,7 +550,7 @@ class Person {
       else {
         // 站著：兩腳跟肩膀差不多寬，一腳前一腳後差一點點
         lx = side * (0.105 + LEG * Math.sin(pose.spread)) * sx; lz = side * 0.022 * Math.sin(this._phase * 3) * sz;
-        [lx, lz] = [lx * bc + lz * bs + B.x, -lx * bs + lz * bc + B.z];
+        [lx, lz] = [lx * bc + lz * bs + B.x + (this._lead?.x ?? 0), -lx * bs + lz * bc + B.z + (this._lead?.z ?? 0)]; // _lead：踉蹌時腳要踩到身體前面去接住
       }
       const x = gx + cos * lx + sin * lz, z = gz - sin * lx + cos * lz;
       const away = Math.hypot(F.x - x, F.z - z);
@@ -579,14 +572,14 @@ class Person {
         F.pitch += (W.pitch - F.pitch) * (1 - Math.exp(-dt * 40));
       } else {
         const twist = Math.abs(wrap(face + toe - F.yaw));
-        const hurry = this._reel ? 0.62 : 1;
+        const R = this._reel, going = R && R.t < R.run ? R.big : 0, hurry = R ? 0.62 + 0.18 * going : 1; // 被重擊：步子少而大
         if (F.u < 0 && dt > 0) {
           const settling = walk.weight > 0.05 || F.y > 0.004 || Math.abs(F.pitch) > 0.03;
-          const need = away / (settling ? 0.035 : this._reel ? 0.06 : 0.115) + twist / 0.42;
+          const need = away / (settling ? 0.035 : R ? 0.06 + 0.20 * going : 0.115) + twist / 0.42;
           const theirs = Math.hypot(other.x - other.tx, other.z - other.tz);
           if (F.y > 0.004 || (need > 1 && (other.u < 0 || other.u > 0.85) && (away + twist * 0.2 >= theirs - 1e-4 || other.u >= 0))) {
             F.u = 0; Object.assign(F.from, { x: F.x, z: F.z, yaw: F.yaw, y: F.y, pitch: F.pitch });
-            F.high = Math.min(0.13, 0.03 + 0.16 * away + 0.03 * twist);
+            F.high = Math.min(going ? 0.17 : 0.13, 0.03 + 0.16 * away + 0.03 * twist);
           }
         }
         if (F.u >= 0) {
@@ -604,7 +597,7 @@ class Person {
       const lift = lame ? (lame.i === i ? lame.y : 0) + lame.hop : 0;
       // 世界 → 模型座標（扣掉身體的偏移）
       const wx = F.x - gx, wz = F.z - gz;
-      const ax = cos * wx - sin * wz - B.x, az = sin * wx + cos * wz - B.z;
+      const ax = cos * wx - sin * wz - B.x - this._pushX, az = sin * wx + cos * wz - B.z - this._pushZ;
       F.turn = wrap(F.yaw - face);
       const extra = i ? pose.rightFoot : pose.leftFoot; // 點腳、踮腳
       const roll = F.pitch + extra * (1 - free);
@@ -742,6 +735,7 @@ class Person {
     hips.rotation.set(tip?.x ?? 0, pose.hipYaw + (tip?.y ?? 0), pose.hipRoll + (tip?.z ?? 0));
     chest.rotation.set(pose.chX, pose.chY, pose.chZ);
     chest.position.set(0, -CHEST_PIVOT, 0).applyQuaternion(chest.quaternion).add(axisY.set(0, CHEST_PIVOT, 0));
+    if (this.barrier) this._traceSpine(); // 先算好會被櫃檯推開多少，腿才知道要往哪裡踩
     this._applyLimbs(pose, dt);
     this._applyActionProps(pose);
     if (this._actionMouth !== pose.mouth) {
@@ -794,6 +788,7 @@ class Person {
   // 身體有哪一段進到 barrier 裡，就把整個人沿著反方向推出來。local 是 _offset 剛算好的矩陣
   _keepOut(local) {
     const b = this.barrier;
+    this._pushX = this._pushZ = 0;
     if (!b || !this._spineReady || this._disposed) return;
     // 離得夠遠就不用算（整個人躺平也碰不到）
     const g = this.group.matrixWorld.elements;
@@ -825,9 +820,8 @@ class Person {
     if (need <= 0) return;
     // 世界方向 → 上一層（group）的座標：只轉不縮放
     const wx = -b.x * need, wz = -b.z * need;
-    l[12] += g[0] * wx + g[2] * wz;
-    l[13] += g[4] * wx + g[6] * wz;
-    l[14] += g[8] * wx + g[10] * wz;
+    l[12] += this._pushX = g[0] * wx + g[2] * wz;
+    l[14] += this._pushZ = g[8] * wx + g[10] * wz; // 腳不跟著被推（_legs 會扣掉）
   }
 
   // 量這一格實際移動了多少，換算成步伐：走多快腳就邁多大，所以腳不滑

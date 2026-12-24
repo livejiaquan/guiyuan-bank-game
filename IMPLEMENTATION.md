@@ -136,6 +136,7 @@ node tools/coin-test.mjs                # 會跑的 1 元
 node tools/absurd-test.mjs              # 八個荒唐事件（ONLY=goat,coins 只跑幾個）
 node tools/combo-test.mjs               # 武器 × 荒唐事件 × 對打接在一起的部分（ONLY=robber,rally 只跑幾個）
 node tools/weapons-fps.mjs               # 平常／5 具屍體／加上連發／零錢倒滿地的畫格數對照，要單獨跑
+node tools/stagger-check.mjs             # 重擊踉蹌：在真的場景裡從各方向打，量退多遠、跨幾步、有沒有退進家具（要 dev server）
 node tools/motion-check.mjs              # 人物動作量測：腳滑、關節最快轉速、突跳、左右手同步、穿地板（DETAIL=1 列出每次突跳）
 JOBS='[…]' node tools/motion-shots.mjs 資料夾   # 動作的連續影格或影片，欄位見檔頭
 node tools/motion-lobby.mjs out.mp4      # 真遊戲的大廳錄影

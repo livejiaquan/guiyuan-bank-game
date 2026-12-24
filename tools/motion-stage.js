@@ -69,11 +69,16 @@ const desk = new THREE.Group();
 desk.add(solid(3.4, 1.05, 0.95, 0, 0.525, 0.05, '#f1efe8'), solid(3.4, 0.05, 1.15, 0, 1.075, 0.05, '#3f6d5b'));
 scene.add(desk);
 const chair = solid(0.6, 0.45, 0.5, 0, 0.225, -1.25, '#7c9a88'); chair.visible = false; scene.add(chair);
+// 大廳：後面一排椅子、右後方一根紅龍，踉蹌的時候有東西可以扶
+const hall = new THREE.Group(), BOXES = [[-1.5, -0.42, -2.62, -2.12, 0.86], [0.42, 0.54, -2.02, -1.90, 0.95]];
+hall.add(solid(1.08, 0.1, 0.5, -0.96, 0.42, -2.30, '#c8202c'), solid(1.08, 0.44, 0.07, -0.96, 0.64, -2.16, '#c8202c'), solid(0.9, 0.4, 0.06, -0.96, 0.2, -2.3, '#555b60'), solid(0.05, 0.92, 0.05, 0.48, 0.46, -1.96, '#c9a24a'), solid(0.3, 0.03, 0.3, 0.48, 0.015, -1.96, '#c9a24a'));
+scene.add(hall);
 
 // ---------- 狀態 ----------
 const S = { t: 0, person: null, index: 0, mood: 'furious', place: 'counter', walk: 0, lineEnd: 0, audio: null, slow: 1, loop: null, hits: 0 };
 const nope = () => {};
-const mock = { // 被打的反應直接用遊戲裡那一份（mayhem/bodies.js），聲音和道具換成空的
+const mock = {
+  s: { branch: { colliders: [] } }, world: { ready: true, groundY: (x, y, z) => mock.s.branch.colliders.find((c) => x >= c.minX && x <= c.maxX && z >= c.minZ && z <= c.maxZ)?.top ?? 0 }, // 被打的反應直接用遊戲裡那一份（mayhem/bodies.js），聲音和道具換成空的
   clock: 0, react: null, puff: nope, shake: nope, sound: { one: nope, vocal: nope, body: nope }, breakables: { pushAt: nope }, infoOf: () => ({}), canSlapstick: () => false,
   projectiles: { targets: [], list: [], remove: (p) => p.mesh?.removeFromParent(),
     spawn: (kind, pos, vel, { mesh } = {}) => { const m = mesh ?? new THREE.Object3D(); if (mesh) scene.add(m); const p = { mesh: m, vel, K: { snd: 'soft' }, resting: false, t: 0 }; mock.projectiles.list.push(p); return p; } },
@@ -90,6 +95,7 @@ function setPerson(i) {
 }
 function setPlace(place) {
   S.place = place; const p = S.person;
+  hall.visible = place === 'free'; mock.s.branch.colliders = place === 'free' ? BOXES.map(([minX, maxX, minZ, maxZ, top]) => ({ minX, maxX, minZ, maxZ, top })) : [];
   desk.visible = place === 'counter'; chair.visible = place === 'sit';
   p.barrier = place === 'counter' ? COUNTER : null;
   p.group.position.copy(SPOT); p.group.rotation.y = 0; p.sitHeight = 0;
@@ -189,7 +195,7 @@ LINES.forEach(([m, t], i) => $('text').append(new Option(`${MOODS.find((x) => x[
 $('who').onchange = (e) => setPerson(+e.target.value);
 $('text').onchange = (e) => { const l = LINES[+e.target.value]; say(l[0], l); };
 for (const [id, name] of MOODS) button('moods', name, () => { const of = LINES.filter((l) => l[0] === id); const l = of[Math.floor(Math.random() * of.length)]; $('text').value = LINES.indexOf(l); say(id, l); }, /furious|angry/.test(id) ? 'go' : '');
-button('acts', '輕推', () => hit('body', 0.35)); button('acts', '打身體', () => hit('body', 0.75)); button('acts', '打頭', () => hit('head', 0.8)); button('acts', '打腳', () => hit('legs', 0.7));
+button('acts', '重擊踉蹌', () => hit('body', 0.88)); button('acts', '輕推', () => hit('body', 0.35)); button('acts', '打身體', () => hit('body', 0.75)); button('acts', '打頭', () => hit('head', 0.8)); button('acts', '打腳', () => hit('legs', 0.7));
 button('acts', '重擊', () => hit('body', 1.4)); button('acts', '打頭倒地', () => hit('head', 1.9)); button('acts', '從背後打', () => hit('body', 1.2, -1)); button('acts', '回嗆', () => say('furious', LINES[1]));
 for (const [id, name] of [['counter', '窗口'], ['free', '大廳站著'], ['walk', '走路'], ['sit', '坐著']]) {
   const b = button('opts', name, () => { setPlace(id); frameAt(CAMS[id]); press($('opts'), b); }); b.dataset.radio = 1; b.setAttribute('aria-pressed', id === 'counter');

@@ -40,7 +40,7 @@ const easeIn = (k) => k * k;
 const easeOut = (k) => 1 - (1 - k) * (1 - k);
 const backOut = (k) => { const c = 1.9; const u = k - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
 const UP = new THREE.Vector3(0, 1, 0);
-const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
+const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
 
 // 各種倒法：down 倒到地上的時間點、lie 躺多久、up 爬起來花多久
 const TUMBLE = {
@@ -66,10 +66,52 @@ export class Bodies {
   }
 
   // 丟東西要瞄的位置：倒在地上的人，位置在他倒下去的地方（邏輯位置可能已經走掉了）
+  // 踉蹌退開的人也一樣：身體不在邏輯位置上，照看得到的位置瞄
   at(person, out) {
     const st = this.active.get(person);
-    if (!st?.anchor) return null;
-    return out.copy(st.anchor);
+    if (st?.anchor) return out.copy(st.anchor);
+    const b = person.shift;
+    if (!b || Math.abs(b.x) + Math.abs(b.z) < 0.15) return null;
+    const y = person.group.rotation.y, c = Math.cos(y), s = Math.sin(y);
+    return out.copy(person.group.position).add(v3.set(c * b.x + s * b.z, 0, -s * b.x + c * b.z));
+  }
+
+  // 往 dir 退 far 公尺，家具、櫃檯、旁邊的人擋在哪裡。回傳 { far 真的能退多少, grab 手可以扶的地方（世界座標）}
+  #room(person, dir, far) {
+    const from = (this.at(person, v3) ?? v3.copy(person.group.position)), x = from.x, z = from.z, pad = 0.27;
+    const boxes = this.m.s?.branch?.colliders ?? [];
+    let free = far, wall = null;
+    for (const c of boxes) {
+      if (c.minZ < -1e4 || c.maxX < x - 2 || c.minX > x + 2 || c.maxZ < z - 2 || c.minZ > z + 2) continue;
+      let t0 = -Infinity, t1 = Infinity;
+      for (const [p, d, a, b] of [[x, dir.x, c.minX - pad, c.maxX + pad], [z, dir.z, c.minZ - pad, c.maxZ + pad]]) {
+        if (Math.abs(d) < 1e-5) { if (p <= a || p >= b) t0 = Infinity; continue; }
+        const m = (a - p) / d, n = (b - p) / d; t0 = Math.max(t0, Math.min(m, n)); t1 = Math.min(t1, Math.max(m, n));
+      }
+      if (t0 >= t1 || t1 <= 0) continue;
+      // 本來就貼著它站：往外退可以，往裡面退不行
+      if (t0 < 0) { if (t1 < -t0) continue; t0 = 0; }
+      if (t0 < free) { free = t0; wall = c; }
+    }
+    for (const t of this.m.projectiles.targets) {
+      const o = t.person; if (o === person || !o.group.visible) continue;
+      const g = o.group.position, ox = g.x - x, oz = g.z - z, along = ox * dir.x + oz * dir.z, off = Math.abs(ox * dir.z - oz * dir.x);
+      if (along > 0 && off < 0.42) free = Math.min(free, Math.max(0, along - 0.5));
+    }
+    // 停下來的地方旁邊有沒有東西可以扶（椅背、紅龍、櫃檯：高度到腰附近）
+    const ex = x + dir.x * free, ez = z + dir.z * free, top = (c, gx, gz) => {
+      const w = this.m.world, cx = (c.minX + c.maxX) / 2, cz = (c.minZ + c.maxZ) / 2, ix = gx + Math.sign(cx - gx) * Math.min(0.05, Math.abs(cx - gx)), iz = gz + Math.sign(cz - gz) * Math.min(0.05, Math.abs(cz - gz));
+      return w?.ready ? w.groundY(ix, 1.4, iz, 1) : -Infinity;
+    };
+    let grab = null, near = 0.72;
+    for (const c of wall ? [wall, ...boxes] : boxes) {
+      if (c.minZ < -1e4) continue;
+      const gx = Math.min(c.maxX, Math.max(c.minX, ex)), gz = Math.min(c.maxZ, Math.max(c.minZ, ez)), d = Math.hypot(gx - ex, gz - ez);
+      if (d >= near || d < 0.05) continue;
+      const y = top(c, gx, gz); if (y < 0.6 || y > 1.25) continue;
+      near = d; grab = { x: gx, y, z: gz };
+    }
+    return { far: free, grab, bump: !!wall };
   }
 
   hatGone(person) { return !!this.memo.get(person)?.hatGone; }
@@ -155,7 +197,10 @@ export class Bodies {
       if (!st.body && type === 'pratfall') { st.restore = person._action; person.setAction('sit'); } // 屁股著地、腳翹起來
     }
     // 站得住的：身體怎麼晃、腳怎麼踩由人物自己平衡（characters/performance.js），這裡只算時間
-    st.own = (type === 'flinch' || type === 'stagger' || type === 'hop') && !!person.reel?.(type, dirWorld, strength, st.zone);
+    // 力道多大就退多遠：輕輕一下半步，快倒的那種退到一公尺（兩三步）；家具擋著就退到那裡、伸手扶
+    const heavy = type === 'stagger' ? clamp01(((strength - 0.3) * 2 / 0.7 - 0.45) / 0.45) : 0;
+    const room = type === 'stagger' && typeof person.reel === 'function' ? this.#room(person, dirWorld, (0.16 + 0.46 * strength) * (1 - heavy) + 1.0 * heavy) : null;
+    st.own = (type === 'flinch' || type === 'stagger' || type === 'hop') && !!person.reel?.(type, dirWorld, strength, st.zone, room);
     if (type === 'spin') st.spinTurns = strength > 0.75 ? 2 : 1;
     if (type === 'chair') st.spinTurns = strength > 0.6 ? 2 : 1;
     return st.total;
