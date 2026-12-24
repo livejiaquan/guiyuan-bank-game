@@ -114,7 +114,7 @@
   },
   "hit": {
       "lines": [
-        {"id": "hit_1", "who": "npc", "text": "你打我？老娘有戴安全帽耶！", "say": "你摃我？恁祖媽戴安全帽的捏！", "gloss": "你摃我？恁祖媽戴安全帽的捏！", "how": "敲敲安全帽，聲音很響，完全沒事", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
+        {"id": "hit_1", "who": "npc", "text": "你打我？恁祖媽有戴安全帽耶！", "say": "你摃我？恁祖媽戴安全帽的捏！", "gloss": "你摃我？恁祖媽戴安全帽的捏！", "how": "敲敲安全帽，聲音很響，完全沒事", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
         {"id": "hit_2", "who": "crowd", "text": "你打我媽？", "say": "你摃阮阿母？", "gloss": "你摃阮阿母？", "how": "第一個衝過來，這次沒有人覺得他在裝", "mood": "furious", "vol": "shout", "cam": "two", "act": "sleeves"},
         {"id": "hit_3", "who": "npc", "text": "不用你！我自己來！", "say": "免你！我家己來！", "gloss": "免你！我家己來！", "how": "把兒子推開，安全帽當保齡球丟過來", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you"}
       ],
