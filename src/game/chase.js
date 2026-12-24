@@ -758,6 +758,7 @@ export class Chase {
 #chaseUi .fl{position:absolute;inset:0;pointer-events:none;opacity:0;background:#fff}
 .chaseSlit{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#07090b 0 23%,rgba(7,9,11,.6) 25%,transparent 29% 73%,rgba(7,9,11,.6) 77%,#07090b 79%);transition:opacity .35s}
 #chaseUi button{position:absolute;left:50%;bottom:calc(30% + env(safe-area-inset-bottom));transform:translateX(-50%);min-width:132px;height:58px;border:3px solid #fff;border-radius:29px;background:#174f8f;color:#fff;font:800 21px/1 inherit;letter-spacing:.1em;pointer-events:auto;box-shadow:0 5px 0 #0c2d55;touch-action:manipulation}
+body:not(.touch) #chaseUi button{bottom:22px;height:46px;min-width:120px;font-size:18px} /* 電腦：靠下緣，準星下面要看得到人 */
 #chaseUi button:active{transform:translate(-50%,4px);box-shadow:0 1px 0 #0c2d55}
 .chaseSlit.hidden,#chaseUi .hidden{display:none;opacity:0}
 body.chased #consoleDeck .deck-keys,body.chased #wpGuard,body.chased #wpSwitch,body.chased #keys{visibility:hidden!important}body.chased #consoleDeck .deck-keys *{visibility:hidden!important}

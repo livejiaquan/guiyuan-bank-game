@@ -33,6 +33,7 @@ export class Player {
     const cuff = new THREE.MeshStandardMaterial({ color: 0xf3f4f0, roughness: 0.5 });  // 挺括白襯衫袖口
     const gold = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.25, metalness: 0.85 });
     const steel = new THREE.MeshStandardMaterial({ color: 0xc8cdd4, roughness: 0.22, metalness: 0.9 });
+    this.look0 = { skin, vest, cuff, gold }; // 握武器的手（mayhem/weapon-models.js）用同一套
     const mk = (side) => {
       const g = new THREE.Group();
       // 深綠制服外袖＋白色襯衫內袖口＋金色袖釦
@@ -322,6 +323,7 @@ export class Player {
         break;
       }
       case 'count': this.handL.position.z -= k * 0.14; this.handR.position.z -= k * 0.14; this.handL.position.x += k * 0.08; this.handR.position.x -= k * 0.08; break;
+      case 'hurt': { const j = Math.exp(-p * 4) * Math.sin(Math.min(1, p * 6) * Math.PI / 2); this.handR.position.y += j * 0.16; this.handR.position.x += j * 0.1; this.handR.position.z += j * 0.06; this.handR.rotation.set(-0.15 + j * 1.1, -0.12, -j * 0.8 + Math.sin(a.t * 34) * 0.05 * (1 - p)); break; } // 中槍：手被震開、抖
       case 'grab': this.handR.position.z -= k * 0.2; this.handR.position.y -= k * 0.12; break;
     }
     if (p >= 1) a.name = null;

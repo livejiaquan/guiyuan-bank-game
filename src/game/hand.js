@@ -33,8 +33,8 @@ export class RightHand {
     else if (had) this.slung = o.sling ? had : null;
     else if (this.slung && this.gear?.mayDraw()) { weapon = this.slung; this.slung = null; auto = true; }
     this.item = item; this.weapon = weapon;
+    this.s.player.offhand = !!weapon; // 右手有武器：按鈕、拿東西的動作換左手做（要在 setHeld 之前，不然東西會放到左手）
     if (item !== old) this.s.player.setHeld(item?.mesh ?? null);
-    this.s.player.offhand = !!weapon; // 右手有武器：按鈕、拿東西的動作換左手做
     this.s.player.holdSlot.visible = !weapon;
     if (weapon !== had) this.gear?.changed(had, weapon, { ...o, auto });
     this.render();
