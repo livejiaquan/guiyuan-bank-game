@@ -14,6 +14,13 @@ const T = {
   left: [1.2, () => P('wp_hit_wood', { at: { x: -4, y: 1.4, z: 0 }, volume: 0.8 })],
   right: [1.2, () => P('wp_hit_wood', { at: { x: 4, y: 1.4, z: 0 }, volume: 0.8 })],
   reload: [0.8, async () => { P('wp_dry', { volume: 0.8 }); await wait(400); P('wp_mag_out', { volume: 0.8 }); await wait(650); P('wp_mag_in', { volume: 0.8 }); await wait(750); P('wp_slide', { volume: 0.8 }); }],
+  // 驗收用的一整段：開三槍、沒子彈、換彈、再各打一發木頭／金屬／玻璃／布
+  show: [1.6, async () => {
+    const shot = () => P('wp_shot', { at: { x: 0.25, y: 1.45, z: 0.5 }, volume: 0.8 });
+    for (let i = 0; i < 3; i++) { shot(); await wait(380); } await wait(300); P('wp_dry', { volume: 0.8 }); await wait(500);
+    P('wp_mag_out', { volume: 0.8 }); await wait(650); P('wp_mag_in', { volume: 0.8 }); await wait(750); P('wp_slide', { volume: 0.8 }); await wait(700);
+    for (const n of ['wood', 'metal', 'glass', 'cloth']) { shot(); await wait(60); P('wp_hit_' + n, { at: { x: 0.6, y: 1.4, z: -2.5 }, volume: 0.8 }); await wait(1100); }
+  }],
   longan: [0.7, async () => { for (let i = 0; i < 2; i++) { P('wp_longan', { volume: 0.8 }); await wait(520); } P('wp_pump', { volume: 0.8 }); }],
   hits: [1.2, async () => { for (const n of ['wood', 'metal', 'glass', 'cloth', 'hard']) { P('wp_shot', { at: { x: 0.25, y: 1.45, z: 0.5 }, volume: 0.8 }); await wait(60); P('wp_hit_' + n, { at: { x: 0.6, y: 1.4, z: -2.5 }, volume: 0.8 }); await wait(940); } }],
 };

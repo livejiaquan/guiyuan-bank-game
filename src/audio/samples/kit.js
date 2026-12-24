@@ -9,6 +9,10 @@ const KIT = {
   wp_boom: { tail: ['wp_tail_big', 1.2], duck: [0.24, 0.16, 0.2] },
 }
 
+// 提示聲本來就該每次一樣，但群組洗版時每兩秒叮一次很煩：幾秒內又響，就小聲成幾倍
+const AGAIN = { phone_notify: [4, 0.45], door_chime: [4, 0.5] }
+const TALKING = [0.42, 0.2, 0.13] // 有人講話時連開：第一、二、三發以後的音量
+
 export function attachKit(audio, ctx, buses, samples) {
   const ear = ctx.listener
   let seed = 20261225
@@ -18,7 +22,8 @@ export function attachKit(audio, ctx, buses, samples) {
   const hush = node(buses.sfx), hushBed = node(buses.voiceDuck)
   for (const bus of [buses.ambience, buses.music]) { bus.disconnect(); bus.connect(hushBed) }
   buses.hush = hush
-  let ringing = null, quietUntil = 0, floor = 1
+  audio.hushes = [hush, hushBed] // 量混音用（tools/sfx/mix-check.mjs）
+  let ringing = null, quietUntil = 0, floor = 1, lastShot = -9, streak = 0
 
   const layer = (name, output, volume, delay = 0) => {
     const entry = samples.get(name)
@@ -52,7 +57,19 @@ export function attachKit(audio, ctx, buses, samples) {
   // 引擎播完「近的那一層」之後，這裡補其他層
   const play = audio.play
   audio.play = (name, opts = {}) => {
-    const handle = play.call(audio, name, opts), kit = KIT[name]
+    const kit = KIT[name], again = AGAIN[name]
+    if (again) {
+      const now = ctx.currentTime
+      if (now - (again.last ?? -99) < again[0]) opts = { ...opts, volume: (opts.volume ?? 1) * again[1] }
+      again.last = now
+    }
+    if (kit && buses.voiceDuck.gain.value < 0.8) { // 有人正在講話：第一槍還是有力，緊接著的一發比一發小，字才聽得到
+      const now = ctx.currentTime
+      streak = now - lastShot < 1.5 ? streak + 1 : 0
+      lastShot = now
+      opts = { ...opts, volume: (opts.volume ?? 1) * TALKING[Math.min(streak, TALKING.length - 1)] }
+    }
+    const handle = play.call(audio, name, opts)
     if (kit && ctx.state === 'running' && samples.has(name)) blast(kit, opts)
     return handle
   }
@@ -67,6 +84,14 @@ export function attachKit(audio, ctx, buses, samples) {
       source.stop(now + 0.25)
     }
     // 回音是整個大廳在響：離得遠只小一點，所以遠處的槍聽起來回音比較多。走 voiceDuck：有人講話就自己小聲
-    ringing = layer(kit.tail[0], buses.voiceDuck, volume * kit.tail[1] * buses.sfx.gain.value / (1 + d / 12))
+    // 往槍的那一側偏：回音放正中間會把方向蓋掉，聽不出槍在左邊還是右邊
+    let output = buses.voiceDuck
+    if (d > 0.8 && ear.forwardX && ctx.createStereoPanner) {
+      output = ctx.createStereoPanner()
+      output.pan.value = 0.65 * Math.min(1, d / 3) * ((at.z - ear.positionZ.value) * ear.forwardX.value - (at.x - ear.positionX.value) * ear.forwardZ.value) / d
+      output.connect(buses.voiceDuck)
+      setTimeout(() => output.disconnect(), 4000)
+    }
+    ringing = layer(kit.tail[0], output, volume * kit.tail[1] * buses.sfx.gain.value / (1 + d / 12))
   }
 }

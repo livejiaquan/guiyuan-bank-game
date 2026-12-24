@@ -196,7 +196,16 @@
    "SSE_Library_FIGHT__FGHTBf_Two body falls on wood_CS_USC.mp3"
   ],
   "thud_body_3": [
-   "SSE_Library_FIGHT__FGHTImpt_Punch & body fall; short_CS_USC.mp3"
+   "Red_Library_Fights__R09-75-Series of Falls on Wooden Floor.mp3",
+   "Red_Library_Fights__R15-19-Muffled Body Fall.mp3"
+  ],
+  "thud_body_4": [
+   "Red_Library_Fights__R09-75-Series of Falls on Wooden Floor.mp3",
+   "Red_Library_Fights__R15-19-Muffled Body Fall.mp3"
+  ],
+  "thud_body_5": [
+   "Red_Library_Fights__R09-75-Series of Falls on Wooden Floor.mp3",
+   "Red_Library_Fights__R15-19-Muffled Body Fall.mp3"
   ]
  },
  "oof_m": {
@@ -566,15 +575,18 @@
  "wp_hit_glass": {
   "wp_hit_glass_1": [
    "Red_Library_Foley_Props_5__R28-32-Bottles Moving on Wood Surface.mp3",
-   "SSE_Library_GLASS__GLASBrk_Small & medium glass breaking; many takes_CS_USC.mp3"
+   "SSE_Library_GLASS__GLASBrk_Small & medium glass breaking; many takes_CS_USC.mp3",
+   "SSE_Library_GLASS__GLASCrsh_Small glass breaks_CS_USC.mp3"
   ],
   "wp_hit_glass_2": [
    "Red_Library_Foley_Props_5__R28-32-Bottles Moving on Wood Surface.mp3",
-   "SSE_Library_GLASS__GLASBrk_Small & medium glass breaking; many takes_CS_USC.mp3"
+   "SSE_Library_GLASS__GLASBrk_Small & medium glass breaking; many takes_CS_USC.mp3",
+   "SSE_Library_GLASS__GLASCrsh_Small glass breaks_CS_USC.mp3"
   ],
   "wp_hit_glass_3": [
    "Red_Library_Foley_Props_5__R28-32-Bottles Moving on Wood Surface.mp3",
-   "SSE_Library_GLASS__GLASBrk_Small & medium glass breaking; many takes_CS_USC.mp3"
+   "SSE_Library_GLASS__GLASBrk_Small & medium glass breaking; many takes_CS_USC.mp3",
+   "SSE_Library_GLASS__GLASCrsh_Small glass breaks_CS_USC.mp3"
   ],
   "wp_hit_glass_4": [
    "Red_Library_Foley_Props_5__R28-32-Bottles Moving on Wood Surface.mp3",
@@ -820,6 +832,12 @@
   ],
   "o_paper_1_3": [
    "Red_Library_Foley_Props_2__R17-48-Paper Crumpling.mp3"
+  ],
+  "o_paper_1_4": [
+   "Red_Library_Foley_Props_2__R19-10-Sheet of Paper Movement and Crumple.mp3"
+  ],
+  "o_paper_1_5": [
+   "Red_Library_Foley_Props_2__R19-10-Sheet of Paper Movement and Crumple.mp3"
   ]
  },
  "o_paper_2": {
@@ -831,6 +849,12 @@
   ],
   "o_paper_2_3": [
    "Red_Library_Foley_Props_2__R17-48-Paper Crumpling.mp3"
+  ],
+  "o_paper_2_4": [
+   "Red_Library_Foley_Props_2__R19-10-Sheet of Paper Movement and Crumple.mp3"
+  ],
+  "o_paper_2_5": [
+   "Red_Library_Foley_Props_2__R19-10-Sheet of Paper Movement and Crumple.mp3"
   ]
  },
  "o_book_1": {
@@ -908,16 +932,47 @@
  "o_coin_1": {
   "o_coin_1_1": [
    "Red_Library_Foley_Props_1__R15-81-Metal Clanking Coins.mp3"
+  ],
+  "o_coin_1_2": [
+   "COMMONS__Coins_dropped_in_wooden_moneybox.mp3"
+  ],
+  "o_coin_1_3": [
+   "Red_Library_Foley_Props_1__R15-81-Metal Clanking Coins.mp3"
+  ],
+  "o_coin_1_4": [
+   "COMMONS__Coins_dropped_in_wooden_moneybox.mp3"
   ]
  },
  "o_coin_2": {
   "o_coin_2_1": [
+   "Red_Library_Foley_Props_1__R15-81-Metal Clanking Coins.mp3"
+  ],
+  "o_coin_2_2": [
+   "COMMONS__Coins_dropped_in_wooden_moneybox.mp3"
+  ],
+  "o_coin_2_3": [
+   "Red_Library_Foley_Props_1__R15-81-Metal Clanking Coins.mp3"
+  ],
+  "o_coin_2_4": [
+   "COMMONS__Coins_dropped_in_wooden_moneybox.mp3"
+  ],
+  "o_coin_2_5": [
    "Red_Library_Foley_Props_1__R15-81-Metal Clanking Coins.mp3"
   ]
  },
  "o_coin_3": {
   "o_coin_3_1": [
    "Red_Library_Foley_Props_1__R15-81-Metal Clanking Coins.mp3"
+  ],
+  "o_coin_3_2": [
+   "COMMONS__Coins_dropped_in_wooden_moneybox.mp3",
+   "Red_Library_Foley_Props_1__R15-81-Metal Clanking Coins.mp3"
+  ],
+  "o_coin_3_3": [
+   "Red_Library_Foley_Props_1__R15-81-Metal Clanking Coins.mp3"
+  ],
+  "o_coin_3_4": [
+   "COMMONS__Coins_dropped_in_wooden_moneybox.mp3"
   ]
  },
  "o_food_1": {
@@ -969,6 +1024,14 @@
    "Red_Library_Impacts__R28-56-Sand Bags Dropped onto Wood Floor.mp3"
   ],
   "s_soft_3": [
+   "Red_Library_Impacts__R28-56-Sand Bags Dropped onto Wood Floor.mp3"
+  ],
+  "s_soft_4": [
+   "Red_Library_Fights__R15-20-Padded Hits.mp3",
+   "Red_Library_Impacts__R28-56-Sand Bags Dropped onto Wood Floor.mp3"
+  ],
+  "s_soft_5": [
+   "Red_Library_Fights__R15-20-Padded Hits.mp3",
    "Red_Library_Impacts__R28-56-Sand Bags Dropped onto Wood Floor.mp3"
   ]
  },
@@ -1037,6 +1100,15 @@
   ],
   "clatter_small_3": [
    "Red_Library_Foley_Props_5__R29-08-Small Metal Objects on Metal Tray.mp3"
+  ],
+  "clatter_small_4": [
+   "Red_Library_Foley_Props_1__R16-39-Handling Plastic Objects.mp3"
+  ],
+  "clatter_small_5": [
+   "Red_Library_Foley_Props_1__R16-39-Handling Plastic Objects.mp3"
+  ],
+  "clatter_small_6": [
+   "Red_Library_Foley_Props_1__R16-39-Handling Plastic Objects.mp3"
   ]
  },
  "post_fall": {
