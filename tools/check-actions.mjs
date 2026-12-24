@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { resolveLook } from '../src/characters/looks.js';
 import { ACTIONS, rest, samplePose } from '../src/characters/motion.js';
+import '../src/characters/moves.js';
 
 const newActions = [
   'check_watch', 'tap_counter', 'sigh', 'lean_in', 'hands_hips', 'write',

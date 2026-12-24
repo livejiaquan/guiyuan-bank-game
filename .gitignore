@@ -6,3 +6,4 @@ dist/
 .vite/
 tools/.venv/
 .preview/
+dist-motion/

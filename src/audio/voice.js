@@ -77,8 +77,12 @@ export class VoicePlayer {
     try { c.src?.stop(); } catch { /* already stopped */ }
     if (c.fake) window.speechSynthesis?.cancel();
     c.person?.setMouth?.(0);
+    c.person?.hush?.(); // 聲音停了，手也收回來
     this.current = null;
   }
+
+  // 時間到了還沒出聲的那句，不播了
+  late() { this.turn = null; }
 
   // 說一句。有總管（game/director.js）就交給它排隊，輪到了才真的出聲；回傳那一筆（state：wait／said／dropped）。
   // person 可為 null（廣播）。interrupt: false＝不急，別人在講就等一下、等不到就算了。
@@ -101,12 +105,12 @@ export class VoicePlayer {
     this.subtitle?.(name, o.display ?? text, seconds, o);
     const turn = this.turn = {}; // 音檔還在抓的時候換人講了：這句就不播
     const tts = () => { if (this.turn === turn) this.#fallback(mutes ? o.display.replace(/（叮咚）$/, '').replace(/（叮咚）/g, '，') : text, person, seconds, mutes); };
-    if (this.audio.ctx && this.manifest[key]) this.buffer(key).then((buf) => { if (this.turn === turn) this.#playBuffer(buf, person, at, mutes); }).catch(tts);
+    if (this.audio.ctx && this.manifest[key]) this.buffer(key).then((buf) => { if (this.turn === turn) this.#playBuffer(buf, person, at, mutes, o.started); }).catch(tts);
     else tts();
     return seconds;
   }
 
-  #playBuffer(buf, person, at, mutes) {
+  #playBuffer(buf, person, at, mutes, started) {
     const ctx = this.audio.ctx;
     const src = ctx.createBufferSource();
     src.buffer = buf;
@@ -132,13 +136,15 @@ export class VoicePlayer {
     this.current = cur;
     src.onended = () => { if (this.current === cur) { person?.setMouth?.(0); this.current = null; } };
     src.start();
+    person?.hear?.(buf); // 手勢的重音對準這段錄音
+    started?.();
   }
 
   // 蓋住髒話的叫號聲
   #ring(mutes = []) { for (const [a] of mutes) this.bells.push(setTimeout(() => this.audio.play('dingdong', { volume: 0.8 }), a * 1000)); }
 
   #fallback(text, person, seconds, mutes) {
-    const cur = { person, fake: true, t: 0 };
+    const cur = { person, fake: true, t: 0, seconds };
     this.current = cur;
     const done = () => { if (this.current === cur) { person?.setMouth?.(0); this.current = null; } };
     this.#ring(mutes);
@@ -147,6 +153,7 @@ export class VoicePlayer {
     const u = new SpeechSynthesisUtterance(text);
     const v = speechSynthesis.getVoices().find((x) => /zh[-_]TW/i.test(x.lang));
     if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'zh-TW';
+    u.onstart = () => { cur.live = true; };
     u.onend = done; u.onerror = () => setTimeout(done, seconds * 1000); // 唸不出來就只有字幕，嘴巴照動
     speechSynthesis.speak(u);
     setTimeout(done, seconds * 1000 + 4000); // 保險
@@ -158,6 +165,7 @@ export class VoicePlayer {
     if (!c?.person) return;
     if (c.fake) {
       c.t += dt;
+      if (!c.live && c.t > c.seconds) { c.person.setMouth(0); return; } // 這台沒有語音可以唸：嘴巴跟對話框一起停
       c.person.setMouth(0.25 + 0.5 * Math.abs(Math.sin(c.t * 13)) * (0.6 + 0.4 * Math.sin(c.t * 3.1)));
       return;
     }

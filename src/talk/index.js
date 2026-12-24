@@ -13,6 +13,7 @@ export class TalkPack {
   constructor(shift) { this.s = shift; this.view = new Bubbles(shift); }
   clear() { this.view.clear(); }
   show(who, text, sec, line) { this.view.show(who, text, sec, line); }
+  started(line) { this.view.started(line); }
   cut(line) { this.view.cut(line); }
   tick(dt) { this.view.tick(dt); }
 

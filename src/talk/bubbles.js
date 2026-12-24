@@ -59,6 +59,9 @@ export class Bubbles {
     svg.setAttribute('width', W); svg.setAttribute('height', H); svg.append(p); b.svg = svg; b.box.prepend(svg);
   }
 
+  // 真的出聲了：從這一刻算起
+  started(line) { const b = this.list.find((x) => x.line === line); if (b) { b.live = line.seconds; b.left = Math.max(1.8, line.seconds + 0.9); } }
+
   // 被打斷：框很快收掉
   cut(line) { const b = this.list.find((x) => x.line === line); if (b) b.left = Math.min(b.left, 0.35); }
 

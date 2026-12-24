@@ -9,7 +9,7 @@ const UNIT = TILE / 128; // 臉都用 128 見方的座標畫，再放大到一�
 const styles = {
   neutral:      ['open',   0,   'soft'],
   angry:        ['narrow', 9,   'frown'],
-  furious:      ['wide',   14,  'yell'],
+  furious:      ['wide',   14,  'grit'],
   smug:         ['half',   -3,  'smirk'],
   happy:        ['arc',    -5,  'grin'],
   sad:          ['open',   -10, 'frown'],
@@ -24,7 +24,7 @@ const styles = {
 export const EXPRESSIONS = Object.freeze(Object.keys(styles));
 // 臉上的特徵（皺紋、鬍渣、腮紅、黑眼圈、眼影），烤進身體那一個網格裡，不另外多畫一次
 export const FEATURES = ['elder', 'stubble', 'blush', 'tired', 'makeup'];
-const tiles = [...EXPRESSIONS, 'talk', 'lids', ...FEATURES];
+const tiles = [...EXPRESSIONS, 'talk', 'lids', ...FEATURES, 'shout'];
 const tileAt = name => {
   const i = tiles.indexOf(name);
   return [(i % COLS) * TILE, Math.floor(i / COLS) * TILE];
@@ -131,6 +131,23 @@ function drawMouth(ctx, mouth) {
     }
     return;
   }
+  if (mouth === 'grit' || mouth === 'shout') {
+    // 生氣的嘴：嘴角往下。grit 咬牙（沒出聲的時候）、shout 罵人張開的嘴
+    const low = mouth === 'grit' ? 113 : 134;
+    ctx.beginPath(); ctx.moveTo(44, 118); ctx.quadraticCurveTo(64, 82, 84, 118); ctx.quadraticCurveTo(64, low, 44, 118);
+    ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = ctx.fillStyle = INK; ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.clip();
+    if (mouth === 'grit') {
+      ctx.fillStyle = '#fff8e7'; ctx.fillRect(48, 98, 32, 20);
+      for (const x of [56, 64, 72]) stroke(ctx, x, 98, path => path.lineTo(x, 120), 1.6);
+      stroke(ctx, 46, 113, path => path.quadraticCurveTo(64, 101, 82, 113), 1.8);
+    } else {
+      ctx.fillStyle = '#fff8e7'; ctx.beginPath(); ctx.moveTo(50, 112); ctx.quadraticCurveTo(64, 88, 78, 112); ctx.quadraticCurveTo(64, 97, 50, 112); ctx.fill();
+      oval(ctx, 64, 125, 10, 4, '#ef8a87');
+    }
+    ctx.restore();
+    return;
+  }
   const bend = { soft: 119, frown: 98, smirk: 120, line: 110, wavy: 110 }[mouth];
   stroke(ctx, 47, 110, path => {
     if (mouth === 'wavy') path.bezierCurveTo(54, 96, 67, 123, 82, 108);
@@ -181,8 +198,8 @@ onPaint((ctx) => {
       const [eye, brow, mouth] = styles[name];
       drawEyes(ctx, name, eye, brow);
       drawMouth(ctx, mouth);
-    } else if (name === 'talk') {
-      drawMouth(ctx, 'talk');
+    } else if (name === 'talk' || name === 'shout') {
+      drawMouth(ctx, name);
     } else if (name === 'lids') {
       // 眨眼：白色會被材質染成膚色，蓋住眼白，留一道睫毛
       for (const side of [-1, 1]) {
@@ -206,6 +223,7 @@ function atlasPatch(name, firstY, lastY, mouthScale = 1, clearance = 0.003) {
   return mapUV(geometry, left + 0.5, top + firstY * UNIT + 0.5, TILE - 1, (lastY - firstY) * UNIT - 1);
 }
 
+const mouths = (name, from, more) => Array.from({ length: 24 }, (_, i) => atlasPatch(name, 96, 128, from + more * i / 23));
 let sharedAtlas;
 const lidMaterials = new Map();
 export function getFaceAtlas() {
@@ -221,7 +239,8 @@ export function getFaceAtlas() {
   const decal = { map, alphaTest: 0.35, roughness: 0.84, polygonOffset: true, polygonOffsetFactor: -1 };
   return (sharedAtlas = {
     expressions,
-    talkMouths: Array.from({ length: 24 }, (_, i) => atlasPatch('talk', 96, 128, 0.29 + 0.91 * i / 23)),
+    talkMouths: mouths('talk', 0.29, 0.91),
+    shoutMouths: mouths('shout', 0.45, 0.95), // 生氣時講話
     material: new THREE.MeshStandardMaterial(decal),
     lids: atlasPatch('lids', 0, 99, 1, 0.005),
     // 眼皮要跟膚色一樣：每種膚色共用一個材質

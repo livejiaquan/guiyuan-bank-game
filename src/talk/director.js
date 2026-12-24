@@ -28,7 +28,7 @@ export class Director {
   reset() {
     if (this.cur) this.#end(true);
     this.q = []; this.now = 0; this.seq = 0; this.end = -9; this.lastA = -9; this.nextC = 0; this.acted = -99;
-    this.heard = new Set(); this.cool = {};
+    this.heard = new Set(); this.cool = {}; this.reeling = new Map(); // 被打到站不穩的人 → 幾秒以後才講得出話
     this.stats = { said: 0, cut: 0, repeat: 0, expired: { A: 0, B: 0, C: 0 }, lost: [] };
     this.pack?.clear();
   }
@@ -67,11 +67,21 @@ export class Director {
   // 話還在排隊、人已經走了或倒了
   #gone(o) { return o.gone?.() || (o.person && !o.cut && this.s.crowd.list.some((c) => c.dead && c.person === o.person)); }
 
+  // 被打到踉蹌、倒地（mayhem/bodies.js 呼叫）：講到一半的話斷掉，站穩了才開得了口。流程和警察的話等一下重講
+  hurt(person, sec) {
+    this.reeling.set(person, this.now + Math.min(3, sec));
+    const o = this.cur;
+    if (o?.person !== person) return;
+    this.stats.cut++; this.#end(true);
+    if (o.flow || o.role === 'police') { o.state = 'wait'; o.wait = 0; this.q.push(o); }
+  }
+
   #drop(o) { o.state = 'dropped'; return false; }
 
   #can(o) {
     const { cur, now } = this;
     if (this.#gone(o)) return false;
+    if (!o.cut && o.person && now < (this.reeling.get(o.person) ?? 0)) return false;
     if (o.tier === 'A' && cur && cur.tier !== 'A' && !o.cut && cur.left < 1.5) return false; // 快講完了，讓他講完
     if (o.tier === 'A') return !cur || cur.tier !== 'A' || (o.cut && (cur.person === o.person || now - cur.t0 > 0.8)) || (o.must && !cur.must && o.wait > 2.5);
     if (cur || this.s.react?.mayhem.catches?.tense) return false; // 對丟的時候大家都屏住氣
@@ -98,6 +108,8 @@ export class Director {
     if (p) o.at = p.getHeadPosition?.(this.s.tmp.clone());
     this.cur = o; this.stats.said++;
     this.pack?.censor(o, this.v);
+    // 音檔要抓一下才有聲音：真的出聲那一刻重新算長度，框、動作、聲音才會一起結束
+    o.started = () => { if (this.cur === o && this.now > o.t0) { o.left = o.seconds; this.pack?.started(o); } };
     o.left = o.seconds = this.v.play(o);
     p?.speak?.({ mood: o.mood, seconds: o.seconds, text: o.display ?? o.text, target: o.target ?? this.s.camera.position });
     if (o.tier === 'C') this.nextC = this.now + o.seconds + C_GAP;
@@ -107,7 +119,7 @@ export class Director {
   #end(cut) {
     const o = this.cur; this.cur = null;
     this.end = this.now; if (o.tier === 'A') this.lastA = this.now;
-    if (cut) { this.v.stop(); this.pack?.cut(o); }
+    if (cut) { this.v.stop(); this.pack?.cut(o); } else this.v.late(); // 講完了音檔才抓到：不要再播
     o.person?.hush?.();
   }
 

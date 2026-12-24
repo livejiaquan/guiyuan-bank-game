@@ -40,7 +40,7 @@ const easeIn = (k) => k * k;
 const easeOut = (k) => 1 - (1 - k) * (1 - k);
 const backOut = (k) => { const c = 1.9; const u = k - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
 const UP = new THREE.Vector3(0, 1, 0);
-const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
+const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
 
 // 各種倒法：down 倒到地上的時間點、lie 躺多久、up 爬起來花多久
 const TUMBLE = {
@@ -50,9 +50,9 @@ const TUMBLE = {
   spin: { dur: 1.5 },
   chair: { dur: 1.7 },
   rock: { dur: 1.1 }, // 坐在椅子上被打：往後一仰、腳翹起來，再坐回去
-  pratfall: { down: 0.34, lie: 1.3, up: 0.6 },
-  flat: { down: 0.4, lie: 1.5, up: 0.7 },
-  trip: { down: 0.36, lie: 1.3, up: 0.7 },
+  pratfall: { down: 0.42, lie: 1.1, up: 1.15 },
+  flat: { down: 0.52, lie: 1.3, up: 1.45 },
+  trip: { down: 0.48, lie: 1.1, up: 1.5 },
 };
 const DOWN = new Set(['pratfall', 'flat', 'trip']);
 
@@ -66,10 +66,52 @@ export class Bodies {
   }
 
   // 丟東西要瞄的位置：倒在地上的人，位置在他倒下去的地方（邏輯位置可能已經走掉了）
+  // 踉蹌退開的人也一樣：身體不在邏輯位置上，照看得到的位置瞄
   at(person, out) {
     const st = this.active.get(person);
-    if (!st?.anchor) return null;
-    return out.copy(st.anchor);
+    if (st?.anchor) return out.copy(st.anchor);
+    const b = person.shift;
+    if (!b || Math.abs(b.x) + Math.abs(b.z) < 0.15) return null;
+    const y = person.group.rotation.y, c = Math.cos(y), s = Math.sin(y);
+    return out.copy(person.group.position).add(v3.set(c * b.x + s * b.z, 0, -s * b.x + c * b.z));
+  }
+
+  // 往 dir 退 far 公尺，家具、櫃檯、旁邊的人擋在哪裡。回傳 { far 真的能退多少, grab 手可以扶的地方（世界座標）}
+  #room(person, dir, far) {
+    const from = (this.at(person, v3) ?? v3.copy(person.group.position)), x = from.x, z = from.z, pad = 0.27;
+    const boxes = this.m.s?.branch?.colliders ?? [];
+    let free = far, wall = null;
+    for (const c of boxes) {
+      if (c.minZ < -1e4 || c.maxX < x - 2 || c.minX > x + 2 || c.maxZ < z - 2 || c.minZ > z + 2) continue;
+      let t0 = -Infinity, t1 = Infinity;
+      for (const [p, d, a, b] of [[x, dir.x, c.minX - pad, c.maxX + pad], [z, dir.z, c.minZ - pad, c.maxZ + pad]]) {
+        if (Math.abs(d) < 1e-5) { if (p <= a || p >= b) t0 = Infinity; continue; }
+        const m = (a - p) / d, n = (b - p) / d; t0 = Math.max(t0, Math.min(m, n)); t1 = Math.min(t1, Math.max(m, n));
+      }
+      if (t0 >= t1 || t1 <= 0) continue;
+      // 本來就貼著它站：往外退可以，往裡面退不行
+      if (t0 < 0) { if (t1 < -t0) continue; t0 = 0; }
+      if (t0 < free) { free = t0; wall = c; }
+    }
+    for (const t of this.m.projectiles.targets) {
+      const o = t.person; if (o === person || !o.group.visible) continue;
+      const g = o.group.position, ox = g.x - x, oz = g.z - z, along = ox * dir.x + oz * dir.z, off = Math.abs(ox * dir.z - oz * dir.x);
+      if (along > 0 && off < 0.42) free = Math.min(free, Math.max(0, along - 0.5));
+    }
+    // 停下來的地方旁邊有沒有東西可以扶（椅背、紅龍、櫃檯：高度到腰附近）
+    const ex = x + dir.x * free, ez = z + dir.z * free, top = (c, gx, gz) => {
+      const w = this.m.world, cx = (c.minX + c.maxX) / 2, cz = (c.minZ + c.maxZ) / 2, ix = gx + Math.sign(cx - gx) * Math.min(0.05, Math.abs(cx - gx)), iz = gz + Math.sign(cz - gz) * Math.min(0.05, Math.abs(cz - gz));
+      return w?.ready ? w.groundY(ix, 1.4, iz, 1) : -Infinity;
+    };
+    let grab = null, near = 0.72;
+    for (const c of wall ? [wall, ...boxes] : boxes) {
+      if (c.minZ < -1e4) continue;
+      const gx = Math.min(c.maxX, Math.max(c.minX, ex)), gz = Math.min(c.maxZ, Math.max(c.minZ, ez)), d = Math.hypot(gx - ex, gz - ez);
+      if (d >= near || d < 0.05) continue;
+      const y = top(c, gx, gz); if (y < 0.6 || y > 1.25) continue;
+      near = d; grab = { x: gx, y, z: gz };
+    }
+    return { far: free, grab, bump: !!wall };
   }
 
   hatGone(person) { return !!this.memo.get(person)?.hatGone; }
@@ -103,7 +145,8 @@ export class Bodies {
     const strength = clamp01(power / 2) * 0.7 + 0.3;
     let sec;
     if (typeof person.playTumble === 'function') sec = person.playTumble(type, dirWorld, power) ?? 1.5;
-    else sec = this.#standIn(person, type, dirWorld, strength, info);
+    else sec = this.#standIn(person, type, dirWorld, strength, info, zone);
+    if (type !== 'flinch') this.m.s?.director?.hurt(person, sec); // 話講到一半被打斷
     this.#jolt(person, zone, dirWorld, strength, type);
     // 帽子假髮飛掉、身上東西掉出來
     if ((zone === 'head' && power > 0.5) || DOWN.has(type)) this.#hat(person, dirWorld, power);
@@ -122,7 +165,8 @@ export class Bodies {
     if (typeof person.nudge !== 'function') return;
     const yaw = person.group.rotation.y, c = Math.cos(-yaw), s = Math.sin(-yaw);
     const lx = dir.x * c + dir.z * s, lz = -dir.x * s + dir.z * c; // 世界方向 → 他自己的前後左右
-    const A = 4 + 9 * S;
+    const own = this.active.get(person)?.own || this.active.get(person)?.body; // 人物自己會平衡、會撐地：這裡只補一點點抖動
+    const A = (4 + 9 * S) * (own ? 0.3 : 1);
     if (zone === 'head') { person.nudge('head', lz * A, 0, -lx * A); person.nudge('torso', lz * A * 0.25, 0, -lx * A * 0.25); }
     else if (zone === 'legs') { person.nudge(Math.random() < 0.5 ? 'legL' : 'legR', -lz * A, 0, lx * A); person.nudge('torso', -lz * A * 0.4, 0, 0); person.nudge('head', -lz * A * 0.5, 0, 0); }
     else { person.nudge('torso', lz * A * 0.5, 0, -lx * A * 0.5); person.nudge('head', -lz * A * 0.6, 0, lx * A * 0.6); }
@@ -133,7 +177,7 @@ export class Bodies {
   #head(person) { return person.getHeadPosition(new THREE.Vector3()); }
 
   // ---------- 暫時示意：在人物自己的動畫算完之後，再蓋上整個身體的位移和旋轉 ----------
-  #standIn(person, type, dirWorld, strength, info) {
+  #standIn(person, type, dirWorld, strength, info, zone) {
     let st = this.active.get(person);
     if (!st) {
       st = { person, orig: person.update, anchor: null };
@@ -141,7 +185,8 @@ export class Bodies {
       this.active.set(person, st);
     } else if (st.restore && person._action === 'sit') person.setAction(st.restore);
     const def = TUMBLE[type];
-    Object.assign(st, { type, def, t: 0, dir: dirWorld, strength, info, landed: false, upCue: false, jolt: 0, restore: null, spinTurns: 0 });
+    if (st.body) { person.tumble(null); st.body = null; }
+    Object.assign(st, { type, def, zone, t: 0, dir: dirWorld, strength, info, landed: false, upCue: false, jolt: 0, restore: null, spinTurns: 0 });
     st.lie = (def.lie ?? 0) * rnd(0.85, 1.3);
     if (info.lie) st.lie = info.lie; // 指定躺幾秒
     if (info.stay) st.lie = Infinity; // 不會再起來（cleanup.js）
@@ -149,11 +194,58 @@ export class Bodies {
     st.side = Math.random() < 0.5 ? -1 : 1;
     if (DOWN.has(type)) {
       st.anchor ??= person.group.position.clone();
-      if (type === 'pratfall') { st.restore = person._action; person.setAction('sit'); } // 屁股著地、腳翹起來
+      st.body = this.#lies(st);
+      if (!st.body && type === 'pratfall') { st.restore = person._action; person.setAction('sit'); } // 屁股著地、腳翹起來
     }
+    // 站得住的：身體怎麼晃、腳怎麼踩由人物自己平衡（characters/performance.js），這裡只算時間
+    // 力道多大就退多遠：輕輕一下半步，快倒的那種退到一公尺（兩三步）；家具擋著就退到那裡、伸手扶
+    const heavy = type === 'stagger' ? clamp01(((strength - 0.3) * 2 / 0.7 - 0.45) / 0.45) : 0;
+    const room = type === 'stagger' && typeof person.reel === 'function' ? this.#room(person, dirWorld, (0.16 + 0.46 * strength) * (1 - heavy) + 1.0 * heavy) : null;
+    st.own = (type === 'flinch' || type === 'stagger' || type === 'hop') && !!person.reel?.(type, dirWorld, strength, st.zone, room);
     if (type === 'spin') st.spinTurns = strength > 0.75 ? 2 : 1;
     if (type === 'chair') st.spinTurns = strength > 0.6 ? 2 : 1;
     return st.total;
+  }
+
+  // 倒下去：先看會背著地、臉朝下、還是一屁股坐下，讓身體轉到那個方向。人物演技還沒載好就回 null（用下面的舊做法）
+  #lies(st) {
+    const p = st.person;
+    if (typeof p.tumble !== 'function') return null;
+    const y = p.group.rotation.y, c = Math.cos(y), s = Math.sin(y), sign = st.type === 'trip' && st.info.sweep ? -1 : 1;
+    const fx = st.dir.x * sign, fz = st.dir.z * sign, lx = fx * c - fz * s, lz = fx * s + fz * c; // 往他自己的哪個方向倒
+    const front = lz > 0.1, kind = st.type === 'pratfall' && !front ? 'butt' : front ? 'front' : 'back';
+    const F = { kind, phase: 'down', u: 0, t: 0, side: st.side, stay: !!st.info.stay };
+    if (p.tumble(F) === null) return null;
+    return { F, fx: lx, fz: lz, turn: front ? Math.atan2(lx, lz) : Math.atan2(-lx, -lz), at: new THREE.Vector3(), x: 0, z: 0 };
+  }
+
+  // 倒地 → 躺著 → 爬起來：姿勢在 performance.js，這裡管整個人轉多少、髖部落在哪、貼著地板
+  #fallen(st, dt, c, s) {
+    const p = st.person, off = p._offset, b = st.body, F = b.F, def = st.def, t = st.t, S = st.strength;
+    const tUp = def.down + st.lie, was = F.phase;
+    F.phase = t < def.down ? 'down' : t < tUp ? 'lie' : 'up';
+    F.u = clamp01(F.phase === 'down' ? t / def.down : F.phase === 'up' ? (t - tUp) / def.up : 1); F.t = Math.max(0, t - def.down);
+    const tilt = p.tumble(F), turnK = F.phase === 'down' ? clamp01(F.u * 1.6) : 1;
+    q1.setFromAxisAngle(UP, b.turn * turnK * turnK * (3 - 2 * turnK)); q2.setFromAxisAngle(v1.set(1, 0, 0), tilt); q1.multiply(q2);
+    let y = p.floorY(q1, b.at, F.kind === 'front');
+    if (F.phase === 'down') y = Math.max(0, y) + Math.sin(F.u * Math.PI) * (F.kind === 'front' ? 0.03 : 0.08); // 先騰空一下
+    if (st.jolt > 0) { st.jolt -= dt; y += Math.abs(Math.sin(st.jolt * 18)) * 0.09; }
+    if (F.phase === 'lie' && was === 'down') { st.landed = true; this.#landed(st); }
+    if (!st.upCue && t > tUp - 0.25) { st.upCue = true; this.#gettingUp(st); }
+    // 髖部往倒的方向移動；落地再滑一點；爬起來在原地爬，站起來之後自己走回去
+    const far = F.phase === 'down' ? F.u * F.u : 1, drop = { butt: 0.34, back: 0.72, front: 0.62 }[F.kind];
+    const go = far * (drop + 0.24 * S) + (F.phase === 'down' ? 0 : (1 - Math.exp(-5 * F.t)) * 0.12 * S);
+    b.x = b.fx * go; b.z = b.fz * go;
+    const g = p.group.position, dx = st.anchor.x - g.x, dz = st.anchor.z - g.z; // 邏輯位置走掉了，身體留在倒下去的地方
+    const X = b.x + dx * c + dz * s, Z = b.z - dx * s + dz * c;
+    off.quaternion.copy(q1); off.position.set(X - b.at.x, y, Z - b.at.z);
+    if (F.phase === 'up') {
+      // 最後一段慢慢轉回原本面對的方向、腳踩到地上（shift 是身體離開原位多遠，person.js 會讓腳跟著踩回去）
+      const k = clamp01((F.u - 0.78) / 0.22), e = k * k * (3 - 2 * k);
+      p.shift.x = X; p.shift.z = Z; p.shift.yaw = b.turn;
+      if (e > 0) { q2.setFromAxisAngle(UP, b.turn); off.quaternion.slerp(q2, e); off.position.lerp(v1.set(X, 0, Z), e); }
+    } else p.shift.x = p.shift.z = p.shift.yaw = 0;
+    if (t >= st.total) this.#end(st);
   }
 
   #apply(st, dt) {
@@ -165,6 +257,8 @@ export class Bodies {
     // 世界方向 → 人物自己的座標
     const yaw = p.group.rotation.y;
     const c = Math.cos(-yaw), s = Math.sin(-yaw);
+    if (st.own) { if (t >= st.total) this.#end(st); return; }
+    if (st.body) { this.#fallen(st, dt, c, s); return; }
     const lx = st.dir.x * c + st.dir.z * s, lz = -st.dir.x * s + st.dir.z * c;
     const axis = v1.set(lz, 0, -lx); // 繞這個軸轉 = 往 dir 的方向倒
     let tilt = 0, spin = 0, slide = 0, y = 0, sideTilt = 0;
@@ -255,6 +349,7 @@ export class Bodies {
   #end(st) {
     const p = st.person;
     if (st.restore && p._action === 'sit') p.setAction(st.restore);
+    if (st.body) { p.tumble(null); st.body = null; }
     if (p.update !== st.orig && this.active.get(p) === st) p.update = st.orig;
     this.active.delete(p);
   }
@@ -269,7 +364,7 @@ export class Bodies {
     m.shake(0.14, 0.012 + 0.01 * st.strength, at);
     p.hit?.(st.dir, 0.02); // 星星再轉一輪
     if (typeof p.nudge === 'function') { // 落地：手腳彈一下
-      const A = 6 + 6 * st.strength, k = st.type === 'pratfall' ? 0.6 : 1;
+      const A = (6 + 6 * st.strength) * (st.body ? 0.3 : 1), k = st.type === 'pratfall' ? 0.6 : 1;
       p.nudge('legL', -A * k, 0, -A * 0.3); p.nudge('legR', -A * k * 0.8, 0, A * 0.3);
       p.nudge('armL', -A, 0, -A * 0.7); p.nudge('armR', -A * 0.8, 0, A * 0.7); p.nudge('head', A * 0.7, 0, 0);
     }
