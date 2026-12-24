@@ -116,6 +116,9 @@
 "sc_lin_4_sell_5": {
 "seconds": 2.75
 },
+"sc_lin_4_sell_6": {
+"seconds": 3.97
+},
 "sc_lin_4_wrong_1": {
 "seconds": 1.79
 },
@@ -130,5 +133,8 @@
 },
 "sc_lin_4_wrong_5": {
 "seconds": 4.71
+},
+"sc_lin_4_wrong_6": {
+"seconds": 2.44
 }
 }

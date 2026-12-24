@@ -17,6 +17,18 @@
 "sc_x_pitch_a_c2": {
 "seconds": 3.75
 },
+"sc_x_pitch_both_1": {
+"seconds": 3.04
+},
+"sc_x_pitch_both_2": {
+"seconds": 3.83
+},
+"sc_x_pitch_both_3": {
+"seconds": 2.46
+},
+"sc_x_pitch_both_4": {
+"seconds": 4.04
+},
 "sc_x_pitch_clash_1": {
 "seconds": 3.96
 },
@@ -37,6 +49,9 @@
 },
 "sc_x_pitch_hit_2": {
 "seconds": 2.4
+},
+"sc_x_pitch_hit_3": {
+"seconds": 2.48
 },
 "sc_x_pitch_judge_1": {
 "seconds": 2.77
@@ -59,17 +74,47 @@
 "sc_x_pitch_leave_1": {
 "seconds": 3.31
 },
+"sc_x_pitch_leave_r2": {
+"seconds": 2.74
+},
 "sc_x_pitch_merge_1": {
 "seconds": 4.28
 },
 "sc_x_pitch_merge_2": {
 "seconds": 2.95
 },
+"sc_x_pitch_merge_c1": {
+"seconds": 0.96
+},
+"sc_x_pitch_merge_c2": {
+"seconds": 4.23
+},
+"sc_x_pitch_merge_r3": {
+"seconds": 2.62
+},
+"sc_x_pitch_open_c1": {
+"seconds": 3.98
+},
+"sc_x_pitch_open_c2": {
+"seconds": 2.21
+},
+"sc_x_pitch_open_c3": {
+"seconds": 3.38
+},
 "sc_x_pitch_riot_1": {
 "seconds": 3.81
 },
 "sc_x_pitch_riot_2": {
 "seconds": 5.12
+},
+"sc_x_pitch_riot_r3": {
+"seconds": 2.8
+},
+"sc_x_pitch_riot_r4": {
+"seconds": 2.52
+},
+"sc_x_pitch_riot_r5": {
+"seconds": 1.97
 },
 "sc_x_pitch_rules_1": {
 "seconds": 2.99
@@ -83,6 +128,21 @@
 "sc_x_pitch_rules_c2": {
 "seconds": 3.51
 },
+"sc_x_pitch_shame_1": {
+"seconds": 2.37
+},
+"sc_x_pitch_shame_2": {
+"seconds": 2.38
+},
+"sc_x_pitch_shame_3": {
+"seconds": 3.13
+},
+"sc_x_pitch_shame_4": {
+"seconds": 4.79
+},
+"sc_x_pitch_shame_5": {
+"seconds": 2.86
+},
 "sc_x_pitch_swap_1": {
 "seconds": 3.02
 },
@@ -94,5 +154,14 @@
 },
 "sc_x_pitch_swap_c2": {
 "seconds": 2.31
+},
+"sc_x_pitch_union_1": {
+"seconds": 2.34
+},
+"sc_x_pitch_union_2": {
+"seconds": 2.93
+},
+"sc_x_pitch_union_3": {
+"seconds": 3.19
 }
 }

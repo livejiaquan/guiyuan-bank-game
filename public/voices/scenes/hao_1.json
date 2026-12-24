@@ -32,8 +32,23 @@
 "幹"
 ]
 },
+"sc_hao_1_hit_r2": {
+"seconds": 2.88
+},
 "sc_hao_1_leave_1": {
 "seconds": 1.76
+},
+"sc_hao_1_leave_r2": {
+"seconds": 3.31
+},
+"sc_hao_1_monkey_1": {
+"seconds": 2.22
+},
+"sc_hao_1_monkey_2": {
+"seconds": 1.7
+},
+"sc_hao_1_monkey_3": {
+"seconds": 2.18
 },
 "sc_hao_1_mother_1": {
 "seconds": 2.53
@@ -50,6 +65,30 @@
 "sc_hao_1_mother_5": {
 "seconds": 1.84
 },
+"sc_hao_1_mother_6": {
+"seconds": 3.39
+},
+"sc_hao_1_open_c1": {
+"seconds": 2.09
+},
+"sc_hao_1_open_c2": {
+"seconds": 3.33
+},
+"sc_hao_1_open_c3": {
+"seconds": 2.33
+},
+"sc_hao_1_paid_1": {
+"seconds": 3.3
+},
+"sc_hao_1_paid_2": {
+"seconds": 2.69
+},
+"sc_hao_1_paid_3": {
+"seconds": 1.99
+},
+"sc_hao_1_paid_4": {
+"seconds": 3.59
+},
 "sc_hao_1_quiet_1": {
 "seconds": 2.35
 },
@@ -62,6 +101,9 @@
 "sc_hao_1_quiet_c2": {
 "seconds": 2.88
 },
+"sc_hao_1_quiet_r2": {
+"seconds": 2.92
+},
 "sc_hao_1_riot_1": {
 "seconds": 2.6
 },
@@ -70,6 +112,15 @@
 },
 "sc_hao_1_riot_4": {
 "seconds": 1.98
+},
+"sc_hao_1_riot_6": {
+"seconds": 2.88
+},
+"sc_hao_1_riot_r3": {
+"seconds": 2.52
+},
+"sc_hao_1_riot_r5": {
+"seconds": 3.6
 },
 "sc_hao_1_scan_1": {
 "seconds": 0.92
@@ -95,6 +146,9 @@
 "sc_hao_1_seal_c2": {
 "seconds": 3.03
 },
+"sc_hao_1_seal_r2": {
+"seconds": 2.91
+},
 "sc_hao_1_self_1": {
 "seconds": 2.98
 },
@@ -106,6 +160,9 @@
 },
 "sc_hao_1_self_4": {
 "seconds": 4.49
+},
+"sc_hao_1_self_5": {
+"seconds": 4.21
 },
 "sc_hao_1_who_1": {
 "seconds": 3.15

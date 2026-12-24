@@ -1,12 +1,12 @@
 {
 "sc_taipei_a_1": {
-"seconds": 3.83
+"seconds": 2.75
 },
 "sc_taipei_a_2": {
 "seconds": 2.49
 },
 "sc_taipei_a_3": {
-"seconds": 7.2
+"seconds": 6.19
 },
 "sc_taipei_a_c1": {
 "seconds": 3.2
@@ -14,14 +14,29 @@
 "sc_taipei_a_c2": {
 "seconds": 2.77
 },
+"sc_taipei_altitude2_2": {
+"seconds": 3.36
+},
+"sc_taipei_altitude2_c1": {
+"seconds": 3.24
+},
+"sc_taipei_altitude2_c2": {
+"seconds": 2.59
+},
 "sc_taipei_altitude_1": {
-"seconds": 5.09
+"seconds": 5.24
+},
+"sc_taipei_back_1": {
+"seconds": 3.36
+},
+"sc_taipei_back_2": {
+"seconds": 3.55
 },
 "sc_taipei_calm_1": {
-"seconds": 3.39
+"seconds": 3.16
 },
 "sc_taipei_calm_2": {
-"seconds": 3.76
+"seconds": 3.78
 },
 "sc_taipei_calm_c1": {
 "seconds": 2.91
@@ -29,25 +44,112 @@
 "sc_taipei_calm_c2": {
 "seconds": 3.24
 },
+"sc_taipei_custom2_1": {
+"seconds": 2.68
+},
+"sc_taipei_custom2_3": {
+"seconds": 2.33
+},
+"sc_taipei_custom2_c1": {
+"seconds": 2.39
+},
+"sc_taipei_custom2_c2": {
+"seconds": 3.92
+},
 "sc_taipei_custom_2": {
 "seconds": 1.16
 },
 "sc_taipei_hit_1": {
-"seconds": 6.62
+"seconds": 5.57
+},
+"sc_taipei_hit_r2": {
+"seconds": 2.56
 },
 "sc_taipei_leave_1": {
-"seconds": 3.82
+"seconds": 4.81
+},
+"sc_taipei_leave_r2": {
+"seconds": 3.93
 },
 "sc_taipei_money_1": {
 "seconds": 3.49
 },
 "sc_taipei_money_2": {
-"seconds": 3.08
+"seconds": 2.58
 },
 "sc_taipei_money_c1": {
 "seconds": 3.06
 },
 "sc_taipei_money_c2": {
 "seconds": 2.7
+},
+"sc_taipei_open_c1": {
+"seconds": 2.19
+},
+"sc_taipei_open_c2": {
+"seconds": 3.89
+},
+"sc_taipei_open_c3": {
+"seconds": 3.68
+},
+"sc_taipei_rate2_1": {
+"seconds": 3.6
+},
+"sc_taipei_rate2_2": {
+"seconds": 3.21
+},
+"sc_taipei_rate2_c1": {
+"seconds": 3.71
+},
+"sc_taipei_rate2_c2": {
+"seconds": 3.57
+},
+"sc_taipei_servant_1": {
+"seconds": 2.63
+},
+"sc_taipei_servant_2": {
+"seconds": 2.4
+},
+"sc_taipei_servant_3": {
+"seconds": 3.86
+},
+"sc_taipei_servant_4": {
+"seconds": 2.47
+},
+"sc_taipei_shame_1": {
+"seconds": 3.74
+},
+"sc_taipei_shame_2": {
+"seconds": 5.43
+},
+"sc_taipei_shame_3": {
+"seconds": 3.07
+},
+"sc_taipei_shame_4": {
+"seconds": 2.96
+},
+"sc_taipei_shame_5": {
+"seconds": 2.58
+},
+"sc_taipei_spray_1": {
+"seconds": 2.84
+},
+"sc_taipei_spray_2": {
+"seconds": 2.92
+},
+"sc_taipei_spray_c1": {
+"seconds": 4.28
+},
+"sc_taipei_spray_c2": {
+"seconds": 4.5
+},
+"sc_taipei_war_1": {
+"seconds": 4.25
+},
+"sc_taipei_war_2": {
+"seconds": 4.58
+},
+"sc_taipei_war_3": {
+"seconds": 2.29
 }
 }

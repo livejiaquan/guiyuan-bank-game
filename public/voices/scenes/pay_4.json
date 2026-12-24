@@ -47,6 +47,12 @@
 "sc_pay_4_chase_5": {
 "seconds": 3.93
 },
+"sc_pay_4_chase_6": {
+"seconds": 3.14
+},
+"sc_pay_4_chase_7": {
+"seconds": 4.17
+},
 "sc_pay_4_cookie_1": {
 "seconds": 4.05
 },
@@ -61,6 +67,12 @@
 },
 "sc_pay_4_cookie_5": {
 "seconds": 1.08
+},
+"sc_pay_4_cookie_6": {
+"seconds": 1.93
+},
+"sc_pay_4_cookie_7": {
+"seconds": 3.89
 },
 "sc_pay_4_corner_1": {
 "seconds": 3.33
@@ -83,6 +95,9 @@
 "sc_pay_4_hit_2": {
 "seconds": 2.28
 },
+"sc_pay_4_hit_3": {
+"seconds": 1.71
+},
 "sc_pay_4_leave_1": {
 "seconds": 4.95
 },
@@ -98,6 +113,24 @@
 "sc_pay_4_mum_3": {
 "seconds": 0.9
 },
+"sc_pay_4_mum_6": {
+"seconds": 4.42
+},
+"sc_pay_4_mum_r4": {
+"seconds": 5.35
+},
+"sc_pay_4_mum_r5": {
+"seconds": 2.58
+},
+"sc_pay_4_open_c1": {
+"seconds": 1.75
+},
+"sc_pay_4_open_c2": {
+"seconds": 3.53
+},
+"sc_pay_4_open_c3": {
+"seconds": 3.32
+},
 "sc_pay_4_stamp_1": {
 "seconds": 3.13
 },
@@ -109,6 +142,9 @@
 },
 "sc_pay_4_stamp_4": {
 "seconds": 2.28
+},
+"sc_pay_4_stamp_r5": {
+"seconds": 3.34
 },
 "sc_pay_4_ticket_1": {
 "seconds": 3.88

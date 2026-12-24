@@ -83,6 +83,12 @@
 "sc_ama_300k_mum_3": {
 "seconds": 3.17
 },
+"sc_ama_300k_open_c1": {
+"seconds": 2.76
+},
+"sc_ama_300k_open_c2": {
+"seconds": 3.58
+},
 "sc_ama_300k_quiz_1": {
 "seconds": 4.15
 },

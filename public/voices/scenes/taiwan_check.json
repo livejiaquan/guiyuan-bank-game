@@ -23,6 +23,36 @@
 "sc_taiwan_check_battle_4": {
 "seconds": 2.99
 },
+"sc_taiwan_check_battle_6": {
+"seconds": 3.03
+},
+"sc_taiwan_check_battle_7": {
+"seconds": 2.02
+},
+"sc_taiwan_check_battle_r5": {
+"seconds": 2.26
+},
+"sc_taiwan_check_bosspay_1": {
+"seconds": 2.74
+},
+"sc_taiwan_check_bosspay_2": {
+"seconds": 4.08
+},
+"sc_taiwan_check_bosspay_3": {
+"seconds": 1.75
+},
+"sc_taiwan_check_bosspay_4": {
+"seconds": 3.44
+},
+"sc_taiwan_check_choke_1": {
+"seconds": 3.0
+},
+"sc_taiwan_check_choke_2": {
+"seconds": 3.05
+},
+"sc_taiwan_check_choke_3": {
+"seconds": 2.72
+},
 "sc_taiwan_check_cilantro_1": {
 "seconds": 3.5
 },
@@ -35,6 +65,21 @@
 "sc_taiwan_check_cilantro_c2": {
 "seconds": 5.42
 },
+"sc_taiwan_check_cilantro_r2": {
+"seconds": 2.17
+},
+"sc_taiwan_check_fine_1": {
+"seconds": 2.26
+},
+"sc_taiwan_check_fine_2": {
+"seconds": 2.5
+},
+"sc_taiwan_check_fine_c1": {
+"seconds": 3.26
+},
+"sc_taiwan_check_fine_c2": {
+"seconds": 4.45
+},
 "sc_taiwan_check_gift_1": {
 "seconds": 2.18
 },
@@ -44,17 +89,62 @@
 "sc_taiwan_check_gift_3": {
 "seconds": 2.67
 },
+"sc_taiwan_check_gift_6": {
+"seconds": 2.27
+},
+"sc_taiwan_check_gift_r4": {
+"seconds": 2.89
+},
+"sc_taiwan_check_gift_r5": {
+"seconds": 2.71
+},
 "sc_taiwan_check_hit_1": {
 "seconds": 1.44
 },
+"sc_taiwan_check_hit_r2": {
+"seconds": 1.71
+},
+"sc_taiwan_check_invoice_1": {
+"seconds": 1.53
+},
+"sc_taiwan_check_invoice_2": {
+"seconds": 1.83
+},
+"sc_taiwan_check_invoice_3": {
+"seconds": 2.75
+},
 "sc_taiwan_check_leave_1": {
 "seconds": 2.72
+},
+"sc_taiwan_check_leave_r2": {
+"seconds": 2.82
+},
+"sc_taiwan_check_open_c1": {
+"seconds": 2.88
+},
+"sc_taiwan_check_open_c2": {
+"seconds": 3.19
+},
+"sc_taiwan_check_open_c3": {
+"seconds": 3.08
 },
 "sc_taiwan_check_penalty_2": {
 "seconds": 2.67
 },
 "sc_taiwan_check_penalty_3": {
 "seconds": 2.45
+},
+"sc_taiwan_check_penalty_r1": {
+"seconds": 3.28
+},
+"sc_taiwan_check_penalty_r2": {
+"seconds": 2.67
+},
+"sc_taiwan_check_penalty_r3": {
+"seconds": 3.23
+},
+"sc_taiwan_check_penalty_r4": {
+"seconds": 1.48
 },
 "sc_taiwan_check_phone_1": {
 "seconds": 2.61
@@ -71,6 +161,24 @@
 "sc_taiwan_check_phone_c2": {
 "seconds": 3.44
 },
+"sc_taiwan_check_phone_c3": {
+"seconds": 2.56
+},
+"sc_taiwan_check_reject_1": {
+"seconds": 2.17
+},
+"sc_taiwan_check_reject_2": {
+"seconds": 4.55
+},
+"sc_taiwan_check_shame_3": {
+"seconds": 3.1
+},
+"sc_taiwan_check_shame_4": {
+"seconds": 2.8
+},
+"sc_taiwan_check_shame_5": {
+"seconds": 2.61
+},
 "sc_taiwan_check_silent_1": {
 "seconds": 5.1
 },
@@ -82,6 +190,18 @@
 },
 "sc_taiwan_check_silent_c2": {
 "seconds": 3.48
+},
+"sc_taiwan_check_stamp_1": {
+"seconds": 3.07
+},
+"sc_taiwan_check_stamp_2": {
+"seconds": 3.0
+},
+"sc_taiwan_check_stamp_c1": {
+"seconds": 3.71
+},
+"sc_taiwan_check_stamp_c2": {
+"seconds": 3.45
 },
 "sc_taiwan_check_sugar_1": {
 "seconds": 3.91
@@ -106,5 +226,29 @@
 },
 "sc_taiwan_check_ticket_c2": {
 "seconds": 4.52
+},
+"sc_taiwan_check_unit_1": {
+"seconds": 2.94
+},
+"sc_taiwan_check_unit_2": {
+"seconds": 3.08
+},
+"sc_taiwan_check_unit_c1": {
+"seconds": 2.73
+},
+"sc_taiwan_check_unit_c2": {
+"seconds": 3.14
+},
+"sc_taiwan_check_whistle_1": {
+"seconds": 3.18
+},
+"sc_taiwan_check_whistle_2": {
+"seconds": 2.2
+},
+"sc_taiwan_check_whistle_c1": {
+"seconds": 3.11
+},
+"sc_taiwan_check_whistle_c2": {
+"seconds": 3.41
 }
 }

@@ -50,6 +50,9 @@
 "sc_pay_2_group_4": {
 "seconds": 3.49
 },
+"sc_pay_2_group_5": {
+"seconds": 5.71
+},
 "sc_pay_2_hit_1": {
 "seconds": 2.31
 },
@@ -80,6 +83,9 @@
 "sc_pay_2_labor_4": {
 "seconds": 3.77
 },
+"sc_pay_2_labor_5": {
+"seconds": 4.91
+},
 "sc_pay_2_leave_1": {
 "seconds": 3.97
 },
@@ -109,6 +115,21 @@
 },
 "sc_pay_2_mum_3": {
 "seconds": 5.08
+},
+"sc_pay_2_mum_6": {
+"seconds": 4.44
+},
+"sc_pay_2_mum_r4": {
+"seconds": 4.84
+},
+"sc_pay_2_mum_r5": {
+"seconds": 3.84
+},
+"sc_pay_2_open_c1": {
+"seconds": 2.22
+},
+"sc_pay_2_open_c2": {
+"seconds": 2.73
 },
 "sc_pay_2_quit_1": {
 "seconds": 3.59

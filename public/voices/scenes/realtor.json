@@ -11,6 +11,12 @@
 "sc_realtor_a_c2": {
 "seconds": 1.69
 },
+"sc_realtor_back_1": {
+"seconds": 2.53
+},
+"sc_realtor_back_2": {
+"seconds": 4.51
+},
 "sc_realtor_branch_1": {
 "seconds": 3.81
 },
@@ -20,11 +26,53 @@
 "sc_realtor_branch_5": {
 "seconds": 2.77
 },
+"sc_realtor_branch_c1": {
+"seconds": 3.69
+},
+"sc_realtor_branch_c2": {
+"seconds": 2.99
+},
+"sc_realtor_branch_r4": {
+"seconds": 2.58
+},
+"sc_realtor_deposit_1": {
+"seconds": 1.94
+},
+"sc_realtor_deposit_2": {
+"seconds": 1.6
+},
+"sc_realtor_deposit_3": {
+"seconds": 3.41
+},
+"sc_realtor_deposit_4": {
+"seconds": 2.18
+},
+"sc_realtor_deposit_5": {
+"seconds": 3.18
+},
+"sc_realtor_flyer_1": {
+"seconds": 3.73
+},
+"sc_realtor_flyer_2": {
+"seconds": 3.52
+},
+"sc_realtor_flyer_c1": {
+"seconds": 1.87
+},
+"sc_realtor_flyer_c2": {
+"seconds": 2.45
+},
 "sc_realtor_hit_1": {
 "seconds": 3.89
 },
+"sc_realtor_hit_r2": {
+"seconds": 2.64
+},
 "sc_realtor_leave_1": {
 "seconds": 2.33
+},
+"sc_realtor_leave_r2": {
+"seconds": 2.84
 },
 "sc_realtor_open_1": {
 "seconds": 3.07
@@ -38,6 +86,15 @@
 "sc_realtor_open_5": {
 "seconds": 2.12
 },
+"sc_realtor_open_c1": {
+"seconds": 2.27
+},
+"sc_realtor_open_c2": {
+"seconds": 3.74
+},
+"sc_realtor_open_c3": {
+"seconds": 2.44
+},
 "sc_realtor_price_1": {
 "seconds": 2.54
 },
@@ -49,6 +106,21 @@
 },
 "sc_realtor_price_c2": {
 "seconds": 2.18
+},
+"sc_realtor_price_r3": {
+"seconds": 2.61
+},
+"sc_realtor_shame_1": {
+"seconds": 3.63
+},
+"sc_realtor_shame_2": {
+"seconds": 1.11
+},
+"sc_realtor_shame_3": {
+"seconds": 2.96
+},
+"sc_realtor_shame_4": {
+"seconds": 2.88
 },
 "sc_realtor_stage_1": {
 "seconds": 2.82
@@ -74,6 +146,15 @@
 "sc_realtor_tenant_c2": {
 "seconds": 3.13
 },
+"sc_realtor_tour_5": {
+"seconds": 2.24
+},
+"sc_realtor_tour_6": {
+"seconds": 3.18
+},
+"sc_realtor_tour_7": {
+"seconds": 2.37
+},
 "sc_realtor_vault_1": {
 "seconds": 3.02
 },
@@ -85,6 +166,15 @@
 },
 "sc_realtor_vault_c2": {
 "seconds": 3.01
+},
+"sc_realtor_war_1": {
+"seconds": 3.66
+},
+"sc_realtor_war_2": {
+"seconds": 2.81
+},
+"sc_realtor_war_3": {
+"seconds": 1.63
 },
 "sc_realtor_window_1": {
 "seconds": 3.63
@@ -100,5 +190,8 @@
 },
 "sc_realtor_window_c2": {
 "seconds": 2.97
+},
+"sc_realtor_window_c3": {
+"seconds": 5.16
 }
 }

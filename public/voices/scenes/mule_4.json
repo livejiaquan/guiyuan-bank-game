@@ -23,6 +23,9 @@
 "sc_mule_4_door_4": {
 "seconds": 2.25
 },
+"sc_mule_4_door_r3": {
+"seconds": 1.04
+},
 "sc_mule_4_hit_1": {
 "seconds": 2.42
 },
@@ -68,6 +71,9 @@
 "sc_mule_4_mom_3": {
 "seconds": 5.23
 },
+"sc_mule_4_mom_r3": {
+"seconds": 1.83
+},
 "sc_mule_4_mum_1": {
 "seconds": 3.61
 },
@@ -76,6 +82,12 @@
 },
 "sc_mule_4_mum_4": {
 "seconds": 4.2
+},
+"sc_mule_4_open_c1": {
+"seconds": 2.62
+},
+"sc_mule_4_open_c2": {
+"seconds": 3.7
 },
 "sc_mule_4_paper_1": {
 "seconds": 1.5
@@ -92,11 +104,20 @@
 "sc_mule_4_paper_c2": {
 "seconds": 2.09
 },
+"sc_mule_4_paper_r3": {
+"seconds": 3.01
+},
 "sc_mule_4_quote_1": {
 "seconds": 3.3
 },
 "sc_mule_4_quote_2": {
 "seconds": 3.43
+},
+"sc_mule_4_quote_4": {
+"seconds": 3.17
+},
+"sc_mule_4_quote_r3": {
+"seconds": 4.06
 },
 "sc_mule_4_use_1": {
 "seconds": 1.23
@@ -115,6 +136,9 @@
 },
 "sc_mule_4_where2_3": {
 "seconds": 2.2
+},
+"sc_mule_4_where2_4": {
+"seconds": 3.71
 },
 "sc_mule_4_where_1": {
 "seconds": 1.99

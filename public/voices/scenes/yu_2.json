@@ -23,6 +23,9 @@
 "sc_yu_2_boss_4": {
 "seconds": 3.21
 },
+"sc_yu_2_boss_r3": {
+"seconds": 3.08
+},
 "sc_yu_2_explain_1": {
 "seconds": 1.67
 },
@@ -80,6 +83,12 @@
 "sc_yu_2_mum_4": {
 "seconds": 3.75
 },
+"sc_yu_2_open_c1": {
+"seconds": 3.44
+},
+"sc_yu_2_open_c2": {
+"seconds": 3.81
+},
 "sc_yu_2_stare_1": {
 "seconds": 3.73
 },
@@ -94,6 +103,9 @@
 },
 "sc_yu_2_stare_c2": {
 "seconds": 2.87
+},
+"sc_yu_2_stare_r3": {
+"seconds": 2.23
 },
 "sc_yu_2_sue_1": {
 "seconds": 5.83

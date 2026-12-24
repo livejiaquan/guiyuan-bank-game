@@ -77,6 +77,12 @@
 "sc_widow_phone_mum_4": {
 "seconds": 2.65
 },
+"sc_widow_phone_open_c1": {
+"seconds": 2.38
+},
+"sc_widow_phone_open_c2": {
+"seconds": 3.78
+},
 "sc_widow_phone_stop_1": {
 "seconds": 2.26
 },

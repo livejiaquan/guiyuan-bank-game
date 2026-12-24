@@ -12,7 +12,7 @@
 "seconds": 2.67
 },
 "sc_mule_1_call_1": {
-"seconds": 3.64
+"seconds": 4.24
 },
 "sc_mule_1_call_c1": {
 "seconds": 4.91
@@ -21,16 +21,19 @@
 "seconds": 4.34
 },
 "sc_mule_1_design_1": {
-"seconds": 3.23
+"seconds": 2.69
 },
 "sc_mule_1_design_2": {
 "seconds": 2.36
 },
 "sc_mule_1_design_3": {
-"seconds": 2.24
+"seconds": 0.98
+},
+"sc_mule_1_design_4": {
+"seconds": 2.4
 },
 "sc_mule_1_door_1": {
-"seconds": 1.13
+"seconds": 1.07
 },
 "sc_mule_1_door_2": {
 "seconds": 2.11
@@ -48,7 +51,7 @@
 "seconds": 3.39
 },
 "sc_mule_1_early_3": {
-"seconds": 3.14
+"seconds": 2.51
 },
 "sc_mule_1_early_c1": {
 "seconds": 2.51
@@ -60,13 +63,16 @@
 "seconds": 1.08
 },
 "sc_mule_1_eat_2": {
-"seconds": 1.4
+"seconds": 0.83
 },
 "sc_mule_1_eat_3": {
 "seconds": 2.17
 },
+"sc_mule_1_eat_r4": {
+"seconds": 2.06
+},
 "sc_mule_1_hang_1": {
-"seconds": 2.91
+"seconds": 2.69
 },
 "sc_mule_1_hang_2": {
 "seconds": 2.87
@@ -78,7 +84,7 @@
 "seconds": 2.92
 },
 "sc_mule_1_hit_2": {
-"seconds": 2.43
+"seconds": 1.95
 },
 "sc_mule_1_learn_1": {
 "seconds": 0.95
@@ -87,13 +93,13 @@
 "seconds": 2.13
 },
 "sc_mule_1_learn_3": {
-"seconds": 1.48
+"seconds": 1.46
 },
 "sc_mule_1_leave_1": {
 "seconds": 1.84
 },
 "sc_mule_1_leave_2": {
-"seconds": 1.52
+"seconds": 1.51
 },
 "sc_mule_1_leave_3": {
 "seconds": 3.43
@@ -105,19 +111,34 @@
 "seconds": 2.36
 },
 "sc_mule_1_melt_3": {
-"seconds": 2.85
+"seconds": 2.14
 },
 "sc_mule_1_melt_4": {
 "seconds": 6.18
 },
+"sc_mule_1_melt_5": {
+"seconds": 4.12
+},
 "sc_mule_1_name_1": {
-"seconds": 1.99
+"seconds": 1.45
 },
 "sc_mule_1_name_2": {
 "seconds": 2.58
 },
 "sc_mule_1_name_3": {
 "seconds": 2.09
+},
+"sc_mule_1_name_4": {
+"seconds": 3.86
+},
+"sc_mule_1_open_c1": {
+"seconds": 2.84
+},
+"sc_mule_1_open_c2": {
+"seconds": 3.04
+},
+"sc_mule_1_open_c3": {
+"seconds": 2.65
 },
 "sc_mule_1_paper_1": {
 "seconds": 1.76
@@ -153,7 +174,7 @@
 "seconds": 3.55
 },
 "sc_mule_1_size_2": {
-"seconds": 3.19
+"seconds": 2.24
 },
 "sc_mule_1_size_3": {
 "seconds": 3.82
@@ -183,7 +204,7 @@
 "seconds": 2.53
 },
 "sc_mule_1_sweat_3": {
-"seconds": 1.3
+"seconds": 1.49
 },
 "sc_mule_1_sweat_4": {
 "seconds": 1.75
@@ -219,22 +240,25 @@
 "seconds": 3.04
 },
 "sc_mule_1_wait_3": {
-"seconds": 2.7
+"seconds": 2.1
 },
 "sc_mule_1_wait_4": {
 "seconds": 2.72
+},
+"sc_mule_1_wait_5": {
+"seconds": 3.41
 },
 "sc_mule_1_where_1": {
 "seconds": 4.04
 },
 "sc_mule_1_where_2": {
-"seconds": 2.08
+"seconds": 2.63
 },
 "sc_mule_1_where_3": {
 "seconds": 6.14
 },
 "sc_mule_1_where_4": {
-"seconds": 2.2
+"seconds": 2.07
 },
 "sc_mule_1_where_c1": {
 "seconds": 2.72
@@ -249,7 +273,7 @@
 "seconds": 2.68
 },
 "sc_mule_1_who_2": {
-"seconds": 1.38
+"seconds": 1.67
 },
 "sc_mule_1_who_3": {
 "seconds": 1.77

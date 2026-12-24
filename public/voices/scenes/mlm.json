@@ -11,6 +11,24 @@
 "sc_mlm_a_c2": {
 "seconds": 2.82
 },
+"sc_mlm_ama_1": {
+"seconds": 3.4
+},
+"sc_mlm_ama_2": {
+"seconds": 3.03
+},
+"sc_mlm_ama_c1": {
+"seconds": 2.39
+},
+"sc_mlm_ama_c2": {
+"seconds": 2.23
+},
+"sc_mlm_back_1": {
+"seconds": 3.18
+},
+"sc_mlm_back_2": {
+"seconds": 3.2
+},
 "sc_mlm_deny_1": {
 "seconds": 4.66
 },
@@ -25,6 +43,9 @@
 },
 "sc_mlm_hit_1": {
 "seconds": 4.06
+},
+"sc_mlm_hit_r2": {
+"seconds": 1.95
 },
 "sc_mlm_leave_1": {
 "seconds": 2.98
@@ -43,6 +64,18 @@
 },
 "sc_mlm_market_4": {
 "seconds": 2.95
+},
+"sc_mlm_market_5": {
+"seconds": 2.85
+},
+"sc_mlm_open_c1": {
+"seconds": 2.3
+},
+"sc_mlm_open_c2": {
+"seconds": 2.79
+},
+"sc_mlm_open_c3": {
+"seconds": 2.29
 },
 "sc_mlm_pity_1": {
 "seconds": 5.01
@@ -80,6 +113,36 @@
 "sc_mlm_sea_c2": {
 "seconds": 4.15
 },
+"sc_mlm_sea_r3": {
+"seconds": 2.7
+},
+"sc_mlm_shame_1": {
+"seconds": 3.42
+},
+"sc_mlm_shame_2": {
+"seconds": 2.74
+},
+"sc_mlm_shame_3": {
+"seconds": 3.15
+},
+"sc_mlm_shame_4": {
+"seconds": 3.41
+},
+"sc_mlm_shame_5": {
+"seconds": 2.4
+},
+"sc_mlm_signed_1": {
+"seconds": 2.1
+},
+"sc_mlm_signed_2": {
+"seconds": 1.49
+},
+"sc_mlm_signed_3": {
+"seconds": 3.49
+},
+"sc_mlm_signed_4": {
+"seconds": 3.15
+},
 "sc_mlm_tree_1": {
 "seconds": 2.25
 },
@@ -91,5 +154,20 @@
 },
 "sc_mlm_tree_c2": {
 "seconds": 3.92
+},
+"sc_mlm_tree_c3": {
+"seconds": 3.53
+},
+"sc_mlm_tree_r3": {
+"seconds": 2.9
+},
+"sc_mlm_war_1": {
+"seconds": 2.9
+},
+"sc_mlm_war_2": {
+"seconds": 3.11
+},
+"sc_mlm_war_3": {
+"seconds": 2.83
 }
 }
