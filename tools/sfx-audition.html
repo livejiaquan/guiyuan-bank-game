@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>音效試聽：舊的和新的</title>
+<link rel="icon" href="data:,">
+<style>
+:root { color-scheme: light; font: 100%/1.45 system-ui, "Noto Sans TC", sans-serif; color: #17241d; background: #f3f5f1; }
+body { margin: 0 auto; max-width: 46rem; padding: 0 .75rem 6.5rem; }
+h1 { font-size: 1.3rem; margin: 1rem 0 .25rem; }
+p { margin: .2rem 0 .6rem; color: #4c5c53; font-size: .92rem; }
+h2 { font-size: 1rem; margin: 1.3rem 0 .3rem; }
+button, select { font: inherit; min-height: 2.9rem; min-width: 2.9rem; padding: 0 .8rem; border: 1px solid #aebdb3; border-radius: .5rem; background: #fff; color: inherit; touch-action: manipulation; }
+button:active, button.on { background: #14573b; color: #fff; border-color: #14573b; }
+button.new { border-color: #14573b; font-weight: 700; }
+button:disabled { opacity: .4; }
+:focus-visible { outline: 3px solid #2a8a63; outline-offset: 2px; }
+.row { background: #fff; border-radius: .6rem; padding: .6rem .7rem; margin: .4rem 0; }
+.row.bad { background: #fdeceb; }
+.top { display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+.top b { font-size: 1.05rem; } .top code { color: #67766d; font-size: .78rem; } .tag { font-size: .78rem; color: #7a5a10; }
+.top label { margin-left: auto; display: flex; align-items: center; gap: .35rem; min-height: 2.75rem; padding-left: .8rem; }
+input[type=checkbox] { width: 1.4rem; height: 1.4rem; accent-color: #b3372f; }
+.btns { display: flex; flex-wrap: wrap; gap: .4rem; }
+#bar { position: fixed; inset: auto 0 0; background: #fffffff5; border-top: 1px solid #c8d3cb; padding: .5rem .75rem calc(.5rem + env(safe-area-inset-bottom)); display: flex; gap: .4rem; justify-content: center; flex-wrap: wrap; }
+#bar button { flex: 1 1 6rem; max-width: 14rem; }
+#status { font-size: .85rem; text-align: center; flex: 1 0 100%; margin: 0; }
+textarea { width: 100%; box-sizing: border-box; min-height: 7rem; font: inherit; }
+</style>
+</head>
+<body>
+<h1>音效試聽</h1>
+<p>「舊」是原本合成的，「新」每按一次會換一個變化版，跟遊戲裡一樣；數字鍵可以指定聽哪一個。覺得不像的打勾，最後按「複製清單」。</p>
+<div class="btns"><select id="cat" aria-label="分類"></select><select id="show" aria-label="顯示"><option value="new">只看有換的</option><option value="all">全部</option><option value="bad">只看打勾的</option></select></div>
+<main id="list"></main>
+<textarea id="out" hidden readonly aria-label="不像的清單"></textarea>
+<div id="bar"><p id="status" role="status">點任何一個按鈕就會開始載入聲音</p><button id="again" disabled>重播上一個</button><button id="stop">停止</button><button id="copy">複製清單（0）</button></div>
+<script type="module" src="./sfx-audition.js"></script>
+</body>
+</html>

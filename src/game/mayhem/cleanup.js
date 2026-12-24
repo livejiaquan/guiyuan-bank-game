@@ -243,7 +243,9 @@ export class Aftermath {
   #kill(t, h) {
     const s = this.s, m = this.m, c = t.customer, p = c.person, info = m.infoOf(t), who = this.#name(c);
     c.dead = true; this.count.ended++;
-    m.sound.vocal('yelp', info.female, h.at, { pitch: info.pitch });
+    // 彩蛋：被轟飛的男客人約十次有一次喊威廉尖叫（錄音還沒載到就照原本的叫）
+    const classic = h.fling && !info.female && Math.random() < 0.1 && s.audio.play?.('wilhelm', { at: h.at, volume: 0.9 })?.active !== false;
+    if (!classic) m.sound.vocal('yelp', info.female, h.at, { pitch: info.pitch });
     if (this.count.ended === 1 || h.fling || h.zone === 'head') { s.slowmo = Math.max(s.slowmo, h.fling ? 0.5 : 0.36); s.audio.play?.('slowmo_in', { volume: 0.5 }); } // 慢動作倒地
     m.shake(0.2, 0.03, h.at); m.punch(h.fling ? 3 : 1.6);
     s.voice.say({ name: who, text: pick(lines('last')), person: p, speaker: c.voice, at: h.at.clone(), interrupt: true }); // 臨終還在抱怨業務

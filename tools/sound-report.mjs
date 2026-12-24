@@ -2,10 +2,13 @@
 // node tools/sound-report.mjs [baseUrl=http://localhost:5304/] [--out 報告.md]
 // 做法：在真的遊戲裡把每一種東西丟到人的頭／身體／腳、丟到各種材質、撞倒紅龍、連續命中，
 // 每一項記下那段時間內 audio.play() 實際被叫到的聲音（名稱、音量、速度），
-// 再用同一份合成程式把那幾層疊起來，算出長度、峰值、RMS（混音前、不含距離衰減和總線壓縮）。
+// 再用同一份聲音（有錄音用錄音，沒有用合成）把那幾層疊起來，算出長度、峰值、RMS（混音前、不含距離衰減和總線壓縮）。
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
 import { renderSounds, SAMPLE_RATE } from '../src/audio/sfx-synthesis.js';
+import { BANK } from '../src/audio/samples/bank.js';
+import { FUN } from '../src/audio/samples/fun.js';
 import { KINDS as THROWN } from '../src/game/mayhem/kinds.js';
 globalThis.location ??= { search: '' }; globalThis.matchMedia ??= () => ({ matches: false });
 const { OBJECT, SURFACE, DRIVE } = await import('../src/audio/impacts.js');
@@ -16,6 +19,13 @@ const outFile = outAt > 0 ? process.argv[outAt + 1] : null;
 
 const buffers = new Map();
 for (const [lib, name, samples] of renderSounds()) if (lib === 'sfx') buffers.set(name, samples);
+// 有錄音的換成錄音（第一個變化版），跟遊戲裡聽到的一致
+let recorded = 0;
+for (const [name, spec] of Object.entries({ ...BANK, ...FUN })) {
+  const file = new URL(`../public/sfx/${spec.files[0]}.mp3`, import.meta.url).pathname;
+  const pcm = execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-ac', '1', '-ar', String(SAMPLE_RATE), '-f', 'f32le', '-'], { maxBuffer: 1 << 26 });
+  buffers.set(name, new Float32Array(pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + (pcm.length & ~3))).map((v) => v * (spec.gain ?? 1))); recorded++;
+}
 
 // 把同一個事件觸發的幾層疊起來（照音量、速度；detune 併進速度）
 function mix(plays, raw = false, distance = false) {
@@ -46,7 +56,7 @@ await new Promise((r) => setTimeout(r, 1500));
 
 const setup = await page.evaluate(async () => {
   const g = window.__game, s = g.shift;
-  try { await g.audio.unlock(); await g.audio.lateReady; } catch { /* 沒有聲音裝置也照跑，只是不會真的出聲 */ }
+  try { await g.audio.unlock(); await g.audio.lateReady; await g.audio.samplesReady; } catch { /* 沒有聲音裝置也照跑，只是不會真的出聲 */ }
   // 記下每一次真的叫到 audio.play 的聲音
   window.__plays = [];
   const orig = g.audio.play.bind(g.audio);
@@ -178,6 +188,7 @@ const L = [];
 L.push('# 亂丟亂砸的聲音：實際觸發紀錄', '');
 L.push(`- AudioContext：${setup.ctx}（running 才代表瀏覽器真的有在出聲）；碰撞三角形 ${setup.world}、紅龍柱 ${setup.posts} 根`);
 L.push('- 每一列是真的在遊戲裡丟一次之後，亂丟亂砸這套排出去、而且核對過有進 `audio.play()` 的聲音（同時間的語音、叫號、腳步等其他聲音不列）。「長度／峰值／RMS」是把那幾層照音量和速度疊起來算的（dBFS，混音前，不含距離衰減和總線壓縮）。');
+L.push(`- 目前有 ${recorded} 個音效用真實錄音（取第一個變化版計算），其餘是合成音。`);
 L.push('- 音質好不好聽沒有人耳驗證過，這份只能證明有觸發、不是靜音、沒有爆音。', '');
 let group = '';
 for (const { t, r, m, error } of rows) {

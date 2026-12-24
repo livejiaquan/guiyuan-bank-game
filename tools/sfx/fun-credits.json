@@ -1,0 +1,853 @@
+{
+ "slap": {
+  "slap_1": [
+   "Red_Library_Fights__R17-50-Slaps or Smacks.mp3"
+  ],
+  "slap_2": [
+   "Red_Library_Fights__R17-50-Slaps or Smacks.mp3"
+  ],
+  "slap_3": [
+   "Red_Library_Fights__R17-50-Slaps or Smacks.mp3"
+  ],
+  "slap_4": [
+   "Red_Library_Fights__R24-09-Series of Slaps.mp3"
+  ],
+  "slap_5": [
+   "Red_Library_Fights__R15-15-Two Slaps.mp3"
+  ]
+ },
+ "hit_soft": {
+  "hit_soft_1": [
+   "Red_Library_Fights__R15-20-Padded Hits.mp3"
+  ],
+  "hit_soft_2": [
+   "Red_Library_Fights__R15-20-Padded Hits.mp3"
+  ],
+  "hit_soft_3": [
+   "Red_Library_Fights__R15-20-Padded Hits.mp3"
+  ],
+  "hit_soft_4": [
+   "Red_Library_Fights__R15-03-Boxing Punches.mp3"
+  ]
+ },
+ "hit_hard": {
+  "hit_hard_1": [
+   "Red_Library_Fights__R19-27-Big Fight Punches.mp3"
+  ],
+  "hit_hard_2": [
+   "Red_Library_Fights__R19-27-Big Fight Punches.mp3"
+  ],
+  "hit_hard_3": [
+   "Red_Library_Fights__R19-27-Big Fight Punches.mp3"
+  ],
+  "hit_hard_4": [
+   "Red_Library_Fights__R19-27-Big Fight Punches.mp3",
+   "SSE_Library_CARTOON__TOONImpt-CARTOON_Silly cartoon face punches; boxing_CS_USC.mp3"
+  ]
+ },
+ "s_head_1": {
+  "s_head_1_1": [
+   "Red_Library_Foley_Props_4__R22-35-Wood Foley - Hollow Flat Surface.mp3",
+   "SSE_Library_CARTOON__TOONImpt-CARTOON_Silly cartoon face punches; boxing_CS_USC.mp3"
+  ],
+  "s_head_1_2": [
+   "Red_Library_Foley_Props_4__R22-35-Wood Foley - Hollow Flat Surface.mp3",
+   "SSE_Library_CARTOON__TOONImpt-CARTOON_Silly cartoon face punches; boxing_CS_USC.mp3"
+  ]
+ },
+ "s_head_2": {
+  "s_head_2_1": [
+   "SSE_Library_CARTOON__TOONImpt-CARTOON_Silly cartoon face punches; boxing_CS_USC.mp3",
+   "SSE_Library_FIGHT__FGHTImpt-PIPE_Thumps on the head with steel pipe_CS_USC.mp3"
+  ],
+  "s_head_2_2": [
+   "Red_Library_Foley_Props_4__R22-35-Wood Foley - Hollow Flat Surface.mp3",
+   "SSE_Library_CARTOON__TOONImpt-CARTOON_Silly cartoon face punches; boxing_CS_USC.mp3"
+  ]
+ },
+ "s_body_1": {
+  "s_body_1_1": [
+   "Red_Library_Fights__R24-08-Single Thumps or Whacks.mp3",
+   "SSE_Library_CARTOON__TOONImpt-CARTOON_Silly cartoon face punches; boxing_CS_USC.mp3"
+  ],
+  "s_body_1_2": [
+   "Red_Library_Fights__R24-08-Single Thumps or Whacks.mp3",
+   "SSE_Library_CARTOON__TOONImpt-CARTOON_Silly cartoon face punches; boxing_CS_USC.mp3"
+  ]
+ },
+ "s_body_2": {
+  "s_body_2_1": [
+   "Red_Library_Fights__R24-08-Single Thumps or Whacks.mp3",
+   "SSE_Library_CARTOON__TOONImpt-CARTOON_Silly cartoon face punches; boxing_CS_USC.mp3"
+  ],
+  "s_body_2_2": [
+   "Red_Library_Fights__R24-08-Single Thumps or Whacks.mp3",
+   "SSE_Library_CARTOON__TOONImpt-CARTOON_Silly cartoon face punches; boxing_CS_USC.mp3"
+  ]
+ },
+ "whoosh_light": {
+  "whoosh_light_1": [
+   "Red_Library_Weapons_Swords__R26-27-Sword Whooshes.mp3"
+  ],
+  "whoosh_light_2": [
+   "Red_Library_Weapons_Swords__R26-27-Sword Whooshes.mp3"
+  ],
+  "whoosh_light_3": [
+   "Red_Library_Weapons_Swords__R26-27-Sword Whooshes.mp3"
+  ],
+  "whoosh_light_4": [
+   "Red_Library_Weapons_Swords__R26-27-Sword Whooshes.mp3"
+  ]
+ },
+ "whoosh_heavy": {
+  "whoosh_heavy_1": [
+   "Red_Library_Sports__R15-01-Golf Swings.mp3"
+  ],
+  "whoosh_heavy_2": [
+   "Red_Library_Sports__R15-01-Golf Swings.mp3"
+  ],
+  "whoosh_heavy_3": [
+   "Red_Library_Sports__R15-01-Golf Swings.mp3"
+  ]
+ },
+ "throw_whoosh": {
+  "throw_whoosh_1": [
+   "Red_Library_Sports__R15-01-Golf Swings.mp3"
+  ],
+  "throw_whoosh_2": [
+   "Red_Library_Sports__R15-01-Golf Swings.mp3"
+  ],
+  "throw_whoosh_3": [
+   "Red_Library_Sports__R15-01-Golf Swings.mp3"
+  ]
+ },
+ "grunt_m_1": {
+  "grunt_m_1_1": [
+   "Red_Library_Voices_Men_2__R19-16-Male Grunts.mp3"
+  ],
+  "grunt_m_1_2": [
+   "Red_Library_Fights__R15-27-Men Grunting.mp3"
+  ],
+  "grunt_m_1_3": [
+   "Red_Library_Voices_Men_2__R19-16-Male Grunts.mp3"
+  ]
+ },
+ "grunt_f_1": {
+  "grunt_f_1_1": [
+   "Red_Library_Voices_Women__R21-15-Female Fighting Grunts.mp3"
+  ],
+  "grunt_f_1_2": [
+   "Red_Library_Voices_Women__R21-15-Female Fighting Grunts.mp3"
+  ],
+  "grunt_f_1_3": [
+   "Red_Library_Voices_Women__R21-15-Female Fighting Grunts.mp3"
+  ]
+ },
+ "yelp_m": {
+  "yelp_m_1": [
+   "Red_Library_Fights__R16-09-Men Grunting and Shrieking.mp3"
+  ],
+  "yelp_m_2": [
+   "Red_Library_Fights__R16-09-Men Grunting and Shrieking.mp3"
+  ],
+  "yelp_m_3": [
+   "Red_Library_Voices_Men_2__R28-33-Man Long and Short Yells.mp3"
+  ],
+  "yelp_m_4": [
+   "Red_Library_Fights__R16-09-Men Grunting and Shrieking.mp3"
+  ]
+ },
+ "yelp_f": {
+  "yelp_f_1": [
+   "GOLD_TAPE_28_29_30_Crowds__G29-58-Woman Gasps in Surprise.mp3"
+  ],
+  "yelp_f_2": [
+   "Red_Library_Voices_Women__R21-15-Female Fighting Grunts.mp3"
+  ],
+  "yelp_f_3": [
+   "SSE_Library_CROWDS__CRWDPanic_A few young women scream_CS_USC.mp3"
+  ]
+ },
+ "s_hard_1": {
+  "s_hard_1_1": [
+   "Red_Library_Foley_Props_1__R12-47-Hit or Hammer Wood.mp3",
+   "Red_Library_Impacts__R28-55-Thumps on Large Hollow Wooden Surface.mp3"
+  ],
+  "s_hard_1_2": [
+   "Red_Library_Foley_Props_1__R12-47-Hit or Hammer Wood.mp3",
+   "Red_Library_Impacts__R28-55-Thumps on Large Hollow Wooden Surface.mp3"
+  ]
+ },
+ "s_hard_2": {
+  "s_hard_2_1": [
+   "Red_Library_Foley_Props_1__R12-47-Hit or Hammer Wood.mp3",
+   "Red_Library_Impacts__R28-55-Thumps on Large Hollow Wooden Surface.mp3"
+  ],
+  "s_hard_2_2": [
+   "Red_Library_Foley_Props_1__R12-47-Hit or Hammer Wood.mp3",
+   "Red_Library_Impacts__R28-55-Thumps on Large Hollow Wooden Surface.mp3"
+  ]
+ },
+ "thud_body": {
+  "thud_body_1": [
+   "SSE_Library_FIGHT__FGHTBf_Two body falls on wood_CS_USC.mp3"
+  ],
+  "thud_body_2": [
+   "SSE_Library_FIGHT__FGHTBf_Two body falls on wood_CS_USC.mp3"
+  ],
+  "thud_body_3": [
+   "SSE_Library_FIGHT__FGHTImpt_Punch & body fall; short_CS_USC.mp3"
+  ]
+ },
+ "oof_m": {
+  "oof_m_1": [
+   "Red_Library_Voices_Men_2__R19-16-Male Grunts.mp3"
+  ],
+  "oof_m_2": [
+   "Red_Library_Fights__R15-27-Men Grunting.mp3"
+  ],
+  "oof_m_3": [
+   "Red_Library_Voices_Men_2__R19-16-Male Grunts.mp3"
+  ]
+ },
+ "oof_f": {
+  "oof_f_1": [
+   "Red_Library_Voices_Women__R21-15-Female Fighting Grunts.mp3"
+  ],
+  "oof_f_2": [
+   "Red_Library_Voices_Women__R21-15-Female Fighting Grunts.mp3"
+  ]
+ },
+ "wp_whip": {
+  "wp_whip_1": [
+   "SSE_Library_WEAPONS__WEAPWhip_Whip crack_CS_USC.mp3",
+   "SSE_Library_WEAPONS__WEAPWhip_Whip whoosh_CS_USC.mp3"
+  ],
+  "wp_whip_2": [
+   "SSE_Library_WEAPONS__WEAPWhip_Whip crack_CS_USC.mp3",
+   "SSE_Library_WEAPONS__WEAPWhip_Whip whoosh_CS_USC.mp3"
+  ],
+  "wp_whip_3": [
+   "SSE_Library_WEAPONS__WEAPWhip_Whip crack_CS_USC.mp3",
+   "SSE_Library_WEAPONS__WEAPWhip_Whip whoosh_CS_USC.mp3"
+  ],
+  "wp_whip_4": [
+   "SSE_Library_WEAPONS__WEAPWhip_Whip crack_CS_USC.mp3",
+   "SSE_Library_WEAPONS__WEAPWhip_Whip whoosh_CS_USC.mp3"
+  ]
+ },
+ "wp_stab": {
+  "wp_stab_1": [
+   "Red_Library_Weapons_Swords__R27-07-Sword Plunges and Retracts.mp3",
+   "SSE_Library_WEAPONS__WEAPArro_Hard arrow thuds into soft wood_CS_USC.mp3"
+  ],
+  "wp_stab_2": [
+   "Red_Library_Weapons_Swords__R27-07-Sword Plunges and Retracts.mp3",
+   "SSE_Library_WEAPONS__WEAPArro_Hard arrow thuds into soft wood_CS_USC.mp3"
+  ],
+  "wp_stab_3": [
+   "Red_Library_Weapons_Swords__R27-01-Large Sword Stab and Slide.mp3",
+   "SSE_Library_WEAPONS__WEAPArro_Hard arrow thud into wooden po_CS_USC.mp3"
+  ]
+ },
+ "wp_shot": {
+  "wp_shot_1": [
+   "SSE_Library_GUNS__GUNPis_Big optical gun shot_CS_USC.mp3",
+   "SSE_Library_GUNS__GUNShotg_Gun Shot; very big_CS_USC.mp3",
+   "SSE_Library_WEAPONS__WEAPWhip_Whip crack_CS_USC.mp3"
+  ],
+  "wp_shot_2": [
+   "SSE_Library_GUNS__GUNPis_Classic large gun optical gun shots; dull_CS_USC.mp3",
+   "SSE_Library_GUNS__GUNShotg_Gun Shot; very big_CS_USC.mp3",
+   "SSE_Library_WEAPONS__WEAPWhip_Whip crack_CS_USC.mp3"
+  ],
+  "wp_shot_3": [
+   "SSE_Library_GUNS__GUNPis_big revolver shots_CS_USC.mp3",
+   "SSE_Library_GUNS__GUNShotg_Gun Shot; very big_CS_USC.mp3",
+   "SSE_Library_WEAPONS__WEAPWhip_Whip crack_CS_USC.mp3"
+  ]
+ },
+ "wp_boom": {
+  "wp_boom_1": [
+   "SSE_Library_GUNS__GUNMech_Loading shotgun; indoors_CS_USC.mp3",
+   "SSE_Library_GUNS__GUNShotg_Classic western shotgun blast with reverb_CS_USC.mp3",
+   "SSE_Library_GUNS__GUNShotg_Shotgun_CS_USC.mp3",
+   "SSE_Library_WEAPONS__WEAPWhip_Whip crack_CS_USC.mp3"
+  ],
+  "wp_boom_2": [
+   "GOLD_TAPE_35_Gun_Shots__G35-03-Shotgun Blasts.mp3",
+   "SSE_Library_GUNS__GUNMech_Loading shotgun; indoors_CS_USC.mp3",
+   "SSE_Library_GUNS__GUNShotg_Gun Shot; very big_CS_USC.mp3",
+   "SSE_Library_WEAPONS__WEAPWhip_Whip crack_CS_USC.mp3"
+  ]
+ },
+ "belt_whip": {
+  "belt_whip_1": [
+   "GOLD_TAPE_39_Miscellaneous__G39-19-Parachute Swish Snap.mp3"
+  ],
+  "belt_whip_2": [
+   "GOLD_TAPE_39_Miscellaneous__G39-19-Parachute Swish Snap.mp3",
+   "SSE_Library_WEAPONS__WEAPWhip_Whip swishes; Columbia Pictures_CS_USC.mp3"
+  ],
+  "belt_whip_3": [
+   "GOLD_TAPE_39_Miscellaneous__G39-19-Parachute Swish Snap.mp3",
+   "SSE_Library_WEAPONS__WEAPWhip_Whip swishes; Columbia Pictures_CS_USC.mp3"
+  ]
+ },
+ "s_helmet": {
+  "s_helmet_1": [
+   "SSE_Library_FIGHT__FGHTImpt-PIPE_Thumps on the head with steel pipe_CS_USC.mp3"
+  ],
+  "s_helmet_2": [
+   "SSE_Library_FIGHT__FGHTImpt-PIPE_Thumps on the head with steel pipe_CS_USC.mp3"
+  ]
+ },
+ "boing": {
+  "boing_1": [
+   "SSE_Library_CARTOON__TOONBoing_Large spring snaps with a twang_CS_USC.mp3"
+  ],
+  "boing_2": [
+   "SSE_Library_CARTOON__TOONBoing_Large spring snaps with a twang_CS_USC.mp3"
+  ],
+  "boing_3": [
+   "SSE_Library_CARTOON__TOONBoing_Large spring snaps with a twang_CS_USC.mp3"
+  ]
+ },
+ "s_wood": {
+  "s_wood_1": [
+   "Red_Library_Foley_Props_3__R22-36-Bang on Wooden Table.mp3"
+  ],
+  "s_wood_2": [
+   "Red_Library_Foley_Props_3__R22-36-Bang on Wooden Table.mp3"
+  ],
+  "s_wood_3": [
+   "Red_Library_Foley_Props_3__R22-36-Bang on Wooden Table.mp3"
+  ]
+ },
+ "grunt_m_2": {
+  "grunt_m_2_1": [
+   "Red_Library_Voices_Men_2__R19-16-Male Grunts.mp3"
+  ],
+  "grunt_m_2_2": [
+   "Red_Library_Fights__R15-27-Men Grunting.mp3"
+  ],
+  "grunt_m_2_3": [
+   "Red_Library_Fights__R15-27-Men Grunting.mp3"
+  ]
+ },
+ "sting_boing": {
+  "sting_boing_1": [
+   "GOLD_TAPE_39_Miscellaneous__G39-03-Cartoon Boings.mp3"
+  ],
+  "sting_boing_2": [
+   "GOLD_TAPE_39_Miscellaneous__G39-03-Cartoon Boings.mp3"
+  ]
+ },
+ "butt_bump": {
+  "butt_bump_1": [
+   "GOLD_TAPE_39_Miscellaneous__G39-03-Cartoon Boings.mp3",
+   "Red_Library_Fights__R15-20-Padded Hits.mp3"
+  ],
+  "butt_bump_2": [
+   "GOLD_TAPE_39_Miscellaneous__G39-03-Cartoon Boings.mp3",
+   "Red_Library_Fights__R15-20-Padded Hits.mp3"
+  ],
+  "butt_bump_3": [
+   "Red_Library_Fights__R15-20-Padded Hits.mp3",
+   "Red_Library_Voices_Mixed__R15-37-Fart Noises.mp3"
+  ]
+ },
+ "slide_whistle_up": {
+  "slide_whistle_up_1": [
+   "GOLD_TAPE_44_Sirens__G44-03-Whoopee Whistle Siren.mp3"
+  ],
+  "slide_whistle_up_2": [
+   "GOLD_TAPE_44_Sirens__G44-03-Whoopee Whistle Siren.mp3"
+  ]
+ },
+ "slide_whistle_down": {
+  "slide_whistle_down_1": [
+   "GOLD_TAPE_44_Sirens__G44-03-Whoopee Whistle Siren.mp3"
+  ],
+  "slide_whistle_down_2": [
+   "GOLD_TAPE_44_Sirens__G44-03-Whoopee Whistle Siren.mp3"
+  ]
+ },
+ "stars": {
+  "stars_1": [
+   "Red_Library_Animals_Birds__R01-10-Birds Chirping Quickly.mp3",
+   "SSE_Library_BELLS__BELLHand_Glass bell; medium size_CS_USC.mp3"
+  ]
+ },
+ "success": {
+  "success_1": [
+   "SSE_Library_BELLS__BELLHand_Glass bell; medium size_CS_USC.mp3"
+  ]
+ },
+ "fail": {
+  "fail_1": [
+   "Red_Library_Music__R17-05-Bad Saxophone.mp3"
+  ],
+  "fail_2": [
+   "Red_Library_Music__R17-05-Bad Saxophone.mp3"
+  ]
+ },
+ "sting_tada": {
+  "sting_tada_1": [
+   "GOLD_TAPE_39_Miscellaneous__G39-16-Bugle Call.mp3"
+  ],
+  "sting_tada_2": [
+   "GOLD_TAPE_39_Miscellaneous__G39-16-Bugle Call.mp3"
+  ]
+ },
+ "fantasy_sting": {
+  "fantasy_sting_1": [
+   "SSE_Library_BELLS__BELLHand_Glass bell; medium size_CS_USC.mp3",
+   "SSE_Library_MAGIC__MAGShim_Genie appearing from and returning to a bottle_CS_USC.mp3"
+  ]
+ },
+ "wilhelm": {
+  "wilhelm_1": [
+   "SSE_Library_VOICES__VOXScrm_Man eaten by alligator; screams [Wilhelm_CS_USC.mp3"
+  ],
+  "wilhelm_2": [
+   "SSE_Library_VOICES__VOXScrm_Man eaten by alligator; screams [Wilhelm_CS_USC.mp3"
+  ],
+  "wilhelm_3": [
+   "SSE_Library_VOICES__VOXScrm_Man eaten by alligator; screams [Wilhelm_CS_USC.mp3"
+  ]
+ },
+ "grunt_f_2": {
+  "grunt_f_2_1": [
+   "Red_Library_Voices_Women__R21-15-Female Fighting Grunts.mp3"
+  ],
+  "grunt_f_2_2": [
+   "Red_Library_Voices_Women__R21-15-Female Fighting Grunts.mp3"
+  ]
+ },
+ "gasp_1": {
+  "gasp_1_1": [
+   "GOLD_TAPE_28_29_30_Crowds__G29-58-Woman Gasps in Surprise.mp3"
+  ],
+  "gasp_1_2": [
+   "GOLD_TAPE_28_29_30_Crowds__G29-58-Woman Gasps in Surprise.mp3"
+  ],
+  "gasp_1_3": [
+   "GOLD_TAPE_28_29_30_Crowds__G29-58-Woman Gasps in Surprise.mp3"
+  ],
+  "gasp_1_4": [
+   "GOLD_TAPE_28_29_30_Crowds__G29-58-Woman Gasps in Surprise.mp3"
+  ]
+ },
+ "crowd_gasp": {
+  "crowd_gasp_1": [
+   "Red_Library_Crowds_Indoor_2__R27-20-Small Crowd Gasps.mp3"
+  ],
+  "crowd_gasp_2": [
+   "Red_Library_Crowds_Indoor_2__R27-20-Small Crowd Gasps.mp3"
+  ],
+  "crowd_gasp_3": [
+   "Red_Library_Crowds_Indoor_2__R27-20-Small Crowd Gasps.mp3"
+  ]
+ },
+ "o_paper_1": {
+  "o_paper_1_1": [
+   "Red_Library_Foley_Props_2__R17-54-Turning Magazine Pages.mp3"
+  ],
+  "o_paper_1_2": [
+   "Red_Library_Foley_Props_2__R17-54-Turning Magazine Pages.mp3"
+  ],
+  "o_paper_1_3": [
+   "Red_Library_Foley_Props_2__R17-48-Paper Crumpling.mp3"
+  ]
+ },
+ "o_paper_2": {
+  "o_paper_2_1": [
+   "Red_Library_Foley_Props_2__R17-48-Paper Crumpling.mp3"
+  ],
+  "o_paper_2_2": [
+   "Red_Library_Foley_Props_2__R17-54-Turning Magazine Pages.mp3"
+  ],
+  "o_paper_2_3": [
+   "Red_Library_Foley_Props_2__R17-48-Paper Crumpling.mp3"
+  ]
+ },
+ "o_book_1": {
+  "o_book_1_1": [
+   "Red_Library_Foley_Props_2__R19-09-Putting Objects onto Wooden Table.mp3"
+  ],
+  "o_book_1_2": [
+   "Red_Library_Foley_Props_2__R19-09-Putting Objects onto Wooden Table.mp3"
+  ]
+ },
+ "o_book_2": {
+  "o_book_2_1": [
+   "Red_Library_Foley_Props_2__R17-55-Small Object Falling.mp3"
+  ],
+  "o_book_2_2": [
+   "Red_Library_Foley_Props_2__R19-09-Putting Objects onto Wooden Table.mp3"
+  ]
+ },
+ "o_wood_1": {
+  "o_wood_1_1": [
+   "Red_Library_Foley_Props_1__R12-47-Hit or Hammer Wood.mp3"
+  ],
+  "o_wood_1_2": [
+   "Red_Library_Foley_Props_1__R12-47-Hit or Hammer Wood.mp3"
+  ]
+ },
+ "o_wood_2": {
+  "o_wood_2_1": [
+   "SSE_Library_WOOD__WOODImpt_Wooden object falls but does not break_CS_USC.mp3"
+  ],
+  "o_wood_2_2": [
+   "Red_Library_Foley_Props_4__R17-46-Pool Cues.mp3"
+  ]
+ },
+ "o_plastic_1": {
+  "o_plastic_1_1": [
+   "Red_Library_Foley_Props_1__R16-39-Handling Plastic Objects.mp3"
+  ],
+  "o_plastic_1_2": [
+   "Red_Library_Foley_Props_1__R16-39-Handling Plastic Objects.mp3"
+  ],
+  "o_plastic_1_3": [
+   "Red_Library_Foley_Props_1__R16-40-Handling Plastic Objects.mp3"
+  ]
+ },
+ "o_plastic_2": {
+  "o_plastic_2_1": [
+   "Red_Library_Foley_Props_1__R16-39-Handling Plastic Objects.mp3"
+  ],
+  "o_plastic_2_2": [
+   "Red_Library_Foley_Props_1__R16-40-Handling Plastic Objects.mp3"
+  ],
+  "o_plastic_2_3": [
+   "Red_Library_Foley_Props_1__R16-40-Handling Plastic Objects.mp3"
+  ]
+ },
+ "o_click": {
+  "o_click_1": [
+   "SSE_Library_MECHANICAL__MECHClik_Metal clicks; several takes_CS_USC.mp3"
+  ],
+  "o_click_2": [
+   "SSE_Library_MECHANICAL__MECHClik_Metal clicks; several takes_CS_USC.mp3"
+  ]
+ },
+ "o_coinbag": {
+  "o_coinbag_1": [
+   "Red_Library_Fights__R15-20-Padded Hits.mp3",
+   "Red_Library_Foley_Props_1__R15-81-Metal Clanking Coins.mp3"
+  ],
+  "o_coinbag_2": [
+   "Red_Library_Fights__R15-20-Padded Hits.mp3",
+   "Red_Library_Foley_Props_1__R15-81-Metal Clanking Coins.mp3"
+  ]
+ },
+ "o_coin_1": {
+  "o_coin_1_1": [
+   "Red_Library_Foley_Props_1__R15-81-Metal Clanking Coins.mp3"
+  ]
+ },
+ "o_coin_2": {
+  "o_coin_2_1": [
+   "Red_Library_Foley_Props_1__R15-81-Metal Clanking Coins.mp3"
+  ]
+ },
+ "o_coin_3": {
+  "o_coin_3_1": [
+   "Red_Library_Foley_Props_1__R15-81-Metal Clanking Coins.mp3"
+  ]
+ },
+ "o_food_1": {
+  "o_food_1_1": [
+   "GOLD_TAPE_39_Miscellaneous__G39-14-Rubber Plunger.mp3",
+   "Red_Library_Fights__R15-20-Padded Hits.mp3"
+  ],
+  "o_food_1_2": [
+   "GOLD_TAPE_39_Miscellaneous__G39-14-Rubber Plunger.mp3",
+   "Red_Library_Fights__R15-20-Padded Hits.mp3"
+  ]
+ },
+ "o_food_2": {
+  "o_food_2_1": [
+   "GOLD_TAPE_39_Miscellaneous__G39-14-Rubber Plunger.mp3",
+   "Red_Library_Fights__R15-20-Padded Hits.mp3"
+  ],
+  "o_food_2_2": [
+   "GOLD_TAPE_39_Miscellaneous__G39-14-Rubber Plunger.mp3",
+   "Red_Library_Fights__R15-20-Padded Hits.mp3"
+  ]
+ },
+ "squash": {
+  "squash_1": [
+   "GOLD_TAPE_39_Miscellaneous__G39-14-Rubber Plunger.mp3",
+   "Red_Library_Fights__R15-20-Padded Hits.mp3"
+  ],
+  "squash_2": [
+   "GOLD_TAPE_39_Miscellaneous__G39-14-Rubber Plunger.mp3",
+   "Red_Library_Fights__R15-20-Padded Hits.mp3"
+  ]
+ },
+ "o_soft": {
+  "o_soft_1": [
+   "Red_Library_Impacts__R28-56-Sand Bags Dropped onto Wood Floor.mp3"
+  ],
+  "o_soft_2": [
+   "Red_Library_Impacts__R28-56-Sand Bags Dropped onto Wood Floor.mp3"
+  ],
+  "o_soft_3": [
+   "Red_Library_Fights__R15-03-Boxing Punches.mp3"
+  ]
+ },
+ "s_soft": {
+  "s_soft_1": [
+   "Red_Library_Impacts__R28-56-Sand Bags Dropped onto Wood Floor.mp3"
+  ],
+  "s_soft_2": [
+   "Red_Library_Impacts__R28-56-Sand Bags Dropped onto Wood Floor.mp3"
+  ],
+  "s_soft_3": [
+   "Red_Library_Impacts__R28-56-Sand Bags Dropped onto Wood Floor.mp3"
+  ]
+ },
+ "s_tile": {
+  "s_tile_1": [
+   "Red_Library_Crashes__R27-17-Drop Object on Hard Surface.mp3"
+  ],
+  "s_tile_2": [
+   "Red_Library_Crashes__R27-17-Drop Object on Hard Surface.mp3"
+  ],
+  "s_tile_3": [
+   "Red_Library_Crashes__R27-17-Drop Object on Hard Surface.mp3"
+  ]
+ },
+ "s_glass_1": {
+  "s_glass_1_1": [
+   "Red_Library_Foley_Props_5__R28-32-Bottles Moving on Wood Surface.mp3"
+  ],
+  "s_glass_1_2": [
+   "Red_Library_Foley_Props_5__R28-32-Bottles Moving on Wood Surface.mp3"
+  ]
+ },
+ "s_glass_2": {
+  "s_glass_2_1": [
+   "Red_Library_Foley_Props_5__R28-32-Bottles Moving on Wood Surface.mp3"
+  ],
+  "s_glass_2_2": [
+   "Red_Library_Foley_Props_5__R28-32-Bottles Moving on Wood Surface.mp3"
+  ]
+ },
+ "s_metal_1": {
+  "s_metal_1_1": [
+   "Red_Library_Metal__R15-07-Metal Clangs and Hollow Hits.mp3"
+  ],
+  "s_metal_1_2": [
+   "Red_Library_Metal__R15-05-Clanging Metal.mp3"
+  ]
+ },
+ "s_metal_2": {
+  "s_metal_2_1": [
+   "Red_Library_Metal__R15-07-Metal Clangs and Hollow Hits.mp3"
+  ],
+  "s_metal_2_2": [
+   "Red_Library_Metal__R15-07-Metal Clangs and Hollow Hits.mp3"
+  ],
+  "s_metal_2_3": [
+   "Red_Library_Metal__R16-31-Metal Clank and Ring.mp3"
+  ]
+ },
+ "s_screen": {
+  "s_screen_1": [
+   "Red_Library_Foley_Props_1__R16-40-Handling Plastic Objects.mp3",
+   "Red_Library_Impacts__R28-55-Thumps on Large Hollow Wooden Surface.mp3"
+  ],
+  "s_screen_2": [
+   "Red_Library_Foley_Props_1__R16-40-Handling Plastic Objects.mp3",
+   "Red_Library_Impacts__R28-55-Thumps on Large Hollow Wooden Surface.mp3"
+  ]
+ },
+ "clatter_small": {
+  "clatter_small_1": [
+   "Red_Library_Foley_Props_5__R29-08-Small Metal Objects on Metal Tray.mp3"
+  ],
+  "clatter_small_2": [
+   "Red_Library_Foley_Props_5__R29-08-Small Metal Objects on Metal Tray.mp3"
+  ],
+  "clatter_small_3": [
+   "Red_Library_Foley_Props_5__R29-08-Small Metal Objects on Metal Tray.mp3"
+  ]
+ },
+ "post_fall": {
+  "post_fall_1": [
+   "GOLD_TAPE_26_Crashes__G26-10-Iron Pipes Dropping.mp3"
+  ],
+  "post_fall_2": [
+   "GOLD_TAPE_26_Crashes__G26-10-Iron Pipes Dropping.mp3"
+  ],
+  "post_fall_3": [
+   "GOLD_TAPE_26_Crashes__G26-10-Iron Pipes Dropping.mp3"
+  ]
+ },
+ "sign_flop": {
+  "sign_flop_1": [
+   "Red_Library_Foley_Props_1__R09-09-Creaky Wooden Slam.mp3"
+  ],
+  "sign_flop_2": [
+   "Red_Library_Foley_Props_2__R17-55-Small Object Falling.mp3",
+   "SSE_Library_WOOD__WOODImpt_Wooden object falls but does not break_CS_USC.mp3"
+  ]
+ },
+ "paper_flap": {
+  "paper_flap_1": [
+   "Red_Library_Foley_Props_2__R17-54-Turning Magazine Pages.mp3"
+  ],
+  "paper_flap_2": [
+   "Red_Library_Foley_Props_2__R17-54-Turning Magazine Pages.mp3"
+  ],
+  "paper_flap_3": [
+   "Red_Library_Foley_Props_2__R17-54-Turning Magazine Pages.mp3"
+  ]
+ },
+ "cloth_rustle": {
+  "cloth_rustle_1": [
+   "Red_Library_Foley_Props_2__R18-13-Heavy Clothing Movement in Room.mp3"
+  ],
+  "cloth_rustle_2": [
+   "Red_Library_Foley_Props_2__R18-13-Heavy Clothing Movement in Room.mp3"
+  ],
+  "cloth_rustle_3": [
+   "Red_Library_Foley_Props_2__R18-13-Heavy Clothing Movement in Room.mp3"
+  ]
+ },
+ "gasp_2": {
+  "gasp_2_1": [
+   "GOLD_TAPE_28_29_30_Crowds__G29-58-Woman Gasps in Surprise.mp3"
+  ],
+  "gasp_2_2": [
+   "GOLD_TAPE_28_29_30_Crowds__G29-58-Woman Gasps in Surprise.mp3"
+  ]
+ },
+ "mutter_m": {
+  "mutter_m_1": [
+   "Red_Library_Voices_Men_1__R21-27-Man Whispers.mp3"
+  ],
+  "mutter_m_2": [
+   "Red_Library_Voices_Men_1__R21-27-Man Whispers.mp3"
+  ],
+  "mutter_m_3": [
+   "Red_Library_Voices_Men_1__R21-27-Man Whispers.mp3"
+  ]
+ },
+ "mutter_f": {
+  "mutter_f_1": [
+   "Red_Library_Voices_Women__R15-75-Woman Talking Angrily.mp3"
+  ],
+  "mutter_f_2": [
+   "Red_Library_Voices_Women__R15-75-Woman Talking Angrily.mp3"
+  ]
+ },
+ "snicker_1": {
+  "snicker_1_1": [
+   "Red_Library_Voices_Women__R15-87-Young Woman Laughing.mp3"
+  ],
+  "snicker_1_2": [
+   "Red_Library_Voices_Women__R15-87-Young Woman Laughing.mp3"
+  ]
+ },
+ "snicker_2": {
+  "snicker_2_1": [
+   "Red_Library_Voices_Men_1__R15-32-Man Laughing Heartily.mp3"
+  ],
+  "snicker_2_2": [
+   "Red_Library_Voices_Men_2__R16-04-Man Laughing.mp3"
+  ],
+  "snicker_2_3": [
+   "GOLD_TAPE_51_Voices__G51-06-Leon Errol Laugh.mp3"
+  ]
+ },
+ "laugh_small": {
+  "laugh_small_1": [
+   "Red_Library_Crowds_Indoor_2__R15-84-Intimate Group Laughing.mp3"
+  ],
+  "laugh_small_2": [
+   "Red_Library_Crowds_Indoor_2__R15-84-Intimate Group Laughing.mp3"
+  ],
+  "laugh_small_3": [
+   "Red_Library_Crowds_Indoor_2__R15-84-Intimate Group Laughing.mp3"
+  ]
+ },
+ "claps_few": {
+  "claps_few_1": [
+   "Red_Library_Crowds_Indoor_2__R02-14-One or Two People Clapping.mp3"
+  ],
+  "claps_few_2": [
+   "Red_Library_Crowds_Indoor_2__R02-14-One or Two People Clapping.mp3"
+  ]
+ },
+ "ooh_small": {
+  "ooh_small_1": [
+   "Red_Library_Crowds_Men__R07-35-Men Exclaiming.mp3"
+  ],
+  "ooh_small_2": [
+   "Red_Library_Crowds_Men__R08-25-Men with Various Reactions.mp3"
+  ]
+ },
+ "crowd_cheer": {
+  "crowd_cheer_1": [
+   "Red_Library_Crowds_Indoor_2__R07-42-Waves of Cheers.mp3"
+  ],
+  "crowd_cheer_2": [
+   "Red_Library_Crowds_Indoor_2__R07-42-Waves of Cheers.mp3"
+  ]
+ },
+ "crowd_boo": {
+  "crowd_boo_1": [
+   "Red_Library_Crowds_Men__R08-34-Men Booing.mp3"
+  ],
+  "crowd_boo_2": [
+   "Red_Library_Crowds_Indoor_2__R07-20-Chorus of Boos.mp3"
+  ]
+ },
+ "applause": {
+  "applause_1": [
+   "Red_Library_Crowds_Applause__R02-07-Steady Applause Medium Crowd.mp3"
+  ]
+ },
+ "crowd_murmur": {
+  "crowd_murmur_1": [
+   "Red_Library_Crowds_Indoor_2__R07-45-Low Murmurs.mp3"
+  ]
+ },
+ "goat_bleat": {
+  "goat_bleat_1": [
+   "Red_Library_Animals_Farm__R01-36-Goats Bleating.mp3"
+  ],
+  "goat_bleat_2": [
+   "Red_Library_Animals_Farm__R01-36-Goats Bleating.mp3"
+  ],
+  "goat_bleat_3": [
+   "Red_Library_Animals_Farm__R01-36-Goats Bleating.mp3"
+  ],
+  "goat_bleat_4": [
+   "Red_Library_Animals_Farm__R01-36-Goats Bleating.mp3"
+  ]
+ },
+ "snore": {
+  "snore_1": [
+   "GOLD_TAPE_44_Sirens__G44-03-Whoopee Whistle Siren.mp3",
+   "Red_Library_Voices_Men_1__R15-56-Man Groaning in Sleep.mp3"
+  ]
+ },
+ "spray_hiss": {
+  "spray_hiss_1": [
+   "Red_Library_Air_Industry__R17-35-Steam or Compressed Air.mp3"
+  ]
+ },
+ "rimshot": {
+  "rimshot_1": [
+   "",
+   "Red_Library_Music__R17-07-Snare Drum.mp3"
+  ]
+ }
+}

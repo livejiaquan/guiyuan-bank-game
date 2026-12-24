@@ -14,6 +14,10 @@ const AMBIENCE = {
   crowd_murmur: [0.22, 0],
 }
 
+// 音效自己的亂數：不動到遊戲的 Math.random 順序（固定種子的測試才重現得出來）
+let seed = Date.now() % 2147483646 + 1
+const random = () => (seed = seed * 48271 % 2147483647) / 2147483647
+
 const QUIET_CHORDS = [
   [[65, 69, 72, 76], 38, 45], // Dm9
   [[65, 69, 71, 76], 43, 50], // G13
@@ -68,6 +72,7 @@ export class GameAudio {
   #ctx = null
   #preparing = null
   #buffers = new Map()
+  #samples = new Map() // 真實錄音（samples/index.js 在背景填進來）
   #musicBuffers = new Map()
   #buses = null
   #volumes = { master: 0.85, sfx: 1, music: 0.65, voice: 1 }
@@ -155,6 +160,12 @@ export class GameAudio {
         chunkStarted = performance.now()
       }
     }
+    // 真實錄音：背景下載，到一個用一個；整包拿不到就一直用合成音
+    this.samplesReady = import('./samples/index.js')
+      .then(({ loadSamples }) => loadSamples(this.#ctx, this.#samples, name => {
+        for (const voice of this.#voices) if (voice.name === name) voice.swap?.()
+      }))
+      .catch(() => null)
     // 第二批：亂丟亂砸的撞擊聲、人聲、環境音。不擋開場，在背景一次算一點（還沒算好的先不出聲）
     this.lateReady = (async () => {
       for (const item of renderSounds(undefined, (name, library) => library === 'sfx' && LATE_SOUNDS.has(name))) {
@@ -231,19 +242,41 @@ export class GameAudio {
     this.#voices.add(voice)
   }
 
+  // 有錄音就挑一個跟上次不一樣的，沒有就用合成音
+  #clip(name) {
+    const entry = this.#samples.get(name)
+    if (!entry) return { buffer: this.#buffers.get(name), gain: 1, vary: 0 }
+    const count = entry.clips.length
+    let index = Math.floor(random() * count)
+    if (index === entry.last) index = (index + 1) % count
+    entry.last = index
+    return { ...entry.clips[index], gain: entry.gain, vary: entry.vary, recorded: true }
+  }
+
+  #source(clip, loop) {
+    const source = this.#ctx.createBufferSource()
+    source.buffer = clip.buffer
+    source.loop = loop
+    if (loop && clip.loopEnd) {
+      source.loopStart = clip.loopStart
+      source.loopEnd = clip.loopEnd
+    }
+    return source
+  }
+
   #play(name, { at, volume = 1, rate = 1, detune = 0 }, loop) {
-    const buffer = this.#buffers.get(name)
     const ctx = this.#ctx
-    if (!buffer || ctx.state !== 'running') return silentHandle
+    if (ctx?.state !== 'running') return silentHandle
+    let clip = this.#clip(name)
+    if (!clip.buffer) return silentHandle
     const ambience = AMBIENCE[name]
     const output = ambience ? this.#buses.ambience : this.#buses.sfx
-    const source = ctx.createBufferSource()
-    source.buffer = buffer
-    source.loop = loop
+    let source = this.#source(clip, loop)
     const cents = finite(detune, 0)
     const rateFactor = source.detune ? 1 : 2 ** (cents / 1200)
     const playbackRate = value => clamp(value * rateFactor, 0.0625, 8)
-    source.playbackRate.value = playbackRate(finite(rate, 1))
+    let speed = finite(rate, 1) * (1 + clip.vary * (2 * random() - 1))
+    source.playbackRate.value = playbackRate(speed)
     if (source.detune) source.detune.value = cents
     const gain = ctx.createGain()
     source.connect(gain)
@@ -263,7 +296,7 @@ export class GameAudio {
     let level = Math.max(0, finite(volume, 1))
     let stopping = false
     let finished = false
-    const targetLevel = () => level * (ambience ? ambience[0] + ambience[1] * this.#tension : 1)
+    const targetLevel = () => level * clip.gain * (ambience ? ambience[0] + ambience[1] * this.#tension : 1)
     const refresh = () => {
       if (!stopping && !finished) smooth(gain.gain, targetLevel(), ctx.currentTime)
     }
@@ -276,7 +309,25 @@ export class GameAudio {
       panner?.disconnect()
     }
     const voice = {
+      name,
       ambience,
+      // 循環音先用合成的開始播，錄音到了就換過去
+      swap: loop && !clip.recorded ? () => {
+        if (stopping || finished) return
+        voice.swap = null
+        clip = this.#clip(name)
+        const old = source
+        old.onended = null
+        old.stop()
+        old.disconnect()
+        source = this.#source(clip, true)
+        source.playbackRate.value = playbackRate(speed)
+        if (source.detune) source.detune.value = cents
+        source.onended = cleanup
+        source.connect(gain)
+        source.start(ctx.currentTime, clip.offset)
+        refresh()
+      } : null,
       refresh,
       steal: () => voice.stop(0, true),
       stop: (fadeSec = loop ? 0.3 : 0.012, steal = false) => {
@@ -297,7 +348,7 @@ export class GameAudio {
     gain.gain.linearRampToValueAtTime(targetLevel(), now + (loop ? 0.035 : 0.004))
     source.onended = cleanup
     this.#registerVoice(voice)
-    source.start(now)
+    source.start(now, clip.offset ?? 0)
     if (!loop) return { stop: () => voice.stop() }
     return {
       get active() { return !stopping && !finished },
@@ -308,6 +359,7 @@ export class GameAudio {
       },
       setRate: value => {
         if (!stopping && !finished && Number.isFinite(value)) {
+          speed = value
           smooth(source.playbackRate, playbackRate(value), ctx.currentTime)
         }
       },
