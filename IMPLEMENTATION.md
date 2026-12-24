@@ -232,6 +232,21 @@ node tools/build-motion-stage.mjs        # 動作展示頁包成一個 html（di
 
 檢查：`node tools/scene-logic.mjs` 不開瀏覽器，1 秒走完全部劇本的每一條路；`node tools/scene-test.mjs [網址]` 先跑它，再在真的畫面演 8 段、試各種中斷（`ONLY=show`、`ONLY=break` 可以分開並行）。拍照錄影用 `tools/shoot-scene.mjs`。
 
+## 日常的客人和同事好的時候（daily-people.js、daily.js、peipei-help.js，延後載入）
+
+- **客人組成**（`events.js` 的 `MIX`）：正常 45%、天使和開心的 15%、自己來理財的 10%，剩下是關懷提問（13.5%，跟原本一樣）和難搞的；難搞的越接近 15:30 越多。不會連續三位都在生氣。1,000 筆事件庫沒有改：`deck.events` 只放難搞和關懷提問的，日常的在 `deck.people`。
+- **日常的客人**（`daily-people.js`，36 種）：每位有開場、辦到一半、辦完、等太久、被你亂來兩次的句子。`kind` 是 `normal`／`angel`／`invest`，奧客和關懷提問沒有 `kind`。事件庫裡題目很溫暖、情緒卻配成生氣的，由 `warmUp()` 在載入時換掉。
+- **新情緒**：開心、平常、客氣、有點緊張。走路 `light`／`timid`（motion.js），表情 `polite`／`nervous`（faces.js），小動作在 `characters/nice-moves.js`。新加讀 `emo` 的程式，記得也要認得這四種。
+- **你對好人亂來**（`daily.js` 的 `wrong()`）：第一次他替你找理由，第二次受傷、離開。旁邊有人看不下去：先是本來就要來吵架的，你欺負到第二個人，好好在等的大人也會站起來（`c.turned`，之後歸 rage.js 管）。長輩、移工、帶小孩的走原本受傷那一套。
+- **客人送的東西**：放在櫃檯上，拿起來可以喝掉、吃掉、丟掉；丟回他身上記一筆。同事給的蝦餅、溫水走同一套（`daily.place()`）。
+- **天使在大廳**：撿你丟的東西、扶紅龍、教人抽號碼牌、幫你跟奧客講一句。一班最多 4 次；對手戲、荒唐事件的時候不動（`pace.room()`）。奧客不會因為這樣變好，只是被打岔幾秒。
+- **珮珮姐幫忙**（`peipei-help.js`）：收走一位、打發難搞的、提醒步驟、塞東西、教一招、支開襄理。間隔看她對你的態度（`EVERY`），交惡時少、不會歸零。她主動講的評論一班最多 2 句（`CHAT_MAX`），幫忙的不算。迴光返照一班最多一次；節目表有 `peipei_ace` 的那班不出。
+- **奧客自己發作**（`rage.js` 的 `ITCH`）：在生氣的人等太久會自己站起來大小聲，一班最多 3 個。
+- **正向對手戲**（`pacing.js`）：劇本標 `kind: nice`，一班 1～2 段，夾在奧客戲中間，壓軸留給奧客（打烊那兩段例外）；連兩班沒看到珮珮姐的正向戲，下一班一定排。
+- 檢查：`node tools/nice-test.mjs [url]`；不開瀏覽器的 `node tools/deck-test.mjs`（客人組成）、`node tools/nice-plan-test.mjs`（節目表）；數字：`node tools/daily-report.mjs [url] --runs 12`；她的句子嫌你幾成：`node tools/peipei-tone.mjs`。
+- 新台詞的錄音清單和演法在 `docs/nice-daily/voices/`（還沒錄）。
+- TODO（待真櫃員校對）：各種業務的步驟、客人送的飲料點心能不能收、一般櫃檯對理財問題能講到哪裡、轉理專的流程。
+
 ## 奧客發作（src/game/rage.js，延後載入）
 - 誰會：一般客人裡扣掉長輩、事件庫標 `protected` 的、快哭的（`Rage.can`）。大約一半。弱勢的人走原本的反應表。
 - 怎麼惹到：丟他、蓋他、亂退件、廣播唸他、一直戳他、讓他等到沒耐心、開場就兇他。第一下輕的先照反應表演，之後都歸 rage.js。

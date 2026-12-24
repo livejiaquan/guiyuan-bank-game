@@ -197,6 +197,7 @@ export const RULE_COUNT = RULES.length;
 const REPLY = /^(poke|tea_join|share_|warned|shove_|dump|takeover|cover$|boss_(out|cover|tattle)|orphan|back_|leave_mid)/;
 const WORTH = /^(throw_hit|hit_me|mic_|hurt|filmed|alarm_false|police_visit|growl|gossip_(10|330|audit)|tea_offer|tea_arrive|callout|complaint)$/;
 const CHAT_ODDS = 0.12;
+const CHAT_MAX = 2; // 沒人問她、她自己要講的評論，一班最多幾句（幫忙的不算，peipei-help.js）
 
 // 珮珮姐這邊每次出發都講好速度（沒講就 1.35）；怎麼走在 walk.js，跟襄理、客人共用
 class Mover extends Walker {
@@ -228,7 +229,7 @@ export class Peipei {
     this.offer = null; // { kind, t }
     this.pokes = 0; this.pokeT = 0;
     this.shoves = 0; this.hitsOnMe = 0;
-    this.minding = 0; this.joined = false; this.teaAsked = false; this.askedShare = false;
+    this.minding = 0; this.chat = 0; this.joined = false; this.teaAsked = false; this.askedShare = false;
     this.payback = false; this.dumped = 0;
     this.flinch = 0; this.hold = 0; this.bark = rnd(10, 16);
     this.wantToilet = false; this.gone = false; this.last = null;
@@ -300,6 +301,8 @@ export class Peipei {
       this.#glance(on, delay);
       return r;
     }
+    if (!reply && !r.once && !r.act && !r.to && this.chat >= CHAT_MAX) { this.#glance(on, delay); return r; } // 主動講的一班就這麼多：剩下的用眼神
+    if (!reply) this.chat++;
     this.told.set(on, now + 240);
     const lead = { tier: r.to ? undefined : reply ? (urgent ? 'A' : 'B') : WORTH.test(on) || r.act ? 'B' : 'C', force: reply };
     if (r.once) r.dead = true;

@@ -363,7 +363,7 @@ export class Shift {
       const lateness = (this.minutes - START) / (CLOSE - START);
       this.nextArrival = THREE.MathUtils.lerp(34, 18, lateness) * (0.7 + Math.random() * 0.6);
       if (this.crowd.list.length < 15) {
-        this.crowd.arrive(this.deck.draw({ late: lateness > 0.6, at: lateness }));
+        this.crowd.arrive(this.deck.draw({ late: lateness > 0.6, at: lateness, spare: !this.rusher && this.minutes > CLOSE - 8 ? 1 : 0 }));
         this.audio.play('door_chime', { at: { x: 0, y: 2.5, z: -13.8 }, volume: 0.6 });
       }
     }
@@ -1467,7 +1467,7 @@ export class Shift {
   // ---------- 15:29 與打烊 ----------
   #spawnRusher() {
     const c = this.crowd.arrive(RUSHER_EVENT, { run: true });
-    this.rusher = c;
+    this.rusher = c; this.deck.angry++;
     c.speed = 1.2;
     c.pos.set(-6, 0, -21);
     c.path = [new THREE.Vector3(-1, 0, -17.5), new THREE.Vector3(0, 0, -14), new THREE.Vector3(0, 0, -11)];
@@ -1980,14 +1980,14 @@ export class Shift {
   debugFake() { const svc = this.svc; if (!svc) return; const i = svc.steps.indexOf('count'); if (i < 0) svc.steps.splice(svc.stepIndex, 0, 'count'); else svc.stepIndex = i; svc.fake = 'shown'; this.#spawnFakeBill(); this.hud.task(svc); }
   debugErrand(id) { if (this.errand) this.#clearErrand(); const keep = ERRANDS.filter((e) => e.id !== id).map((e) => e.id); this.errandsDone = new Set(keep); this.#startErrand(); this.errandsDone = new Set(); }
   get errandInfo() { const e = this.errand; return e ? { id: e.def.id, x: e.spot.x, z: e.spot.z } : null; }
-  // 測試用：叫一位指定類型的客人到窗口。arch：客人類型；cat：業務類別；fragile：要不要脆弱的人（預設不要）
-  debugArch(arch, { cat = null, fragile = arch === 'grandma', who = null } = {}) {
+  // 測試用：叫一位指定類型的客人到窗口。arch：客人類型；cat：業務類別；fragile：要不要脆弱的人（預設不要）；id：日常的客人哪一位（daily-people.js）
+  debugArch(arch, { cat = null, fragile = arch === 'grandma', who = null, id = null } = {}) {
     if (this.svc) this.#endService({});
     let e = null;
     const recast = arch === 'delivery' && !fragile; // 不脆弱的 delivery ＝ 外送員（由學生類事件改扮）；脆弱的 ＝ 事件庫裡原本的移工
     const want = recast ? 'student' : arch;
     // 直接從事件庫挑，不經過 deck.draw（那會把「用過的原型」記下來，連續呼叫幾次就抽乾）
-    const pool = this.deck.events.filter((x) => (!cat || x.cat === cat) && (!want || x.arch === want) && (!who || x.who === who)
+    const pool = id ? this.deck.people.filter((x) => x.id === id) : this.deck.events.filter((x) => (!cat || x.cat === cat) && (!want || x.arch === want) && (!who || x.who === who)
       && (fragile === !!(x.protected || x.arch === 'grandma' || /眼眶|快哭/.test(x.emo ?? ''))) && (cat || fragile || x.cat !== '關懷提問與阻詐'));
     if (pool.length) { const x = pool[Math.floor(Math.random() * pool.length)]; e = recast ? recastDelivery(x, true) : x; }
     if (!e) return null;

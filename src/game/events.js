@@ -74,9 +74,10 @@ export class EventDeck {
   }
 
   // 抽一位客人。at 是這一班過了多少（0～1），越後面奧客越多；late 是最後那一段；book：只從事件庫抽（換掉已經長好樣子的人用）
-  draw({ late = false, at = 0, cat = null, book = false } = {}) {
+  // spare：等一下有固定要來的人也在生氣（15:29 衝刺哥），先幫他留位子
+  draw({ late = false, at = 0, cat = null, book = false, spare = 0 } = {}) {
     if (cat || book || !this.people.length) return this.#fromBook({ late, cat });
-    const calm = this.angry >= 2; // 前面兩位都在生氣：這一位不要再生氣
+    const calm = this.angry >= 2 - spare; // 前面兩位都在生氣：這一位不要再生氣
     const r = Math.random(), care = late ? 0 : CARE;
     const e = r < care ? this.#fromBook({ care: true, calm }) : r < care + HARD[0] + (HARD[1] - HARD[0]) * at ? this.#fromBook({ late, calm, care: false }) : this.#nice();
     this.angry = HOT.test(e.emo ?? '') ? this.angry + 1 : 0;

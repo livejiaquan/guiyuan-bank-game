@@ -53,7 +53,7 @@ const TREAT = {
 export class Help {
   constructor(daily) { this.d = daily; this.r = daily.r; this.s = daily.s; this.clear(); }
   clear() {
-    this.next = rnd(40, 58); this.n = {}; this.last = null; this.poll = 0; this.stall = { key: null, t: 0 }; this.ace = null;
+    this.next = rnd(66, 84); this.n = {}; this.last = null; this.poll = 0; this.stall = { key: null, t: 0 }; this.ace = null;
     this.aceAt = 14 * 60 + rnd(16, 58); this.aceOdds = Math.random();
     this.bossAt = 14 * 60 + rnd(22, 66); this.guardAt = 14 * 60 + rnd(10, 60); this.used = new Set();
   }
@@ -82,7 +82,7 @@ export class Help {
     if (this.#startAce()) return;
     if (this.next > 34) return; // 剛幫過
     if (this.#shoo() || this.#step() || this.#take()) return;
-    if (this.next <= 0 && !s.voice.busy) (this.last === 'treat' ? this.#tip() || this.#treat() : this.#treat() || this.#tip()) || this.#take(2) || this.#step(5);
+    if (this.next <= 0 && s.director.cur?.tier !== 'A') (this.last === 'treat' ? this.#tip() || this.#treat() : this.#treat() || this.#tip()) || this.#take(2) || this.#step(5);
   }
 
   // 你手上排超過 4 個人（或太久沒幫了）：主動收走一位
@@ -96,7 +96,7 @@ export class Help {
   // 你的客人在大小聲：她一句話把他弄走。已經衝進來的不歸她管
   #shoo() {
     const s = this.s, svc = s.svc, c = svc?.customer; if (!svc?.arrived || !this.#can('shoo') || c === s.rusher || c.abOwner || c.event?.protected || this.r.isFragileCust(c) || (c.event?.kind && !c.turned)) return false;
-    if (!((svc.warned ?? 0) >= 2 || (c.rage && c.rage.lvl <= 2 && c.rage.mode === 'stew')) || !(HOT.test(c.event?.emo ?? '') || c.rage) || svc.shooed) return false;
+    if (!((svc.warned ?? 0) >= 1 || (c.rage && c.rage.lvl <= 2 && c.rage.mode === 'stew')) || !(HOT.test(c.event?.emo ?? '') || c.rage) || svc.shooed) return false;
     const [a, b] = this.#line(HELP.shoo), name = this.r.nameOf(c); svc.shooed = true;
     this.#turn(4); this.P.mv.yaw = Math.PI - 0.5; this.#say(a, { mood: 'smug' });
     this.r.later(3, () => { if (s.svc !== svc || c.dead) return; c.person.setExpression('shocked'); this.r.say(c.person, name, b, { tier: 'A', mood: 'angry' }); });

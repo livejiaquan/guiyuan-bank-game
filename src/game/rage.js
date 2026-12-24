@@ -20,6 +20,7 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const MAX_IN = 3;       // 櫃檯裡同時最多幾位，其他的在外面叫囂
 const MERCY = 4.5;      // 打到你一次之後，全部的人至少隔幾秒才會再打到
 const STUN = 1.2;       // 一次最多站不穩幾秒
+const ITCH = { wait: [50, 95], gap: 85, max: 3 }; // 本來就在生氣的人，坐著等也會自己發作：等幾秒開始坐不住、兩個之間隔幾秒、一班最多幾個
 const FED_UP = [26, 38]; // 闖進來鬧幾秒沒人處理，阿龍或襄理就會出面
 const TOO_LONG = 65;    // 再怎樣也不會鬧超過這麼久
 // 每種人鬧到哪裡：[衝進來, 留在外面叫囂錄影告狀]，剩下的撂一句話就走。再被你丟（第三下起）誰都會衝進來
@@ -43,7 +44,7 @@ export class Rage {
     this.off = /[?&]rage=off/.test(location.search); // 測別的東西時關掉
     this.only = null; // 測試、拍片用：指定個性
   }
-  clear() { document.body.classList.remove('raging'); this.wasHot = false; this.turn = null; this.due = 0; this.shooed = false; this.sore = this.ran = 0; for (const r of this.list) { r.acts.stop(); r.c.rage = null; } this.list.length = 0; this.later.length = 0; this.#fixScreen(); }
+  clear() { document.body.classList.remove('raging'); this.wasHot = false; this.turn = null; this.due = 0; this.itched = 0; this.itchCd = 30; this.shooed = false; this.sore = this.ran = 0; for (const r of this.list) { r.acts.stop(); r.c.rage = null; } this.list.length = 0; this.later.length = 0; this.#fixScreen(); }
 
   // ---------- 誰會被惹毛 ----------
   can(c) {
@@ -115,8 +116,18 @@ export class Rage {
     if (this.crack && (this.crack.t -= dt) <= 0) this.#fixScreen();
     if (s.phase === 'audit' && this.gate.length) this.#atGate();
     this.#mood(dt); if (this.shooed && !this.law) this.shooed = false;
+    this.#itch(dt);
     if (!this.list.length) return;
     for (const r of [...this.list]) { try { this.#one(r, dt); } catch (e) { console.error(e); this.#drop(r); if (s.crowd.list.includes(r.c)) s.crowd.leave(r.c, { angry: true }); } }
+  }
+  // 大廳裡等到自己火大的：不用你惹他。對手戲、喘息的時候不來，一次一個
+  #itch(dt) {
+    const s = this.s; this.itchCd = (this.itchCd ?? 30) - dt; if ((this.itchT = (this.itchT ?? 0) - dt) > 0) return; this.itchT = 1;
+    if (s.phase !== 'shift') return;
+    for (const c of s.crowd.list) if (c.state === 'waiting' && !c.event?.kind && /聲音越來越大|理直氣壯|一臉不耐煩/.test(c.event?.emo ?? '')) { c.itch ??= rnd(...ITCH.wait); c.itch -= 1; }
+    if (this.itchCd > 0 || (this.itched ?? 0) >= ITCH.max || this.busy || s.sceneplay?.on || s.police?.chasing || s.pace?.resting || !(s.pace?.room(24) ?? true)) return;
+    const c = s.crowd.list.find((x) => x.itch <= 0 && x.state === 'waiting' && !x.path.length && !x.rage && this.can(x)); if (!c || !this.add(c, 2)) return;
+    this.itched = (this.itched ?? 0) + 1; this.itchCd = ITCH.gap; s.ledger.log('rage_itch', `${this.#name(c)} 等到自己火大，在大廳開始大小聲`, { who: this.#name(c) });
   }
   // 有人衝進來了：叫號那排鍵收起來，同事不聊天了，改成對現場講話
   get hot() { return this.list.some((r) => r.lvl >= 3 && r.mode === 'war'); }

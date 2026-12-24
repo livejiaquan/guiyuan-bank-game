@@ -84,8 +84,8 @@ export class Daily {
       if (by === 'throw') act(p, 'shrug', 'idle');
       r.later(3.6, () => { if (atWindow && s.svc?.customer === c) p.setAction('idle'); else this.#rest(c); });
       s.ledger.log('nice_excuse', `${name} 沒有生氣${line ? `，只說：「${line}」` : ''}`, { who: name, by });
-      this.victims++; // 只丟一個，專程來吵架的先發作；丟到第三個人，本來好好在等的也坐不住了
-      if (by !== 'poke') { if (Math.random() < 0.7) this.#hothead(c, 2.2, this.victims < 3); else this.#aside(c, 2.4); }
+      this.victims++; // 只丟一個，專程來吵架的先發作；丟到第二個人，本來好好在等的也坐不住了
+      if (by !== 'poke') { if (Math.random() < 0.85) this.#hothead(c, 2.2, this.victims < 2); else this.#aside(c, 2.4); }
       return true;
     }
     if (c.wounded) return true; // 已經在走了
@@ -99,7 +99,7 @@ export class Daily {
       if (!this.#here(c) || c.dead) return;
       if (s.svc?.customer === c) r.k.endService({ dazed: true }); else if (c.state === 'waiting') s.crowd.leave(c, { dazed: true });
     });
-    this.#aside(c, 1.6); this.#hothead(c, 2.6); if (Math.random() < 0.75) this.#hothead(c, 4.4);
+    this.#aside(c, 1.6); this.#hothead(c, 2.6); this.#hothead(c, 4.4);
     s.ledger.later(rnd(4, 7), () => { if (Math.random() < 0.5) s.ledger.complaint('大廳有人看不下去，寫說行員欺負老實客人', { who: '旁邊的客人', via: '意見表' }); }, 'nice_slip');
     return true;
   }
@@ -152,7 +152,7 @@ export class Daily {
   done(svc) {
     const c = svc.customer, e = svc.event, name = this.#who(c); if (!this.is(c)) return false;
     if (e.emo === '客氣') act(c.person, 'nice_nod', 'idle');
-    this.#say(c, e.done, { tier: 'A' });
+    this.#say(c, e.done, { tier: e.kind === 'normal' ? 'B' : 'A' });
     if (e.kind === 'invest') this.s.ledger.log(c.pushed ? 'invest_lost' : 'invest_done', c.pushed ? `${name} 說要回家再想想，傳單留在櫃檯上` : `${name} 填了風險問卷，也知道可能會賠，轉給理專慢慢談`, { who: name });
     return !!e.done; // 自己有一句道謝的，不用再講一般那種
   }
@@ -170,12 +170,12 @@ export class Daily {
   // 站在窗口的好人：先打招呼的動作，拿東西給你，辦到一半聊一句
   #window(dt) {
     const s = this.s, svc = s.svc, c = svc?.customer; if (!svc?.arrived || !this.is(c) || s.sceneplay?.on) return;
-    if (this.at !== svc) { this.at = svc; this.t = 0; this.spoke = 0; this.mid = !svc.event.mid || svc.steps[0] === 'ask'; const a = HELLO[svc.event.emo]; if (a) this.r.later(0.15, () => { if (s.svc === svc) act(c.person, a, 'idle'); }); }
+    if (this.at !== svc) { this.at = svc; this.t = 0; this.spoke = 0; this.mid = !svc.event.mid || svc.steps[0] === 'ask' || Math.random() < 0.35 /* 不是每個人都話多 */; const a = HELLO[svc.event.emo]; if (a) this.r.later(0.15, () => { if (s.svc === svc) act(c.person, a, 'idle'); }); }
     this.t += dt;
     const cur = s.director.cur; if (cur?.person === c.person) this.spoke += dt;
     const G = GIFTS[svc.event.gift];
     if (G && !svc.gave && !c.wronged && (this.spoke > 1.3 || this.t > 9 || svc.stepIndex > 0)) this.#give(svc, c, G);
-    if (!this.mid && svc.stepIndex > 0 && !s.react.greet?.on && !cur && !s.director.q.some((o) => o.person === c.person)) { this.mid = true; if (!c.wronged) this.#say(c, svc.event.mid, { tier: 'A', flow: false, gone: () => s.svc !== svc }); }
+    if (!this.mid && svc.stepIndex > 0 && !s.react.greet?.on && !cur && !s.director.q.some((o) => o.person === c.person)) { this.mid = true; if (!c.wronged) this.#say(c, svc.event.mid, { tier: 'B', flow: false, gone: () => s.svc !== svc }); }
   }
   #give(svc, c, g) {
     const s = this.s, name = this.#who(c); svc.gave = true; act(c.person, 'stage_give', 'idle');
@@ -217,11 +217,12 @@ export class Daily {
   #walker() { return this.#angel((c) => !c.event.protected && c.voice !== 'grandma'); }
   #lobby(dt) {
     const s = this.s, r = this.r;
+    if (this.next > 8 && !this.stats.angel_pick && this.#loose()) this.next = 8; // 你剛丟了東西：第一次很快就有人撿
     if ((this.next -= dt) > 0 || this.did >= MAX || s.sceneplay?.on || s.police?.chasing) return;
     if ((this.poll = (this.poll ?? 0) - dt) > 0) return; this.poll = 0.5;
     if (this.#word()) return;
     if (r.rage?.hot || s.svc?.customer.rage) return;
-    this.#fetch() || this.#teach();
+    this.#fetch() || ((this.stats.angel_teach ?? 0) < 2 && this.#teach());
   }
   #start(c, what, text, extra = {}) { this.did++; this.next = rnd(...GAP); this.stats[what] = (this.stats[what] ?? 0) + 1; this.job = { c, what, t: 0, ...extra }; this.s.ledger.log(what, text, { who: this.#who(c) }); return this.job; }
   #end(j, wait = 1.6) { this.r.later(wait, () => { if (this.job !== j) return; this.job = null; this.s.crowd.sendHome(j.c); }); }
@@ -239,8 +240,9 @@ export class Daily {
   }
 
   // 撿你丟出去的東西還你
+  #loose() { return this.s.projectiles.list.find((q) => q.mine && q.resting && !q.debris && !q.back && OBJ_NAME[q.kind] && q.mesh.position.y < 0.6 && q.mesh.position.z < -1.6 && q.mesh.position.z > -12 && q.life < q.ttl - 14); }
   #fetch() {
-    const s = this.s, P = s.projectiles, p = P.list.find((q) => q.mine && q.resting && !q.debris && !q.back && OBJ_NAME[q.kind] && q.mesh.position.y < 0.6 && q.mesh.position.z < -1.6 && q.mesh.position.z > -12 && q.life < q.ttl - 14); if (!p) return false;
+    const s = this.s, P = s.projectiles, p = this.#loose(); if (!p) return false;
     const c = this.#walker(); if (!c || !(s.pace?.room(14) ?? true)) return false;
     const at = p.mesh.position.clone().setY(0), n = this.#who(c), what = OBJ_NAME[p.kind]; p.ttl += 20;
     const j = this.#start(c, 'angel_pick', `${n} 把你丟出去的${what}撿回來還你`), near = at.clone().add(c.pos.clone().sub(at).setY(0).setLength(0.42));
