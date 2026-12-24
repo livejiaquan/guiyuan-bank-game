@@ -152,11 +152,11 @@ group('officers', '陪搶匪的員警', async (page, check) => {
     e.use('alarm_btn'); const sat = await T.until(() => e.officers.every((o) => ['sit', 'stand'].includes(o.state)), 60), before = s.absurd.actors.size;
     const dead = await T.kill(e.c); T.g.advance(0.2);
     const now = { officers: s.police.officers.length, actors: s.absurd.actors.size, seats: seats(), present: s.police.present };
-    await T.until(() => s.phase === 'ended', 40); for (let i = 0; i < 100 && T.g.state() !== 'ending'; i++) await new Promise((q) => setTimeout(q, 100));
-    return { sat, before, dead, now, logs: T.logs(/^police_(visit|arrest)$/), ending: String(T.g.ending), out: T.out('robber') };
+    await T.until(() => s.bail || s.phase === 'ended', 40);
+    return { sat, before, dead, now, logs: T.logs(/^police_(visit|arrest)$/), ending: s.bail ? 'bail' : s.phase, out: T.out('robber') };
   });
   check('在他們面前開槍：同兩位員警直接來處理你，不會再冒出另外兩位', r.sat && r.before === 2 && r.dead && r.now.officers === 2 && r.now.actors === 0 && r.now.seats === 0 && r.now.present, r.now);
-  check('當場帶走，搶匪事件也收場', r.ending === 'arrested' && r.out === 'dead' && r.logs.length === 2, [r.ending, r.logs]);
+  check('當場帶走，搶匪事件也收場', r.ending === 'bail' && r.out === 'dead' && r.logs.length === 2, [r.ending, r.logs]);
 });
 
 group('goat', '山羊', async (page, check) => {

@@ -35,8 +35,8 @@ const G = {
     check('你被警察追的時候，沒有新的奧客衝進櫃檯', r.n >= 2 && r.war === 0 && r.inn === 0, r);
   },
   async cuff(run) {
-    const r = await run(async () => { const s = await T.fresh(), [R, c, r] = await T.mad(s), C = s.police.chase; s.police.pursue(2, '測試'); await T.go(25, () => C.act); const hits = R.stats.hits; let swing = 0; const acts = new Set(); const sec = await T.go(40, () => { if (r.swing || r.mode === 'war') swing++; acts.add(c.person.action); return s.phase === 'ended'; }); return { sec, swing, hits: R.stats.hits - hits, stun: s.player.stunT, acts: [...acts], phase: s.phase, end: s.endKind ?? null }; });
-    check('你被銬走：正在打你的人停手看戲，照樣走到結局', r.swing === 0 && r.hits === 0 && r.phase === 'ended' && r.sec < 25, r);
+    const r = await run(async () => { const s = await T.fresh(), [R, c, r] = await T.mad(s), C = s.police.chase; s.police.pursue(2, '測試'); await T.go(25, () => C.act); const hits = R.stats.hits; let swing = 0; const acts = new Set(); const sec = await T.go(40, () => { if (r.swing || r.mode === 'war') swing++; acts.add(c.person.action); return (s.phase === 'ended' || !!s.bail); }); return { sec, swing, hits: R.stats.hits - hits, stun: s.player.stunT, acts: [...acts], phase: s.bail ? 'bail' : s.phase, end: s.endKind ?? null }; });
+    check('你被銬走：正在打你的人停手看戲，照樣被帶走（進保釋過場）', r.swing === 0 && r.hits === 0 && r.phase === 'bail' && r.sec < 25, r);
   },
   async war(run) {
     const r = await run(async () => { const s = await T.fresh(), R = s.react.rage; const c = s.debugArch('uncle'); await T.go(1); s.react.k.endService({ stay: true }); s.police.pursue(2, '測試'); await T.go(20, () => s.police.chase.inside); R.war(c, '高先生'); let war = 0; await T.go(6, () => { if (c.rage?.mode === 'war') war++; }); return { war, mode: c.rage?.mode ?? c.rageEnd, z: +c.pos.z.toFixed(1) }; });
@@ -45,13 +45,13 @@ const G = {
     check('對手戲 war_ 收場先動手，警察才到：一樣放手', q.was === 'war' && /watch|police/.test(q.mode), q);
   },
   async grab(run) {
-    const r = await run(async () => { const s = await T.fresh(), [R, c, r] = await T.mad(s), C = s.police.chase; R.force = 'grab'; s.police.pursue(2, '測試'); await T.go(20, () => C.inside); r.mode = 'war'; r.swing = { kind: 'grab', t: 0.1 }; s.player.stunT = 1.1; r.acts.start(c, c.person, 'grab_tie'); R.force = null; await T.go(0.2); const tie = !!r.acts.tie; const mode = r.mode, stun = s.player.stunT; const sec = await T.go(40, () => s.phase === 'ended'); return { tie, mode, stun, sec, phase: s.phase }; });
-    check('他揪著你的領帶時警察到：領帶放掉、你站得穩，警察照樣抓人', !r.tie && r.mode === 'watch' && r.stun <= 0 && r.phase === 'ended', r);
+    const r = await run(async () => { const s = await T.fresh(), [R, c, r] = await T.mad(s), C = s.police.chase; R.force = 'grab'; s.police.pursue(2, '測試'); await T.go(20, () => C.inside); r.mode = 'war'; r.swing = { kind: 'grab', t: 0.1 }; s.player.stunT = 1.1; r.acts.start(c, c.person, 'grab_tie'); R.force = null; await T.go(0.2); const tie = !!r.acts.tie; const mode = r.mode, stun = s.player.stunT; const sec = await T.go(40, () => (s.phase === 'ended' || !!s.bail)); return { tie, mode, stun, sec, phase: s.bail ? 'bail' : s.phase }; });
+    check('他揪著你的領帶時警察到：領帶放掉、你站得穩，警察照樣抓人', !r.tie && r.mode === 'watch' && r.stun <= 0 && r.phase === 'bail', r);
     const v = await run(async () => { const s = await T.fresh(), R = s.react.rage; R.only = 'bomb'; const c = s.debugArch('uncle'); await T.go(1); R.add(c, 2); R.only = null; const r = c.rage; r.lvl = 3; r.vault = true; r.next = 0; await T.go(12, () => r.climb); const was = r.climb; const P = s.police; P.pursue(2, '測試'); P.chase.inside = true; await T.go(0.3); const o = { was, mode: r.mode, y: +c.pos.y.toFixed(2), z: +c.pos.z.toFixed(2) }; await T.go(8); return { ...o, y2: +c.pos.y.toFixed(2) }; });
     check('他蹲在櫃檯上時警察到：回到地上，不會卡在檯面', v.was && v.mode === 'watch' && v.y === 0 && v.y2 === 0 && (v.z <= -0.7 || v.z >= 0.9), v);
   },
   async gift(run) {
-    const r = await run(async () => { const s = await T.fresh(), [R, c, r] = await T.mad(s), C = s.police.chase; r.limit = 0; const rnd = Math.random; Math.random = () => 0.1; await T.go(0.3); Math.random = rnd; const out = s.bossState, gift = r.gift; s.police.pursue(2, '測試'); C.inside = true; await T.go(8); const boss = s.bossState; const won = c.rageEnd === 'won'; await T.go(60, () => s.phase === 'ended' || !C.on); return { gift, out, boss, won, mode: r.mode, complaint: s.ledger.timeline.filter((e) => /致贈/.test(e.text)).length, state: s.bossState, phase: s.phase }; });
+    const r = await run(async () => { const s = await T.fresh(), [R, c, r] = await T.mad(s), C = s.police.chase; r.limit = 0; const rnd = Math.random; Math.random = () => 0.1; await T.go(0.3); Math.random = rnd; const out = s.bossState, gift = r.gift; s.police.pursue(2, '測試'); C.inside = true; await T.go(8); const boss = s.bossState; const won = c.rageEnd === 'won'; await T.go(60, () => (s.phase === 'ended' || !!s.bail) || !C.on); return { gift, out, boss, won, mode: r.mode, complaint: s.ledger.timeline.filter((e) => /致贈/.test(e.text)).length, state: s.bossState, phase: s.bail ? 'bail' : s.phase }; });
     check('襄理送贈品送到一半，警察到：他不算贏，襄理有地方去', r.gift && !r.won && r.complaint === 0, r);
   },
   async chill(run) {

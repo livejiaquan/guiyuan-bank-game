@@ -45,6 +45,7 @@ async function shoot(job) {
   await page.close();
   if (snap) spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', `${dir}/%05d.jpg`, '-vf', 'scale=195:-1,tile=9x4', `${out}/${job}-%d.png`]);
   else spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(1 / STEP), '-i', `${dir}/%05d.jpg`, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '27', '-preset', 'veryfast', '-movflags', '+faststart', `${out}/${job}.mp4`]);
+  if (!snap) { const d = +spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', `${out}/${job}.mp4`]).stdout; if (Math.abs(d - t) > 1) { bad++; console.log(`✗ ${job}.mp4 只有 ${d} 秒，應該 ${t.toFixed(1)} 秒`); } }
   rmSync(dir, { recursive: true }); console.log(`${job} ${t.toFixed(1)} 秒`);
 }
 await Promise.all((E.JOBS ?? 'first,second').split(',').map((j) => shoot(j).catch((e) => { bad++; console.log(`✗ ${j} ${e.message.slice(0, 400)}`); })));
