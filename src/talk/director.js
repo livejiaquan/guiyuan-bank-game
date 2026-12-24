@@ -13,7 +13,7 @@ const TTL = { A: 10, B: 4, C: 2.5 }, C_GAP = 14;
 const ROLES = [[/珮珮/, 'peipei'], [/襄理/, 'boss'], [/阿龍/, 'guard'], [/警員|員警/, 'police'], [/叫號/, 'call'], [/廣播|^你/, 'you']];
 const ACTS = /^(throw|hurt|mic|gate|wp_|reject|obj_|alarm|shove|knockdown|poke|absurd)/; // 事件簿裡「你剛做的事」
 const GROUP_MOOD = [[/slam|leave_angry/, 'furious'], [/angry|rusher|_hit|stamped|money/, 'angry'], [/polite|thanks|snack/, 'polite'], [/sad|urgent/, 'plead'], [/nag|patrol/, 'complain']];
-const FACE_MOOD = { furious: 'furious', angry: 'angry', smug: 'smug', sad: 'plead', crying: 'plead', shocked: 'scared', happy: 'cheerful', forced_smile: 'polite', bored: 'complain' };
+const FACE_MOOD = { furious: 'furious', angry: 'angry', smug: 'smug', sad: 'plead', crying: 'plead', shocked: 'scared', happy: 'cheerful', forced_smile: 'polite', polite: 'polite', nervous: 'neutral', bored: 'complain' };
 export const roleOf = (name = '') => ROLES.find(([re]) => re.test(name))?.[1] ?? 'crowd';
 
 // 玩家的選擇：sub 頭頂＋下方／只用下方；swear 開／消音；calm 減少鏡頭晃動（沒選過就看系統設定）

@@ -352,7 +352,7 @@ function play(p, pose, dt, t) {
 }
 
 // 罵完氣還沒消：眼睛還瞪著、咬牙、胸口起伏、拳頭握著，兩三秒才慢慢退
-const COOLED = new Set(['happy', 'smug', 'sad', 'shocked', 'crying', 'dizzy', 'sleepy', 'forced_smile']);
+const COOLED = new Set(['happy', 'smug', 'sad', 'shocked', 'crying', 'dizzy', 'sleepy', 'forced_smile', 'polite', 'nervous']);
 const shownFace = (p) => p._actionExpression ?? p._expression;
 function simmer(p, mood) {
   if (mood.face !== 'furious' && mood.face !== 'angry') return;
@@ -413,7 +413,7 @@ const CH = ['lean', 'chX', 'nod', 'jut', 'hipZ', 'lift'], MIRRORED = ['chY', 'tw
 const hand8 = [0, 0, 0, 0, 0, 0, 0, 0];
 
 // 沒說是什麼情緒（voice.js 直接播聲音）：照現在的表情猜
-const FACE_MOOD = { furious: 'furious', angry: 'angry', smug: 'smug', happy: 'cheerful', sad: 'plead', crying: 'plead', shocked: 'scared', bored: 'complain' };
+const FACE_MOOD = { furious: 'furious', angry: 'angry', smug: 'smug', happy: 'cheerful', sad: 'plead', crying: 'plead', shocked: 'scared', bored: 'complain', polite: 'polite' };
 function act(p, talk, pose, t) {
   talk.mood ??= FACE_MOOD[shownFace(p)] ?? 'neutral';
   const mood = MOODS[talk.mood] ?? MOODS.neutral, me = styleOf(p);

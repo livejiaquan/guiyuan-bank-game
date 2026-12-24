@@ -10,7 +10,7 @@ import { fmtClock } from './ledger.js';
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const HOT = /聲音越來越大|理直氣壯|一臉不耐煩/;
-const SOFT = /眼眶紅紅的|快哭出來/;
+const SOFT = /眼眶紅紅的|快哭出來|^(開心|客氣)$/; // 心情好、客氣的人也會叫你先去吃
 const BITES = 5, HEAT_SEC = 6.5, HOT_SEC = 55;
 
 const kindOf = (c) => (c.event?.arch === 'grandma' || c.event?.protected || SOFT.test(c.event?.emo ?? '') ? 'kind' : HOT.test(c.event?.emo ?? '') ? 'hot' : 'mild');

@@ -19,7 +19,8 @@ export class Greet {
     if (this.off || c === s.rusher || c.event?.arch === 'rusher' || s.sceneplay || c.rage || s.phase !== 'shift' || svc.scamPhone || s.police?.chasing) return false;
     this.end();
     const nice = !this.r.rage?.can(c), hi = c.voice === 'm' && Math.random() < 0.5 ? SIR : pick(HI);
-    this.list = nice ? [hi, pick(WARM.filter((w) => w[1] !== hi[1]))] : [hi, svc.steps.includes('count') && Math.random() < 0.6 ? CASH : s.minutes > 14 * 60 + 20 && Math.random() < 0.5 ? LONG : pick(RUDE), NONE];
+    this.list = nice && c.event.kind && !this.r.isFragileCust(c) ? [hi, pick(WARM.filter((w) => w[1] !== hi[1])), pick(RUDE)] // 好人你也可以兇，他會先替你找理由
+      : nice ? [hi, pick(WARM.filter((w) => w[1] !== hi[1]))] : [hi, svc.steps.includes('count') && Math.random() < 0.6 ? CASH : s.minutes > 14 * 60 + 20 && Math.random() < 0.5 ? LONG : pick(RUDE), NONE];
     Object.assign(this, { on: true, svc, c, opening, seen, t: 0 });
     s.voice.prefetch(this.list.map(([, text, key, seconds]) => { if (key) s.voice.manifest[key] ??= { text, seconds }; return text && (key ?? s.voice.keyForText(text, { speaker: 'self' })); })); // 你能選的都先抓
     this.ui = new Choices(s, this); this.ui.show(this.list.map(([label]) => ({ label })));
@@ -40,7 +41,8 @@ export class Greet {
       s.voice.say({ name: '你', speaker: 'self', key, text, own: true, tier: 'A', flow: true, mood: rude ? 'complain' : 'polite' });
     } else s.audio.play('stamp', { at: { x: 0.4, y: 1, z: 0.3 }, volume: 0.8 });
     const who = this.r.nameOf(c);
-    if (rude || !text) { s.ledger.log('greet_rude', rude ? `你對 ${who} 說：「${text}」` : `${who} 站在窗口，你頭也沒抬，繼續蓋章`, { who }); this.r.rage?.add(c); }
+    if (rude || !text) { s.ledger.log('greet_rude', rude ? `你對 ${who} 說：「${text}」` : `${who} 站在窗口，你頭也沒抬，繼續蓋章`, { who }); if (rude && this.r.daily?.is(c)) this.scold = true; else this.r.rage?.add(c); }
+    if (this.scold) { this.scold = false; s.afterTimers.push({ t: 1.6, fn: () => { if (s.svc === svc) this.r.daily.wrong(c, { by: 'rude' }); } }); return void s.afterTimers.push({ t: 5, fn: () => { if (s.svc === svc && svc.stepIndex === 0 && c.wronged === 1) this.opening(); } }); }
     if (busy && svc.steps[svc.stepIndex] === 'ask') return; // 你已經直接問他要辦什麼了，他接的是那一句
     if (this.seen) { s.voice.say({ name: who, text: this.seen.line, person: c.person, interrupt: false, tier: 'A' }); s.afterTimers.push({ t: 5.5, fn: () => { if (s.svc === svc && svc.stepIndex === 0 && !c.rage) this.opening(); } }); } else this.opening();
   }

@@ -19,6 +19,8 @@ const styles = {
   forced_smile: ['wide',   -3,  'grin'],
   crying:       ['shut',   -12, 'yell'],
   sleepy:       ['lid',    0,   'gasp'],
+  polite:       ['open',   -4,  'smile'],
+  nervous:      ['wide',   -9,  'wavy'],
 };
 
 export const EXPRESSIONS = Object.freeze(Object.keys(styles));
@@ -148,10 +150,10 @@ function drawMouth(ctx, mouth) {
     ctx.restore();
     return;
   }
-  const bend = { soft: 119, frown: 98, smirk: 120, line: 110, wavy: 110 }[mouth];
-  stroke(ctx, 47, 110, path => {
+  const bend = { soft: 119, smile: 128, frown: 98, smirk: 120, line: 110, wavy: 110 }[mouth];
+  stroke(ctx, 47, mouth === 'smile' ? 105 : 110, path => {
     if (mouth === 'wavy') path.bezierCurveTo(54, 96, 67, 123, 82, 108);
-    else path.quadraticCurveTo(64, bend, 81, mouth === 'smirk' ? 103 : 110);
+    else path.quadraticCurveTo(64, bend, 81, mouth === 'smirk' ? 103 : mouth === 'smile' ? 105 : 110);
   }, 5);
 }
 

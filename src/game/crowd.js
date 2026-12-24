@@ -15,16 +15,18 @@ if (LOW) setAtlasScale(0.75); // 省電模式：人物貼圖 2048 → 1536，顯
 // 這樣大廳裡才有一個會把東西接住丟回來的人。
 const DELIVERY_CATS = ['硬幣換鈔與現金', '存提匯款與票據', '奧客台詞與排隊', '證件印章與密碼'];
 export function recastDelivery(event, force = false) {
-  if (!event || event.protected || event.visitor) return event;
+  if (!event || event.protected || event.visitor || event.kind) return event;
   if (!force && (!['student', 'uncle', 'office'].includes(event.arch) || !DELIVERY_CATS.includes(event.cat) || /眼眶|快哭/.test(event.emo ?? '') || Math.random() > 0.14)) return event;
   return { ...event, arch: 'delivery', who: '外送員' };
 }
 
 // 每種走路風格的快慢（乘在基本速度上）
-const PACE = { elder: 0.8, stroll: 0.88, slouch: 0.92, phone: 0.86, heavy: 0.93, boss: 0.9, swagger: 0.96, hurry: 1.12 };
+const PACE = { elder: 0.8, stroll: 0.88, slouch: 0.92, phone: 0.86, heavy: 0.93, boss: 0.9, swagger: 0.96, hurry: 1.12, light: 1.08, timid: 0.9 };
 // 等候時自己會換的小動作。別人（事件、反應）設了別的動作就不去動它
 const FIDGETS = new Set(['idle', 'phone', 'scroll', 'ticket', 'peek', 'rummage', 'check_watch', 'sigh', 'sit',
-  'sit_scroll', 'sit_ticket', 'sit_peek', 'sit_rummage', 'sit_check_watch', 'sit_sigh', 'sit_phone', 'sit_arms_crossed']);
+  'sit_scroll', 'sit_ticket', 'sit_peek', 'sit_rummage', 'sit_check_watch', 'sit_sigh', 'sit_phone', 'sit_arms_crossed',
+  'nice_hum', 'nice_fuss', 'sit_nice_hum', 'sit_nice_fuss']);
+const MOODY = { 開心: ['nice_hum', 0.4], 有點緊張: ['nice_fuss', 0.5] }; // 心情看得出來的小動作（characters/nice-moves.js）
 const BAG_PEOPLE = new Set(['grandma', 'auntie', 'accountant', 'rich', 'scam_victim']);
 const ease = (v) => v * v * (3 - 2 * v);
 
@@ -155,8 +157,9 @@ export class Customer {
       : r < 0.62 ? 'ticket'
       : r < 0.74 ? 'peek'
       : r < 0.84 ? (BAG_PEOPLE.has(arch) ? 'rummage' : 'check_watch')
-      : r < 0.90 ? 'sigh'
+      : r < 0.90 && !this.event?.kind ? 'sigh' // 日常的好人等一下不會嘆氣
       : '';
+    const mood = MOODY[this.event?.emo]; if (mood && Math.random() < mood[1]) return (seated ? 'sit_' : '') + mood[0];
     if (seated) return pick ? 'sit_' + pick : 'sit';
     return pick || (phone ? 'phone' : 'idle');
   }
@@ -205,7 +208,7 @@ export class Crowd {
   constructor(scene, branch, events) {
     this.scene = scene;
     this.branch = branch;
-    this.events = events;
+    this.events = events; events?.newShift?.();
     this.list = [];
     this.timers = []; // { t, fn }
     this.nextNumber = 101;
@@ -221,7 +224,7 @@ export class Crowd {
   // 開局就坐滿一部分
   prefill(n) {
     for (let i = 0; i < n; i++) {
-      const c = this.#spawn();
+      const c = this.#spawn((!i && this.events.first?.()) || undefined); // 第一個叫到的當教學
       const seat = this.#freeSeat(c);
       c.pos.copy(seat.pos); c.person.group.rotation.y = seat.face; c.targetYaw = seat.face;
       c.state = 'waiting';

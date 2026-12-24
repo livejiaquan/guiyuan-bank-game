@@ -21,7 +21,8 @@ export class TalkPack {
   spice(o, heard) {
     if (Math.random() > (o.chance ?? 0.75)) return;
     const c = this.s.crowd.list.find((x) => x.person === o.person);
-    if (!c || c.event?.protected || c.voice === 'grandma' || this.s.react.isFragileCust(c)) return;
+    if (!c || c.event?.protected || (c.event?.kind && !c.turned) || // 日常的好人不罵髒話
+      c.voice === 'grandma' || this.s.react.isFragileCust(c)) return;
     const l = swearFor(c, o.by ? 'by' : null, o.spice, heard);
     if (!l) return;
     Object.assign(o, { text: l.say, display: l.show, key: null, group: null, speaker: l.voice, mood: o.spice > 1 ? 'furious' : 'angry' });

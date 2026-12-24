@@ -213,7 +213,7 @@ export class Hud {
       const d = STEP_DEFS[st];
       const cls = i < svc.stepIndex ? 'done' : i === svc.stepIndex && svc.arrived ? 'now' : '';
       const svg = cls === 'done' ? '' : (STEP_SVGS[st] ?? '');
-      return `<span class="step ${cls}">${svg}${d.short ?? d.label}</span>`;
+      return `<span class="step ${cls}">${svg}${e.labels?.[st] ?? d.short ?? d.label}</span>`;
     }).join('');
     const b = $('taskBadge'); b.className = ''; b.textContent = '';
     this.#scrollSteps(row);

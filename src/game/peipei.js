@@ -168,6 +168,26 @@ const RULES = [
   R('poke', { n: 1, mood: 'warm' }, ['怎麼了？客人又怎樣？', '要我幫你看什麼？']),
   R('poke', { n: ge(1), mood: 'cold' }, ['不要跟我講話。', '……（裝沒聽到）']),
   R('poke', { n: ge(1), mood: 'flat', busy: true }, '我有客人，等一下。'),
+  // --- 她嘴巴以外的那一面（同一件事、條件一樣多，w 大的比較常講；錄好的舊句子都還在） ---
+  R('throw_hit', { n: 1 }, '手滑齁？我幫你跟他說是手滑。', { w: 2 }),
+  R('throw_hit', { n: 2 }, '來，深呼吸。丟完這張就好了喔。', { w: 2 }),
+  R('throw_hit', { n: ge(3) }, '你今天是不是沒睡好？等一下你去後面，我幫你顧十分鐘。', { w: 2, mind: true }),
+  R('hit_me', {}, '欸，那個留著丟襄理啦。', { w: 2 }),
+  R('mic_roast', {}, '講得好，就是音量再小一點點。', { w: 2 }),
+  R('complaint', { n: 1 }, '客訴單我幫你寫，我範本有十七種。', { w: 2 }),
+  R('complaint', { n: ge(2) }, '沒關係啦，我當年一天七張，現在還不是坐在這。', { w: 3 }),
+  R('boss_talk', {}, '他唸你的，聽前三個字就好，後面都一樣。', { w: 3 }),
+  R('served', { n: 6 }, '你今天手很順餒，我都不用加班了。', { once: true }),
+  R('growl', { n: 1 }, '肚子在叫喔？便當在後面，去啦，我幫你看著。', { w: 2, mind: true }),
+  R('growl', { n: ge(2) }, '我抽屜有蘇打餅，先墊一下，不要硬撐。', { w: 3 }),
+  R('pause_sign', {}, '去吃啦，排骨那個是你的，我有寫名字。這邊我看著。', { w: 3, mind: true }),
+  R('microwave', { n: ge(2) }, '便當蓋子開一個角，才不會又冷掉。', { w: 2 }),
+  R('cracker', {}, '吃啦，我幫你擋著，屑屑擦掉就好。', { w: 3 }),
+  R('bento_done', {}, '有吃飽嗎？沒飽我這邊還有一包蝦餅。', { w: 2 }),
+  R('poke', { n: 1 }, '怎麼了，哪裡卡住？', { w: 3 }),
+  R('poke', { n: 2 }, '講啊，我在聽，只是手在忙。', { w: 2 }),
+  R('poke', { n: ge(3) }, '好好好，我看我看，你螢幕轉過來。', { w: 3 }),
+  R('idle', {}, ['我客人送的茶葉，等一下泡給你喝。', '你喝水了沒？', '這個面膜買十送二，多的兩片給你。', '我這疊快弄完了，等一下分我一點。'], { w: 3 }),
 ];
 export const RULE_COUNT = RULES.length;
 // 她什麼時候真的會出聲（其他時候用眼神、搖頭、嘆氣）：
@@ -208,7 +228,7 @@ export class Peipei {
     this.offer = null; // { kind, t }
     this.pokes = 0; this.pokeT = 0;
     this.shoves = 0; this.hitsOnMe = 0;
-    this.joined = false; this.teaAsked = false; this.askedShare = false;
+    this.minding = 0; this.joined = false; this.teaAsked = false; this.askedShare = false;
     this.payback = false; this.dumped = 0;
     this.flinch = 0; this.hold = 0; this.bark = rnd(10, 16);
     this.wantToilet = false; this.gone = false; this.last = null;
@@ -243,6 +263,7 @@ export class Peipei {
   }
   get score() { const now = this.s.minutes; return this.memories.reduce((a, m) => a + (m.until > now ? m.v : 0), 0); }
   get mood() { const v = this.score; return v >= 16 ? 'warm' : v <= -16 ? 'cold' : 'flat'; }
+  get minds() { return this.mood === 'warm' || (this.mood !== 'cold' && this.s.minutes < this.minding); } // 你不在的時候會不會幫你擋
   get present() { return this.p.group.visible && !['toilet', 'water', 'return', 'closed'].includes(this.state) && !this.mv.moving; }
   get busy() { return !!this.cust && (this.state === 'serve' || this.state === 'calling'); }
   get bossOut() { return (this.s.bossState ?? 'office') !== 'office'; }
@@ -262,7 +283,7 @@ export class Peipei {
       if (!ok) continue;
       if (sc > bestScore) { best = [r]; bestScore = sc; } else if (sc === bestScore) best.push(r);
     }
-    return best.length ? pickOne(best) : null;
+    let x = Math.random() * best.reduce((n, r) => n + (r.w ?? 1), 0); return best.find((r) => (x -= r.w ?? 1) <= 0) ?? best.at(-1) ?? null; // w：條件一樣多的時候，哪一句比較常講
   }
 
   // 講一句（照規則）。ref：規則裡的 'ref' 指誰（通常是相關的那位客人）
@@ -291,6 +312,7 @@ export class Peipei {
     else this.s.talk.say(who, line(r.say), { delay, urgent, then, ...lead });
     if (r.act === 'tattle') this.#tattle();
     if (r.act === 'dump') this.payback = true;
+    if (r.mind) this.minding = this.s.minutes + 12; // 說了幫你看著就真的會看著
     return r;
   }
 
@@ -485,6 +507,16 @@ export class Peipei {
     return true;
   }
 
+  // 主動收走大廳裡的一位（peipei-help.js）。dur：她要辦多久；rest：後面接著辦的（迴光返照）。回傳有沒有收成
+  take(c, dur, rest = []) {
+    if (this.cust || !this.present || c.state !== 'waiting') return false;
+    const s = this.s, go = (o, spot) => { if (o.seat) { o.seat.taken = null; o.seat = null; } o.state = 'w2'; o.helped = true; o.serveDur = dur; o.goTo(s.crowd.pathToWindow(o.pos, spot), () => { o.face(0); if (spot === W2) o.w2at = true; }); };
+    go(c, W2); rest.forEach((o, i) => { go(o, new THREE.Vector3(X2 + 0.62 + 0.15 * i, 0, -1.75 - 0.75 * i)); this.line2.push(o); });
+    s.branch.leds?.lobby?.draw(`A${c.number}`, '請至 2 號櫃檯');
+    this.cust = c; this.#enter('calling', 24); this.p.setAction('idle'); this.mv.yaw = WIN_YAW;
+    return true;
+  }
+
   #beginServe(c, dur) {
     this.cust = c; c.w2at = true;
     this.#enter('serve', dur);
@@ -509,7 +541,7 @@ export class Peipei {
   #serveQueued() {
     const nx = this.line2.shift();
     if (!nx || nx.state !== 'w2') return false;
-    nx.goTo([W2], () => { nx.face(0); }); this.#beginServe(nx, rnd(14, 20));
+    nx.goTo([W2], () => { nx.face(0); }); this.#beginServe(nx, nx.serveDur ?? rnd(14, 20));
     return true;
   }
 
@@ -733,7 +765,7 @@ export class Peipei {
         break;
       case 'calling':
         if (!this.cust || !s.crowd.list.includes(this.cust) || this.cust.state !== 'w2' || this.t > this.dur) { this.cust = null; this.#idle(); }
-        else if (this.cust.w2at) this.#beginServe(this.cust, rnd(24, 34));
+        else if (this.cust.w2at) this.#beginServe(this.cust, this.cust.serveDur ?? rnd(24, 34));
         break;
       case 'serve': {
         const c = this.cust;
@@ -743,12 +775,12 @@ export class Peipei {
           this.serveTick = rnd(6, 9);
           const snd = pickOne(['keyboard', 'keyboard', 'stamp', 'counting_machine', 'paper']);
           s.audio.play(snd, { at: { x: X2, y: 1.1, z: 0.4 }, volume: 0.7 });
-          if (!c.shoved && Math.random() < 0.45) this.say(Math.random() < 0.7 ? 'serve_chat' : 'serve_slow', {}, { ref: c });
+          if (!c.shoved && !c.helped && Math.random() < 0.45) this.say(Math.random() < 0.7 ? 'serve_chat' : 'serve_slow', {}, { ref: c });
         }
         // 你請過客人去找她，她找機會還你一筆
-        if (this.payback && this.t > 5 && !c.shoved && s.ok('dump')) { this.#dump(); break; }
+        if (this.payback && this.t > 5 && !c.shoved && !c.helped && s.ok('dump')) { this.#dump(); break; }
         // 辦到一半跑洗手間
-        if (this.wantToilet && this.t > 6 && !c.shoved && !this.line2.length && s.ok('toilet')) { this.#goToilet(); break; }
+        if (this.wantToilet && this.t > 6 && !c.shoved && !c.helped && !this.line2.length && s.ok('toilet')) { this.#goToilet(); break; }
         if (this.t >= this.dur) this.#finishServe();
         break;
       }
@@ -774,7 +806,7 @@ export class Peipei {
     if (st === 'patrol_wait' && this.present && !this.bossSeen) {
       this.bossSeen = true;
       if (this.playerAway) {
-        const mood = this.mood;
+        const mood = this.minds ? 'warm' : this.mood;
         if (mood === 'warm') { this.say('boss_cover', {}, { urgent: true }); s.ledger.log('peipei_cover', '襄理巡櫃時你不在，珮珮姐幫你擋掉了'); this.remember('covered_you', -4, 30); }
         else if (mood === 'cold') { this.say('boss_tattle', {}, { urgent: true }); s.ledger.log('boss_empty_seat', '襄理巡櫃時 3 號沒人，珮珮姐說你在後面吃便當', { boss: 3 }); }
         else { s.talk.say('boss', '3 號人呢？', { urgent: true }); s.ledger.log('boss_empty_seat', '襄理巡櫃時 3 號沒人', { boss: 2 }); }
@@ -794,7 +826,7 @@ export class Peipei {
       this.awayT += dt;
       if (this.awayStage === 0 && this.awayT > 4) {
         this.awayStage = 1;
-        const mood = this.mood;
+        const mood = this.minds ? 'warm' : this.mood;
         if (mood === 'warm') {
           this.say('cover', {}, { urgent: true });
           svc.patience = Math.min(1, (svc.patience ?? 1) + 0.3);

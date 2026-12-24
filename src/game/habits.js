@@ -8,7 +8,7 @@ import { COUNTER_TOP } from '../scene/branch.js';
 import { LOW } from './quality.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a), pick = (L) => L[Math.floor(Math.random() * L.length)];
-const CALM = new Set(['idle', 'phone', 'scroll', 'ticket', 'peek', 'rummage', 'check_watch', 'sigh', 'sit', 'sit_scroll', 'sit_ticket', 'sit_peek', 'sit_rummage', 'sit_check_watch', 'sit_sigh', 'sit_phone', 'sit_arms_crossed']);
+const CALM = new Set(['idle', 'phone', 'scroll', 'ticket', 'peek', 'rummage', 'check_watch', 'sigh', 'sit', 'sit_scroll', 'sit_ticket', 'sit_peek', 'sit_rummage', 'sit_check_watch', 'sit_sigh', 'sit_phone', 'sit_arms_crossed', 'nice_hum', 'nice_fuss', 'sit_nice_hum', 'sit_nice_fuss']);
 const WON = /^left_(shamed|ashamed|loud|angry|caught)/; // 你把他講到走人
 const OLD = new Set(['grandma']);
 const v = new THREE.Vector3();

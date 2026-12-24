@@ -19,7 +19,7 @@ const V = (x, z) => new THREE.Vector3(x, 0, z);
 const GUARD_HOME = V(3.3, -12.7);
 const NO_MAYHEM = { update() {}, take: () => null, meshFor: () => null, putBack() {} };
 
-const TEMPER = { 聲音越來越大: 0.85, 理直氣壯: 0.75, 一臉不耐煩: 0.7, 小聲但很急: 0.5, 笑得很客氣但很堅持: 0.3, 裝沒事: 0.35, 眼眶紅紅的: 0.1, 快哭出來: 0.05 };
+const TEMPER = { 聲音越來越大: 0.85, 理直氣壯: 0.75, 一臉不耐煩: 0.7, 小聲但很急: 0.5, 笑得很客氣但很堅持: 0.3, 裝沒事: 0.35, 眼眶紅紅的: 0.1, 快哭出來: 0.05, 開心: 0.1, 平常: 0.25, 客氣: 0.12, 有點緊張: 0.15 };
 const HUMOR = { student: 0.7, delivery: 0.6, rusher: 0.45, uncle: 0.35, rich: 0.3, auntie: 0.3, office: 0.15, accountant: 0.1 };
 const PHONE = { student: 0.8, office: 0.5, rusher: 0.5, auntie: 0.55, delivery: 0.45, accountant: 0.3, rich: 0.3, uncle: 0.15 };
 
@@ -41,14 +41,14 @@ export class Reactions {
         this.mayhem = shift.projectiles.fx?.rebind(shift, this) ?? new Mayhem(shift, this);
       }).catch((e) => console.warn('[mayhem] 載入失敗，維持簡單版', e));
     }
-    // 奧客的怒氣、你先開口：一樣延後載入
-    this.rage = this.greet = null;
-    grab(() => Promise.all([import('./rage.js'), import('./greet.js')])).then(([a, b]) => { if (shift.projectiles.latest !== this) return; this.rage = new a.Rage(this); this.greet = new b.Greet(this); });
+    // 奧客的怒氣、你先開口、日常的好人：一樣延後載入
+    this.rage = this.greet = this.daily = null;
+    grab(() => Promise.all([import('./rage.js'), import('./greet.js'), import('./daily.js')])).then(([a, b, d]) => { if (shift.projectiles.latest !== this) return; this.rage = new a.Rage(this); this.greet = new b.Greet(this); this.daily = new d.Daily(this); });
     this.reset();
   }
 
   reset() {
-    this.rage?.clear(); this.greet?.end();
+    this.rage?.clear(); this.greet?.end(); this.daily?.clear();
     this.stage.reset();
     this.time = 0; this.presses = []; this.spamCd = 0;
     this.lobbyTick = 0; this.lobbyCd = 2;
@@ -121,7 +121,7 @@ export class Reactions {
     if (this.spamCd > 0) this.spamCd -= dt;
     if (this.informCd > 0) this.informCd -= dt;
     this.stage.tick(dt, this.s.camera.position);
-    this.rage?.tick(dt); this.greet?.tick(dt);
+    this.rage?.tick(dt); this.greet?.tick(dt); this.daily?.tick(dt);
     if (this.s.phase !== 'shift' && this.s.phase !== 'closing') return;
     this.#tickAway(dt);
     this.#tickInformer(dt);
@@ -171,10 +171,11 @@ export class Reactions {
     if (fragile || stampFace) this.s.police?.struckPerson?.(); // 弱勢的人被打到（彈到的也算）、蓋章在額頭：都算對人動手
     this.s.police?.incident({ fragile, heavy: hard, who: name });
     if (kind === 'coinbag') this.#coinsSpill(c);
+    const nice = this.daily?.wrong(c, { atWindow, kind, heavy: hard }); if (nice === true) return; // 日常的好人：先替你找理由，再來才是受傷（daily.js）
     if (this.rage?.hit(c, { hard })) return; // 惹毛了：不走下面的反應表
     if (this.mayhem.catches?.hitAgain(c)) return; // 剛接住丟回來、還在氣頭上又被丟：這次真的報警
     if (c.informing) return this.#informerHit(c);
-    if (fragile) return this.#hurt(c, atWindow, cls);
+    if (fragile) return this.#hurt(c, atWindow, cls, nice?.say);
     const row = HIT[arch][cls];
     const cell = row[Math.min(c.hits - 1, row.length - 1)];
     this.#verb(cell, c, { atWindow, kind, proj });
@@ -447,13 +448,13 @@ export class Reactions {
     return 'teary';
   }
 
-  #hurt(c, atWindow, cls = 'light') {
+  #hurt(c, atWindow, cls = 'light', own = null) { // own：他自己的那一句（日常的客人）
     const p = c.person, name = this.#name(c), s = this.s;
     c.hurt = (c.hurt ?? 0) + 1;
     const h = HURT[this.#hurtKind(c)];
     const again = c.hurt > 1 || cls === 'heavy';
     p.setExpression('crying'); act(p, again ? 'cower' : h.act, 'stunned');
-    this.#later(0.7, () => this.#say(p, name, h.say[Math.min(c.hurt - 1, h.say.length - 1)]));
+    this.#later(0.7, () => this.#say(p, name, own ?? h.say[Math.min(c.hurt - 1, h.say.length - 1)]));
     this.ledger.log('react', h.log.replace('{n}', name), { who: name, verb: 'hurt', boss: 2 });
     this.#bystanders(c.pos, c, h.by);
     this.#guardComes(c.pos, true);
@@ -678,9 +679,22 @@ export class Reactions {
     }, 'arms_crossed');
   }
 
+  // 阿龍特地走過來跟你講一句（game/peipei-help.js）。他正在忙就回 false
+  guardVisit(line) {
+    const s = this.s, g = s.guard; if (this.guardBusy || g.dead || this.mayhem.bodies?.busy?.(g)) return false;
+    this.guardBusy = true; const x = s.svc ? 1.35 : 0.5; // 有客人在窗口就站旁邊
+    this.#move(g, [V(x, -1.55)], 1.7, () => {
+      g.group.rotation.y = -0.3; g.setAction('idle'); g.setAction('talk'); g.setExpression('happy'); this.#watch(g, 4);
+      this.#say(g, '警衛阿龍', line, { interrupt: false, tier: 'B', hit: true, mood: 'cheerful' });
+      this.#later(4.6, () => { g.setExpression('neutral'); this.#move(g, [GUARD_HOME], 1.4, () => { g.setAction('arms_crossed'); g.group.rotation.y = -0.4; this.guardBusy = false; }, 'arms_crossed'); });
+    }, 'idle');
+    return true;
+  }
+
   // 警衛走過來把倒掉的紅龍一根一根扶起來，邊扶邊碎念（mayhem/breakables.js 會叫）。
   // spots：[{ at: 柱子的位置, fix(): 扶起來 }]。他正在忙就回 false，晚點再問。
   guardTidy(spots, done) {
+    if (this.daily?.tidy(spots, done)) return true; // 大廳裡有好心人先去扶了
     const g = this.s.guard;
     if (this.guardBusy || !spots?.length || this.mayhem.bodies?.busy?.(g)) return false;
     this.guardBusy = true;
@@ -899,6 +913,7 @@ export class Reactions {
   onPoke(c) {
     const t = this.custTraits(c);
     c.pokes = (c.pokes ?? 0) + 1;
+    if (this.daily?.poke(c)) return;
     const soft = t.fragile >= 0.6 || t.temper < 0.3;
     const stage = Math.min(c.pokes - 1, 3);
     const line = pickOne((soft ? LINES.pokeSoft : LINES.poke)[stage]);
@@ -917,7 +932,8 @@ export class Reactions {
   arrival(svc) {
     const c = svc.customer, p = c.person, name = this.#name(c);
     if (c === this.s.rusher) return null;
-    const fragile = this.isFragileCust(c);
+    { const line = this.daily?.arrival(c); if (line) return { line, id: 'nice' }; }
+    const fragile = this.isFragileCust(c) || !!c.event?.kind; // 好人不會一到窗口就算帳、抱怨
     const rule = ARRIVAL.find((r) => (!fragile || ['saw_hurt', 'saw_throw', 'saw_yelled', 'saw_kind', 'saw_away'].includes(r.id)) && r.when(c, this));
     if (!rule) return null;
     this.ledger.log('arrive_' + rule.id, rule.log.replace('{n}', name), { who: name });
@@ -955,7 +971,7 @@ export class Reactions {
     });
     const frown = seen.find((o) => o.state === 'waiting' && this.custTraits(o).humor <= 0.55 && this.custTraits(o).temper > 0.6);
     if (frown) this.#later(5.6, () => this.#say(frown.person, this.#name(frown), pickOne(['這樣廣播人家不好吧。', '等一下會不會換廣播我？']), { interrupt: false }));
-    this.#later(2.6, () => { if (this.#atWindow(c)) this.#verb(ROAST[arch] ?? ROAST.uncle, c, { atWindow: true, kind: 'ticket' }); });
+    this.#later(2.6, () => { if (this.#atWindow(c) && !this.daily?.wrong(c, { by: 'mic' })) this.#verb(ROAST[arch] ?? ROAST.uncle, c, { atWindow: true, kind: 'ticket' }); });
     s.police?.incident({ roast: true, who: name });
   }
 
@@ -997,7 +1013,7 @@ export class Reactions {
     const name = this.#name(c);
     c.person.setExpression('shocked');
     this.ledger.log('reject', flaw === 'supermarket' ? `${name} 拿超市會員卡當證件，被你退件` : `${name} 的憑條金額有塗改，被你退件`, { who: name });
-    this.#say(c.person, name, pickOne(CAUGHT[flaw] ?? CAUGHT.scribble));
+    this.#say(c.person, name, this.daily?.caught(c, flaw) ?? pickOne(CAUGHT[flaw] ?? CAUGHT.scribble));
     act(c.person, 'sigh', 'shrug');
   }
 
@@ -1006,6 +1022,7 @@ export class Reactions {
     this.ledger.log('reject_spite', `${name} 的單子沒問題，你還是蓋了退件`, { who: name, ...this.#again('reject_spite') });
     this.k.snap?.(`把 ${name} 沒問題的單子蓋退件`);
     this.s.witness('yelled', c.pos, { radius: 8, except: c });
+    if (!this.isFragileCust(c) && this.daily?.wrong(c, { by: 'reject' })) return 'pocket';
     // 脆弱的人不會跟你吵，只會默默重寫
     const cell = this.isFragileCust(c)
       ? (arch === 'grandma' ? REJECT.grandma : { v: 'pocket', say: '……對不起，我再寫一張。', log: '{n} 沒說什麼，默默拿了一張新的單子重寫' })
@@ -1019,6 +1036,7 @@ export class Reactions {
   // 回傳成交幾件（0 = 沒成）
   dm(c, vip) {
     const name = this.#name(c), arch = this.archOf(c), p = c.person, t = this.custTraits(c);
+    if (this.daily?.dm(c)) return 0;
     if (this.isFragileCust(c)) { // 不對長輩、被騙的人做不當銷售：他們只是把紙收起來
       act(p, 'pick_up', 'beg'); p.setExpression('neutral');
       this.#say(p, name, arch === 'grandma' ? '阿嬤看不懂啦，我拿回去給我兒子看。' : '……我現在沒心情看這個。');
