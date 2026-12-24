@@ -62,7 +62,7 @@ async function play(ctx, beat, base, mode, seed, { query = '', store = null, set
       while (T.last < s.ledger.timeline.length) { const e = s.ledger.timeline[T.last++]; if (/^(throw_hit|hurt|knockdown|stamp|wp_|shot|gun|break|glass|alarm|obj_)/.test(e.kind)) T.heat.push(T.now); }
       T.heat = T.heat.filter((t) => T.now - t < 10);
       if (T.heat.length >= 2) T.chaosT = T.now;
-      if (T.now - T.chaosT < 6 || s.react.mayhem.catches?.acts.length || s.react.rage?.busy) on.add('chaos'); // rage.busy：奧客衝進櫃檯，跟 src/game/pacing.js 同一個判斷
+      if (T.now - T.chaosT < 6 || s.react.mayhem.catches?.acts.length || (s.react.rage?.busy && !(s.sceneplay && !s.sceneplay.over))) on.add('chaos'); // rage.busy：奧客發作。對手戲演出中他只在旁邊瞪、不動手（rage.js），所以不算，跟 src/game/pacing.js 的先後順序一樣
       if (s.errand) on.add('errand:' + s.errand.def.id);
       const p = s.peipei; if (['toilet', 'return', 'dumping'].includes(p.state) || p.orphan) on.add('peipei');
       if (p.offer || p.delivery) on.add('tea');
