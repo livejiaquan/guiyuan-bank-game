@@ -86,7 +86,7 @@ export class Mayhem {
   // ---------- Projectiles 的回呼 ----------
   thrown(p) {
     this.sound.whoosh(p.K.m, p.mesh.position);
-    this.breakables.release(p.kind, true);
+    this.breakables.release(p.kind, true, p);
   }
 
   // 砸到人。回 false = 這個人不搞笑
