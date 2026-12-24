@@ -6,7 +6,7 @@
   "weight": 1,
   "start": "open",
   "cast": {
-    "npc": {"name": "台灣價值糾察隊", "look": {"arch":"uncle","outfit":"印著台灣的帽子、哨子","prop":"檢查表"}, "voice": "Alnilam", "persona": "四十五歲男性。聲音硬、正、像教官，標準國語，每句都像在開單。心虛時清喉嚨，語速變快。"},
+    "npc": {"prop": "whistle", "name": "台灣價值糾察隊", "look": {"arch":"uncle","outfit":"印著台灣的帽子、哨子","prop":"檢查表"}, "voice": "Alnilam", "persona": "四十五歲男性。聲音硬、正、像教官，標準國語，每句都像在開單。心虛時清喉嚨，語速變快。"},
     "crowd": {"name": "愛台灣的外國人", "look": {"arch":"student","outfit":"台灣國旗色背心、夾腳拖、斗笠","prop":"悠遊卡"}, "voice": "Puck", "persona": "三十歲出頭的外國男性，在台灣住了很久。國語非常流利，熱情到爆，音量大，偶爾英文脫口而出。口音自然就好，不要模仿或誇大，笑點是他太愛台灣，不是口音。"}
   },
   "nodes": {
@@ -32,7 +32,7 @@
     },
     "whistle": {
       "lines": [
-        {"id": "whistle_1", "who": "npc", "text": "嗶——！你敢叫我收哨子！", "how": "哨子吹到臉紅，整個人壓到櫃檯上", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge"},
+        {"id": "whistle_1", "who": "npc", "text": "嗶——！你敢叫我收哨子！", "how": "哨子吹到臉紅，整個人壓到櫃檯上", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge", "fx": "steam"},
         {"id": "whistle_2", "who": "npc", "text": "不尊重哨子！扣五十！", "how": "板夾往桌上一插，開始寫", "mood": "angry", "vol": "loud", "cam": "push", "act": "jab"}
       ],
       "choices": [
@@ -54,7 +54,7 @@
     },
     "sugar": {
       "lines": [
-        {"id": "sugar_1", "who": "npc", "text": "無糖！你對得起台灣嗎！", "say": "<gasp> 無糖！你對得起台灣嗎！", "how": "哨子從嘴裡噴出來", "mood": "furious", "vol": "shout", "cam": "push", "act": "jab"},
+        {"id": "sugar_1", "who": "npc", "text": "無糖！你對得起台灣嗎！", "say": "<gasp> 無糖！你對得起台灣嗎！", "how": "哨子從嘴裡噴出來", "mood": "furious", "vol": "shout", "cam": "push", "act": "jab", "fx": "drop:whistle"},
         {"id": "sugar_2", "who": "npc", "text": "扣二十分！第二題！香菜！", "how": "用力畫一個叉，紙都破了", "mood": "angry", "vol": "loud"}
       ],
       "choices": [
@@ -87,7 +87,7 @@
     },
     "fine": {
       "lines": [
-        {"id": "fine_1", "who": "npc", "text": "總分不及格！罰三百，付現！", "how": "唰一聲撕下罰單，貼在你的玻璃上", "mood": "smug", "vol": "loud", "cam": "push"},
+        {"id": "fine_1", "who": "npc", "text": "總分不及格！罰三百，付現！", "how": "唰一聲撕下罰單，貼在你的玻璃上", "mood": "smug", "vol": "loud", "cam": "push", "fx": "stick:fine"},
         {"id": "fine_2", "who": "npc", "text": "不付，我就讓全網認識你。", "how": "靠過來，手機對著你的名牌", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}
       ],
       "choices": [
@@ -123,7 +123,7 @@
       "lines": [
         {"id": "phone_1", "who": "npc", "text": "這個？網路買的，四十九塊。", "how": "隨口回答，還有點得意", "mood": "neutral", "vol": "normal"},
         {"id": "phone_2", "who": "crowd", "text": "後面有寫字欸。Made in……", "how": "彎下腰，湊過去要念", "mood": "neutral", "vol": "normal", "cam": "two"},
-        {"id": "phone_3", "who": "npc", "text": "不要念！", "how": "撲過去摀住，哨子掉了", "mood": "scared", "vol": "shout", "cam": "push", "act": "guard"}
+        {"id": "phone_3", "who": "npc", "text": "不要念！", "how": "撲過去摀住，哨子掉了", "mood": "scared", "vol": "shout", "cam": "push", "act": "guard", "fx": "drop:whistle", "prop": "whistle"}
       ],
       "choices": [
         {"label": "我幫您扣幾分", "who": "you", "say": "那這個，要扣幾分？", "how": "拿起他的板夾，筆已經準備好", "tone": "snarky", "to": "penalty"},
@@ -166,10 +166,10 @@
     },
     "bosspay": {
       "lines": [
-        {"id": "bosspay_1", "who": "boss", "text": "隊長！三百我付！收據開本行！", "how": "舉著三張百元鈔衝出來", "mood": "scared", "vol": "loud", "cam": "two"},
+        {"id": "bosspay_1", "who": "boss", "text": "隊長！三百我付！收據開本行！", "how": "舉著三張百元鈔衝出來", "mood": "scared", "vol": "loud", "cam": "two", "fx": "enter:cash3"},
         {"id": "bosspay_2", "who": "npc", "text": "一個人三百。你們有五個。", "how": "慢條斯理數人頭，連警衛都算進去", "mood": "smug", "vol": "normal", "cam": "close"},
         {"id": "bosspay_3", "who": "boss", "text": "……桂圓，你先墊。", "how": "手伸到你面前，不敢看你", "mood": "scared", "vol": "low", "cam": "two"},
-        {"id": "bosspay_4", "who": "npc", "text": "謝謝配合。下禮拜再抽查。", "how": "沾口水數完鈔票，把一張塞進帽子", "mood": "smug", "vol": "low", "cam": "close"}
+        {"id": "bosspay_4", "who": "npc", "text": "謝謝配合。下禮拜再抽查。", "how": "沾口水數完鈔票，把一張塞進帽子", "mood": "smug", "vol": "low", "cam": "close", "fx": "take:cash3"}
       ],
       "end": {"outcome": "win_fine", "log": "本行繳納台灣價值罰鍰一千五百元，由行員代墊。因查無會計科目，暫列文康費。", "set": ["check_grudge"]}
     },
@@ -191,7 +191,7 @@
     },
     "reject": {
       "lines": [
-        {"id": "reject_1", "who": "npc", "text": "你敢退我的罰單！", "how": "把罰單撕成兩半，又發現自己沒有備份", "mood": "furious", "vol": "shout", "cam": "push", "act": "slam"},
+        {"id": "reject_1", "who": "npc", "text": "你敢退我的罰單！", "how": "把罰單撕成兩半，又發現自己沒有備份", "mood": "furious", "vol": "shout", "cam": "push", "act": "slam", "fx": "tear:fine"},
         {"id": "reject_2", "who": "npc", "text": "名牌拍到了。明天全隊來。", "how": "忽然笑了，手機收進胸前口袋", "mood": "smug", "vol": "low", "cam": "close", "act": "film"}
       ],
       "end": {"outcome": "back_reject", "log": "罰單因格式不符退件。來賓表示將補件，並攜帶人員。", "set": ["check_grudge"]}

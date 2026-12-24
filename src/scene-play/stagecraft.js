@@ -15,7 +15,9 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a, b) => a
 const v = V(), w = V(), q = new THREE.Quaternion(), e = new THREE.Euler();
 const smooth = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
 const LITTER = LOW ? 22 : 44; // 地上最多留幾樣，超過就收掉最舊的
-const DECK = COUNTER_TOP + 0.062, BOSS = V(-1.22, 0, 1.3), SKID = 1.15, ASIDE = V(0.4, 0, 1.0); // ASIDE：看襄理鞠躬時你往後站開，才看得到側面
+const DECK = COUNTER_TOP + 0.062, BOSS = V(-0.62, 0, 1.36), SKID = 1.25, ASIDE = V(0.42, 0.12, 1.75), OVER = V(-0.12, 0.26, 1.05); // OVER：送禮時從他左後方看過去，彎下去的背後面就是客人的臉
+// ASIDE：看襄理鞠躬時鏡頭退到後面，他和客人才會在同一個畫面裡
+const BIG = 1.3; // 掉出來的東西放大一點，手機上才看得清楚
 
 // 水滴和煙：一池共用的小球，不管幾個人在哭都是兩個 draw call
 class Bits {
@@ -39,6 +41,8 @@ class Bits {
   dispose() { this.scene.remove(this.m); this.m.geometry.dispose(); this.m.material.dispose(); this.m.dispose(); }
 }
 const UP = V(0, 1, 0);
+// 掉到櫃檯、地上的聲音（真實錄音）和音高
+const LAND = { penholder: ['clatter_small', 1], mouse: ['o_plastic_1', 1.1], candy: ['o_click', 1.2], pen: ['o_click', 1], shoe: ['o_wood_1', 0.8], tape: ['o_plastic_2', 0.8], wallet: ['o_book_1', 1], button: ['o_click', 1.5], whistle: ['o_click', 0.9], sample: ['o_paper_1', 1.1], calculator: ['o_plastic_2', 1], clipboard: ['o_wood_2', 1] };
 
 export class Craft {
   constructor(play) {
@@ -75,29 +79,30 @@ export class Craft {
   owns(l) { return this.parse(l).some((f) => (!f.who || f.who === l.who) && /^(cash|coins|scatter|dump|drop|tear|stick|give|take|gift)$/.test(f.name)); }
 
   // ---------- 襄理從辦公室跑出來 ----------
-  cue(node) { if (!this.boss && (node.lines ?? []).some((l) => this.parse(l).some((f) => /^(gift|enter|bows)$/.test(f.name) && (f.who ?? l.who) === 'boss'))) this.fetch(); }
+  cue(node) { this.s.react?.rage?.habits?.watch(this.play, node); if (!this.boss && (node.lines ?? []).some((l) => this.parse(l).some((f) => /^(gift|enter|bows)$/.test(f.name) && (f.who ?? l.who) === 'boss'))) this.fetch(); }
   fetch() {
     const s = this.s, b = this.boss = { here: false, wait: 0 };
     if (s.bossAway || !s.boss) { b.here = true; return; }
     if (s.bossState !== 'office') { b.here = true; b.near = true; return; } // 他本來就在外面
     s.bossState = 'scene'; b.out = true;
-    const W = s.bossWalker, last = V(-2.6, 0, 1.95), dir = BOSS.clone().sub(last).normalize(), from = BOSS.clone().addScaledVector(dir, -SKID); b.speed = W.speed; W.speed = 3.7;
-    const at = s.boss.group.position, door = s.branch.anchors.bossDoor;
-    W.go([...(at.distanceTo(door) < 1 ? [] : [door]), last, from], () => {
-      // 鞋子煞不住，最後一段是滑過來的
-      const g = s.boss.group, z = g.position.clone(); let t = 0; W.path = []; W.yaw = Math.atan2(dir.x, dir.z); s.boss.setAction('stage_slide'); s.boss.setExpression('shocked');
+    const W = s.bossWalker, last = V(-3.0, 0, 2.05), dir = BOSS.clone().sub(last).normalize(), from = BOSS.clone().addScaledVector(dir, -SKID); b.speed = W.speed; W.speed = 4.8;
+    const at = s.boss.group.position, door = s.branch.anchors.bossDoor; if (at.x < door.x) at.set(door.x, at.y, door.z); // 從門口開始跑，不用等他繞辦公桌
+    W.go([...(at.distanceTo(door) < 1 ? [] : [door]), last, from], () => { b.ready = true; s.boss.setAction('run'); }, 'run'); // 先在旁邊原地跑，輪到他講才滑進來，不然滑的時候鏡頭在別人臉上
+    s.boss.setAction('run');
+    // 鞋子煞不住，最後一段是滑過來的
+    b.slide = () => {
+      b.ready = false; b.slide = null; const g = s.boss.group, z = g.position.clone(); let t = 0; W.path = []; W.yaw = Math.atan2(dir.x, dir.z); s.boss.setAction('stage_slide'); s.boss.setExpression('shocked');
       this.sound('slide_whistle_down', z, { volume: 0.55, rate: 1.35 }); this.m?.puff?.(z.clone().setY(0.04), 6);
       this.run((dt) => { t += dt; const k = Math.min(1, t / 0.62); g.position.lerpVectors(z, BOSS, 1 - (1 - k) ** 2); if (k < 1) return false; W.yaw = Math.atan2(this.p.group.position.x - BOSS.x, this.p.group.position.z - BOSS.z); b.here = true; if (s.boss.action === 'stage_slide') s.boss.setAction('idle'); return true; });
-    }, 'run');
-    s.boss.setAction('run');
+    };
   }
   // 輪到襄理講、人還沒到：等他，最多 5 秒
-  late(l, dt) { const b = this.boss; if (l.who !== 'boss' || !b || b.here || (b.wait += dt) > 5) return false; this.show(this.s.boss, null, 0.12, ASIDE); return true; }
+  late(l, dt) { const b = this.boss; if (l.who !== 'boss' && !this.parse(l).some((f) => f.who === 'boss') || !b || b.here || (b.wait += dt) > 5) return false; if (b.ready) b.slide(); this.show(this.s.boss, null, 0.11, ASIDE); return true; }
 
   // ---------- 鏡頭：看人和道具的中間，身體往後仰一點 ----------
   show(p, prop, size = 0.12, back = 0.5) {
     const R = this.play.rig; if (!R?.stage) return;
-    R.stage(p, size, back, prop ? (h) => { prop.getWorldPosition(v); h.copy(p.group.position).setY(0.92).lerp(v, 0.55); } : null);
+    R.stage(p, size, back, prop ? (h) => { const c = this.p.group.position; prop.getWorldPosition(v); h.set((p.group.position.x + v.x + c.x) / 3, 1.24, (p.group.position.z + v.z) / 2); } : null);
   }
 
   // ---------- 手上拿的 ----------
@@ -106,8 +111,11 @@ export class Craft {
     if (!name || !p?._model) return null;
     if (name === 'belly') { const g = bump(p); p._model.torso.add(g); const it = { mesh: g, name }; this.held.set(p, it); return it; }
     const G = GEAR[name] ?? {}, mesh = make(name), i = G.left ? 0 : 1, hand = p._model.arms[i].hand;
-    const root = new THREE.Group(); root.add(mesh); hand.add(root); root.position.set(i ? -0.012 : 0.012, -0.085, 0.03); mesh.traverse((o) => { o.castShadow = false; });
-    const it = { mesh: root, name, side: i ? 1 : -1 }; this.held.set(p, it); p.gear = { mesh: root, name: G.name ?? name, id: name, hit: G.hit, side: it.side, live: G.live }; // 打起來（game/rage.js）也用這一個
+    const root = new THREE.Group(); root.add(mesh); hand.add(root); root.position.set(i ? -0.012 : 0.012, -0.085, 0.03); if (G.tilt) root.rotation.x = G.tilt;
+    if (G.on) { p._model[G.on].add(root); root.position.set(...G.at); root.rotation.y = G.ry ?? 0; root.rotation.x = G.tilt ?? 0; } // 含在嘴裡的、抱在胸前的
+    if (name === 'selfie') p._lost?.add('phone'); // 手機在自拍棒上，手裡就不要再有一支
+    mesh.traverse((o) => { o.castShadow = false; });
+    const it = { mesh: root, name, side: i ? 1 : -1 }; this.held.set(p, it); p.gear = { mesh: root, name: G.name ?? name, id: name, hit: G.hit, side: it.side, live: G.live, drop: () => { if (!G.live && root.parent) { const at = root.getWorldPosition(V()); root.removeFromParent(); p.gear = null; this.litter(make(name), G.kind ?? name, at, V(rnd(-0.5, 0.5), 1.2, rnd(-0.4, 0.4))); } } }; // 打起來（game/rage.js）也用這一個
     // 道具永遠朝著人的前方站直，不跟著手腕亂轉；揮的時候才跟著手
     it.a = this.run(() => upright(p, it), null); upright(p, it);
     return it;
@@ -122,9 +130,10 @@ export class Craft {
   litter(mesh, kind, at, vel, spin) {
     const P = this.P; if (!P?.spawn) return null;
     mesh.traverse((o) => { if (o.isMesh) o.castShadow = !LOW; });
-    const p = P.spawn(kind, at, vel, { mesh, ttl: 150, spin }), all = this.m.litter = (this.m.litter ?? []).filter((x) => !x.dead);
+    mesh.scale.multiplyScalar(BIG); const p = P.spawn(kind, at, vel, { mesh, ttl: 150, spin }), all = this.m.litter = (this.m.litter ?? []).filter((x) => !x.dead);
     all.push(p); this.m.catches?.looseList.push(p);
     while (all.length > LITTER) P.remove(all.shift());
+    const snd = LAND[kind]; let n = 0; if (snd) this.run(() => { if (p.bounces > n) { n = p.bounces; this.sound(snd[0], p.mesh.position, { volume: Math.max(0.3, 1 - n * 0.3), rate: snd[1] * rnd(0.92, 1.1), prio: 3 }); } return p.dead || p.resting || n > 2; });
     return p;
   }
   // 朝鏡頭灑一把
@@ -136,18 +145,33 @@ export class Craft {
     }
   }
 
+  // 有幾張從鏡頭前面飄過去，掉在你腳邊
+  pass(kind, n, from) {
+    const cam = this.s.camera.position; for (let i = 0; i < n; i++) this.later(0.12 + i * 0.13, () => { const m = make(kind), s = i % 2 ? 1 : -1; m.rotation.set(rnd(0.6, 1.8), rnd(-0.6, 0.6), rnd(-0.5, 0.5)); this.litter(m, GEAR[kind].kind ?? kind, V(cam.x + s * rnd(0.3, 0.45), cam.y + rnd(0.05, 0.3), cam.z - rnd(0.6, 0.8)), V(-s * rnd(0.5, 0.9), rnd(0.2, 0.6), rnd(0.2, 0.7)), 5); });
+  }
+  // 先看清楚動作再推回臉：low 是往下帶多少（0 臉、1 櫃檯面），sec 秒後回到原本的鏡位
+  see(p, size, low, sec) {
+    const g = p.group.position; this.play.rig?.insert?.(p, size, 0, (h) => { h.y += (DECK - 0.02 - h.y) * low; h.z += ((g.z < 0 ? -0.42 : g.z) - h.z) * low; }, sec);
+  }
+  // 低頭看一下：look:floor 看腳邊、look:desk 看桌上
+  $look(p, [k]) {
+    if (!p) return; const P = this.s.player.pos, floor = k !== 'desk', to = floor ? V(P.x + 0.05, 0, P.z - 0.42) : V(P.x, DECK, P.z - 1);
+    if (floor) for (let i = 0; i < 5; i++) { const m = make('bill'); m.rotation.set(rnd(-0.5, 0.5), rnd(0, 6), rnd(-0.4, 0.4)); this.litter(m, 'bill', V(P.x + rnd(-0.3, 0.3), rnd(0.35, 1), P.z + rnd(-0.2, 0.15)), V(rnd(-0.3, 0.3), 0, rnd(-0.2, 0.2)), 3); }
+    this.play.rig?.insert?.(p, 0.16, 0, (h) => h.copy(to), 1);
+  }
+
   // ---------- fx ----------
   // 整疊鈔票甩過來。cash:20 是幾張
   $cash(p, [n]) {
-    if (!p) return; p.setAction('stage_fling'); const it = this.hold(p, 'cash');
+    if (!p) return; p.setAction('stage_fling'); const it = this.hold(p, 'cash'); this.see(p, 0.105, 0.42, 1.75);
     this.later(FLING, () => {
       const at = p.getHandPosition(V(), 1); if (it && this.held.get(p) === it) this.hold(p, ''); at.y = Math.max(at.y, 1.35);
-      this.spray('bill', Math.min(+(n ?? 18), LOW ? 16 : 26), at, 3.3); this.sound('throw_whoosh', at); this.sound('paper_flutter', at, { volume: 1 }); this.play.rig?.jolt?.(0.2, 0.02);
+      this.spray('bill', Math.min(+(n ?? 18), LOW ? 14 : 24), at, 3.3); this.pass('bill', 4, at); this.sound('throw_whoosh', at); this.sound('paper_flutter', at, { volume: 1 }); this.play.rig?.jolt?.(0.2, 0.02);
     });
   }
   // 一把零錢砸過來
   $coins(p, [n]) {
-    if (!p) return; p.setAction('stage_fling');
+    if (!p) return; p.setAction('stage_fling'); this.see(p, 0.12, 0.3, 1.4);
     this.later(FLING, () => { const at = p.getHandPosition(V(), 1), to = this.s.camera.position.clone().sub(at).normalize();
       for (let i = 0; i < +(n ?? 15); i++) this.P.spawn('coin', at, V(to.x + rnd(-0.35, 0.35), to.y + rnd(0.1, 0.6), to.z * rnd(0.5, 1)).multiplyScalar(rnd(2.4, 4.4)), { pool: 'coin', color: i % 3 ? 0xd9b44a : 0xc9ccd2 });
       this.sound('throw_whoosh', at); this.sound('coin_spill', at, { volume: 1 }); });
@@ -155,23 +179,28 @@ export class Craft {
   // 衣服裡掉出來，蹦到櫃檯上。drop:penholder,mouse
   $drop(p, list) {
     if (!p) return; p.setAction('stage_shake'); p.setExpression('shocked'); if (this.held.get(p)?.name === 'belly') this.hold(p, '');
-    list.forEach((k, i) => this.later(0.22 + i * 0.2, () => {
-      const g = p.group.position, out = g.z < 0.6 ? 1 : -1, at = V(g.x + rnd(-0.08, 0.08), 1.16, g.z + 0.2 * out);
-      this.litter(make(k), GEAR[k].kind ?? k, at, V(rnd(-0.55, 0.55), rnd(1.5, 2.1), rnd(0.75, 1.25) * out)); this.sound(i % 2 ? 'o_plastic_1' : 'clatter_small', at, { volume: 0.7, rate: rnd(0.9, 1.3) });
+    this.see(p, 0.2, 0.6, 0.35 + list.length * 0.24 + 0.45); this.spot = V(p.group.position.x, DECK, -0.3); this.later(0.8 + list.length * 0.24, () => { this.spot = null; });
+    if (list.includes(this.held.get(p)?.name)) this.hold(p, ''); // 本來拿著的掉了，手上就沒有了
+    list.forEach((k, i) => this.later(0.3 + i * 0.24, () => {
+      // 往上彈一下，算好剛好落在檯面上，一個一個排開
+      const g = p.group.position, desk = g.z < 0.6 && g.z > -2, at = V(g.x + rnd(-0.06, 0.06), 1.14, g.z + 0.2 * (g.z < 0.6 ? 1 : -1)), up = rnd(1.5, 1.9);
+      const to = desk ? V(g.x + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.15 + rnd(-0.03, 0.03), DECK, -0.3 + rnd(-0.06, 0.1)) : V(at.x + rnd(-0.4, 0.4), 0, at.z + rnd(0.3, 0.6)), T = (up + Math.sqrt(up * up + 19.6 * (at.y - to.y))) / 9.8;
+      this.litter(make(k), GEAR[k].kind ?? k, at, V((to.x - at.x) / T, up, (to.z - at.z) / T)); this.sound('cloth_rustle', at, { volume: 0.7, rate: rnd(1.1, 1.5) });
     }));
   }
   // 整包倒出來。dump:wallet,candy,…
   $dump(p, list) {
-    if (!p) return; p.setAction('stage_dump');
+    if (!p) return; p.setAction('stage_dump'); this.see(p, 0.18, 0.6, 1.5);
     list.forEach((k, i) => this.later(0.4 + i * 0.09, () => { const at = p.getHandPosition(V(), i % 2 ? 1 : -1); at.z += 0.12; this.litter(make(k), GEAR[k].kind ?? k, at, V(rnd(-0.9, 0.9), rnd(0, 0.7), rnd(0.4, 1.1))); if (i % 2 === 0) this.sound('clatter_small', at, { volume: 0.6, rate: rnd(0.9, 1.4) }); }));
   }
   // 灑出來：scatter:sample,10
-  $scatter(p, [k, n]) { if (!p) return; p.setAction('stage_fling'); this.later(FLING, () => { const at = p.getHandPosition(V(), 1); at.y = Math.max(at.y, 1.3); this.spray(k, Math.min(+(n ?? 8), LOW ? 8 : 14), at, 2.8); this.sound('throw_whoosh', at); this.sound('o_paper_1', at); }); }
+  $scatter(p, [k, n]) { if (!p) return; p.setAction('stage_fling'); this.see(p, 0.11, 0.42, 1.5); this.later(FLING, () => { const at = p.getHandPosition(V(), 1); at.y = Math.max(at.y, 1.3); this.spray(k, Math.min(+(n ?? 8), LOW ? 8 : 14), at, 2.8); this.sound('throw_whoosh', at); this.sound('o_paper_1', at); }); }
 
   // 跑出來 → 滑一下 → 九十度鞠躬 → 雙手奉上。gift:eggroll
   $gift(p, [k]) {
-    if (!p) return; const mesh = make(k), a = V(), b = V(); let t = 0; p.setAction('stage_offer'); p.setExpression('sad'); mesh.scale.setScalar(0.01); this.s.scene.add(mesh);
-    this.offer = { p, k, mesh }; this.show(p, mesh, 0.1, ASIDE); this.sound('whoosh_heavy', p.group.position, { volume: 0.5 });
+    if (!p) return; this.dry(); const mesh = make(k), a = V(), b = V(); let t = 0; p.setAction('stage_offer'); p.setExpression('sad'); mesh.scale.setScalar(0.01); this.s.scene.add(mesh);
+    this.offer = { p, k, mesh }; this.show(p, mesh, 0.1, OVER); this.p.setAction('idle'); this.p.setExpression('smug'); this.p.lookAt(V(-0.2, 1.0, 0.3)); // 客人低頭看他
+    this.sound('whoosh_heavy', p.group.position, { volume: 0.5 });
     this.later(BOW, () => { this.play.rig?.jolt?.(0.15, 0.015); this.sound('cloth_rustle', p.group.position); });
     this.offer.a = this.run((dt) => { t += dt; p.getHandPosition(a, 1); p.getHandPosition(b, -1); mesh.position.copy(a).add(b).multiplyScalar(0.5); mesh.position.y += 0.035; mesh.rotation.y = p.group.rotation.y + Math.PI; mesh.scale.setScalar(Math.max(0.01, smooth(t / 0.2))); return false; }, () => mesh.removeFromParent());
   }
@@ -191,10 +220,10 @@ export class Craft {
   // 眼淚：兩道噴泉，下一句就收乾
   $tears(p) {
     if (!p) return; this.dry(); p.setAction('stage_sob'); p.setExpression('sad'); this.#wet(); let n = 0;
-    const a = this.run((dt) => { for (n += dt * (LOW ? 34 : 52); n > 1; n--) { const s = Math.random() < 0.5 ? -1 : 1; this.#face(p, s * 0.034, 0.012, 0.1, v); this.#dir(p, s * rnd(0.35, 0.75), rnd(0.75, 1.15), rnd(0.3, 0.55), w); this.wet.add(v, w.multiplyScalar(1.5), rnd(0.008, 0.013), 0.6); } return false; });
+    const a = this.run((dt) => { for (n += dt * (LOW ? 60 : 84); n > 1; n--) { const s = Math.random() < 0.5 ? -1 : 1; this.#face(p, s * 0.034, 0.012, 0.1, v); this.#dir(p, s * rnd(0.35, 0.75), rnd(1.0, 1.35), rnd(0.25, 0.5), w); this.wet.add(v, w.multiplyScalar(1.75), rnd(0.013, 0.021), 0.62); } return false; });
     this.crying = { p, a }; this.sound('sniffle_keys', p.group.position, { volume: 0.6 });
   }
-  dry() { const c = this.crying; if (!c) return; this.crying = null; this.stop(c.a); c.p.setAction('stage_wipe'); c.p.setExpression('smug'); this.sound('cloth_rustle', c.p.group.position, { volume: 0.4, rate: 1.4 }); }
+  dry() { const c = this.crying; if (!c) return; this.crying = null; this.stop(c.a); if (this.wet) this.wet.L.length = 0; c.p.setAction('stage_wipe'); c.p.setExpression('smug'); this.sound('rubber_band', c.p.group.position, { volume: 1, rate: 1.25, prio: 3 }); }
   // 口水。spit 是講話噴的，spit:beans 噴枸杞，spit:mist 是酒精噴霧
   $spit(p, [k]) {
     if (!p) return; this.#wet(); const mist = k === 'mist';
@@ -221,7 +250,7 @@ export class Craft {
     const mesh = new THREE.Mesh(facePatch(0, -0.012, 0.15, 0.17, 0, 0.0045), new THREE.MeshBasicMaterial({ map: glow(), color: 0xff2a1a, transparent: true, opacity: 0, depthWrite: false })); mesh.renderOrder = 3; p._model.head.add(mesh); let t = 0;
     this.reds.set(p, this.run((dt) => { t += dt; mesh.material.opacity = max * smooth(t / 0.5) * (1 - smooth((t - 5) / 1.5)); return t > 6.5; }, () => { mesh.removeFromParent(); mesh.geometry.dispose(); mesh.material.dispose(); this.reds.delete(p); }));
   }
-  #wet() { this.wet ??= new Bits(this.s.scene, LOW ? 40 : 72, new THREE.MeshStandardMaterial({ color: 0x9fdcff, emissive: 0x3a8fc4, emissiveIntensity: 0.45, roughness: 0.08, transparent: true, opacity: 0.86 })); }
+  #wet() { this.wet ??= new Bits(this.s.scene, LOW ? 56 : 96, new THREE.MeshStandardMaterial({ color: 0x35a8ff, emissive: 0x1478e0, emissiveIntensity: 0.55, roughness: 0.06 })); }
   #face(p, x, y, z, out) { const h = p._model?.head; if (h) return h.localToWorld(out.set(x, y, z)); return p.getHeadPosition(out); }
   #dir(p, x, y, z, out) { return out.set(x, y, z).applyAxisAngle(UP, p.group.rotation.y); }
 
@@ -239,8 +268,8 @@ export class Craft {
   // 貼。stick:fine 貼在你窗口旁的玻璃上；stick:charm,boss 貼在襄理額頭
   $stick(p, [k = 'paper', on]) {
     if (!p) return; p.setAction('stage_stick'); this.hold(p, ''); const m = sheet(k), face = on && this.who(on); if (face) { const h = face._model?.head; this.later(0.42, () => { if (!h) return; h.add(m); m.position.set(0, 0.012, 0.106); m.scale.setScalar(0.8); let t = 0; this.sound('slap', p.group.position, { volume: 0.7, rate: 1.3 }); this.run((dt) => { t += dt; m.rotation.x = -0.12 - 0.22 * Math.max(0, Math.sin(t * 4.2)); return false; }, () => m.removeFromParent()); this.show(face, null, 0.2, 0.2); }); return; }
-    const to = V(p.group.position.x - 0.93, 1.47, -0.247), from = V(); let t = 0, at = null; this.s.scene.add(m); // 櫃檯側邊那片玻璃，朝著你
-    this.play.rig?.stage?.(p, 0.13, 0.1, (h) => h.lerp(to, 0.5));
+    const to = V(p.group.position.x - 0.8, 1.68, -0.245), from = V(); let t = 0, at = null; this.s.scene.add(m); // 櫃檯側邊那片玻璃，朝著你
+    this.play.rig?.stage?.(p, 0.13, 0.1, (h) => h.lerp(to, 0.55));
     this.run((dt) => { t += dt; if (t < 0.3) { p.getHandPosition(m.position, 1); from.copy(m.position); return false; } const j = Math.min(1, (t - 0.3) / 0.12); m.position.lerpVectors(from, to, j); m.rotation.z = 0.12 * j; m.scale.setScalar(1 + 0.25 * j); if (j < 1) return false; at = true; this.sound('slap', to, { volume: 0.8, rate: 1.25 }); this.play.rig?.jolt?.(0.15, 0.015);
       const L = this.m.stuck = (this.m.stuck ?? []).filter((x) => x.parent); L.push(m); if (L.length > 5) L.shift().removeFromParent(); return true; }, () => { if (!at) m.removeFromParent(); });
   }
@@ -274,6 +303,8 @@ export class Craft {
     this.timers.length = 0; this.crying = null;
     if (out === 'hit' || out === 'leave' && this.play.struck) this.fumble(p);
     for (const [who, it] of [...this.held]) if (who !== p || !(war || win || /^(back|left|leave)/.test(out))) this.hold(who, ''); else { this.held.delete(who); } // 走的時候、打起來的時候還拿著
+    const g = p.gear, G = g && GEAR[g.id]; // 打起來：掛在胸前的換到手上揮；含在嘴裡的不能拿來打
+    if (war && G?.on === 'torso' && !G.live) { p._model.arms[1].hand.add(g.mesh); g.mesh.position.set(-0.012, -0.085, 0.03); g.mesh.rotation.set(0, 0, 0); } else if (G?.on === 'head') p.gear = null;
     for (const a of [...this.live]) this.stop(a);
     if (this.offer) this.offer = null;
     for (const m of this.table.values()) m.removeFromParent(); this.table.clear();

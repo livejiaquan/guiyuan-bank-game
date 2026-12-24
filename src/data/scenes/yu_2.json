@@ -84,7 +84,7 @@
       "lines": [
         {"id": "money_1", "who": "npc", "text": "伊家己的錢？偌濟？", "gloss": "他自己的錢？多少？", "how": "停下來，算術開始跑", "mood": "neutral", "vol": "normal", "cam": "close"},
         {"id": "money_2", "who": "crowd", "text": "三萬二。打工一年的。", "how": "盯著鞋尖", "mood": "plead", "vol": "low", "cam": "two"},
-        {"id": "money_3", "who": "npc", "text": "三萬二！我蔥一把二十，你算看覓！", "gloss": "三萬二！我蔥一把二十，你自己算算看！", "how": "拿一把蔥當計算機揮", "mood": "angry", "vol": "loud", "cam": "two", "act": "chop"},
+        {"id": "money_3", "who": "npc", "text": "三萬二！我蔥一把二十，你算看覓！", "gloss": "三萬二！我蔥一把二十，你自己算算看！", "how": "拿一把蔥當計算機揮", "mood": "angry", "vol": "loud", "cam": "two", "act": "chop", "prop": "leek"},
         {"id": "money_4", "who": "crowd", "text": "……一千六百把。", "how": "真的算出來了，自己嚇到", "mood": "scared", "vol": "normal", "cam": "two"}
       ],
       "choices": [

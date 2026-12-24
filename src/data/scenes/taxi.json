@@ -35,7 +35,7 @@
       "lines": [
         {"id": "deposit_1", "who": "npc", "text": "存。油價又漲，都是……", "how": "數鈔票，講一半等你接", "mood": "neutral", "vol": "normal"},
         {"id": "deposit_2", "who": "crowd", "text": "政府害的！", "how": "合唱一樣接上去，很過癮", "mood": "cheerful", "vol": "shout", "cam": "two"},
-        {"id": "deposit_3", "who": "npc", "text": "這疊給我存！手腳快一點！", "how": "橡皮筋綁的鈔票直接丟到你胸口", "mood": "angry", "vol": "loud", "cam": "wide", "act": "throw_at_you"}
+        {"id": "deposit_3", "who": "npc", "text": "這疊給我存！手腳快一點！", "how": "橡皮筋綁的鈔票直接丟到你胸口", "mood": "angry", "vol": "loud", "cam": "wide", "act": "throw_at_you", "fx": "cash:12"}
       ],
       "choices": [
         {"label": "那這張破掉的呢", "who": "you", "say": "這張破掉的，也是嗎？", "how": "舉起一張缺角的鈔票", "tone": "deadpan", "to": "torn2"},

@@ -1,6 +1,8 @@
 // 對手戲的動作：甩鈔票、撕紙、貼、遞、收走、滑倒煞車、九十度鞠躬奉上、抹眼淚、聞禮盒、偷笑……
 // 跟著對手戲延後載入。時間都從動作開始算；手的座標是身體座標（原點在髖，肩膀高 0.51，手最遠 0.53）。
-import { addMotions, easeBetween as ease, hands, mix, restX, restY } from './motion.js';
+import { addMotions, easeBetween as ease, hands, mix, restX, restY, supported } from './motion.js';
+
+for (const k of ['film', 'clap', 'cheer']) supported.add('sit_' + k); // 坐著錄影、拍手
 
 const right = (p, x, y, z, k = 1) => { p.rx = mix(restX, x, k); p.ry = mix(restY, y, k); p.rz = mix(0.04, z, k); };
 const left = (p, x, y, z, k = 1) => { p.lx = mix(-restX, x, k); p.ly = mix(restY, y, k); p.lz = mix(0.04, z, k); };
@@ -117,6 +119,11 @@ addMotions({
     const b = Math.floor(t / 0.42) % 4, k = Math.abs(Math.sin((t / 0.42) * Math.PI));
     const [x, y, z] = [[-0.06, 0.4, 0.2], [0.13, 0.4, 0.2], [0.24, -0.02, -0.04], [0.03, 0.8, 0.17]][b]; right(p, x, y - 0.03 * k, z + 0.05 * (1 - k)); p.rCurl = 0;
     const [u, v, w] = [[-0.24, 0.02, 0.05], [-0.13, 0.4, 0.2], [-0.24, -0.02, -0.04], [-0.2, 0.1, 0.05]][b]; left(p, u, v, w); p.lCurl = 0; p.nod = b === 3 ? -0.05 : 0.3; p.turn = [0.15, -0.15, 0.3, 0][b];
+  },
+  // 簽名簽到一半沒水：甩兩下、看筆尖
+  stage_dry(p, t) {
+    const c = Math.min(1, t / 0.2), sh = Math.sin(t * 26) * ease(t, 0.15, 0.25) * (1 - ease(t, 0.95, 1.1)), look = ease(t, 1.1, 1.35);
+    p.pen = 1; p.lean = 0.1; right(p, 0.24, mix(0.42, 0.6, look) + 0.09 * sh, mix(0.36, 0.24, look), c); p.nod = 0.12; p.turn = -0.14 * look; left(p, -0.16, 0.32, 0.32); p.rCurl = 0.8;
   },
   // 終於叫到了：蹲一下跳起來，兩手舉高
   stage_jump(p, t) {

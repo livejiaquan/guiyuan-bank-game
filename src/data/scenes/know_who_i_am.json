@@ -22,7 +22,7 @@
     "floor": {
       "lines": [
         {"id": "floor_1", "who": "npc", "text": "這五萬，存進去。", "how": "整疊鈔票甩過櫃檯，散了一地，像在灑紙錢", "mood": "smug", "vol": "loud", "cam": "wide", "act": "throw_at_you", "fx": "cash:18"},
-        {"id": "floor_2", "who": "npc", "text": "掉地上了。撿啊。", "how": "雙手插口袋，等著看你蹲下去", "mood": "smug", "vol": "low", "cam": "close"}
+        {"id": "floor_2", "who": "npc", "text": "掉地上了。撿啊。", "how": "雙手插口袋，等著看你蹲下去", "mood": "smug", "vol": "low", "cam": "close", "fx": "look:floor"}
       ],
       "choices": [
         {"label": "誰丟的誰撿", "who": "you", "say": "誰丟的，誰撿。", "how": "動都不動，直直看著他", "tone": "blunt", "to": "count"},
@@ -207,7 +207,7 @@
     },
     "water": {
       "lines": [
-        {"id": "water_1", "who": "npc", "text": "呸。你給我喝這個？", "how": "含了一口水又吐回杯子，眼睛瞪著你", "mood": "furious", "vol": "low", "cam": "close", "act": "spit_word"},
+        {"id": "water_1", "who": "npc", "text": "呸。你給我喝這個？", "how": "含了一口水又吐回杯子，眼睛瞪著你", "mood": "furious", "vol": "low", "cam": "close", "act": "spit_word", "fx": "spit"},
         {"id": "water_2", "who": "npc", "text": "拿去！還你！", "how": "紙杯連水整個砸過來，人也跟著衝", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you"}
       ],
       "end": {"outcome": "war_water", "log": "來賓將飲用水一杯以拋物線方式歸還行員。", "set": ["know_grudge"]}
@@ -224,7 +224,7 @@
         {"id": "eight_1", "who": "crowd", "text": "不好意思喔。董事長是我表弟，我也很少講。", "how": "客氣得有點抱歉，慢慢站起來，沒有炫耀", "mood": "polite", "vol": "normal", "cam": "two", "act": "roll"},
         {"id": "shame_2", "who": "crowd", "text": "一百一十八桌，是給走錯場的坐。", "how": "慢慢回想，完全沒有惡意", "mood": "neutral", "vol": "normal", "cam": "two"},
         {"id": "shame_3", "who": "guard", "text": "走錯還全部吃完喔！", "how": "憋不住，整排等候區跟著笑出來", "mood": "cheerful", "vol": "loud", "cam": "two"},
-        {"id": "shame_4", "who": "npc", "text": "笑什麼笑！你們每一張臉我都記住了！", "how": "臉紅到脖子，把筆筒掃掉，大步走，又撞到玻璃門", "mood": "furious", "vol": "shout", "cam": "wide", "act": "sweep"}
+        {"id": "shame_4", "who": "npc", "text": "笑什麼笑！你們每一張臉我都記住了！", "how": "臉紅到脖子，把筆筒掃掉，大步走，又撞到玻璃門", "mood": "furious", "vol": "shout", "cam": "wide", "act": "sweep", "fx": "steam"}
       ],
       "end": {"outcome": "left_shamed", "log": "來賓之喜宴座次經董事長親屬當場說明，大廳氣氛融洽。來賓離去時表示將記住在場三十一人。", "set": ["know_118_friend"]}
     }

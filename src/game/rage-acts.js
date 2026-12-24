@@ -47,7 +47,7 @@ const things = {
 };
 
 export class Acts {
-  constructor(s) { this.s = s; this.cur = null; this.pals = []; this.timers = []; }
+  constructor(s) { this.s = s; this.cur = null; this.pals = []; this.timers = []; this.hops = []; }
   get m() { return this.s.react?.mayhem; }
   #later(t, fn) { this.timers.push({ t, fn }); }
   #sound(why, name, at, o) { this.m?.sound?.one?.(why, name, at, { prio: 2, ...o }); }
@@ -66,6 +66,7 @@ export class Acts {
   }
 
   tick(dt) {
+    if (this.hops.length) this.#hopping(dt);
     for (let i = this.timers.length - 1; i >= 0; i--) if ((this.timers[i].t -= dt) <= 0) this.timers.splice(i, 1)[0].fn();
     const d = this.drop;
     if (d) { d.t += dt; const k = Math.min(1, d.t / 0.3), g = d.p.group.position; g.z = d.z + (d.to - d.z) * k; g.y = d.y * (1 - k * k); if (k >= 1) this.land(); }
@@ -79,17 +80,32 @@ export class Acts {
     const { p } = a, hit = () => {
       const at = this.#desk(p);
       this.#sound('拍桌', 'slap', at, { volume: 1, rate: 0.85, force: true }); this.#sound('拍桌:桌子', 's_wood', at, { volume: 0.9, rate: 0.7 });
-      this.#shake(0.22, 0.03); this.m?.breakables?.sweep?.({ x0: at.x - 1, x1: at.x + 1, z0: -0.6, z1: 0.6 }, new THREE.Vector3(rnd(-0.5, 0.5), 0, 0.6), 1.3, 1);
+      this.#shake(0.22, 0.03); this.m?.breakables?.sweep?.({ x0: at.x - 1, x1: at.x + 1, z0: -0.6, z1: 0.6 }, new THREE.Vector3(rnd(-0.5, 0.5), 0, 0.6), 1.3, 1); this.#hop(at.x, 1);
     };
     if (!a.talking) p.setAction('slam_counter');
     this.#later(0.42, hit); if (!a.once) this.#later(1.15, hit);
     a.set = true; a.step = () => { if (a.t > 1.6) this.#rest(a); };
   }
+  // 你桌上的東西（印章、退件章、廣播、鈴、立牌、計算機、筆筒……）真的跳起來，落回原位
+  #hop(x, power) {
+    const A = this.s.branch.anchors, L = [A.stamp, A.rejectStamp, A.mic, A.bell, A.pauseSign, A.dmRack, ...(this.m?.breakables?.items ?? []).filter((it) => it.state === 'home' && !it.floor && it.pos.y > 0.9 && Math.abs(it.pos.x - x) < 1.6 && it.pos.z > -0.7 && it.pos.z < 0.8).map((it) => it.obj)];
+    for (const o of new Set(L)) if (o?.position && o.visible && !this.hops.some((h) => h.o === o)) this.hops.push({ o, y: o.position.y, rz: o.rotation.z, last: o.position.y, t: -rnd(0, 0.05), v: rnd(0.75, 1.25) * power, w: rnd(-0.35, 0.35) });
+  }
+  #hopping(dt) {
+    this.hops = this.hops.filter((h) => {
+      const { o } = h; if (o.position.y !== h.last) return false; // 被拿走、被掃掉了
+      h.t += dt; const y = Math.max(0, h.v * h.t - 4.9 * h.t * h.t), end = h.t > 0 && !y;
+      if (end && h.v > 0.7) { h.v *= 0.42; h.t = 0; h.w *= -0.4; }
+      const k = Math.sin(Math.min(1, Math.max(0, h.t) * 9.8 / (2 * h.v)) * Math.PI), done = end && h.v < 0.3;
+      o.position.y = h.last = done ? h.y : h.y + y; o.rotation.z = done ? h.rz : h.rz + h.w * k; if (end && !done) h.v = h.v < 0.7 && h.b ? 0.2 : h.v, h.b = 1;
+      return !done;
+    });
+  }
   // 把櫃檯上的立牌、存摺、筆筒整排掃過來
   _sweep(a) {
     const { p } = a; p.setAction('rage_sweep'); a.set = true;
     this.#later(0.42, () => {
-      const at = this.#desk(p), n = this.m?.breakables?.sweep?.({ x0: at.x - 1.15, x1: at.x + 1.15, z0: -0.62, z1: 0.62 }, new THREE.Vector3(-0.7, 0, 0.75), 4.2, 5) ?? 0;
+      const at = this.#desk(p), n = this.m?.breakables?.sweep?.({ x0: at.x - 1.15, x1: at.x + 1.15, z0: -0.62, z1: 0.62 }, new THREE.Vector3(-0.7, 0, 0.75), 4.2, 8) ?? 0; this.#hop(at.x, 0.7);
       this.#sound('掃桌面', 'clatter_small', at, { volume: 1, force: true }); this.#sound('掃桌面:甩手', 'whoosh_heavy', at, { volume: 0.7 });
       for (const k of n < 3 ? ['passbook', 'ticket', 'ticket', 'coinbag'] : ['ticket', 'ticket']) this.toss(p, k, { at, dir: new THREE.Vector3(rnd(-0.9, -0.2), 0.35, rnd(0.5, 1)), speed: rnd(2.5, 4) });
       this.#shake(0.25, 0.03);
@@ -212,7 +228,7 @@ export class Acts {
   land() { const d = this.drop; if (!d) return; this.drop = null; d.p.group.position.y = 0; d.p.group.position.z = d.to; this.wall(d.p); }
   // 戲演完或被打斷：姿勢還原。人在櫃檯裡的話留在原地，由叫的人安排（crowd.leave、requeue 會自己從側門出去）
   stop() {
-    this.timers.length = 0; this.#untie();
+    this.timers.length = 0; this.#untie(); for (const h of this.hops) if (h.o.position.y === h.last) { h.o.position.y = h.y; h.o.rotation.z = h.rz; } this.hops.length = 0;
     const a = this.cur; if (a) { if (!a.over || a.hold) this.#letGo(a); if (a.speed) a.c.speed = a.speed; if (a.p.group.position.z < INSIDE && !this.drop) this.wall(a.p); }
     for (const o of this.pals) if (!o.dead && o.state === 'waiting') this.s.crowd.sendHome?.(o);
     this.pals.length = 0; this.rig?.peek?.(false); this.cur = null; this.rig = null;

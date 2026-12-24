@@ -133,7 +133,7 @@
       "lines": [
         {"id": "brawl_1", "who": "crowd", "text": "好！我抽！", "how": "走去抽號碼牌，動作很兇，抽完很有秩序地走回來", "mood": "angry", "vol": "loud", "cam": "two"},
         {"id": "brawl_2", "who": "npc", "text": "欸，他真的去抽喔？", "how": "傻眼，忘記要跑", "mood": "angry", "vol": "normal"},
-        {"id": "brawl_3", "who": "crowd", "text": "A135！你給我等到A135！", "how": "把號碼牌貼在玻璃上怒吼", "mood": "furious", "vol": "shout", "cam": "two", "act": "rage"},
+        {"id": "brawl_3", "who": "crowd", "text": "A135！你給我等到A135！", "how": "把號碼牌貼在玻璃上怒吼", "mood": "furious", "vol": "shout", "cam": "two", "act": "rage", "fx": "stick:ticket135"},
         {"id": "brawl_4", "who": "npc", "text": "我為什麼要等你！", "how": "吼回去，兩個人隔著排隊線對罵，沒有人越線", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
         {"id": "brawl_r5", "who": "you", "text": "先生，您後面那位，也有抽號。", "how": "下巴往他背後指，制服那位", "mood": "neutral", "vol": "low"},
         {"id": "brawl_5", "who": "guard", "text": "好了啦，警察抽到A136。", "how": "攤手，慢慢說，門口站著兩個人影", "mood": "complain", "vol": "normal"}

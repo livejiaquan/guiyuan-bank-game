@@ -21,7 +21,7 @@
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "小姐，我來刷摺。昨天刷過了，今天再刷一次。", "how": "慢慢坐下來，布袋放腿上，先笑", "mood": "cheerful", "vol": "low", "cam": "push"},
-        {"id": "a_2", "who": "npc", "text": "看有沒有，自己長出來。", "how": "把存摺遞過來，本子很新，因為上禮拜才換", "mood": "neutral", "vol": "low", "cam": "close"}
+        {"id": "a_2", "who": "npc", "text": "看有沒有，自己長出來。", "how": "把存摺遞過來，本子很新，因為上禮拜才換", "mood": "neutral", "vol": "low", "cam": "close", "fx": "give:passport"}
       ],
       "choices": [
         {"label": "我幫您看", "who": "you", "say": "好，我看看，有沒有長。", "how": "接過來，配合地翻開", "tone": "warm", "to": "same"},

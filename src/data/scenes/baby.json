@@ -142,7 +142,7 @@
       "lines": [
         {"id": "war_1", "who": "npc", "text": "你詛咒我寶寶？", "how": "笑容整個垮掉，聲音沉下來", "mood": "furious", "vol": "low", "cam": "close"},
         {"id": "war_2", "who": "you", "text": "您還沒懷。我咒不到。", "how": "攤手，語氣很平", "mood": "neutral", "vol": "normal"},
-        {"id": "war_3", "who": "npc", "text": "我叫你算便宜一點！", "how": "媽媽包整個甩過來，筆灑了一地", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you"}
+        {"id": "war_3", "who": "npc", "text": "我叫你算便宜一點！", "how": "媽媽包整個甩過來，筆灑了一地", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you", "fx": "scatter:pen,8"}
       ],
       "end": {"outcome": "war_bag", "log": "來賓以媽媽包議價，力道約三公斤。包內物品均為本行財產。"}
     },

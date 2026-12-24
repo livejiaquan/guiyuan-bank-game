@@ -79,7 +79,7 @@
     "name2": {
       "lines": [
         {"id": "name_1", "who": "npc", "text": "叫……大白、二白、小白。", "how": "沒想到有人問，現場取名", "mood": "smug", "vol": "normal"},
-        {"id": "name2_2", "who": "npc", "text": "你笑什麼！你敢笑國軍！", "how": "發現你嘴角在動，整張臉漲紅", "mood": "furious", "vol": "shout", "cam": "push", "act": "slam"}
+        {"id": "name2_2", "who": "npc", "text": "你笑什麼！你敢笑國軍！", "how": "發現你嘴角在動，整張臉漲紅", "mood": "furious", "vol": "shout", "cam": "push", "act": "slam", "fx": "steam"}
       ],
       "choices": [
         {"label": "我笑小白", "who": "you", "say": "我沒有笑國軍。我笑小白。", "how": "咬著嘴唇，肩膀在抖", "tone": "snarky", "to": "war"},
@@ -114,14 +114,14 @@
       "lines": [
         {"id": "demo_1", "who": "npc", "text": "看好了！一！……二！", "how": "趴下去，第二下就起不來", "mood": "angry", "vol": "shout", "cam": "wide"},
         {"id": "demo_2", "who": "npc", "text": "你害我受傷！賠錢！", "how": "乾脆整個人躺平，抱著腰打滾", "mood": "furious", "vol": "shout", "cam": "push", "act": "lie_down"},
-        {"id": "demo_3", "who": "boss", "text": "醫藥費我們出！蛋捲先吃！", "how": "抱著兩盒禮盒滑過來", "mood": "scared", "vol": "loud", "cam": "two"},
+        {"id": "demo_3", "who": "boss", "text": "醫藥費我們出！蛋捲先吃！", "how": "抱著兩盒禮盒滑過來", "mood": "scared", "vol": "loud", "cam": "two", "fx": "gift:eggroll2"},
         {"id": "demo_4", "who": "npc", "text": "……再一盒，我就站得起來。", "how": "躺在地上，伸出一根手指", "mood": "smug", "vol": "low", "cam": "close"}
       ],
       "end": {"outcome": "win_injury", "log": "來賓示範伏地挺身兩下後倒地求償，經致贈蛋捲三盒，立即痊癒。"}
     },
     "medal": {
       "lines": [
-        {"id": "medal_1", "who": "boss", "text": "長官辛苦了！這邊貴賓室請！", "how": "彎著腰，用袖子幫他擦椅子", "mood": "scared", "vol": "loud", "cam": "two"},
+        {"id": "medal_1", "who": "boss", "text": "長官辛苦了！這邊貴賓室請！", "how": "彎著腰，用袖子幫他擦椅子", "mood": "scared", "vol": "loud", "cam": "two", "fx": "bows"},
         {"id": "medal_2", "who": "npc", "text": "聽到沒？貴賓室。", "how": "拍拍你的肩膀，拍得很用力", "mood": "smug", "vol": "normal", "cam": "close"},
         {"id": "medal_3", "who": "you", "text": "您那個單位，是圖書館。", "how": "低聲講，翻著他的證件影本", "mood": "neutral", "vol": "low"},
         {"id": "medal_4", "who": "npc", "text": "他又不知道。你講看看啊。", "how": "笑著比一個噓", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}

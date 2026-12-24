@@ -93,7 +93,7 @@
         {"id": "sell_2", "who": "phone", "text": "我也辦！表格傳真過來！", "how": "主持人自己也失控", "mood": "cheerful", "vol": "shout"},
         {"id": "sell_3", "who": "boss", "text": "十二件！十二件了！", "how": "跪在地上，麥克風舉向天花板，比得獎還激動", "mood": "cheerful", "vol": "shout", "cam": "push", "act": "cheer"},
         {"id": "sell_4", "who": "phone", "text": "林先生，您第四名喔。", "how": "小心地插話", "mood": "neutral", "vol": "normal"},
-        {"id": "sell_5", "who": "boss", "text": "誰管那個！業績達標了！", "how": "熱淚盈眶，職業病贏了", "mood": "cheerful", "vol": "shout"},
+        {"id": "sell_5", "who": "boss", "text": "誰管那個！業績達標了！", "how": "熱淚盈眶，職業病贏了", "mood": "cheerful", "vol": "shout", "fx": "tears"},
         {"id": "sell_6", "who": "boss", "text": "這十二件算我的。你的，還差十二件。", "how": "摟著你的肩膀對鏡頭笑，嘴巴沒動", "mood": "smug", "vol": "low", "cam": "close"}
       ],
       "end": {"outcome": "win_credit", "log": "襄理決賽第四名，當月信用卡業績達標。承辦行員之業績，經重新計算為零件。", "set": ["lin_done"]}

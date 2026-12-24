@@ -76,7 +76,7 @@
     "paper": {
       "lines": [
         {"id": "paper_1", "who": "npc", "text": "我現在不用看紙了。", "how": "兩手一攤，手心都是油漆", "mood": "cheerful", "vol": "normal", "cam": "close"},
-        {"id": "paper_2", "who": "npc", "text": "只有帶尺。", "how": "拍一下腰上的捲尺，很酷，然後捲尺掉了", "mood": "smug", "vol": "low"},
+        {"id": "paper_2", "who": "npc", "text": "只有帶尺。", "how": "拍一下腰上的捲尺，很酷，然後捲尺掉了", "mood": "smug", "vol": "low", "fx": "drop:tape"},
         {"id": "paper_r3", "who": "you", "text": "你的尺，彈到自己了。", "how": "指指他的額頭", "mood": "neutral", "vol": "low"},
         {"id": "paper_3", "who": "npc", "text": "啊，歹勢歹勢。", "how": "彎下去撿，頭撞到櫃檯", "mood": "scared", "vol": "normal"}
       ],
@@ -91,7 +91,7 @@
         {"id": "where2_1", "who": "npc", "text": "你們廁所！", "how": "揉著頭，大聲宣布，非常光榮", "mood": "cheerful", "vol": "normal", "cam": "push"},
         {"id": "where2_2", "who": "peipei", "text": "終於！三年了！", "how": "從二號櫃檯整個人站起來，今年第一次大聲", "mood": "cheerful", "vol": "loud", "cam": "two"},
         {"id": "where2_3", "who": "npc", "text": "……那麼壞喔？", "how": "被她嚇到，開始擔心工程", "mood": "scared", "vol": "normal"},
-        {"id": "where2_4", "who": "boss", "text": "誰准你們修的！預算是我的！", "how": "從辦公室衝出來，手上抱著麥克風的發票", "mood": "furious", "vol": "shout", "cam": "two"}
+        {"id": "where2_4", "who": "boss", "text": "誰准你們修的！預算是我的！", "how": "從辦公室衝出來，手上抱著麥克風的發票", "mood": "furious", "vol": "shout", "cam": "two", "fx": "enter:invoice"}
       ],
       "end": {"outcome": "stay_served", "log": "存入新臺幣一萬二千元。盥洗室整修案遭襄理攔阻，經查該筆預算已用於購買麥克風。"}
     },

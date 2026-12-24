@@ -146,7 +146,7 @@
         {"id": "send_1", "who": "npc", "text": "那你幫我按。我的手，不太聽話。", "how": "手收到櫃檯下面，不想讓人看到", "mood": "neutral", "vol": "low", "cam": "close"},
         {"id": "send_2", "who": "you", "text": "……好了，送出去了。", "how": "按下去，停一秒，才說", "mood": "polite", "vol": "low"},
         {"id": "send_3", "who": "npc", "text": "這麼快喔。", "how": "愣一下，看著螢幕背面", "mood": "neutral", "vol": "low"},
-        {"id": "send_4", "who": "npc", "text": "以前寄信，還可以後悔三天。", "how": "慢慢收起存摺，像在笑，又不太像", "mood": "neutral", "vol": "low", "cam": "hold"}
+        {"id": "send_4", "who": "npc", "text": "以前寄信，還可以後悔三天。", "how": "慢慢收起存摺，像在笑，又不太像", "mood": "neutral", "vol": "low", "cam": "hold", "fx": "take:passport"}
       ],
       "end": {"outcome": "left_soft", "log": "受理轉帳一筆，新臺幣壹元整。備註：過年有空嗎。", "set": ["memo_sent"]}
     },

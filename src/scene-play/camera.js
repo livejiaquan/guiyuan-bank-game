@@ -29,7 +29,7 @@ export class Rig {
 
   // 換鏡位。other：插話的人，轉過去看他
   shot(cam, vol = 'normal', other = null) {
-    this.set = null;
+    this.set = null; this.cut = 0; this.line = [cam, vol, other];
     if (cam === 'hold' && this.name && (!other || other === this.who)) return; // 不動
     if (cam === 'wide') other = null; // 拉開看全身，不轉去看講話的人
     const name = other ? (cam === 'close' ? 'close' : 'two') : cam === 'two' ? 'hold' : cam ?? BY_VOL[vol] ?? 'hold';
@@ -41,6 +41,9 @@ export class Rig {
   // 要看道具、看整個人的時候（stagecraft.js）：對準 p，臉佔 size，身體往後仰 back 公尺（給向量就是往那邊挪），aim 可以把對準的點拉到道具那邊
   stage(p, size, back = 0, aim = null) { this.who = p; this.size = size; this.want = 0; this.set = { back: back.x === undefined ? back : 0, to: back.x === undefined ? null : back, aim }; this.name = 'stage'; }
 
+  // 插一個鏡頭：先讓人看清楚動作，sec 秒之後自己推回這句話原本的鏡位
+  insert(p, size, back, aim, sec = 1) { const L = this.line; this.stage(p, size, back, aim); this.cut = this.calm ? sec * 1.3 : sec; this.line = L; }
+
   // 奧客的大動作（game/rage-acts.js）：震一下、被揪著往前扯、探出櫃檯往下看
   jolt(sec, amp) { if (!this.calm) this.shake = Math.max(this.shake, Math.min(0.9, sec * 1.5 + amp * 4)); }
   yank(sec) { this.pull = this.calm ? 0 : sec; }
@@ -50,6 +53,7 @@ export class Rig {
     const { P, cam } = this;
     this.pull = Math.max(0, (this.pull ?? 0) - dt); this.rise = damp(this.rise ?? 0, this.over ? 1 : 0, 3, dt);
     this.k = Math.min(1, this.k + dt / 0.85);
+    if (this.cut > 0 && (this.cut -= dt) <= 0) { const [c, vol, who] = this.line ?? []; this.name = null; const k = this.kick, sh = this.shake; this.shot(c === 'wide' ? 'push' : c, vol, who); this.kick = k; this.shake = sh; }
     const ease = smooth(this.k), slow = this.calm ? 2.2 : 4.2;
     // 你自己轉頭轉了多少
     const dy = wrap(P.yaw - this.lastY), dp = P.pitch - this.lastP;
@@ -73,11 +77,11 @@ export class Rig {
     const dist = Math.max(0.4, eye.distanceTo(this.face)), size = this.size * (1 + (this.calm ? 0 : 0.14 * quiet) - 0.12 * this.kick);
     const base = baseFov(), tall = innerWidth < innerHeight;
     const fov = Math.min(base, Math.max(22, 2 * Math.atan(HEAD / (2 * dist * size * (tall ? 0.82 : 1))) * 57.3));
-    this.fov = damp(this.fov, base + (fov - base) * ease, slow + 2, dt);
+    this.fov = damp(this.fov, base + (fov - base) * ease, this.set ? 9 : slow + 2, dt);
     // 臉放在畫面中間偏上：上面留給他的對話框，下面留給你的選項
     const down = this.fov / 57.3 * (tall ? 0.06 : 0.0);
     const yaw = Math.atan2(-(this.face.x - eye.x), -(this.face.z - eye.z)), pitch = Math.atan2(this.face.y - eye.y, Math.hypot(this.face.x - eye.x, this.face.z - eye.z)) - down;
-    const turn = 1 - Math.exp(-(this.k < 1 ? 5 : 7) * dt);
+    const turn = 1 - Math.exp(-(this.k < 1 ? 5 : this.set ? 10 : 7) * dt);
     this.yaw += wrap(yaw - this.yaw) * turn; this.pitch += (pitch - this.pitch) * turn;
     P.yaw = this.lastY = this.yaw + this.offY; P.pitch = this.lastP = this.pitch + this.offP;
     if (this.shake > 0) { const a = 0.018 * this.shake; eye.x += Math.sin(this.shake * 91) * a; eye.y += Math.sin(this.shake * 73) * a; }

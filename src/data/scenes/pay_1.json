@@ -104,7 +104,7 @@
         {"id": "lunar_4", "who": "you", "text": "有。您員工問我的時候，我要照實回答。", "how": "抬起頭，字字清楚，笑容還在", "mood": "neutral", "vol": "normal"},
         {"id": "lunar_r5", "who": "npc", "text": "誰敢來問，我就開除誰。", "how": "溫暖整層掉光，保溫杯放得很輕", "mood": "furious", "vol": "low", "cam": "close"},
         {"id": "lunar_6", "who": "you", "text": "那您公司，會只剩下爸爸。", "how": "合上名單", "mood": "neutral", "vol": "normal"},
-        {"id": "lunar_7", "who": "npc", "text": "你叫什麼名字！寫下來！", "how": "保溫杯重重一敲，枸杞噴出來", "mood": "furious", "vol": "shout", "cam": "push", "act": "slam"}
+        {"id": "lunar_7", "who": "npc", "text": "你叫什麼名字！寫下來！", "how": "保溫杯重重一敲，枸杞噴出來", "mood": "furious", "vol": "shout", "cam": "push", "act": "slam", "fx": "spit:beans"}
       ],
       "end": {"outcome": "left_angry", "log": "來賓洽詢薪資延後至明年入帳。已說明本行將據實回覆其員工，來賓記下承辦行員姓名，寫錯一個字。", "set": ["pay_met"], "later": {"after":200,"scene":"pay_2"}}
     },
@@ -114,7 +114,7 @@
         {"id": "no_2", "who": "npc", "text": "這樣你在我公司，走不遠的。", "how": "惋惜，拿起保溫杯", "mood": "complain", "vol": "normal"},
         {"id": "no_3", "who": "you", "text": "我現在就坐在銀行，離錢只有三十公分。", "how": "平平地說，手拍一下抽屜", "mood": "neutral", "vol": "normal"},
         {"id": "no_r4", "who": "npc", "text": "你這種人，一輩子坐在這裡。", "how": "笑容沒了，慢慢掏口袋", "mood": "furious", "vol": "low", "cam": "close"},
-        {"id": "no_r5", "who": "npc", "text": "拿去！你就值這個價！", "how": "一把零錢往你臉上砸", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you"}
+        {"id": "no_r5", "who": "npc", "text": "拿去！你就值這個價！", "how": "一把零錢往你臉上砸", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you", "fx": "coins:15"}
       ],
       "end": {"outcome": "war_coin", "log": "來賓以零錢若干對承辦行員進行估價，付款方式為投擲。共計三十七元。", "set": ["pay_met"], "later": {"after":200,"scene":"pay_2"}}
     },
@@ -133,7 +133,7 @@
     "fired": {
       "lines": [
         {"id": "mum_1", "who": "npc", "text": "不說話，就是同意。這是我們公司的文化。", "how": "滿意，自己幫你下結論", "mood": "smug", "vol": "normal", "cam": "close"},
-        {"id": "fired_2", "who": "boss", "text": "老闆！沒問題！薪轉先暫停！", "how": "端著茶出來，連問都沒問", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "fired_2", "who": "boss", "text": "老闆！沒問題！薪轉先暫停！", "how": "端著茶出來，連問都沒問", "mood": "cheerful", "vol": "loud", "cam": "two", "fx": "gift:tea"},
         {"id": "fired_3", "who": "you", "text": "襄理。那是十二個人的薪水。", "how": "手按在名單上", "mood": "neutral", "vol": "low"},
         {"id": "fired_4", "who": "npc", "text": "才十二個。再請就有了。", "how": "喝一口茶，像在講換燈泡", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}
       ],

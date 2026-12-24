@@ -7,7 +7,7 @@
   "todo": ["法定代理、寵物信託等真實業務是否存在，待真櫃員校對"],
   "start": "open",
   "cast": {
-    "npc": {"name": "信義區貴婦", "look": {"arch":"rich","outfit":"整套名牌、墨鏡","prop":"抱著一隻叫香奈兒的狗"}, "voice": "Despina", "persona": "四十五歲女性。聲音懶、低、慢，標準國語，每句話都像嘆氣，從來不需要大聲。只有對狗講話才有感情。"},
+    "npc": {"prop": "dog", "name": "信義區貴婦", "look": {"arch":"rich","outfit":"整套名牌、墨鏡","prop":"抱著一隻叫香奈兒的狗"}, "voice": "Despina", "persona": "四十五歲女性。聲音懶、低、慢，標準國語，每句話都像嘆氣，從來不需要大聲。只有對狗講話才有感情。"},
     "crowd": {"name": "排隊的先生", "voice": "Iapetus", "persona": "四十一歲男性，等候區的客人。聲音疲倦，國語帶一般台灣腔，像三天沒睡好，隨口插話。"}
   },
   "nodes": {
@@ -124,7 +124,7 @@
     "poop": {
       "lines": [
         {"id": "poop_1", "who": "npc", "text": "啊。牠上在你鞋子上了。", "how": "看一眼，非常平靜", "mood": "smug", "vol": "normal", "cam": "close"},
-        {"id": "poop_2", "who": "boss", "text": "桂圓！快擦！用手！不要讓貴賓等！", "how": "遞過來的不是衛生紙，是笑臉貼紙", "mood": "scared", "vol": "loud", "cam": "two"},
+        {"id": "poop_2", "who": "boss", "text": "桂圓！快擦！用手！不要讓貴賓等！", "how": "遞過來的不是衛生紙，是笑臉貼紙", "mood": "scared", "vol": "loud", "cam": "two", "fx": "gift:sticker"},
         {"id": "poop_3", "who": "you", "text": "為什麼，要用手。", "how": "蹲著，看著自己的鞋", "mood": "neutral", "vol": "low"},
         {"id": "poop_4", "who": "npc", "text": "衛生紙，會傷到牠的自尊。", "how": "低頭看你，第一次笑得這麼開心", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}
       ],
@@ -166,7 +166,7 @@
   "leave": {
       "lines": [
         {"id": "leave_1", "who": "npc", "text": "走了。……香奈兒，你是不是嚇到人家了。", "how": "對狗說，毫不在意", "mood": "smug", "vol": "normal", "cam": "wide"},
-        {"id": "leave_r2", "who": "npc", "text": "來，她的椅子，給你當廁所。", "how": "把狗放到你的座位上，還鋪了你的外套", "mood": "smug", "vol": "normal", "cam": "close"}
+        {"id": "leave_r2", "who": "npc", "text": "來，她的椅子，給你當廁所。", "how": "把狗放到你的座位上，還鋪了你的外套", "mood": "smug", "vol": "normal", "cam": "close", "fx": "give:dog"}
       ],
       "end": {"outcome": "win_leave", "log": "承辦行員離席，座椅遭來賓之寵物徵用。外套送洗中。"}
     }

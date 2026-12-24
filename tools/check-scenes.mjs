@@ -24,7 +24,7 @@ const ARCH = new Set([...names(src('looks.js').slice(src('looks.js').indexOf('co
 
 // 道具和特效（src/scene-play/stagecraft.js 的 $xxx、gear.js 的 GEAR）
 const read = (f) => fs.readFileSync(path.join(ROOT, 'src/scene-play', f), 'utf8'), craft = read('stagecraft.js'), gear = read('gear.js');
-const FX = new Set(names(craft, /^ {2}\$(\w+)\(/gm)), GEAR = new Set(['belly', 'charm', 'mist', ...names(gear.slice(gear.indexOf('export const GEAR'), gear.indexOf('// 紙：撕的')), /^ {2}(\w+): \{ name/gm), ...names(gear.slice(gear.indexOf('const PAPERS'), gear.indexOf('const charm')), /(\w+): \[/g)]);
+const FX = new Set(names(craft, /^ {2}\$(\w+)\(/gm)), GEAR = new Set(['belly', 'charm', 'mist', 'floor', 'desk', ...names(gear.slice(gear.indexOf('export const GEAR'), gear.indexOf('// 紙：撕的')), /^ {2}(\w+): \{ name/gm), ...names(gear.slice(gear.indexOf('const PAPERS'), gear.indexOf('const charm')), /(\w+): \[/g)]);
 const GLOAT = ['dance', 'sniff', 'kiss', 'eyes', 'steal'];
 const badFx = (l) => [l.fx ?? []].flat().flatMap((t) => { const m = /^(?:(\w+)\.)?(\w+)(?::(.*))?$/.exec(t); if (!m || !FX.has(m[2]) || m[1] && !WHO.includes(m[1])) return [`fx「${t}」不認得`]; return (m[3] ?? '').split(',').filter((x) => x && !/^\d+$/.test(x) && !GEAR.has(x) && !WHO.includes(x)).map((x) => `fx「${t}」裡的 ${x} 沒有這個道具`); }).concat(l.prop && !GEAR.has(l.prop) ? [`prop「${l.prop}」沒有這個道具`] : []);
 

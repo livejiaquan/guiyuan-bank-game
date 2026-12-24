@@ -22,7 +22,7 @@
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "小姐，我今天，沒有過號。", "how": "站在窗口，襯衫是新燙的，有點不自在", "mood": "neutral", "vol": "low", "cam": "push"},
-        {"id": "a_2", "who": "npc", "text": "五號那筆，你幫我看。我自己，看過了。", "how": "把存摺翻好了遞過來，手沒有馬上放開", "mood": "scared", "vol": "low", "cam": "hold"}
+        {"id": "a_2", "who": "npc", "text": "五號那筆，你幫我看。我自己，看過了。", "how": "把存摺翻好了遞過來，手沒有馬上放開", "mood": "scared", "vol": "low", "cam": "hold", "fx": "give:passport"}
       ],
       "choices": [
         {"label": "我看看", "who": "you", "say": "好，我看看。", "how": "兩隻手接，沒有客套", "tone": "warm", "to": "read"},

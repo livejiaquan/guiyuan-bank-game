@@ -6,7 +6,7 @@
   "weight": 2,
   "start": "open",
   "cast": {
-    "npc": {"name": "天龍人", "look": {"arch":"rich","outfit":"風衣、絲巾、隨身酒精","prop":"酒精噴瓶"}, "voice": "Erinome", "persona": "四十歲女性。聲音細、輕、有教養，標準國語，咬字講究。用最客氣的語氣講最傷人的話，把行員當傭人使喚。真的生氣時聲音不會變大，會變冷，最後才破音。"},
+    "npc": {"prop": "sprayer", "name": "天龍人", "look": {"arch":"rich","outfit":"風衣、絲巾、隨身酒精","prop":"酒精噴瓶"}, "voice": "Erinome", "persona": "四十歲女性。聲音細、輕、有教養，標準國語，咬字講究。用最客氣的語氣講最傷人的話，把行員當傭人使喚。真的生氣時聲音不會變大，會變冷，最後才破音。"},
     "crowd": {"name": "全糖台南人", "look": {"arch":"uncle","outfit":"花襯衫、涼鞋","prop":"一罐砂糖"}, "voice": "Umbriel", "persona": "四十歲男性。聲音鬆、慢、黏，國語帶自然的南部腔，句尾「捏、啦」輕輕拖。笑笑的，專門用「為你好」逼人，做了壞事也一臉無辜。被拒絕時聲音反而更輕，更讓人發毛。"}
   },
   "nodes": {
@@ -20,7 +20,7 @@
     },
     "a": {
       "lines": [
-        {"id": "a_1", "who": "npc", "text": "小姐，不好意思，我又過橋了。這次有打預防針。", "how": "酒精先噴一圈，才敢站到窗口", "mood": "complain", "vol": "normal", "cam": "push"},
+        {"id": "a_1", "who": "npc", "text": "小姐，不好意思，我又過橋了。這次有打預防針。", "how": "酒精先噴一圈，才敢站到窗口", "mood": "complain", "vol": "normal", "cam": "push", "fx": "spit:mist"},
         {"id": "a_2", "who": "crowd", "text": "小姐，你要喝水嗎？我幫你處理過了捏。", "how": "從隔壁窗口，笑咪咪遞上紙杯", "mood": "polite", "vol": "normal", "cam": "two"},
         {"id": "a_3", "who": "npc", "text": "……他是，這邊的，原住戶嗎？", "how": "小聲問你，紙杯拿得很遠", "mood": "scared", "vol": "low", "cam": "close"}
       ],
@@ -69,7 +69,7 @@
       "lines": [
         {"id": "bitter_1", "who": "npc", "text": "我平常，都喝，無糖的檸檬水。", "how": "拍胸口，恢復姿態，講得很淡", "mood": "complain", "vol": "normal", "cam": "two"},
         {"id": "bitter_2", "who": "crowd", "text": "無糖！還加檸檬！", "how": "第一次大聲，抓住櫃檯，像聽到噩耗", "mood": "angry", "vol": "shout", "cam": "push", "act": "clutch"},
-        {"id": "bitter_r3", "who": "npc", "text": "難怪。你講話，好黏。", "how": "退一步，酒精噴兩下", "mood": "smug", "vol": "low", "cam": "two"}
+        {"id": "bitter_r3", "who": "npc", "text": "難怪。你講話，好黏。", "how": "退一步，酒精噴兩下", "mood": "smug", "vol": "low", "cam": "two", "fx": "spit:mist"}
       ],
       "choices": [
         {"label": "她是養生", "who": "you", "say": "先生，她那是養生。", "how": "安撫，抽面紙給他", "tone": "polite", "to": "gift"},
@@ -79,7 +79,7 @@
     },
     "gift": {
       "lines": [
-        {"id": "gift_1", "who": "npc", "text": "這個，是我們那邊的，八十五趴黑巧克力。", "how": "雙手奉上，包裝精美", "mood": "smug", "vol": "normal", "cam": "two"},
+        {"id": "gift_1", "who": "npc", "text": "這個，是我們那邊的，八十五趴黑巧克力。", "how": "雙手奉上，包裝精美", "mood": "smug", "vol": "normal", "cam": "two", "fx": "give:choco"},
         {"id": "gift_2", "who": "crowd", "text": "……這個，是炭吧。", "how": "咬一口，臉慢慢皺起來，不敢吐", "mood": "scared", "vol": "normal", "cam": "two"},
         {"id": "gift_r3", "who": "crowd", "text": "呸！你給我吃木炭！", "how": "整口噴出來，噴在她的白鞋上", "mood": "furious", "vol": "shout", "cam": "two"},
         {"id": "gift_r4", "who": "npc", "text": "你敢吐在我鞋上！義大利的！", "how": "教養整個掉光，尖叫", "mood": "furious", "vol": "shout", "cam": "two"},

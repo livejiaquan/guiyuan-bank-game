@@ -6,7 +6,7 @@
   "weight": 1,
   "start": "open",
   "cast": {
-    "npc": {"name": "天龍人", "look": {"arch":"rich","outfit":"風衣、絲巾、隨身酒精","prop":"酒精噴瓶"}, "voice": "Erinome", "persona": "四十歲女性。聲音細、輕、有教養，標準國語，咬字講究。用最客氣的語氣講最傷人的話，把行員當傭人使喚。真的生氣時聲音不會變大，會變冷，最後才破音。"},
+    "npc": {"prop": "sprayer", "name": "天龍人", "look": {"arch":"rich","outfit":"風衣、絲巾、隨身酒精","prop":"酒精噴瓶"}, "voice": "Erinome", "persona": "四十歲女性。聲音細、輕、有教養，標準國語，咬字講究。用最客氣的語氣講最傷人的話，把行員當傭人使喚。真的生氣時聲音不會變大，會變冷，最後才破音。"},
     "crowd": {"name": "什麼都怪政府阿伯", "look": {"arch":"uncle","outfit":"計程車背心、毛巾掛脖子","prop":"保溫瓶"}, "voice": "Charon", "persona": "六十二歲男性，開計程車三十年。聲音低、沙，國語帶自然台灣國語，像廣播節目主持人，自問自答，越講越大聲。"}
   },
   "nodes": {
@@ -21,7 +21,7 @@
     },
     "spray": {
       "lines": [
-        {"id": "spray_1", "who": "npc", "text": "這是禮貌。我對自己的禮貌。", "how": "又補噴兩下，拿手帕搧", "mood": "smug", "vol": "normal", "cam": "close"},
+        {"id": "spray_1", "who": "npc", "text": "這是禮貌。我對自己的禮貌。", "how": "又補噴兩下，拿手帕搧", "mood": "smug", "vol": "normal", "cam": "close", "fx": "spit:mist"},
         {"id": "spray_2", "who": "npc", "text": "你的手，先去戴三層手套。", "how": "兩根手指捏著存摺，不肯給你", "mood": "complain", "vol": "low", "cam": "close"}
       ],
       "choices": [
@@ -44,7 +44,7 @@
     },
     "altitude2": {
       "lines": [
-        {"id": "altitude_1", "who": "npc", "text": "難怪，空氣好……有生活感。", "how": "斟酌用字，噴一下酒精", "mood": "complain", "vol": "normal"},
+        {"id": "altitude_1", "who": "npc", "text": "難怪，空氣好……有生活感。", "how": "斟酌用字，噴一下酒精", "mood": "complain", "vol": "normal", "fx": "spit:mist"},
         {"id": "altitude2_2", "who": "npc", "text": "你每天待在這裡，好可憐喔。", "how": "真心同情的語氣，手帕摀著鼻子", "mood": "smug", "vol": "normal", "cam": "close"}
       ],
       "choices": [
@@ -78,7 +78,7 @@
     "rate2": {
       "lines": [
         {"id": "rate2_1", "who": "npc", "text": "這些舊鈔，好多人摸過。我不要。", "how": "用筆尖撥開，一臉噁心", "mood": "complain", "vol": "normal", "cam": "close"},
-        {"id": "rate2_2", "who": "npc", "text": "十萬，全部換連號的。重來！", "how": "整疊鈔票往後一撥，灑滿一地", "mood": "angry", "vol": "loud", "cam": "wide", "act": "throw_at_you"}
+        {"id": "rate2_2", "who": "npc", "text": "十萬，全部換連號的。重來！", "how": "整疊鈔票往後一撥，灑滿一地", "mood": "angry", "vol": "loud", "cam": "wide", "act": "throw_at_you", "fx": "cash:20"}
       ],
       "choices": [
         {"label": "你丟的，你撿", "who": "you", "say": "你丟的，你撿。這裡沒有傭人。", "how": "坐著，手臂交叉", "tone": "blunt", "to": "war"},
@@ -101,7 +101,7 @@
     "servant": {
       "lines": [
         {"id": "servant_1", "who": "npc", "text": "你，出來。幫我提包包。", "how": "包包直接掛到你脖子上", "mood": "smug", "vol": "normal", "cam": "close"},
-        {"id": "servant_2", "who": "boss", "text": "桂圓！快！順便幫忙撐傘！", "how": "已經把傘遞過來", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "servant_2", "who": "boss", "text": "桂圓！快！順便幫忙撐傘！", "how": "已經把傘遞過來", "mood": "cheerful", "vol": "loud", "cam": "two", "fx": "gift:umbrella"},
         {"id": "servant_3", "who": "you", "text": "我後面，還有三十個人。", "how": "脖子被包包壓得抬不起來", "mood": "neutral", "vol": "low"},
         {"id": "servant_4", "who": "npc", "text": "他們等慣了啊。你也是吧？", "how": "輕輕一笑，逕自往門口走", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}
       ],
@@ -111,7 +111,7 @@
       "lines": [
         {"id": "war_1", "who": "npc", "text": "……過了橋，果然什麼人都有。", "how": "冷到底，一根一根脫手套", "mood": "furious", "vol": "low", "cam": "close"},
         {"id": "war_2", "who": "you", "text": "橋在那邊。走回去，四分鐘。", "how": "指方向，很熱心", "mood": "neutral", "vol": "normal"},
-        {"id": "war_3", "who": "npc", "text": "你給我消毒！消毒！", "how": "酒精瓶對著你狂噴，噴完整瓶丟過來", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you"}
+        {"id": "war_3", "who": "npc", "text": "你給我消毒！消毒！", "how": "酒精瓶對著你狂噴，噴完整瓶丟過來", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you", "fx": "spit:mist"}
       ],
       "end": {"outcome": "war_spray", "log": "來賓對承辦行員進行全身消毒，隨後連同容器一併交付。", "set": ["taipei_met"]}
     },
@@ -126,7 +126,7 @@
       "lines": [
         {"id": "shame_1", "who": "peipei", "text": "難怪，有香腸味。", "how": "還在嚼，嘴角都是粉", "mood": "cheerful", "vol": "normal", "cam": "two"},
         {"id": "shame_2", "who": "crowd", "text": "小姐！那攤在我家樓下啦！", "how": "笑到拍大腿，大廳跟著爆笑", "mood": "cheerful", "vol": "shout", "cam": "two"},
-        {"id": "shame_3", "who": "npc", "text": "……那是，聯名款。", "how": "臉紅到脖子，把盒子搶回來", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "shame_3", "who": "npc", "text": "……那是，聯名款。", "how": "臉紅到脖子，把盒子搶回來", "mood": "furious", "vol": "low", "cam": "close", "fx": ["steam","take:sample"]},
         {"id": "shame_4", "who": "crowd", "text": "買三盒，老闆還會送你一盒！", "how": "對著全大廳喊", "mood": "cheerful", "vol": "loud", "cam": "two"},
         {"id": "shame_5", "who": "npc", "text": "你們這座橋，明天就叫人拆掉！", "how": "高跟鞋卡到門縫，拔起來繼續走", "mood": "furious", "vol": "shout", "cam": "wide"}
       ],

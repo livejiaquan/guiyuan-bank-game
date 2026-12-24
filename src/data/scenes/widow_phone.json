@@ -109,7 +109,7 @@
       "lines": [
         {"id": "mum_1", "who": "npc", "text": "……對，就是這樣。我們家，現在就這麼安靜。", "how": "聽了一會兒大廳的冷氣聲", "mood": "neutral", "vol": "low", "cam": "hold"},
         {"id": "mum_2", "who": "npc", "text": "安靜也好。以前他打呼，隔壁會來敲門。", "how": "自己把話接回來", "mood": "cheerful", "vol": "low", "cam": "close"},
-        {"id": "mum_3", "who": "npc", "text": "有時候，我也想去敲一下，隔壁的門。", "how": "開玩笑，停一拍，把存摺收進包包", "mood": "neutral", "vol": "low"},
+        {"id": "mum_3", "who": "npc", "text": "有時候，我也想去敲一下，隔壁的門。", "how": "開玩笑，停一拍，把存摺收進包包", "mood": "neutral", "vol": "low", "fx": "take:passport"},
         {"id": "mum_4", "who": "npc", "text": "那就先不停了。謝謝你，聽這個。", "how": "點頭，拍一下櫃檯，走了", "mood": "polite", "vol": "low"}
       ],
       "end": {"outcome": "left_soft", "log": "來賓未辦理任何變更。離去前向承辦行員致謝，事由為「聽這個」。"}

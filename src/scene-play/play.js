@@ -35,7 +35,9 @@ export class ScenePlay {
   }
 
   get name() { return this.def.cast.npc?.name ?? { boss: '林襄理', peipei: '珮珮姐' }[this.def.with]; }
-  get face() { return this.free ? null : this.rig?.who ?? this.p; } // 對話框不要蓋到誰的臉（talk/bubbles.js）
+  get keep() { return this.craft?.spot ?? null; } // 對話框也不要蓋到掉下來的東西
+  get low() { return this.craft?.offer?.p ?? null; } // 捧著東西的人：字放到畫面下面，不擋他手上的東西
+  get face() { return this.free ? null : this.craft?.offer ? this.p : this.rig?.who ?? this.p; } // 對話框不要蓋到誰的臉（talk/bubbles.js）
 
   // ---------- 開場 ----------
   #begin() {
@@ -114,6 +116,7 @@ export class ScenePlay {
     if (big && !this.free) { this.acts.start(this.c, this.p, l.act, { talking: l.act === 'slam' }); if (/lie_down|charge/.test(l.act)) l = { ...l, cam: 'wide' }; }
     this.s.voice.say(o);
     if (!this.free) { this.rig.shot(l.cam, vol, w.person && w.person !== this.p ? w.person : null); if (big && l.act === 'charge') this.rig.size = 0.02; // 他在跑：視野拉開，看得到他從哪裡繞進來
+      else if (big && /^(slam|sweep)$/.test(l.act)) this.craft?.see(this.p, 0.125, 0.55, 1.1); // 拍桌、掃桌面要看到桌上的東西跳起來
       this.mix.line(vol); this.craft?.line(l, o); }
     return o;
   }
