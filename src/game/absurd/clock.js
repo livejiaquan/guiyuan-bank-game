@@ -11,6 +11,7 @@ const MAX = 6, STEP = 2, CLOSE = 15 * 60 + 30;
 export class Clock {
   constructor(a) { this.a = a; this.s = a.s; }
   actors() { return []; }
+  get offstage() { return this.state === 'wait'; }
   begin() {
     const a = this.a, s = this.s;
     this.ext = 0; this.t = 0; this.state = 'wait'; this.pulls = 0;

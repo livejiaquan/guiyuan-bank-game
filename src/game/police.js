@@ -153,7 +153,7 @@ export class Police {
     // 報案排好時間之後，員警可能又在現場處理過你一次（巡簽時看到、被你丟到）：出發前再看一次間隔，不然會連續兩趟
     const i = this.calls.findIndex((c) => c.at <= now && (c.type !== 'report' || now - this.lastVisitMin >= VISIT_GAP_MIN));
     if (i >= 0) return this.#run(this.calls.splice(i, 1)[0]);
-    if (this.patrols.length && now >= this.patrols[0]) {
+    if (this.patrols.length && now >= this.patrols[0] && (now >= 15 * 60 + 20 || s.ok('patrol') > 0)) {
       this.patrols.shift();
       if (now < 15 * 60 + 20) this.#patrol();
     }
@@ -209,7 +209,7 @@ export class Police {
       },
       (next) => this.stage.move(o, [WATCH_SPOT], 1.2, next),
       () => { o.group.rotation.y = 0.12; act(o, 'hands_hips', 'arms_crossed'); },
-      rnd(24, 32), // 重點守望：站著看幾分鐘（遊戲時間約 4 分鐘）
+      (next) => { let n = rnd(24, 32); const look = () => ((n -= 1) <= 0 || s.pace?.near ? next() : this.stage.later(1, look)); look(); }, // 重點守望：站著看幾分鐘（遊戲時間約 4 分鐘）；有大事要來就先走
       () => {
         if (guardFree()) { faceTo(o, g.group.position); act(o, 'salute', 'wave'); act(g, 'salute', 'wave'); }
         this.#say(o, NAMES[0], '學長我先走，有事對講機叫。', false);

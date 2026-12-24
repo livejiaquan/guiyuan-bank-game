@@ -86,6 +86,9 @@ class Absurd {
   get busy() { return this.active.some((e) => e.exclusive && !e.over); }
   find(name) { return this.active.find((e) => e.name === name) ?? null; }
 
+  // 節奏總管說：輪到這一件了
+  cue(name) { const p = this.plan.find((x) => x.name === name); if (p) p.started = true; return this.begin(name); }
+
   begin(name) {
     const E = EVENTS[name]; if (!E || this.find(name)) return null;
     const ev = new E(this);
@@ -111,7 +114,7 @@ class Absurd {
     for (const p of this.actors) p.update(dt, t);
     if (s.phase === 'shift') {
       for (const p of this.plan) {
-        if (p.started) continue;
+        if (p.started || (!p.forced && !EVENTS[p.name].late)) continue; // 平常什麼時候開始由節奏總管決定（cue）；這裡只管網址指定的和自己看時鐘的
         const E = EVENTS[p.name];
         const due = E.late && !p.forced ? s.minutes >= E.late : this.clock >= p.at;
         if (!due) continue;

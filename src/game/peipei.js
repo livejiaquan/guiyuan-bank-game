@@ -215,7 +215,7 @@ export class Peipei {
     this.timers = [];
     this.agenda = [
       { at: 14 * 60 + 3, on: 'gossip_10' },
-      { at: 14 * 60 + 7, fn: () => this.#offerTea() },
+      { at: 14 * 60 + 7, wait: 'tea', fn: () => this.#offerTea() },
       { at: 14 * 60 + 17, fn: () => { this.wantToilet = true; } },
       { at: 14 * 60 + 24, on: 'gossip_mystery' },
       { at: 15 * 60, on: 'gossip_330' },
@@ -536,11 +536,12 @@ export class Peipei {
   // ---------- 下午茶團購 ----------
   #offerTea() {
     if (this.teaAsked) return;
-    if (!this.present || this.busy || this.s.phase !== 'shift') { this.agenda.push({ at: this.s.minutes + 1.5, fn: () => this.#offerTea() }); return; }
+    if (!this.present || this.busy || this.s.phase !== 'shift') { this.agenda.push({ at: this.s.minutes + 1.5, wait: 'tea', fn: () => this.#offerTea() }); return; }
     this.teaAsked = true;
     this.offer = { kind: 'tea', t: 16 };
     this.say('tea_offer', {}, { urgent: true });
-    this.s.ledger.later(rnd(11, 14), () => this.#delivery());
+    const come = () => (this.s.phase !== 'shift' || this.s.ok('delivery') ? this.#delivery() : this.s.ledger.later(0.2, come));
+    this.s.ledger.later(rnd(11, 14), come);
   }
 
   #delivery() {
@@ -598,7 +599,7 @@ export class Peipei {
     if (s.phase !== 'shift') return this.#idle();
     const waiting = s.crowd.list.filter((c) => c.state === 'waiting' && !c.standing).length;
     const opts = [
-      { id: 'call', w: waiting >= 3 ? (this.wantToilet || this.payback ? 30 : 5) : 0 },
+      { id: 'call', w: waiting >= 3 && s.ok('call2') ? (this.wantToilet || this.payback ? 30 : 5) : 0 },
       { id: 'phone', w: 1.6 },
       { id: 'line', w: 1.1 },
       { id: 'snack', w: 0.9 },
@@ -702,8 +703,8 @@ export class Peipei {
     // 行程（幾點會講什麼、做什麼）
     for (let i = this.agenda.length - 1; i >= 0; i--) {
       const a = this.agenda[i];
-      if (s.minutes < a.at) continue;
-      if (a.on && (!this.present || s.voice.busy || this.offer)) { if (s.minutes > a.at + 6) this.agenda.splice(i, 1); continue; }
+      if (s.minutes < a.at || (!a.on && a.wait && !s.ok(a.wait))) continue;
+      if (a.on && (!this.present || s.voice.busy || this.offer || !s.ok('gossip'))) { if (s.minutes > a.at + 6) this.agenda.splice(i, 1); continue; }
       this.agenda.splice(i, 1);
       if (a.on) this.say(a.on, {}); else a.fn();
     }
@@ -736,9 +737,9 @@ export class Peipei {
           if (!c.shoved && Math.random() < 0.45) this.say(Math.random() < 0.7 ? 'serve_chat' : 'serve_slow', {}, { ref: c });
         }
         // 你請過客人去找她，她找機會還你一筆
-        if (this.payback && this.t > 5 && !c.shoved) { this.#dump(); break; }
+        if (this.payback && this.t > 5 && !c.shoved && s.ok('dump')) { this.#dump(); break; }
         // 辦到一半跑洗手間
-        if (this.wantToilet && this.t > 6 && !c.shoved && !this.line2.length) { this.#goToilet(); break; }
+        if (this.wantToilet && this.t > 6 && !c.shoved && !this.line2.length && s.ok('toilet')) { this.#goToilet(); break; }
         if (this.t >= this.dur) this.#finishServe();
         break;
       }

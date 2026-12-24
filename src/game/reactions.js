@@ -400,9 +400,10 @@ export class Reactions {
   comeBack(arch, name) {
     const s = this.s;
     if (s.phase !== 'shift' || s.minutes > 15 * 60 + 20) return;
+    const go = s.ok('family'); if (go < 1) { if (!go) this.ledger.later(0.1, () => this.comeBack(arch, name), 'comeback'); return; }
     const who = s.crowd.visitor(arch, { who: name, x: -1 });
     const kin = s.crowd.visitor('office', { who: `${name} 的家人`, x: 1 });
-    who.hits = 1; kin.speed = who.speed = 1.6;
+    who.kin = kin.kin = true; who.hits = 1; kin.speed = who.speed = 1.6;
     s.refreshTargets?.();
     this.ledger.log('comeback', `被你丟走的 ${name} 帶著家人回來`, { who: name });
     const spot = V(1.6, -2.3);

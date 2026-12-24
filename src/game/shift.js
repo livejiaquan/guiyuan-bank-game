@@ -206,13 +206,19 @@ export class Shift {
     this.ambience = this.audio.loop?.('amb_lobby', { volume: 0.55 });
     this.street = this.audio.loop?.('amb_street', { at: { x: 0, y: 1.5, z: -15 }, volume: 0.8 });
     // 荒唐突發事件（搶匪抽號碼牌、山羊開戶……）：整包延後載入，不佔首屏
-    import('./absurd/index.js').then((m) => {
+    // 節奏總管（pacing.js）：自己會冒出來的事都先問它，主舞台一次只有一件大事
+    Promise.all([import('./absurd/index.js'), import('./pacing.js')]).then(([m, p]) => {
+      this.pace = p.start(this);
       this.absurd = m.start(this, {
         pick: (kind, mesh, name) => this.#pick(kind, mesh, name), drop: () => this.#drop(), clearHeld: () => this.#clearHeld(),
         advance: () => this.#advance(), endService: (o) => this.#endService(o), monitor: (lines) => this.#monitor(lines), callNext: () => this.#callNext(),
       });
     });
   }
+
+  // 自己會冒出來的事（kind 見 pacing.js）現在能不能來：1 可以、0 先等、-1 算了。還沒載入好先不派
+  ok(kind) { return this.pace?.ask(kind) ?? 0; }
+  get secPerMin() { return SEC_PER_MIN; }
 
   #setupStaff() {
     const x2 = WINDOWS_X[1];
@@ -291,6 +297,7 @@ export class Shift {
     this.hud.update(rawDt);
     this.#tickGate(dt);
     this.absurd?.tick(dt, t);
+    this.pace?.tick(dt);
     if (this.phase === 'ended') return;
 
     this.#tickService(dt);
@@ -312,7 +319,7 @@ export class Shift {
     const late = this.minutes >= 15 * 60 + 15;
     this.hud.clock(Math.min(this.minutes, CLOSE), late);
     if (Math.floor(this.minutes) !== this.lastMin) { this.lastMin = Math.floor(this.minutes); this.#leds(); }
-    if (this.phase === 'shift' && this.minutes >= 15 * 60 + 27.5 && !this.rusher) this.#spawnRusher();
+    if (this.phase === 'shift' && this.minutes >= 15 * 60 + 27.5 && !this.rusher && this.ok('rusher') > 0) this.#spawnRusher();
     if (this.phase === 'shift' && this.minutes >= CLOSE) this.#closeShop();
     if (this.phase === 'closing' && !this.svc && this.closingT !== undefined) {
       this.closingT -= dt;
@@ -1313,7 +1320,9 @@ export class Shift {
     if (this.#tickBossLadder(dt)) return;
     this.bossTimer -= dt;
     if (this.bossTimer <= 0 && this.bossState === 'office') {
+      const go = this.ok('patrol_boss'); if (!go) return;
       this.bossTimer = 60 + Math.random() * 30;
+      if (go < 0) return;
       this.bossState = 'patrol';
       this.bossWalker.speed = 1.2;
       const behind = this.#behindPlayer();
@@ -1360,6 +1369,7 @@ export class Shift {
     if (target <= this.bossLevel || this.bossCd > 0 || this.bossState !== 'office' || this.phase !== 'shift') return false;
     const due = { level: Math.min(target, this.bossLevel + 1), why: this.bossWhy };
     if (this.s.chill && due.level > 3) return false;
+    if (this.ok('ladder') < 1) return false;
     const level = due.level;
     this.bossBusy = true; this.bossCd = BOSS_STEP_GAP[level - 1] ?? 0;
     this.bossLevel = level;
@@ -1764,11 +1774,11 @@ export class Shift {
     if (this.phase !== 'shift') { if (this.errand) this.#clearErrand(); return; }
     if (!this.errand) {
       this.errandCd -= dt;
-      if (this.errandCd <= 0 && !this.svc && this.s.served >= 1 && this.minutes < 15 * 60 + 20 && !this.police.busy) this.#startErrand();
+      if (this.errandCd <= 0 && !this.svc && this.s.served >= 1 && this.minutes < 15 * 60 + 20 && !this.police.busy && this.ok('errand') > 0) this.#startErrand();
       return;
     }
     const er = this.errand;
-    er.t -= dt;
+    if (!this.pace?.quiet) er.t -= dt; // 有大事的時候他先等著
     er.npc?.update(dt, performance.now() / 1000);
     if (er.npc) er.npc.person.lookAt(er.def.police ? null : this.camera.position);
     if (er.t <= 0) {

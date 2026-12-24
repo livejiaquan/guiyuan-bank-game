@@ -84,6 +84,7 @@ export class Robber {
   constructor(a) { this.a = a; this.s = a.s; this.visit = 0; this.officers = []; this.props = []; }
 
   begin() { this.#enter(false); }
+  get offstage() { return this.away; } // 被退件、回去補影本：他不在場
 
   // 他是誰：給之後武器線接（例如看到玩家也有槍）
   actors() { return [this.c && { person: this.c.person, role: 'robber', customer: this.c }, ...this.officers.map((o) => ({ person: o.p, role: 'police' }))].filter(Boolean); }
@@ -296,7 +297,7 @@ export class Robber {
     this.gone = true;
     this.#escort();
     if (this.rejected) {
-      if (this.again) { a.later(40, () => { if (!this.over && s.phase === 'shift' && s.minutes < 15 * 60 + 10) this.#enter(true); else a.finish(this, 'rejected'); }); this.again = false; return; }
+      if (this.again) { this.away = true; a.later(40, () => { this.away = false; if (!this.over && s.phase === 'shift' && s.minutes < 15 * 60 + 10) this.#enter(true); else a.finish(this, 'rejected'); }); this.again = false; return; }
       a.finish(this, this.second ? 'gaveup' : 'rejected');
       return;
     }
