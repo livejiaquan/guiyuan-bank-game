@@ -127,7 +127,9 @@ const INSIDE = () => {
       // 2 玩家和鏡頭
       if (st === 'play' && s.phase !== 'ended') {
         const ch = pol.chase, inScene = !!s.sceneplay || !!ch?.act || !!ch?.hidden /* 被帶走、躲起來的鏡頭是演出 */, ride = !!s.absurd?.rocket?.riding;
-        if (this.held('enabled', !P.enabled && !ch?.act) > 1) this.fail(3, 'player:disabled', '玩家的操作被關掉超過 1 秒，沒有還回來');
+        const caught = !!(ch?.act || (ch?.locked && !ch.locked.out) || ch?.hands || P.shotDown); /* 被壓制、上銬、舉手、跪下：本來就不能動 */
+        if (this.held('caught', caught) > 28) this.fail(3, 'cop:caught', '被抓到 28 秒還沒帶走或放出來');
+        if (this.held('enabled', !P.enabled && !caught) > 1) this.fail(3, 'player:disabled', '玩家的操作被關掉超過 1 秒，沒有還回來');
         if (![P.pos.x, P.pos.y, P.pos.z, P.yaw, P.pitch, cam.position.x, cam.position.y, cam.position.z].every(Number.isFinite)) this.fail(3, 'player:nan', '玩家或鏡頭的位置變成 NaN');
         const calm = !inScene && !ride;
         if (this.held('fov', calm && cam.userData.fovOverride !== undefined) > 3) this.fail(2, 'cam:fov', `鏡頭視野沒還回來（停在 ${cam.fov.toFixed(0)}）`);
@@ -163,6 +165,8 @@ const INSIDE = () => {
       if (this.held('cop', pol.officers.length > 0 && pol.present && s.phase !== 'ended') > (pol.chasing ? 190 : pol.job?.type === 'patrol' ? 130 : 100)) this.fail(3, 'cop:stay', `員警在場超過 ${pol.chasing ? 190 : pol.job?.type === 'patrol' ? 130 : 100} 秒沒有結果（${pol.job?.type ?? '沒有工作'}，在 ${pol.officers.map((o) => xz(o.group.position)).join(' / ')}）`);
       if (this.held('copwalk', pol.officers.length > 0 && !pol.present && s.phase !== 'ended') > 40) this.fail(3, 'cop:door', `員警進場 40 秒還沒進到門裡（${xz(pol.officers[0].group.position)}）`);
       if (this.held('copjob', !!pol.job && !pol.officers.length && s.phase !== 'ended') > 40) this.fail(3, 'cop:nobody', `派出所的事（${pol.job?.type}）掛著 40 秒，但一個員警都沒有`);
+      if (this.held('greet', !!s.react.greet?.on) > 6) this.fail(2, 'greet:ui', '開場招呼的泡泡超過 6 秒還沒選掉');
+      if (this.held('chase', !!pol.chasing && s.phase !== 'ended') > 130) this.fail(3, 'cop:chase', `追捕 130 秒還沒有結果（${pol.chase?.state}）`);
       if (this.held('arrest', pol.holding && !pol.chasing /* 追捕另外算 */ && s.phase !== 'ended') > 20) this.fail(3, 'cop:arrest', '員警說要帶走玩家，20 秒後還沒帶走');
       if (D.cops.state !== 'coming') this.dueAt = null; else if (pol.present && this.dueAt != null) this.dueAt = D.clock; /* 別件事的員警在場：等他辦完才開始算 */ else if (D.clock >= D.cops.eta - DT * 2) this.dueAt ??= D.clock; // 派出所在忙時遊戲會一直把 eta 往後延 3 秒，所以記第一次該到的時間
       if (s.phase === 'shift' && this.dueAt != null && D.clock - this.dueAt > 45) this.fail(3, 'cop:late', `報案後預定到場時間過了 45 秒，員警還沒來（派出所正在忙：${pol.job?.type ?? '沒有'}）`);
@@ -284,7 +288,7 @@ const INSIDE = () => {
       for (const k of ['w', 's', 'a', 'd']) { P.pos.copy(keep); this.key(k, false); await this.run(0.3); dispatchEvent(new KeyboardEvent('keyup', { key: k })); if (!this.playing()) return; best = Math.max(best, Math.hypot(P.pos.x - keep.x, P.pos.z - keep.z)); if (best > 0.3) break; }
       P.pos.copy(keep); P.yaw = yaw; this.probes = (this.probes ?? 0) + 1;
       if (best < 0.1) this.fail(3, 'player:stuck', `玩家在 ${xz(keep)} 四個方向都走不動`);
-      function D_busy() { return !!C.D.drag; }
+      function D_busy() { const ch = C.s.police.chase; return !!C.D.drag || !!(ch?.act || ch?.hands) || C.P.shotDown; }
     },
     // 開演一段對手戲（先把窗口清出來）。回傳正在演的那一段
     async scene(id) {
@@ -454,6 +458,8 @@ const INSIDE = () => {
   def('rage-cop', '三位奧客正在動手，員警追進來（再隨機殺人、跑、不動）', async () => { await calm(); C.desk(); C.ok('奧客動手', await C.enrage(3) > 1); await C.run(rnd(0, 8)); if (C.ok('員警追進來', await C.hunted(pick([2, 3])))) { C.ok('兩邊同時在場', R_().list.length > 0); const how = Math.floor(rng() * 3); if (how === 0) await C.massacre(2); if (how === 1) await flee(60, over); await C.until(over, 130); } C.desk(); await C.finish(); });
   def('greet-mess', '客人一到窗口，開場選項亂按、連按、按到一半丟東西', async () => { while (C.playing() && C.s.phase === 'shift') { const c = await C.customer(40); if (!c) continue; if (C.s.react.greet.on) { await C.run(rnd(0, 3.4)); const how = Math.floor(rng() * 4); if (how === 0) for (const k of ['3', '2', '1', '3']) C.key(k); else if (how === 1) C.s.react.greet.pick(Math.floor(rng() * 3)); else if (how === 2) { C.look(C.head(c.person)); C.P.onAction('throw'); C.s.react.greet.pick(1); } else { await C.pause(rnd(0.2, 3)); C.s.react.greet.pick(2); C.s.react.greet.pick(0); } C.ok('亂選開場'); } await C.workFor(rnd(3, 20)); } await C.finish(); });
   def('back-late', '撂話說會回來的人，回來的路上或還沒到就打烊', async () => { await calm(); C.jump(15 * 60 + 14); await C.run(5); const c = pick(C.s.crowd.list.filter((x) => R_().can(x))); if (C.ok('撂話', !!c)) { R_().promise(c); C.s.crowd.leave(c, { angry: true }); } if (rng() < 0.5) { C.ok('回來了', await C.until(() => C.s.ledger.count('rage_back') > 0 || C.s.phase !== 'shift', 70) && C.s.ledger.count('rage_back') > 0); await C.run(rnd(0, 9)); } C.jump(CLOSE - 0.1); await C.run(1); C.ok('打烊'); await C.finish(); });
+  def('chill-room', '襄理請假：從會議室放出來，馬上再打正要離開的員警', chill(async () => { for (let i = 0; i < 3 && C.playing() && C.s.phase === 'shift'; i++) { await C.workFor(rnd(26, 40)); if (!C.ok('員警追進來', await C.hunted(3))) continue; if (!C.ok('關進會議室又放出來', await C.until(() => CH().locked?.out || !C.playing(), 130))) continue; for (let j = 0; j < 6 && C.s.police.officers.length && C.playing(); j++) { C.D.debug('ready'); C.equip('pistol'); await C.shoot(pick(C.s.police.officers)); C.ok('放出來又開槍'); await C.run(rnd(0.2, 2)); } await C.until(over, 60); } C.desk(); await C.finish(); }));
+  def('arrest-again', '真的被抓到結局，按再上一班，連續三次', async () => { for (let i = 0; i < 3; i++) { await C.workFor(rnd(4, 9)); C.desk(); if (!C.ok('員警追進來', await C.hunted(pick([2, 3])))) continue; C.ok('被抓的結局', await C.until(() => g.state() === 'ending', 130)); await C.run(rnd(0, 2)); if (g.state() !== 'ending') return; await C.again(); C.leftover('被抓之後再上一班'); } await C.finish(); });
   def('chill-chase', '襄理請假：每次被抓放出來又再惹事', chill(async () => { for (let i = 0; i < 5 && C.playing() && C.s.phase === 'shift'; i++) { await C.workFor(rnd(26, 40)); if (rng() < 0.5) await C.enrage(2); if (!C.ok('員警追進來', await C.hunted(pick([2, 3])))) continue; if (rng() < 0.4) await flee(30, over); await C.until(over, 160); } C.desk(); await C.finish(); }));
   def('pause-spam', '整班狂按暫停、改視窗大小、手機轉向', async () => { let i = 0; while (C.playing() && C.s.phase === 'shift') { await C.workFor(rnd(1, 9)); if (rng() < 0.25) await C.massacre(1); if (!C.playing()) break; await C.pause(rnd(0.1, 4)); window.__resize(i++ % 4); const c = g.camera; if (Math.abs(c.aspect - innerWidth / innerHeight) > 0.02) C.fail(2, 'cam:aspect', `視窗 ${innerWidth}x${innerHeight}，鏡頭比例還是 ${c.aspect.toFixed(2)}`); if (C.s.minutes < 15 * 60) await C.run(4); C.desk(); } await C.finish(); });
   def('restart-spam', '結局畫面連點「再上一班」，而且每班都在事情演到一半時結束', async () => {

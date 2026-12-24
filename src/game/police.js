@@ -40,9 +40,12 @@ export class Police {
     this.stage.route = (from, points) => this.s.crowd?.aroundBelts?.(from, points); // 進出大廳不穿過紅龍
     this.officers = [];
     this.chase = null; // 追捕（chase.js）延後載入；還沒載好之前有人要追，先記在 wantChase
-    import('./chase.js').then((m) => { this.chase = new m.Chase(this); if (this.wantChase) this.pursue(...this.wantChase); });
+    import('./chase.js').then((m) => { if (this.gone) return; this.chase = new m.Chase(this); if (this.wantChase) this.pursue(...this.wantChase); });
     this.reset();
   }
+
+  // 下一班是新的一組警察：這一班的人、警車、按鍵都收乾淨
+  dispose() { this.gone = true; this.reset(); this.chase?.dispose(); }
 
   reset() {
     this.chase?.reset(); this.wantChase = null; this.strikes = 0; this.strikesSeen = 0;

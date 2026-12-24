@@ -177,7 +177,7 @@ if (want('who')) jobs.push((async () => {
   const parts = await Promise.all([0, 1, 2].map(async (part) => { const page = await open('who' + part); const r = await page.evaluate((part) => {
     const { g, s, P, W, A } = T, out = { rows: [] }, B = s.react.mayhem.bodies;
     const whos = new Map(); for (const e of s.deck.events) { const w = whos.get(e.who) ?? { arch: e.arch, open: 0 }; if (!e.protected && e.arch !== 'grandma' && !/眼眶|快哭/.test(e.emo ?? '')) w.open++; whos.set(e.who, w); }
-    s.police.inspect = () => false; const tick = () => { s.minutes = 14 * 60 + 10; s.crowd.list.filter((c) => c.state === 'waiting').slice(4).forEach((c) => s.crowd.leave(c)); };
+    s.police.inspect = s.police.pursue = () => false; if (s.react.rage) s.react.rage.off = true; /* 追捕會沒收武器，另外測 */ const tick = () => { s.minutes = 14 * 60 + 10; s.crowd.list.filter((c) => c.state === 'waiting').slice(4).forEach((c) => s.crowd.leave(c)); };
     for (const [who, w] of [...whos].filter((_, i) => i % 3 === part)) {
       const row = { who, arch: w.arch, fragile: !w.open, dead: [], conf: 0, hurt: false };
       for (const k of ['whip', 'knife', 'pistol', 'shotgun']) {
@@ -219,7 +219,7 @@ if (want('catch')) for (const [w, vp] of [['桌機', { width: 1366, height: 768 
   const page = await open('catch-' + w, { vp, touch: w !== '桌機' });
   const r = await page.evaluate(() => {
     const { g, s, P, W, A } = T, C = s.react.mayhem.catches, out = { stages: [] }, calls = [], V = P.pos.constructor;
-    const call = s.police.call.bind(s.police); s.police.inspect = () => false; s.police.call = (k, o) => { calls.push(k + ':' + (o?.text ?? '')); return call(k, o); };
+    const call = s.police.call.bind(s.police); s.police.inspect = s.police.pursue = () => false; s.react.rage.off = true; /* 只看接住這段，追捕和奧客發作另外測 */ s.police.call = (k, o) => { calls.push(k + ':' + (o?.text ?? '')); return call(k, o); };
     const until = (f, sec = 8) => { for (let t = 0; t < sec; t += 1 / 30) { if (f()) return true; g.advance(1 / 30); } return false; };
     const clean = () => { C.clear(); C.force = null; s.projectiles.clear(); C.looseList.length = 0; s.react.informer = null; s.minutes = 14 * 60 + 10; W.debug('equip', 'pistol'); };
     const facing = { kind: 'ticket', v: new V(0, 0, -1) };
@@ -391,7 +391,7 @@ if (paceRows.length) {
   const closed = (r) => r.phase !== 'shift' && r.phase !== 'ended' && r.minutes >= 930;
   if (dirty.length) {
     const ts = dirty.map((r) => r.t), avg = Math.round(ts.reduce((a, b) => a + b, 0) / ts.length);
-    check('一般模式不收屍：平均 300 秒以上、最短 180 秒以上', avg >= 300 && Math.min(...ts) >= 180, `平均 ${avg}、最短 ${Math.min(...ts)}、最長 ${Math.max(...ts)}；結局 ${dirty.map((r) => r.end ?? r.phase).join('、')}`);
+    check('一般模式不收屍、也不跑不躲：警察來抓，最後被帶走，最短 40 秒以上', dirty.every((r) => r.end === 'arrested') && Math.min(...ts) >= 40, `平均 ${avg}、最短 ${Math.min(...ts)}、最長 ${Math.max(...ts)}；結局 ${dirty.map((r) => r.end ?? r.phase).join('、')}`);
     check('不收屍的都是被員警帶走', dirty.every((r) => r.end === 'arrested'), dirty.map((r) => r.end ?? r.phase).join('、'));
   }
   if (tidy) {

@@ -16,7 +16,7 @@ export class Greet {
   // 回傳 true：這位由我開場。opening 是他原本的第一句，seen 是他在大廳看過你做什麼
   start(svc, opening, seen) {
     const c = svc.customer, s = this.s;
-    if (this.off || c === s.rusher || c.event?.arch === 'rusher' || s.sceneplay || c.rage || s.phase !== 'shift' || svc.scamPhone) return false;
+    if (this.off || c === s.rusher || c.event?.arch === 'rusher' || s.sceneplay || c.rage || s.phase !== 'shift' || svc.scamPhone || s.police?.chasing) return false;
     this.end();
     const nice = !this.r.rage?.can(c), hi = c.voice === 'm' && Math.random() < 0.5 ? SIR : pick(HI);
     this.list = nice ? [hi, pick(WARM.filter((w) => w[1] !== hi[1]))] : [hi, svc.steps.includes('count') && Math.random() < 0.6 ? CASH : s.minutes > 14 * 60 + 20 && Math.random() < 0.5 ? LONG : pick(RUDE), NONE];
@@ -47,7 +47,7 @@ export class Greet {
   tick(dt) {
     if (!this.ui) return;
     const { c, s } = this;
-    if (s.svc !== this.svc || c.dead || s.sceneplay) return this.end();
+    if (s.svc !== this.svc || c.dead || s.sceneplay || s.police?.chasing) return this.end(); // 警察在追你：不招呼了
     c.person.getHeadPosition(this.rig.face); this.ui.tick(dt);
     if (!this.on) { if ((this.doneT -= dt) <= 0) this.end(); return; }
     this.t += dt; this.ui.fade(this.t / WAIT);
