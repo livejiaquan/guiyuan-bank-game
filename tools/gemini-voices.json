@@ -29,5 +29,6 @@
 "goatherd": {"m": "Algenib", "style": "simple, warm older Taiwanese goat farmer, natural Taiwan Guoyu accent, slow"},
 "coinman": {"m": "Rasalgethi", "style": "patient, plain-spoken Taiwanese man around 60, Taiwan Guoyu accent, slow"},
 "engineer": {"m": "Iapetus", "style": "flat, professional Taiwanese technician, standard Taiwan Mandarin"},
-"templekeeper": {"m": "Sadaltager", "style": "reverent older Taiwanese temple keeper, natural Taiwan Guoyu accent, low and slow"}
+"templekeeper": {"m": "Sadaltager", "style": "reverent older Taiwanese temple keeper, natural Taiwan Guoyu accent, low and slow"},
+"_scene": {"假ABC": "Autonoe", "慣老闆": "Alnilam", "全糖台南人": "Achird", "領三十萬的阿嬤": "Sulafat"}
 }

@@ -28,10 +28,11 @@ export class TalkPack {
 
   // 要蓋掉哪幾段。manifest 的 cut 是髒話從第幾秒到第幾秒、bell 是結尾的叮咚幾秒響（tools/check_recordings.py --cuts 對出來的）；沒記的照字數估
   censor(o, voice) {
-    const r = censorText(o.display ?? o.text, PREF.swear === 'bleep');
+    const key = o.key ?? voice.keyForText(o.text, o), m = voice.manifest[key];
+    const r = censorText(o.display ?? o.text, PREF.swear === 'bleep', m?.mute);
     if (!r) return;
     o.display = r.display;
-    const key = o.key ?? voice.keyForText(o.text, o), m = voice.manifest[key], sec = m?.seconds ?? guessSeconds(o.text);
+    const sec = m?.seconds ?? guessSeconds(o.text);
     o.mutes = [...(r.words.length ? m?.cut ?? r.words.map(([a, b]) => [a * sec - 0.12, b * sec + 0.12]) : []), ...(BELL.test(r.display) ? [[m?.bell ?? Math.max(0.2, sec - (m ? 0.28 : 0.8)), sec + 1]] : [])]
       .map(([a, b]) => [Math.max(0, a), b]);
   }

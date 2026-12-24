@@ -115,6 +115,7 @@ def main():
     ap.add_argument("--report", required=True)
     ap.add_argument("--model", default="small")
     ap.add_argument("--suspects", help="只驗這份報告裡可疑的")
+    ap.add_argument("--scenes", help="驗對手戲：劇本資料夾")
     ap.add_argument("--cuts", action="store_true", help="只跑有髒話要消音的句子，把時間點寫進 manifest")
     ap.add_argument("--threads", type=int, default=2)
     ap.add_argument("--max-minutes", type=float, default=60)
@@ -123,7 +124,15 @@ def main():
 
     folder, rp = pathlib.Path(a.dir), pathlib.Path(a.report)
     clips = {c["key"]: c for c in json.loads((ROOT / "tools" / "voice-direction.json").read_text(encoding="utf-8"))["clips"]}
-    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    lists = [folder / "manifest.json"]
+    if a.scenes:
+        import gemini_tts
+
+        clips = {c["key"]: c for c in gemini_tts.scene_clips(a.scenes)}
+        for c in clips.values():
+            c["say"] = re.sub(r"<[^>]*>", "", c["say"]).strip()
+        lists = sorted((folder / "scenes").glob("*.json"))
+    manifest = {k: x for p in lists for k, x in json.loads(p.read_text(encoding="utf-8")).items()}
     rep = json.loads(rp.read_text(encoding="utf-8")) if rp.exists() else {}
     keys = [k for k in manifest if k in clips]
     if a.suspects:
@@ -163,7 +172,7 @@ def main():
                 bad.append("太短")
             if abs(lu + 20) > 2.5:
                 bad.append("音量")
-            rep[k] = {"sha": sha[k], "ratio": round(r, 2), "sec": sec, "lufs": lu, "say": say, "heard": heard, "bad": bad, **({"words": [[round(w.start, 2), round(w.end, 2), w.word] for s in segs for w in s.words or []]} if clips[k].get("mute") else {})}
+            rep[k] = {"sha": sha[k], "ratio": round(r, 2), "sec": sec, "lufs": lu, "say": say, "heard": heard, "bad": bad, **({"tai": True} if clips[k].get("tai") else {}), **({"words": [[round(w.start, 2), round(w.end, 2), w.word] for s in segs for w in s.words or []]} if clips[k].get("mute") else {})}
             if i % 50 == 49:
                 save()
                 print(f"  …{i + 1}/{len(todo)}，{(time.monotonic() - t0) / 60:.1f} 分鐘", flush=True)
@@ -173,8 +182,10 @@ def main():
             got = spans(clips[k], rep[k]["words"], manifest[k]["seconds"]) if k in rep else None
             print(k, clips[k]["say"], "→", rep.get(k, {}).get("heard"), got)
             if got:
-                manifest[k] = {"seconds": manifest[k]["seconds"], **got}
-        (folder / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=0), encoding="utf-8")
+                manifest[k] = {"seconds": manifest[k]["seconds"], **({"mute": clips[k]["mute"]} if a.scenes else {}), **got}
+        for p in lists:
+            d = json.loads(p.read_text(encoding="utf-8"))
+            p.write_text(json.dumps({k: manifest[k] for k in d}, ensure_ascii=False, indent=0), encoding="utf-8")
     done = [rep[k] for k in keys if rep.get(k, {}).get("sha") == sha[k]]
     bad = [r for r in done if r["bad"]]
     print(f"驗了 {len(done)}/{len(keys)}，平均相符 {sum(r['ratio'] for r in done) / max(1, len(done)):.3f}，可疑 {len(bad)}")

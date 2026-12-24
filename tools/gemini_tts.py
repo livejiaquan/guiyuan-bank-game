@@ -9,7 +9,7 @@
     python3 tools/gen_voices.py --provider gemini --scenes src/data/scenes --dry-run    # 對手戲劇本：句數、估價、誰用哪個聲音
     python3 tools/gen_voices.py --provider gemini --scenes src/data/scenes --cap-ntd N  # 開錄；沒有明講上限就不錄
 
-對手戲的聲音照劇本 cast.voice；玩家、襄理、珮珮姐、阿龍用 gemini-voices.json 裡同一個聲音。
+對手戲的聲音照劇本 cast.voice，跟同一段的同事撞聲音的改用 gemini-voices.json 的 _scene；玩家、襄理、珮珮姐、阿龍用 gemini-voices.json 裡同一個聲音。
 
 唸什麼、怎麼演：tools/voice-direction.json。哪個角色用哪個聲音：tools/gemini-voices.json。
 花費記在 tools/.gemini_spend.json（不提交），累積到 --cap-ntd 就停。單價用牌價的保守估計，逾時的請求也算錢。
@@ -37,6 +37,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "public" / "voices"
 LOCK = ROOT / "tools" / "voices.lock.json"
 SPEND = ROOT / "tools" / ".gemini_spend.json"
+SCENE_LOCK = ROOT / "tools" / "scene-voices.lock.json"
+SCENE_SPEND = ROOT / "tools" / ".gemini_spend_scenes.json"  # 對手戲另外記帳
+SWEAR = re.compile(r"幹(?=[！，])|靠[腰北]|靠(?=[！，…])|恁祖媽|(?<=很)機車(?=欸)")  # 對手戲裡要能消音的詞
 DIRECTION = json.loads((ROOT / "tools" / "voice-direction.json").read_text(encoding="utf-8"))
 CAST = json.loads((ROOT / "tools" / "gemini-voices.json").read_text(encoding="utf-8"))
 MODEL = "gemini-3.8-flash-tts"
@@ -88,10 +91,12 @@ def scene_clips(folder):
                 voice, name, base = c["voice"], STAFF[who], f"{c['style']}. 台灣國語口音。角色：{DIRECTION['personas'][STAFF[who]]}"
             else:
                 c = s["cast"][who]
-                voice, name, base = c["voice"], c["name"], f"角色：{c['persona']} 口音照角色設定，沒寫就是自然的台灣國語。"
+                voice, name, base = CAST["_scene"].get(c["name"], c["voice"]), c["name"], f"角色：{c['persona']} 口音照角色設定，沒寫就是自然的台灣國語。"
             text = ln.get("say") or ln["text"]
+            tai = "台詞裡用台語寫的字用台語唸。" if ln.get("gloss") else ""
+            mute = SWEAR.findall(ln.get("text") or ln["say"])
             out.append({"key": f"sc_{s['id']}_{lid}", "scene": s["id"], "who": who, "name": name, "cast": voice, "say": re.sub(r"（[^）]*）", "", text).strip(),
-                        "style": f"{base} 這一句的演法：{VOL[ln.get('vol', 'normal')]}。{ln['how']}"})
+                        "style": f"{base} 這一句的演法：{VOL[ln.get('vol', 'normal')]}。{ln['how']} {tai}".strip(), "tai": bool(tai), **({"mute": mute} if mute else {})})
     dup = len(out) - len({c["key"] for c in out})
     if dup:
         raise SystemExit(f"有 {dup} 個 key 重複，先跑 check-scenes.mjs")
@@ -130,11 +135,11 @@ def guess_ntd(clip):
 class Purse:
     """記帳。送出前先把估價扣住，所以同時好幾個請求也不會一起衝過上限。"""
 
-    def __init__(self, cap):
-        self.cap, self.lock, self.held = cap, threading.Lock(), 0.0
+    def __init__(self, cap, book):
+        self.cap, self.book, self.lock, self.held = cap, book, threading.Lock(), 0.0
         self.d = {"ntd": 0.0, "requests": 0, "text_tokens": 0, "audio_tokens": 0, "unknown": 0}
-        if SPEND.exists():
-            self.d.update(json.loads(SPEND.read_text()))  # 讀不懂就停在這裡，不要當成沒花過
+        if book.exists():
+            self.d.update(json.loads(book.read_text()))  # 讀不懂就停在這裡，不要當成沒花過
 
     def hold(self, ntd):
         with self.lock:
@@ -156,9 +161,9 @@ class Purse:
                 self.d["unknown"] += 1
                 self.d["ntd"] += ntd
             self.d["requests"] += 1
-            tmp = SPEND.with_suffix(".tmp")
+            tmp = self.book.with_suffix(".tmp")
             tmp.write_text(json.dumps(self.d, indent=1))
-            tmp.replace(SPEND)
+            tmp.replace(self.book)
 
 
 class Token:
@@ -191,14 +196,16 @@ class Gate:
     """遇到 429 大家一起等，等的時間越來越長；成功了就慢慢恢復。"""
 
     def __init__(self):
-        self.lock, self.until, self.wait, self.hits = threading.Lock(), 0.0, 4.0, 0
+        self.lock, self.until, self.wait, self.hits, self.row = threading.Lock(), 0.0, 4.0, 0, 0
 
     def pause(self):
         with self.lock:
             self.hits += 1
+            self.row += 1
             if time.monotonic() >= self.until:
                 self.until = time.monotonic() + self.wait + random.random() * 2
                 self.wait = min(90, self.wait * 2)
+            return self.row  # 連續幾次沒有任何一句成功
 
     def enter(self):
         while (d := self.until - time.monotonic()) > 0:
@@ -206,7 +213,7 @@ class Gate:
 
     def good(self):
         with self.lock:
-            self.wait = max(4.0, self.wait * 0.8)
+            self.wait, self.row = max(4.0, self.wait * 0.8), 0
 
 
 def request(clip, token, purse):
@@ -261,7 +268,7 @@ def master(wav: bytes, path: pathlib.Path):
 
 def main(argv):
     ap = argparse.ArgumentParser(prog="gen_voices.py --provider gemini")
-    ap.add_argument("--cap-ntd", type=float, help="累積花費上限（台幣），平常預設 200；錄對手戲一定要自己寫")
+    ap.add_argument("--cap-ntd", type=float, help="累積花費上限（台幣），平常預設 170；錄對手戲一定要自己寫")
     ap.add_argument("--scenes", help="改錄這個資料夾裡的對手戲劇本")
     ap.add_argument("--keys", help="只錄這些 key（檔案，一行一個）")
     ap.add_argument("--redo", help="這些 key 就算錄過也重錄（檔案，一行一個）")
@@ -272,13 +279,20 @@ def main(argv):
     a = ap.parse_args(argv)
     if a.scenes and a.cap_ntd is None and not a.dry_run:
         raise SystemExit("錄對手戲要先估價（--dry-run），使用者同意後用 --cap-ntd 寫明累積上限")
-    a.cap_ntd = 200 if a.cap_ntd is None else a.cap_ntd
+    a.cap_ntd = 170 if a.cap_ntd is None else a.cap_ntd
     out = pathlib.Path(a.out) if a.out else OUT
     out.mkdir(parents=True, exist_ok=True)
-    manifest_path, lock_path = out / "manifest.json", out / "lock.json" if a.out else LOCK
+    manifest_path, lock_path = out / "manifest.json", out / "lock.json" if a.out else SCENE_LOCK if a.scenes else LOCK
     load = lambda p: json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
     manifest, lock = load(manifest_path), load(lock_path)
-    clips = [c for c in (scene_clips(a.scenes) if a.scenes else DIRECTION["clips"]) if re.search(r"[\u4e00-\u9fffA-Za-z0-9]", c["say"])]
+    if a.scenes:  # 一段一份清單，演到才抓
+        manifest = {k: x for p in sorted((out / "scenes").glob("*.json")) for k, x in load(p).items()}
+        manifest_path = None
+    if a.scenes:
+        DIRECTION["clips"] = scene_clips(a.scenes)
+        live = {c["key"] for c in DIRECTION["clips"]}
+        manifest = {k: x for k, x in manifest.items() if k in live}
+    clips = [c for c in DIRECTION["clips"] if re.search(r"[\u4e00-\u9fffA-Za-z0-9]", c["say"])]
     lines = lambda p: set(pathlib.Path(p).read_text().split())
     pick, redo = lines(a.keys or a.redo) if a.keys or a.redo else None, lines(a.redo) if a.redo else set()
     if pick is not None:
@@ -288,7 +302,7 @@ def main(argv):
     if a.scenes:
         scene_report(clips)
     todo = [c for c in clips if c["key"] in redo or lock.get(c["key"]) != clip_hash(c) or not (out / f"{c['key']}.mp3").exists()]
-    purse = Purse(a.cap_ntd)
+    purse = Purse(a.cap_ntd, SCENE_SPEND if a.scenes else SPEND)
     print(f"共 {len(clips)} 句，要錄 {len(todo)}，估 NT${sum(map(guess_ntd, todo)):.0f}；已記帳 NT${purse.d['ntd']:.2f}／上限 {a.cap_ntd:.0f}", flush=True)
     if a.dry_run or not todo:
         return 0
@@ -296,7 +310,17 @@ def main(argv):
     end, t0, made, failed, why = time.monotonic() + a.max_minutes * 60, time.monotonic(), 0, {}, []
 
     def save():
-        for p, d in ((manifest_path, manifest), (lock_path, lock)):
+        files = [(lock_path, lock)]
+        if a.scenes:
+            home = {c["key"]: c["scene"] for c in DIRECTION["clips"]}
+            by = {}
+            for k, x in manifest.items():
+                by.setdefault(home[k], {})[k] = x
+            (out / "scenes").mkdir(exist_ok=True)
+            files += [(out / "scenes" / f"{sc}.json", d) for sc, d in by.items()]
+        else:
+            files.append((manifest_path, manifest))
+        for p, d in files:
             tmp = p.with_suffix(".tmp")
             tmp.write_text(json.dumps(dict(sorted(d.items())), ensure_ascii=False, indent=0), encoding="utf-8")
             tmp.replace(p)
@@ -314,8 +338,11 @@ def main(argv):
                 why.append(str(e))
                 return
             except urllib.error.HTTPError as e:
-                if e.code == 429:
-                    gate.pause()
+                if e.code == 429 or e.code == 402:
+                    msg = e.read().decode("utf-8", "replace")
+                    if e.code == 402 or re.search(r"billing|credit|prepa|spend|balance", msg, re.I) or gate.pause() > 60:
+                        why.append(f"額度或帳務問題，或一直被限流：HTTP {e.code} {msg[:300]}")
+                        return
                     continue  # 沒錄到也沒花錢，不算一次
                 if e.code in (400, 401, 403, 404):
                     why.append(f"HTTP {e.code} {e.read().decode('utf-8', 'replace')[:300]}")
@@ -326,7 +353,7 @@ def main(argv):
             else:
                 gate.good()
                 with mu:
-                    manifest[k] = {"seconds": sec} if k.startswith(("t_", "sc_")) else {"text": clip["say"], "seconds": sec}  # 字幕另外有的只留秒數
+                    manifest[k] = {"seconds": sec, **({"mute": clip["mute"]} if a.scenes and clip.get("mute") else {})} if k.startswith(("t_", "sc_")) else {"text": clip["say"], "seconds": sec}  # 字幕另外有的只留秒數
                     lock[k] = clip_hash(clip)
                     made += 1
                     if made % 20 == 0:
