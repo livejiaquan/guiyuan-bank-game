@@ -118,7 +118,7 @@ if (!only || only.includes('break')) {
     await page.evaluate(() => { const g = window.__game, P = g.shift.sceneplay; for (let i = 0; i < 900 && P.phase !== 'choose'; i++) g.advance(1 / 15, 1 / 15); });
     await page.keyboard.press('1');
     const q = await page.evaluate(() => { const s = window.__game.shift, P = s.sceneplay; return { a: P.path.at(-1), svc: s.svc?.customer === P.c }; });
-    check('鍵盤 1：選第一句，不會叫號', q.a === 'c#1' && q.svc, q);
+    check('鍵盤 1：選第一句，不會叫號', q.a === 'b2#1' && q.svc, q);
     await page.context().close();
   });
 }
