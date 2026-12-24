@@ -94,11 +94,15 @@ const T = {
   async 大廳(G) {
     await P_(G, async () => {
       const s = K.s, W = K.W; R.watch = '疊'; R.since.clear(); K.calm(); W.debug('equip', 'pistol'); await K.run(0.6);
-      for (let i = 0; i < 3; i++) { const c = s.crowd.list.find((q) => q.state === 'waiting' && !q.dead && !q.event?.protected && s.react.rage.can(q)) ?? null; if (!c) { await K.guest(['uncle', 'office', 'gangster'][i]); await K.until(() => s.svc?.arrived, 12); } const t = c ?? s.svc?.customer; if (!t) continue; for (let k = 0; k < 6 && !t.dead; k++) { W.debug('ready'); K.look(K.head(t.person)); await K.run(0.07); K.look(K.head(t.person)); await K.run(0.04); K.P.onAction('throw'); await K.run(0.35); } }
+      // 坐著的人可能被螢幕、叫號燈擋住：6 槍還沒倒就換下一位，都打不到就請一位到窗口
+      const tried = new Set(), n = () => tried.size; let down = 0;
+      while (down < 3 && n() < 9) { let t = s.crowd.list.find((q) => q.state === 'waiting' && !q.dead && !tried.has(q) && !q.event?.protected && s.react.rage.can(q)); if (!t || (n() > 5 && !down)) { await K.guest(['uncle', 'office', 'gangster'][n() % 3]); await K.until(() => s.svc?.arrived, 12); t = s.svc?.customer; } if (!t || tried.has(t)) break; tried.add(t);
+        for (let k = 0; k < 6 && !t.dead; k++) { W.debug('ready'); K.look(K.head(t.person)); await K.run(0.07); K.look(K.head(t.person)); await K.run(0.04); K.P.onAction('throw'); await K.run(0.35); } if (t.dead) down++; }
       
     });
     for (const [what, sec] of [['員警到場', 45], ['追捕', 40]]) { await P_(G, async ([w, t]) => { R.name = `大廳：${w}`; if (w === '追捕' && !K.ch.on && !K.s.bail) K.s.police.pursue(2, '測試'); for (let q = 0; q < t; q += 5) { await K.run(5); if (K.s.bail) { await K.until(() => !K.s.bail, 70); break; } } }, [what, sec]); if (what === '員警到場') await G.shot(join(OUT, `大廳-${G.n}.png`)); }
     rows.push({ what: '大廳', shift: G.n, ...(await P_(G, () => { const o = { 倒地: 0, 員警: 0, ...R.max, 最近: R.near }; R.max = {}; R.near = { d: 9 }; return o; })) });
+    const hall = rows.at(-1); if (!hall.倒地 || !hall.員警) await P_(G, (t) => R.fail('大廳沒測到', t), `倒地 ${hall.倒地} 人、員警 ${hall.員警} 位，站在一起的檢查等於沒做`);
     await P_(G, async () => { R.watch = ''; await K.until(() => !K.s.bail && !K.ch.act, 80); });
   },
 };

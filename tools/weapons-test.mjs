@@ -2,6 +2,7 @@
 // 員警到場有人／沒人兩種結果；襄理請假玩到 15:30；全程沒有 JS 錯誤；最後量用武器亂玩能撐多久。
 // node tools/weapons-test.mjs [baseUrl=http://localhost:5173/]    ONLY=basics,fragile,who,catch,cart,police,chill,pace   RUNS=3（不收屍量幾局）　KIND=dirty,tidy,rude,chill（pace 只跑哪幾種）
 import { chromium } from 'playwright-core';
+import { bridge } from './play-kit.mjs';
 
 const base = process.argv[2] ?? 'http://localhost:5173/';
 const only = process.env.ONLY?.split(',');
@@ -29,6 +30,10 @@ const HELPERS = () => {
       const c = s.svc?.customer; for (let i = 0; i < 20 && c && (s.react.mayhem.bodies.busy(c.person) || this.head(c).y < 1.4); i++) g.advance(0.5); /* 剛被旁邊倒下的人撞倒：等他站起來；趴在檯面上簽東西：身體被檯面擋住，等他直起來 */ P.pos.set(0, 0, 1.05); return c; },
     // 對著 q 用現在手上的武器按一下
     fireAt(q) { this.look(q); g.advance(0.05); this.look(q); /* 站的地方有椅子會被推開一點，站穩了再瞄一次 */ W.debug('ready'); P.onAction('throw'); },
+    // 同一件事，但是真的按鍵：how 是 fire（F）、left、right。瞄準和時間還是直接設
+    async pressAt(q, how = 'fire') { this.look(q); g.advance(0.05); this.look(q); W.debug('ready'); await __in[how](); },
+    // 準星真的對到那個東西（不是直接改 hover）才按 E
+    async useOn(id) { P.pos.set(0, 0, 1.05); for (const o of g.branch.interact) { let n = o; while (n && !n.userData.interact) n = n.parent; if (n?.userData.interact.id !== id || !o.geometry) continue; for (let q = o; q; q = q.parent) if (!q.visible) { n = null; break; } if (!n) continue; o.geometry.computeBoundingBox(); const c = o.geometry.boundingBox.getCenter(new V()).applyMatrix4(o.matrixWorld); this.look(c); g.advance(0.05); this.look(c); g.advance(0.05); if (s.hover?.id === id) { await __in.use(); return true; } } return false; },
     // 在大廳裡走到一位客人旁邊，對著他打到倒為止。回傳有沒有倒
     hunt(c, weapon = 'pistol') {
       const n0 = A.count.ended;
@@ -58,7 +63,7 @@ async function open(name, { chill = false, vp = { width: 640, height: 360 }, tou
     await page.waitForFunction(() => window.__game.shift.phase === 'shift' && window.__game.shift.s.chill && window.__game.shift.react.mayhem.world?.ready, null, { timeout: 120000 });
   }
   await page.waitForFunction(() => window.__game.shift.police.chase); await page.evaluate(() => window.__game.shift.police.chase.preload()); // 保釋過場先下載好：下面是一口氣推時間，不會讓瀏覽器有空下載
-  await page.evaluate(HELPERS);
+  await bridge(page, { touch }); await page.evaluate(HELPERS);
   return page;
 }
 const ending = async (page) => { await page.waitForFunction(() => window.__game.state() === 'ending', null, { timeout: 20000 }).catch(() => {}); return page.evaluate(() => (typeof window.__game.ending === 'string' ? window.__game.ending : null)); };
@@ -69,66 +74,72 @@ const jobs = [];
 // ---------- 1. 四種武器：拿、用、收；窗口客人倒下後叫下一位 ----------
 if (want('basics')) jobs.push((async () => {
   const page = await open('basics');
-  const r = await page.evaluate(() => {
-    const { g, s, P, W, A } = T, out = {};
-    const key = (k) => dispatchEvent(new KeyboardEvent('keydown', { key: k }));
-    // 還沒開過抽屜：R 沒有作用、紅色大鍵照舊是丟號碼牌
-    key('r'); out.lockedBefore = W.cur === null;
-    const n0 = s.projectiles.list.length; P.onAction('throw'); g.advance(0.1); out.throwStill = s.projectiles.list.length > n0;
-    // 打開抽屜（跟準星對著它按 E 一樣）
-    s.hover = { id: 'wp:drawer' }; P.onAction('use'); g.advance(0.5);
-    out.open = W.drawerOpen && W.unlocked && W.cur === 'pistol';
-    s.hover = { id: 'wp:shotgun' }; P.onAction('use'); out.pickFromTray = W.cur === 'shotgun';
-    s.hover = { id: 'wp:drawer' }; P.onAction('use'); g.advance(0.5); out.closeHolsters = !W.drawerOpen && W.cur === null;
-    // R 輪一圈
-    const seq = []; for (let i = 0; i < 5; i++) { key('r'); seq.push(W.cur); } out.cycle = seq.join(',');
-    out.label = document.querySelector('#tThrow span').textContent;
+  const r = await page.evaluate(async () => {
+    const { g, s, P, W, A } = T, out = {}, held = () => document.getElementById('held').textContent, verb = () => document.querySelector('#tThrow span').textContent;
+    // 還沒開過抽屜：換武器、換彈、收起來都沒有作用、紅色大鍵照舊是丟號碼牌
+    P.pos.set(0, 0, 1.05); T.look({ x: 0, y: 3, z: -5 }); g.advance(0.05);
+    await __in.key('r'); await __in.key('Tab'); await __in.key('h'); g.advance(0.1); out.lockedBefore = W.cur === null;
+    const n0 = s.projectiles.list.length; await __in.fire(); g.advance(0.1); out.throwStill = s.projectiles.list.length > n0;
+    // 對著抽屜按 E：打開、拿到武器；對著托盤裡的霰彈槍按 E 換一把；再點抽屜可以關，但槍不能沒講一聲就不見
+    out.aimed = await T.useOn('wp:drawer'); g.advance(0.6); out.open = W.drawerOpen && W.unlocked && W.cur === 'pistol';
+    out.aimed2 = await T.useOn('wp:shotgun'); g.advance(0.6); out.pickFromTray = W.cur === 'shotgun';
+    // R 是換彈，不是換武器：滿的時候按沒事，不滿的時候補滿
+    T.look({ x: 0, y: 3, z: -5 }); g.advance(0.3); const m0 = W.ammo.shotgun; await __in.key('r'); g.advance(0.2); out.rKeeps = W.cur === 'shotgun' && W.ammo.shotgun === m0;
+    if (W.cur !== 'shotgun') W.debug('equip', 'shotgun'); W.debug('ready'); await __in.fire(); g.advance(0.2); out.fired1 = W.ammo.shotgun === m0 - 1; g.advance(1.2); await __in.key('r'); g.advance(3); out.rReload = W.cur === 'shotgun' && W.ammo.shotgun === m0;
+    // Tab 換武器：四把都換得到，不會換到變空手
+    if (!W.cur) W.debug('equip', 'pistol'); const seq = []; for (let i = 0; i < 4; i++) { await __in.key('Tab'); g.advance(0.5); seq.push(W.cur ?? '空手'); } out.cycle = seq;
+    const w0 = W.cur; await __in.left(); g.advance(0.6); await __in.wheel(120); g.advance(0.5); out.wheel = [w0, W.cur];
+    // H 收起來、再按一次拿出來；收起來紅鍵變回「丟」
+    if (!W.cur) W.debug('equip', 'pistol'); g.advance(0.5); await __in.key('h'); g.advance(0.7); out.holster = W.cur === null; out.label2 = verb(); out.heldEmpty = held();
+    const before = new Set(s.projectiles.list); T.look({ x: 0, y: 3, z: -5 }); g.advance(0.1); await __in.fire(); g.advance(0.1); out.throwAfter = s.projectiles.list.some((o) => !before.has(o)); // 場上東西到上限時舊的會收掉，不能只數數量
+    // 左鍵、右鍵、F 都會開火
+    out.buttons = {}; for (const how of ['left', 'right', 'fire']) { W.debug('equip', 'pistol'); W.debug('ready'); T.look({ x: 0, y: 3, z: -5 }); g.advance(0.6); const n = W.shots; await __in[how](); g.advance(0.4); out.buttons[how] = W.shots - n; }
     // 小皮鞭：不會死；連抽很多下才倒，倒了會爬起來
-    let c = T.cust(); W.debug('equip', 'whip'); out.whipLabel = document.querySelector('#tThrow span').textContent;
-    T.fireAt(T.chest(c)); g.advance(0.3); out.whip1 = { whips: c.whips, dead: !!c.dead, inList: s.crowd.list.includes(c) };
-    for (let i = 0; i < 9; i++) { T.fireAt(T.chest(c)); g.advance(0.3); }
+    let c = T.cust(); W.debug('equip', 'whip'); g.advance(0.4); out.whipLabel = verb();
+    await T.pressAt(T.chest(c)); g.advance(0.3); out.whip1 = { whips: c.whips, dead: !!c.dead, inList: s.crowd.list.includes(c) };
+    for (let i = 0; i < 9; i++) { await T.pressAt(T.chest(c)); g.advance(0.3); }
     out.whipDown = s.react.mayhem.bodies.isDown(c.person); g.advance(5);
     out.whipUp = !s.react.mayhem.bodies.busy(c.person) && !c.dead && s.crowd.list.includes(c) && A.count.ended === 0;
     // 拆信刀：隔著櫃檯捅得到，兩下倒
-    W.debug('equip', 'knife'); T.fireAt(T.chest(c)); g.advance(0.2); out.knife1 = { hp: c.wpHp, dead: !!c.dead };
-    T.fireAt(T.chest(c)); g.advance(0.3); out.knife2 = { dead: !!c.dead, ended: A.count.ended };
-    // 窗口那位倒了：業務結掉、不算辦完、可以叫下一號
+    W.debug('equip', 'knife'); g.advance(0.4); await T.pressAt(T.chest(c)); g.advance(0.2); out.knife1 = { hp: c.wpHp, dead: !!c.dead };
+    await T.pressAt(T.chest(c)); g.advance(0.3); out.knife2 = { dead: !!c.dead, ended: A.count.ended };
+    // 窗口那位倒了：業務結掉、不算辦完、按 1 可以叫下一號
     out.svcClosed = s.svc === null; out.served = s.s.served;
-    g.advance(2); P.onAction('quick:call'); for (let i = 0; i < 50 && !s.svc?.arrived; i++) g.advance(0.5); // 坐得遠的要走比較久
+    g.advance(2); await __in.key('1'); for (let i = 0; i < 50 && !s.svc?.arrived; i++) g.advance(0.5); // 坐得遠的要走比較久
     out.nextCalled = !!s.svc?.arrived && s.svc.customer !== c;
     out.nextDbg = { svc: !!s.svc, arrived: !!s.svc?.arrived, state: s.svc?.customer?.state, same: s.svc?.customer === c, waiting: s.crowd.list.filter((x) => x.state === 'waiting').length, phase: s.phase, paused: s.paused };
     // 手槍：打身體兩槍
     c = s.svc?.customer; if (!c || T.guarded(c)) c = T.cust();
-    W.debug('equip', 'pistol'); T.fireAt(T.chest(c)); g.advance(0.2); out.pistolBody1 = !c.dead;
-    if (!c.dead && s.crowd.list.includes(c)) { T.fireAt(T.chest(c)); g.advance(0.2); } out.pistolBody2 = !!c.dead; out.pistolDbg = `${c.event?.who} ${JSON.stringify(W.last?.at)} ${W.last?.why ?? ''}`;
+    W.debug('equip', 'pistol'); g.advance(0.4); await T.pressAt(T.chest(c)); g.advance(0.2); out.pistolBody1 = !c.dead;
+    if (!c.dead && s.crowd.list.includes(c)) { await T.pressAt(T.chest(c)); g.advance(0.2); } out.pistolBody2 = !!c.dead; out.pistolDbg = `${c.event?.who} ${JSON.stringify(W.last?.at)} ${W.last?.why ?? ''}`;
     // 手槍：打頭一槍
-    c = T.cust(); T.fireAt(T.head(c)); g.advance(0.2); out.pistolHead = !!c.dead;
+    c = T.cust(); await T.pressAt(T.head(c)); g.advance(0.2); out.pistolHead = !!c.dead;
     // 霰彈槍：一槍打飛
-    c = T.cust(); const p0 = c.pos.clone(); W.debug('equip', 'shotgun'); out.sgDbg = { arch: c?.event?.arch, state: c?.state, frag: s.react.isFragileCust(c), z: +c.pos.z.toFixed(2), x: +c.pos.x.toFixed(2) }; T.fireAt(T.chest(c)); out.sgDbg.after = T.st(); g.advance(1.2); out.shotgun = { dead: !!c.dead, flew: +p0.distanceTo(c.pos).toFixed(1) };
-    // 換彈
-    g.advance(1.2); W.debug('equip', 'pistol'); W.debug('ready'); P.pos.set(0, 0, -6); T.look({ x: 0, y: 3, z: -13.9 }); for (let i = 0; i < 8; i++) { P.onAction('throw'); g.advance(0.35); }
-    out.reloading = W.reloading > 0; g.advance(2); out.reloaded = W.ammo.pistol === 8;
-    out.holes = W.holes.length;
-    // 收起來之後：照舊丟號碼牌
-    W.debug('equip', null); const old = new Set(s.projectiles.list); P.onAction('throw'); g.advance(0.1); out.throwAfter = s.projectiles.list.some((o) => !old.has(o)); // 場上東西到上限時舊的會收掉，不能只數數量
-    out.label2 = document.querySelector('#tThrow span').textContent;
+    c = T.cust(); const p0 = c.pos.clone(); W.debug('equip', 'shotgun'); g.advance(0.4); await T.pressAt(T.chest(c)); g.advance(1.2); out.shotgun = { dead: !!c.dead, flew: +p0.distanceTo(c.pos).toFixed(1) };
+    // 打完一個彈匣自己會換彈
+    g.advance(1.2); W.debug('equip', 'pistol'); W.debug('ready'); P.pos.set(0, 0, -6); g.advance(0.5); const mag = W.ammo.pistol; out.mag = mag; for (let i = 0; i < mag; i++) { T.look({ x: 0, y: 3, z: -13.9 }); await __in.fire(); g.advance(0.36); }
+    out.reloading = W.reloading > 0 || W.ammo.pistol === 0; g.advance(3); out.reloaded = W.ammo.pistol === mag; out.holes = W.holes.length;
     out.ended = A.count.ended; out.servedEnd = s.s.served; out.kinds = T.kinds();
     return out;
   });
-  console.log('\n[武器：拿、用、收]');
-  check('沒開過抽屜：R 沒作用、紅鍵照舊丟號碼牌', r.lockedBefore && r.throwStill);
-  check('打開抽屜拿到武器、點抽屜裡的換一把、關上就收起來', r.open && r.pickFromTray && r.closeHolsters);
-  check('R 依序切換並輪回空手', r.cycle === 'whip,knife,pistol,shotgun,', r.cycle);
-  check('拿武器時紅鍵的字會換（抽／捅／開），收起來變回「丟」', r.whipLabel === '抽' && r.label2 === '丟', `${r.whipLabel}／${r.label2}`);
+  console.log('\n[武器：拿、用、收（真的按鍵）]');
+  check('沒開過抽屜：R、Tab、H 沒作用、紅鍵照舊丟號碼牌', r.lockedBefore && r.throwStill);
+  check('對著抽屜按 E 拿到武器、對著托盤裡的按 E 換一把', r.aimed && r.open && r.aimed2 && r.pickFromTray, JSON.stringify([r.aimed, r.open, r.aimed2, r.pickFromTray]));
+  check('R 是換彈：滿的時候按不會換掉武器，不滿的時候補滿', r.rKeeps && r.fired1 && r.rReload, JSON.stringify([r.rKeeps, r.fired1, r.rReload]));
+  check('Tab 四把輪流換，不會換成空手', new Set(r.cycle).size === 4 && !r.cycle.includes('空手'), r.cycle.join('→'));
+  check('滾輪換武器', !!r.wheel[1] && r.wheel[0] !== r.wheel[1], r.wheel.join('→'));
+  check('H 收起來，紅鍵變回「丟」', r.holster && r.label2 === '丟', `${r.holster ? '收了' : '還在手上'}／${r.label2}／${r.heldEmpty}`);
+  check('左鍵、右鍵、F 各開一槍', Object.values(r.buttons).every((n) => n === 1), JSON.stringify(r.buttons));
+  check('拿皮鞭時紅鍵寫「抽」', r.whipLabel === '抽', r.whipLabel);
   check('小皮鞭抽一下不會死', r.whip1.whips === 1 && !r.whip1.dead && r.whip1.inList);
   check('小皮鞭連抽才倒，倒了會爬起來', r.whipDown && r.whipUp);
   check('拆信刀隔著櫃檯捅得到，兩下倒', r.knife1.hp === 1 && !r.knife1.dead && r.knife2.dead, JSON.stringify([r.knife1, r.knife2]));
   check('窗口客人倒下：業務結掉、不算辦完', r.svcClosed && r.served === 0);
-  check('之後可以正常叫下一位', r.nextCalled, r.nextCalled ? '' : JSON.stringify(r.nextDbg));
+  check('之後按 1 可以正常叫下一位', r.nextCalled, r.nextCalled ? '' : JSON.stringify(r.nextDbg));
   check('手槍打身體兩槍倒', r.pistolBody1 && r.pistolBody2, r.pistolDbg);
   check('手槍打頭一槍倒', r.pistolHead);
-  check('霰彈槍一槍打飛', r.shotgun.dead && r.shotgun.flew > 1.5, `飛了 ${r.shotgun.flew} 公尺` + (r.shotgun.dead ? '' : JSON.stringify(r.sgDbg)));
-  check('打完一個彈匣會換彈，換完補滿', r.reloading && r.reloaded);
+  check('霰彈槍一槍打飛', r.shotgun.dead && r.shotgun.flew > 1.5, `飛了 ${r.shotgun.flew} 公尺`);
+  check('打完一個彈匣會換彈，換完補滿', r.reloading && r.reloaded, `彈匣 ${r.mag}`);
   check('子彈打到場景會留彈孔', r.holes > 0, `${r.holes} 個`);
   check('收起來之後紅鍵照舊丟號碼牌', r.throwAfter);
   check('日報「辦完」不算倒下的人', r.servedEnd === 0 && r.ended >= 4, `倒 ${r.ended}、辦完 ${r.servedEnd}`);
@@ -138,13 +149,13 @@ if (want('basics')) jobs.push((async () => {
 // ---------- 2. 弱勢的人怎麼打都不死 ----------
 if (want('fragile')) jobs.push((async () => {
   const page = await open('fragile');
-  const r = await page.evaluate(() => {
+  const r = await page.evaluate(async () => {
     const { g, s, P, W, A } = T, out = { rows: [] };
     // 沒收之後要等一陣子才能再拿
     { const c = T.cust('grandma', {}); W.debug('equip', 'pistol'); T.fireAt(T.head(c)); out.lockDbg = { arch: c?.event?.arch, state: c?.state, d: c && +c.pos.distanceTo(P.pos).toFixed(1), cur: W.cur, lock: W.lockT, refused: A.refused, cd: W.cd, jam: W.jamT, ammo: W.ammo.pistol, toast: document.querySelector('.toast, #toast')?.textContent }; g.advance(0.5);
     out.locked = W.lockT > 0 && W.cur === null; const lock = W.lockT;
-    dispatchEvent(new KeyboardEvent('keydown', { key: 'r' })); out.cantCycle = W.cur === null;
-    g.advance(lock + 1); dispatchEvent(new KeyboardEvent('keydown', { key: 'r' })); out.backAfter = W.cur === 'whip'; out.lockSec = +lock.toFixed(0); }
+    await __in.key('Tab'); g.advance(0.2); await __in.wheel(120); g.advance(0.2); out.cantCycle = W.cur === null;
+    g.advance(lock + 1); await __in.key('Tab'); g.advance(0.3); out.backAfter = W.cur !== null; W.debug('equip', null); out.lockSec = +lock.toFixed(0); }
     for (const [arch, o] of [['grandma', {}], ['auntie', { fragile: true }], ['uncle', { fragile: true }]]) {
       const c = T.cust(arch, o); let confiscated = 0, shots = 0;
       for (const k of ['pistol', 'shotgun', 'knife', 'whip']) for (let i = 0; i < 4; i++) {
@@ -165,8 +176,8 @@ if (want('fragile')) jobs.push((async () => {
   console.log('\n[弱勢的人]');
   for (const x of r.rows) check(`${x.arch}（弱勢=${x.fragile}）被四種武器各打 4 下：沒死、沒倒、沒少血`, x.fragile && !x.dead && x.inList && x.hp === 2 && !x.down, `按了 ${x.shots} 下，被沒收 ${x.confiscated} 次`);
   check('霰彈槍流彈打不到站在前面的阿嬤', !r.stray.dead && r.stray.inList && r.stray.hp === 2);
-  check('阿嬤沒收之後武器收走、R 拿不出來', r.locked && r.cantCycle, `鎖 ${r.lockSec} 秒` + (r.locked ? '' : JSON.stringify(r.lockDbg)));
-  check('時間到了才拿得回來', r.backAfter);
+  check('阿嬤沒收之後武器收走、Tab 和滾輪都拿不出來', r.locked && r.cantCycle, `鎖 ${r.lockSec} 秒` + (r.locked ? '' : JSON.stringify(r.lockDbg)));
+  check('時間到了按 Tab 拿得回來', r.backAfter);
   check('對弱勢的人按了 48 下：沒有人倒下、沒有「弱勢受傷」紀錄', r.ended === 0 && r.hurt === 0, `倒 ${r.ended}、hurt ${r.hurt}`);
   await page.context().close();
 })());

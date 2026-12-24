@@ -200,11 +200,13 @@ const ENTER = {
 };
 act('打光', async (G) => { await G.page.evaluate(() => { const W = K.W; for (const k of ['pistol', 'shotgun']) if (k === W.cur) W.ammo[k] = 1; H.forget(); }); await G.run(0.4); await press(G); }, { w: 0 }); // 剩一發，真的打出去；接下來就是換彈中
 const grid = (device) => Object.keys(ENTER).flatMap((s) => Object.values(A).filter((a) => a[device] && a.w).map((a) => `${s}+${a.name}`));
+// 換班；下不了班就記下來、重開一班繼續，不要整頁中斷
+const nextOr = async (G, meta) => { try { await NEXT(G); } catch (e) { const t = e.message.split('\n')[0]; await G.page.evaluate((x) => H.fail('下不了班', '', x), t); await collect(G, meta); await G.page.evaluate(async () => { H.mute++; H.shift++; await K.fresh(); H.heal(); H.mute--; H.clean(); }); } };
 async function runGrid(device, list, seed, part) {
   const G = await open(device, 'all', seed), meta = { device, part: 'all', seed }; G.skipped = []; G.ran = 0;
   const per = Math.ceil(list.length / SHIFTS);
   for (let i = 0; i < list.length; i++) {
-    if (i && i % per === 0) await NEXT(G);
+    if (i && i % per === 0) await nextOr(G, meta);
     if (i % per === 0) await G.page.evaluate(async () => { H.mute++; await K.run(0.2); K.empty(); H.mute--; });
     const [st, what] = list[i].split('+'), t1 = Date.now(); if (G.lap) G.times.push(G.lap); G.times ??= []; G.lap = null;
     await G.page.evaluate(() => { H.clean(); if (K.g.state() !== 'play') document.getElementById('resume')?.click(); });
@@ -226,7 +228,7 @@ const rng = (a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>
 async function runRandom(device, seed) {
   const G = await open(device, 'random', seed), meta = { device, part: 'random', seed }, r = rng(seed * 7919 + (device === 'phone' ? 5 : 0)), list = Object.values(A).filter((a) => a[device] && a.w), sum = list.reduce((n, a) => n + a.w, 0); G.ran = 0; G.skipped = [];
   for (let n = 0; n < SHIFTS; n++) {
-    if (n) { try { await NEXT(G); } catch (e) { const t = e.message.split('\n')[0]; await G.page.evaluate((x) => H.fail('下不了班', '', x), t); await collect(G, meta); await G.page.evaluate(async () => { H.mute++; H.shift++; await K.fresh(); H.heal(); H.mute--; H.clean(); }); } }
+    if (n) await nextOr(G, meta);
     await name(G, `隨機 第 ${n + 1} 班`);
     for (let i = 0; i < STEPS && (await G.page.evaluate(() => K.g.state() === 'play' && K.s.phase === 'shift')); i++) {
       if (await G.page.evaluate(() => K.s.bail || K.ch?.act || K.s.sceneplay?.on)) { await G.run(2); continue; }
