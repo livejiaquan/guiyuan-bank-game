@@ -917,7 +917,13 @@
 "seconds": 1.58
 },
 "t_10hwm10": {
-"seconds": 3.9
+"seconds": 3.9,
+"cut": [
+[
+0,
+0.94
+]
+]
 },
 "t_10hye7g": {
 "seconds": 2.36
@@ -941,7 +947,13 @@
 "seconds": 5.68
 },
 "t_10pgmij": {
-"seconds": 3.42
+"seconds": 3.42,
+"cut": [
+[
+0,
+1.34
+]
+]
 },
 "t_10pwzqr": {
 "seconds": 2.41
@@ -1001,7 +1013,13 @@
 "seconds": 5.21
 },
 "t_11bzwt7": {
-"seconds": 2.65
+"seconds": 2.65,
+"cut": [
+[
+1.26,
+2.5
+]
+]
 },
 "t_11fhmh0": {
 "seconds": 3.72
@@ -1196,7 +1214,14 @@
 "seconds": 1.5
 },
 "t_142m9v1": {
-"seconds": 1.32
+"seconds": 1.32,
+"cut": [
+[
+0,
+0.86
+]
+],
+"bell": 0.98
 },
 "t_1432mdz": {
 "seconds": 4.51
@@ -1307,7 +1332,13 @@
 "seconds": 2.37
 },
 "t_163g68x": {
-"seconds": 2.47
+"seconds": 2.47,
+"cut": [
+[
+0,
+0.86
+]
+]
 },
 "t_165op93": {
 "seconds": 6.82
@@ -1325,7 +1356,13 @@
 "seconds": 1.56
 },
 "t_16iv4g5": {
-"seconds": 3.67
+"seconds": 3.67,
+"cut": [
+[
+0,
+1.1
+]
+]
 },
 "t_16jijnr": {
 "seconds": 5.21
@@ -1364,7 +1401,13 @@
 "seconds": 7.19
 },
 "t_17686pu": {
-"seconds": 2.62
+"seconds": 2.62,
+"cut": [
+[
+1.82,
+2.62
+]
+]
 },
 "t_176h3e1": {
 "seconds": 2.12
@@ -1391,7 +1434,13 @@
 "seconds": 5.06
 },
 "t_17p3v0h": {
-"seconds": 3.69
+"seconds": 3.69,
+"cut": [
+[
+0,
+0.58
+]
+]
 },
 "t_17pjz85": {
 "seconds": 2.81
@@ -1463,7 +1512,14 @@
 "seconds": 5.1
 },
 "t_18ja5oc": {
-"seconds": 4.65
+"seconds": 4.65,
+"cut": [
+[
+3.82,
+4.32
+]
+],
+"bell": 4.4
 },
 "t_18otk22": {
 "seconds": 4.57
@@ -1622,7 +1678,13 @@
 "seconds": 5.01
 },
 "t_1b2rgeo": {
-"seconds": 1.78
+"seconds": 1.78,
+"cut": [
+[
+0,
+0.44
+]
+]
 },
 "t_1b4ty68": {
 "seconds": 1.87
@@ -1865,7 +1927,13 @@
 "seconds": 2.57
 },
 "t_1f60dl6": {
-"seconds": 2.93
+"seconds": 2.93,
+"cut": [
+[
+0.58,
+1.34
+]
+]
 },
 "t_1f68f9l": {
 "seconds": 3.15
@@ -1880,7 +1948,13 @@
 "seconds": 2.75
 },
 "t_1f8eyg9": {
-"seconds": 3.17
+"seconds": 3.17,
+"cut": [
+[
+0,
+0.54
+]
+]
 },
 "t_1feor9d": {
 "seconds": 6.84
@@ -1949,7 +2023,13 @@
 "seconds": 2.68
 },
 "t_1g8kuld": {
-"seconds": 3.63
+"seconds": 3.63,
+"cut": [
+[
+0.96,
+1.86
+]
+]
 },
 "t_1g9lzy4": {
 "seconds": 2.36
@@ -1964,7 +2044,13 @@
 "seconds": 4.36
 },
 "t_1ghlt2j": {
-"seconds": 1.94
+"seconds": 1.94,
+"cut": [
+[
+0,
+0.44
+]
+]
 },
 "t_1glcgdb": {
 "seconds": 7.19
@@ -2018,7 +2104,13 @@
 "seconds": 6.08
 },
 "t_1hscu0s": {
-"seconds": 2.83
+"seconds": 2.83,
+"cut": [
+[
+1.76,
+2.58
+]
+]
 },
 "t_1htbw83": {
 "seconds": 2.22
@@ -2054,7 +2146,13 @@
 "seconds": 4.5
 },
 "t_1i4p90z": {
-"seconds": 3.52
+"seconds": 3.52,
+"cut": [
+[
+0.42,
+1.28
+]
+]
 },
 "t_1i53yfa": {
 "seconds": 1.81
@@ -2114,7 +2212,13 @@
 "seconds": 3.2
 },
 "t_1ja5c8g": {
-"seconds": 3.82
+"seconds": 3.82,
+"cut": [
+[
+0,
+1.12
+]
+]
 },
 "t_1ja9k2h": {
 "seconds": 3.16
@@ -2135,7 +2239,13 @@
 "seconds": 5.72
 },
 "t_1jio0hg": {
-"seconds": 2.73
+"seconds": 2.73,
+"cut": [
+[
+0,
+0.26
+]
+]
 },
 "t_1jl2n2w": {
 "seconds": 7.42
@@ -2156,7 +2266,13 @@
 "seconds": 2.93
 },
 "t_1jr16ur": {
-"seconds": 4.78
+"seconds": 4.78,
+"cut": [
+[
+0,
+1.08
+]
+]
 },
 "t_1juq5q1": {
 "seconds": 4.43
@@ -2183,7 +2299,13 @@
 "seconds": 1.77
 },
 "t_1kb3afs": {
-"seconds": 3.46
+"seconds": 3.46,
+"cut": [
+[
+0.66,
+1.5
+]
+]
 },
 "t_1kd2xri": {
 "seconds": 3.87
@@ -2396,7 +2518,13 @@
 "seconds": 3.78
 },
 "t_1nahnb1": {
-"seconds": 7.07
+"seconds": 7.07,
+"cut": [
+[
+5.88,
+6.88
+]
+]
 },
 "t_1nc7jqe": {
 "seconds": 6.86
@@ -2453,7 +2581,13 @@
 "seconds": 2.4
 },
 "t_1obwm77": {
-"seconds": 3.23
+"seconds": 3.23,
+"cut": [
+[
+2.08,
+2.84
+]
+]
 },
 "t_1oc2o69": {
 "seconds": 9.79
@@ -2498,7 +2632,13 @@
 "seconds": 5.59
 },
 "t_1oyu5sl": {
-"seconds": 3.56
+"seconds": 3.56,
+"cut": [
+[
+0,
+0.64
+]
+]
 },
 "t_1p6ag9m": {
 "seconds": 2.58
@@ -2543,7 +2683,7 @@
 "seconds": 1.29
 },
 "t_1purshm": {
-"seconds": 1.62
+"seconds": 1.37
 },
 "t_1pvc62t": {
 "seconds": 3.61
@@ -2612,7 +2752,13 @@
 "seconds": 6.93
 },
 "t_1r3mrnv": {
-"seconds": 3.88
+"seconds": 3.88,
+"cut": [
+[
+3.02,
+3.78
+]
+]
 },
 "t_1r6n68r": {
 "seconds": 2.62
@@ -2636,7 +2782,13 @@
 "seconds": 3.01
 },
 "t_1rffgj4": {
-"seconds": 3.92
+"seconds": 3.92,
+"cut": [
+[
+1.8,
+2.54
+]
+]
 },
 "t_1rfvp4c": {
 "seconds": 5.56
@@ -2651,7 +2803,13 @@
 "seconds": 3.44
 },
 "t_1rp0zs6": {
-"seconds": 2.74
+"seconds": 2.74,
+"cut": [
+[
+0,
+0.82
+]
+]
 },
 "t_1rqzbbl": {
 "seconds": 1.84
@@ -2720,7 +2878,7 @@
 "seconds": 7.72
 },
 "t_1sx5sqn": {
-"seconds": 1.81
+"seconds": 1.4
 },
 "t_1sxiqy7": {
 "seconds": 3.25
@@ -2759,7 +2917,13 @@
 "seconds": 6.11
 },
 "t_1tf39ut": {
-"seconds": 3.32
+"seconds": 3.32,
+"cut": [
+[
+0,
+1.38
+]
+]
 },
 "t_1tj4sk": {
 "seconds": 4.18
@@ -2924,7 +3088,13 @@
 "seconds": 1.87
 },
 "t_1vhs8uq": {
-"seconds": 4.38
+"seconds": 4.38,
+"cut": [
+[
+1.64,
+2.76
+]
+]
 },
 "t_1vijyz6": {
 "seconds": 3.61
@@ -2945,7 +3115,13 @@
 "seconds": 4.55
 },
 "t_1vtszkj": {
-"seconds": 1.9
+"seconds": 1.9,
+"cut": [
+[
+0,
+0.58
+]
+]
 },
 "t_1vvmwcp": {
 "seconds": 4.28
@@ -3110,7 +3286,13 @@
 "seconds": 6.53
 },
 "t_1yn47ms": {
-"seconds": 1.97
+"seconds": 1.97,
+"cut": [
+[
+0,
+0.24
+]
+]
 },
 "t_1ynrs2x": {
 "seconds": 5.59
@@ -3146,7 +3328,13 @@
 "seconds": 5.8
 },
 "t_25mdim": {
-"seconds": 4.44
+"seconds": 4.44,
+"cut": [
+[
+0,
+0.82
+]
+]
 },
 "t_25oxfe": {
 "seconds": 2.49
@@ -3278,7 +3466,13 @@
 "seconds": 1.53
 },
 "t_3p491j": {
-"seconds": 2.48
+"seconds": 2.48,
+"cut": [
+[
+0,
+0.64
+]
+]
 },
 "t_3slvs9": {
 "seconds": 3.04
@@ -3308,7 +3502,7 @@
 "seconds": 3.68
 },
 "t_46esd7": {
-"seconds": 1.44
+"seconds": 1.33
 },
 "t_47yird": {
 "seconds": 4.97
@@ -3362,7 +3556,13 @@
 "seconds": 6.23
 },
 "t_4znxid": {
-"seconds": 2.83
+"seconds": 2.83,
+"cut": [
+[
+0,
+0.76
+]
+]
 },
 "t_51q56": {
 "seconds": 5.58
@@ -3413,7 +3613,7 @@
 "seconds": 3.78
 },
 "t_5q73ng": {
-"seconds": 1.98
+"seconds": 2.33
 },
 "t_5swus": {
 "seconds": 2.37
@@ -3569,7 +3769,13 @@
 "seconds": 5.07
 },
 "t_8iyyfc": {
-"seconds": 4.78
+"seconds": 4.78,
+"cut": [
+[
+3.72,
+4.72
+]
+]
 },
 "t_8j9ykr": {
 "seconds": 6.53
@@ -3593,7 +3799,13 @@
 "seconds": 3.68
 },
 "t_8r6ihx": {
-"seconds": 2.49
+"seconds": 2.49,
+"cut": [
+[
+0,
+0.32
+]
+]
 },
 "t_8t68ab": {
 "seconds": 3.92
@@ -3644,7 +3856,13 @@
 "seconds": 2.76
 },
 "t_9akum9": {
-"seconds": 2.02
+"seconds": 2.02,
+"cut": [
+[
+0,
+0.74
+]
+]
 },
 "t_9c2a8h": {
 "seconds": 2.57
@@ -3656,7 +3874,7 @@
 "seconds": 3.99
 },
 "t_9diw8e": {
-"seconds": 4.49
+"seconds": 3.45
 },
 "t_9egvee": {
 "seconds": 1.55
@@ -3743,7 +3961,13 @@
 "seconds": 0.92
 },
 "t_av5cuj": {
-"seconds": 2.76
+"seconds": 2.76,
+"cut": [
+[
+0.4,
+1.08
+]
+]
 },
 "t_axgln0": {
 "seconds": 2.29
@@ -3770,7 +3994,13 @@
 "seconds": 5.02
 },
 "t_bb0alb": {
-"seconds": 5.36
+"seconds": 5.36,
+"cut": [
+[
+2.84,
+4.0
+]
+]
 },
 "t_bd89zg": {
 "seconds": 2.05
@@ -3824,7 +4054,13 @@
 "seconds": 3.17
 },
 "t_c7jn6g": {
-"seconds": 2.99
+"seconds": 2.99,
+"cut": [
+[
+0,
+0.66
+]
+]
 },
 "t_c9fesl": {
 "seconds": 4.85
@@ -3845,7 +4081,13 @@
 "seconds": 4.08
 },
 "t_ciq53u": {
-"seconds": 3.36
+"seconds": 3.36,
+"cut": [
+[
+0,
+1.16
+]
+]
 },
 "t_cjx255": {
 "seconds": 2.47
@@ -3857,7 +4099,13 @@
 "seconds": 1.66
 },
 "t_cm8o9n": {
-"seconds": 2.64
+"seconds": 2.64,
+"cut": [
+[
+0.24,
+0.84
+]
+]
 },
 "t_cnfqtx": {
 "seconds": 2.18
@@ -3881,7 +4129,13 @@
 "seconds": 1.59
 },
 "t_czbre0": {
-"seconds": 3.34
+"seconds": 3.34,
+"cut": [
+[
+0.8,
+1.72
+]
+]
 },
 "t_d1hk9": {
 "seconds": 5.19
@@ -3905,7 +4159,13 @@
 "seconds": 2.2
 },
 "t_dekvxy": {
-"seconds": 2.56
+"seconds": 2.56,
+"cut": [
+[
+0.32,
+1.14
+]
+]
 },
 "t_dp5nf5": {
 "seconds": 3.32
@@ -4094,7 +4354,7 @@
 "seconds": 2.63
 },
 "t_hbjuin": {
-"seconds": 1.24
+"seconds": 1.39
 },
 "t_hdqfot": {
 "seconds": 2.25
@@ -4196,7 +4456,14 @@
 "seconds": 2.93
 },
 "t_isas3o": {
-"seconds": 1.69
+"seconds": 1.75,
+"cut": [
+[
+0.8,
+1.34
+]
+],
+"bell": 1.46
 },
 "t_ispu75": {
 "seconds": 2.68
@@ -4211,7 +4478,13 @@
 "seconds": 6.69
 },
 "t_iw6vtq": {
-"seconds": 2.84
+"seconds": 2.84,
+"cut": [
+[
+0.68,
+1.6
+]
+]
 },
 "t_j40yxw": {
 "seconds": 6.15
@@ -4343,7 +4616,13 @@
 "seconds": 6.84
 },
 "t_l1p04r": {
-"seconds": 3.36
+"seconds": 3.36,
+"cut": [
+[
+0,
+0.28
+]
+]
 },
 "t_l53vl9": {
 "seconds": 1.69
@@ -4430,7 +4709,13 @@
 "seconds": 2.29
 },
 "t_mgcc7l": {
-"seconds": 3.09
+"seconds": 3.09,
+"cut": [
+[
+0.6,
+1.3
+]
+]
 },
 "t_mgvwm1": {
 "seconds": 1.81
@@ -4532,7 +4817,13 @@
 "seconds": 5.71
 },
 "t_npdc37": {
-"seconds": 2.73
+"seconds": 2.73,
+"cut": [
+[
+0,
+0.82
+]
+]
 },
 "t_nub4s6": {
 "seconds": 2.68
@@ -4628,7 +4919,14 @@
 "seconds": 2.8
 },
 "t_pelmor": {
-"seconds": 6.4
+"seconds": 6.4,
+"cut": [
+[
+4.24,
+5.6
+]
+],
+"bell": 5.72
 },
 "t_pf5w1k": {
 "seconds": 3.31
@@ -4979,7 +5277,7 @@
 "seconds": 3.34
 },
 "t_uk9dw3": {
-"seconds": 3.26
+"seconds": 4.38
 },
 "t_ulzhld": {
 "seconds": 1.87
@@ -5042,7 +5340,13 @@
 "seconds": 1.37
 },
 "t_vlrfka": {
-"seconds": 2.76
+"seconds": 2.76,
+"cut": [
+[
+0,
+0.58
+]
+]
 },
 "t_vlxvit": {
 "seconds": 2.26
@@ -5078,7 +5382,13 @@
 "seconds": 2.36
 },
 "t_vxazqj": {
-"seconds": 3.26
+"seconds": 3.26,
+"cut": [
+[
+0,
+0.84
+]
+]
 },
 "t_vz3hyg": {
 "seconds": 2.93
@@ -5096,7 +5406,13 @@
 "seconds": 3.36
 },
 "t_w62447": {
-"seconds": 2.4
+"seconds": 2.4,
+"cut": [
+[
+0.16,
+0.78
+]
+]
 },
 "t_w9m2vu": {
 "seconds": 3.95
