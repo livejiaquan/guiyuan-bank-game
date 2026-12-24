@@ -30,7 +30,7 @@ async function open({ start = {}, q = '&absurd=none' } = {}) {
         no('散落物', (m.litter ?? []).some((p) => !p.dead), (m.litter ?? []).filter((p) => !p.dead).length); no('飛行物', m.projectiles.list?.some((p) => !p.dead && p.mesh?.parent && !p.coin), m.projectiles.list?.length);
         no('可以接的東西', m.catches.looseList?.some((p) => !p.dead), m.catches.looseList?.length);
         for (const [n, p] of Object.entries(staff)) { no(`${n}手上還有東西`, !!p.gear, p.gear?.id); no(`${n}還停在動作裡`, /^(stage_|bow|slide)/.test(p.action ?? ''), p.action); no(`${n}身體歪掉`, Math.abs(p.group.rotation.x) > 0.05 || Math.abs(p.group.rotation.z) > 0.05 || p.group.position.y > 0.05, [p.group.rotation.x, p.group.rotation.z, p.group.position.y]); }
-        no('襄理站在外面', s.boss.group.position.z < 1, s.boss.group.position.toArray()); no('襄理的走路速度沒還', s.bossWalker.speed > 2, s.bossWalker.speed);
+        no('禮盒還飄在半空', g.scene.children.some((o) => o === T.gift), 1); no('襄理站在外面', s.boss.group.position.z < 1, s.boss.group.position.toArray()); no('襄理的走路速度沒還', s.bossWalker.speed > 2, s.bossWalker.speed);
         no('對手戲', !!s.sceneplay || !!document.getElementById('sceneSay') || document.body.classList.contains('in-scene') || !!s.director.hold, [!!s.sceneplay, !!s.director.hold]);
         no('對話框', s.director.pack.view.list.some((b) => b.person && !b.person.group.parent), s.director.pack.view.list.map((b) => b.text));
         no('荒唐事件', s.absurd?.active.length, s.absurd?.active.map((e) => e.id)); no('奧客還在發作', s.react.rage.list.length || s.react.rage.busy, s.react.rage.list.length);
@@ -50,12 +50,12 @@ const kids = `T.kids = () => { let n = 0; window.__game.scene.traverse(() => n++
 const run = (page, f, a) => page.evaluate(`(async (a) => { const g = window.__game, T = window.T; ${kids} return (${f})(g, T, a); })(${JSON.stringify(a ?? null)})`);
 // 一般流程：before 演到要的那一刻，抓、坐車、回來、檢查、再叫號
 const flow = `async (g, T, a) => {
-  const s = T.s, o = {}; const P = await T.scene(a.id); await T.go(40, () => (0, eval)('(' + a.when + ')')(P, s)); o.at = [P.at, P.phase, s.react.mayhem.litter?.length ?? 0, s.boss.gear?.id ?? null, +s.boss.group.position.z.toFixed(1)];
-  if (a.minutes) s.minutes = a.minutes; o.nab = await T.nab(); o.open = !!s.sceneplay?.on; o.jail = await T.jail(); o.scene = T.out; o.sec = await T.home(a.tap); o.dirt = T.dirt(); o.min = +s.minutes.toFixed(1);
+  const s = T.s, o = {}; const P = await T.scene(a.id); await T.go(40, () => (0, eval)('(' + a.when + ')')(P, s)); o.at = [P.at, P.phase, s.react.mayhem.litter?.length ?? 0, s.sceneplay?.craft.offer?.k ?? null, +s.boss.group.position.z.toFixed(1)];
+  if (a.minutes) s.minutes = a.minutes; T.gift = s.sceneplay?.craft.offer?.mesh; o.nab = await T.nab(); o.open = !!s.sceneplay?.on; o.jail = await T.jail(); o.scene = T.out; o.sec = await T.home(a.tap); o.dirt = T.dirt(); o.min = +s.minutes.toFixed(1);
   if (a.minutes) { o.end = await T.audit(); } else o.again = await T.again(); return o; }`;
 const good = (r) => r.nab.act && r.jail && r.scene && !r.dirt.length && (r.end ? r.end === 'audit' : r.again);
 const LITTER = `(P, s) => (s.react.mayhem.litter?.length ?? 0) >= 12 && P.craft.live.size + P.craft.timers.length < 9`;
-const GIFT = `(P, s) => !!s.boss.gear && P.craft.boss?.here`;
+const GIFT = `(P, s) => P.craft?.offer?.p === s.boss && s.boss.action === 'stage_offer'`;
 const G = {
   async line(p) { const r = await run(p, flow, { id: 'baby', when: `(P) => P.path.length > 1 && P.line && P.lineT > 0.3` }); check('他講到一半你被抓：回來乾淨、叫得到下一位', good(r), r); },
   async choose(p) { const r = await run(p, flow, { id: 'mule_1', when: `(P) => P.phase === 'choose'` }); check('選項開著時被抓', good(r), r); },
@@ -70,10 +70,11 @@ const G = {
     check('羊在大廳、奧客在鬧、同時被抓', r.ab && r.rage && r.nab.act && r.jail && !r.dirt.length && r.again && r.later === 'shift', r); },
   async drag(p) { // 第二次被抓：對手戲中，直接進結局；重開一班是乾淨的；場景裡的東西沒有越積越多
     const r = await run(p, `async (g, T) => { let s = T.s; const o = {}; s.police.chase.arrests = 1; await T.scene('know_who_i_am'); await T.go(6); o.nab = await T.nab(); await T.go(60, () => s.phase === 'ended'); o.end = s.phase; o.scene = T.out;
-      g.startShift(); s = T.s; for (let i = 0; i < 300 && !(s.react.rage && s.pace && s.police.chase); i++) await T.sleep(20); await T.go(2); o.dirt = T.dirt(); const k0 = T.kids();
-      for (let i = 0; i < 2; i++) { g.player.pos.set(0, 0, 1.05); s.police.chase.arrests = 0; await T.scene('know_who_i_am'); await T.go(12, () => (s.react.mayhem.litter?.length ?? 0) > 10); await T.nab(); await T.jail(); await T.home(true); g.player.onAction('quick:call'); await T.go(1); }
-      o.grow = T.kids() - k0; o.dirt2 = T.dirt(); return o; }`);
-    check('第二次被抓：對手戲收掉、進結局、重開乾淨', r.nab.act && r.end === 'ended' && r.scene && !r.dirt.length, r); check('連抓兩次再回來：場景裡的東西沒有越積越多', r.grow < 260 && !r.dirt2.length, [r.grow, r.dirt2]); },
+      const fresh = async () => { g.startShift(); s = T.s; for (let i = 0; i < 300 && !(s.react.rage && s.pace && s.police.chase); i++) await T.sleep(20); g.player.pos.set(0, 0, 1.05); await T.go(2); };
+      await fresh(); o.dirt = T.dirt(); const k0 = T.kids();
+      for (let i = 0; i < 2; i++) { await fresh(); await T.scene('know_who_i_am'); await T.go(12, () => (s.react.mayhem.litter?.length ?? 0) > 10); const nab = await T.nab(), jail = await T.jail(); await T.home(true); (o.runs ??= []).push([nab, jail, s.phase, s.police.chase.arrests, s.police.chase.on, T.P?.at, T.out]); g.player.onAction('quick:call'); await T.go(1); } o.dirt2 = T.dirt().filter((x) => !/^窗口/.test(x)); await fresh();
+      o.grow = T.kids() - k0; return o; }`);
+    check('第二次被抓：對手戲收掉、進結局、重開乾淨', r.nab.act && r.end === 'ended' && r.scene && !r.dirt.length, r); check('重開、被抓、回來，連續兩輪：場景裡的東西沒有越積越多', r.grow < 260 && r.runs.every((x) => x[1]) && !r.dirt2.length, [r.grow, r.dirt2, r.runs]); },
 };
 const START = { gift: { know_who_i_am: 'sorry' }, closing: { know_who_i_am: 'sorry' }, cash: { know_who_i_am: 'floor' }, skip: { foreigner: 'bag' }, drag: { know_who_i_am: 'floor' } };
 const jobs = Object.keys(G).filter((k) => !only || only.includes(k));

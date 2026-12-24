@@ -119,7 +119,7 @@ MVP 可先做 14:32–15:30 的尖峰段（原型現況），再往前擴。
 - 首屏 JS（gzip）目標 335 kB 以下，現在約 275 kB，其中 three.js 佔大半。分三層：
   1. 主程式：標題畫面看得到的（場景、燈光、人物、聲音合成、介面）。
   2. 上班那一包 `shift-*.js`（約 76 kB）：叫號、客人反應、珮珮姐、午餐、警察。標題畫面在背景先抓，按下打卡時沒抓完，按鈕會寫在等什麼。新的上班邏輯放這裡就好，不要從 `main.js` 直接 import。
-  3. 上班中才用到的（亂丟亂砸、奧客、追捕、荒唐事件、節奏、對手戲）：清單在 `src/game/shift.js` 的 `warm()`，新分塊記得加進去。
+  3. 上班中才用到的（亂丟亂砸、奧客、追捕、保釋過場、荒唐事件、節奏、對手戲）：清單在 `src/game/shift.js` 的 `warm()`，新分塊記得加進去。
 - 延後載入一律走 `src/load.js` 的 `grab()`：失敗會自動重試，恢復連線馬上再抓。檢查用 `tools/net-test.mjs`（要跑打包後的版本）。
 - 紅線檢查：無真實商標、無個資、無詐騙規避教學、反擊不針對弱勢。
 
@@ -242,6 +242,7 @@ node tools/build-motion-stage.mjs        # 動作展示頁包成一個 html（di
 - 給別的檔用：`react.rage.war(c, name)` 馬上動手、`promise(c, name)` 之後回來、`add(c, n)` 惹到他、`busy`、`inside`。警察要把人帶走，直接 `crowd.leave(c)`，rage 會自己收掉。
 - 動作本體在 `rage-acts.js`（跟對手戲共用），台詞在 `rage-lines.js`。
 - 你先開口（`greet.js`）：客人走到窗口先出 2～3 個泡泡，3.5 秒沒選自動講第一句；直接去按東西等於講了招呼。長輩和弱勢只有好好講的選項。測試要關掉就在網址加 `greet=off`、`rage=off`。
+- 幾條線碰在一起（對手戲演到一半、襄理奉上、滿地鈔票、羊在大廳、快打烊時被抓）：`node tools/mix-test.mjs [vite 網址]`。
 - 檢查 `node tools/rage-test.mjs`；改前改後的數字 `node tools/rage-report.mjs`；錄影 `tools/shoot-rage.mjs`。
 
 ## 人物動作怎麼分層

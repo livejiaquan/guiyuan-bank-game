@@ -1,8 +1,8 @@
 // 網路不好的時候能不能玩：慢網路（Slow 4G）玩完一班、按下打卡前後斷網再恢復、上班中斷網。
 // 要用打包後的版本：npx vite build && npx vite preview --port 5480 --host 127.0.0.1
-// node tools/net-test.mjs [url]　ONLY=slow,press,stuck,early,mid
+// node tools/net-test.mjs [url]　ONLY=slow,press,stuck,early,mid,jail
 import { chromium } from 'playwright-core';
-const url = process.argv[2] ?? 'http://127.0.0.1:5480/', only = (process.env.ONLY ?? 'slow,press,stuck,early,mid').split(',');
+const url = process.argv[2] ?? 'http://127.0.0.1:5480/', only = (process.env.ONLY ?? 'slow,press,stuck,early,mid,jail').split(',');
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let bad = 0;
 const check = (name, ok, info = '') => { if (!ok) bad++; console.log(`${ok ? '✓' : '✗'} ${name}　${typeof info === 'string' ? info : JSON.stringify(info)}`); };
@@ -62,6 +62,14 @@ const T = {
       for (let i = 0; i < 150; i++) { if (s.sceneplay) return id; await new Promise((r) => setTimeout(r, 20)); } return '等太久'; });
     check('上班中斷網：排好的對手戲照演', !/等太久|沒排/.test(p), p);
     const r = await finish(page); check('斷網玩到結局，沒有錯誤', r.state === 'ending' && !page.errs.length, { ...r, errs: page.errs }); await ctx.close();
+  },
+  // 斷網時被抓：過場已經先抓好就照演；從頭到尾都沒抓到，也不能卡在警車旁邊
+  async jail() {
+    const nab = (page) => page.evaluate(async () => { const g = window.__game, s = g.shift, C = s.police.chase; s.police.pursue(2, '測試'); let saw = false, t = 0;
+      for (; t < 150 && g.state() !== 'ending'; t += 0.5) { g.advance(0.5, 1 / 20); const u = C.units?.[0]; if (u && !C.act) { u.g.x = g.player.pos.x + 0.7; u.g.z = g.player.pos.z + 0.3; } if (s.bail) saw = true; else if (saw) break; await new Promise((r) => setTimeout(r, 10)); }
+      return { saw, back: saw && !s.bail && s.phase === 'shift', state: g.state(), t }; });
+    { const { ctx, page } = await open(); await press(page); await playing(page); await full(page, 30); await page.waitForTimeout(6000); await ctx.setOffline(true); const r = await nab(page); check('上班中斷網被抓：保釋過場照演、回得來', r.saw && r.back && !page.errs.length, { ...r, errs: page.errs }); await ctx.close(); }
+    { const { ctx, page } = await open({ block: /\/bail-(?!lines)[^/]*\.js/ }); await press(page); await playing(page); await page.waitForFunction(() => window.__game.shift.police.chase, null, { timeout: 30000, polling: 100 }); const r = await nab(page); check('過場一直抓不到：直接進結局，不會卡住', !r.saw && r.state === 'ending' && !page.errs.length, { ...r, errs: page.errs }); await ctx.close(); }
   },
 };
 await Promise.all(only.map((k) => T[k]().catch((e) => check(k + ' 沒跑完', false, e.message.slice(0, 300)))));

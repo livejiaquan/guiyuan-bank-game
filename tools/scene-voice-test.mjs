@@ -9,7 +9,7 @@ const lines = (d) => [...Object.entries(d.nodes), ['hit', d.hit], ['leave', d.le
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 let at = 0, n = 0, mute = 0; const fake = [], errors = [];
 await Promise.all(Array.from({ length: +(process.env.JOBS ?? 4) }, async () => {
-  const page = await (await browser.newContext({ viewport: { width: 320, height: 240 } })).newPage();
+  const page = await (await browser.newContext({ viewport: { width: 640, height: 400 } })).newPage();
   page.on('pageerror', (e) => { if (!/Pointer Lock/.test(e.message)) errors.push(e.message); });
   await page.goto(base + '?quality=low', { waitUntil: 'networkidle' });
   await page.click('#begin');
