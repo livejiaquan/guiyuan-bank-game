@@ -7,7 +7,8 @@ import { pathToFileURL } from 'node:url';
 import { castings } from './castings.mjs';
 
 const { openingLineFor, askReplyFor, roastLineFor, accountInfoFor } = await import(process.argv[2] ? pathToFileURL(path.resolve(process.argv[2])) : new URL('../src/game/events.js', import.meta.url));
-const { events } = JSON.parse(fs.readFileSync(new URL('../public/data/events.json', import.meta.url), 'utf8'));
+const { dressAll } = await import('../src/game/casebook.js'), { warmUp } = await import('../src/game/daily-people.js'); // 遊戲載入時也是這樣配好才上場
+const events = dressAll(warmUp(JSON.parse(fs.readFileSync(new URL('../public/data/events.json', import.meta.url), 'utf8')).events));
 
 // castings.mjs 是照 crowd.js 抄的，兩邊不一樣這支就白跑了
 const src = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8'), crowd = src('../src/game/crowd.js'), mine = src('./castings.mjs');
