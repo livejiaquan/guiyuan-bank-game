@@ -8,7 +8,7 @@ import { GREET } from './rage-lines.js';
 
 const WAIT = 3.5;
 const pick = (L) => L[Math.floor(Math.random() * L.length)];
-const { hi: HI, sir: [SIR], warm: WARM, rude: RUDE } = GREET, NONE = ['（不理他，繼續蓋章）', null];
+const { hi: HI, sir: [SIR], warm: WARM, rude: RUDE, wait: LONG, cash: CASH } = GREET, NONE = ['（不理他，繼續蓋章）', null];
 
 export class Greet {
   constructor(react) { this.r = react; this.s = react.s; this.on = false; this.rig = { face: new THREE.Vector3(), size: 0.2 }; this.off = /[?&]greet=off/.test(location.search); }
@@ -19,7 +19,7 @@ export class Greet {
     if (this.off || c === s.rusher || c.event?.arch === 'rusher' || s.sceneplay || c.rage || s.phase !== 'shift' || svc.scamPhone) return false;
     this.end();
     const nice = !this.r.rage?.can(c), hi = c.voice === 'm' && Math.random() < 0.5 ? SIR : pick(HI);
-    this.list = nice ? [hi, pick(WARM.filter((w) => w[1] !== hi[1]))] : [hi, pick(RUDE), NONE];
+    this.list = nice ? [hi, pick(WARM.filter((w) => w[1] !== hi[1]))] : [hi, svc.steps.includes('count') && Math.random() < 0.6 ? CASH : s.minutes > 14 * 60 + 20 && Math.random() < 0.5 ? LONG : pick(RUDE), NONE];
     Object.assign(this, { on: true, svc, c, opening, seen, t: 0 });
     this.ui = new Choices(s, this); this.ui.show(this.list.map(([label]) => ({ label })));
     document.body.classList.add('greeting'); c.person.setAction('idle');
@@ -31,7 +31,7 @@ export class Greet {
 
   pick(i, busy = false) {
     if (!this.on || !this.list[i]) return;
-    const { c, svc, s } = this, [, text, key, seconds] = this.list[i], rude = this.list[i] !== NONE && RUDE.includes(this.list[i]);
+    const { c, svc, s } = this, [, text, key, seconds] = this.list[i], rude = [...RUDE, LONG, CASH].includes(this.list[i]);
     this.on = false; this.ui.chosen(i); this.doneT = text ? 5 : 0.4;
     c.person.setAction('idle');
     if (text) {
