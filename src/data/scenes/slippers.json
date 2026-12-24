@@ -144,7 +144,7 @@
       {"id": "hit_2", "who": "boss", "text": "你丟誰！你知道他是誰嗎！", "how": "衝過來，用身體擋", "mood": "scared", "vol": "loud"},
       {"id": "hit_3", "who": "npc", "text": "我是，剛剛坐角落的那個。", "how": "很認真地回答襄理", "mood": "polite", "vol": "normal"}
     ],
-    "end": {"outcome": "left_hit", "log": "物品擊中來賓。來賓判斷係中暑所致，並建議承辦行員多喝水。"}
+    "end": {"outcome": "stay_hit", "log": "物品擊中來賓。來賓判斷係中暑所致，並建議承辦行員多喝水。"}
   },
   "leave": {
     "lines": [

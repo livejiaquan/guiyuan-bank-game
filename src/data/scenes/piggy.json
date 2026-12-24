@@ -140,7 +140,7 @@
       {"id": "hit_2", "who": "crowd", "text": "阿姨，丟東西，要說對不起。", "how": "從底下傳上來，跟老師的語氣一樣", "mood": "neutral", "vol": "normal"},
       {"id": "hit_3", "who": "guard", "text": "……小姐。你跟他說一下啦。", "how": "帽子拿下來，替你不好意思", "mood": "neutral", "vol": "low"}
     ],
-    "end": {"outcome": "left_hit", "log": "物品飛出，未擊中豬公。櫃檯下方民眾要求承辦行員道歉，警衛附議。"}
+    "end": {"outcome": "stay_hit", "log": "物品飛出，未擊中豬公。櫃檯下方民眾要求承辦行員道歉，警衛附議。"}
   },
   "leave": {
     "lines": [

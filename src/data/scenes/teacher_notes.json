@@ -174,7 +174,7 @@
       {"id": "hit_1", "who": "npc", "text": "你是不是，昨天沒有睡好？", "how": "撿起來，放在桌角，擺正", "mood": "neutral", "vol": "normal"},
       {"id": "hit_2", "who": "npc", "text": "我教過會丟東西的。後來都當警察。", "how": "完全沒有被嚇到", "mood": "neutral", "vol": "normal"}
     ],
-    "end": {"outcome": "left_hit", "log": "物品飛出。來賓表示教學期間已習慣，並對承辦行員之職涯提出建議。"}
+    "end": {"outcome": "stay_hit", "log": "物品飛出。來賓表示教學期間已習慣，並對承辦行員之職涯提出建議。"}
   },
   "leave": {
     "lines": [

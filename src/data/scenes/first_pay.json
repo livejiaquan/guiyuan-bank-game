@@ -153,7 +153,7 @@
       {"id": "hit_2", "who": "boss", "text": "新鮮人你也丟！她才第一天有錢！", "how": "從背後衝出來擋，忘記自己在躲", "mood": "scared", "vol": "loud"},
       {"id": "hit_3", "who": "npc", "text": "沒關係。我上班，也有人丟我。", "how": "把東西撿起來，擺回你桌上", "mood": "neutral", "vol": "low"}
     ],
-    "end": {"outcome": "left_hit", "log": "物品擊中來賓。來賓表示職場常見，並將該物品歸還。襄理於掩護來賓時暴露位置。"}
+    "end": {"outcome": "stay_hit", "log": "物品擊中來賓。來賓表示職場常見，並將該物品歸還。襄理於掩護來賓時暴露位置。"}
   },
   "leave": {
     "lines": [

@@ -155,7 +155,7 @@
       {"id": "hit_1", "who": "crowd", "text": "小姐，你是不是太累了？", "how": "用背擋住太太，包包掉了", "mood": "scared", "vol": "normal"},
       {"id": "hit_2", "who": "npc", "text": "她是不是，單身很久了？", "how": "小聲問先生，全大廳都聽到", "mood": "neutral", "vol": "normal"}
     ],
-    "end": {"outcome": "left_hit", "log": "物品飛出。來賓未提出申訴，惟對承辦行員之感情狀況表示關切。"}
+    "end": {"outcome": "stay_hit", "log": "物品飛出。來賓未提出申訴，惟對承辦行員之感情狀況表示關切。"}
   },
   "leave": {
     "lines": [
