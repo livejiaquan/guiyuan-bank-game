@@ -40,10 +40,14 @@ export class Reactions {
         this.mayhem = shift.projectiles.fx?.rebind(shift, this) ?? new Mayhem(shift, this);
       }).catch((e) => console.warn('[mayhem] 載入失敗，維持簡單版', e));
     }
+    // 奧客的怒氣、你先開口：一樣延後載入
+    this.rage = this.greet = null;
+    Promise.all([import('./rage.js'), import('./greet.js')]).then(([a, b]) => { this.rage = new a.Rage(this); this.greet = new b.Greet(this); });
     this.reset();
   }
 
   reset() {
+    this.rage?.clear(); this.greet?.end();
     this.stage.reset();
     this.time = 0; this.presses = []; this.spamCd = 0;
     this.lobbyTick = 0; this.lobbyCd = 2;
@@ -116,6 +120,7 @@ export class Reactions {
     if (this.spamCd > 0) this.spamCd -= dt;
     if (this.informCd > 0) this.informCd -= dt;
     this.stage.tick(dt, this.s.camera.position);
+    this.rage?.tick(dt); this.greet?.tick(dt);
     if (this.s.phase !== 'shift' && this.s.phase !== 'closing') return;
     this.#tickAway(dt);
     this.#tickInformer(dt);
@@ -165,6 +170,7 @@ export class Reactions {
     if (fragile || stampFace) this.s.police?.struckPerson?.(); // 弱勢的人被打到（彈到的也算）、蓋章在額頭：都算對人動手
     this.s.police?.incident({ fragile, heavy: hard, who: name });
     if (kind === 'coinbag') this.#coinsSpill(c);
+    if (this.rage?.hit(c, { hard })) return; // 惹毛了：不走下面的反應表
     if (this.mayhem.catches?.hitAgain(c)) return; // 剛接住丟回來、還在氣頭上又被丟：這次真的報警
     if (c.informing) return this.#informerHit(c);
     if (fragile) return this.#hurt(c, atWindow, cls);
@@ -896,6 +902,7 @@ export class Reactions {
     const soft = t.fragile >= 0.6 || t.temper < 0.3;
     const stage = Math.min(c.pokes - 1, 3);
     const line = pickOne((soft ? LINES.pokeSoft : LINES.poke)[stage]);
+    if (c.pokes >= 3) this.rage?.add(c);
     if (c.pokes === 3) this.ledger.log('poke', `一直戳 ${this.#name(c)}，戳到他不耐煩`, { who: this.#name(c) });
     this.#say(c.person, this.#name(c), line);
     if (stage >= 2 && !soft) {
@@ -928,7 +935,7 @@ export class Reactions {
 
   // ---------- 全行廣播 ----------
   roast(c) {
-    const s = this.s, name = this.#name(c), arch = this.archOf(c);
+    const s = this.s, name = this.#name(c), arch = this.archOf(c); this.#later(3.5, () => this.rage?.add(c));
     this.ledger.log('mic_roast', `用全行廣播唸了 ${name}`, { who: name, ...this.#again('mic_roast') });
     this.k.snap?.(`全行廣播唸 ${name}`);
     const seen = s.witness('mic_roast', c.pos, { loud: true, except: c });
@@ -1003,7 +1010,7 @@ export class Reactions {
     const cell = this.isFragileCust(c)
       ? (arch === 'grandma' ? REJECT.grandma : { v: 'pocket', say: '……對不起，我再寫一張。', log: '{n} 沒說什麼，默默拿了一張新的單子重寫' })
       : REJECT[arch] ?? REJECT.uncle;
-    this.#verb(cell, c, { atWindow: true, kind: 'ticket' });
+    this.#verb(cell, c, { atWindow: true, kind: 'ticket' }); this.rage?.add(c);
     if (!['leave', 'ignore', 'tidy', 'pocket'].includes(cell.v)) this.ledger.later(rnd(4, 7), () => this.ledger.complaint('單據填寫無誤卻被退件', { who: name, via: '意見表' }), 'reject_slip');
     return cell.v;
   }

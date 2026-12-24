@@ -442,6 +442,12 @@ for (const d of ERRANDS) for (const pair of [d.line, d.done]) if (pair) { const 
 const { WEAPON_LINES } = await import(pathToFileURL(path.join(GAME, 'mayhem', 'weapon-lines.js')));
 for (const [id, ...texts] of Object.values(WEAPON_LINES)) for (const t of texts) add(t, id === 'cust' ? CUSTOMER : [id], 'weapon-lines.js', PRI[id] ?? 5);
 
+// 奧客鬧起來的（game/rage-lines.js）：罵的用 _mad 的聲音，跟 rage.js 的 CALM 同一份名單；你先開口的那幾句還沒錄的才收
+const { RAGE, STAFF_SAY, GREET } = await import(pathToFileURL(path.join(GAME, 'rage-lines.js')));
+for (const [k, L] of Object.entries(RAGE)) for (const t of L) add(t, /^(sneak|won|scared|beaten|victim)$/.test(k) ? CUSTOMER : CUSTOMER.map((v) => `${v}_mad`), 'rage-lines.js', 3);
+for (const [k, L] of Object.entries(STAFF_SAY)) for (const t of L) add(t, [k], 'rage-lines.js');
+for (const [, text, key] of Object.values(GREET).flat()) if (!key) add(text, ['self'], 'rage-lines.js', 2);
+
 // 罵人的（src/talk/swears.js）：聲音是 m_mad／f_mad，音檔照「唸的字」錄，字幕另外一份
 const { SWEARS, spoken } = await import(pathToFileURL(path.join(ROOT, 'src', 'talk', 'swears.js')));
 const mute = new Map(); // 唸的字 → 要能消音的詞，錄音時順便記下時間

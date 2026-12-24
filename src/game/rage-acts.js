@@ -35,9 +35,11 @@ export function beside(s, from, gap = 0.72) {
   let dx = from.x - P.x, dz = (from.z - P.z) || 0.3;
   if (inn && from.z < INSIDE) { dx = GX - P.x; dz = 0.3; }
   const d = Math.hypot(dx, dz) || 1, to = V(P.x + dx / d * gap, P.z + dz / d * gap);
-  if (inn) { to.z = Math.min(4.1, Math.max(0.95, to.z)); to.x = Math.min(8.2, Math.max(-8.2, to.x)); }
+  if (inn) { to.z = Math.min(4.1, Math.max(0.95, to.z)); to.x = Math.min(8.2, Math.max(-8.2, to.x));
+    const e = to.z - P.z; if (Math.hypot(to.x - P.x, e) < gap - 0.05) to.x = P.x + (dx < 0 ? -1 : 1) * Math.sqrt(Math.max(0.1, gap * gap - e * e)); } // 後面是櫃檯退不了：改站到側面
   return to;
 }
+const TIE = { g: new THREE.BoxGeometry(0.055, 0.008, 1), m: new THREE.MeshStandardMaterial({ color: 0x0f6b4c, roughness: 0.7 }) };
 const things = {
   passbook: () => Props.makePassbook(), coinbag: () => Props.makeCoinBag(), ticket: () => { const t = Props.makeTicket(); t.scale.setScalar(1.6); return t; },
   umbrella: () => Props.makeUmbrella(), drink: () => Props.makeDrinkCup(),
@@ -127,8 +129,15 @@ export class Acts {
     const { p, c } = a, g = p.group.position, z0 = g.z, out = g.z < 0; a.set = true;
     this.#faceYou(c, p); p.setAction('rage_grab');
     this.#later(0.2, () => { this.#sound('揪領帶', 'cloth_rustle', this.s.camera.position, { volume: 1, force: true }); this.#shake(0.9, 0.022); this.rig?.yank?.(1.1); });
-    a.step = () => { if (out) g.z = z0 + 0.22 * ease(a.t / 0.25) * (1 - ease((a.t - 1.1) / 0.4)); if (a.t > 1.5) { if (out) g.z = z0; this.#rest(a); } };
+    // 你的領帶：從他拳頭拉到你下巴底下
+    const tie = this.tie = new THREE.Mesh(TIE.g, TIE.m), cam = this.s.camera, h = new THREE.Vector3(), n = new THREE.Vector3(); tie.visible = false; this.s.scene.add(tie);
+    const pull = () => {
+      p.getHandPosition(h, 1); n.set(0, -0.34, -0.16).applyQuaternion(cam.quaternion).add(cam.position);
+      tie.visible = a.t > 0.18 && a.t < 1.25; tie.position.copy(h).add(n).multiplyScalar(0.5); tie.up.set(0, 1, 0); tie.lookAt(n); tie.scale.z = h.distanceTo(n) + 0.12; if (a.t > 1.25) this.#untie();
+    };
+    a.step = () => { pull(); if (out) g.z = z0 + 0.22 * ease(a.t / 0.25) * (1 - ease((a.t - 1.1) / 0.4)); if (a.t > 1.5) { if (out) g.z = z0; this.#rest(a); } };
   }
+  #untie() { this.tie?.removeFromParent(); this.tie = null; }
   // 抓起手邊的東西丟你
   _throw_at_you(a) {
     const { p, c } = a, kind = a.kind ?? pick(['passbook', 'coinbag', 'passbook']); a.set = true;
@@ -202,7 +211,7 @@ export class Acts {
   land() { const d = this.drop; if (!d) return; this.drop = null; d.p.group.position.y = 0; d.p.group.position.z = d.to; this.wall(d.p); }
   // 戲演完或被打斷：姿勢還原。人在櫃檯裡的話留在原地，由叫的人安排（crowd.leave、requeue 會自己從側門出去）
   stop() {
-    this.timers.length = 0;
+    this.timers.length = 0; this.#untie();
     const a = this.cur; if (a) { if (!a.over || a.hold) this.#letGo(a); if (a.speed) a.c.speed = a.speed; if (a.p.group.position.z < INSIDE && !this.drop) this.wall(a.p); }
     for (const o of this.pals) if (!o.dead && o.state === 'waiting') this.s.crowd.sendHome?.(o);
     this.pals.length = 0; this.rig?.peek?.(false); this.cur = null; this.rig = null;

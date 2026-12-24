@@ -178,6 +178,9 @@ export class Player {
   // 鏡頭小晃（被東西丟到之類）
   shake(sec = 0.35, amp = 0.05) { this.shakeT = sec; this.shakeAmp = amp * (this.calm?.() ? 0.2 : 1); }
 
+  // 被人推、揪、打：往 dir 退、sec 秒內站不穩（走得慢、畫面晃），最多 1.2 秒
+  knock(dir, speed = 3, sec = 0.5) { this.kx = dir.x * speed; this.kz = dir.z * speed; this.stunT = this.stunMax = Math.min(1.2, sec); this.guideT = 0; }
+
   look(dx, dy) {
     this.yaw -= dx;
     this.pitch = THREE.MathUtils.clamp(this.pitch - dy, -1.1, 0.9);
@@ -249,13 +252,15 @@ export class Player {
       }
     }
     this.moving = Math.hypot(vx, vz) > 0.1;
+    if (this.stunT > 0) { this.stunT -= dt; vx = vx * 0.35 + this.kx; vz = vz * 0.35 + this.kz; const f = Math.exp(-6 * dt); this.kx *= f; this.kz *= f; }
     [this.pos.x, this.pos.z] = this.#collide(this.pos.x + vx * dt, this.pos.z + vz * dt);
     this.bob += this.moving ? dt * 9 : 0;
 
     this.camera.position.set(this.pos.x, EYE + Math.sin(this.bob) * 0.025, this.pos.z);
     if (this.shakeT > 0) { this.shakeT -= dt; const a = this.shakeAmp * Math.min(1, this.shakeT * 4); this.camera.position.x += (Math.random() - 0.5) * a; this.camera.position.y += (Math.random() - 0.5) * a; }
     this.camera.rotation.order = 'YXZ';
-    this.camera.rotation.set(this.pitch, this.yaw, 0);
+    const reel = this.stunT > 0 ? this.stunT / this.stunMax * (this.calm?.() ? 0.02 : 0.11) : 0;
+    this.camera.rotation.set(this.pitch + reel * 0.6, this.yaw, reel ? Math.sin(this.stunT * 13) * reel : 0);
     this.#animateHands(dt, t);
   }
 

@@ -197,6 +197,18 @@ node tools/build-motion-stage.mjs        # 動作展示頁包成一個 html（di
 
 檢查：`node tools/scene-logic.mjs` 不開瀏覽器，1 秒走完全部劇本的每一條路；`node tools/scene-test.mjs [網址]` 先跑它，再在真的畫面演 8 段、試各種中斷（`ONLY=show`、`ONLY=break` 可以分開並行）。拍照錄影用 `tools/shoot-scene.mjs`。
 
+## 奧客發作（src/game/rage.js，延後載入）
+- 誰會：一般客人裡扣掉長輩、事件庫標 `protected` 的、快哭的（`Rage.can`）。大約一半。弱勢的人走原本的反應表。
+- 怎麼惹到：丟他、蓋他、亂退件、廣播唸他、一直戳他、讓他等到沒耐心、開場就兇他。第一下輕的先照反應表演，之後都歸 rage.js。
+- 四級只升不降：1 嘴 → 2 拍桌、掃桌面、丟東西 → 3 闖（側門、翻櫃檯、躺地上、叫人圍）→ 4 動手（推、揪領帶、打、砸螢幕）。你正在幫他辦事時會暫停。
+- 個性六種（`BY_ARCH` 決定誰比較像哪種）：bomb、sly、victim、leader、flop、runner。測試可用 `react.rage.only = 'bomb'` 指定。
+- 櫃檯裡同時最多 3 位（`MAX_IN`）；打到你之後全部的人至少隔 4.5 秒才會再打到（`MERCY`）；一次站不穩最多 1.2 秒（`player.knock`）。
+- 怎麼走：倒地三次（beaten）、連打很多下（scared，機率）、鬧 26～38 秒後阿龍架走（guard）或襄理送贈品（won）、打了就跑（hitrun）、打烊（closed）。不甘心的過幾分鐘帶人回來，太晚就在鐵門外等。
+- 給別的檔用：`react.rage.war(c, name)` 馬上動手、`promise(c, name)` 之後回來、`add(c, n)` 惹到他、`busy`、`inside`。警察要把人帶走，直接 `crowd.leave(c)`，rage 會自己收掉。
+- 動作本體在 `rage-acts.js`（跟對手戲共用），台詞在 `rage-lines.js`。
+- 你先開口（`greet.js`）：客人走到窗口先出 2～3 個泡泡，3.5 秒沒選自動講第一句；直接去按東西等於講了招呼。長輩和弱勢只有好好講的選項。測試要關掉就在網址加 `greet=off`、`rage=off`。
+- 檢查 `node tools/rage-test.mjs`；改前改後的數字 `node tools/rage-report.mjs`；錄影 `tools/shoot-rage.mjs`。
+
 ## 人物動作怎麼分層
 - `src/characters/motion.js`：基本動作和走路，每格算出「想要的姿勢」。
 - `src/characters/performance.js`（延後載入）：蓋在上面的演技。罵人和各種情緒的手勢表 `G`、每種人的習慣 `KINDS`、沒講話時的小動作 `HABITS`、被打踉蹌 `reel`、倒地和爬起 `fall`。加新招式就在 `G` 加一筆，再放進 `MOODS` 的清單。

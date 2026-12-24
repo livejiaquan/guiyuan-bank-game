@@ -62,6 +62,7 @@ export class Pace {
     if (s.bossBusy || !['office', 'returning'].includes(s.bossState)) return 'boss';
     if (s.crowd.list.some((c) => c.kin && c.state === 'visitor')) return 'family';
     if (s.rusher?.state === 'entering' && s.crowd.list.includes(s.rusher)) return 'rusher';
+    if (s.react.rage?.busy) return 'riot';
     if (this.riotUntil > this.now || s.react.mayhem.catches?.acts.length) return 'riot';
     return null;
   }

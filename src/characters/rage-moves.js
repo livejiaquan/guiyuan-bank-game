@@ -30,8 +30,8 @@ addMotions({
   // 揪住領帶往自己這邊扯
   rage_grab(pose, time) {
     const k = ease(time, 0, 0.18), yank = ease(time, 0.26, 0.42), s = Math.sin(time * 19) * 0.02 * yank;
-    pose.lean = 0.4 * k - 0.14 * yank; pose.nod = -0.2; pose.jut = 0.05;
-    pose.rx = 0.05 + s; pose.ry = mix(0.4, 0.52, k); pose.rz = mix(0.2, 0.52, k) - 0.16 * yank;
+    pose.lean = 0.2 * k - 0.12 * yank; pose.nod = -0.12; pose.jut = 0.04;
+    pose.rx = 0.05 + s; pose.ry = mix(0.4, 0.6, k); pose.rz = mix(0.2, 0.5, k) - 0.14 * yank;
     pose.lx = -0.24; pose.ly = mix(restY, 0.6, yank); pose.lz = mix(0.05, 0.12, yank);
   },
   // 兩手往前猛推

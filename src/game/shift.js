@@ -79,6 +79,7 @@ export class Shift {
       leds: () => this.#leds(),
       bossReturn: (ms) => this.#bossReturn(ms),
       snap: (text, d = 0.15) => this.#scheduleSnap(text, d),
+      drop: () => this.#drop(),
     };
     this.react = new Reactions(this, kit);
     this.police = new Police(this, this.react, kit); // 巡簽、報案、警民連線、阻詐護鈔
@@ -399,7 +400,7 @@ export class Shift {
         this.voice.say({ group, speaker: c.voice, person: c.person, name: `A${c.number}`, at: this.#head(c) });
       }
     };
-    if (seen) {
+    if (this.react.greet?.start(svc, opening, seen)) { /* 你先開口，他才接話（greet.js） */ } else if (seen) {
       this.voice.say({ name: `A${c.number}`, text: seen.line, person: c.person, at: this.#head(c) });
       this.afterTimers.push({ t: 4.2, fn: () => { if (this.svc === svc && svc.stepIndex === 0) opening(); } });
     } else opening();
@@ -568,7 +569,7 @@ export class Shift {
   #tickWaiting(svc) {
     const c = svc.customer, p = c.person, who = `A${c.number}`;
     const stage = svc.patience <= 0 ? 5 : svc.patience < 0.2 ? 4 : svc.patience < 0.4 ? 3 : svc.patience < 0.6 ? 2 : svc.patience < 0.8 ? 1 : 0;
-    if (stage <= (svc.warned ?? 0)) return;
+    if (stage <= (svc.warned ?? 0) || c.rage) return;
     svc.warned = stage;
     const soft = /眼眶|快哭|客氣|裝沒事/.test(svc.event.emo ?? '') || svc.event.protected;
     const act = (a, fb) => { if (svc.scamPhone && !svc.phoneSmashed) return; p.setAction(fb); p.setAction(a); };
@@ -593,6 +594,7 @@ export class Shift {
         say({ group: 'cust_slam', spice: 2, mood: 'furious', interrupt: true });
       }
     } else {
+      if (this.react.rage?.add(c, 2)) return; // 奧客等到沒耐心：不走，開始鬧（rage.js）
       // 等到走人。會不會客訴看人：有人摸摸鼻子走了，有人出門就打 0800
       this.#applyFx(svc.event.choices.lazy_or_risky?.fx);
       if (soft) {
@@ -658,7 +660,7 @@ export class Shift {
     if (a === 'quick:bento') return this.lunch.step(); // 舊鍵名：午餐的下一步
     if (a === 'quick:dm') return this.#pushDm();
     if (a === 'useRelease') return this.#release();
-    if (a === 'use') return this.#use();
+    if (a === 'use') { this.react.greet?.quick(this.hover?.id); return this.#use(); }
   }
 
   #hover(ndc = { x: 0, y: 0 }) {
@@ -1760,6 +1762,7 @@ export class Shift {
     }
     if (!er && !this.#outside()) { const lg = this.lunch.goal(svc); if (lg) ({ goal, icon, kind, mark, tgt } = lg); } // 午餐流程的指路（WP-C）
     if (this.phase === 'closing' && !svc) { goal = '鐵門拉下了，等抓帳…'; icon = '🔒'; kind = 'wait'; mark = null; }
+    { const rg = this.react.rage?.goal(); if (rg) ({ goal, icon, kind, mark, tgt } = rg); if (this.react.greet?.on) mark = null; } // 有人衝進來了（rage.js）
     p.autoTarget = tgt;
     // 自動走到了就停（免得一直鎖住視角）
     if (tgt && p.guideT > 1 && !er?.walkUse && !tgt.pos.via && Math.hypot(p.pos.x - tgt.pos.x, p.pos.z - tgt.pos.z) < 0.25) p.guideT = 0.4; // 繞路的中途點（via）不算到

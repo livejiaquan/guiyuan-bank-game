@@ -20,7 +20,7 @@ async function open(chill, extra = 0) {
   }, +(process.env.SEED ?? 0) + extra * 100);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => { if (!/Pointer Lock/.test(e.message)) errors.push(`${chill ? '請假' : '一般'}：${e.message}`); });
-  await page.goto(base + '?shot=play&quality=low' + (chill ? '' : '&absurd=none'), { waitUntil: 'networkidle' });
+  await page.goto(base + '?shot=play&quality=low&greet=off&rage=off' + (chill ? '' : '&absurd=none'), { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.__game?.shift?.phase === 'shift', null, { timeout: 90000 });
   if (chill) await page.evaluate(() => { document.getElementById('chill').checked = true; window.__game.startShift(); });
   await page.waitForFunction((c) => { const s = window.__game.shift; return s.phase === 'shift' && !!s.s.chill === c && s.react.mayhem.world?.ready && s.react.mayhem.catches; }, chill, { timeout: 120000 });
