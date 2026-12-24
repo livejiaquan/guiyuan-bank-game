@@ -14,8 +14,21 @@ export const LABEL = {
 };
 export const BIG = ['scene', 'absurd', 'boss', 'police', 'family', 'rusher', 'chaos', 'audit'];
 
-export async function run(browser, base, mode, seed, { query = '', store = null, setup = null } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 200, height: 120 } });
+// 25 秒沒有任何回應就印出頁面停在哪一行、關掉重來一次；連續三次都這樣就當作失敗（不要默默蓋掉遊戲真的當掉的情況）
+export async function run(browser, base, mode, seed, o = {}) {
+  for (let n = 1; ; n++) {
+    const ctx = await browser.newContext({ viewport: { width: 200, height: 120 } }), beat = { t: Date.now() };
+    let iv; const stuck = new Promise((_, no) => { iv = setInterval(async () => {
+      if (Date.now() - beat.t < 25000) return;
+      clearInterval(iv); let at = '（問不到）';
+      try { const d = await ctx.newCDPSession(ctx.pages()[0]); await d.send('Debugger.enable'); at = await Promise.race([new Promise((r) => { d.on('Debugger.paused', (e) => r(e.callFrames.slice(0, 6).map((f) => `${f.functionName || '(anon)'}:${f.location.lineNumber}:${f.location.columnNumber}`).join(' < '))); d.send('Debugger.pause'); }), new Promise((r) => setTimeout(r, 4000, '頁面閒著，沒有程式在跑'))]); } catch { /* 頁面已經關了 */ }
+      no(new Error(`${mode} #${seed} 25 秒沒回應，停在 ${at}`));
+    }, 1000); });
+    try { return await Promise.race([play(ctx, beat, base, mode, seed, o), stuck]); } catch (e) { console.log(`  ${e.message.split('\n')[0]}${n < 3 ? '，重跑這一局' : ''}`); if (n >= 3) throw e; } finally { clearInterval(iv); await ctx.close().catch(() => {}); }
+  }
+}
+
+async function play(ctx, beat, base, mode, seed, { query = '', store = null, setup = null } = {}) {
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', (e) => { if (!/Pointer Lock/.test(e.message)) errors.push(e.message); });
   page.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) errors.push(m.text()); });
@@ -42,7 +55,7 @@ export async function run(browser, base, mode, seed, { query = '', store = null,
       if (s.phase === 'audit') { on.add('audit'); return on; }
       if (s.sceneplay && !s.sceneplay.over) on.add('scene:' + (s.sceneplay.def?.id ?? ''));
       for (const e of s.absurd?.active ?? []) if (!e.over && !e.away && e.state !== 'wait') on.add('absurd:' + e.name);
-      if (s.bossState !== 'office' && !['clock', 'scene', 'returning'].includes(s.bossState)) on.add('boss');
+      if (s.bossState !== 'office' && !['clock', 'scene', 'vault', 'returning'].includes(s.bossState)) on.add('boss');
       const job = s.police.job; if (job && !job.leaving) on.add(job.type === 'patrol' ? 'patrol' : 'police:' + job.type);
       if (s.crowd.list.some((c) => c.state === 'visitor' && /家人/.test(c.label ?? c.who ?? '') )) on.add('family');
       const r = s.rusher; if (r && s.crowd.list.includes(r) && r.state === 'entering') on.add('rusher');
@@ -80,7 +93,8 @@ export async function run(browser, base, mode, seed, { query = '', store = null,
       return sub(who, text, n, line, ...a);
     };
   });
-  await page.waitForFunction(() => window.__game.shift.absurd && window.__game.shift.react.mayhem.world?.ready, null, { timeout: 60000 });
+  // rAF 已經換成假的，waitForFunction 會等不到，自己一次一次問
+  for (let i = 0; i < 300 && !await page.evaluate(() => !!(window.__game.shift.absurd && window.__game.shift.react.mayhem.world?.ready)); i++) await new Promise((r) => setTimeout(r, 100));
   for (let i = 0; i < 3000; i++) {
     const done = await page.evaluate((mode) => {
       const g = window.__game, s = g.shift, P = g.player, T = window.__pace, V = P.pos.constructor;
@@ -106,13 +120,13 @@ export async function run(browser, base, mode, seed, { query = '', store = null,
       }
       return false;
     }, mode);
+    beat.t = Date.now();
     if (done) break;
   }
   const out = await page.evaluate(() => {
     const T = window.__pace, s = window.__game.shift; for (const [k, a] of T.open) T.spans.push({ k, a, b: T.now });
-    return { spans: T.spans, len: +T.now.toFixed(1), served: s.s.served, ending: window.__game.ending, closing: s.ledger.timeline.filter((e) => e.kind === 'cash_diff' || e.kind === 'cash_ok').length > 0, log: s.pace?.log ?? null, store: { ...localStorage } };
+    return { spans: T.spans, len: +T.now.toFixed(1), served: s.s.served, ending: window.__game.ending, ledger: s.ledger.timeline.map((e) => [e.kind, e.text]), log: s.pace?.log ?? null, store: { ...localStorage } };
   });
-  await ctx.close();
   return { mode, seed, errors, ...out };
 }
 

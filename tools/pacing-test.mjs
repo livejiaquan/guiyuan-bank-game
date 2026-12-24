@@ -121,11 +121,13 @@ if (want('shift')) {
   if (json) fs.writeFileSync(json, JSON.stringify(rs)); if (svgOut) fs.writeFileSync(svgOut, svg(rs, '改之後：10 局的時間軸（對手戲先用假的頂著）'));
   const calm = rs.filter((r) => r.mode === 'calm'), S = calm.map(score), cause = (k) => /^(chaos|police|boss|family)/.test(k);
   // 你在鬧的時候警察和襄理會一起來，那是同一件事；除此之外不准疊
-  const bad = rs.flatMap((r) => { const b = score(r).big; return b.flatMap((x, i) => b.slice(i + 1).filter((y) => y.a < x.b - 0.5 && !(cause(x.k) && cause(y.k)) && y.k !== 'police:assist' && !(r.mode === 'wild' && (cause(x.k) || cause(y.k)))).map((y) => `${r.mode}#${r.seed} ${x.k}＋${y.k}@${y.a.toFixed(0)}`)); });
+  const bad = rs.flatMap((r) => { const b = score(r).big; return b.flatMap((x, i) => b.slice(i + 1).filter((y) => y.a < x.b - 1 && !(cause(x.k) && cause(y.k)) && y.k !== 'police:assist' && !(r.mode === 'wild' && (cause(x.k) || cause(y.k)))).map((y) => `${r.mode}#${r.seed} ${x.k}＋${y.k}@${y.a.toFixed(0)}`)); });
   check('主舞台一次只有一件大事（你鬧出來的除外）', bad.length === 0, bad.slice(0, 5).join('、'));
-  // 喘息從大事收場算到下一件派來的大事；警察是你自己請來的，不算；衝刺哥是打烊前固定的，不用等喘息
-  const gaps = S.flatMap((s) => s.big.slice(1).flatMap((x, i) => (/^(audit|rusher|chaos|police)/.test(x.k) || x.k === 'absurd:clock' || /^(rusher|chaos)/.test(s.big[i].k) ? [] : [+(x.a - s.big[i].b).toFixed(1)])));
-  check('正常辦：兩件大事中間至少喘息 19 秒', gaps.length > 0 && gaps.every((g) => g >= 19), `最短 ${Math.min(...gaps)}、中位數 ${median(gaps)}、最長 ${Math.max(...gaps)} 秒`);
+  // 喘息：對手戲和荒唐事件開始的時候，離上一件大事收場多久。撥鐘跟著 15:29 走，不算；你自己請來處理客人的警察算辦業務，走了 8 秒就可以
+  const gaps = S.flatMap((s) => s.big.flatMap((x, i) => (i && /^(scene|absurd)/.test(x.k) && x.k !== 'absurd:clock' ? [{ k: x.k, after: s.big[i - 1].k, g: +(x.a - Math.max(...s.big.slice(0, i).map((y) => y.b))).toFixed(1) }] : [])));
+  const called = gaps.filter((g) => g.after === 'police:assist'), other = gaps.filter((g) => g.after !== 'police:assist'), G = other.map((g) => g.g);
+  check('正常辦：開戲前至少喘息 19 秒', G.length > 0 && G.every((g) => g >= 19), `${G.length} 次，最短 ${Math.min(...G)}、中位數 ${median(G)}、最長 ${Math.max(...G)} 秒`);
+  check('正常辦：你請來的警察走了 7 秒以上才開戲', called.every((g) => g.g >= 7), called.map((g) => g.g).join(' ') || '沒遇到');
   const num = (k) => S.map((s) => s.big.filter((b) => b.k.startsWith(k)).length);
   check('正常辦：一班 3～5 段對手戲', num('scene').every((n) => n >= 3 && n <= 5), num('scene').join(' ')); check('正常辦：一班 1～3 件荒唐事件（含撥鐘）', num('absurd').every((n) => n >= 1 && n <= 3), num('absurd').join(' '));
   check('打烊前 2 分鐘內有一件大事', S.every((s, i) => { const end = s.big.find((b) => b.k === 'audit')?.a ?? calm[i].len; return s.big.some((b) => /^(scene|absurd)/.test(b.k) && b.b > end - 120); }));

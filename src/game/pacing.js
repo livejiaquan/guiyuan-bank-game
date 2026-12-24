@@ -56,7 +56,7 @@ export class Pace {
     if (this.run) return `scene:${this.run.id}`;
     if (s.sceneplay && !s.sceneplay.over) return 'scene';
     const e = s.absurd?.active.find((x) => !x.over && !x.offstage); if (e) return `absurd:${e.name}`;
-    if (P.job && P.job.type !== 'patrol' && !P.job.leaving) return 'police';
+    if (P.job && P.job.type !== 'patrol' && !P.job.leaving) return ['assist', 'rowdy'].includes(P.job.type) ? 'police:called' : 'police';
     if (s.bossBusy || !['office', 'returning'].includes(s.bossState)) return 'boss';
     if (s.crowd.list.some((c) => c.kin && c.state === 'visitor')) return 'family';
     if (s.rusher?.state === 'entering' && s.crowd.list.includes(s.rusher)) return 'rusher';
@@ -124,7 +124,8 @@ export class Pace {
     if (this.on) {
       if (this.on !== was) this.#note(`▶ ${this.on}`);
     } else if (was) {
-      this.restAt = this.now + rnd(...REST);
+      // 你請來處理客人的警察是辦業務的一部分，不是高潮：人走了停一下就好
+      this.restAt = Math.max(this.restAt, this.now + (was === 'police:called' ? 8 : rnd(...REST)));
       this.#note(`■ ${was}`);
       this.item = null; // 重新算下一件排什麼、排在什麼時候
     }
@@ -136,8 +137,8 @@ export class Pace {
     this.#pantry();
     this.item ??= this.#next();
     const it = this.item;
-    if (!it || this.now < it.at || this.hold || (this.small && this.now < it.at + SMALL_WAIT)) return;
-    if (this.#soon() && this.now < it.at + 45) return;
+    if (!it || this.now < it.at - (s.svc || this.now < 25 ? 0 : 6) || this.resting || this.hold || (this.small && this.now < it.at + SMALL_WAIT)) return;
+    if (this.#soon() && this.now < it.at + 25) return;
     if (it.type === 'boss') { this.item = null; this.plan.splice(this.plan.indexOf(it), 1); if (s.bossState === 'office' && !s.bossBusy) { this.bossGo = true; s.bossTimer = 0; this.#take(it.id, 2); } return; }
     if (it.type === 'absurd') { this.item = null; this.plan.splice(this.plan.indexOf(it), 1); this.#take(it.id, 3); s.absurd.cue(it.id); return; }
     if (!s.svc) this.#play(it); // 手上這位辦完才演：下一位走上來的就是他
@@ -177,6 +178,7 @@ export class Pace {
     const last = picks.find((p) => p.slot === 'closing') ?? [...picks].sort((a, b) => b.heat - a.heat)[0];
     const rest = picks.filter((p) => p !== last).sort((a, b) => a.heat + Math.random() - b.heat - Math.random());
     if (rest.length > 1 && rest[0].type !== 'scene') [rest[0], rest[1]] = [rest[1], rest[0]];
+    { const i = rest.findIndex((p) => p.type === 'absurd'); if (i > 2) rest.splice(1 + Math.floor(Math.random() * 2), 0, rest.splice(i, 1)[0]); } // 第一件荒唐事件放前半，免得最後排不下被砍
     if (last) last.final = true;
     return last ? [...rest, last] : rest;
   }
@@ -199,7 +201,7 @@ export class Pace {
     if (!it && !fin) return this.plan.filter((x) => x.after).sort((a, b) => a.after - b.after).map((x) => Object.assign(x, { at: Math.max(from, x.after) }))[0] ?? null;
     if (!it) { fin.at = Math.max(from, stop - fin.sec - 12); return fin; }
     // 多出來的時間平均分給每個空檔（跑腿、巡簽、下午茶在這裡），整班才不會前面擠後面空
-    const todo = this.plan.length, need = this.plan.reduce((n, x) => n + x.sec, 0) + todo * (REST[1] + 10); // 10：等手上這位辦完
+    const todo = this.plan.length, need = this.plan.reduce((n, x) => n + x.sec, 0) + todo * (REST[1] + 10) + (this.left > 200 ? 80 : 0); // 10：等手上這位辦完；80：你請警察來之類的事會用掉的時間，先留著
     const spare = Math.max(0, Math.min(30, (stop - from - need) / todo));
     it.at = this.log.some((x) => x.what[0] === '▶') ? from + spare * rnd(0.7, 1.1) : Math.max(from, rnd(...FIRST));
     return it;

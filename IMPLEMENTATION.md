@@ -149,6 +149,18 @@ node tools/build-motion-stage.mjs        # 動作展示頁包成一個 html（di
 ```
 測試的第一個參數都可以帶網址（`playtest.mjs` 是第二個）；需要本機有 Chromium，路徑用 `CHROME` 指定。
 
+## 節奏總管（src/game/pacing.js，延後載入）
+
+參考 Left 4 Dead 的 AI Director：鋪陳 → 高潮 → 喘息。會自己冒出來的事，動手前都要問 `shift.ok(kind)`：1 可以、0 先等（下一格再問）、-1 算了。玩家主動做的事、因為玩家鬧事來的警察和警衛，不要問，直接做。
+
+- 主舞台一次一件大事：對手戲、荒唐事件、襄理走出來、警察處理事情、家屬上門、15:29 衝刺哥、玩家在鬧。結束後喘息 20～35 秒。場上有什麼是每格看狀態看出來的（`#onStage`），事件不用自己還位子；事件暫時不在場（搶匪回去補影本、襄理還沒去撥鐘）就給它一個 `offstage`。
+- 小事（跑腿、巡簽、珮珮姐離座或推客人、下午茶、2 號叫號、閒聊）只在喘息完、離下一件大事還夠久的時候來，一次一件。
+- 一班的節目：3～4 段對手戲、1～2 件荒唐事件、時間夠再加襄理巡視一次；最重的排在打烊前。排不下先砍巡視和荒唐事件，不壓縮喘息。
+- 對手戲從 `shift.playScene(id, {})` 進去，等它回傳 outcome（`busy` 就 4 秒後再試）；沒有這個函式就只排荒唐事件。演完讀 `shift.scenes`（`done`、`flags`、`later`）。旗標、演過幾次、上一班演過哪些、說好會再來的，存在 localStorage `guiyuan.story`。
+- 排程表 `src/data/scene-plan.json` 由劇本產生，劇本改了要重跑 `node tools/build-scene-plan.mjs`。
+- 網址有 `?absurd=` 時總管整個放行，事件照原本的方式觸發，也不排對手戲。
+- 量測：`node tools/pacing-report.mjs [url]`（只看遊戲狀態，改版前後可以直接比）；測試：`node tools/pacing-test.mjs [url] [rules,story,shift]`。
+
 ## 人物動作怎麼分層
 - `src/characters/motion.js`：基本動作和走路，每格算出「想要的姿勢」。
 - `src/characters/performance.js`（延後載入）：蓋在上面的演技。罵人和各種情緒的手勢表 `G`、每種人的習慣 `KINDS`、沒講話時的小動作 `HABITS`、被打踉蹌 `reel`、倒地和爬起 `fall`。加新招式就在 `G` 加一筆，再放進 `MOODS` 的清單。
