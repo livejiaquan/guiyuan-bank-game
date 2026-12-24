@@ -447,6 +447,10 @@ const { CHASE_LINES } = await import(pathToFileURL(path.join(GAME, 'chase-lines.
 const CHASE_WHO = { cop: ['police'], peipei: ['coworker'], boss: ['boss'], guard: ['guard'], crowd: CUSTOMER };
 for (const [id, part] of Object.entries(CHASE_LINES)) for (const [text] of Array.isArray(part) ? part : Object.values(part).flat()) add(text, CHASE_WHO[id], 'chase-lines.js', PRI[CHASE_WHO[id][0]] ?? 5);
 
+// 保釋過場（bail-lines.js）：格式一樣，多一個 self＝你自己選的回答
+const { BAIL_LINES } = await import(pathToFileURL(path.join(GAME, 'bail-lines.js')));
+for (const [id, part] of Object.entries(BAIL_LINES)) for (const [text] of Object.values(part).flat()) add(text, id === 'self' ? ['self'] : CHASE_WHO[id], 'bail-lines.js', id === 'self' ? 2 : PRI[CHASE_WHO[id][0]] ?? 5);
+
 // 奧客鬧起來的（game/rage-lines.js）：罵的用 _mad 的聲音，跟 rage.js 的 CALM 同一份名單；你先開口的那幾句還沒錄的才收
 const { RAGE, STAFF_SAY, GREET } = await import(pathToFileURL(path.join(GAME, 'rage-lines.js')));
 for (const [k, L] of Object.entries(RAGE)) for (const t of L) add(t, /^(sneak|won|scared|beaten|victim)$/.test(k) ? CUSTOMER : CUSTOMER.map((v) => `${v}_mad`), 'rage-lines.js', 3);

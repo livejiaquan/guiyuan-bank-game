@@ -10,6 +10,7 @@ import { textKey } from '../src/audio/voice-id.js';
 import { SWEARS, spoken, plain } from '../src/talk/swears.js';
 import * as T from '../src/game/reaction-tables.js';
 import { CHASE_LINES } from '../src/game/chase-lines.js';
+import { BAIL_LINES } from '../src/game/bail-lines.js';
 import { openingLineFor, askReplyFor } from '../src/game/events.js';
 
 const read = (p) => JSON.parse(fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8'));
@@ -64,8 +65,11 @@ const CHASE_EMO = { stop: ['angry', 3], enter3: ['angry', 3], grab: ['scared', 2
   victim: ['furious', 2], nosy: ['smug', 2], crowd_walk: ['smug', 2], scream: ['scared', 3] };
 const chase = new Map();
 for (const [id, part] of Object.entries(CHASE_LINES)) for (const [g, rows] of Object.entries(Array.isArray(part) ? { [id]: part } : part)) for (const [text, how] of rows) { const [emotion, intensity] = CHASE_EMO[`${id}_${g}`] ?? CHASE_EMO[g]; chase.set(text, { emotion, intensity, how }); }
+// 保釋過場：同一種寫法
+const BAIL_EMO = { ask: ['neutral', 1], noted: ['complain', 1], out: ['neutral', 1], again: ['complain', 1], againWalk: ['neutral', 1], ask0: ['complain', 1], ask1: ['complain', 1], wave: ['neutral', 3], water: ['complain', 1], sorry: ['polite', 3], nag: ['complain', 2], bandage: ['angry', 1], back: ['smug', 2] };
+for (const part of Object.values(BAIL_LINES)) for (const [g, rows] of Object.entries(part)) for (const [text, how] of rows) { const [emotion, intensity] = BAIL_EMO[g]; chase.set(text, { emotion, intensity, how }); }
 function direct(voice, text) {
-  if (chase.has(text) && !NOTES.lines[text]) { const c = chase.get(text); return { persona: who(voice), ...c, how: voice === 'police' && c.intensity === 3 ? `現場失控，這句要真的吼出來，又急又硬，不要平穩；${c.how}` : c.how, basis: 'reviewed' }; }
+  if (chase.has(text) && !NOTES.lines[text]) { const c = chase.get(text); return { persona: who(voice), ...c, how: voice === 'police' && c.intensity === 3 && c.emotion !== 'neutral' ? `現場失控，這句要真的吼出來，又急又硬，不要平穩；${c.how}` : c.how, basis: 'reviewed' }; }
   const g = guess(voice, text), note = NOTES.lines[text];
   if (!note) return g;
   const persona = who(voice, note.persona ?? g.persona), { emotion, intensity, how } = note[persona] ?? note;
