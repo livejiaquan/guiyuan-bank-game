@@ -420,7 +420,7 @@ export class Goat {
     }
   }
   // 防身用品：打不死，被打到就暴衝（weapons.js 的 #strike）
-  thing() { return this.goatGone ? null : { at: hitAt.set(this.gp.x + Math.sin(this.heading) * 0.12, 0.55 + this.rear * 0.4, this.gp.z + Math.cos(this.heading) * 0.12), r: 0.42, aim: true }; }
+  thing() { return this.goatGone ? null : { at: hitAt.set(this.gp.x + Math.sin(this.heading) * 0.12, 0.55 + this.rear * 0.4, this.gp.z + Math.cos(this.heading) * 0.12), r: 0.42, aim: true, obj: this.goat }; }
   struck() {
     if (this.gs === 'rampage') { this.shakeT = 0.4; this.#bleat(1, 0.75); this.rampT = Math.min(this.rampT, 14); return; } // 已經在衝了：再多衝一陣子
     this.angry = 2; this.shakeT = 0.5; this.#loose('shot');

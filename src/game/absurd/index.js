@@ -9,7 +9,7 @@
 //
 // 跟武器（mayhem/weapons.js、cleanup.js）的接點：
 //   extras()    不在人群名單裡、但打得到的人（陪搶匪的員警、珍奶工程師）
-//   things()    打不死但會有反應的東西：事件的 thing() 回 { at, r }，被打到呼叫 struck()（羊、神像）
+//   things()    打不死但會有反應的東西：事件的 thing() 回 { at, r, obj }（obj 是模型），被打到呼叫 struck()（羊、神像）
 //   onDead()    事件帶來的客人倒下了，由事件自己收場；倒下的人之後歸 cleanup.js 管（收屍、拖走）
 //   handOver()  員警看到你開槍，不陪搶匪等了，交給 police.js
 import * as THREE from 'three';

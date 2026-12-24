@@ -248,7 +248,9 @@ export class Weapons {
     if (!W || this.cd > 0 || this.reloading > 0 || this.jamT > 0 || this.raise < 0.6) return;
     const cam = s.camera, o = cam.getWorldPosition(new THREE.Vector3()), d = s.player.forward(new THREE.Vector3()).normalize();
     this.#assist(o, d, W);
-    const hit = this.#trace(o, d, W.reach, W.melee);
+    const hit = this.#trace(o, d, W.reach, W.melee, true);
+    const name = hit?.target?.customer?.event?.who ?? hit?.target?.kind;
+    this.last = { at: hit?.thing ? hit.thing.name : name ?? hit?.name ?? '沒打到', person: hit?.target?.person ?? null, why: hit?.target && this.after.protects(hit.target) ? '弱勢，打不出去' : '' }; // 測試用：這一槍打到誰
     if (hit?.thing) { this.#strike(W, o, d, hit); return; }
     // 弱勢的人：這一下打不出去（卡彈、打結、被阿嬤沒收）
     if (hit?.target && this.after.protects(hit.target)) { this.cd = 0.5; this.jamT = this.after.refuse(hit.target, this.cur, hit) ?? 0; this.#hud(); return; }
@@ -341,12 +343,14 @@ export class Weapons {
   }
 
   #targets() { const x = this.m.s.absurd?.extras(); return x?.length ? [...this.m.projectiles.targets, ...x] : this.m.projectiles.targets; }
-  // 準星附近有人：把方向帶過去（手機帶得多一點）
+  // 準星附近有人：把方向帶過去（手機帶得多一點）。準星已經對著某個人或羊，就只會往他身上帶，不會被拉到隔壁的頭
   #assist(o, d, W) {
     const lim = this.s.player.isTouch ? AIM_ASSIST.touch : AIM_ASSIST.mouse;
+    let on = this.#trace(o, d, W.reach, W.melee, true); if (!on?.seen) on = null;
+    if (on?.thing) return;
     let best = null, bestA = lim;
     for (const t of this.#targets()) {
-      const p = t.person; if (!p.group.visible) continue;
+      const p = t.person; if (!p.group.visible || (on && t.person !== on.target.person)) continue;
       const down = this.m.bodies.isDown(p);
       const q = down ? v1.copy(this.m.bodies.at(p, v3) ?? p.group.position).setY(0.25) : p.getHeadPosition(v1).setY(p.getHeadPosition(v3).y - (W.melee ? 0.25 : 0.02));
       const to = v2.copy(q).sub(o), dist = to.length(); if (dist > W.reach + 0.5 || dist < 0.2) continue;
@@ -354,28 +358,30 @@ export class Weapons {
       if (a < bestA) { bestA = a; best = to.clone(); }
     }
     for (const q of this.m.s.absurd?.things() ?? []) { // 羊也算（神像不算：不幫忙瞄祂）
-      if (!q.aim) continue;
+      if (!q.aim || on) continue;
       const to = v2.copy(q.at).sub(o), dist = to.length(); if (dist > W.reach + 0.5 || dist < 0.2) continue;
       const a = Math.acos(Math.min(1, to.normalize().dot(d))); if (a < bestA) { bestA = a; best = to.clone(); }
     }
-    if (best) d.copy(best);
+    if (best && (!on || this.#trace(o, best, W.reach, W.melee, true)?.target?.person === on.target.person)) d.copy(best); // 他的頭被別人擋住就不帶
   }
 
   // 從 o 往 d 打出去，回最近打到的：{ target, zone, at, dist } 或 { name, nx…, at, dist }（場景）或 null
-  #trace(o, d, reach, melee) {
+  // look：看畫面上準星真的對到誰（結果的 seen），伸出去的手腳也算；霰彈散開的那幾發不用看這麼細
+  #trace(o, d, reach, melee, look = false) {
     const m = this.m;
     let wall = null, wd = reach;
     if (!melee) { // 近戰隔著櫃檯也捅得到，不看場景
       const h = m.world.segment(o.x, o.y, o.z, o.x + d.x * reach, o.y + d.y * reach, o.z + d.z * reach);
       if (h) { wd = h.t * reach; wall = { name: h.name, nx: h.nx, ny: h.ny, nz: h.nz, at: new THREE.Vector3(h.x, h.y, h.z), dist: wd }; }
     }
-    let best = null, bd = wd;
+    const edge = [], found = []; // 射線碰到的每個人（判定範圍比身體胖一點）
     for (const t of this.#targets()) {
       const p = t.person; if (!p.group.visible) continue;
+      let best = null, bd = wd;
       const g = m.bodies.at(p, v3) ?? p.group.position, H = p.height ?? 1.65, r = (p.radius ?? 0.3) + 0.04;
       if (m.bodies.isDown(p)) { // 躺在地上的：一顆貼地的球
         const td = this.#sphere(o, d, v1.set(g.x, g.y + 0.2, g.z), 0.42);
-        if (td !== null && td < bd) { bd = td; best = { target: t, zone: 'body' }; }
+        if (td !== null && td < bd) found.push({ target: t, zone: 'body', dist: td, obj: p.group });
         continue;
       }
       const head = p.getHeadPosition(v1);
@@ -384,16 +390,39 @@ export class Weapons {
       // 身體：直立的圓柱（頭頂以下）
       const top = Math.min(g.y + H, head.y - 0.1);
       const ox = o.x - g.x, oz = o.z - g.z, a = d.x * d.x + d.z * d.z;
-      if (a < 1e-8) continue;
       const b = ox * d.x + oz * d.z, c = ox * ox + oz * oz - r * r, disc = b * b - a * c;
-      if (disc < 0) continue;
-      let tb = (-b - Math.sqrt(disc)) / a; if (tb < 0) tb = 0;
-      const y = o.y + d.y * tb;
-      if (tb < bd && y > g.y - 0.02 && y < top) { bd = tb; best = { target: t, zone: y < g.y + H * 0.45 ? 'legs' : 'body' }; }
+      if (a >= 1e-8 && disc >= 0) {
+        const tb = Math.max(0, (-b - Math.sqrt(disc)) / a), y = o.y + d.y * tb;
+        if (tb < bd && y > g.y - 0.02 && y < top) { bd = tb; best = { target: t, zone: y < g.y + H * 0.45 ? 'legs' : 'body' }; }
+      }
+      if (best) found.push({ ...best, dist: bd, obj: p.group });
+      else if (look && b < 0 && disc + a * (0.35 * (2 * r + 0.35)) >= 0) edge.push({ target: t, base: g.y, H, obj: p.group }); // 差一點點：手腳可能伸到準星上
     }
-    for (const q of this.m.s.absurd?.things() ?? []) { const t = this.#sphere(o, d, q.at, q.r); if (t !== null && t < bd) { bd = t; best = { thing: q.thing }; } }
-    if (best) { best.dist = bd; best.at = o.clone().addScaledVector(d, bd); return best; }
-    return wall;
+    for (const q of this.m.s.absurd?.things() ?? []) { const t = this.#sphere(o, d, q.at, q.r); if (t !== null && t < wd) found.push({ thing: q.thing, dist: t, obj: q.obj }); else if (look && this.#sphere(o, d, q.at, q.r + 0.45) !== null) edge.push({ thing: q.thing, obj: q.obj }); }
+    found.sort((x, y) => x.dist - y.dist);
+    const hit = found.length > 1 || look ? this.#seen(o, d, wd, found, edge) : found[0];
+    if (!hit) return wall;
+    const { obj, ...best } = hit;
+    best.at = o.clone().addScaledVector(d, best.dist);
+    return best;
+  }
+  // 好幾個人的判定範圍疊在一起：準星畫面上真的對著誰就算誰，不會被旁邊的人的隱形邊邊擋掉。都沒對到才算最近的
+  #seen(o, d, reach, found, edge) {
+    const rc = this.ray ??= new THREE.Raycaster(); rc.set(o, d); rc.near = 0.02; rc.far = reach + 0.4; rc.camera = this.s.camera;
+    let best = null, bd = Infinity;
+    for (const f of [...found, ...edge]) {
+      if (!f.obj) continue;
+      f.obj.updateWorldMatrix(true, true);
+      const x = rc.intersectObject(f.obj, true).find((h) => {
+        if (h.object.isSprite || h.object.material?.opacity === 0) return false;
+        for (let n = h.object; n; n = n.parent) if (!n.visible) return false;
+        return true;
+      });
+      if (!x || x.distance >= bd || (f.dist === undefined && x.distance >= reach)) continue;
+      bd = x.distance;
+      best = f.dist !== undefined ? f : f.thing ? { thing: f.thing, dist: bd } : { target: f.target, zone: x.point.y < f.base + f.H * 0.45 ? 'legs' : 'body', dist: bd };
+    }
+    return best ? { ...best, seen: true } : found[0];
   }
   #sphere(o, d, c, r) {
     const ox = o.x - c.x, oy = o.y - c.y, oz = o.z - c.z;
@@ -497,7 +526,7 @@ export class Weapons {
     if ((this.crossT = (this.crossT ?? 0) - raw) <= 0) {
       this.crossT = 0.1;
       const o = s.camera.getWorldPosition(v1.clone()), d = p.forward(new THREE.Vector3());
-      const h = this.#trace(o, d, W.reach, W.melee);
+      const h = this.#trace(o, d, W.reach, W.melee, true);
       this.elCross?.classList.toggle('hot', !!h?.target && !this.after.protects(h.target));
       this.elCross?.classList.toggle('no', !!h?.target && this.after.protects(h.target));
     }

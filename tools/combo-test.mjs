@@ -1,7 +1,7 @@
 // 三條線接在一起的檢查：防身用品 × 荒唐事件 × 來回對打 × 會跑的 1 元。
 // 事件的人被打死要正常收場（不卡班次、不留下羊／零錢／神像）；羊和土地公打不死；搶匪看到你拿槍；東西飛回來時紅鍵不會開槍；
 // 員警、推車不踩過地上的人；時鐘撥回去不會重複巡簽。每組自己一頁、同時跑。
-// node tools/combo-test.mjs [url]    ONLY=robber,officers,goat,coins,temple,boba,rocket,rally,clock,path,coinrun
+// node tools/combo-test.mjs [url]    ONLY=robber,officers,goat,aim,coins,temple,boba,rocket,rally,clock,path,coinrun
 import { chromium } from 'playwright-core';
 const base = process.argv[2] ?? 'http://localhost:5173/', only = process.env.ONLY?.split(',');
 const t0 = Date.now(), checks = [], errors = [];
@@ -26,8 +26,33 @@ const HELPERS = () => {
     async adv(sec) { for (let t = 0; t < sec; t += 1) { g.advance(Math.min(1, sec - t), 0.05); await new Promise((r) => setTimeout(r, 5)); } },
     look(q) { const P = this.P; const dx = q.x - P.pos.x, dz = q.z - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(q.y - 1.62, Math.max(0.05, Math.hypot(dx, dz))); },
     fire(q, w) { this.W.debug('equip', w); this.look(q); g.advance(0.03, 0.03); this.look(q); this.W.debug('ready'); this.P.onAction('throw'); },
+    // 站到打得到的地方：把旁邊每個方向試一遍，挑沒有家具、中間沒有人擋著的（貼在目標旁邊的不算擋）。找不到就等一下再找（有人正走過去）
+    async stand(q, self, r) {
+      for (let n = 0; n < 20; n++) {
+        const at = q(), L = [...g.shift.projectiles.targets.map((t) => t.person), ...this.s.absurd.extras().map((t) => t.person)].filter((p) => p !== self && p.group.visible).map((p) => p.group.position);
+        for (const d of [r, r + 0.2, r + 0.4, r + 0.7]) for (let k = 0; k < 32; k++) {
+          const a = 0.7 + k * Math.PI / 16, x = at.x + Math.sin(a) * d, z = at.z + Math.cos(a) * d;
+          if (z > -1.4 || Math.abs(x) > 8 || g.branch.colliders.some((b) => x > b.minX - 0.3 && x < b.maxX + 0.3 && z > b.minZ - 0.3 && z < b.maxZ + 0.3)) continue;
+          const clear = L.every((p) => { const u = Math.max(0, Math.min((d - 0.4) / d, ((p.x - x) * (at.x - x) + (p.z - z) * (at.z - z)) / (d * d))); return Math.hypot(x + (at.x - x) * u - p.x, z + (at.z - z) * u - p.z) > 0.36; });
+          if (clear) { this.P.pos.set(x, 0, z); return true; }
+        }
+        await this.adv(0.5);
+      }
+      const at = q(); this.noStand = { at: at.toArray().map((v) => +v.toFixed(2)), near: g.shift.crowd.list.filter((c) => c.pos.distanceTo(at) < 2).map((c) => [c.event?.who, c.state, +c.pos.x.toFixed(2), +c.pos.z.toFixed(2)]), blocks: g.branch.colliders.filter((b) => b.minX < at.x + 1.5 && b.maxX > at.x - 1.5 && b.minZ < at.z + 1.5 && b.maxZ > at.z - 1.5).map((b) => [b.minX, b.maxX, b.minZ, b.maxZ].map((v) => +v.toFixed(2))) };
+      return false;
+    },
+    // 記下每一槍打到誰、為什麼打不出去（失敗時跟結果一起印出來）
+    shot() { const W = this.W, L = this.W.last; return L ? `${L.at}${L.why ? '（' + L.why + '）' : ''}` : W.cur ? '沒開槍' : '手上沒武器'; },
     // 走到旁邊、對著頭開槍，打到倒
-    kill(c) { for (let i = 0; i < 8 && !c.dead; i++) { const p = c.person.group.position; if (c.state !== 'at_window') this.P.pos.set(p.x + 0.8, 0, Math.min(-1.4, p.z + 0.8)); else this.P.pos.set(0, 0, 1.05); this.fire(c.person.getHeadPosition(new V()), 'pistol'); g.advance(0.05, 0.05); } this.W.debug('equip', null); this.P.pos.set(0, 0, 1.05); return !!c.dead; },
+    async kill(c, ready = null) { // ready：站好、要開第一槍之前做什麼
+      const log = [];
+      for (let i = 0; i < 8 && !c.dead; i++) {
+        const head = () => c.person.getHeadPosition(new V());
+        if (c.state === 'at_window') this.P.pos.set(0, 0, 1.05); else if (!await this.stand(head, c.person, 1.1)) { log.push('四周都站不下'); continue; }
+        ready?.(); ready = null; this.fire(head(), 'pistol'); log.push(this.shot()); g.advance(0.05, 0.05);
+      }
+      this.killLog = log; this.W.debug('equip', null); this.P.pos.set(0, 0, 1.05); return !!c.dead;
+    },
     logs(re) { return this.s.ledger.timeline.filter((e) => re.test(e.kind)).map((e) => e.text); },
     out(n) { return this.s.absurd.history.filter((h) => h.name === n).map((h) => h.outcome).join(); },
     // 事件清乾淨了、還能叫下一位
@@ -35,7 +60,7 @@ const HELPERS = () => {
       const s = this.s; this.A.cops.state = 'idle'; this.A.cops.t = 1e9; // 這裡只看事件收場，不讓報警的員警來打斷
       const gone = await this.until(() => { this.A.cops.state = 'idle'; return !this.E(n); }, 90);
       let next = false; for (let i = 0; i < 4 && !next; i++) { if (!s.svc) this.P.onAction('quick:call'); next = await this.until(() => !!s.svc?.arrived || !s.svc, 30) && !!s.svc?.arrived; if (!next) await this.adv(3); } // 叫到的那位可能剛好被槍聲嚇跑：再叫下一位
-      return { out: this.out(n), gone, next, phase: s.phase };
+      return { out: this.out(n), gone, next, phase: s.phase, ...(this.killLog?.length > 1 && { shots: this.killLog }) };
     },
     good(r) { return r.out === 'dead' && r.gone && r.next && r.phase === 'shift'; },
     // 大廳裡的人換成一般客人、站到指定的位置
@@ -75,7 +100,7 @@ group('robber', '搶匪', async (page, check) => {
       await T.fresh('robber');
       if (when === 'rush') await T.until(() => T.E('robber')?.shouted, 30); else await T.until(() => T.E('robber')?.c.state === 'waiting', 60);
       const c = T.E('robber').c; if (when === 'at_window') { T.s.absurd.debugCall(c); await T.adv(1); }
-      out[when] = { dead: T.kill(c), ...(await T.after('robber')), log: T.logs(/absurd_robber$/) }; out[when].ok = out[when].dead && T.good(out[when]);
+      out[when] = { dead: await T.kill(c), ...(await T.after('robber')), log: T.logs(/absurd_robber$/) }; out[when].ok = out[when].dead && T.good(out[when]);
     }
     return out;
   });
@@ -89,7 +114,7 @@ group('officers', '陪搶匪的員警', async (page, check) => {
     await T.fresh('robber'); await T.until(() => T.E('robber')?.c.state === 'waiting', 60);
     const e = T.E('robber'), s = T.s, seats = () => s.branch.anchors.seats.filter((q) => q.taken?.p).length;
     e.use('alarm_btn'); const sat = await T.until(() => e.officers.every((o) => ['sit', 'stand'].includes(o.state)), 60), before = s.absurd.actors.size;
-    const dead = T.kill(e.c); T.g.advance(0.2);
+    const dead = await T.kill(e.c); T.g.advance(0.2);
     const now = { officers: s.police.officers.length, actors: s.absurd.actors.size, seats: seats(), present: s.police.present };
     await T.until(() => s.phase === 'ended', 40); for (let i = 0; i < 100 && T.g.state() !== 'ending'; i++) await new Promise((q) => setTimeout(q, 100));
     return { sat, before, dead, now, logs: T.logs(/^police_(visit|arrest)$/), ending: String(T.g.ending), out: T.out('robber') };
@@ -103,18 +128,18 @@ group('goat', '山羊', async (page, check) => {
     const out = { hit: {} };
     for (const w of ['whip', 'knife', 'pistol', 'shotgun']) {
       await T.fresh('goat'); await T.until(() => T.E('goat')?.c.state === 'waiting', 60); await T.adv(2);
-      const e = T.E('goat'); for (let i = 0; i < 4 && e.gs !== 'rampage'; i++) { const at = e.thing().at.clone(); T.P.pos.set(at.x + 0.7, 0, at.z + 0.9); T.fire(at, w); T.g.advance(0.05, 0.05); }
+      const e = T.E('goat'); const shots = [], stood = await T.stand(() => e.thing().at.clone(), null, 1.1); T.fire(e.thing().at.clone(), w); shots.push(T.shot()); T.g.advance(0.05, 0.05); // 站好、瞄準，一下就要打到
       T.W.debug('equip', null); T.P.pos.set(0, 0, 1.05);
       const gs = e.gs, there = !!e.goat.parent; T.A.cops.state = 'idle';
       const end = await T.until(() => { T.A.cops.state = 'idle'; return !T.E('goat'); }, 120);
-      out.hit[w] = { gs, there, end, out: T.out('goat'), owner: !e.c.dead, log: T.logs(/goat_loose/) };
+      out.hit[w] = { gs, stood, ...(!stood && { why: T.noStand }), shots, there, end, out: T.out('goat'), owner: !e.c.dead, log: T.logs(/goat_loose/) };
     }
     for (const when of ['waiting', 'at_window', 'walkout']) {
       await T.fresh('goat'); await T.until(() => T.E('goat')?.c.state === 'waiting', 60);
       const e = T.E('goat'), c = e.c;
       if (when !== 'waiting') { T.s.absurd.debugCall(c); await T.adv(4); }
       if (when === 'walkout') { for (let i = 0; i < 6 && T.s.svc; i++) { T.s.absurd.k.advance(); T.g.advance(0.3); } await T.until(() => c.state === 'leaving_out', 10); }
-      T.s.talk.say(c, '測試排隊', { delay: 1.5 }); const dead = T.kill(c), res = await T.after('goat'); out.ghost = (out.ghost ?? 0) + T.said.filter((x) => /測試排隊/.test(x)).length; out[when] = { dead, ...res, goat: !!e.goat.parent, knot: !!e.knot, log: T.logs(/absurd_goat/) };
+      const dead = await T.kill(c, () => T.s.talk.say(c, '測試排隊', { delay: 1.5 })), res = await T.after('goat'); out.ghost = (out.ghost ?? 0) + T.said.filter((x) => /測試排隊/.test(x)).length; out[when] = { dead, ...res, goat: !!e.goat.parent, knot: !!e.knot, log: T.logs(/absurd_goat/) };
       out[when].ok = dead && res.gone && res.next && !out[when].goat && !out[when].knot && (when === 'walkout' ? res.out === 'served' : res.out === 'dead');
     }
     return out;
@@ -124,6 +149,22 @@ group('goat', '山羊', async (page, check) => {
   for (const w of ['waiting', 'at_window', 'walkout']) check(`${{ waiting: '牽羊的人等叫號', at_window: '牽羊的人在窗口', walkout: '辦完牽羊出門' }[w]}時被打死：羊自己離場、叫得到下一位`, r[w].ok, r[w]);
 });
 
+group('aim', '準星對著誰就打到誰', async (page, check) => {
+  const r = await page.evaluate(async () => {
+    const out = {};
+    for (const [name, off, guarded] of [['旁邊站一般人', true, false], ['旁邊站弱勢的人', true, true], ['一般人真的擋在前面', false, false]]) for (const touch of [false, true]) {
+      await T.fresh('none'); const L = T.s.crowd.list.filter((c) => c.state === 'waiting' && !['elder'].includes(c.person._look.build)).filter((c) => !T.A.protects({ kind: 'customer', customer: T.plain(c, c.pos.x, c.pos.z), person: c.person })), [a, b] = L, rest = T.s.crowd.list.filter((c) => c !== a && c !== b);
+      T.plain(a, 0, -7.2); T.plain(b, off ? b.person.radius + 0.01 : 0, -6.6); for (const o of rest) o.pos.set(-7, 0, -12); T.P.isTouch = touch;
+      if (guarded) b.event = { ...b.event, protected: true };
+      // 前面那位手舉高：手垂在旁邊或拿著號碼牌的時候，手臂真的會擋在準星上
+      for (let i = 0; i < 12; i++) { a.person.setAction('idle'); b.person.setAction('hands_up'); T.g.advance(0.05, 0.05); } T.P.pos.set(0, 0, -4.4); const q = a.person.getHeadPosition(new T.V()); q.x = 0; q.y -= 0.62; T.fire(q, 'pistol'); // 瞄後面那位的腰（肩膀、手臂比較寬，瞄高了真的會被擋到），前面那位站在準星旁邊，身體剛好沒碰到（判定範圍有碰到）
+      out[`${name}（${touch ? '手機' : '電腦'}）`] = { want: off ? '後面那位' : '前面那位', got: a.wpHp < 2 ? '後面那位' : b.wpHp < 2 ? '前面那位' : '沒有人', shot: T.shot() };
+    }
+    return out;
+  });
+  for (const [n, x] of Object.entries(r)) check(`${n}：打到${x.want}`, x.got === x.want, x);
+});
+
 group('coins', '倒零錢的人', async (page, check) => {
   const r = await page.evaluate(async () => {
     const out = {};
@@ -131,7 +172,7 @@ group('coins', '倒零錢的人', async (page, check) => {
       await T.fresh('coins'); const e = (await T.until(() => T.E('coins')?.c, 20), T.E('coins'));
       if (when === 'in') await T.until(() => e.c.pos.z > -12, 30); else if (when === 'tip') await T.until(() => e.phase === 'tip' && e.poured > 60, 40); else await T.until(() => e.c.state === 'waiting', 90);
       if (when === 'at_window') { T.s.absurd.debugCall(e.c); await T.adv(1); }
-      const dead = T.kill(e.c); let into = 0, d;
+      const dead = await T.kill(e.c); let into = 0, d;
       for (let i = 0; i < 400 && T.E('coins'); i++) { T.A.cops.state = 'idle'; T.g.advance(0.05, 0.05); d = T.into(e.cart.position); if (e.phase === 'done') into = Math.max(into, d); if (i % 20 === 0) await new Promise((q) => setTimeout(q, 5)); }
       const res = await T.after('coins'); out[when] = { dead, ...res, live: e.sea.live, cart: !!e.cart.parent, slick: T.s.absurd.slick.patches.length, into, log: T.logs(/absurd_coins/) };
       out[when].ok = dead && T.good(res) && !e.sea.live && !out[when].cart && !out[when].slick;
@@ -162,7 +203,7 @@ group('temple', '土地公', async (page, check) => {
       await T.fresh('temple'); await T.until(() => T.E('temple')?.c.state === 'waiting', 60); const q = T.E('temple');
       if (when !== 'waiting') { T.s.absurd.debugCall(q.c); await T.adv(2); }
       if (when === 'walkout') { for (let i = 0; i < 6 && T.s.svc; i++) { T.s.absurd.k.advance(); T.g.advance(0.3); } await T.until(() => q.c.state === 'leaving_out', 10); }
-      const dead = T.kill(q.c); T.g.advance(1); const stay = !!q.statue.parent; const res = await T.after('temple');
+      const dead = await T.kill(q.c); T.g.advance(1); const stay = !!q.statue.parent; const res = await T.after('temple');
       out[when] = { dead, stay, ...res, statue: !!q.statue.parent, log: T.logs(/absurd_temple$/) }; out[when].ok = dead && stay && res.gone && res.next && !out[when].statue && res.out === (when === 'walkout' ? 'served' : 'dead');
     }
     return out;
@@ -174,7 +215,7 @@ group('temple', '土地公', async (page, check) => {
 group('boba', '珍奶工程師', async (page, check) => {
   const r = await page.evaluate(async () => {
     const out = {}, call = async () => { await T.fresh('boba'); await T.until(() => T.E('boba')?.on, 40); T.E('boba').use('phone'); await T.until(() => T.E('boba').eng?.group.position.z > -11.5, 30); return T.E('boba'); };
-    let e = await call(); const c = e.engC, dead = T.kill(c), log0 = T.logs(/wp_kill/); T.g.advance(3, 0.05); const body = T.A.corpses.some((k) => k.p === c.person); T.A.callGuard(true);
+    let e = await call(); const c = e.engC, dead = await T.kill(c), log0 = T.logs(/wp_kill/); T.g.advance(3, 0.05); const body = T.A.corpses.some((k) => k.p === c.person); T.A.callGuard(true);
     const carted = await T.until(() => { T.A.cops.state = 'idle'; return T.A.corpses.length === 0 && !T.A.job; }, 90);
     out.kill = { dead, body, carted, log0, actors: T.s.absurd.actors.size, ended: await T.until(() => { T.A.cops.state = 'idle'; return !!T.out('boba'); }, 120), out: T.out('boba'), log: T.logs(/absurd_boba/), ...(await T.after('boba')) };
     e = await call(); const h = e.engC; T.P.pos.set(h.pos.x + 0.8, 0, h.pos.z + 0.8); const ch = h.person.getHeadPosition(new T.V()); ch.y -= 0.4; T.fire(ch, 'pistol'); T.W.debug('equip', null); T.P.pos.set(0, 0, 1.05);
@@ -218,7 +259,7 @@ group('rally', '對打 × 武器', async (page, check) => {
       c = await start(); step(() => T.C.seq?.rally >= 1 && T.C.seq.stage === st, 6, () => { T.W.debug('ready'); if (span() === '接！') T.P.onAction('throw'); });
       const at = T.C.seq?.stage; T.A.hit({ kind: 'customer', customer: c, person: c.person }, { weapon: 'pistol', zone: 'head', dir: new T.V(0, 0, -1), at: c.person.getHeadPosition(new T.V()), dmg: 2, power: 1.3 });
       const left = T.C.acts.length; T.g.advance(3, 1 / 60); T.A.cops.state = 'idle'; T.P.onAction('quick:call'); const next = await T.until(() => T.s.svc?.arrived && T.s.svc.customer !== c, 30);
-      out.cut[st] = { at, dead: !!c.dead, left, acts: T.C.acts.filter((q) => q.c === c).length, label: span(), cue: document.getElementById('catchCue')?.style.display, log: T.logs(/^catch_back$/), next };
+      out.cut[st] = { at, dead: !!c.dead, left, acts: T.C.acts.filter((q) => q.c === c).length, label: span(), cue: document.getElementById('catchCue')?.style.display, log: T.logs(/^catch_back$/).filter((x) => x.includes(T.s.react.nameOf(c))), next }; // 只看他的：轟回去的印章還在飛，後面的人可能接住、另外記一筆
     }
     return out;
   });
@@ -229,10 +270,10 @@ group('rally', '對打 × 武器', async (page, check) => {
 
 group('clock', '15:29 重複 × 巡簽', async (page, check) => {
   const r = await page.evaluate(async () => {
-    await T.fresh('clock'); const s = T.s; s.police.patrols = [15 * 60 + 1, 15 * 60 + 19]; s.minutes = 15 * 60 + 0.9; s.absurd.plan[0].at = 1e9; T.s.absurd.active.length = 0; s.absurd.plan[0].started = false;
-    await T.until(() => s.minutes >= 15 * 60 + 27.9, 260); s.absurd.plan[0].at = 0; const at = [], n0 = T.logs(/^police_patrol$/).length;
+    await T.fresh('clock'); const s = T.s; s.bossTimer = 1e9; /* 襄理剛好出來巡視就不會撥鐘（遊戲照設計略過），這裡要他在辦公室 */ s.police.patrols = [15 * 60 + 1, 15 * 60 + 19]; s.minutes = 15 * 60 + 0.9; s.absurd.plan[0].at = 1e9; T.s.absurd.active.length = 0; s.absurd.plan[0].started = false;
+    await T.until(() => s.minutes >= 15 * 60 + 27.9, 260); await T.until(() => s.bossState === 'office' && !s.bossWalker.moving, 20); const boss = s.bossState; s.absurd.plan[0].at = 0; const at = [], n0 = T.logs(/^police_patrol$/).length;
     let last = s.minutes, back = 0; await T.until(() => { if (s.minutes < last - 0.5) { back++; at.push(+(s.minutes - 900).toFixed(1)); } last = s.minutes; return s.phase !== 'shift'; }, 120);
-    return { n0, n1: T.logs(/^police_patrol$/).length, back, at, phase: s.phase, left: s.police.patrols.length, officers: s.police.officers.length };
+    return { n0, n1: T.logs(/^police_patrol$/).length, back, at, boss, phase: s.phase, left: s.police.patrols.length, officers: s.police.officers.length };
   });
   check('時鐘撥回去幾次，巡簽沒有多來，最後關得了門', r.back >= 2 && r.n1 === r.n0 && r.n0 >= 1 && r.phase !== 'shift', r);
 });

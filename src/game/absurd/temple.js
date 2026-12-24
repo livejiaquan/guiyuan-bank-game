@@ -106,7 +106,7 @@ export class Temple {
     if (p.z < -18.5) this.away = true;
   }
   // 防身用品四種都打不到祂：往祂那邊去的，轉彎打到襄理（襄理不在就是警衛）
-  thing() { return this.statue.parent && !this.away ? { at: hitAt.copy(this.statue.position).setY(this.statue.position.y + 0.2), r: 0.26 } : null; }
+  thing() { return this.statue.parent && !this.away ? { at: hitAt.copy(this.statue.position).setY(this.statue.position.y + 0.2), r: 0.26, obj: this.statue } : null; }
   struck(h) {
     const s = this.s, m = s.react.mayhem, boss = !s.bossAway && s.boss.group.visible && s.bossState !== 'vault', who = boss ? s.boss : s.guard;
     const head = who.getHeadPosition(new THREE.Vector3()), from = h.at.clone(), up = from.clone().lerp(head, 0.5).setY(3.1);
