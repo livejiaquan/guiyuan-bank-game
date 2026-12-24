@@ -50,11 +50,11 @@ export function summary(D) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2), opt = (k, d = null) => { const i = args.indexOf(k); return i < 0 ? d : args.splice(i, 2)[1]; };
-  const runs = +opt('--runs', 12), jobs = +opt('--jobs', 2), json = opt('--json'), from = opt('--from'), query = opt('--query', ''), base = args[0] ?? 'http://localhost:5173/';
+  const runs = +opt('--runs', 12), first = +opt('--first', 1), jobs = +opt('--jobs', 2), json = opt('--json'), from = opt('--from'), query = opt('--query', ''), base = args[0] ?? 'http://localhost:5173/';
   let rs = [];
-  if (from) rs = JSON.parse(fs.readFileSync(from, 'utf8'));
+  if (from) rs = from.split(',').flatMap((f) => JSON.parse(fs.readFileSync(f, 'utf8')));
   else {
-    const todo = Array.from({ length: runs }, (_, i) => [i % 2 ? 'wild' : 'calm', i + 1]), browser = await launch();
+    const todo = Array.from({ length: runs }, (_, i) => [(first + i) % 2 ? 'calm' : 'wild', first + i]), browser = await launch();
     await Promise.all(Array.from({ length: jobs }, async () => { while (todo.length) { const [m, n] = todo.shift(), r = await run(browser, base, m, n, { query, setup }); rs.push(r); const d = daily(r); console.log(`${m} #${n}：${d.n} 位，${Object.entries(d.mix).map(([k, v]) => `${k} ${v}`).join('、')}；連續生氣 ${d.streak}；發作 ${d.rage}（拍桌 ${d.rage2}、闖 ${d.rage3}）；珮珮姐 ${d.peipei} 句、幫忙 ${d.help.length}；天使 ${d.angel.length}；對手戲 ${d.scenes.join(' ')}${d.errors.length ? '　錯誤：' + d.errors.slice(0, 3).join('｜') : ''}`); } }));
     await browser.close();
     rs.sort((a, b) => (a.mode > b.mode ? 1 : a.mode < b.mode ? -1 : a.seed - b.seed));
