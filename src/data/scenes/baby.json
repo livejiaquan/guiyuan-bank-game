@@ -92,7 +92,7 @@
       ],
       "choices": [
         {"label": "滑鼠還我", "who": "you", "say": "滑鼠還我。線還連著。", "how": "拉線，把她整個人拉近一步", "tone": "snarky", "to": "lie"},
-        {"label": "寶寶掉出來了", "who": "you", "say": "小心。寶寶掉出來了。", "how": "指著她衣服底下滾出來的東西", "tone": "deadpan", "to": "shame"},
+        {"label": "寶寶掉出來了", "who": "you", "say": "小心。滑鼠線，從寶寶那邊露出來了。", "how": "指著她衣服底下滾出來的東西", "tone": "deadpan", "to": "shame"},
         {"label": "請警察來抱您", "who": "you", "say": "您躺。我請警察來抱。", "how": "話筒已經拿起來", "tone": "blunt", "to": "back"}
       ],
       "silence": "lie"
