@@ -15,6 +15,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseAst } from 'rollup/parseAst';
 import { voiceIdByName, textKey } from '../src/audio/voice-id.js';
+import { castings } from './castings.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GAME = path.join(ROOT, 'src', 'game');
@@ -450,15 +451,11 @@ for (const l of Object.values(SWEARS).flat()) add(spoken(l), [`${l[0]}_mad`], 't
 // ---------- 3. 開場白、問用途的回嘴：事件庫每一筆實際跑一次 ----------
 const ev_ = await import(pathToFileURL(path.join(GAME, 'events.js')));
 const events = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'events.json'), 'utf8')).events;
-const FEMALE = /阿嬤|阿姨|老闆娘|媽媽|會計姐|護理師/, MALE = /大叔|阿伯|大哥|老闆|業務/; // crowd.js 的 Customer
-const DELIVERY_CATS = ['硬幣換鈔與現金', '存提匯款與票據', '奧客台詞與排隊', '證件印章與密碼']; // crowd.js 的 recastDelivery：會換成不分男女的外送員
-for (const e of events) {
-  const recast = !e.protected && ['student', 'uncle', 'office'].includes(e.arch) && DELIVERY_CATS.includes(e.cat);
-  const voices = e.arch === 'grandma' ? ['grandma'] : FEMALE.test(e.who) ? ['f'] : MALE.test(e.who) && !recast ? ['m'] : CUSTOMER;
-  const open = ev_.openingLineFor(e), ask = ev_.askReplyFor(e);
+for (const { e, voice } of castings(events)) {
+  const open = ev_.openingLineFor(e), ask = ev_.askReplyFor(e, voice);
   // 帶金額的開場白每個金額一句，數量多，排最後
-  add(open, voices, 'events.js', e.amount && open?.includes(e.amount) ? 7 : 6);
-  add(ask, voices, 'events.js', 6);
+  add(open, [voice], 'events.js', e.amount && open?.includes(e.amount) ? 7 : 6);
+  add(ask, [voice], 'events.js', 6);
 }
 
 // ---------- 輸出 ----------
