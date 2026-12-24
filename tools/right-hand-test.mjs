@@ -44,7 +44,8 @@ const HELPERS = () => {
       return bad.join('、');
     },
     // 按一下 F：真的發生什麼（開火／丟出什麼）
-    press() { const n = W.shots, L = s.projectiles, old = new Set(L.list), want = H.weapon ? '開火' : H.item?.kind ?? 'ticket'; if (H.weapon) { W.cd = 0; W.jamT = 0; } P.onAction('throw'); const p = L.list.find((x) => !old.has(x) && x.kind === want); return { want, got: W.shots > n ? '開火' : p ? p.kind : W.lockT > 0 || W.jamT > 0 ? '開火' : '沒反應' }; },
+    press() { P.yaw = Math.PI; P.pitch = 0.7; s.react.mayhem.catches.clear?.(); const n = W.shots, // 對著後面的牆按：丟到客人他會接住丟回來，紅鍵就變成「接！」
+       L = s.projectiles, old = new Set(L.list), want = H.weapon ? '開火' : H.item?.kind ?? 'ticket'; if (H.weapon) { W.cd = 0; W.jamT = 0; } P.onAction('throw'); const p = L.list.find((x) => !old.has(x) && x.kind === want); return { want, got: W.shots > n ? '開火' : p ? p.kind : W.lockT > 0 || W.jamT > 0 ? '開火' : '沒反應' }; },
   };
   s.police.inspect = () => false; if (s.react.rage) s.react.rage.off = true; // 測手的時候不要有人闖進來
 };
@@ -61,6 +62,7 @@ const GROUPS = {
   async click(page) {
     const r = await page.evaluate(() => {
       const { g, s, P, W, H } = T, rows = [];
+      let why = ''; const now0 = s.endNow.bind(s); s.endNow = (k) => { why = k; T.fired = (T.fired ?? 0) + (k === 'fired'); if (k !== 'fired') now0(k); }; // 開了四十幾槍，襄理會叫你回家：這裡只看手，先不讓他開除
       const fresh = () => { if (!s.svc?.arrived) { s.debugArch('uncle', { who: '開計程車的大哥' }); for (let i = 0; i < 30 && !s.svc?.arrived; i++) g.advance(0.5); } P.pos.set(0, 0, 1.05); };
       fresh();
       const seen = new Map(), all = () => [...s.branch.interact, ...s.dynamic, ...(s.react.mayhem.loose?.() ?? [])];
@@ -68,7 +70,7 @@ const GROUPS = {
       scan();
       const LAST = ['gate_switch'], ids = [...seen.keys()].sort((a, b) => LAST.includes(a) - LAST.includes(b));
       for (const id of ids) {
-        s.minutes = 14 * 60 + 10; fresh(); scan(); if (s.held) { s.held = null; } T.gun(); T.toasts.length = 0;
+        s.minutes = 14 * 60 + 10; s.quitArmed = 0; fresh(); scan(); if (s.held) { s.held = null; } T.gun(); T.toasts.length = 0;
         const obj = all().find((o) => o.userData.interact?.id === id) ?? seen.get(id);
         s.hover = { id, obj, label: '' }; P.onAction('use'); const now = [H.item?.name, H.weapon && T.NAME[H.weapon]].filter(Boolean).join('＋') || '空手';
         P.onAction('useRelease');
@@ -81,7 +83,7 @@ const GROUPS = {
         const tail = T.agree(); if (tail) row.bad += `（最後）${tail}`;
         if (H.weapon) { const p = T.press(); if (p.want !== p.got) row.bad += `最後按下去：${p.got}`; }
         if (s.police.chase?.hidden) s.police.chase.unhide(); W.lockT = 0; P.enabled = true; g.advance(0.2); rows.push(row);
-        if (g.state() !== 'play' || s.phase === 'ended') { rows.push({ id, now: '', end: `這一班結束了（${g.state()} ${s.phase}：${s.ledger.timeline.slice(-3).map((e) => e.text).join('／')}）`, ok: false, bad: '' }); break; }
+        if (g.state() !== 'play' || s.phase === 'ended') { rows.push({ id, now: '', end: `這一班結束了（${g.state()} ${s.phase} ${why || '不是 endNow'}：${s.ledger.timeline.slice(-3).map((e) => e.text).join('／')}）`, ok: false, bad: '' }); break; }
       }
       return rows;
     });

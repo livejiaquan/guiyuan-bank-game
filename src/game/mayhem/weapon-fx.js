@@ -66,7 +66,7 @@ export class BulletFx {
     this.holes.push(o); if (this.holes.length > MAX_HOLES) this.holes.shift().removeFromParent(); return o;
   }
   // 這片玻璃這附近已經被打裂了嗎
-  cracked(at) { for (const o of this.holes) if (o.userData.glass && o.parent && o.getWorldPosition(v1).distanceToSquared(at) < 0.35 * 0.35) return o; return null; }
+  cracked(at) { for (const o of this.holes) if (o.userData.glass && o.parent && o.getWorldPosition(v1).distanceToSquared(at) < 0.2 * 0.2) return o; return null; }
 
   puff(at, n, color, size) { const o = this.puffs.reduce((a, b) => (b.userData.t > a.userData.t ? b : a)); o.userData.t = 0; o.userData.size = size; o.userData.v = n.clone().multiplyScalar(0.7); o.position.copy(at).addScaledVector(n, 0.05); o.material.color.set(color); o.material.rotation = rnd(0, 6.28); o.visible = true; this.#puff(o, 0); }
   #puff(o, raw) { const u = o.userData; u.t += raw / 0.5; if (u.t >= 1) { o.visible = false; return; } const k = 1 - (1 - u.t) ** 3; o.scale.setScalar(u.size * (0.35 + 0.75 * k)); o.material.opacity = 0.85 * (1 - u.t) ** 1.4; o.position.addScaledVector(u.v, raw * (1 - u.t)); o.position.y += raw * 0.12; }
