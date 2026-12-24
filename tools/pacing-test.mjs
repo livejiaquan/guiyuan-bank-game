@@ -1,10 +1,10 @@
 // 節奏總管的測試：用假的對手戲跑整班，確認主舞台一次一件、有喘息、排不下就取消、玩家做的事不擋、跨班記得。
 // 規則和抽節目用假的對手戲（globalThis.__playScene）才跑得快；整班用真的（src/scene-play/），FAKE=1 才用假的；量測和時間軸圖在 tools/pacing-report.mjs。
-// node tools/pacing-test.mjs [url] [只跑哪幾組，逗號隔開：rules,story,shift] [--svg 時間軸圖] [--json 存檔] [--runs 10] [--jobs 3]
+// node tools/pacing-test.mjs [url] [只跑哪幾組，逗號隔開：rules,story,shift] [--svg 時間軸圖] [--json 存檔] [--from 用存檔重算，不重玩] [--runs 10] [--jobs 3]
 import fs from 'node:fs';
 import { run, launch, score, table, svg, median } from './pacing-report.mjs';
 const args = process.argv.slice(2), opt = (k, d = null) => { const i = args.indexOf(k); return i < 0 ? d : args.splice(i, 2)[1]; };
-const svgOut = opt('--svg'), json = opt('--json'), runs = +opt('--runs', 10), jobs = +opt('--jobs', 3);
+const from = opt('--from'), svgOut = opt('--svg'), json = opt('--json'), runs = +opt('--runs', 10), jobs = +opt('--jobs', 3);
 const base = args[0] ?? 'http://localhost:5173/', only = args[1]?.split(','), want = (g) => !only || only.includes(g);
 let fail = 0; const check = (name, ok, extra = '') => { if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} ${name}${extra === '' ? '' : '　' + (typeof extra === 'string' ? extra : JSON.stringify(extra))}`); };
 const SCENES = JSON.parse(fs.readFileSync(new URL('../src/data/scene-plan.json', import.meta.url)));
@@ -158,7 +158,7 @@ if (want('story')) {
 
 // ---------- 整班 ----------
 if (want('shift')) {
-  const rs = await pool(Array.from({ length: runs }, (_, i) => [i % 2 ? 'wild' : 'calm', i + 1]), async ([m, n]) => { const r = await run(browser, base, m, n, { setup: process.env.FAKE ? FAKE : null }); const s = score(r); console.log(`  ${m} #${n}：${r.len} 秒，辦 ${r.served} 位　${s.big.map((b) => `${b.k}@${b.a.toFixed(0)}-${b.b.toFixed(0)}`).join(' ')}${r.errors.length ? '　錯誤：' + r.errors.slice(0, 2).join('｜') : ''}`); return r; });
+  const rs = from ? JSON.parse(fs.readFileSync(from)) : await pool(Array.from({ length: runs }, (_, i) => [i % 2 ? 'wild' : 'calm', i + 1]), async ([m, n]) => { const r = await run(browser, base, m, n, { setup: process.env.FAKE ? FAKE : null }); const s = score(r); console.log(`  ${m} #${n}：${r.len} 秒，辦 ${r.served} 位　${s.big.map((b) => `${b.k}@${b.a.toFixed(0)}-${b.b.toFixed(0)}`).join(' ')}${r.errors.length ? '　錯誤：' + r.errors.slice(0, 2).join('｜') : ''}`); return r; });
   rs.sort((a, b) => (a.mode > b.mode ? 1 : a.mode < b.mode ? -1 : a.seed - b.seed));
   if (json) fs.writeFileSync(json, JSON.stringify(rs)); if (svgOut) fs.writeFileSync(svgOut, svg(rs, `改之後：10 局的時間軸${process.env.FAKE ? '（對手戲是假的）' : ''}`));
   const calm = rs.filter((r) => r.mode === 'calm'), S = calm.map(score), cause = (k) => /^(chaos|police|boss|family)/.test(k);
@@ -178,8 +178,8 @@ if (want('shift')) {
   const num = (k) => S.map((s) => s.big.filter((b) => b.k.startsWith(k)).length);
   const storm = num('chaos'); check('正常辦：一班 3～5 段對手戲（奧客發作也占舞台，抵一段；最少 2 段）', num('scene').every((n, i) => n <= 5 && n >= 2 && n + storm[i] >= 3), num('scene').map((n, i) => `${n}+${storm[i]}`).join(' ')); check('正常辦：一班 1～3 件荒唐事件（含撥鐘）；0 件只能是排不下、照規則先砍', num('absurd').every((n, i) => n <= 3 && (n >= 1 || calm[i].log.some((x) => /^(robber|goat|vault|boba|coins|temple) .*(砍掉|不夠)/.test(x.what)))), num('absurd').join(' '));
   check('打烊前 2 分鐘內有一件大事', S.every((s, i) => { const end = 594; return s.big.some((b) => /^(scene|absurd|chaos)/.test(b.k) && b.b > end - 120); }), S.map((s) => Math.max(...s.big.filter((b) => /^(scene|absurd|chaos)/.test(b.k)).map((b) => b.b)).toFixed(0)).join(' ') + '（15:30 是第 594 秒）');
-  // 你自己請來的警察算辦業務，不算大事（下午茶吃到一半他剛好到，那是你叫來的）
-  const during = S.map((s) => s.small.reduce((n, x) => n + s.big.filter((b) => b.k !== 'police:assist').reduce((m, b) => m + Math.max(0, Math.min(x.b, b.b) - Math.max(x.a, b.a)), 0), 0));
+  // 你自己請來的警察算辦業務，不算大事（下午茶吃到一半他剛好到，那是你叫來的）；奧客突然發作時已經在場的小事收不回去，也不算
+  const during = S.map((s) => s.small.reduce((n, x) => n + s.big.filter((b) => b.k !== 'police:assist' && !(b.k === 'chaos' && x.a < b.a)).reduce((m, b) => m + Math.max(0, Math.min(x.b, b.b) - Math.max(x.a, b.a)), 0), 0));
   check('大事進行時幾乎沒有小事（每局不到 15 秒）', during.every((n) => n < 15), during.map((n) => n.toFixed(1)).join(' '));
   check('有玩到結局', rs.every((r) => r.ending), rs.filter((r) => !r.ending).length); check('沒有 JS 錯誤（整班）', rs.every((r) => !r.errors.length));
   const T = { 全部: table(rs), 正常辦: table(calm), 邊辦邊鬧: table(rs.filter((r) => r.mode === 'wild')) };
