@@ -14,6 +14,8 @@ async function one(kinds) {
     const tap = (n) => { const q = a.ctx.createAnalyser(); q.fftSize = 2048; n.connect(q); return q; }, T = a.taps(), V = tap(T.voice), B = T.back.map(tap), buf = new Float32Array(2048), pw = (q) => { q.getFloatTimeDomainData(buf); let e = 0; for (const x of buf) e += x * x; return e / buf.length; }, db = (x) => 10 * Math.log10(Math.max(1e-12, x));
     const say = (o) => ({ ...o, tier: 'A', flow: true }), at = (z) => ({ getHeadPosition: (t) => (t ?? new g.player.pos.constructor()).set(1, 1.55, 1.05 - z), group: { parent: 1, position: new g.player.pos.constructor(1, 0, 1.05 - z) } });
     const keys = Object.keys(v.manifest), male = 'cust_angry_0_m';
+    // 量的時候剛好叫號、有人走過、開抽屜，差的 dB 會忽大忽小：只留下面自己放的音效，環境音、鼓譟是 loop，不受影響
+    const play = a.play.bind(a); let mine = false; a.play = (...x) => (mine ? play(...x) : null);
     for (const kind of kinds) {
       s.nextArrival = 1e9; d.reset(); d.hold = null; a.setScene(1, 1, 0.01); let o = { name: '客人', key: male }, voices = null; let scene = null, crowd = null;
       if (kind === '窗口客人') o.person = at(2.2); if (kind === '叫號廣播') o = { name: '叫號廣播', key: 'call_101' };
@@ -21,7 +23,7 @@ async function one(kinds) {
       const m = kind.match(/大廳 (\d+)/); if (m) o.person = at(+m[1]); if (kind === '你自己') { const def = await fetch('/voices/scenes/baby.json').then((r) => r.json()); Object.assign(v.manifest, def); o = { name: '你', key: Object.keys(def).find((x) => /_c\d$/.test(x)) }; }
       if (kind.startsWith('對手戲')) { const def = await fetch('/voices/scenes/baby.json').then((r) => r.json()); Object.assign(v.manifest, def); const k = Object.keys(def), id = 'baby'; o = { name: '客人', key: k.find((x) => !/_c\d$/.test(x)), person: at(1.6) };
         const vol = { 悄悄話: 'whisper', 小聲: 'low', 平常: 'normal', 大吼: 'shout', 電話: 'normal' }[kind.slice(3)]; const { Mix } = await import('/src/scene-play/sound.js'); scene = new Mix(s, s.coworker); scene.line(vol); o.gain = { whisper: 0.7, low: 0.8, normal: 1, shout: 1.5 }[vol]; if (kind.endsWith('電話')) { o.phone = true; } if (vol === 'whisper') o.key = [...k].find((x) => /whisper/.test(def[x].mood ?? '')) ?? o.key; }
-      if (kind === '警車過場') { a.setScene(0.35, 1); a.play('door_slide', { volume: 0.9 }); a.play('police_siren_far', { volume: 0.5 }); a.play('car_pull_away', { volume: 1 }); await w(200); a.setScene(0.35, 0.18, 0.3); await w(250); o = { name: '珮珮姐', key: 'coworker_nag_0', person: at(5) }; }
+      if (kind === '警車過場') { mine = true; a.setScene(0.35, 1); a.play('door_slide', { volume: 0.9 }); a.play('police_siren_far', { volume: 0.5 }); a.play('car_pull_away', { volume: 1 }); mine = false; await w(200); a.setScene(0.35, 0.18, 0.3); await w(250); o = { name: '珮珮姐', key: 'coworker_nag_0', person: at(5) }; }
       if (kind === '派出所') { a.setScene(0, 1); o = { name: '員警', key: 'boss_patrol_0', person: at(1) }; }
       if (kind === '大廳鼓譟時客人') { a.setTension(1); crowd = a.loop('amb_crowd_angry', { volume: 0.8 }); o.person = at(2.2); }
       await w(kind === '警車過場' ? 50 : 500); const e = [], f = []; v.say(say(o)); const oo = d.cur; for (let i = 0; i < 80 && !v.current; i++) await w(25);

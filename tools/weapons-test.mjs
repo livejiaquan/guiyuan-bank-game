@@ -362,6 +362,7 @@ const PACE = ([mode, cap]) => {
     maxFloor = Math.max(maxFloor, A.visible());
     for (const e of s.ledger.timeline) if (first[e.kind] === undefined) first[e.kind] = Math.round(t);
   }
+  for (let n = 0; n < 24 && s.police.chase?.locked && !s.police.chase.locked.out; n++) g.advance(0.5, 1 / 20); // 打烊那一刻還關在會議室：等他放人（8 秒）再算
   return { t: Math.round(t), fired, maxFloor, phase: s.phase, minutes: +s.minutes.toFixed(1), count: { ...A.count }, boss: s.bossLevel, police: s.police.level, served: s.s.served, first, kinds: T.kinds(), jobs: (A.jobLog ?? []).map((j) => j.sec),
     cops: s.ledger.timeline.filter((e) => /police|wp_report/.test(e.kind)).map((e) => `${e.kind}:${e.text}`) };
 };

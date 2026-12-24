@@ -200,9 +200,10 @@ export class Pace {
     for (const x of this.plan.filter((x) => !fits(x))) {
       this.plan.splice(this.plan.indexOf(x), 1); this.#note(`${x.id} 時間不夠，不演`);
       if (!x.final || !this.#player) continue; // 壓軸排不下（警察剛走之類的）：換一段短的，打烊前還是要有一件大事
-      const d = SCENES.filter((y) => !y.slot && !y.arc && y.sec <= stop - from && this.#open(y) && !this.prev.includes(y.id) && !this.played?.includes(y.id) && !this.plan.some((z) => z.id === y.id)).sort((p, q) => q.w - p.w)[0];
-      if (d) this.plan.push({ type: 'scene', ...d, heat: d.w, final: true, now: true });
+      this.#filler(stop - from);
     }
+    // 壓軸早早演完、說好會再來的又排不下：最後兩分半鐘不要空著，補一段短的（一班最多 4 段）
+    if (!this.plan.length && this.#player && this.left < 150 && (this.played?.length ?? 0) < 4) this.#filler(stop - from);
     // 排不下的時候先砍襄理巡視和荒唐事件，喘息不壓縮
     const need0 = () => this.plan.reduce((n, x) => n + x.sec + REST[1], -REST[1]);
     while (from + need0() > stop) { const i = this.plan.findLastIndex((x) => x.type !== 'scene' && !x.final); if (i < 0) break; this.#note(`${this.plan[i].id} 排不下，砍掉`); this.plan.splice(i, 1); }
@@ -226,6 +227,11 @@ export class Pace {
     const spare = Math.max(0, Math.min(30, (stop - from - need) / todo));
     it.at = this.log.some((x) => x.what[0] === '▶') ? from + spare * rnd(0.7, 1.1) : Math.max(from, rnd(...FIRST));
     return it;
+  }
+
+  #filler(room) {
+    const d = SCENES.filter((y) => !y.slot && !y.arc && y.sec <= room && this.#open(y) && !this.prev.includes(y.id) && !this.played?.includes(y.id) && !this.plan.some((z) => z.id === y.id)).sort((p, q) => q.w - p.w)[0];
+    if (d) this.plan.push({ type: 'scene', ...d, heat: d.w, final: true, now: true });
   }
 
   // ---------- 對手戲 ----------

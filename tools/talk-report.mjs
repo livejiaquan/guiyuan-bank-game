@@ -33,7 +33,7 @@ async function run(mode, seed) {
     window.clearTimeout = (id) => { if (id >= 1e6) T.timers = T.timers.filter((t) => t.id !== id); else realClear(id); };
     // 瀏覽器語音換成假的：照字幕給的秒數「講完」，打斷時收得掉
     let speaking = 0;
-    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => [], cancel() { window.clearTimeout(speaking); }, speak(u) { speaking = window.setTimeout(() => u.onend?.(), (T.lines.at(-1)?.sec ?? 2) * 1000); } } });
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => [], pause() {}, resume() {}, cancel() { window.clearTimeout(speaking); }, speak(u) { speaking = window.setTimeout(() => u.onend?.(), (T.lines.at(-1)?.sec ?? 2) * 1000); } } });
     const adv = g.advance;
     T.step = (sec) => {
       for (let k = 0; k < Math.round(sec * 20); k++) {

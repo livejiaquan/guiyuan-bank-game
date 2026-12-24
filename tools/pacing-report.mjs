@@ -48,7 +48,7 @@ async function play(ctx, beat, base, mode, seed, { query = '', store = null, set
     window.setTimeout = (fn, ms = 0, ...a) => { const id = T.id++; T.timers.push({ id, at: T.now + ms / 1000, fn: () => fn(...a) }); return id; };
     window.clearTimeout = (id) => { if (id >= 1e6) T.timers = T.timers.filter((t) => t.id !== id); else realClear(id); };
     let speaking = 0, sec = 2;
-    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => [], cancel() { window.clearTimeout(speaking); }, speak(u) { speaking = window.setTimeout(() => u.onend?.(), sec * 1000); } } });
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => [], pause() {}, resume() {}, cancel() { window.clearTimeout(speaking); }, speak(u) { speaking = window.setTimeout(() => u.onend?.(), sec * 1000); } } });
     // 現在有哪些事在進行（只看狀態）
     T.look = () => {
       const s = g.shift, on = new Set(); if (s.phase === 'ended') return on;
@@ -62,7 +62,7 @@ async function play(ctx, beat, base, mode, seed, { query = '', store = null, set
       while (T.last < s.ledger.timeline.length) { const e = s.ledger.timeline[T.last++]; if (/^(throw_hit|hurt|knockdown|stamp|wp_|shot|gun|break|glass|alarm|obj_)/.test(e.kind)) T.heat.push(T.now); }
       T.heat = T.heat.filter((t) => T.now - t < 10);
       if (T.heat.length >= 2) T.chaosT = T.now;
-      if (T.now - T.chaosT < 6 || s.react.mayhem.catches?.acts.length) on.add('chaos');
+      if (T.now - T.chaosT < 6 || s.react.mayhem.catches?.acts.length || s.react.rage?.busy) on.add('chaos'); // rage.busy：奧客衝進櫃檯，跟 src/game/pacing.js 同一個判斷
       if (s.errand) on.add('errand:' + s.errand.def.id);
       const p = s.peipei; if (['toilet', 'return', 'dumping'].includes(p.state) || p.orphan) on.add('peipei');
       if (p.offer || p.delivery) on.add('tea');

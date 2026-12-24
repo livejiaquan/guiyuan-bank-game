@@ -103,6 +103,17 @@ if (want('rules')) {
     return o;
   });
   check('只演過 1 段、時間剛好：巡視讓給對手戲；時間寬裕：巡視照排', !bp.tight && bp.roomy && bp.tightScenes === 2 && bp.roomyScenes === 2, bp);
+  // 壓軸早早演完、節目單空了：最後兩分半鐘補一段短的；已經 4 段、或離打烊還久，就不補
+  await fresh();
+  const fl = await page.evaluate(() => {
+    const g = window.__game, s = g.shift, p = s.pace, o = {}; g.advance(1, 0.1); s.police.patrols = []; if (s.absurd.names.includes('clock')) s.absurd.names = s.absurd.names.filter((n) => n !== 'clock');
+    for (const [k, left, n] of [['late', 130, 3], ['full', 130, 4], ['early', 220, 3], ['noRoom', 60, 3]]) {
+      s.minutes = 15 * 60 + 30 - left / s.secPerMin; p.restAt = 0; p.on = null; p.hold = null; p.item = null; p.plan = []; p.played = ['甲', '乙', '丙', '丁'].slice(0, n);
+      g.advance(0.1, 0.1); o[k] = p.plan.map((x) => [x.type, x.sec, !!x.final]);
+    }
+    return o;
+  });
+  check('節目演完還剩兩分鐘：補一段短的壓軸；演過 4 段、離打烊還久、時間不夠都不補', fl.late.length === 1 && fl.late[0][0] === 'scene' && fl.late[0][1] <= 106 && fl.late[0][2] && !fl.full.length && !fl.early.length && !fl.noRoom.length, fl);
   // 指定事件的網址照舊
   await fresh('&absurd=robber');
   const f = await page.evaluate(() => { const g = window.__game, s = g.shift; g.advance(4, 0.1); return { on: s.absurd.active.map((e) => e.name), off: s.pace.off, ok: s.ok('errand') }; });
