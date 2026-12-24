@@ -4,12 +4,21 @@
   "arc": null,
   "needs": [],
   "weight": 1,
+  "start": "open",
   "cast": {
-    "npc": {"name": "網美", "look": {"arch": "student", "outfit": "露肩洋裝、補光燈", "prop": "自拍棒"}, "voice": "Laomedeia", "persona": "二十四歲女性。聲音亮、黏、快，國語尾音全部上揚，鏡頭開著是一個聲音，鏡頭關掉立刻低八度。"},
+    "npc": {"name": "網美", "look": {"arch":"student","outfit":"露肩洋裝、補光燈","prop":"自拍棒"}, "voice": "Laomedeia", "persona": "二十四歲女性。聲音亮、黏、快，國語尾音全部上揚，鏡頭開著是一個聲音，鏡頭關掉立刻低八度。"},
     "crowd": {"name": "排隊的先生", "voice": "Iapetus", "persona": "四十一歲男性，等候區的客人。聲音疲倦，國語帶一般台灣腔，像三天沒睡好，隨口插話。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，號碼牌呢", "who": "you", "say": "您好，您的號碼牌呢？", "how": "被補光燈照到瞇眼，還是微笑", "tone": "polite", "to": "a"},
+        {"label": "手機放下", "who": "you", "say": "手機放下。這裡不能拍。", "how": "手掌擋住鏡頭", "tone": "blunt", "to": "rec"},
+        {"label": "燈關掉，刺眼", "who": "you", "say": "燈關掉。我以為天亮了。", "how": "拿傳票夾當遮陽板", "tone": "snarky", "to": "voice"}
+      ],
+      "silence": "pose"
+    },
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "等一下，先不要講話，我在拍 Reels！", "how": "手機架在你面前，補光燈直接打開", "mood": "cheerful", "vol": "loud", "cam": "push", "act": "film"},
@@ -19,29 +28,29 @@
         {"label": "這是客戶的錢", "who": "you", "say": "不行喔，這是客戶的錢。", "how": "被燈照到睜不開眼，仍保持微笑", "tone": "polite", "to": "rules"},
         {"label": "灑傳票可以嗎", "who": "you", "say": "灑傳票可以嗎？反正今天要重做。", "how": "抓起一疊紙，眼神空洞", "tone": "snarky", "to": "slip"}
       ],
-      "silence": "pose"
+      "silence": "edit"
     },
-    "rules": {
+    "rec": {
       "lines": [
-        {"id": "rules_1", "who": "npc", "text": "……齁，很不會欸。", "how": "鏡頭關掉，聲音低八度，臉都換了一張", "mood": "complain", "vol": "normal", "cam": "close"},
-        {"id": "rules_2", "who": "npc", "text": "大家好！今天來到，超有原則的銀行！", "how": "鏡頭打開，瞬間亮回去", "mood": "cheerful", "vol": "loud"}
+        {"id": "rec_1", "who": "npc", "text": "來，再兇一次。我在錄。", "how": "鏡頭直接頂到你臉前面", "mood": "smug", "vol": "loud", "cam": "close", "act": "film"},
+        {"id": "rec_2", "who": "npc", "text": "你講什麼，我都能剪。", "how": "甜美的聲音忽然低八度", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}
       ],
       "choices": [
-        {"label": "您幾個粉絲", "who": "you", "say": "請問，您有多少粉絲？", "how": "直球，不帶感情", "tone": "blunt", "to": "fans"},
-        {"label": "您剛剛聲音變了", "who": "you", "say": "您剛剛，好像換一個人。", "how": "像在通報靈異事件", "tone": "deadpan", "to": "voice"}
+        {"label": "把我剪瘦一點", "who": "you", "say": "那把我剪瘦一點。", "how": "側過臉，很配合", "tone": "deadpan", "to": "edit"},
+        {"label": "那支也在錄你", "who": "you", "say": "上面那支，也在錄你。", "how": "指指天花板的監視器，揮手", "tone": "snarky", "to": "cctv"}
       ],
-      "silence": "mum"
+      "silence": "edit"
     },
-    "slip": {
+    "cctv": {
       "lines": [
-        {"id": "slip_1", "who": "npc", "text": "對！灑！再灑！有感覺！", "how": "興奮，繞著你拍，燈一直閃", "mood": "cheerful", "vol": "shout", "cam": "push", "act": "spread"},
-        {"id": "slip_2", "who": "boss", "text": "桂圓！那是正本！", "how": "從後面傳來慘叫", "mood": "scared", "vol": "shout", "cam": "wide"}
+        {"id": "cctv_1", "who": "npc", "text": "那支喔？畫質好爛。", "how": "抬頭看一眼，撥撥頭髮", "mood": "complain", "vol": "normal"},
+        {"id": "cctv_2", "who": "npc", "text": "標題就叫：銀行偷拍我！", "how": "馬上切回直播聲音，對著鏡頭裝害怕", "mood": "smug", "vol": "loud", "cam": "wide", "act": "film"}
       ],
       "choices": [
-        {"label": "繼續拍，拍他", "who": "you", "say": "鏡頭轉過去，拍他。", "how": "立刻出賣主管，毫不猶豫", "tone": "snarky", "to": "bosscam"},
-        {"label": "您幾個粉絲", "who": "you", "say": "這支，會有多少人看？", "how": "一邊撿傳票，一邊確認值不值得", "tone": "blunt", "to": "fans"}
+        {"label": "叫警察來看", "who": "you", "say": "好，請警察一起看。看完整版。", "how": "話筒已經拿起來", "tone": "blunt", "to": "loud"},
+        {"label": "偷拍誰，八百粉？", "who": "you", "say": "誰要偷拍你？你自己都沒人看。", "how": "頭歪一邊，非常誠懇", "tone": "snarky", "to": "light"}
       ],
-      "silence": "mum"
+      "silence": "edit"
     },
     "pose": {
       "lines": [
@@ -52,97 +61,161 @@
         {"label": "手續費十五", "who": "you", "say": "手續費，十五塊。", "how": "表情沒變，更高級了", "tone": "polite", "to": "deal"},
         {"label": "您幾個粉絲", "who": "you", "say": "您有多少粉絲？", "how": "嘴唇幾乎沒動，維持韓系", "tone": "blunt", "to": "fans"}
       ],
-      "silence": "mum"
+      "silence": "edit"
+    },
+    "rules": {
+      "lines": [
+        {"id": "rules_1", "who": "npc", "text": "……齁，很不會欸。", "how": "鏡頭關掉，聲音低八度，臉都換了一張", "mood": "complain", "vol": "normal", "cam": "close"},
+        {"id": "rules_r2", "who": "npc", "text": "大家看！行員在兇我！", "how": "一秒換臉，對鏡頭眼眶泛紅", "mood": "smug", "vol": "loud", "cam": "close", "act": "film"}
+      ],
+      "choices": [
+        {"label": "您幾個粉絲", "who": "you", "say": "請問，您有多少粉絲？", "how": "直球，不帶感情", "tone": "blunt", "to": "fans"},
+        {"label": "您剛剛聲音變了", "who": "you", "say": "您剛剛，好像換一個人。", "how": "像在通報靈異事件", "tone": "deadpan", "to": "voice"}
+      ],
+      "silence": "edit"
+    },
+    "slip": {
+      "lines": [
+        {"id": "slip_1", "who": "npc", "text": "對！灑！再灑！有感覺！", "how": "興奮，繞著你拍，燈一直閃", "mood": "cheerful", "vol": "shout", "cam": "push", "act": "spread"},
+        {"id": "slip_2", "who": "boss", "text": "桂圓！那是正本！", "how": "從後面傳來慘叫", "mood": "scared", "vol": "shout", "cam": "wide"}
+      ],
+      "choices": [
+        {"label": "繼續拍，拍他", "who": "you", "say": "鏡頭轉過去，拍他。", "how": "立刻出賣主管，毫不猶豫", "tone": "snarky", "to": "bosscam"},
+        {"label": "您幾個粉絲", "who": "you", "say": "這支，會有多少人看？", "how": "一邊撿傳票，一邊確認值不值得", "tone": "blunt", "to": "fans"}
+      ],
+      "silence": "edit"
     },
     "fans": {
       "lines": [
         {"id": "fans_1", "who": "npc", "text": "八百個喔！", "how": "驕傲，把數字放大給你看", "mood": "smug", "vol": "loud", "cam": "push"},
-        {"id": "fans_2", "who": "crowd", "text": "我們社區群組，九百二。", "how": "頭都沒抬", "mood": "neutral", "vol": "normal", "cam": "two"}
+        {"id": "fans_2", "who": "crowd", "text": "我們社區群組，九百二。", "how": "頭都沒抬", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "fans_3", "who": "npc", "text": "大叔閉嘴！擋到我的光了！", "how": "把排隊的先生整個推出畫面", "mood": "furious", "vol": "loud", "cam": "two", "act": "jab"}
       ],
       "choices": [
         {"label": "手續費照收喔", "who": "you", "say": "好的，手續費一樣十五塊。", "how": "完全不受影響", "tone": "polite", "to": "deal"},
         {"label": "八百個都是誰", "who": "you", "say": "八百個，都是真人嗎？", "how": "輕輕地問，她的笑容抖了一下", "tone": "blunt", "to": "live"}
       ],
-      "silence": "mum"
+      "silence": "edit"
     },
     "voice": {
       "lines": [
-        {"id": "voice_1", "who": "npc", "text": "哪有？……哪有～～？", "how": "第一句低音，第二句趕快升上去", "mood": "scared", "vol": "normal", "cam": "close"}
+        {"id": "voice_1", "who": "npc", "text": "哪有？……哪有～～？", "how": "第一句低音，第二句趕快升上去", "mood": "angry", "vol": "normal", "cam": "close"},
+        {"id": "voice_2", "who": "npc", "text": "敢講出去，我讓你沒工作。", "how": "鏡頭轉開，用真的聲音，冷到底", "mood": "furious", "vol": "low", "cam": "close", "act": "lean_in"}
       ],
       "choices": [
         {"label": "用真的聲音拍", "who": "you", "say": "用原本的聲音拍，說不定會紅。", "how": "認真地建議，沒有在笑", "tone": "warm", "to": "live"},
         {"label": "手續費十五", "who": "you", "say": "好的，兩位一共十五塊。", "how": "當成兩個人處理，收錢", "tone": "deadpan", "to": "deal"}
       ],
-      "silence": "mum"
+      "silence": "edit"
     },
     "deal": {
       "lines": [
-        {"id": "deal_1", "who": "npc", "text": "手續費，可以用限動抵嗎？", "how": "往前靠，眨眼睛，尾音飛天", "mood": "cheerful", "vol": "normal"}
+        {"id": "deal_1", "who": "npc", "text": "手續費，可以用限動抵嗎？", "how": "往前靠，眨眼睛，尾音飛天", "mood": "smug", "vol": "normal"}
       ],
       "choices": [
         {"label": "那我也用限動找零", "who": "you", "say": "可以。那我找您錢，也用限動。", "how": "收下手機，把抽屜關起來", "tone": "snarky", "to": "change"},
         {"label": "不可以", "who": "you", "say": "不可以。", "how": "三個字，字字清楚", "tone": "blunt", "to": "loud"}
       ],
-      "silence": "mum"
+      "silence": "egg"
+    },
+    "edit": {
+      "lines": [
+        {"id": "edit_1", "who": "npc", "text": "剪好了。你自己聽。", "how": "手機轉過來，按下播放", "mood": "smug", "vol": "normal", "cam": "close"},
+        {"id": "edit_2", "who": "you", "text": "客戶……都……滾。", "how": "手機放出來的錄音，三段硬接，接縫很明顯", "mood": "neutral", "vol": "normal"},
+        {"id": "edit_3", "who": "npc", "text": "標題：銀行叫我滾。好慘喔。", "how": "自己先笑出來，手指停在發布鍵上", "mood": "smug", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "剪得很爛", "who": "you", "say": "接縫那麼大，剪得很爛。", "how": "像在幫作業打分數", "tone": "snarky", "to": "light"},
+        {"label": "現在刪掉", "who": "you", "say": "現在刪掉。", "how": "手伸出去，沒有笑", "tone": "blunt", "to": "price"}
+      ],
+      "silence": "viral"
+    },
+    "price": {
+      "lines": [
+        {"id": "price_1", "who": "npc", "text": "刪掉可以啊。手續費你出。", "how": "兩根手指搓一搓", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"},
+        {"id": "price_2", "who": "npc", "text": "還有，那盒蛋捲也給我。", "how": "下巴指指你桌上的贈品", "mood": "smug", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "好，拿去", "who": "you", "say": "好。拿去。刪。", "how": "牙關咬緊，蛋捲推出去", "tone": "blunt", "to": "egg"},
+        {"label": "手續費漲價了", "who": "you", "say": "蛋捲沒有。手續費，漲到二十。", "how": "把十五的牌子翻過去，用筆寫二十", "tone": "snarky", "to": "light"}
+      ],
+      "silence": "egg"
+    },
+    "egg": {
+      "lines": [
+        {"id": "egg_1", "who": "npc", "text": "謝謝小姐姐～～愛你～～", "how": "比愛心，把蛋捲塞進包包", "mood": "cheerful", "vol": "loud", "cam": "close"},
+        {"id": "egg_2", "who": "you", "text": "影片，刪掉。", "how": "手還伸在那裡", "mood": "neutral", "vol": "low"},
+        {"id": "egg_3", "who": "npc", "text": "我早就發了，笨蛋。", "how": "轉身前湊過來，用真的聲音", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}
+      ],
+      "end": {"outcome": "win_egg", "log": "來賓獲贈蛋捲一盒並免收手續費，影片仍如期發布。", "set": ["reels_grudge"]}
+    },
+    "viral": {
+      "lines": [
+        {"id": "mum_2", "who": "npc", "text": "……十萬人看了！全部都在問你！", "how": "停三秒，尖叫，嫉妒跟興奮混在一起", "mood": "cheerful", "vol": "shout"},
+        {"id": "viral_2", "who": "boss", "text": "桂圓！總行打來了！三支都響！", "how": "抱著三支話筒，線纏在脖子上", "mood": "scared", "vol": "loud", "cam": "two"},
+        {"id": "viral_3", "who": "npc", "text": "被罵的是你，紅的是我。", "how": "收起腳架，拋一個飛吻", "mood": "smug", "vol": "normal", "cam": "close"}
+      ],
+      "end": {"outcome": "win_viral", "log": "剪輯影片獲十萬次觀看。總行來電指示行員檢討，並詢問可否由來賓代言。", "set": ["reels_grudge"]}
     },
     "bosscam": {
       "lines": [
         {"id": "bosscam_1", "who": "boss", "text": "……啊，在拍喔？大家好，我是林襄理。", "how": "慘叫到一半，看到鏡頭，馬上整理頭髮", "mood": "polite", "vol": "normal", "cam": "two"},
-        {"id": "bosscam_2", "who": "boss", "text": "本月信用卡，還差十二張！", "how": "對鏡頭唱起來，肢體豐富", "mood": "cheerful", "vol": "shout", "cam": "two"},
-        {"id": "bosscam_3", "who": "npc", "text": "天啊他會唱歌！爆了爆了！", "how": "尖叫，燈對準他", "mood": "cheerful", "vol": "shout", "cam": "two"},
-        {"id": "bosscam_4", "who": "npc", "text": "……爆了。一萬二觀看。都在問他是誰。", "how": "看著螢幕，語氣從興奮變成低八度", "mood": "scared", "vol": "normal", "cam": "close"},
-        {"id": "bosscam_5", "who": "boss", "text": "可以標記我嗎？", "how": "整理領帶，期待", "mood": "cheerful", "vol": "normal", "cam": "two"}
+        {"id": "bosscam_r2", "who": "npc", "text": "襄理！他剛剛叫我滾！", "how": "眼淚準時掉下來，還找好角度", "mood": "plead", "vol": "shout", "cam": "two"},
+        {"id": "bosscam_r3", "who": "boss", "text": "桂圓！對鏡頭道歉！現在！", "how": "一邊罵你，一邊撥瀏海", "mood": "scared", "vol": "shout", "cam": "two"},
+        {"id": "bosscam_r4", "who": "you", "text": "對不起，鏡頭。", "how": "對著手機鞠躬，不是對她", "mood": "neutral", "vol": "low"},
+        {"id": "bosscam_r5", "who": "npc", "text": "收工！這支會爆。", "how": "眼淚一抹，連謝謝都沒有", "mood": "smug", "vol": "normal", "cam": "close"}
       ],
-      "end": {"outcome": "stay_loud", "log": "襄理於來賓影片中獲一萬二千次觀看，來賓本人獲三次。"}
+      "end": {"outcome": "win_bosscam", "log": "行員依襄理指示向手機鏡頭致歉。襄理希望影片能標記他。", "set": ["reels_grudge"]}
     },
     "live": {
       "lines": [
-        {"id": "live_1", "who": "npc", "text": "……好啦。我是阿珠。", "say": "<sigh> 好啦。我是阿珠。", "how": "鏡頭開著，忘了關，低音原聲出來", "mood": "neutral", "vol": "normal", "cam": "close"},
-        {"id": "live_2", "who": "crowd", "text": "我要追蹤！這個好看！", "how": "坐起來，手機拿出來，精神來了", "mood": "cheerful", "vol": "shout", "cam": "two"},
-        {"id": "live_3", "who": "npc", "text": "啊！我直播沒關！", "how": "尖叫，聲音飆回高音，按錯鍵，濾鏡變成一隻羊", "mood": "scared", "vol": "shout", "cam": "push"}
+        {"id": "live_r1", "who": "npc", "text": "……關你屁事。", "how": "真的聲音，很低，眼神死掉", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "live_r2", "who": "crowd", "text": "小姐，你直播還開著喔。", "how": "把自己的手機舉起來，畫面就是她", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "live_r3", "who": "npc", "text": "你害的！賠我人設！", "how": "隔著櫃檯一把揪住你", "mood": "furious", "vol": "shout", "cam": "push", "act": "grab_tie"}
       ],
-      "end": {"outcome": "stay_served", "log": "來賓誤以本名直播四十秒，粉絲人數由八百增至一萬一千。"}
+      "end": {"outcome": "war_live", "log": "來賓於直播中誤用本人聲音，認定行員應負賠償責任，並當場執行。", "set": ["reels_grudge"]}
     },
     "change": {
       "lines": [
-        {"id": "change_1", "who": "npc", "text": "蛤？那我買晚餐怎麼辦？", "how": "鏡頭還開著，聲音已經低了", "mood": "scared", "vol": "normal"},
+        {"id": "change_r1", "who": "npc", "text": "你耍我？你一個櫃檯的？", "how": "自拍棒往桌上一敲", "mood": "furious", "vol": "shout", "cam": "push", "act": "slam"},
         {"id": "change_2", "who": "you", "text": "您可以，標記雞排攤。", "how": "微笑，誠懇，手比門外", "mood": "polite", "vol": "normal"},
-        {"id": "change_3", "who": "npc", "text": "老闆！我有八百個粉絲！", "how": "衝出去試了，聲音很有信心", "mood": "cheerful", "vol": "shout", "cam": "wide"},
-        {"id": "change_4", "who": "crowd", "text": "我有八千塊房租要繳啦！滾！", "how": "門外傳來雞排老闆的吼聲，路人幫忙轉達得很大聲", "mood": "neutral", "vol": "shout", "cam": "wide"},
-        {"id": "change_5", "who": "npc", "text": "……十五塊給你。", "how": "走回來，低八度，把硬幣一個一個放好", "mood": "complain", "vol": "normal", "cam": "close"}
+        {"id": "change_r3", "who": "npc", "text": "……我標記你全家。", "how": "甜美的聲音整個不見", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "change_r4", "who": "npc", "text": "還笑！", "how": "補光燈連腳架整組丟過來", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you"}
       ],
-      "end": {"outcome": "stay_paid", "log": "來賓以限時動態交易雞排未成，返回本行繳納手續費十五元整。"}
+      "end": {"outcome": "war_ring", "log": "來賓以限時動態支付手續費未果，改以補光燈一組支付。", "set": ["reels_grudge"]}
     },
     "loud": {
       "lines": [
         {"id": "loud_1", "who": "npc", "text": "我要叫我粉絲來！全部都來！", "how": "鏡頭對準你，聲音尖到麥克風爆音", "mood": "furious", "vol": "shout", "cam": "push", "act": "jab"},
         {"id": "loud_2", "who": "crowd", "text": "我在線上，我看到了。目前觀看，兩人。", "how": "舉起手機給你看", "mood": "smug", "vol": "normal", "cam": "two"},
-        {"id": "loud_3", "who": "npc", "text": "……另一個是誰？", "how": "回頭，聲音小了", "mood": "scared", "vol": "normal", "cam": "two"},
-        {"id": "loud_4", "who": "guard", "text": "我啦。我不知道怎麼關掉。", "how": "從門口揮手，手機拿反了", "mood": "polite", "vol": "normal", "cam": "wide"}
+        {"id": "loud_3", "who": "npc", "text": "……另一個是誰？", "how": "回頭，聲音小了", "mood": "angry", "vol": "normal", "cam": "two"},
+        {"id": "loud_4", "who": "guard", "text": "我啦。我不知道怎麼關掉。", "how": "從門口揮手，手機拿反了", "mood": "polite", "vol": "normal", "cam": "wide"},
+        {"id": "loud_5", "who": "npc", "text": "笑屁啊！我叫我男友來！", "how": "把傳票架整個掃倒", "mood": "furious", "vol": "shout", "cam": "wide", "act": "sweep"},
+        {"id": "loud_6", "who": "npc", "text": "他一百九。你，一百幾？", "how": "倒退著走，鏡頭從你頭頂拍到腳", "mood": "smug", "vol": "low", "cam": "close", "act": "film"}
       ],
-      "end": {"outcome": "stay_loud", "log": "來賓號召粉絲到場聲援，線上兩人均已在場。"}
+      "end": {"outcome": "back_boyfriend", "log": "來賓號召粉絲未果，改為號召男友。到場時間另行直播。", "set": ["reels_grudge"]}
     },
-    "mum": {
+    "light": {
       "lines": [
-        {"id": "mum_1", "who": "npc", "text": "你不要動！這個光影！好絕望！", "how": "越拍越起勁，趴在櫃檯上找角度", "mood": "cheerful", "vol": "normal", "cam": "close"},
-        {"id": "mum_2", "who": "npc", "text": "……十萬人看了！全部都在問你！", "how": "停三秒，尖叫，嫉妒跟興奮混在一起", "mood": "scared", "vol": "shout"},
-        {"id": "mum_3", "who": "npc", "text": "你有沒有要，借我一點？", "how": "低八度，很務實", "mood": "complain", "vol": "normal", "cam": "close"}
+        {"id": "light_1", "who": "npc", "text": "……你找死是不是。", "how": "直播關掉，臉也跟著關掉", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "light_2", "who": "you", "text": "直播關了，禮貌也關了。", "how": "看著她的手機，像在回報天氣", "mood": "neutral", "vol": "normal"},
+        {"id": "light_3", "who": "npc", "text": "我讓你變成迷因！", "how": "舉著自拍棒衝過來", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge"}
       ],
-      "end": {"outcome": "stay_served", "log": "承辦行員因表情獲十萬次觀看，留言多為同業表示感同身受。"}
+      "end": {"outcome": "war_light", "log": "來賓關閉直播後情緒趨於真實，並持自拍棒接近行員。", "set": ["reels_grudge"]}
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "噢！……有拍到嗎！有拍到嗎！", "how": "先檢查手機，不是檢查頭", "mood": "scared", "vol": "shout", "cam": "push", "act": "guard"},
-      {"id": "hit_2", "who": "npc", "text": "沒拍到。再丟一次，從左邊。", "how": "冷靜地重新架好腳架，站回定位", "mood": "complain", "vol": "normal"}
-    ],
-    "end": {"outcome": "stay_hit", "log": "來賓遭物品擊中，因角度不佳，要求重拍三次。"}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "噢！……有拍到嗎！有拍到嗎！", "how": "先檢查手機，不是檢查頭", "mood": "furious", "vol": "shout", "cam": "push", "act": "guard"},
+        {"id": "hit_r2", "who": "npc", "text": "有拍到！你死定了！", "how": "確認完畫面，直接衝過來", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge"}
+      ],
+      "end": {"outcome": "war_hit", "log": "來賓遭物品擊中，確認有錄到後展開追擊。", "set": ["reels_grudge"]}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "這就是，被銀行丟下的一天！", "how": "邊拍自己邊假哭，構圖很好", "mood": "cheerful", "vol": "loud", "cam": "wide"},
-      {"id": "leave_2", "who": "crowd", "text": "小姐，你的燈，照到我睡覺了。", "how": "用外套蓋住臉", "mood": "complain", "vol": "normal", "cam": "two"}
-    ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員離席，來賓使用本行插座為補光燈充電。"}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "這就是，被銀行丟下的一天！", "how": "邊拍自己邊假哭，構圖很好", "mood": "smug", "vol": "loud", "cam": "wide"},
+        {"id": "leave_r2", "who": "npc", "text": "你走啊。我拍你的背影。", "how": "鏡頭跟著你轉，嘴角翹起來", "mood": "smug", "vol": "low", "cam": "close", "act": "film"}
+      ],
+      "end": {"outcome": "win_leave", "log": "承辦行員離席畫面遭來賓拍攝，標題為「銀行落跑」。", "set": ["reels_grudge"]}
+    }
 }
