@@ -160,7 +160,7 @@ export class ScenePlay {
       if (this.i < L.length && /^…/.test(L[this.i].text) && !this.held) { this.held = true; this.wait = 0.45; return; } // 「……」先停一拍
       this.held = false;
       while (this.i < L.length) if (this.#say(L[this.i++])) return;
-      if (N.choices) { if (!this.choices.open) this.choices.show(N.choices); this.phase = 'choose'; this.think = 0; this.mix.line('normal'); } else if (N.to) this.#go(N.to); else this.#finish(N.end);
+      if (N.choices) { if (!this.choices.open) this.choices.show(N.choices); this.phase = 'choose'; this.think = 0; this.mix.line('normal'); } else if (N.to) this.#go(N.to); else if (!this.free && !this.bye) { this.bye = true; this.wait = 0.8; } else this.#finish(N.end); // 最後一句講完停一下再收
       return;
     }
     if (this.phase === 'choose') {

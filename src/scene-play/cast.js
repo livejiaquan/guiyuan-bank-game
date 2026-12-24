@@ -122,7 +122,7 @@ export class Kin {
 }
 const s2 = (s, c, to) => s.crowd.aroundBelts(c.pos, s.crowd.route(c.pos, to));
 
-// 插話的人在劇本裡有名有姓（cast.crowd.look）：開演就從門口進來，走到窗口客人旁邊，兩個人都看得到
+// 插話的人在劇本裡有名有姓（cast.crowd.look）：開演就從門口進來，走到窗口客人左邊，兩個人都看得到
 const MOB = { pay_4: 4 }; // 後面還跟著幾個人
 export class Guest {
   constructor(play) {
@@ -135,8 +135,8 @@ export class Guest {
       const to = new THREE.Vector3(x, 0, z);
       c.goTo([a.entrance, ...s.crowd.aroundBelts(a.entrance, s.crowd.route(a.entrance, to))], () => { c.face(Math.atan2(s.player.pos.x - x, s.player.pos.z - z)); c.person.setAction('idle'); });
     };
-    walk(this.c, at.x + 0.98, at.z - 0.22, 0.6);
-    for (let i = 0; i < (MOB[play.def.id] ?? 0); i++) { const c = s.crowd.visitor(['auntie', 'uncle', 'office', 'delivery'][i % 4]); this.pals.push(c); walk(c, at.x - 1.3 + i * 0.95, at.z - 1.5 - (i % 2) * 0.5, -1.2 + i * 0.8); }
+    walk(this.c, at.x - 0.82, at.z - 0.28, 0.6); // 站左邊：右邊會被你桌上的螢幕擋住
+    for (let i = 0; i < (MOB[play.def.id] ?? 0); i++) { const c = s.crowd.visitor(['auntie', 'uncle', 'office', 'delivery'][i % 4]); this.pals.push(c); walk(c, at.x + 1.3 - i * 0.95, at.z - 1.5 - (i % 2) * 0.5, -1.2 + i * 0.8); }
   }
   get struck() { return this.c.dead || !!this.c.person._reel || !!this.c.person._fall; }
   // 輪到他講、人還在門口：等他走近，最多 7 秒

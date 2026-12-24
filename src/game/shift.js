@@ -300,7 +300,7 @@ export class Shift {
     this.#tickArrivals(dt);
     this.#tickHold(t);
     this.#hover();
-    if (this.sceneplay?.on) this.#mark(null); else this.#autoTarget(dt);
+    if (this.inScene) this.#mark(null); else this.#autoTarget(dt);
     if (this.quitArmed > 0) this.quitArmed -= rawDt;
     // 人物看向玩家
     const eye = this.camera.position;
@@ -492,7 +492,8 @@ export class Shift {
     return m.playScene(this, { callNext: () => this.#callNext(), endService: (o) => this.#endService(o), bossReturn: (ms) => this.#bossReturn(ms) }, id, opts);
   }
 
-  get step() { return this.svc?.arrived && !this.sceneplay?.on ? this.svc.steps[this.svc.stepIndex] : null; }
+  get inScene() { return !!this.sceneplay?.rig && !this.sceneplay.over; } // 包括被打斷、他還在喊的那幾秒：鏡頭不要自己轉去下一步
+  get step() { return this.svc?.arrived && !this.inScene ? this.svc.steps[this.svc.stepIndex] : null; }
 
   #advance(msg) {
     const svc = this.svc; if (!svc) return;
@@ -1320,7 +1321,7 @@ export class Shift {
     if (this.bossAway) return; // 請假：不走階梯、不巡櫃
     if (this.#tickBossLadder(dt)) return;
     this.bossTimer -= dt;
-    if (this.bossTimer <= 0 && this.bossState === 'office') {
+    if (this.bossTimer <= 0 && this.bossState === 'office' && !this.inScene) { // 對手戲演到一半不出來巡，免得從鏡頭前面穿過去
       this.bossTimer = 60 + Math.random() * 30;
       this.bossState = 'patrol';
       this.bossWalker.speed = 1.2;
