@@ -3,7 +3,7 @@
 // 開槍是真的按 F（手機按紅鍵），每一槍記：準星的點和落點差幾公分、差幾度，彈道起點離槍口幾公分，槍口離槍的模型最前端幾公分。
 //
 //   node tools/bullet-test.mjs [網址]
-//   --device=pc,phone  --shifts=3（第一班全部打，之後每班打一輪短的）  --seed=1  --n=36 每個位置隨機打幾槍  --shot=資料夾  --json=檔案  --all 每一槍都印
+//   --device=pc,phone  --shifts=3（第一班全部打，之後每班打一輪短的）  --seed=1  --n=36 每個位置隨機打幾槍  --people 只打人  --shot=資料夾  --json=檔案  --all 每一槍都印
 //
 // 讀落點：weapons.lastShot = { from, to: [中間那一發, …散彈] } 有的話用它；沒有就讀彈道線 weapons.tracers。槍口讀 models[cur].userData.muzzle。
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
@@ -45,7 +45,7 @@ const AIM = () => {
   W.fire = (...a) => {
     const n = W.shots, c = B.cross(), key = W.cur; B.hitWho = null; B.watch(); B.lines = [];
     let top = W.view; while (top?.parent) top = top.parent; const off = !!W.view && top !== g.scene; // 換班後槍沒掛回鏡頭：只記一次，掛回去再繼續量
-    const out = fire(...a); if (off) { B.offView = true; g.camera.add(W.view); return out; } if (W.shots === n || !W.models[key]?.userData.muzzle) return out;
+    if (off) { B.offView = true; g.camera.add(W.view); return; } const out = fire(...a); if (W.shots === n || !W.models[key]?.userData.muzzle) return out;
     const pellets = key === 'shotgun' && !W.lastShot && B.lines.length < 8, t = pellets ? null : B.tracer(), model = W.models[key], muzzle = model.localToWorld(model.userData.muzzle.clone()); if (!t) { B.hitWho = null; B.shots.push({ key, near: true, what: c.what, dist: c.dist }); return out; }
     const ang = (p) => Math.acos(Math.min(1, p.clone().sub(c.o).normalize().dot(c.d))) * D, to = t.to[0]; // 第一條是中間那一發
     const at = c.at ?? c.o.clone().addScaledVector(c.d, 40), hit = B.hitWho; B.hitWho = null;
@@ -113,9 +113,9 @@ async function people(G) { // 人：正中間、頭、旁邊一點點
 await Promise.all(DEVICES.map(async (device) => {
   const G = await openGame(browser, { base, seed: SEED, touch: device === 'phone' }); G.device = device; G.touch = device === 'phone'; G.n = 1;
   await G.page.evaluate(AIM); await G.page.evaluate(async () => { K.empty(); await K.run(0.3); });
-  await volley(G, 'pistol', G.touch ? Math.ceil(N / 3) : N); await volley(G, 'shotgun', Math.ceil(N / 6));
+  if (!opt.people) { await volley(G, 'pistol', G.touch ? Math.ceil(N / 3) : N); await volley(G, 'shotgun', Math.ceil(N / 6)); }
   await G.page.evaluate(() => K.fresh()); await people(G);
-  for (G.n = 2; G.n <= SHIFTS; G.n++) { await G.nextShift(); await G.page.evaluate(async () => { K.empty(); await K.run(0.3); }); await volley(G, 'pistol', 3); }
+  for (G.n = 2; G.n <= SHIFTS && !opt.people; G.n++) { await G.nextShift(); await G.page.evaluate(async () => { K.empty(); await K.run(0.3); }); await volley(G, 'pistol', 3); }
   for (const e of G.page.jsErrors) bad(G, `JS 錯誤：${e.slice(0, 80)}`, e);
   await G.ctx.close();
 }));

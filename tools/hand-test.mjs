@@ -190,7 +190,7 @@ const open = async (device, part, seed) => {
 const close = async (G, meta) => { await collect(G, meta); const r = await G.page.evaluate(() => ({ fails: H.fails, errors: [...new Set(K.errors)] })); for (const e of new Set([...r.errors, ...G.page.jsErrors])) r.fails.push({ key: `JS 錯誤｜${e.slice(0, 80)}`, code: 'JS 錯誤', detail: e.slice(0, 80), text: e, n: 1, shift: 0, case: '', ops: [], state: null }); for (const f of r.fails) f.shot = G.shotOf?.[f.key]; results.push({ ...meta, ...r, times: G.times ?? [], skipped: G.skipped ?? [], ran: G.ran ?? 0 }); await G.ctx.close(); };
 const name = (G, n) => G.page.evaluate((x) => { H.name = x; H.ops = []; }, n);
 const doOp = async (G, k) => { const r = await A[k].run(G); return r !== false; };
-const NEXT = async (G) => { await G.nextShift(); const v = await G.page.evaluate(async () => { H.shift++; H.mute++; const v0 = K.W.view; let top = v0; while (top?.parent) top = top.parent; K.W.debug('equip', 'pistol'); await K.run(0.6); const seen = H.models().size; const w = seen ? null : H.wrong(); if (!seen) { H.name = `第 ${H.shift} 班`; H.op('再上一班'); H.op('拿手槍'); H.fail('換班後只剩手', '', `第 ${H.shift} 班（按「再上一班」之後）拿出武器，${w ? w[1] : '畫面上沒有武器'}`); } return seen; }); if (!v) { await collect(G, { device: G.device, part: 'shift' }); await G.page.evaluate(() => H.heal()); } await G.page.evaluate(() => { K.W.debug('equip', null); H.mute--; H.clean(); }); return v; };
+const NEXT = async (G) => { await G.page.evaluate(() => { H.mute++; }); try { await G.nextShift(); } finally { await G.page.evaluate(() => { H.mute--; H.forget(); }); } const v = await G.page.evaluate(async () => { H.shift++; H.mute++; const v0 = K.W.view; let top = v0; while (top?.parent) top = top.parent; K.W.debug('equip', 'pistol'); await K.run(0.6); const seen = H.models().size; const w = seen ? null : H.wrong(); if (!seen) { H.name = `第 ${H.shift} 班`; H.op('再上一班'); H.op('拿手槍'); H.fail('換班後只剩手', '', `第 ${H.shift} 班（按「再上一班」之後）拿出武器，${w ? w[1] : '畫面上沒有武器'}`); } return seen; }); if (!v) { await collect(G, { device: G.device, part: 'shift' }); await G.page.evaluate(() => H.heal()); } await G.page.evaluate(() => { K.W.debug('equip', null); H.mute--; H.clean(); }); return v; };
 
 // ---------- 窮舉：每一種手上的狀態 × 每一個動作 ----------
 const ENTER = {
@@ -226,7 +226,7 @@ const rng = (a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>
 async function runRandom(device, seed) {
   const G = await open(device, 'random', seed), meta = { device, part: 'random', seed }, r = rng(seed * 7919 + (device === 'phone' ? 5 : 0)), list = Object.values(A).filter((a) => a[device] && a.w), sum = list.reduce((n, a) => n + a.w, 0); G.ran = 0; G.skipped = [];
   for (let n = 0; n < SHIFTS; n++) {
-    if (n) await NEXT(G);
+    if (n) { try { await NEXT(G); } catch (e) { const t = e.message.split('\n')[0]; await G.page.evaluate((x) => H.fail('下不了班', '', x), t); await collect(G, meta); await G.page.evaluate(async () => { H.mute++; H.shift++; await K.fresh(); H.heal(); H.mute--; H.clean(); }); } }
     await name(G, `隨機 第 ${n + 1} 班`);
     for (let i = 0; i < STEPS && (await G.page.evaluate(() => K.g.state() === 'play' && K.s.phase === 'shift')); i++) {
       if (await G.page.evaluate(() => K.s.bail || K.ch?.act || K.s.sceneplay?.on)) { await G.run(2); continue; }
@@ -279,6 +279,7 @@ async function runWorld(device, list) {
 
 // ---------- 已經回報過的：一定要抓得到，修好之後一定要全過 ----------
 const KNOWN = [
+  ['6 打光正在換彈時換成別把再換回來，彈數不會變負', 'pc', async (G) => { await holding(G, 'pistol'); await G.page.evaluate(() => { K.W.ammo.pistol = 1; H.forget(); }); await G.run(0.4); await press(G); await G.run(0.3); await doOp(G, '拿whip'); await G.run(0.6); await doOp(G, '拿pistol'); await G.run(0.4); await press(G); await G.run(0.5); }, ['彈數變負', '沒子彈還打得出去']],
   ['1 按 R 不會換掉武器', 'pc', async (G) => { await holding(G, 'pistol'); await doOp(G, 'R'); await doOp(G, 'R'); await G.run(1.6); }, ['按 R 換掉武器']],
   ['2 再點一次抽屜，槍不會默默收掉', 'pc', async (G) => { await holding(G, 'pistol'); await doOp(G, '開抽屜'); await G.run(2); }, ['武器不見了']],
   ['2 再點一次抽屜，槍不會默默收掉', 'phone', async (G) => { await holding(G, 'pistol'); await doOp(G, '開抽屜'); await G.run(2); }, ['武器不見了']],
