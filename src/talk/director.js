@@ -126,7 +126,7 @@ export class Director {
     if (!o.text && !o.key) { o.state = 'dropped'; return; }
     if (o.role !== 'call' && o.role !== 'police' && !o.flow && this.heard.has(o.text)) { this.stats.repeat++; o.state = 'dropped'; return; }
     if (o.role !== 'call') this.heard.add(o.text);
-    Object.assign(o, { sounding: false, over: false, loose: false, acted: false, lead: 0, hang: 0, stall: 0, pos: 0 });
+    Object.assign(o, { sounding: false, over: false, loose: false, acted: false, lead: 0, hang: 0, stall: 0, pos: -1 }); // pos -1：還沒開口，一個字都不露
     o.state = 'said'; o.t0 = this.now; o.mood ??= this.#mood(o);
     const p = o.person;
     if (p) o.at = p.getHeadPosition?.(this.s.tmp.clone());
@@ -135,7 +135,7 @@ export class Director {
     this.cur = o; this.stats.said++;
     this.pack?.censor(o, this.v);
     // 音檔要抓一下才有聲音：真的出聲那一刻重新算長度，框、動作、聲音才會一起結束
-    o.started = () => { o.sounding = true; if (this.cur !== o) return; o.left = o.seconds; o.pos = 0; this.pack?.started(o); this.#act(o); };
+    o.started = () => { o.sounding = true; if (this.cur !== o) return; o.left = o.seconds; o.pos = -1; this.pack?.started(o); this.#act(o); };
     o.left = o.seconds = this.v.play(o);
     if (o.sounding) this.#act(o);
     if (o.tier === 'C') this.nextC = this.now + o.seconds + C_GAP;
@@ -150,11 +150,12 @@ export class Director {
   }
 
   // 這句可以上字了：出聲了，或等不到了
-  open(o) { return this.cur !== o || (o.loose || this.v.step == null ? o.sounding || this.now - o.t0 >= LATE : o.sounding ? o.pos >= (o.lead ?? 0) : o.hang > WAIT); }
+  open(o) { return this.cur !== o || (o.loose || this.v.step == null ? o.sounding || this.now - o.t0 >= LATE : o.sounding ? o.pos + (o.early ?? 0) >= (o.lead ?? 0) : o.hang > WAIT); }
 
   // 這句還剩多久
   #clock(c, dt) {
     const real = this.v.step; if (real == null) c.loose = true;
+    c.early = Math.max(0.03, Math.min(0.1, (real ?? 0) * 0.7));
     if (c.loose) c.left -= dt;
     else {
       const at = this.v.pos(c);
@@ -165,7 +166,7 @@ export class Director {
       else if (c.sounding) { c.left -= real; if (this.v.reading(c)) c.left = Math.max(0.01, c.left); } // 瀏覽器代唸：唸完才收
       else if ((c.hang += real) > WAIT) { c.left -= real; if (c.left <= 0 && c.hang < GIVE) c.left = 0.01; }
     }
-    c.pos = c.seconds - c.left;
+    c.pos = c.loose || c.sounding || c.hang > WAIT ? c.seconds - c.left : -1;
     if (!c.acted && (c.loose ? this.now - c.t0 > LATE : c.hang > WAIT)) this.#act(c);
   }
 

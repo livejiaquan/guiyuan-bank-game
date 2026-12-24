@@ -178,7 +178,7 @@ export class VoicePlayer {
     if (gain !== 1) { const g = ctx.createGain(); g.gain.value = gain; out.connect(g); out = g; }
     out.connect(this.audio.voiceBus);
     this.audio.duck?.(0.45, buf.duration);
-    o.seconds = buf.duration; o.marks = marks(o.display ?? o.text ?? '', buf.duration, buf); o.lead = Math.max(0, speech(buf).on - 0.06); // 錄音開頭那一小段空白過了才上字
+    o.seconds = buf.duration; o.marks = marks(o.display ?? o.text ?? '', buf.duration, buf); o.lead = Math.max(0, speech(buf).on); // 錄音開頭那一小段空白過了才上字
     const cur = { o, src, analyser, person, t: 0, at: ctx.currentTime, data: new Float32Array(analyser.fftSize) };
     this.current = cur;
     src.onended = () => { if (this.current === cur) { o.over = true; person?.setMouth?.(0); this.current = null; } };

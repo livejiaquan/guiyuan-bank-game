@@ -55,7 +55,7 @@ export function marks(text, seconds, buffer) {
     while (p < pins.length - 1 && before[i] > pins[p][0]) p++;
     if (w[i] && p < pins.length - 1 && before[i] === pins[p][0]) p++; // 停頓後的第一個字：等他再開口
     const [w0, v0] = pins[p - 1], [w1, v1] = pins[p], v = v0 + (v1 - v0) * (before[i] - w0) / Math.max(0.01, w1 - w0);
-    while (k < S.sum.length - 1 && S.sum[k] < v + (w[i] ? HOP : 0)) k++;
+    while (k < S.sum.length - 1 && S.sum[k] < v + (w[i] ? HOP / 2 : 0)) k++;
     at[i] = i && !w[i] ? Math.max(at[i - 1], Math.min(k * HOP, at[i - 1] + 0.3)) : k * HOP;
   }
   for (let i = 0; i <= last; i++) at[i] = Math.max(at[i], S.on); // 句首的「……」（小聲）也等他出聲
@@ -65,10 +65,9 @@ export function marks(text, seconds, buffer) {
   return at;
 }
 
-// 現在該露出幾個字。畫面一格一格更新，平均晚半格，所以早一點點
-const EARLY = 0.04;
+// 現在該露出幾個字。畫面一格一格更新，平均晚半格，所以早半格多一點（early，director.js 照這一格的長度給）
 export function typed(line) {
-  const m = line.marks, t = (line.pos ?? 0) + EARLY; if (!m) return 0;
+  const m = line.marks, t = line.pos < 0 ? -1 : (line.pos ?? 0) + (line.early ?? 0); if (!m) return 0;
   let n = 0; while (n < m.length && m[n] <= t) n++;
   return n;
 }
