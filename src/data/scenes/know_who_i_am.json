@@ -1,0 +1,185 @@
+{
+  "id": "know_who_i_am",
+  "title": "你知道我是誰嗎",
+  "arc": null,
+  "needs": [],
+  "weight": 1,
+  "cast": {
+    "npc": {"name": "坐一百一十八桌的先生", "look": {"arch": "uncle", "outfit": "過大的西裝、金錶", "prop": "燙金喜帖"}, "voice": "Orus", "persona": "五十多歲男性。胸腔共鳴強，國語帶台灣腔，愛用董事長的派頭講話，每句都像在台上致詞。一被問到細節，音量馬上掉一半，清喉嚨，斷句變碎。他不是壞人，是怕別人看不起他。"},
+    "crowd": {"name": "坐第八桌的先生", "voice": "Iapetus", "persona": "六十多歲男性，坐在等候區的客人。聲音鬆、低，語速慢，國語帶輕微台灣腔。真的有來頭，所以從來不用提高音量，人很客氣。"}
+  },
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "抽號碼牌？你叫我抽號碼牌？", "say": "抽號碼牌？<short pause> 你叫我，抽號碼牌？", "how": "第一句是不敢置信，第二句整個炸開，「你叫我」三個字一個一個丟出來", "mood": "furious", "vol": "shout", "cam": "push", "act": "jab"},
+        {"id": "a_2", "who": "npc", "text": "你知不知道我是誰！", "how": "挺胸，速度放慢，「我是誰」拖長，等全大廳回頭", "mood": "furious", "vol": "loud", "act": "planted"}
+      ],
+      "choices": [
+        {"label": "請問您哪位", "who": "you", "say": "不好意思，請問您是哪位？", "how": "服務業的標準微笑，字字清楚，尾音上揚，聽不出一點興趣", "tone": "polite", "to": "who"},
+        {"label": "幫您廣播找家屬", "who": "you", "say": "您不記得了嗎？我幫您廣播找家屬。", "how": "真心擔心的口氣，手已經伸向麥克風，完全不笑", "tone": "snarky", "to": "lost"}
+      ],
+      "silence": "mute"
+    },
+    "who": {
+      "lines": [
+        {"id": "who_1", "who": "npc", "text": "問得好。", "how": "拉一下領帶，等這一題等很久了，慢慢說", "mood": "smug", "vol": "normal", "cam": "close"},
+        {"id": "who_2", "who": "npc", "text": "我跟你們董事長，吃過飯！", "how": "宣布大事的音量，「董事長」加重，「吃過飯」一字一頓", "mood": "smug", "vol": "loud", "act": "thumb"}
+      ],
+      "choices": [
+        {"label": "請問總共幾桌", "who": "you", "say": "請問那天，總共幾桌？", "how": "像在填表格，語氣平，眼睛看著螢幕", "tone": "deadpan", "to": "table"},
+        {"label": "他怎麼稱呼您", "who": "you", "say": "失敬失敬。那董事長，都怎麼稱呼您？", "how": "「失敬」講得太順，像背過的，後半句很好奇", "tone": "polite", "to": "call"}
+      ],
+      "silence": "fill"
+    },
+    "lost": {
+      "lines": [
+        {"id": "lost_1", "who": "crowd", "text": "有人走失喔？", "how": "從椅子上探頭，熱心，音量剛好全大廳都聽到", "mood": "neutral", "vol": "loud", "cam": "two"},
+        {"id": "lost_2", "who": "npc", "text": "我沒有走失！", "how": "轉頭對著大廳吼，又急又丟臉，破音一點點", "mood": "furious", "vol": "shout", "cam": "push", "act": "jab"},
+        {"id": "lost_3", "who": "npc", "text": "我跟你們董事長，吃過飯！", "say": "<throat-clearing> 我跟你們董事長，吃過飯！", "how": "轉回來，清一下喉嚨把派頭撿回來，「吃過飯」一字一頓", "mood": "smug", "vol": "loud"}
+      ],
+      "choices": [
+        {"label": "請問總共幾桌", "who": "you", "say": "好的。那天總共幾桌？", "how": "鬆一口氣似的，照表格往下問", "tone": "deadpan", "to": "table"},
+        {"label": "聯絡人寫董事長", "who": "you", "say": "那緊急聯絡人，我寫董事長。他怎麼叫您？", "how": "邊打字邊說，公事公辦，「董事長」三個字打得特別慢", "tone": "snarky", "to": "call"}
+      ],
+      "silence": "fill"
+    },
+    "mute": {
+      "lines": [
+        {"id": "mute_1", "who": "npc", "text": "嚇到了吧。沒關係，很多人都這樣。", "how": "以為你被嚇傻，寬宏大量，聲音放軟", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"},
+        {"id": "mute_2", "who": "npc", "text": "我跟你們董事長，吃過飯。不要講出去。", "say": "我跟你們董事長，吃過飯。<short pause> 不要講出去。", "how": "左右看一眼，用氣音，「吃過飯」像在講國家機密", "mood": "whisper", "vol": "whisper"}
+      ],
+      "choices": [
+        {"label": "（小聲）幾桌", "who": "you", "say": "（小聲）那天，總共幾桌？", "how": "學他用氣音，表情很嚴肅，像兩個人在交換情報", "tone": "deadpan", "to": "table", "set": ["<whispers> 那天，總共幾桌？"]},
+        {"label": "（小聲）怎麼叫您", "who": "you", "say": "（小聲）那他私底下，怎麼稱呼您？", "how": "氣音，往前湊一點，配合他演到底", "tone": "deadpan", "to": "call", "set": ["<whispers> 那他私底下，怎麼稱呼您？"]}
+      ],
+      "silence": "fill"
+    },
+    "fill": {
+      "lines": [
+        {"id": "fill_1", "who": "npc", "text": "不信？我有喜帖！燙金的！", "say": "不信？<short pause> 我有喜帖！燙金的！", "how": "被沉默逼急了，掏東西，「燙金的」是壓箱寶", "mood": "angry", "vol": "loud", "act": "offer"},
+        {"id": "fill_2", "who": "crowd", "text": "那張我也有啊。我坐第八桌。", "how": "後面的人抬頭看一眼，隨口說，完全沒有要比較的意思", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "fill_3", "who": "npc", "text": "……第八桌喔？我是第一百一十八。", "say": "第八桌喔？<short pause> 我是，第一百一十八。", "how": "整個人小一號，「八」字含在嘴裡，後面的數字越講越小聲", "mood": "scared", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "他有來敬酒嗎", "who": "you", "say": "那他有敬到第一百一十八桌嗎？", "how": "本來要笑，看到他的臉，語氣放輕", "tone": "warm", "to": "toast"},
+        {"label": "第八桌的先請", "who": "you", "say": "第八桌的貴賓，這邊先請。", "how": "聲音突然變得很甜，手往旁邊一擺", "tone": "snarky", "to": "eight"}
+      ],
+      "silence": "admit"
+    },
+    "call": {
+      "lines": [
+        {"id": "call_1", "who": "npc", "text": "叫大哥啊！他親口叫的！", "how": "得意，「親口」加重，往椅背一靠", "mood": "smug", "vol": "loud"},
+        {"id": "call_2", "who": "npc", "text": "……他那天，一百二十桌都叫大哥。", "say": "<throat-clearing> 他那天，一百二十桌，都叫大哥。", "how": "停很久，清喉嚨，聲音往下掉，自己把自己拆穿", "mood": "neutral", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "大哥旁邊坐誰", "who": "you", "say": "那大哥旁邊，坐的是哪位長官？", "how": "「大哥」叫得很親，後半句笑著問", "tone": "snarky", "to": "wc"},
+        {"label": "他有來敬酒嗎", "who": "you", "say": "那他有來跟您敬酒嗎？", "how": "原本要酸，講到一半心軟，尾音放輕", "tone": "warm", "to": "toast"}
+      ],
+      "silence": "admit"
+    },
+    "table": {
+      "lines": [
+        {"id": "table_1", "who": "npc", "text": "……一百二十桌。", "say": "<throat-clearing> 一百二十桌。", "how": "清喉嚨，眼睛飄開，數字講得很快", "mood": "neutral", "vol": "normal", "cam": "close"},
+        {"id": "table_2", "who": "npc", "text": "我坐第一百一十八桌。那也是吃過飯！", "say": "我坐第一百一十八桌。<short pause> 那也是吃過飯！", "how": "前半句含糊帶過，後半句把音量補回來，理不直氣很壯", "mood": "angry", "vol": "loud", "act": "wag"}
+      ],
+      "choices": [
+        {"label": "您旁邊坐誰", "who": "you", "say": "那您旁邊，坐的是哪位長官？", "how": "很有興趣，像在聽八卦，「長官」咬得很清楚", "tone": "snarky", "to": "wc"},
+        {"label": "他有來敬酒嗎", "who": "you", "say": "那他有來跟您敬酒嗎？", "how": "原本要酸，講到一半心軟，尾音放輕", "tone": "warm", "to": "toast"},
+        {"label": "剛好，118 號", "who": "you", "say": "剛好，您的號碼牌，一百一十八號。", "how": "撕紙，遞出去，平平地唸出號碼，像在宣判", "tone": "deadpan", "to": "ticket"}
+      ],
+      "silence": "admit"
+    },
+    "wc": {
+      "lines": [
+        {"id": "wc_1", "who": "npc", "text": "旁邊？……旁邊是廁所。", "say": "旁邊？<short pause> 旁邊，是廁所。", "how": "先裝沒聽清楚，停一拍，小聲吐出最後兩個字", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "wc_2", "who": "npc", "text": "我那桌算好的！聞不到，只聽得到！", "how": "覺得被看扁，急著辯護，「只聽得到」講得像優點", "mood": "angry", "vol": "loud"},
+        {"id": "wc_3", "who": "crowd", "text": "……那他紅包包多少啊？", "how": "壓低聲音問隔壁，其實大家都聽得到", "mood": "neutral", "vol": "low", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "我也想知道", "who": "you", "say": "我也想知道。您包多少？", "how": "身體往前靠，完全放棄假裝不好奇", "tone": "snarky", "to": "gift"},
+        {"label": "那天有吃飽嗎", "who": "you", "say": "那您那天，有吃飽嗎？", "how": "收起玩笑，像問自己家的長輩", "tone": "warm", "to": "ate"}
+      ],
+      "silence": "admit"
+    },
+    "toast": {
+      "lines": [
+        {"id": "toast_1", "who": "npc", "text": "……他敬到第六十桌，就醉了。", "how": "派頭全部放下，聲音很輕，像第一次跟人講", "mood": "neutral", "vol": "low", "cam": "hold"},
+        {"id": "toast_2", "who": "npc", "text": "不過他有跟我講話！", "how": "突然想到，眼睛亮起來，語速變快", "mood": "cheerful", "vol": "normal"},
+        {"id": "toast_3", "who": "npc", "text": "他說：「借過。」", "say": "他說，<short pause> 借過。", "how": "停一拍，學董事長的低音，珍惜地講，是真的很高興", "mood": "smug", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "也算講過話", "who": "you", "say": "那也算講過話了。來，號碼牌給您。", "how": "忍住笑，語氣很認真，把紙輕輕推過去", "tone": "warm", "to": "kind"},
+        {"label": "先生，借過", "who": "you", "say": "先生，借過。後面還有人要辦。", "how": "一模一樣的低音，停頓也學起來，臉上沒有表情", "tone": "snarky", "to": "ouch"}
+      ],
+      "silence": "admit"
+    },
+    "gift": {
+      "lines": [
+        {"id": "gift_1", "who": "npc", "text": "六千六！我這輩子包最大包！", "how": "驕傲，比出六，要後面的人也聽到", "mood": "smug", "vol": "loud", "act": "thumbup"},
+        {"id": "gift_2", "who": "npc", "text": "所以我今天是想問，紅包能不能分期。", "say": "所以我今天是想問，<short pause> 紅包，能不能分期。", "how": "左右看，湊到玻璃前，氣音，每個字都很誠懇", "mood": "whisper", "vol": "whisper", "cam": "close", "act": "lean_in"}
+      ],
+      "end": {"outcome": "stay_served", "log": "來賓洽詢喜宴禮金分期付款，本行查無此項業務，已改介紹一般存款。"}
+    },
+    "ate": {
+      "lines": [
+        {"id": "ate_1", "who": "npc", "text": "……沒有。菜到我那桌，只剩盤子。", "how": "愣一下，沒想到有人會問這個，慢慢說", "mood": "plead", "vol": "low", "cam": "close"},
+        {"id": "ate_2", "who": "npc", "text": "龍蝦我有看到，殼很大隻。", "how": "手比一個大小，語氣竟然有點佩服", "mood": "neutral", "vol": "low", "cam": "hold"},
+        {"id": "ate_3", "who": "npc", "text": "號碼牌，在哪裡抽？", "how": "吸一口氣站好，第一次用正常的音量講話", "mood": "polite", "vol": "normal"}
+      ],
+      "end": {"outcome": "wait_ticket", "log": "來賓自稱與董事長熟識，經了解為喜宴第一百一十八桌，未食得龍蝦。後自行抽號。"}
+    },
+    "kind": {
+      "lines": [
+        {"id": "kind_1", "who": "npc", "text": "……小姐，你人不錯。", "how": "接過號碼牌看很久，聲音很輕", "mood": "polite", "vol": "low", "cam": "hold"},
+        {"id": "kind_2", "who": "npc", "text": "以後你結婚，我坐遠一點，沒關係。", "how": "湊近，很慎重地允諾，像給了一份大禮", "mood": "whisper", "vol": "whisper", "cam": "close", "act": "lean_in"}
+      ],
+      "end": {"outcome": "wait_ticket", "log": "來賓情緒平復，自行抽號候位，並預約本行同仁婚宴之末桌。", "set": ["know_118_friend"]}
+    },
+    "ouch": {
+      "lines": [
+        {"id": "ouch_1", "who": "npc", "text": "……你講話，跟董事長一模一樣。", "how": "整個人僵住，慢慢說，分不出是生氣還是佩服", "mood": "scared", "vol": "low", "cam": "close"},
+        {"id": "ouch_2", "who": "npc", "text": "不用推，我自己會走。", "how": "拉好西裝，保住最後一點面子，尾音往下掉", "mood": "plead", "vol": "normal"}
+      ],
+      "end": {"outcome": "left_ashamed", "log": "來賓聽聞「借過」二字後離去，未辦理業務。"}
+    },
+    "ticket": {
+      "lines": [
+        {"id": "ticket_1", "who": "npc", "text": "一百一十八？前面還有幾個！", "how": "看到號碼的瞬間又炸起來，抖著那張紙", "mood": "furious", "vol": "loud", "cam": "push"},
+        {"id": "ticket_2", "who": "npc", "text": "……又是最後面。", "how": "自己聽懂了，火氣瞬間沒了，聲音乾乾的", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "ticket_3", "who": "npc", "text": "沒關係。這附近，廁所在哪？", "how": "認命地環顧四周，找他習慣的位子", "mood": "polite", "vol": "low"}
+      ],
+      "end": {"outcome": "wait_ticket", "log": "來賓取得一百一十八號，自行就座於盥洗室旁，表示習慣。"}
+    },
+    "eight": {
+      "lines": [
+        {"id": "eight_1", "who": "crowd", "text": "不好意思喔。董事長是我表弟，我也很少講。", "how": "客氣得有點抱歉，慢慢站起來，沒有炫耀", "mood": "polite", "vol": "normal", "cam": "two", "act": "roll"},
+        {"id": "eight_2", "who": "npc", "text": "表、表哥好。", "how": "結巴，本能地鞠躬，聲音只剩一半", "mood": "scared", "vol": "low", "cam": "close", "act": "bow"},
+        {"id": "eight_3", "who": "npc", "text": "您先，您先。我去抽號碼牌。", "how": "側身讓路，語氣跟剛進門時完全是兩個人", "mood": "polite", "vol": "normal", "cam": "two"}
+      ],
+      "end": {"outcome": "wait_ticket", "log": "董事長之表兄依序臨櫃辦理。另一位來賓主動讓位並補抽號碼牌。"}
+    },
+    "admit": {
+      "lines": [
+        {"id": "admit_1", "who": "npc", "text": "……你不要用那種眼神看我。", "how": "被看得受不了，聲音越講越小", "mood": "plead", "vol": "low", "cam": "close"},
+        {"id": "admit_2", "who": "npc", "text": "好啦，不熟。那張喜帖，是我同事不想去的。", "say": "<sigh> 好啦，不熟。<short pause> 那張喜帖，是我同事不想去的。", "how": "嘆一口氣，一次講完，反而輕鬆了", "mood": "neutral", "vol": "low", "cam": "hold"},
+        {"id": "admit_3", "who": "npc", "text": "號碼牌，在哪裡抽？", "how": "清喉嚨，把西裝拉好，客客氣氣地問", "mood": "polite", "vol": "normal"}
+      ],
+      "end": {"outcome": "wait_ticket", "log": "來賓坦承喜帖係同事轉讓，與董事長並不相識。已指引抽號機位置。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "你打我？我跟你們董事長……", "how": "摀著頭暴怒，喊到「董事長」突然卡住", "mood": "furious", "vol": "shout", "cam": "push", "act": "jab"},
+      {"id": "hit_2", "who": "npc", "text": "……算了，他不會理我。", "how": "火氣自己洩掉，摸著頭，講給自己聽", "mood": "plead", "vol": "low", "cam": "close"}
+    ],
+    "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，原擬致電董事長，後表示對方應不會接聽。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "你去哪？你知不知道我是……", "how": "對著你的背影喊，越喊越沒把握", "mood": "angry", "vol": "loud", "cam": "wide", "act": "jab"},
+      {"id": "leave_2", "who": "npc", "text": "……每次講到這裡，人就走了。", "how": "自言自語，把喜帖收回口袋，很輕", "mood": "plead", "vol": "low", "cam": "hold"}
+    ],
+    "end": {"outcome": "wait_ignored", "log": "承辦行員中途離席，來賓之身分至今未能確認。"}
+  }
+}
