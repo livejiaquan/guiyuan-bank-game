@@ -27,11 +27,11 @@ const HELPERS = () => {
     look(q) { const P = this.P; const dx = q.x - P.pos.x, dz = q.z - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(q.y - 1.62, Math.max(0.05, Math.hypot(dx, dz))); },
     fire(q, w) { this.W.debug('equip', w); this.look(q); g.advance(0.03, 0.03); this.look(q); this.W.debug('ready'); this.P.onAction('throw'); },
     // 站到打得到的地方：把旁邊每個方向試一遍，挑沒有家具、中間沒有人擋著的（貼在目標旁邊的不算擋）。找不到就等一下再找（有人正走過去）
-    async stand(q, self, r) {
+    async stand(q, self, r, turn = 0) { // turn：從哪個方向開始找，剛才那個位置被人擋到就換一邊
       for (let n = 0; n < 20; n++) {
         const at = q(), L = [...g.shift.projectiles.targets.map((t) => t.person), ...this.s.absurd.extras().map((t) => t.person)].filter((p) => p !== self && p.group.visible).map((p) => p.group.position);
         for (const d of [r, r + 0.2, r + 0.4, r + 0.7]) for (let k = 0; k < 32; k++) {
-          const a = 0.7 + k * Math.PI / 16, x = at.x + Math.sin(a) * d, z = at.z + Math.cos(a) * d;
+          const a = 0.7 + (k + turn * 7) * Math.PI / 16, x = at.x + Math.sin(a) * d, z = at.z + Math.cos(a) * d;
           if (z > -1.4 || Math.abs(x) > 8 || g.branch.colliders.some((b) => x > b.minX - 0.3 && x < b.maxX + 0.3 && z > b.minZ - 0.3 && z < b.maxZ + 0.3)) continue;
           const clear = L.every((p) => { const u = Math.max(0, Math.min((d - 0.4) / d, ((p.x - x) * (at.x - x) + (p.z - z) * (at.z - z)) / (d * d))); return Math.hypot(x + (at.x - x) * u - p.x, z + (at.z - z) * u - p.z) > 0.36; });
           if (clear) { this.P.pos.set(x, 0, z); return true; }
@@ -48,7 +48,7 @@ const HELPERS = () => {
       const log = [];
       for (let i = 0; i < 8 && !c.dead; i++) {
         const head = () => c.person.getHeadPosition(new V());
-        if (c.state === 'at_window') this.P.pos.set(0, 0, 1.05); else if (!await this.stand(head, c.person, 1.1)) { log.push('四周都站不下'); continue; }
+        if (c.state === 'at_window') this.P.pos.set(0, 0, 1.05); else if (!await this.stand(head, c.person, 1.1, i)) { log.push('四周都站不下'); continue; }
         ready?.(); ready = null; this.fire(head(), 'pistol'); log.push(this.shot()); g.advance(0.05, 0.05);
       }
       this.killLog = log; this.W.debug('equip', null); this.P.pos.set(0, 0, 1.05); return !!c.dead;

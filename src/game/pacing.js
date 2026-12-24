@@ -138,7 +138,7 @@ export class Pace {
     this.#pantry();
     this.item ??= this.#next();
     const it = this.item;
-    if (!it || this.now < it.at - (s.svc || this.now < 25 ? 0 : 6) || this.resting || this.hold || (this.small && this.now < it.at + SMALL_WAIT)) return;
+    if (!it || this.now < it.at - (s.svc || it.tries || this.now < 25 ? 0 : 6) || this.resting || this.hold || (this.small && this.now < it.at + SMALL_WAIT)) return;
     if (this.#soon() && this.now < it.at + 25) return;
     if (it.type === 'boss') { this.item = null; this.plan.splice(this.plan.indexOf(it), 1); if (s.bossState === 'office' && !s.bossBusy) { this.bossGo = true; s.bossTimer = 0; this.#take(it.id, 2); } return; }
     if (it.type === 'absurd') { this.item = null; this.plan.splice(this.plan.indexOf(it), 1); this.#take(it.id, 3); s.absurd.cue(it.id); return; }

@@ -148,11 +148,13 @@ export class Police {
       if (s.svc === this.holdSvc && s.svc.arrived) s.svc.patience = Math.max(s.svc.patience, 0.7); // 等警察來的時候客人不會走
       else this.holdSvc = null;
     }
-    if (this.job || s.phase !== 'shift') return;
+    const closing = s.phase === 'closing'; // 鐵門拉下了：只有你打電話請來陪櫃檯這位的還會到，不然他在窗口等不到人，整班收不掉
+    if (this.job || (s.phase !== 'shift' && !closing)) return;
     const now = s.minutes;
     // 報案排好時間之後，員警可能又在現場處理過你一次（巡簽時看到、被你丟到）：出發前再看一次間隔，不然會連續兩趟
-    const i = this.calls.findIndex((c) => c.at <= now && (c.type !== 'report' || now - this.lastVisitMin >= VISIT_GAP_MIN));
+    const i = this.calls.findIndex((c) => c.at <= now && (!closing || (c.svc && c.svc === s.svc)) && (c.type !== 'report' || now - this.lastVisitMin >= VISIT_GAP_MIN));
     if (i >= 0) return this.#run(this.calls.splice(i, 1)[0]);
+    if (closing) return;
     if (this.patrols.length && now >= this.patrols[0] && (now >= 15 * 60 + 20 || s.ok('patrol') > 0)) {
       this.patrols.shift();
       if (now < 15 * 60 + 20) this.#patrol();

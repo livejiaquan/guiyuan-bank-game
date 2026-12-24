@@ -8,10 +8,10 @@ let fail = 0; const errors = [];
 const one = async (side) => {
   const page = await (await browser.newContext({ viewport: { width: 320, height: 180 } })).newPage();
   page.on('pageerror', (e) => { if (!/Pointer Lock/.test(e.message)) errors.push(e.message); });
-  await page.goto(base + '?shot=play&quality=low&absurd=none', { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => window.__game?.shift?.react?.mayhem?.weapons && window.__game.shift.react.mayhem.world?.ready, null, { timeout: 120000 });
+  const fresh = async () => { await page.goto(base + '?shot=play&quality=low&absurd=none', { waitUntil: 'networkidle' }); await page.waitForFunction(() => window.__game?.shift?.react?.mayhem?.weapons && window.__game.shift.react.mayhem.world?.ready, null, { timeout: 120000 }); };
   const sum = { knife1: [0, 0, 0], knife2: [0, 0, 0], whip: [0, 0, 0], elder: [0, 0, 0] }, odd = []; let n = 0;
-  for (let i = 0; i < N * 3 && n < N; i++) {
+  for (let i = 0; i < N * 6 && n < N; i++) {
+    if (i % 8 === 0) await fresh(); // 倒了太多人警察會來把你帶走，每 8 位換一班
     const r = await page.evaluate(({ side, i }) => {
       const g = window.__game, s = g.shift, P = g.player, V = P.pos.constructor, W = s.react.mayhem.weapons, A = W.after, m = s.react.mayhem;
       s.minutes = Math.min(s.minutes, 14 * 60 + 20); A.cops.state = 'idle'; if (s.police.job) return null;

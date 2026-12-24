@@ -1,5 +1,5 @@
 // 節奏總管的測試：用假的對手戲跑整班，確認主舞台一次一件、有喘息、排不下就取消、玩家做的事不擋、跨班記得。
-// 真的對手戲（src/scene-play/）合進來以前，入口用 globalThis.__playScene 頂著；量測和時間軸圖在 tools/pacing-report.mjs。
+// 規則和抽節目用假的對手戲（globalThis.__playScene）才跑得快；整班用真的（src/scene-play/），FAKE=1 才用假的；量測和時間軸圖在 tools/pacing-report.mjs。
 // node tools/pacing-test.mjs [url] [只跑哪幾組，逗號隔開：rules,story,shift] [--svg 時間軸圖] [--json 存檔] [--runs 10] [--jobs 3]
 import fs from 'node:fs';
 import { run, launch, score, table, svg, median } from './pacing-report.mjs';
@@ -57,6 +57,24 @@ if (want('rules')) {
     let first = null; while (p.now - t0 < 60 && first === null) { idle(0.5); if (s.ok('errand') > 0) first = +(p.now - t0).toFixed(1); } o.firstSmall = first;
     return o;
   });
+  // 演不了（同事在忙）：晚點再試，不算演過
+  await fresh();
+  const bz = await page.evaluate(async () => {
+    const g = window.__game, p = g.shift.pace, tries = [], real = globalThis.__playScene; g.shift.police.patrols = []; g.shift.bossTimer = 1e9; g.shift.errandCd = 1e9;
+    globalThis.__playScene = async (id) => { tries.push([id, +p.now.toFixed(1)]); return 'busy'; };
+    for (let i = 0; i < 1200 && tries.length < 6; i++) { g.advance(0.1, 0.1); await 0; await 0; if (g.shift.svc) { const c = g.shift.svc.customer; g.shift.react.k.endService({}); c.pos.set(0, 0, -11.8); } }
+    globalThis.__playScene = real; return { tries, played: p.played ?? [], seen: Object.keys(p.story.seen), kept: tries[0] && p.plan.some((x) => x.id === tries[0][0]) };
+  });
+  check('對手戲回 busy：隔 5 秒左右再試，第 5 次換別段，不算演過', bz.tries.length === 6 && bz.tries.slice(1, 4).every((x, i) => x[0] === bz.tries[0][0] && x[1] - bz.tries[i][1] >= 4.9) && bz.tries[4][0] !== bz.tries[0][0] && !bz.played.length && !bz.seen.length && bz.kept, JSON.stringify(bz));
+  // 快打烊才請警察來陪客人：員警還是會到，整班收得掉（以前會卡在窗口，永遠走不到軋帳）
+  const late = await page.evaluate(async () => {
+    const g = window.__game, s = g.shift; for (let k = 0; k < 4 && !s.svc?.arrived; k++) { s.debugArch('uncle', { who: '開計程車的大哥' }); g.advance(7); } if (!s.svc?.arrived) return { arrived: false };
+    s.svc.event.cat = '關懷提問與阻詐'; s.police.job = null; s.police.calls = []; s.minutes = 15 * 60 + 29; const asked = s.police.phone(s.svc);
+    for (let i = 0; i < 90 && s.phase !== 'audit'; i++) { g.advance(1, 0.05); await new Promise((r) => setTimeout(r, 20)); }
+    return { asked, phase: s.phase };
+  });
+  check('打烊前一分鐘請警察來：會到，走得到軋帳', late.asked && late.phase === 'audit', JSON.stringify(late));
+  await fresh();
   check('沒事的時候小事可以來', r.free === 1); check('荒唐事件開始，主舞台有人了', /^absurd:robber/.test(r.stage), r.stage);
   check('大事進行時，跑腿、家屬、巡視、衝刺哥、襄理唸人都先等', Object.values(r.whileBig).every((x) => x <= 0), r.whileBig);
   check('大事進行時，閒聊和 2 號叫號收聲，警察照樣講', r.quietC && r.call2 && !r.police);
@@ -116,12 +134,13 @@ if (want('story')) {
 
 // ---------- 整班 ----------
 if (want('shift')) {
-  const rs = await pool(Array.from({ length: runs }, (_, i) => [i % 2 ? 'wild' : 'calm', i + 1]), async ([m, n]) => { const r = await run(browser, base, m, n, { setup: FAKE }); const s = score(r); console.log(`  ${m} #${n}：${r.len} 秒，辦 ${r.served} 位　${s.big.map((b) => `${b.k}@${b.a.toFixed(0)}-${b.b.toFixed(0)}`).join(' ')}${r.errors.length ? '　錯誤：' + r.errors.slice(0, 2).join('｜') : ''}`); return r; });
+  const rs = await pool(Array.from({ length: runs }, (_, i) => [i % 2 ? 'wild' : 'calm', i + 1]), async ([m, n]) => { const r = await run(browser, base, m, n, { setup: process.env.FAKE ? FAKE : null }); const s = score(r); console.log(`  ${m} #${n}：${r.len} 秒，辦 ${r.served} 位　${s.big.map((b) => `${b.k}@${b.a.toFixed(0)}-${b.b.toFixed(0)}`).join(' ')}${r.errors.length ? '　錯誤：' + r.errors.slice(0, 2).join('｜') : ''}`); return r; });
   rs.sort((a, b) => (a.mode > b.mode ? 1 : a.mode < b.mode ? -1 : a.seed - b.seed));
-  if (json) fs.writeFileSync(json, JSON.stringify(rs)); if (svgOut) fs.writeFileSync(svgOut, svg(rs, '改之後：10 局的時間軸（對手戲先用假的頂著）'));
+  if (json) fs.writeFileSync(json, JSON.stringify(rs)); if (svgOut) fs.writeFileSync(svgOut, svg(rs, `改之後：10 局的時間軸${process.env.FAKE ? '（對手戲是假的）' : ''}`));
   const calm = rs.filter((r) => r.mode === 'calm'), S = calm.map(score), cause = (k) => /^(chaos|police|boss|family)/.test(k);
+  // 正常辦的玩家不丟東西：荒唐事件途中的「混亂」是事件自己造成的（踩到硬幣滑倒），算同一件
   // 你在鬧的時候警察和襄理會一起來，那是同一件事；除此之外不准疊
-  const bad = rs.flatMap((r) => { const b = score(r).big; return b.flatMap((x, i) => b.slice(i + 1).filter((y) => y.a < x.b - 1 && !(cause(x.k) && cause(y.k)) && y.k !== 'police:assist' && !(r.mode === 'wild' && (cause(x.k) || cause(y.k)))).map((y) => `${r.mode}#${r.seed} ${x.k}＋${y.k}@${y.a.toFixed(0)}`)); });
+  const bad = rs.flatMap((r) => { const b = score(r).big; return b.flatMap((x, i) => b.slice(i + 1).filter((y) => y.a < x.b - 1 && !(cause(x.k) && cause(y.k)) && y.k !== 'police:assist' && !(r.mode === 'calm' && x.k.startsWith('absurd') && y.k === 'chaos') && !(r.mode === 'wild' && (cause(x.k) || cause(y.k)))).map((y) => `${r.mode}#${r.seed} ${x.k}＋${y.k}@${y.a.toFixed(0)}`)); });
   check('主舞台一次只有一件大事（你鬧出來的除外）', bad.length === 0, bad.slice(0, 5).join('、'));
   // 喘息：對手戲和荒唐事件開始的時候，離上一件大事收場多久。撥鐘跟著 15:29 走，不算；你自己請來處理客人的警察算辦業務，走了 8 秒就可以
   const gaps = S.flatMap((s) => s.big.flatMap((x, i) => (i && /^(scene|absurd)/.test(x.k) && x.k !== 'absurd:clock' ? [{ k: x.k, after: s.big[i - 1].k, g: +(x.a - Math.max(...s.big.slice(0, i).map((y) => y.b))).toFixed(1) }] : [])));
@@ -129,7 +148,7 @@ if (want('shift')) {
   check('正常辦：開戲前至少喘息 19 秒', G.length > 0 && G.every((g) => g >= 19), `${G.length} 次，最短 ${Math.min(...G)}、中位數 ${median(G)}、最長 ${Math.max(...G)} 秒`);
   check('正常辦：你請來的警察走了 7 秒以上才開戲', called.every((g) => g.g >= 7), called.map((g) => g.g).join(' ') || '沒遇到');
   const num = (k) => S.map((s) => s.big.filter((b) => b.k.startsWith(k)).length);
-  check('正常辦：一班 3～5 段對手戲', num('scene').every((n) => n >= 3 && n <= 5), num('scene').join(' ')); check('正常辦：一班 1～3 件荒唐事件（含撥鐘）', num('absurd').every((n) => n >= 1 && n <= 3), num('absurd').join(' '));
+  check('正常辦：一班 3～5 段對手戲', num('scene').every((n) => n >= 3 && n <= 5), num('scene').join(' ')); check('正常辦：一班 1～3 件荒唐事件（含撥鐘）；0 件只能是排不下、照規則先砍', num('absurd').every((n, i) => n <= 3 && (n >= 1 || calm[i].log.some((x) => /^(robber|goat|vault|boba|coins|temple) .*(砍掉|不夠)/.test(x.what)))), num('absurd').join(' '));
   check('打烊前 2 分鐘內有一件大事', S.every((s, i) => { const end = s.big.find((b) => b.k === 'audit')?.a ?? calm[i].len; return s.big.some((b) => /^(scene|absurd)/.test(b.k) && b.b > end - 120); }));
   check('大事進行時幾乎沒有小事（每局不到 15 秒）', S.every((s) => s.smallIn < 15), S.map((s) => s.smallIn).join(' '));
   check('有玩到結局', rs.every((r) => r.ending), rs.filter((r) => !r.ending).length); check('沒有 JS 錯誤（整班）', rs.every((r) => !r.errors.length));
