@@ -40,7 +40,7 @@ export function beside(s, from, gap = 0.72) {
     const e = to.z - P.z; if (Math.hypot(to.x - P.x, e) < gap - 0.05) to.x = P.x + (dx < 0 ? -1 : 1) * Math.sqrt(Math.max(0.1, gap * gap - e * e)); } // 後面是櫃檯退不了：改站到側面
   return to;
 }
-const TIE = { g: new THREE.BoxGeometry(0.055, 0.008, 1), m: new THREE.MeshStandardMaterial({ color: 0x0f6b4c, roughness: 0.7 }) };
+const TIE = { g: new THREE.BoxGeometry(0.034, 0.006, 1), m: new THREE.MeshStandardMaterial({ color: 0x0f6b4c, roughness: 0.7 }) };
 const things = {
   passbook: () => Props.makePassbook(), coinbag: () => Props.makeCoinBag(), ticket: () => { const t = Props.makeTicket(); t.scale.setScalar(1.6); return t; },
   umbrella: () => Props.makeUmbrella(), drink: () => Props.makeDrinkCup(),
@@ -133,7 +133,7 @@ export class Acts {
     // 你的領帶：從他拳頭拉到你下巴底下
     const tie = this.tie = new THREE.Mesh(TIE.g, TIE.m), cam = this.s.camera, h = new THREE.Vector3(), n = new THREE.Vector3(); tie.visible = false; this.s.scene.add(tie);
     const pull = () => {
-      p.getHandPosition(h, 1); n.set(0, -0.34, -0.16).applyQuaternion(cam.quaternion).add(cam.position);
+      p.getHandPosition(h, 1); n.set(0, -0.24, -0.2).applyQuaternion(cam.quaternion).add(cam.position);
       tie.visible = a.t > 0.18 && a.t < 1.25; tie.position.copy(h).add(n).multiplyScalar(0.5); tie.up.set(0, 1, 0); tie.lookAt(n); tie.scale.z = h.distanceTo(n) + 0.12; if (a.t > 1.25) this.#untie();
     };
     a.step = () => { pull(); if (out) g.z = z0 + 0.22 * ease(a.t / 0.25) * (1 - ease((a.t - 1.1) / 0.4)); if (a.t > 1.5) { if (out) g.z = z0; this.#rest(a); } };

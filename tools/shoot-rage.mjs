@@ -29,7 +29,7 @@ for (let t = 0; t < sec; t += every) {
       k.s = run && window.__run < 7; k.d = run && window.__run > 0.9 && window.__run < 7;
     }
     g.renderer.render(g.scene, g.camera);
-    return [r?.lvl, r?.mode, r?.swing?.kind, c.person.action, +c.pos.x.toFixed(1), +c.pos.z.toFixed(1), +P.pos.x.toFixed(1), +P.pos.z.toFixed(1), s.react.rage.inside, s.director.cur?.text].join(' ');
+    return [r?.lvl, r?.mode, r?.swing?.kind, c.person.action, +c.pos.x.toFixed(1), +c.pos.z.toFixed(1), +P.pos.x.toFixed(1), +P.pos.z.toFixed(1), s.react.rage.inside, 'd' + Math.hypot(c.pos.x - P.pos.x, c.pos.z - P.pos.z).toFixed(2), 'head' + c.person.getHeadPosition(s.tmp).distanceTo(g.camera.position).toFixed(2), 'pitch' + P.pitch.toFixed(2), 'stun' + (P.stunT ?? 0).toFixed(1), s.director.cur?.text].join(' ');
   }, { dt: every, id });
   if (t < from) continue;
   await page.screenshot({ path: `${out}/${String(n).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 86 }); n++; log.push(`${t.toFixed(2)} ${st}`);

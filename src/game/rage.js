@@ -242,13 +242,13 @@ export class Rage {
     if (r.warT > TOO_LONG) return this.#exit(r, 'tired');
     if (r.warT > r.limit) return this.#ending(r);
     r.next -= dt; r.chaseT -= dt; r.hush = (r.hush ?? 0) - dt;
-    if (d > 1.05) {
+    if (d > 1.2) {
       r.close = 0; if (c.path.length) { r.acts.barge(c); r.p.setExpression('furious'); }
       if (r.chaseT <= 0) {
         // 追不到：先換一條路，再不行就在原地丟東西，最後放棄
         const moved = flat(c.pos, r.was ?? c.pos); r.was = c.pos.clone(); r.chaseT = 0.45;
         r.lost = moved < 0.12 ? r.lost + 1 : Math.max(0, r.lost - 0.5);
-        const goal = beside(s, c.pos, 0.78);
+        const goal = beside(s, c.pos, 0.95);
         if (r.lost > 3 && r.lost < 5) goal.set(P.x + rnd(-0.8, 0.8), 0, P.z + rnd(-0.6, 0.6));
         if (r.lost > 12) return this.#ending(r);
         if (r.lost >= 5 && d < 6 && r.next <= 0) { r.next = 2.6; r.swing = { kind: 'throw', t: 0 }; c.path = []; return; }
@@ -259,9 +259,10 @@ export class Rage {
       return;
     }
     // 貼到你面前。太近看不到臉：讓開一點
-    if (d < 0.58 && !r.sidestep) { r.sidestep = 1.2; c.goTo([beside(s, c.pos, 0.82)], null); }
+    if (d < 0.7 && !r.sidestep) { r.sidestep = 1.2; c.goTo([beside(s, c.pos, 0.95)], null); }
     if (r.sidestep > 0) { r.sidestep -= dt; if (c.path.length && r.sidestep > 0) return; r.sidestep = 0; }
     if (c.path.length) c.path = [];
+    if (d < 0.94 && d > 0.05) { const k = Math.min(dt * 0.9, 0.95 - d) / d, x = c.pos.x + (c.pos.x - P.x) * k, z = c.pos.z + (c.pos.z - P.z) * k; if (c.pos.z < INSIDE || (z > 0.95 && z < 4.1)) { c.pos.x = x; c.pos.z = z; } } // 退半步
     c.face(Math.atan2(P.x - c.pos.x, P.z - c.pos.z)); r.lost = 0;
     if (!r.close) { r.close = this.time; if (s.isTouch && !s.player.moving) s.player.guide(1.6); this.#to(r, 4); if (r.next < 0.9) r.next = r.landed ? 0.7 : 1.5; p.setAction(pick(['angry_point', 'scold', 'angry_point'])); if (r.hush <= 0) { r.hush = 3; this.#yell(r, 'face', { spice: r.landed ? 2 : 0 }); } }
     if (r.next > 0 || this.cd > 0 || this.list.some((o) => o !== r && o.swing)) return; // 一次一個人動手
