@@ -448,6 +448,7 @@ export class Rocket {
     if (this.riding) this.#dismount();
     this.hiss?.stop?.(0);
     this.ui.remove();
+    for (const o of [this.chair, this.extMesh, this.foam]) o.traverse((x) => { x.geometry?.dispose(); x.material?.map?.dispose(); }); // 每班重做一份，舊的要丟掉
     delete this.s.camera.userData.fovOverride;
   }
 }
