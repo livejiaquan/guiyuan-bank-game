@@ -466,6 +466,17 @@ for (const [k, L] of Object.entries(RAGE)) for (const t of L) add(t, /^(sneak|wo
 for (const [k, L] of Object.entries(STAFF_SAY)) for (const t of L) add(t, [k.replace('_far', '')], 'rage-lines.js');
 for (const [, text, key] of Object.values(GREET).flatMap((g) => (Array.isArray(g[0]) ? g : [g]))) if (!key) add(text, ['self'], 'rage-lines.js', 2);
 
+// 日常的客人（game/daily-people.js）和同事好的時候（game/peipei-help.js）：誰講的寫在表裡，直接收
+const { PEOPLE, NICE, BOSS_GIFT } = await import(pathToFileURL(path.join(GAME, 'daily-people.js')));
+for (const e of PEOPLE) for (const t of [e.open, e.mid, e.done, e.wait, ...e.hit, e.dm]) if (t) add(t, [e.arch === 'grandma' ? 'grandma' : e.look.female ? 'f' : 'm'], 'daily-people.js', 3);
+{ const V = { m: 'm', f: 'f', g: 'grandma' }, walk = (o, mad) => { for (const [k, v] of Object.entries(o)) if (Array.isArray(v)) for (const t of v) add(t, [mad ? `${V[k]}_mad` : V[k]], 'daily-people.js', 3); else walk(v, mad || /^(hothead|stand|butt)$/.test(k)); }; walk(NICE, false); }
+for (const t of BOSS_GIFT) add(t, ['boss'], 'daily-people.js');
+const { HELP } = await import(pathToFileURL(path.join(GAME, 'peipei-help.js')));
+for (const [k, L] of Object.entries(HELP)) {
+  if (/^(shoo|boss)$/.test(k)) for (const [a, b] of L) { add(a, ['coworker'], 'peipei-help.js'); add(b, k === 'boss' ? ['boss'] : CUSTOMER, 'peipei-help.js'); }
+  else for (const t of [L].flat().flatMap((x) => (typeof x === 'string' ? x : Object.values(x)))) add(t, { aceCust: CUSTOMER, aceGuard: ['guard'], guardNice: ['guard'], bossNice: ['boss'] }[k] ?? ['coworker'], 'peipei-help.js');
+}
+
 // 罵人的（src/talk/swears.js）：聲音是 m_mad／f_mad，音檔照「唸的字」錄，字幕另外一份
 const { SWEARS, spoken } = await import(pathToFileURL(path.join(ROOT, 'src', 'talk', 'swears.js')));
 const mute = new Map(); // 唸的字 → 要能消音的詞，錄音時順便記下時間
