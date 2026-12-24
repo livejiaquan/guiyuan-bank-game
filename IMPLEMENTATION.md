@@ -168,7 +168,7 @@ node tools/build-motion-stage.mjs        # 動作展示頁包成一個 html（di
 
 - **入口**：`shift.playScene(id, { person })` 回傳 `Promise<outcome>`。`person` 是窗口前的客人；不給就自己帶一位長相符合的人走過來。已經有一段在演會回 `'busy'`，下班後回 `'closed'`。網址加 `?scene=<id>` 開始上班就演。什麼時候演哪一段由節奏總管決定，引擎不管。
 - **收場看 outcome 開頭**：`stay_` 留在窗口繼續辦、`wait_` 回去坐著重新等號、`left_` 走人。中斷時是劇本的 `hit`／`leave`，或 `dead`、`police`、`closed`（打烊）、`gone`。
-- **你先開口**：節點的 `lines` 可以是空陣列或不寫，只放 `choices` 和 `silence`。人一站定選項就出來；8 秒沒選就走 `silence`（他先發難）。`start` 節點都這樣寫。
+- **你先開口**：節點的 `lines` 可以是空陣列或不寫，只放 `choices` 和 `silence`。人一站定選項就出來，他會盯著你、敲桌子、看錶；4.5 秒沒選就走 `silence`（他先發難）。後面的節點還是 8 秒。`start` 節點都這樣寫。
 - **大動作**（`act`，只有 `who: npc` 有效，寫在他的台詞上，跟那句話同時開始；動作在 `src/game/rage-acts.js`）：
 
   | act | 看到什麼 | 寫的時候注意 |
