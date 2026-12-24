@@ -9,6 +9,7 @@ import { prepPerson } from './quality.js';
 import { act, faceTo } from './stage.js';
 import { wayAround } from '../scene/nav.js';
 import { CHASE_LINES as L } from './chase-lines.js';
+import { BAIL_LINES as B } from './bail-lines.js';
 import { ChaseFx } from './chase-fx.js';
 
 export const STATES = {
@@ -65,7 +66,7 @@ export class Chase {
     this.car?.parent?.remove(this.car); this.#cuffs(false); this.#slit(false); this.btn?.classList.add('hidden'); document.body.classList.remove('cuffed', 'hiding', 'chased'); this.fx.off(); this.fx.duck = false;
   }
 
-  dispose() { removeEventListener('keydown', this.key); for (const o of [...(this.fx.arm ?? []), ...(this.cuff ?? []), this.chain]) o?.removeFromParent(); this.btn?.parentElement?.remove(); this.sl?.remove(); }
+  dispose() { this.bail?.dispose(); this.blinds?.userData.toss(); removeEventListener('keydown', this.key); for (const o of [...(this.fx.arm ?? []), ...(this.cuff ?? []), this.chain]) o?.removeFromParent(); this.btn?.parentElement?.remove(); this.sl?.remove(); }
 
   // ---------- 開始 ----------
   // lv 2：空手追；3：拔槍。已經在追就只會往上升，不會重來
@@ -115,14 +116,14 @@ export class Chase {
   #say(u, key, i = -1, force = true) {
     if (!u || (!force && this.sayCd > 0)) return;
     this.sayCd = 2.6;
-    const list = L.cop[key], [text] = i >= 0 ? list[i % list.length] : pick(list);
+    const list = L.cop[key] ?? B.cop[key === 'again2' ? 'again' : key], [text] = i >= 0 ? list[i % list.length] : pick(list);
     this.s.voice.say({ name: this.pol.nameOf(u.p) ?? '員警', text, person: u.p, interrupt: true });
   }
   #other(person, name, line, o = {}) { if (person?.group?.parent) this.s.voice.say({ name, text: line[0], person, interrupt: false, ...o }); }
 
   // ---------- 每格 ----------
   tick(dt) {
-    this.clock += dt; this.sayCd -= dt;
+    this.clock += dt; this.sayCd -= dt; this.bail?.watch();
     const s = this.s;
     this.#rollChair(dt);
     if (this.locked) this.#roomTick(dt);
@@ -560,7 +561,7 @@ export class Chase {
   // 撲上來 → 壓在櫃檯（或地上）→ 上銬 → 架起來 → 從大廳走出去 → 門口警車。整段 10～15 秒，時間照走
   #caught(u) {
     if (this.act) return;
-    const s = this.s, P = this.P, cam = s.camera, polite = this.hands > 0 || (this.stillT > 1.5 && !P.shotDown && !this.fought), chill = s.bossAway;
+    const s = this.s, P = this.P, cam = s.camera, chill = s.bossAway, again = !chill && this.arrests > 0, polite = again || this.hands > 0 || (this.stillT > 1.5 && !P.shotDown && !this.fought); // again：第二次，員警認得你，不用撲
     if (this.hidden) this.unhide(true);
     const behind = back(P.pos.z) && P.pos.x < 8.1;
     const mate = this.units.filter((q) => q !== u && !['come', 'down'].includes(q.st)).sort((a, b) => flat(a.g, P.pos) - flat(b.g, P.pos))[0] ?? this.units.find((q) => q !== u);
@@ -571,11 +572,12 @@ export class Chase {
     if (flat(this.chair.position, P.pos) < 2) { this.chair.position.set(7.4, 0, 3.6); this.chair.userData.v.set(0, 0, 0); } // 椅子不要擋在鏡頭前面
     const from = cam.position.clone(), press = behind ? V(clamp(P.pos.x, -7.8, 7.5), 0.74, 1.22) : V(clamp(P.pos.x, -7.6, 7.3), clamp(P.pos.z, -12.6, -1.7), 0.34);
     const yaw0 = P.yaw, to = V(0, press.z > -5 ? -9.5 : -3.5), yaw1 = behind ? 0 : Math.atan2(-(to.x - press.x), -(to.z - press.z)); // 臉貼著地板，看得到大廳的人
-    this.act = { t: 0, stage: 'pin', u, mate, polite, behind, chill, from, press, yaw0, yaw1, pitch0: P.pitch, side: Math.random() < 0.5 ? 1 : -1, cues: new Set(), hurt: P.shotDown, spoke: 0,
+    this.act = { t: 0, stage: 'pin', u, mate, polite, again, behind, chill, from, press, yaw0, yaw1, pitch0: P.pitch, side: Math.random() < 0.5 ? 1 : -1, cues: new Set(), hurt: P.shotDown, spoke: 0,
       A: polite ? 0.6 : 0.8, B: polite ? 1.4 : 3.3, C: polite ? 3.2 : 5.1, D: polite ? 4.4 : 6.4 };
-    P.shotDown = false; this.hands = 0;
+    P.shotDown = false; this.hands = 0; if (!chill) { this.arrests = (this.arrests ?? 0) + 1; if (this.arrests < 2) this.#loadBail(); }
     pol_log(s, polite);
-    if (!polite) { P.shake(0.5, 0.12); s.audio.play('thud_body', { volume: 1 }); s.audio.play('oof_m', { volume: 0.8 }); this.#say(u, 'pin', 0); } else this.#say(u, 'polite', 1);
+    if (!polite) { P.shake(0.5, 0.12); s.audio.play('thud_body', { volume: 1 }); s.audio.play('oof_m', { volume: 0.8 }); this.#say(u, 'pin', 0); } else this.#say(u, again ? 'again2' : 'polite', again ? 0 : 1);
+    if (again) this.#shutOut();
     // 聽到警笛進來看熱鬧的人：沿路才有人錄影
     for (let i = s.crowd.waiting.length; i < 5; i++) this.pol.stage.later(i * 0.35, () => { if (this.act) s.crowd.arrive(s.deck.draw(), { run: true }); });
     // 出去的路：櫃檯後面的先被拉過櫃檯，再從紅龍、椅子旁邊繞出去
@@ -609,7 +611,7 @@ export class Chase {
       if (!a.polite) this.#cue('still', 1.9, () => this.#say(a.u, 'pin', 1));
       if (t > a.B) this.#cuffs(true, smooth((t - a.B) / 0.6), 0);
       this.#cue('c1', a.B + 0.75, () => this.#click(1)); this.#cue('c2', a.B + 1.25, () => this.#click(1.12));
-      this.#cue('say', a.B + 1.0, () => this.#say(a.u, 'cuff', a.polite ? 1 : -1));
+      this.#cue('say', a.B + 1.0, () => this.#say(a.u, a.again ? 'again2' : 'cuff', a.polite ? 1 : -1));
       if (a.behind && t > a.C) { const k = smooth((t - a.C) / (a.D - a.C)); eye.z = THREE.MathUtils.lerp(eye.z, a.path[0].z, k); eye.x = THREE.MathUtils.lerp(eye.x, a.path[0].x, k); eye.y += Math.sin(k * Math.PI) * 0.55; yaw = yaw * (1 - k); this.#cue('over', a.C + 0.1, () => s.audio.play('cloth_rustle', { volume: 1 })); }
       else if (t > a.C) { const k = smooth((t - a.C) / (a.D - a.C)), p1 = a.path[1] ?? a.path[0]; yaw += wrap(Math.atan2(-(p1.x - a.path[0].x), -(p1.z - a.path[0].z)) - yaw) * k; }
       a.yaw = yaw; P.pos.set(eye.x, 0, eye.z);
@@ -625,6 +627,7 @@ export class Chase {
       a.yaw += wrap(want - a.yaw) * (1 - Math.exp(-3.2 * dt)); yaw = a.yaw;
       const b = t * 8.5; eye.y = 1.5 + (stop ? 0 : Math.abs(Math.sin(b)) * 0.035 * calm); roll = stop ? 0 : Math.sin(b) * 0.018 * calm; pitch = -0.1 + (stop ? 0.02 : 0);
       this.#cuffs(true, 1, Math.sin(b) * 0.012);
+      if (a.again) return this.#dragged(a, k, x, z, head, stop, dt);
       const fx = -Math.sin(head), fz = -Math.cos(head), rx = Math.cos(head), rz = -Math.sin(head);
       if (Math.floor(b / Math.PI) !== a.foot && !stop) { a.foot = Math.floor(b / Math.PI); s.audio.play('footstep', { at: { x, y: 0, z }, volume: 0.7 }); }
       by(a.u, x + fx * 1.35 + rx * 0.48, z + fz * 1.35 + rz * 0.48, head + Math.PI, stop ? 'idle' : 'walk'); by(a.mate, x + fx * 0.35 - rx * 0.8, z + fz * 0.35 - rz * 0.8, head + Math.PI, stop ? 'idle' : 'walk');
@@ -632,12 +635,35 @@ export class Chase {
       this.#cue('walk', a.D + 0.5, () => { this.#say(a.u, 'walk'); if (s.crowd.list.length > 2) { s.audio.play('applause', { volume: 0.6 }); s.audio.play('crowd_boo', { volume: 0.4 }); } });
       this.#cue('bye', a.D + a.sec * 0.8, () => { act(s.guard, 'salute', 'wave'); this.#other(s.guard, '警衛阿龍', L.guard.bye[0]); });
       P.pos.set(x, 0, z);
-      if (t > a.D + a.sec + 1.6) { a.stage = 'gone'; this.took = +(this.clock - this.catchAt).toFixed(1); this.total = +this.T.toFixed(1); s.endNow('arrested'); }
+      if (t > a.D + a.sec + 1.6) this.#leave(a);
     }
     cam.position.copy(eye); cam.rotation.set(pitch, yaw, roll); P.yaw = yaw; P.pitch = pitch;
     if (P.shakeT > 0) { cam.position.x += (Math.random() - 0.5) * P.shakeAmp; cam.position.y += (Math.random() - 0.5) * P.shakeAmp; }
     if (this.car?.parent) this.#blink();
   }
+  // 第二次：襄理不出來了，站在玻璃後面看你一眼，把百葉窗放下來
+  #shutOut() {
+    const s = this.s, b = s.boss; if (!this.Bail) return; this.fx.duck = false; s.bossWalker.path = []; s.bossBusy = false; s.bossWatch = 0; s.bossState = 'office';
+    b.group.visible = true; b.group.position.set(-7, 0, 2.95); b.group.rotation.y = s.bossWalker.yaw = Math.PI; b.lookAt(s.camera.position); act(b, 'arms_crossed'); b.setExpression('bored');
+    this.blinds ??= this.Bail.makeBlinds(s.scene);
+  }
+  // 倒著被拖出去：看著自己的櫃檯和襄理室越來越遠
+  #dragged(a, k, x, z, head, stop, dt) {
+    const s = this.s, P = this.P, cam = s.camera, b = a.t * 6.5, calm = P.calm?.() ? 0.3 : 1, fx = -Math.sin(head), fz = -Math.cos(head), rx = Math.cos(head), rz = -Math.sin(head), room = Math.atan2(-(-7 - x), -(2.4 - z)), T = a.t - a.D;
+    // 先看襄理室的百葉窗放下來，再看著櫃檯
+    const want = T < 2.9 ? room : Math.atan2(x, z - 1), first = a.back === undefined; a.back = first ? P.yaw : a.back + wrap(want - a.back) * (1 - Math.exp(-4 * dt));
+    if (Math.floor(b / Math.PI) !== a.foot && !stop) { a.foot = Math.floor(b / Math.PI); s.audio.play('footstep', { at: { x, y: 0, z }, volume: 0.7, rate: 0.85 }); }
+    for (const [u, sd] of [[a.u, 1], [a.mate, -1]]) if (u) { u.g.x = THREE.MathUtils.damp(u.g.x, x + rx * 0.62 * sd - fx * 0.75, 9, dt); u.g.z = THREE.MathUtils.damp(u.g.z, z + rz * 0.62 * sd - fz * 0.75, 9, dt); u.g.y = THREE.MathUtils.damp(u.g.y, 0, 12, dt); u.p.group.rotation.y = head; this.#pose(u, stop ? 'idle' : 'walk'); }
+    this.#cue('blind', a.D + 1.0, () => { s.audio.play('paper_slide', { volume: 0.9, rate: 0.7 }); s.boss.lookAt(null); act(s.boss, 'pick_up'); });
+    if (this.blinds) this.blinds.userData.set((T - 1.0) / 0.9); if (T > 2) s.boss.group.visible = false;
+    this.#cue('walk', a.D + 2.4, () => this.#say(a.u, 'againWalk'));
+    this.#cue('bye', a.D + a.sec * 0.85, () => { act(s.guard, 'salute', 'wave'); });
+    cam.position.set(x, 1.36 + (stop ? 0 : Math.abs(Math.sin(b)) * 0.045 * calm), z); cam.rotation.set(-0.06, a.back, Math.sin(b) * 0.03 * calm); P.pos.set(x, 0, z); P.yaw = a.back; P.pitch = -0.06;
+    if (T > a.sec + 1.4) this.#leave(a);
+    if (this.car?.parent) this.#blink();
+  }
+  #leave(a) { a.stage = 'gone'; this.took = +(this.clock - this.catchAt).toFixed(1); this.total = +this.T.toFixed(1); this.#jail(a); }
+
   // 沿路的人：錄影、拍手、嗆你。回傳現在最值得看的那個人的位置
   #onlooker(x, z, head) {
     const a = this.act, s = this.s; let best = null, bd = 4.5;
@@ -666,7 +692,7 @@ export class Chase {
     const y = THREE.MathUtils.lerp(-0.55, -0.2, k) + sway;
     for (const [h, sd] of [[P.handL, -1], [P.handR, 1]]) { h.position.set(sd * THREE.MathUtils.lerp(0.2, 0.082, k), y, -0.44); h.rotation.set(0.38, sd * 0.16, sd * -0.5); }
     this.chain.position.set(0, y + 0.012, -0.44);
-    const locked = this.act?.cues.has('c1'); for (const c of this.cuff) c.visible = !!locked; this.chain.visible = !!this.act?.cues.has('c2') || (!!locked && k >= 1 && this.act.stage === 'escort');
+    const now = this.act ?? this.jailed, locked = now?.cues.has('c1'); for (const c of this.cuff) c.visible = !!locked; this.chain.visible = !!now?.cues.has('c2') || (!!locked && k >= 1 && now.stage === 'escort');
   }
 
   // 門口的警車（只在帶走的時候出現）
@@ -741,6 +767,15 @@ body.cuffed #touch,body.cuffed #consoleDeck,body.cuffed #goal,body.cuffed #wpGua
     if (this.key) removeEventListener('keydown', this.key);
     addEventListener('keydown', this.key = (e) => { if (e.key.toLowerCase() === 'h' && !this.btn.classList.contains('hidden')) this.surrender(); });
   }
+  // 第一次被帶走：保釋過場（bail.js）；第二次：結局
+  #jail(a) {
+    const s = this.s;
+    if (this.arrests > 1) return s.endNow('arrested');
+    if (this.bail) { a.stage = 'bail'; this.bail.start(a.u, a.rival); } else if (this.bailBroke) s.endNow('arrested'); else a.stage = 'escort'; // 還在下載：在警車旁邊等一下
+  }
+  #loadBail() { import('./bail.js').then((m) => { if (!this.pol.gone) { this.Bail = m; this.bail ??= new m.Bail(this); } }, () => { this.bailBroke = true; }); }
+  cuffs(on, k, sway) { this.#cuffs(on, k, sway); }
+  flash(color, op) { this.#flash(color, op); }
   #slit(on) { this.sl?.classList.toggle('hidden', !on); }
   #flash(color = 0xffffff, op = 0.85) { this.fl.style.background = '#' + color.toString(16).padStart(6, '0'); this.fl.animate([{ opacity: op }, { opacity: 0 }], { duration: color ? 420 : 900, easing: 'ease-out' }); }
   goal() {
