@@ -103,4 +103,6 @@ node tools/chaos-test.mjs --selftest                    # 故意弄壞遊戲，�
 - `lunch-out` 走不出大門（被擋住），所以沒有「跑到街上」的情況。
 - 有幾局沒做到主要動作，輸出會標「沒做到」，那幾局的「沒問題」不能算數。種子 3：`cop-assist-kill`、`last-assist`、`last-window`、`scene-kill-guest`；種子 5：`cop-assist-kill`、`last-assist`、`last-window`；種子 6：`scene-kill-guest`。種子 7～9：`lunch-out` 三局、`cop-assist-kill` 9、`cop-then-kill` 9、`last-window` 9、`chase-hide` 8 和 9（少躲一個地方）。
 - 第三輪的整套是在合併定稿 `bac1c50` 之前跑的。合併之後只重跑受影響的劇本，沒有再跑整套。
-- `tools/rage-test.mjs` 有兩項時好時壞：「打烊：鬧到一半的出去，在鐵門外等」（沒有這一輪改動的 `bac1c50` 也出現過）和「沒人處理：阿龍進來把人架走，再回門口」（`bac1c50` 只跑一次，沒出現）。還沒查原因。
+- `tools/rage-test.mjs` 原本有兩項時好時壞，各跑 15 次查出原因，都修了：
+  - 「阿龍進來把人架走」是遊戲的錯（15 次有 2 次）。阿龍每半秒重排一次路線，剛走過的轉角又變成第一個點，在門口來回打轉 20 秒就放棄，沒人把奧客架走。改 `src/game/rage.js` 的 `#guard`，同樣 15 個起點全過。
+  - 「打烊：在鐵門外等」是測試的錯（15 次有 2 次）。抽到撂句狠話就閃的客人，打烊前自己走了，本來就不會來門口等。測試改成指定會鬧到底的那種。
