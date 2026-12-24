@@ -38,7 +38,7 @@ async function open() {
         const s = T.s; let out = null, k = 0, seen = null, lines = [], last = null, over = 0, dur = 0;
         for (const c of [...s.crowd.list]) if (/leaving|visitor/.test(c.state)) s.crowd.remove(c);
         g.player.pos.set(0, 0, 1.05); g.player.keys = {}; g.advance(1); s.minutes = Math.min(s.minutes, 14 * 60 + 20); s.nextArrival = 99;
-        const was = T.snap(), play = s.voice.play; if (fast) s.voice.play = function (o) { play.call(this, o); return 0.4; };
+        const was = T.snap(), play = s.voice.play, tts = []; s.voice.play = function (o) { if (o.key?.startsWith('sc_') && !this.manifest[o.key] && /[\u4e00-\u9fffA-Za-z0-9]/.test(o.text.replace(/（[^）]*）/g, ''))) tts.push(o.key); const sec = play.call(this, o); return fast ? 0.4 : sec; };
         const go = () => s.playScene(id, { place: true }).then((r) => { if (r === 'busy') { g.advance(2); setTimeout(go, 20); } else out = r; }); go();
         for (let i = 0; i < 400 && !s.sceneplay; i++) await new Promise((r) => setTimeout(r, 10));
         const P = s.sceneplay; if (!P) return { out: '沒載到' };
@@ -54,14 +54,15 @@ async function open() {
         s.voice.play = play; await T.tick();
         for (let i = 0; i < 12; i++) g.advance(1 / 15, 1 / 15);
         const now = T.s === s ? T.snap() : null, diff = now ? Object.keys(was).filter((x) => was[x] !== now[x]).map((x) => `${x} ${was[x]}→${now[x]}`) : [];
-        return { out, path: P.path, lines, cuts: P.cuts ?? 0, over, dur: +dur.toFixed(1), diff, state: P.c.state ?? '', svc: T.s.svc?.customer === P.c, hit: Object.hasOwn(P.p, 'hit'), flags: [...(s.scenes?.flags ?? [])] };
+        return { out, tts, path: P.path, lines, cuts: P.cuts ?? 0, over, dur: +dur.toFixed(1), diff, state: P.c.state ?? '', svc: T.s.svc?.customer === P.c, hit: Object.hasOwn(P.p, 'hit'), flags: [...(s.scenes?.flags ?? [])] };
       },
     };
   });
   return page;
 }
 const check = (name, ok, detail = '') => checks.push([name, !!ok, typeof detail === 'string' ? detail : JSON.stringify(detail)]);
-const clean = (r) => !r.diff.length && !r.hit && r.over === 0;
+const noVoice = new Set(); // 演到但沒有音檔的句子
+const clean = (r) => (r.tts?.forEach((k) => noVoice.add(k)), !r.diff.length) && !r.hit && r.over === 0;
 
 const jobs = [];
 for (const [id, d] of Object.entries(defs)) {
@@ -155,6 +156,7 @@ for (const [id, d] of Object.entries(defs)) {
   const ends = Object.keys(d.nodes).filter((k) => d.nodes[k].end), hit = new Set(g.flatMap((x) => [...x.ends])), nodes = new Set(g.flatMap((x) => [...x.nodes])), miss = Object.keys(d.nodes).filter((k) => !nodes.has(k)), bad = g.flatMap((x) => x.bad);
   check(`${id}：${g.reduce((n, x) => n + x.n, 0)} 條路走過每個選項和沉默，${ends.length} 種收場都演到`, !miss.length && ends.every((e) => hit.has(e)) && !bad.length, bad.length || miss.length ? { miss, bad: bad.slice(0, 3) } : '');
 }
+check('演到的句子都有音檔，0 句代唸', ![...noVoice].some((k) => !k.startsWith('sc_demo_')), [...noVoice].filter((k) => !k.startsWith('sc_demo_')).slice(0, 8).join(' '));
 check('沒有 JS 錯誤', !errors.length, errors.slice(0, 3).join('｜'));
 const fail = checks.filter((c) => !c[1]).length;
 for (const [n, ok, d] of checks) console.log(`${ok ? '✓' : '✗'} ${n}${d ? '　' + d : ''}`);
