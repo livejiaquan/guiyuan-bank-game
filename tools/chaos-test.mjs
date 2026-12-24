@@ -188,7 +188,7 @@ const INSIDE = () => {
       if (s.svc) this.svcEnd = this.t;
       for (const k of this.trackers.keys()) if (!seen.has(k)) this.trackers.delete(k);
       // 場景裡有人，但沒有任何系統在管他
-      const known = new Set([s.boss, s.coworker, s.guard, s.trainee?.person, ...s.crowd.list.map((c) => c.person), ...s.police.officers, ...this.D.corpses.map((c) => c.p), ...(s.absurd?.actors ?? []), s.police.mule?.walker.person, s.errand?.npc?.person ?? s.errand?.npc].filter(Boolean).map((p) => p.group));
+      const known = new Set([s.boss, s.coworker, s.guard, s.trainee?.person, ...s.crowd.list.map((c) => c.person), ...s.police.officers, ...this.D.corpses.map((c) => c.p), ...(s.absurd?.actors ?? []), s.police.mule?.walker.person, s.peipei.delivery?.person /* 送飲料的 */, s.errand?.npc?.person ?? s.errand?.npc].filter(Boolean).map((p) => p.group));
       for (const o of g.scene.children) if (o.isGroup && o.userData.chaosPerson && o.visible && !known.has(o)) { o.userData.lost ??= this.t; if (this.t - o.userData.lost > 20) this.fail(2, `npc:orphan`, `場景裡有一個人沒有系統在管：${o.userData.chaosPerson}，在 ${xz(o.position)}`); } else if (o.userData.lost) delete o.userData.lost;
     },
     count() {
