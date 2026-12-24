@@ -5,14 +5,35 @@
 "sc_baby_a_2": {
 "seconds": 5.84
 },
-"sc_baby_a_3": {
-"seconds": 1.99
-},
 "sc_baby_a_c1": {
 "seconds": 2.5
 },
 "sc_baby_a_c2": {
 "seconds": 4.68
+},
+"sc_baby_back_1": {
+"seconds": 3.12
+},
+"sc_baby_back_2": {
+"seconds": 4.22
+},
+"sc_baby_bag_1": {
+"seconds": 3.34
+},
+"sc_baby_bag_2": {
+"seconds": 6.39
+},
+"sc_baby_bag_3": {
+"seconds": 3.88
+},
+"sc_baby_bag_c1": {
+"seconds": 3.07
+},
+"sc_baby_bag_c2": {
+"seconds": 4.54
+},
+"sc_baby_bag_c3": {
+"seconds": 2.78
 },
 "sc_baby_cry_1": {
 "seconds": 4.4
@@ -26,6 +47,21 @@
 "sc_baby_cry_c2": {
 "seconds": 3.66
 },
+"sc_baby_cut_1": {
+"seconds": 2.54
+},
+"sc_baby_cut_2": {
+"seconds": 2.79
+},
+"sc_baby_cut_3": {
+"seconds": 3.52
+},
+"sc_baby_cut_4": {
+"seconds": 3.01
+},
+"sc_baby_cut_5": {
+"seconds": 2.72
+},
 "sc_baby_freebie_1": {
 "seconds": 3.84
 },
@@ -38,29 +74,20 @@
 "sc_baby_freebie_c2": {
 "seconds": 1.83
 },
-"sc_baby_future_1": {
-"seconds": 4.4
-},
 "sc_baby_future_2": {
 "seconds": 3.29
 },
-"sc_baby_future_3": {
-"seconds": 3.72
+"sc_baby_haggle2_1": {
+"seconds": 4.78
 },
-"sc_baby_future_4": {
-"seconds": 3.25
+"sc_baby_haggle2_2": {
+"seconds": 4.03
 },
-"sc_baby_haggle_1": {
-"seconds": 6.42
+"sc_baby_haggle2_c1": {
+"seconds": 4.27
 },
-"sc_baby_haggle_2": {
-"seconds": 2.23
-},
-"sc_baby_haggle_c1": {
-"seconds": 3.96
-},
-"sc_baby_haggle_c2": {
-"seconds": 3.3
+"sc_baby_haggle2_c2": {
+"seconds": 4.13
 },
 "sc_baby_hit_1": {
 "seconds": 4.29
@@ -68,47 +95,92 @@
 "sc_baby_hit_2": {
 "seconds": 1.76
 },
+"sc_baby_hit_3": {
+"seconds": 1.97
+},
 "sc_baby_leave_1": {
 "seconds": 3.34
 },
-"sc_baby_leave_2": {
-"seconds": 2.4
-},
-"sc_baby_mum_1": {
+"sc_baby_leave_r2": {
 "seconds": 2.81
 },
-"sc_baby_mum_2": {
-"seconds": 5.86
+"sc_baby_lie_2": {
+"seconds": 2.59
 },
-"sc_baby_mum_3": {
-"seconds": 3.36
+"sc_baby_lie_3": {
+"seconds": 2.32
 },
-"sc_baby_pay_1": {
-"seconds": 3.1
+"sc_baby_lie_4": {
+"seconds": 3.66
 },
-"sc_baby_pay_2": {
-"seconds": 5.66
+"sc_baby_lunch_1": {
+"seconds": 2.27
 },
-"sc_baby_pay_3": {
-"seconds": 1.92
+"sc_baby_lunch_2": {
+"seconds": 3.17
 },
-"sc_baby_pay_4": {
-"seconds": 5.18
+"sc_baby_lunch_3": {
+"seconds": 3.29
+},
+"sc_baby_lunch_4": {
+"seconds": 3.2
+},
+"sc_baby_open_c1": {
+"seconds": 2.47
+},
+"sc_baby_open_c2": {
+"seconds": 3.04
+},
+"sc_baby_open_c3": {
+"seconds": 3.48
+},
+"sc_baby_pens_1": {
+"seconds": 3.17
+},
+"sc_baby_pens_2": {
+"seconds": 3.35
+},
+"sc_baby_pens_c1": {
+"seconds": 1.48
+},
+"sc_baby_pens_c2": {
+"seconds": 2.52
+},
+"sc_baby_shame_1": {
+"seconds": 2.56
+},
+"sc_baby_shame_2": {
+"seconds": 1.75
+},
+"sc_baby_shame_3": {
+"seconds": 3.12
+},
+"sc_baby_shame_4": {
+"seconds": 3.22
+},
+"sc_baby_war_1": {
+"seconds": 2.04
+},
+"sc_baby_war_2": {
+"seconds": 2.99
+},
+"sc_baby_war_3": {
+"seconds": 2.38
+},
+"sc_baby_where2_3": {
+"seconds": 3.01
+},
+"sc_baby_where2_c1": {
+"seconds": 3.26
+},
+"sc_baby_where2_c2": {
+"seconds": 2.41
 },
 "sc_baby_where_1": {
 "seconds": 2.38
 },
 "sc_baby_where_2": {
 "seconds": 2.47
-},
-"sc_baby_where_3": {
-"seconds": 2.28
-},
-"sc_baby_where_c1": {
-"seconds": 3.14
-},
-"sc_baby_where_c2": {
-"seconds": 4.38
 },
 "sc_baby_who_1": {
 "seconds": 3.33

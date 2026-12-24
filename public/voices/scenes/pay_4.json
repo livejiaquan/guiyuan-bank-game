@@ -98,12 +98,6 @@
 "sc_pay_4_mum_3": {
 "seconds": 0.9
 },
-"sc_pay_4_mum_4": {
-"seconds": 2.76
-},
-"sc_pay_4_mum_5": {
-"seconds": 5.49
-},
 "sc_pay_4_stamp_1": {
 "seconds": 3.13
 },
@@ -115,9 +109,6 @@
 },
 "sc_pay_4_stamp_4": {
 "seconds": 2.28
-},
-"sc_pay_4_stamp_5": {
-"seconds": 2.06
 },
 "sc_pay_4_ticket_1": {
 "seconds": 3.88

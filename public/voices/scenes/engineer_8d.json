@@ -11,33 +11,6 @@
 "sc_engineer_8d_a_c2": {
 "seconds": 5.27
 },
-"sc_engineer_8d_dday_1": {
-"seconds": 3.64
-},
-"sc_engineer_8d_dday_2": {
-"seconds": 4.25
-},
-"sc_engineer_8d_dday_3": {
-"seconds": 2.32
-},
-"sc_engineer_8d_dday_4": {
-"seconds": 3.8
-},
-"sc_engineer_8d_eightd_1": {
-"seconds": 5.23
-},
-"sc_engineer_8d_eightd_2": {
-"seconds": 2.66
-},
-"sc_engineer_8d_eightd_c1": {
-"seconds": 2.31
-},
-"sc_engineer_8d_eightd_c2": {
-"seconds": 3.62
-},
-"sc_engineer_8d_fivew_1": {
-"seconds": 1.83
-},
 "sc_engineer_8d_fivew_2": {
 "seconds": 4.31
 },
@@ -47,65 +20,17 @@
 "sc_engineer_8d_fivew_c2": {
 "seconds": 1.99
 },
-"sc_engineer_8d_found2_1": {
-"seconds": 3.17
-},
 "sc_engineer_8d_found2_2": {
 "seconds": 2.4
-},
-"sc_engineer_8d_found2_3": {
-"seconds": 5.25
-},
-"sc_engineer_8d_found2_4": {
-"seconds": 3.44
-},
-"sc_engineer_8d_found_1": {
-"seconds": 3.73
-},
-"sc_engineer_8d_found_2": {
-"seconds": 5.27
-},
-"sc_engineer_8d_found_3": {
-"seconds": 4.87
-},
-"sc_engineer_8d_found_4": {
-"seconds": 3.95
 },
 "sc_engineer_8d_hit_1": {
 "seconds": 2.6
 },
-"sc_engineer_8d_hit_2": {
-"seconds": 4.53
-},
 "sc_engineer_8d_leave_1": {
 "seconds": 3.06
 },
-"sc_engineer_8d_leave_2": {
-"seconds": 3.15
-},
 "sc_engineer_8d_magnet_1": {
 "seconds": 3.05
-},
-"sc_engineer_8d_magnet_2": {
-"seconds": 1.49
-},
-"sc_engineer_8d_magnet_c1": {
-"seconds": 2.48
-},
-"sc_engineer_8d_magnet_c2": {
-"seconds": 2.63
-},
-"sc_engineer_8d_mum_1": {
-"seconds": 4.07
-},
-"sc_engineer_8d_mum_2": {
-"seconds": 4.5
-},
-"sc_engineer_8d_mum_3": {
-"seconds": 5.04
-},
-"sc_engineer_8d_mum_4": {
-"seconds": 2.49
 },
 "sc_engineer_8d_pocket_1": {
 "seconds": 4.76
@@ -118,21 +43,6 @@
 },
 "sc_engineer_8d_pocket_c2": {
 "seconds": 2.96
-},
-"sc_engineer_8d_replace_1": {
-"seconds": 1.57
-},
-"sc_engineer_8d_replace_2": {
-"seconds": 1.73
-},
-"sc_engineer_8d_replace_3": {
-"seconds": 3.9
-},
-"sc_engineer_8d_replace_4": {
-"seconds": 5.26
-},
-"sc_engineer_8d_replace_5": {
-"seconds": 1.96
 },
 "sc_engineer_8d_timer_1": {
 "seconds": 3.05

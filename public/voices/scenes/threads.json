@@ -2,12 +2,6 @@
 "sc_threads_a_1": {
 "seconds": 3.14
 },
-"sc_threads_a_2": {
-"seconds": 3.42
-},
-"sc_threads_a_3": {
-"seconds": 4.93
-},
 "sc_threads_a_c1": {
 "seconds": 3.47
 },
@@ -22,15 +16,6 @@
 },
 "sc_threads_comment_3": {
 "seconds": 3.96
-},
-"sc_threads_comment_4": {
-"seconds": 5.43
-},
-"sc_threads_comment_5": {
-"seconds": 3.91
-},
-"sc_threads_front_1": {
-"seconds": 2.56
 },
 "sc_threads_front_2": {
 "seconds": 2.37
@@ -56,20 +41,11 @@
 "sc_threads_hit_1": {
 "seconds": 2.91
 },
-"sc_threads_hit_2": {
-"seconds": 3.16
-},
 "sc_threads_leave_1": {
 "seconds": 2.47
 },
-"sc_threads_leave_2": {
-"seconds": 2.95
-},
 "sc_threads_likes2_1": {
 "seconds": 2.53
-},
-"sc_threads_likes2_2": {
-"seconds": 1.62
 },
 "sc_threads_likes2_c1": {
 "seconds": 3.12
@@ -92,18 +68,6 @@
 "sc_threads_likes_c2": {
 "seconds": 3.27
 },
-"sc_threads_mum_1": {
-"seconds": 3.91
-},
-"sc_threads_mum_2": {
-"seconds": 2.65
-},
-"sc_threads_mum_3": {
-"seconds": 1.2
-},
-"sc_threads_mum_4": {
-"seconds": 2.83
-},
 "sc_threads_reveal_1": {
 "seconds": 3.0
 },
@@ -115,9 +79,6 @@
 },
 "sc_threads_reveal_4": {
 "seconds": 2.88
-},
-"sc_threads_reveal_5": {
-"seconds": 3.98
 },
 "sc_threads_silent_1": {
 "seconds": 3.28
@@ -136,14 +97,5 @@
 },
 "sc_threads_war_2": {
 "seconds": 3.97
-},
-"sc_threads_war_3": {
-"seconds": 5.3
-},
-"sc_threads_war_4": {
-"seconds": 5.21
-},
-"sc_threads_war_5": {
-"seconds": 4.4
 }
 }

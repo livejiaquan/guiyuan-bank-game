@@ -32,14 +32,8 @@
 "幹"
 ]
 },
-"sc_hao_1_hit_2": {
-"seconds": 3.52
-},
 "sc_hao_1_leave_1": {
 "seconds": 1.76
-},
-"sc_hao_1_leave_2": {
-"seconds": 3.66
 },
 "sc_hao_1_mother_1": {
 "seconds": 2.53
@@ -56,23 +50,8 @@
 "sc_hao_1_mother_5": {
 "seconds": 1.84
 },
-"sc_hao_1_mum_1": {
-"seconds": 2.68
-},
-"sc_hao_1_mum_2": {
-"seconds": 3.68
-},
-"sc_hao_1_mum_3": {
-"seconds": 3.72
-},
-"sc_hao_1_mum_4": {
-"seconds": 1.7
-},
 "sc_hao_1_quiet_1": {
 "seconds": 2.35
-},
-"sc_hao_1_quiet_2": {
-"seconds": 2.67
 },
 "sc_hao_1_quiet_3": {
 "seconds": 3.04
@@ -89,14 +68,8 @@
 "sc_hao_1_riot_2": {
 "seconds": 2.62
 },
-"sc_hao_1_riot_3": {
-"seconds": 1.82
-},
 "sc_hao_1_riot_4": {
 "seconds": 1.98
-},
-"sc_hao_1_riot_5": {
-"seconds": 1.28
 },
 "sc_hao_1_scan_1": {
 "seconds": 0.92
@@ -115,9 +88,6 @@
 },
 "sc_hao_1_seal_1": {
 "seconds": 3.47
-},
-"sc_hao_1_seal_2": {
-"seconds": 2.64
 },
 "sc_hao_1_seal_c1": {
 "seconds": 2.82

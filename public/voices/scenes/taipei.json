@@ -17,15 +17,6 @@
 "sc_taipei_altitude_1": {
 "seconds": 5.09
 },
-"sc_taipei_altitude_2": {
-"seconds": 3.44
-},
-"sc_taipei_altitude_c1": {
-"seconds": 2.41
-},
-"sc_taipei_altitude_c2": {
-"seconds": 2.05
-},
 "sc_taipei_calm_1": {
 "seconds": 3.39
 },
@@ -38,29 +29,14 @@
 "sc_taipei_calm_c2": {
 "seconds": 3.24
 },
-"sc_taipei_custom_1": {
-"seconds": 4.05
-},
 "sc_taipei_custom_2": {
 "seconds": 1.16
-},
-"sc_taipei_custom_c1": {
-"seconds": 1.97
-},
-"sc_taipei_custom_c2": {
-"seconds": 2.36
 },
 "sc_taipei_hit_1": {
 "seconds": 6.62
 },
-"sc_taipei_hit_2": {
-"seconds": 3.44
-},
 "sc_taipei_leave_1": {
 "seconds": 3.82
-},
-"sc_taipei_leave_2": {
-"seconds": 3.08
 },
 "sc_taipei_money_1": {
 "seconds": 3.49
@@ -73,68 +49,5 @@
 },
 "sc_taipei_money_c2": {
 "seconds": 2.7
-},
-"sc_taipei_mum_1": {
-"seconds": 3.62
-},
-"sc_taipei_mum_2": {
-"seconds": 5.11
-},
-"sc_taipei_mum_3": {
-"seconds": 3.04
-},
-"sc_taipei_mum_4": {
-"seconds": 3.7
-},
-"sc_taipei_rate_1": {
-"seconds": 4.21
-},
-"sc_taipei_rate_2": {
-"seconds": 2.86
-},
-"sc_taipei_rate_c1": {
-"seconds": 3.34
-},
-"sc_taipei_rate_c2": {
-"seconds": 3.24
-},
-"sc_taipei_ride_1": {
-"seconds": 5.65
-},
-"sc_taipei_ride_2": {
-"seconds": 1.52
-},
-"sc_taipei_ride_3": {
-"seconds": 4.61
-},
-"sc_taipei_ride_4": {
-"seconds": 4.22
-},
-"sc_taipei_ride_5": {
-"seconds": 2.91
-},
-"sc_taipei_souvenir_1": {
-"seconds": 3.49
-},
-"sc_taipei_souvenir_2": {
-"seconds": 3.52
-},
-"sc_taipei_souvenir_3": {
-"seconds": 2.87
-},
-"sc_taipei_souvenir_4": {
-"seconds": 2.17
-},
-"sc_taipei_time_1": {
-"seconds": 4.94
-},
-"sc_taipei_time_2": {
-"seconds": 2.29
-},
-"sc_taipei_time_c1": {
-"seconds": 3.22
-},
-"sc_taipei_time_c2": {
-"seconds": 4.57
 }
 }

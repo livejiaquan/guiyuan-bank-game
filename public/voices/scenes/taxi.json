@@ -14,33 +14,6 @@
 "sc_taxi_a_c2": {
 "seconds": 3.71
 },
-"sc_taxi_betel_1": {
-"seconds": 0.74
-},
-"sc_taxi_betel_2": {
-"seconds": 3.67
-},
-"sc_taxi_betel_3": {
-"seconds": 3.22
-},
-"sc_taxi_betel_4": {
-"seconds": 2.6
-},
-"sc_taxi_betel_5": {
-"seconds": 1.64
-},
-"sc_taxi_busy_1": {
-"seconds": 2.76
-},
-"sc_taxi_busy_2": {
-"seconds": 4.2
-},
-"sc_taxi_busy_c1": {
-"seconds": 2.36
-},
-"sc_taxi_busy_c2": {
-"seconds": 3.57
-},
 "sc_taxi_deposit_1": {
 "seconds": 4.7
 },
@@ -62,12 +35,6 @@
 "sc_taxi_leave_1": {
 "seconds": 4.52
 },
-"sc_taxi_leave_2": {
-"seconds": 1.18
-},
-"sc_taxi_leave_3": {
-"seconds": 3.4
-},
 "sc_taxi_minister_1": {
 "seconds": 4.85
 },
@@ -79,21 +46,6 @@
 },
 "sc_taxi_minister_c2": {
 "seconds": 3.58
-},
-"sc_taxi_mum_1": {
-"seconds": 2.08
-},
-"sc_taxi_mum_2": {
-"seconds": 4.72
-},
-"sc_taxi_mum_3": {
-"seconds": 2.24
-},
-"sc_taxi_mum_4": {
-"seconds": 2.72
-},
-"sc_taxi_mum_5": {
-"seconds": 1.84
 },
 "sc_taxi_radio_1": {
 "seconds": 3.58
@@ -110,29 +62,11 @@
 "sc_taxi_toll_1": {
 "seconds": 3.4
 },
-"sc_taxi_toll_2": {
-"seconds": 3.37
-},
-"sc_taxi_toll_3": {
-"seconds": 2.36
-},
-"sc_taxi_toll_4": {
-"seconds": 2.67
-},
 "sc_taxi_torn_1": {
 "seconds": 3.74
 },
 "sc_taxi_torn_2": {
 "seconds": 2.35
-},
-"sc_taxi_torn_3": {
-"seconds": 2.57
-},
-"sc_taxi_torn_c1": {
-"seconds": 3.16
-},
-"sc_taxi_torn_c2": {
-"seconds": 2.89
 },
 "sc_taxi_vote_1": {
 "seconds": 3.22
@@ -145,8 +79,5 @@
 },
 "sc_taxi_vote_4": {
 "seconds": 5.12
-},
-"sc_taxi_vote_5": {
-"seconds": 2.74
 }
 }

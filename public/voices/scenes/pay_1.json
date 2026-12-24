@@ -59,23 +59,8 @@
 "sc_pay_1_lunar_4": {
 "seconds": 4.72
 },
-"sc_pay_1_lunar_5": {
-"seconds": 2.64
-},
 "sc_pay_1_mum_1": {
 "seconds": 5.95
-},
-"sc_pay_1_mum_2": {
-"seconds": 1.41
-},
-"sc_pay_1_mum_3": {
-"seconds": 1.89
-},
-"sc_pay_1_mum_4": {
-"seconds": 4.26
-},
-"sc_pay_1_mum_5": {
-"seconds": 3.1
 },
 "sc_pay_1_no_1": {
 "seconds": 5.82
@@ -85,12 +70,6 @@
 },
 "sc_pay_1_no_3": {
 "seconds": 4.74
-},
-"sc_pay_1_no_4": {
-"seconds": 3.39
-},
-"sc_pay_1_no_5": {
-"seconds": 2.96
 },
 "sc_pay_1_rent_1": {
 "seconds": 3.99

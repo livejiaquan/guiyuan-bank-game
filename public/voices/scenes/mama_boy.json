@@ -35,140 +35,17 @@
 "sc_mama_boy_assess_2": {
 "seconds": 1.96
 },
-"sc_mama_boy_assess_3": {
-"seconds": 5.41
-},
-"sc_mama_boy_assess_4": {
-"seconds": 3.88
-},
-"sc_mama_boy_brave_1": {
-"seconds": 4.74
-},
-"sc_mama_boy_brave_2": {
-"seconds": 2.62
-},
-"sc_mama_boy_brave_3": {
-"seconds": 2.98
-},
-"sc_mama_boy_brave_4": {
-"seconds": 2.47
-},
-"sc_mama_boy_brave_5": {
-"seconds": 1.9
-},
-"sc_mama_boy_car_1": {
-"seconds": 4.04
-},
-"sc_mama_boy_car_2": {
-"seconds": 3.45
-},
-"sc_mama_boy_car_c1": {
-"seconds": 5.19
-},
-"sc_mama_boy_car_c2": {
-"seconds": 3.04
-},
-"sc_mama_boy_cook_1": {
-"seconds": 4.09
-},
-"sc_mama_boy_cook_2": {
-"seconds": 3.09
-},
-"sc_mama_boy_cook_c1": {
-"seconds": 4.65
-},
-"sc_mama_boy_cook_c2": {
-"seconds": 2.26
-},
-"sc_mama_boy_cooker_1": {
-"seconds": 4.41
-},
-"sc_mama_boy_cooker_2": {
-"seconds": 2.14
-},
-"sc_mama_boy_cooker_3": {
-"seconds": 4.12
-},
-"sc_mama_boy_four_1": {
-"seconds": 3.85
-},
-"sc_mama_boy_four_2": {
-"seconds": 2.65
-},
-"sc_mama_boy_four_3": {
-"seconds": 2.71
-},
 "sc_mama_boy_hit_1": {
 "seconds": 2.9
 },
-"sc_mama_boy_hit_2": {
-"seconds": 2.11
-},
-"sc_mama_boy_hush_1": {
-"seconds": 2.21
-},
-"sc_mama_boy_hush_2": {
-"seconds": 4.33
-},
-"sc_mama_boy_hush_3": {
-"seconds": 4.12
-},
-"sc_mama_boy_hush_c1": {
-"seconds": 2.04
-},
-"sc_mama_boy_hush_c2": {
-"seconds": 2.59
-},
 "sc_mama_boy_leave_1": {
 "seconds": 1.62
-},
-"sc_mama_boy_leave_2": {
-"seconds": 2.11
-},
-"sc_mama_boy_let_go_1": {
-"seconds": 2.0
-},
-"sc_mama_boy_let_go_2": {
-"seconds": 2.32
-},
-"sc_mama_boy_let_go_3": {
-"seconds": 1.84
-},
-"sc_mama_boy_let_go_4": {
-"seconds": 2.48
-},
-"sc_mama_boy_marry_1": {
-"seconds": 2.36
-},
-"sc_mama_boy_marry_2": {
-"seconds": 2.58
-},
-"sc_mama_boy_marry_c1": {
-"seconds": 3.23
-},
-"sc_mama_boy_marry_c2": {
-"seconds": 3.06
-},
-"sc_mama_boy_must_1": {
-"seconds": 3.63
-},
-"sc_mama_boy_must_2": {
-"seconds": 2.73
 },
 "sc_mama_boy_must_c1": {
 "seconds": 3.3
 },
 "sc_mama_boy_must_c2": {
 "seconds": 3.56
-},
-"sc_mama_boy_noodle_1": {
-"seconds": 1.38
-},
-"sc_mama_boy_noodle_2": {
-"seconds": 2.12
-},
-"sc_mama_boy_noodle_3": {
-"seconds": 2.62
 },
 "sc_mama_boy_proud_1": {
 "seconds": 3.69
@@ -181,15 +58,6 @@
 },
 "sc_mama_boy_proud_4": {
 "seconds": 2.81
-},
-"sc_mama_boy_quiet_1": {
-"seconds": 4.66
-},
-"sc_mama_boy_quiet_2": {
-"seconds": 4.78
-},
-"sc_mama_boy_quiet_3": {
-"seconds": 3.08
 },
 "sc_mama_boy_ring_1": {
 "seconds": 2.36
@@ -226,14 +94,5 @@
 },
 "sc_mama_boy_sticker_c2": {
 "seconds": 4.13
-},
-"sc_mama_boy_work_1": {
-"seconds": 2.66
-},
-"sc_mama_boy_work_2": {
-"seconds": 3.49
-},
-"sc_mama_boy_work_3": {
-"seconds": 3.69
 }
 }

@@ -32,9 +32,6 @@
 "sc_mule_3_call_1": {
 "seconds": 3.23
 },
-"sc_mule_3_call_2": {
-"seconds": 2.93
-},
 "sc_mule_3_call_3": {
 "seconds": 2.54
 },
@@ -62,17 +59,8 @@
 "sc_mule_3_form_1": {
 "seconds": 4.99
 },
-"sc_mule_3_form_2": {
-"seconds": 2.9
-},
-"sc_mule_3_form_3": {
-"seconds": 2.01
-},
 "sc_mule_3_form_4": {
 "seconds": 4.68
-},
-"sc_mule_3_form_5": {
-"seconds": 1.65
 },
 "sc_mule_3_hand_1": {
 "seconds": 1.89
@@ -104,26 +92,8 @@
 "sc_mule_3_hit_1": {
 "seconds": 2.56
 },
-"sc_mule_3_hit_2": {
-"seconds": 2.2
-},
 "sc_mule_3_leave_1": {
 "seconds": 1.89
-},
-"sc_mule_3_leave_2": {
-"seconds": 3.89
-},
-"sc_mule_3_mum_1": {
-"seconds": 3.59
-},
-"sc_mule_3_mum_2": {
-"seconds": 2.26
-},
-"sc_mule_3_mum_3": {
-"seconds": 2.47
-},
-"sc_mule_3_mum_4": {
-"seconds": 5.1
 },
 "sc_mule_3_smile_1": {
 "seconds": 2.29
@@ -163,9 +133,6 @@
 },
 "sc_mule_3_write_1": {
 "seconds": 1.6
-},
-"sc_mule_3_write_2": {
-"seconds": 2.06
 },
 "sc_mule_3_write_c1": {
 "seconds": 3.44

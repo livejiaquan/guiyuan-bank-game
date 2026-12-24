@@ -2,9 +2,6 @@
 "sc_lin_1_a_1": {
 "seconds": 3.09
 },
-"sc_lin_1_a_2": {
-"seconds": 2.62
-},
 "sc_lin_1_a_c1": {
 "seconds": 2.86
 },
@@ -130,8 +127,5 @@
 },
 "sc_lin_1_says_3": {
 "seconds": 2.91
-},
-"sc_lin_1_says_4": {
-"seconds": 1.96
 }
 }

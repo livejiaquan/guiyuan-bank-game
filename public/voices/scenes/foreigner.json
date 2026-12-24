@@ -53,9 +53,6 @@
 "sc_foreigner_hit_1": {
 "seconds": 4.7
 },
-"sc_foreigner_hit_2": {
-"seconds": 1.62
-},
 "sc_foreigner_leave_1": {
 "seconds": 3.58
 },
@@ -76,15 +73,6 @@
 },
 "sc_foreigner_matsu_5": {
 "seconds": 3.33
-},
-"sc_foreigner_mum_1": {
-"seconds": 2.81
-},
-"sc_foreigner_mum_2": {
-"seconds": 4.8
-},
-"sc_foreigner_mum_3": {
-"seconds": 2.86
 },
 "sc_foreigner_quiz_1": {
 "seconds": 3.71
@@ -109,9 +97,6 @@
 "mute": [
 "靠腰"
 ]
-},
-"sc_foreigner_scooter_4": {
-"seconds": 1.59
 },
 "sc_foreigner_tea_1": {
 "seconds": 3.24

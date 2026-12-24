@@ -26,9 +26,6 @@
 "sc_mlm_hit_1": {
 "seconds": 4.06
 },
-"sc_mlm_hit_2": {
-"seconds": 2.65
-},
 "sc_mlm_leave_1": {
 "seconds": 2.98
 },
@@ -46,18 +43,6 @@
 },
 "sc_mlm_market_4": {
 "seconds": 2.95
-},
-"sc_mlm_mum_1": {
-"seconds": 4.24
-},
-"sc_mlm_mum_2": {
-"seconds": 3.79
-},
-"sc_mlm_mum_3": {
-"seconds": 3.05
-},
-"sc_mlm_mum_4": {
-"seconds": 2.4
 },
 "sc_mlm_pity_1": {
 "seconds": 5.01
@@ -89,9 +74,6 @@
 "sc_mlm_sea_2": {
 "seconds": 3.68
 },
-"sc_mlm_sea_3": {
-"seconds": 1.0
-},
 "sc_mlm_sea_c1": {
 "seconds": 3.35
 },
@@ -104,40 +86,10 @@
 "sc_mlm_tree_2": {
 "seconds": 1.41
 },
-"sc_mlm_tree_3": {
-"seconds": 3.54
-},
 "sc_mlm_tree_c1": {
 "seconds": 2.37
 },
 "sc_mlm_tree_c2": {
 "seconds": 3.92
-},
-"sc_mlm_works_1": {
-"seconds": 3.88
-},
-"sc_mlm_works_2": {
-"seconds": 1.17
-},
-"sc_mlm_works_3": {
-"seconds": 1.86
-},
-"sc_mlm_works_4": {
-"seconds": 7.58
-},
-"sc_mlm_xmas_1": {
-"seconds": 5.1
-},
-"sc_mlm_xmas_2": {
-"seconds": 3.91
-},
-"sc_mlm_xmas_3": {
-"seconds": 2.83
-},
-"sc_mlm_xmas_4": {
-"seconds": 3.68
-},
-"sc_mlm_xmas_5": {
-"seconds": 1.9
 }
 }
