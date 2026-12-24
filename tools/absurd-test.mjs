@@ -182,12 +182,12 @@ if (want('goat')) {
   check('山羊：解開繩子就衝撞大廳', kn === 'ab:rope' && ram.gs === 'rampage' && ram.butts >= 2, ram);
   check('山羊：受保護的客人不會被頂', await ev(() => { const s = window.__game.shift; return s.crowd.list.filter((c) => c.event?.protected || s.react.isFragileCust(c)).every((c) => !s.react.mayhem.bodies.busy(c.person)); }));
   // 逐格看：人真的被頂飛（離地、往前移動），長輩和弱勢客人不會
-  const fly = await ev(() => { const g = window.__game, s = g.shift, e = window.__t.E('goat'), seen = new Set(); let len = 0, high = 0, frail = 0; for (let i = 0; i < 700 && e.gs === 'rampage'; i++) { g.advance(1 / 60, 1 / 60); for (const f of e.flying) { seen.add(f.p); high = Math.max(high, f.p._offset.position.y); len = Math.max(len, f.st.anchor.distanceTo(f.from)); const o = s.crowd.list.find((x) => x.person === f.p); if (o && (o.event?.protected || s.react.isFragileCust(o) || o.person._look?.feature === 'elder')) frail++; } } return { n: seen.size, len: +len.toFixed(2), high: +high.toFixed(2), frail }; });
+  const fly = await ev(() => { const g = window.__game, s = g.shift, e = window.__t.E('goat'), seen = new Set(); let len = 0, high = 0, frail = 0; for (let i = 0; i < 700 && e.gs === 'rampage'; i++) { g.advance(1 / 60, 1 / 60); for (const f of e.flying) { if (!seen.has(f.p) && f.st.t > 0.1) continue; /* 開始看的時候已經在飛或躺著的不算 */ seen.add(f.p); high = Math.max(high, f.p._offset.position.y); len = Math.max(len, f.st.anchor.distanceTo(f.from)); const o = s.crowd.list.find((x) => x.person === f.p); if (o && (o.event?.protected || s.react.isFragileCust(o) || o.person._look?.feature === 'elder')) frail++; } } return { n: seen.size, len: +len.toFixed(2), high: +high.toFixed(2), frail }; });
   check('山羊：頂到人會飛出去，長輩和弱勢客人不會', fly.frail === 0 && (fly.n === 0 || fly.high > 0.4), fly);
   check('山羊：衝撞完由阿伯帶走，事件收場', await until(() => window.__t.A().history.length > 0, 60) && (await outcome('goat')).join() === 'loose', await logs(/absurd_goat_loose/));
   // 拿東西丟牠：牠不會受傷，只會生氣
   await fresh('goat'); await seated('goat'); await adv(2);
-  for (let i = 0; i < 2; i++) { // 直接朝牠丟一顆印章（不經過「自動瞄準人」那一段）。從正上方丟：旁邊坐著的客人才不會擋到
+  for (let i = 0; i < 5 && await ev(() => window.__t.E('goat').angry < 2); i++) { // 旁邊剛好有人會先砸到那個人，補丟。直接朝牠丟一顆印章（不經過「自動瞄準人」那一段）。從正上方丟：旁邊坐著的客人才不會擋到
     await ev(() => { const g = window.__game, s = g.shift, e = window.__t.E('goat'); const V = g.camera.position.constructor; const to = new V(e.gp.x + Math.sin(e.heading) * 0.2, 0.55, e.gp.z + Math.cos(e.heading) * 0.2), from = new V(to.x + 0.05, 2.3, to.z + 0.05); const m = s.branch.anchors.stamp.clone(); m.visible = true; s.projectiles.throw(m, from, to.clone().sub(from).normalize(), { kind: 'stamp', aim: to }); });
     await adv(1.2, 1 / 60);
   }

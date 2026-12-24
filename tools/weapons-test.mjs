@@ -19,7 +19,7 @@ const HELPERS = () => {
     g, s, P, W, A, V,
     look(q) { const dx = q.x - P.pos.x, dz = q.z - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(q.y - 1.62, Math.max(0.05, Math.hypot(dx, dz))); },
     head(c) { return c.person.getHeadPosition(new V()); },
-    chest(c) { const h = this.head(c), top = h.y; h.y -= 0.42; if (c.state === 'at_window') h.y = Math.max(h.y, Math.min(top, 1.25)); return h; } /* 窗口的客人彎腰時，瞄露出檯面的地方（檯面 1.1） */,
+    chest(c) { const h = this.head(c), top = h.y; h.y -= 0.42; if (c.state === 'at_window') h.y = Math.max(h.y, Math.min(top - 0.2, 1.25)); return h; } /* 窗口的客人彎腰時，瞄露出檯面的地方（檯面 1.1）；離頭至少 20 公分，矮的客人才不會變成打頭 */,
     st() { return { phase: s.phase, enabled: P.enabled, cur: W.cur, cd: W.cd, jam: W.jamT, raise: W.raise, reload: W.reloading, ammo: { ...W.ammo }, refused: A.refused, cops: A.cops.state, list: s.projectiles.list.length, timeline: s.ledger.timeline.slice(-5).map((e) => e.text) }; }, // 沒過的時候印出來看
     alive() { return g.state() === 'play' && s.phase !== 'ended'; },
     // 窗口來一位指定的客人，站好
@@ -99,7 +99,7 @@ if (want('basics')) jobs.push((async () => {
     // 手槍：打身體兩槍
     c = s.svc?.customer; if (!c || T.guarded(c)) c = T.cust();
     W.debug('equip', 'pistol'); T.fireAt(T.chest(c)); g.advance(0.2); out.pistolBody1 = !c.dead;
-    if (!c.dead && s.crowd.list.includes(c)) { T.fireAt(T.chest(c)); g.advance(0.2); } out.pistolBody2 = !!c.dead;
+    if (!c.dead && s.crowd.list.includes(c)) { T.fireAt(T.chest(c)); g.advance(0.2); } out.pistolBody2 = !!c.dead; out.pistolDbg = `${c.event?.who} ${JSON.stringify(W.last?.at)} ${W.last?.why ?? ''}`;
     // 手槍：打頭一槍
     c = T.cust(); T.fireAt(T.head(c)); g.advance(0.2); out.pistolHead = !!c.dead;
     // 霰彈槍：一槍打飛
@@ -124,7 +124,7 @@ if (want('basics')) jobs.push((async () => {
   check('拆信刀隔著櫃檯捅得到，兩下倒', r.knife1.hp === 1 && !r.knife1.dead && r.knife2.dead, JSON.stringify([r.knife1, r.knife2]));
   check('窗口客人倒下：業務結掉、不算辦完', r.svcClosed && r.served === 0);
   check('之後可以正常叫下一位', r.nextCalled, r.nextCalled ? '' : JSON.stringify(r.nextDbg));
-  check('手槍打身體兩槍倒', r.pistolBody1 && r.pistolBody2);
+  check('手槍打身體兩槍倒', r.pistolBody1 && r.pistolBody2, r.pistolDbg);
   check('手槍打頭一槍倒', r.pistolHead);
   check('霰彈槍一槍打飛', r.shotgun.dead && r.shotgun.flew > 1.5, `飛了 ${r.shotgun.flew} 公尺` + (r.shotgun.dead ? '' : JSON.stringify(r.sgDbg)));
   check('打完一個彈匣會換彈，換完補滿', r.reloading && r.reloaded);
