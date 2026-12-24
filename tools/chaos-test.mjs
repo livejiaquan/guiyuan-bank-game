@@ -504,6 +504,8 @@ const INSIDE = () => {
     '客人停在同一個狀態': { should: /^npc:state:leaving$/, f: () => { const c = C.s.crowd.list[0]; c.path = []; c.onArrive = null; return () => { c.state = 'leaving'; }; }, sec: 15 },
     '員警不走也不處理': { should: /^cop:stay/, f: () => { C.s.pace.off = true; C.s.police.patrols = [C.s.minutes]; return () => { const p = C.s.police; if (p.present) p.job?.seq?.cancel(); }; }, sec: 200, idle: true },
     '員警一直追不到': { should: /^cop:hunt/, f: async () => { await C.hunted(2); return () => { const h = CH(); h.T = 0; for (const u of h.units) { u.t = 0; if (u.st !== 'come') u.g.set(-6, 0, -9); } }; }, sec: 110, idle: true },
+    '中槍跪著沒人來抓': { should: /^cop:caught/, f: async () => { await C.hunted(2); return () => { const h = CH(); C.P.shotDown = true; h.T = 0; for (const u of h.units) { u.t = 0; if (u.st !== 'come') u.g.set(-6, 0, -9); } }; }, sec: 70, idle: true },
+    '被抓到卻帶不走': { should: /^cop:caught/, f: async () => { await C.hunted(2); return () => { const h = CH(); if (h.act) h.act.t = Math.min(h.act.t, 1); else for (const u of h.units) if (u.st !== 'come') u.g.set(C.P.pos.x + 0.7, 0, C.P.pos.z + 0.3); }; }, sec: 70, idle: true },
     '說好會來的員警沒來': { should: /^cop:late/, f: () => { C.D.cops.state = 'coming'; C.D.cops.eta = 0; C.s.police.inspect = () => false; return () => {}; }, sec: 60 },
     '玩家不能動（操作被關）': { should: /^player:disabled/, f: () => () => { C.P.enabled = false; }, sec: 4 },
     '玩家不能動（被牆包住）': { should: /^player:stuck/, f: () => () => { C.P.keys = {}; }, sec: 3, probe: true },
