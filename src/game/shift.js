@@ -1,3 +1,4 @@
+import { RightHand } from './hand.js';
 import { prepPerson } from './quality.js';
 // 一班的遊戲邏輯：14:00 → 15:30 叫號辦業務、反擊、同事主管、鐵門、抓帳、結局。
 import * as THREE from 'three';
@@ -97,11 +98,13 @@ export class Shift {
       snap: (text, d = 0.15) => this.#scheduleSnap(text, d),
       drop: () => this.#drop(),
     };
+    this.hand = new RightHand(this, (it) => this.#putBack(it)); // 右手拿什麼：全部從這裡算（hand.js）
     this.react = new Reactions(this, kit);
     this.police = new Police(this, this.react, kit); // 巡簽、報案、警民連線、阻詐護鈔
     this.projectiles.onHit = (p, t, dir) => this.#onHit(p, t, dir);
     this.player.onAction = (a) => this.#onAction(a);
     this.player.onTap = (nx, ny, cx, cy) => this.tapAt(nx, ny, cx, cy);
+    this.player.holdable = (nx, ny) => this.#holdable(nx, ny);
     this.director = this.startTalk(this); // 誰能開口、對話框（src/talk/）
     this.voice.subtitle = (who, text, sec, line) => (line ? this.director.pack.show(who, text, sec, line) : this.hud.subtitle(who, text, sec));
     // 下一個要點的東西：發光脈動圈
@@ -111,6 +114,14 @@ export class Shift {
     this.ring.renderOrder = 20; this.ring.visible = false;
     this.scene.add(this.ring);
     this.isTouch = matchMedia('(pointer: coarse)').matches;
+  }
+
+  // 要按著不放才有用的：數鈔票（按久會超頻）、拖倒在地上的人、滅火器
+  #holdable(x, y) {
+    if (this.phase === 'ended' || this.bail) return false;
+    if (this.held?.kind === 'extinguisher') return true;
+    this.#hover({ x, y }); const id = this.hover?.id; this.hover = null; this.hud.hint(null);
+    return id === 'counter_machine' || id === 'cash' || id === 'wp:body';
   }
 
   // 手機：直接點畫面上的東西。回傳 true 表示點到了可以操作的東西
@@ -676,6 +687,7 @@ export class Shift {
   #onAction(a) {
     if (this.phase === 'ended') return;
     if (a === 'pause' || a === 'unlocked') { this.onPause?.(); return; }
+    if (a === 'primary') a = this.hand.fires ? 'throw' : 'use'; // 滑鼠左鍵：拿著武器是開火，其他時候是拿、用
     if (this.bail) return a === 'useRelease' || this.bail.tap();
     if (this.sceneplay?.blocks(a)) return;
     if (this.react.mayhem.act?.(a)) return; // 手上拿著防身用品：F／紅色大鍵是用它；東西正飛回來的時候一樣是接（mayhem/weapons.js）
@@ -765,7 +777,7 @@ export class Shift {
   #use() {
     const h = this.hover;
     if (this.absurd?.use(h)) return;
-    if (!h) { if (this.held) this.hud.toast('右鍵／F 把手上的東西丟出去'); return; }
+    if (!h) { if (this.held) this.hud.toast(this.isTouch ? '按紅色大鍵把手上的東西丟出去' : '右鍵／F 把手上的東西丟出去'); return; }
     const st = this.step, held = this.held?.kind, svc = this.svc;
     if (this.react.mayhem.use?.(h)) return; // 防身用品抽屜、地上的人（mayhem/weapons.js）
     { const g = this.react.mayhem.take(h.id); if (g) return this.#pick(g.kind, g.mesh, g.name); } // 計算機、原子筆、傳票、文件夾、立牌……
@@ -1119,34 +1131,38 @@ export class Shift {
     }
   }
 
+  // 手上的東西（印章、計算機、存摺…）。跟武器共用一隻右手，拿、放、丟都走 hand.to()
+  get held() { return this.hand.item; }
+  set held(v) { this.hand.to(v ? { item: v } : null, { gone: true }); }
+
   #pick(kind, mesh, name) {
-    if (this.held) this.#drop();
-    this.held = { kind, mesh };
     mesh.scale.setScalar(kind === 'ticket' ? 1.2 : 1);
     mesh.rotation.set(kind === 'ticket' ? 0.3 : 0, 0, 0);
-    this.player.setHeld(mesh);
+    this.hand.to({ item: { kind, mesh, name } });
     this.player.playHands('grab');
     if (kind === 'stamp') this.branch.anchors.stamp.visible = false;
     if (kind === 'reject_stamp') this.branch.anchors.rejectStamp.visible = false;
-    this.hud.held(name);
   }
 
-  #drop() {
-    this.react.mayhem.putBack(this.held?.kind);
-    if (this.held?.kind === 'stamp') this.branch.anchors.stamp.visible = true;
-    if (this.held?.kind === 'reject_stamp') this.branch.anchors.rejectStamp.visible = true;
-    if (this.held?.kind === 'bento' && this.branch.anchors.bento) this.branch.anchors.bento.visible = true;
-    if (this.held?.kind === 'passbook' && this.svc?.items.passbook) {
+  #drop() { this.hand.to(null); }
+
+  // 放回原位：hand.js 在東西離手時叫
+  #putBack({ kind }) {
+    this.react.mayhem.putBack(kind);
+    if (kind === 'stamp') this.branch.anchors.stamp.visible = true;
+    if (kind === 'reject_stamp') this.branch.anchors.rejectStamp.visible = true;
+    if (kind === 'bento' && this.branch.anchors.bento) this.branch.anchors.bento.visible = true;
+    if (kind === 'passbook' && this.svc?.items.passbook) {
       // 放回櫃檯
       const m = makePassbook(); const b = this.branch.anchors.docSpot;
       m.position.set(b.x + 0.22, b.y + 0.006, b.z - 0.05);
       m.userData.interact = { id: 'passbook', label: '拿存摺' };
       this.scene.add(m); this.dynamic.push(m);
     }
-    this.#clearHeld();
   }
 
-  #clearHeld() { this.held = null; this.player.setHeld(null); this.hud.held(null); }
+  // 已經離手了（丟出去、交給客人、下班）：不放回原位
+  #clearHeld() { this.hand.to(null, { gone: true }); }
 
   // 剛丟出去的東西：畫面上從手的位置出發，飛 0.6 公尺內併進真正的路線，同時從七成大小長回原本大小。
   // 撞到東西、停下來或被收掉就直接歸位。只動模型，不動 proj.mesh（真正的位置）
@@ -1163,7 +1179,7 @@ export class Shift {
   }
 
   #throw() {
-    const kind = this.held?.kind ?? 'ticket';
+    const kind = this.held?.kind ?? 'ticket', from0 = this.player.holdSlot.getWorldPosition(new THREE.Vector3());
     const mkMesh = () => {
       const own = this.react.mayhem.meshFor(kind); if (own) return own;
       if (kind === 'stamp') return makeStampProp();
@@ -1178,7 +1194,7 @@ export class Shift {
     if (kind === 'stamp') this.#after(() => { this.branch.anchors.stamp.visible = true; }, 2500);
     if (kind === 'reject_stamp') this.#after(() => { this.branch.anchors.rejectStamp.visible = true; }, 2500);
     if (kind === 'bento') this.#after(() => { if (this.branch.anchors.bento) this.branch.anchors.bento.visible = true; }, 3500);
-    if (kind !== 'ticket') this.#clearHeld();
+    if (kind !== 'ticket' || this.hand.slung) this.#clearHeld(); // 號碼牌整捲丟不完；武器插在腰間的話，丟一張就拔回來
     const dir = this.player.forward();
     let aim = null;
     // 自動瞄準：準星附近（約 14 度內）有人就朝他的頭丟，手機上比較丟得中
@@ -1193,7 +1209,7 @@ export class Shift {
     // 物理會讀、會改 proj.mesh 的旋轉和縮放：模型原本帶的都搬到外層，內層歸零，飛起來才跟沒包這一層時一模一樣
     holder.rotation.copy(inner.rotation); holder.scale.copy(inner.scale); inner.rotation.set(0, 0, 0); inner.scale.set(1, 1, 1);
     const proj = this.projectiles.throw(holder, from, dir, { kind, aim }); // 速度、重量、聲音看東西（mayhem/kinds.js）；撞到什麼由真的碰撞決定
-    this.thrownFx.push({ proj, inner, from: from.clone(), off: this.player.holdSlot.getWorldPosition(new THREE.Vector3()).sub(from) });
+    this.thrownFx.push({ proj, inner, from: from.clone(), off: from0.sub(from) });
     this.#thrownFx();
     // 把客人自己的東西（存摺、零錢袋）丟出去：他會急著去撿，撿回來放回櫃檯
     if ((kind === 'passbook' || kind === 'coinbag') && this.svc?.arrived) {
