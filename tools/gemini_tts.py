@@ -6,6 +6,11 @@
     python3 tools/gen_voices.py --provider gemini                        # 開錄；中斷了再跑一次會接著錄
     python3 tools/gen_voices.py --provider gemini --redo keys.txt        # 這些 key 重錄（一行一個）
 
+    python3 tools/gen_voices.py --provider gemini --scenes src/data/scenes --dry-run    # 對手戲劇本：句數、估價、誰用哪個聲音
+    python3 tools/gen_voices.py --provider gemini --scenes src/data/scenes --cap-ntd N  # 開錄；沒有明講上限就不錄
+
+對手戲的聲音照劇本 cast.voice；玩家、襄理、珮珮姐、阿龍用 gemini-voices.json 裡同一個聲音。
+
 唸什麼、怎麼演：tools/voice-direction.json。哪個角色用哪個聲音：tools/gemini-voices.json。
 花費記在 tools/.gemini_spend.json（不提交），累積到 --cap-ntd 就停。單價用牌價的保守估計，逾時的請求也算錢。
 錄好的先寫暫存檔，處理完才改名，中途停掉不會留下半截檔。
@@ -36,7 +41,7 @@ DIRECTION = json.loads((ROOT / "tools" / "voice-direction.json").read_text(encod
 CAST = json.loads((ROOT / "tools" / "gemini-voices.json").read_text(encoding="utf-8"))
 MODEL = "gemini-3.8-flash-tts"
 USD_TEXT, USD_AUDIO, NTD = 1.00 / 1e6, 18.00 / 1e6, 33.0  # 每個 token；刻意抓高
-AUDIO_TOK_PER_SEC = 32  # 還沒錄之前估價用，實際以回傳的用量為準
+AUDIO_TOK_PER_SEC = 27  # 還沒錄之前估價用（照第一批 1,689 句的實際用量），實際以回傳的為準
 LUFS = -20  # 跟原本那批語音的中位數一樣，遊戲裡的音量平衡不用重調
 PROCESS = "p1"  # 後製方式改了就換這個字，全部會重做
 
@@ -46,11 +51,15 @@ class Stop(RuntimeError):
 
 
 def cast(clip):
+    if "cast" in clip:
+        return clip["cast"]
     c = CAST[clip["persona"]]
     return c.get("voice") or c[clip["voice"][0]]
 
 
 def style(clip):
+    if "style" in clip:
+        return clip["style"]
     return f"{CAST[clip['persona']]['style']}. 台灣國語口音。角色：{DIRECTION['personas'][clip['persona']]} 這一句的演法：{clip['how']}"
 
 
@@ -58,12 +67,63 @@ def say(clip):
     return re.sub(r"\s+", " ", clip["say"].replace("……", " <short pause> ")).strip()
 
 
+STAFF = {"you": "self", "boss": "boss", "peipei": "coworker", "guard": "guard"}  # 劇本裡的代號 → 平常上班用的角色
+VOL = {"whisper": "湊近講悄悄話，用氣音", "low": "壓低音量", "normal": "平常音量", "loud": "大聲", "shout": "用喊的，整個大廳都聽得到"}
+
+
+def scene_clips(folder):
+    """對手戲劇本 → 跟 voice-direction.json 一樣的錄音清單。weight 0 的是引擎測試用，不錄。"""
+    out = []
+    for f in sorted(pathlib.Path(folder).glob("*.json")):
+        s = json.loads(f.read_text(encoding="utf-8"))
+        if s.get("weight") == 0:
+            continue
+        rows = []
+        for at, node in [*s["nodes"].items(), ("hit", s["hit"]), ("leave", s["leave"])]:
+            rows += [(ln["id"], ln["who"], ln) for ln in node.get("lines", [])]
+            rows += [(f"{at}_c{i}", "you", c) for i, c in enumerate(node.get("choices", []), 1)]
+        for lid, who, ln in rows:
+            if who in STAFF:
+                c = CAST[STAFF[who]]
+                voice, name, base = c["voice"], STAFF[who], f"{c['style']}. 台灣國語口音。角色：{DIRECTION['personas'][STAFF[who]]}"
+            else:
+                c = s["cast"][who]
+                voice, name, base = c["voice"], c["name"], f"角色：{c['persona']} 口音照角色設定，沒寫就是自然的台灣國語。"
+            text = ln.get("say") or ln["text"]
+            out.append({"key": f"sc_{s['id']}_{lid}", "scene": s["id"], "who": who, "name": name, "cast": voice, "say": re.sub(r"（[^）]*）", "", text).strip(),
+                        "style": f"{base} 這一句的演法：{VOL[ln.get('vol', 'normal')]}。{ln['how']}"})
+    dup = len(out) - len({c["key"] for c in out})
+    if dup:
+        raise SystemExit(f"有 {dup} 個 key 重複，先跑 check-scenes.mjs")
+    return out
+
+
+def scene_report(clips):
+    who = {}
+    for c in clips:
+        w = who.setdefault((c["name"], c["cast"]), {"n": 0, "ntd": 0.0, "scenes": set()})
+        w["n"] += 1
+        w["ntd"] += guess_ntd(c)
+        w["scenes"].add(c["scene"])
+    print(f"{len({c['scene'] for c in clips})} 段，{len(clips)} 句，{sum(len(re.sub(r'<[^>]*>', '', c['say'])) for c in clips)} 字")
+    for (name, voice), w in sorted(who.items(), key=lambda x: -x[1]["n"]):
+        print(f"  {name}\t{voice}\t{w['n']} 句\tNT${w['ntd']:.1f}\t{'、'.join(sorted(w['scenes'])) if len(w['scenes']) < 6 else str(len(w['scenes'])) + ' 段'}")
+    for sc in sorted({c["scene"] for c in clips}):  # 同一段裡兩個人同一個聲音，聽起來會像同一個人
+        names = {}
+        for c in clips:
+            if c["scene"] == sc:
+                names.setdefault(c["cast"], set()).add(c["name"])
+        for v, n in names.items():
+            if len(n) > 1:
+                print(f"  撞聲音：{sc} 的 {'、'.join(sorted(n))} 都是 {v}")
+
+
 def clip_hash(clip):
     return "g" + hashlib.sha1("|".join([MODEL, PROCESS, cast(clip), style(clip), say(clip)]).encode()).hexdigest()[:11]
 
 
 def guess_ntd(clip):
-    sec = 1 + 0.3 * len(clip["say"])
+    sec = 0.5 + 0.24 * len(re.sub(r"<[^>]*>", "", clip["say"]))
     return ((len(style(clip)) + len(clip["say"])) * USD_TEXT + sec * AUDIO_TOK_PER_SEC * USD_AUDIO) * NTD
 
 
@@ -201,7 +261,8 @@ def master(wav: bytes, path: pathlib.Path):
 
 def main(argv):
     ap = argparse.ArgumentParser(prog="gen_voices.py --provider gemini")
-    ap.add_argument("--cap-ntd", type=float, default=200, help="累積花費上限（台幣）")
+    ap.add_argument("--cap-ntd", type=float, help="累積花費上限（台幣），平常預設 200；錄對手戲一定要自己寫")
+    ap.add_argument("--scenes", help="改錄這個資料夾裡的對手戲劇本")
     ap.add_argument("--keys", help="只錄這些 key（檔案，一行一個）")
     ap.add_argument("--redo", help="這些 key 就算錄過也重錄（檔案，一行一個）")
     ap.add_argument("--out", help="存到別的資料夾試聽，不動遊戲裡的音檔")
@@ -209,18 +270,23 @@ def main(argv):
     ap.add_argument("--max-minutes", type=float, default=60)
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
+    if a.scenes and a.cap_ntd is None and not a.dry_run:
+        raise SystemExit("錄對手戲要先估價（--dry-run），使用者同意後用 --cap-ntd 寫明累積上限")
+    a.cap_ntd = 200 if a.cap_ntd is None else a.cap_ntd
     out = pathlib.Path(a.out) if a.out else OUT
     out.mkdir(parents=True, exist_ok=True)
     manifest_path, lock_path = out / "manifest.json", out / "lock.json" if a.out else LOCK
     load = lambda p: json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
     manifest, lock = load(manifest_path), load(lock_path)
-    clips = [c for c in DIRECTION["clips"] if re.search(r"[\u4e00-\u9fffA-Za-z0-9]", c["say"])]
+    clips = [c for c in (scene_clips(a.scenes) if a.scenes else DIRECTION["clips"]) if re.search(r"[\u4e00-\u9fffA-Za-z0-9]", c["say"])]
     lines = lambda p: set(pathlib.Path(p).read_text().split())
     pick, redo = lines(a.keys or a.redo) if a.keys or a.redo else None, lines(a.redo) if a.redo else set()
     if pick is not None:
         if pick - {c["key"] for c in clips}:
             raise SystemExit(f"沒有這些 key：{sorted(pick - {c['key'] for c in clips})[:5]}")
         clips = [c for c in clips if c["key"] in pick]
+    if a.scenes:
+        scene_report(clips)
     todo = [c for c in clips if c["key"] in redo or lock.get(c["key"]) != clip_hash(c) or not (out / f"{c['key']}.mp3").exists()]
     purse = Purse(a.cap_ntd)
     print(f"共 {len(clips)} 句，要錄 {len(todo)}，估 NT${sum(map(guess_ntd, todo)):.0f}；已記帳 NT${purse.d['ntd']:.2f}／上限 {a.cap_ntd:.0f}", flush=True)
@@ -260,7 +326,7 @@ def main(argv):
             else:
                 gate.good()
                 with mu:
-                    manifest[k] = {"seconds": sec} if k.startswith("t_") else {"text": clip["say"], "seconds": sec}
+                    manifest[k] = {"seconds": sec} if k.startswith(("t_", "sc_")) else {"text": clip["say"], "seconds": sec}  # 字幕另外有的只留秒數
                     lock[k] = clip_hash(clip)
                     made += 1
                     if made % 20 == 0:
