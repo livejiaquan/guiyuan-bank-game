@@ -160,7 +160,12 @@ node tools/build-motion-stage.mjs        # 動作展示頁包成一個 html（di
 - **語音 key**：`sc_<劇本 id>_<句子 id>`，選項是 `sc_<劇本 id>_<節點>_c<第幾個，從 1 起>`。沒有錄音就用瀏覽器代唸。
 - `demo_ticket` 是引擎自己的測試劇本，`weight` 是 0，不要排進遊戲。
 
-檢查：`node tools/scene-test.mjs [網址]` 走過每個選項、每次沉默、每種收場和各種中斷；`ONLY=mule_1,break,time` 只跑幾組，可以分開並行。拍照錄影用 `tools/shoot-scene.mjs`。
+- **對手是同事**：劇本寫 `with: "boss"`／`"peipei"` 就沒有 `cast.npc`，引擎會請他走到你旁邊，演完自己回去。襄理請假、同事在忙、或 `slot: "lunch"` 而你不在茶水間，`playScene` 回 `'busy'`，過一陣子再叫。
+- **有名有姓的插話客人**：`cast.crowd` 有 `look` 的，開演就從門口走到窗口客人旁邊。`cast.phone` 有 `look`、而且那句寫 `cam: "two"` 的，人才會走進來；其他都留在電話裡。
+- `gloss` 是台語台詞的國語意思，小字放在同一個對話框裡。
+- 劇本的 `outfit` 是寫給人看的，對應到模型的是 `cast.js` 的 `WEAR`；新增角色要加一行，不然會照類型隨機穿。
+
+檢查：`node tools/scene-logic.mjs` 不開瀏覽器，1 秒走完全部劇本的每一條路；`node tools/scene-test.mjs [網址]` 先跑它，再在真的畫面演 8 段、試各種中斷（`ONLY=show`、`ONLY=break` 可以分開並行）。拍照錄影用 `tools/shoot-scene.mjs`。
 
 ## 人物動作怎麼分層
 - `src/characters/motion.js`：基本動作和走路，每格算出「想要的姿勢」。

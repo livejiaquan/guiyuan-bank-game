@@ -1,9 +1,12 @@
-// 對手戲的檢查：每一段劇本的每一個選項、每一次不講話都走過、每一種收場都演到；
-// 再加中途丟東西、拿槍、走開、插嘴、被打死、警察帶走、打烊、抓帳、重新開始。每次演完，視野、音量、操作、誰能講話都要跟開始前一樣。
-// node tools/scene-test.mjs [baseUrl]    ONLY=mule_1,break 只跑幾組（劇本 id，或 break＝中斷那組、time＝照真的長度演一遍）
-// 為了快，走遍每條路的時候一句話只算 0.4 秒；time 那組照真的長度。沒有錄音的情況（音檔都還沒錄）就是現在這個樣子。
+// 對手戲的檢查。先用 scene-logic.mjs 把每一段的每一條路快轉走過（1 秒），再開真的遊戲畫面：
+//   SHOW 那 8 段照真的長度從頭演到尾；中途丟東西、拿槍、走開、插嘴、被打死、警察帶走、打烊、抓帳、重新開始。
+// 每次演完，視野、音量、操作、誰能講話都要跟開始前一樣。
+// node tools/scene-test.mjs [baseUrl]    ONLY=break 或 ONLY=show 只跑一組；ONLY=mule_1,x_pitch 在真的畫面裡把那幾段的每個選項都走過（一句只算 0.4 秒）
 import { readFileSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
+const SHOW = ['pay_4', 'mule_3', 'foreigner', 'last_one', 'peipei_lunch', 'x_pitch', 'lin_4', 'mama_boy'];
+const DEMO = ['demo_ticket', 'know_who_i_am', 'last_one', 'mama_boy', 'mule_1']; // 中斷那組輪流用這幾段
 const base = process.argv[2] ?? 'http://127.0.0.1:5391/', only = process.env.ONLY?.split(','), t0 = Date.now();
 const defs = Object.fromEntries(readdirSync('src/data/scenes').filter((f) => f.endsWith('.json')).map((f) => [f.slice(0, -5), JSON.parse(readFileSync(`src/data/scenes/${f}`))]));
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -36,7 +39,7 @@ async function open() {
         for (const c of [...s.crowd.list]) if (/leaving|visitor/.test(c.state)) s.crowd.remove(c);
         g.player.pos.set(0, 0, 1.05); g.player.keys = {}; g.advance(1); s.minutes = Math.min(s.minutes, 14 * 60 + 20); s.nextArrival = 99;
         const was = T.snap(), play = s.voice.play; if (fast) s.voice.play = function (o) { play.call(this, o); return 0.4; };
-        s.playScene(id).then((r) => { out = r; });
+        const go = () => s.playScene(id, { place: true }).then((r) => { if (r === 'busy') { g.advance(2); setTimeout(go, 20); } else out = r; }); go();
         for (let i = 0; i < 400 && !s.sceneplay; i++) await new Promise((r) => setTimeout(r, 10));
         const P = s.sceneplay; if (!P) return { out: '沒載到' };
         for (let t = 0; t < sec && out === null; t += 1 / 15) {
@@ -62,7 +65,7 @@ const clean = (r) => !r.diff.length && !r.hit && r.over === 0;
 
 const jobs = [];
 for (const [id, d] of Object.entries(defs)) {
-  if (only && !only.includes(id)) continue;
+  if (!only?.includes(id)) continue;
   const R = routes(d), n = R.length > 14 ? 2 : 1; // 長的分兩頁跑
   for (let j = 0; j < n; j++) jobs.push(async () => {
     const page = await open(), mine = R.filter((_, i) => i % n === j), ends = new Set(), nodes = new Set(), bad = [];
@@ -77,9 +80,10 @@ for (const [id, d] of Object.entries(defs)) {
     return { id, ends, nodes, bad, n: mine.length };
   });
 }
-if (!only || only.includes('time')) for (const id of Object.keys(defs)) jobs.push(async () => {
-  const page = await open(), x = await page.evaluate((id) => window.__t.play(id, [1, 1, 1, 1, 1], { fast: false }), id);
-  check(`${id} 照真的長度演完一遍`, x.out && clean(x), `${x.dur} 秒、${x.lines.length} 句、${x.out}${x.diff.length ? ' ' + x.diff : ''}${x.over ? ` 鏡頭進臉 ${x.over} 格` : ''}`); await page.context().close();
+if (!only || only.includes('show')) for (const id of SHOW) jobs.push(async () => {
+  const page = await open(), x = await page.evaluate((id) => window.__t.play(id, id === 'mama_boy' ? [1, 0, 2] : [1, 1, 1, 1, 1], { fast: false }), id);
+  const last = x.path?.filter((p) => defs[id].nodes[p]).pop();
+  check(`${id} 照真的長度演完一遍`, x.out && x.out === defs[id].nodes[last]?.end?.outcome && clean(x), `${x.dur} 秒、${x.lines.length} 句、${x.out}${x.diff.length ? ' ' + x.diff : ''}${x.over ? ` 鏡頭進臉 ${x.over} 格` : ''}`); await page.context().close();
 });
 if (!only || only.includes('break')) {
   const BREAK = {
@@ -94,7 +98,7 @@ if (!only || only.includes('break')) {
     '直接進抓帳': ['closed', `{ when: (P) => P.phase === 'choose', run: (P, s) => s.debugAudit() }`],
     '重新開始一班': ['gone', `{ when: (P) => P.phase === 'choose', run: (P, s, g) => g.startShift() }`],
   };
-  const ids = Object.keys(defs);
+  const ids = DEMO;
   Object.entries(BREAK).forEach(([name, [want, act]], i) => jobs.push(async () => {
     const id = ids[i % ids.length], page = await open();
     const x = await page.evaluate(([id, act]) => window.__t.play(id, [1, 1, 1, 1], { act: (0, eval)(`(${act})`) }), [id, act]);
@@ -122,6 +126,7 @@ if (!only || only.includes('break')) {
     await page.context().close();
   });
 }
+if (!only) { const l = spawnSync('node', ['tools/scene-logic.mjs'], { encoding: 'utf8' }); check('快轉：' + l.stdout.trim().split('\n').pop(), l.status === 0, l.status ? l.stdout.slice(0, 600) + l.stderr.slice(0, 300) : ''); }
 const got = []; let at = 0;
 await Promise.all(Array.from({ length: +(process.env.JOBS ?? 4) }, async () => { while (at < jobs.length) { const j = jobs[at++]; try { const r = await j(); if (r) got.push(r); } catch (e) { errors.push(e.message.slice(0, 300)); } } }));
 await browser.close();

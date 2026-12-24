@@ -14,7 +14,7 @@ page.on('pageerror', (e) => console.log('pageerror', e.message)); page.on('conso
 await page.addInitScript(() => { window.__actSeed = 5; window.requestAnimationFrame = () => 0; let s = 20261224; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let v = Math.imul(s ^ (s >>> 15), s | 1); v ^= v + Math.imul(v ^ (v >>> 7), v | 61); return ((v ^ (v >>> 14)) >>> 0) / 4294967296; }; });
 await page.goto(base + '?shot=play&absurd=none', { waitUntil: 'networkidle' });
 await page.waitForFunction(() => window.__game?.shift?.react?.mayhem?.world?.ready, null, { timeout: 60000, polling: 200 });
-await page.evaluate(async (id) => { const g = window.__game; g.advance(2); g.shift.playScene(id).then((r) => { window.__out = r; }); }, id);
+await page.evaluate(async (id) => { const g = window.__game; g.advance(2); const go = () => g.shift.playScene(id, { place: true }).then((r) => { if (r === 'busy') { g.advance(2); setTimeout(go, 20); } else window.__out = r; }); go(); }, id);
 await page.waitForFunction(() => window.__game.shift.sceneplay, null, { polling: 50 });
 await page.waitForTimeout(1100); await page.evaluate(() => window.__game.advance(0.05)); // 叫號廣播是真的時間 0.9 秒後才講
 let n = 0, t = 0, window_end; writeFileSync(`${out}/log.txt`, '');
