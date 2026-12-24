@@ -1,0 +1,156 @@
+{
+  "id": "mule_3",
+  "title": "大哥自己來了",
+  "arc": "mule",
+  "needs": ["mule_2_done"],
+  "weight": 3,
+  "todo": ["員警到場前行員可以做到什麼程度，待真櫃員校對"],
+  "cast": {
+    "npc": {"name": "電話裡的大哥", "look": {"arch": "rusher", "outfit": "皮衣、墨鏡、口罩戴在下巴", "prop": "自己寫的小抄"}, "voice": "Rasalgethi", "persona": "三十多歲男性，之前只在電話裡出現，這次本人到場，沒有電話音質。聲音偏薄，語速快，罵人很兇，輪到自己站在窗口就緊張，演技比阿凱還差。"},
+    "crowd": {"name": "阿豪", "look": {"arch": "delivery", "outfit": "黑色緊身上衣、金項鍊、夾腳拖", "prop": "檳榔盒裡裝喉糖"}, "voice": "Algenib", "persona": "二十歲男性。胸腔出力，聲音粗，國台語混著講，每句都像要打架。一提到媽媽，音量立刻剩三分之一，變成小學生。"}
+  },
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "你好，我要領八十萬，微笑。", "how": "跟阿凱一模一樣的朗讀腔，連「微笑」都唸出來了", "mood": "polite", "vol": "normal", "cam": "push"},
+        {"id": "a_2", "who": "npc", "text": "……幹，誰寫「微笑」的。", "how": "低頭瞪著小抄，咬牙，忘記是自己寫的", "mood": "angry", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "您自己寫的吧", "who": "you", "say": "這字跡，跟阿凱那張一樣欸。", "how": "瞄一眼那張紙，很客氣地指出來", "tone": "snarky", "to": "hand"},
+        {"label": "請問用途", "who": "you", "say": "請問，這筆錢的用途是？", "how": "標準微笑，等這一天很久了", "tone": "polite", "to": "use"}
+      ],
+      "silence": "stare"
+    },
+    "hand": {
+      "lines": [
+        {"id": "hand_1", "who": "npc", "text": "誰？我不認識什麼阿凱。", "how": "否認得太快，墨鏡滑下來", "mood": "scared", "vol": "normal", "cam": "close"},
+        {"id": "hand_2", "who": "npc", "text": "他欠我三天的便當錢，我會認識他？", "how": "想證明不熟，越補越大洞", "mood": "angry", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "用途是便當嗎", "who": "you", "say": "那用途，我寫便當錢？", "how": "認真往表格上填，筆尖沙沙響", "tone": "deadpan", "to": "write"},
+        {"label": "後面那位認識您", "who": "you", "say": "後面那位先生，好像認識您。", "how": "朝他背後點一下頭，語氣很輕", "tone": "blunt", "to": "hao"}
+      ],
+      "silence": "mum"
+    },
+    "use": {
+      "lines": [
+        {"id": "use_1", "who": "npc", "text": "裝潢！裝潢我家！地址我都背好了！", "how": "搶答，這次連地址都準備了，得意洋洋", "mood": "cheerful", "vol": "loud", "cam": "push"},
+        {"id": "use_2", "who": "npc", "text": "桂圓路三段……三段……", "how": "伸手比了半天，第二段就卡住", "mood": "scared", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "幾號", "who": "you", "say": "三段幾號？", "how": "不給他時間，問得又短又輕", "tone": "blunt", "to": "write"},
+        {"label": "要不要打給阿凱", "who": "you", "say": "要不要打電話，問一下阿凱？", "how": "很貼心地把桌上的電話轉向他", "tone": "snarky", "to": "call"}
+      ],
+      "silence": "hao"
+    },
+    "stare": {
+      "lines": [
+        {"id": "stare_1", "who": "npc", "text": "……你看什麼？你不問喔？", "how": "撐不到五秒，墨鏡後面在冒汗", "mood": "scared", "vol": "normal", "cam": "close"},
+        {"id": "stare_2", "who": "npc", "text": "阿凱說你會問用途，他沒說你會這樣看。", "how": "抱怨情報不準", "mood": "complain", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "我先幫您寫", "who": "you", "say": "沒關係，我先幫您寫：裝潢。", "how": "低頭就寫，像在幫長輩填單", "tone": "deadpan", "to": "write"},
+        {"label": "坐下慢慢想", "who": "you", "say": "沒關係，坐下，慢慢想。", "how": "哄小朋友的口氣，拉開抽屜拿面紙", "tone": "warm", "to": "call"}
+      ],
+      "silence": "hao"
+    },
+    "write": {
+      "lines": [
+        {"id": "write_1", "who": "npc", "text": "你不要真的寫下去啊！", "how": "手伸進窗口想搶，搶不到", "mood": "scared", "vol": "normal"},
+        {"id": "write_2", "who": "npc", "text": "欸，職業欄可以空著嗎？", "how": "壓低聲音，突然認真煩惱起來", "mood": "plead", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "可以寫裝潢", "who": "you", "say": "可以寫裝潢，寫了就要會做。", "how": "語氣溫和，筆遞過去", "tone": "warm", "to": "form"},
+        {"label": "我幫您寫大哥", "who": "you", "say": "我幫您寫「大哥」。這樣大家都認識。", "how": "一筆一畫慢慢寫，故意唸出聲", "tone": "snarky", "to": "hao"}
+      ],
+      "silence": "mum"
+    },
+    "call": {
+      "lines": [
+        {"id": "call_1", "who": "npc", "text": "我打啊！誰怕誰！喂？阿凱！", "how": "掏出手機，撥得很用力", "mood": "angry", "vol": "normal"},
+        {"id": "call_2", "who": "npc", "text": "……我現在在窗口，她問我幾號。", "how": "三秒後聲音就小了，跟阿凱當初一樣", "mood": "scared", "vol": "normal"},
+        {"id": "call_3", "who": "npc", "text": "他說，叫我微笑。", "how": "放下手機，複述，一臉不敢相信", "mood": "plead", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "那就微笑啊", "who": "you", "say": "那就，微笑啊。", "how": "平平地說，自己先示範一個", "tone": "deadpan", "to": "smile"},
+        {"label": "換阿凱當大哥了", "who": "you", "say": "恭喜，現在換阿凱當大哥了。", "how": "鼓兩下掌，很輕", "tone": "snarky", "to": "form"}
+      ],
+      "silence": "mum"
+    },
+    "hao": {
+      "lines": [
+        {"id": "hao_1", "who": "crowd", "text": "欸！你不是叫我去柬埔寨那個？", "how": "從等候區站起來，椅子往後撞，整個大廳回頭", "mood": "angry", "vol": "loud", "cam": "two", "act": "jab"},
+        {"id": "hao_2", "who": "npc", "text": "你認錯人了！我是來裝潢的！", "how": "護住頭，往門口退一步", "mood": "scared", "vol": "loud", "cam": "push", "act": "guard"},
+        {"id": "hao_3", "who": "crowd", "text": "包吃包住？住你去死啦！", "how": "袖子捲起來，往窗口衝，拖鞋拍地板很響", "mood": "furious", "vol": "shout", "cam": "two", "act": "sleeves"}
+      ],
+      "choices": [
+        {"label": "警衛！門！", "who": "you", "say": "阿龍大哥！門！", "how": "難得用喊的，一秒都沒猶豫", "tone": "blunt", "to": "chase"},
+        {"label": "請先抽號碼牌", "who": "you", "say": "兩位，要吵架請先抽號碼牌。", "how": "音量沒變，像在說每天都會說的話", "tone": "deadpan", "to": "brawl"}
+      ],
+      "silence": "mum"
+    },
+    "form": {
+      "lines": [
+        {"id": "form_1", "who": "npc", "text": "姓名、電話、緊急聯絡人……", "how": "唸著唸著越來越慢，像在考試", "mood": "scared", "vol": "normal"},
+        {"id": "form_2", "who": "npc", "text": "緊急聯絡人，我沒有欸。", "how": "筆停住，抬頭，是真的想不出來", "mood": "plead", "vol": "low", "cam": "close"},
+        {"id": "form_3", "who": "you", "text": "……我寫阿凱了。", "how": "低頭寫，沒有看他", "mood": "neutral", "vol": "low"},
+        {"id": "form_4", "who": "guard", "text": "先生，外面有兩位穿制服的，也要請你填。", "how": "站到他旁邊，客氣地搭上他的肩膀", "mood": "polite", "vol": "normal", "cam": "two"},
+        {"id": "form_5", "who": "npc", "text": "表格都一樣嗎！", "how": "被帶走時還在喊，真的想知道", "mood": "angry", "vol": "loud", "cam": "wide"}
+      ],
+      "end": {"outcome": "left_arrested", "log": "林姓男子填寫表格期間員警到場。緊急聯絡人欄由承辦行員代填。", "set": ["mule_3_done"]}
+    },
+    "smile": {
+      "lines": [
+        {"id": "smile_1", "who": "npc", "text": "……這樣？", "how": "扯一個很恐怖的笑，牙齒咬得死緊", "mood": "scared", "vol": "normal", "cam": "close"},
+        {"id": "smile_2", "who": "peipei", "text": "後面那個小朋友被你嚇哭了啦。", "how": "頭都沒抬，慢半拍地唸", "mood": "complain", "vol": "normal", "cam": "two"},
+        {"id": "smile_3", "who": "npc", "text": "我不笑了！我不領了！", "how": "拍桌，墨鏡飛出去", "mood": "furious", "vol": "loud", "cam": "push", "act": "slap"},
+        {"id": "smile_4", "who": "guard", "text": "先生，警察說你先不要走，微笑也可以。", "how": "擋在門口，老實轉達", "mood": "neutral", "vol": "normal", "cam": "two"}
+      ],
+      "end": {"outcome": "left_arrested", "log": "林姓男子因無法維持微笑而放棄提領，於門口與員警相遇。", "set": ["mule_3_done"]}
+    },
+    "chase": {
+      "lines": [
+        {"id": "chase_1", "who": "guard", "text": "門關了！", "how": "按下開關，鐵門嘩啦下來一半，今年最帥的一刻", "mood": "angry", "vol": "loud", "cam": "wide"},
+        {"id": "chase_2", "who": "npc", "text": "有沒有搞錯！還沒三點半！", "how": "對著鐵門拍，真的在意營業時間", "mood": "scared", "vol": "loud"},
+        {"id": "chase_3", "who": "crowd", "text": "你跑啊！你再跑啊！", "how": "追著他繞過填單檯，喘得比他還厲害", "mood": "furious", "vol": "shout", "cam": "two"},
+        {"id": "chase_4", "who": "npc", "text": "救命啊！叫警察！", "how": "自己喊出來，喊完停住，全場安靜", "mood": "plead", "vol": "shout", "cam": "wide"},
+        {"id": "chase_5", "who": "peipei", "text": "幫你叫了。", "how": "喝一口茶，輕輕放下杯子", "mood": "smug", "vol": "normal"}
+      ],
+      "end": {"outcome": "left_arrested", "log": "林姓男子於大廳奔跑兩圈後，自行要求本行報警。本行配合辦理。", "set": ["hao_hero", "mule_3_done"]}
+    },
+    "brawl": {
+      "lines": [
+        {"id": "brawl_1", "who": "crowd", "text": "好！我抽！", "how": "走去抽號碼牌，動作很兇，抽完很有秩序地走回來", "mood": "angry", "vol": "loud", "cam": "two"},
+        {"id": "brawl_2", "who": "npc", "text": "欸，他真的去抽喔？", "how": "傻眼，忘記要跑", "mood": "scared", "vol": "normal"},
+        {"id": "brawl_3", "who": "crowd", "text": "A135！你給我等到A135！", "how": "把號碼牌貼在玻璃上怒吼", "mood": "furious", "vol": "shout", "cam": "two", "act": "rage"},
+        {"id": "brawl_4", "who": "npc", "text": "我為什麼要等你！", "how": "吼回去，兩個人隔著排隊線對罵，沒有人越線", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
+        {"id": "brawl_5", "who": "guard", "text": "好了啦，警察抽到A136。", "how": "攤手，慢慢說，門口站著兩個人影", "mood": "complain", "vol": "normal"}
+      ],
+      "end": {"outcome": "left_arrested", "log": "兩位來賓依號碼順序爭執。員警為下一號，現場秩序良好。", "set": ["hao_hero", "mule_3_done"]}
+    },
+    "mum": {
+      "lines": [
+        {"id": "mum_1", "who": "npc", "text": "……你這個眼神，我看過。", "how": "墨鏡慢慢拿下來，聲音開始飄", "mood": "scared", "vol": "normal", "cam": "close"},
+        {"id": "mum_2", "who": "npc", "text": "我媽抓到我偷錢，就是這樣看。", "how": "很小聲，像回到十歲", "mood": "neutral", "vol": "low"},
+        {"id": "mum_3", "who": "npc", "text": "可是我這次又還沒偷到！", "how": "想到這點，覺得很冤，喊了出來", "mood": "angry", "vol": "loud", "cam": "push"},
+        {"id": "mum_4", "who": "guard", "text": "先生，你先坐。外面有人想跟你聊這個。", "how": "搬椅子給他，客客氣氣", "mood": "polite", "vol": "normal", "cam": "two"}
+      ],
+      "end": {"outcome": "left_arrested", "log": "林姓男子於無人提問之情況下，自行說明原委。員警隨後到場。", "set": ["mule_3_done"]}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "噢！阿凱說的是真的！", "how": "抱頭，原來情報是對的", "mood": "scared", "vol": "loud", "cam": "push", "act": "guard"},
+      {"id": "hit_2", "who": "npc", "text": "銀行可以這樣打人喔！我要報警！", "how": "掏出手機，看著螢幕，又慢慢收回去", "mood": "angry", "vol": "loud"}
+    ],
+    "end": {"outcome": "left_hit", "log": "林姓男子遭物品擊中，一度欲報警，思考後作罷。", "set": ["mule_3_done"]}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "喂！我台詞還沒講完！", "how": "對著空窗口揮小抄", "mood": "angry", "vol": "normal", "cam": "wide"},
+      {"id": "leave_2", "who": "npc", "text": "……原來被丟在這裡，是這種感覺。", "how": "四下看看，小聲說，有點想起誰", "mood": "plead", "vol": "low"}
+    ],
+    "end": {"outcome": "wait_ignored", "log": "承辦行員中途離席，林姓男子於窗口獨自練習台詞。員警於稍後到場。", "set": ["mule_3_done"]}
+  }
+}

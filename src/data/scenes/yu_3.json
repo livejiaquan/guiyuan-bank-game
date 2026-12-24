@@ -1,0 +1,128 @@
+{
+  "id": "yu_3",
+  "title": "坐隔壁的新人",
+  "arc": "yu",
+  "needs": ["yu_2_done"],
+  "weight": 3,
+  "todo": ["新進行員能不能獨立臨櫃、制服和試用期的規定，待真櫃員校對"],
+  "cast": {
+    "npc": {"name": "幣圈少年", "look": {"arch": "student", "outfit": "連帽衣、兩支手機", "prop": "兩支手機"}, "voice": "Fenrir", "persona": "二十一歲男性，叫小宇。亢奮、上氣不接下氣，語速極快，英文單字亂插。賠錢的瞬間聲音整個垮掉，三秒後又有新的主意。"},
+    "crowd": {"name": "慣老闆", "look": {"arch": "rich", "outfit": "訂做西裝、袖扣", "prop": "保溫杯"}, "voice": "Schedar", "persona": "五十五歲男性。聲音滑、厚、假溫暖，標準國語，語速慢，句句像在演講。一談到錢就換話題；被逼急了，溫暖會一層一層掉光，最後聲音變尖。"}
+  },
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "姊！我錄取了！我坐你隔壁！", "how": "穿著過大的制服，椅子滑過來撞到你", "mood": "cheerful", "vol": "loud", "cam": "push", "act": "wave"},
+        {"id": "a_2", "who": "npc", "text": "我已經把阿嬤的定存，續存了。", "how": "壓低聲音，像做了一筆大交易", "mood": "smug", "vol": "normal", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "利率多少", "who": "you", "say": "利率多少，你說說看。", "how": "前輩抽考，眼睛沒離開螢幕", "tone": "blunt", "to": "rate"},
+        {"label": "椅子滑回去", "who": "you", "say": "椅子，滑回去。", "how": "不看他，手指往旁邊一比", "tone": "deadpan", "to": "chair"}
+      ],
+      "silence": "phone"
+    },
+    "rate": {
+      "lines": [
+        {"id": "rate_1", "who": "npc", "text": "百分之一點七！穩穩的！沒有人會離開群組！", "how": "感動，像找到真愛", "mood": "cheerful", "vol": "loud"},
+        {"id": "rate_2", "who": "crowd", "text": "年輕人，我要辦薪資轉帳。", "how": "走到隔壁窗口，袖扣敲一下玻璃", "mood": "polite", "vol": "normal", "cam": "two"},
+        {"id": "rate_3", "who": "npc", "text": "姊，我的第一個客人。我手在抖。", "how": "氣音，抓住你的椅子扶手", "mood": "scared", "vol": "whisper", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "你可以的", "who": "you", "say": "去吧。數字看三遍就好。", "how": "拍拍他的椅背，很短", "tone": "warm", "to": "serve"},
+        {"label": "小心那個人", "who": "you", "say": "小心，他是「大家庭」那個。", "how": "壓低聲音，像在通報危險動物", "tone": "blunt", "to": "warn"}
+      ],
+      "silence": "mum"
+    },
+    "chair": {
+      "lines": [
+        {"id": "chair_1", "who": "npc", "text": "喔好。", "how": "滑回去，停不住，滑過頭，撞到珮珮姐", "mood": "polite", "vol": "normal"},
+        {"id": "chair_2", "who": "peipei", "text": "欸，我的蛋捲。", "how": "看著碎片，心如死灰", "mood": "complain", "vol": "normal", "cam": "two"},
+        {"id": "chair_3", "who": "crowd", "text": "這邊有人可以辦嗎？", "how": "等不及，敲玻璃，笑著", "mood": "polite", "vol": "normal", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "新人，上", "who": "you", "say": "新人，換你了。", "how": "下巴一抬，按下他的叫號鈕", "tone": "deadpan", "to": "serve"},
+        {"label": "小心那個人", "who": "you", "say": "小心，他是「大家庭」那個。", "how": "壓低聲音，像在通報危險動物", "tone": "blunt", "to": "warn"}
+      ],
+      "silence": "mum"
+    },
+    "phone": {
+      "lines": [
+        {"id": "phone_1", "who": "npc", "text": "姊你不要不講話，我會以為你退群了。", "how": "創傷反應，湊過來確認你還在", "mood": "scared", "vol": "normal", "cam": "close"},
+        {"id": "phone_2", "who": "crowd", "text": "年輕人，你好像很有潛力。", "how": "從隔壁窗口飄來，聲音溫暖得可疑", "mood": "polite", "vol": "normal", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "別回頭", "who": "you", "say": "不要回頭。他要請你吃下午茶。", "how": "嘴唇不動，像特務", "tone": "deadpan", "to": "warn"},
+        {"label": "你的客人來了", "who": "you", "say": "你的客人來了。微笑。", "how": "標準示範，牙齒露八顆", "tone": "polite", "to": "serve"}
+      ],
+      "silence": "mum"
+    },
+    "serve": {
+      "lines": [
+        {"id": "serve_1", "who": "npc", "text": "歡迎光臨！請問要存多少？要不要歐印？", "how": "職業病，手一張，全大廳安靜", "mood": "cheerful", "vol": "loud", "cam": "two", "act": "spread"},
+        {"id": "serve_2", "who": "crowd", "text": "我是想，員工的薪水，明年再轉。", "how": "笑著推過文件，好像很合理", "mood": "polite", "vol": "normal", "cam": "two"},
+        {"id": "serve_3", "who": "npc", "text": "……明年？", "how": "歪頭，聲音突然冷下來，很像阿嬤", "mood": "neutral", "vol": "low", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "小宇，算給他聽", "who": "you", "say": "小宇，你算術好，算給他聽。", "how": "往後一靠，準備看戲", "tone": "snarky", "to": "calc"},
+        {"label": "小宇，冷靜", "who": "you", "say": "小宇，冷靜，深呼吸。", "how": "一隻手按住他的椅子，沒什麼用", "tone": "warm", "to": "scream"}
+      ],
+      "silence": "mum"
+    },
+    "warn": {
+      "lines": [
+        {"id": "warn_1", "who": "npc", "text": "大家庭喔？那阿嬤在哪？", "how": "轉過去，真的問客人", "mood": "neutral", "vol": "low", "cam": "two"},
+        {"id": "warn_2", "who": "crowd", "text": "呃，我們公司，比較年輕。", "how": "笑容卡一下，慢慢拉袖扣", "mood": "polite", "vol": "normal", "cam": "two"},
+        {"id": "warn_3", "who": "npc", "text": "沒有阿嬤，那不行。白皮書呢？", "how": "伸手，專業起來了", "mood": "smug", "vol": "loud", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "小宇，算給他聽", "who": "you", "say": "小宇，薪水晚一年，差多少？", "how": "把計算機推過去，輕輕的", "tone": "snarky", "to": "calc"},
+        {"label": "先生，這邊辦", "who": "you", "say": "先生，不好意思，還是我來。", "how": "微笑著想接手，已經來不及了", "tone": "polite", "to": "scream"}
+      ],
+      "silence": "mum"
+    },
+    "calc": {
+      "lines": [
+        {"id": "calc_1", "who": "npc", "text": "十二個人，晚一年，利息你要還人家五千四！", "how": "手指飛快，計算機都冒煙", "mood": "neutral", "vol": "loud", "cam": "two", "act": "count"},
+        {"id": "calc_2", "who": "crowd", "text": "年輕人，談感情，不要談錢。", "how": "往後退半步", "mood": "scared", "vol": "normal", "cam": "two"},
+        {"id": "calc_3", "who": "npc", "text": "我老師也這樣講！然後他就退群了！", "how": "整個站起來，椅子滑到牆邊", "mood": "furious", "vol": "shout", "cam": "two", "act": "jab"},
+        {"id": "calc_4", "who": "peipei", "text": "講得好！蛋捲不用賠了！", "how": "拍手，碎屑滿天飛", "mood": "cheerful", "vol": "loud"}
+      ],
+      "end": {"outcome": "stay_shift", "log": "新進行員以個人投資經驗向來賓說明貨幣之時間價值。來賓改期辦理。", "set": ["yu_colleague"]}
+    },
+    "scream": {
+      "lines": [
+        {"id": "scream_1", "who": "npc", "text": "你就是老師！你是不是老師！", "how": "創傷爆發，指著慣老闆的鼻子", "mood": "furious", "vol": "shout", "cam": "two", "act": "rage"},
+        {"id": "scream_2", "who": "crowd", "text": "我不是老師！我是老闆！", "how": "被逼到大聲，袖扣彈飛", "mood": "scared", "vol": "loud", "cam": "two"},
+        {"id": "scream_3", "who": "npc", "text": "你有沒有法拉利！", "how": "整個人半個身體探出窗口", "mood": "furious", "vol": "shout", "cam": "two"},
+        {"id": "scream_4", "who": "crowd", "text": "……租的。", "how": "四周都在看，很小聲", "mood": "scared", "vol": "low", "cam": "two"},
+        {"id": "scream_5", "who": "boss", "text": "新人！那是客人！", "how": "襄理從後面跑出來，領帶飛到肩膀上", "mood": "scared", "vol": "loud", "cam": "wide"}
+      ],
+      "end": {"outcome": "stay_shift", "log": "新進行員誤認來賓為其前投資老師。經查來賓非老師，惟車輛確為租賃。", "set": ["yu_colleague"]}
+    },
+    "mum": {
+      "lines": [
+        {"id": "mum_1", "who": "npc", "text": "姊不講話，那我自己來。", "how": "吞口水，把椅子轉向客人", "mood": "scared", "vol": "normal", "cam": "close"},
+        {"id": "mum_2", "who": "npc", "text": "先生您好！請問，幾位！", "how": "太緊張，講成餐廳了", "mood": "scared", "vol": "loud", "cam": "two"},
+        {"id": "mum_3", "who": "crowd", "text": "一位。明年，再帶十二位的薪水來。", "how": "笑容可掬，順著他的話", "mood": "smug", "vol": "normal", "cam": "two"},
+        {"id": "mum_4", "who": "npc", "text": "……你等一下，我問我阿嬤。", "how": "聲音沉下來，拿起手機", "mood": "neutral", "vol": "low"},
+        {"id": "mum_5", "who": "npc", "text": "她說，叫你站在那裡，不要走。", "how": "放下手機，轉達，客人已經不見了", "mood": "polite", "vol": "normal", "cam": "two"}
+      ],
+      "end": {"outcome": "stay_shift", "log": "新進行員就疑義案件向其阿嬤請示，來賓未待回覆即離去。", "set": ["yu_colleague"]}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "噢！職災！這算職災嗎！", "how": "滑著椅子往後退，撞到影印機", "mood": "scared", "vol": "loud", "cam": "push", "act": "guard"},
+      {"id": "hit_2", "who": "npc", "text": "有理賠嗎？多少？年化呢？", "how": "眼睛又亮了", "mood": "cheerful", "vol": "normal"}
+    ],
+    "end": {"outcome": "stay_hit", "log": "新進行員遭同仁物品擊中，正在試算年化報酬。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "姊？你要去哪？我一個人喔？", "how": "聲音越來越尖", "mood": "scared", "vol": "normal", "cam": "wide"},
+      {"id": "leave_2", "who": "npc", "text": "大家好！我是行員！我們先不要慌！", "how": "對大廳宣布，他最慌", "mood": "cheerful", "vol": "loud"}
+    ],
+    "end": {"outcome": "wait_ignored", "log": "承辦行員離席，新進行員請全體來賓不要慌張。來賓開始慌張。"}
+  }
+}

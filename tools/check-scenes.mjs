@@ -20,6 +20,7 @@ const ACT = new Set([...names(src('moves.js'), /^ {2}(\w+)\(pose/gm), ...names(m
 const ARCH = new Set([...names(src('looks.js').slice(src('looks.js').indexOf('const customers')), /^ {2}(\w+): \{/gm)]);
 
 const LIMIT = 28, LONG = 45, LABEL = 10, SEC = [45, 90], PICKS = [2, 4];
+const MOST = 50, LOOSE = new Set(['know_who_i_am', 'mama_boy']); // 單段最多錄幾句；樣稿兩段已核可，不縮
 const bare = (t) => t.replace(/<[^>]*>/g, ''), count = (t) => (bare(t).match(/[\p{L}\p{N}]/gu) ?? []).length;
 const RATE = { whisper: 3.8, low: 3.7, normal: 4.4, loud: 4.4, shout: 4.2 };
 function seconds(text, vol = 'normal') {
@@ -30,7 +31,7 @@ const linesSec = (n) => n.lines.reduce((s, l) => s + seconds(l.say ?? l.text, l.
 
 const files = fs.readdirSync(DIR).filter((f) => f.endsWith('.json')).sort(), ids = new Set(files.map((f) => f.slice(0, -5)));
 const voices = new Map(), keys = new Map(), flagsSet = new Set(), flagsNeed = [];
-let errors = 0, warns = 0;
+let errors = 0, warns = 0, chars = 0;
 const all = [];
 for (const f of files) {
   const id = f.slice(0, -5), bad = [], warn = [];
@@ -41,7 +42,9 @@ for (const f of files) {
   need(s, ['id', 'title', 'arc', 'needs', 'weight', 'cast', 'start', 'nodes', 'hit', 'leave'], '劇本');
   if (s.id !== id) bad.push(`id「${s.id}」跟檔名不一樣`);
   if (!Array.isArray(s.needs)) bad.push('needs 要是陣列'); else for (const n of s.needs) flagsNeed.push([id, n]);
-  need(s.cast?.npc, ['name', 'look', 'voice', 'persona'], 'cast.npc');
+  // with：對手是同事（襄理、珮珮姐），不是客人，就不用 cast.npc
+  if (s.with ? !['boss', 'peipei', 'guard'].includes(s.with) : false) bad.push(`with「${s.with}」不認得`);
+  if (!s.with) need(s.cast?.npc, ['name', 'look', 'voice', 'persona'], 'cast.npc');
   for (const [w, c] of Object.entries(s.cast ?? {})) {
     if (!WHO.includes(w)) bad.push(`cast.${w} 不是認得的角色`);
     need(c, ['name', 'voice', 'persona'], `cast.${w}`);
@@ -62,7 +65,8 @@ for (const f of files) {
     if (e?.later) { need(e.later, ['after', 'scene'], `${at}.end.later`); if (!ids.has(e.later.scene)) later.add(e.later.scene); }
     setFlags(e?.set);
   };
-  const later = new Set(), long = [];
+  const later = new Set(), long = [], total = [...Object.values(nodes), s.hit, s.leave].reduce((n, x) => n + (x?.lines?.length ?? 0) + (x?.choices?.length ?? 0), 0);
+  chars += [...Object.values(nodes), s.hit, s.leave].reduce((n, x) => n + [...(x?.lines ?? []), ...(x?.choices ?? [])].reduce((m, l) => m + count(l.say ?? l.text), 0), 0);
   for (const [at, n] of [...Object.entries(nodes), ['hit', s.hit], ['leave', s.leave]]) {
     if (!n?.lines?.length) { bad.push(`${at} 沒有台詞`); continue; }
     for (const l of n.lines) {
@@ -96,6 +100,8 @@ for (const f of files) {
     });
     for (const t of [...to, n.silence]) if (t && !nodes[t]) bad.push(`${at} 指到不存在的 ${t}`);
   }
+  const spoke = new Set([...Object.values(nodes), s.hit, s.leave].flatMap((n) => (n?.lines ?? []).map((l) => l.who)));
+  for (const w of Object.keys(s.cast ?? {})) if (!spoke.has(w)) bad.push(`cast.${w} 從頭到尾沒講過話`);
   // 從頭走過每一條路
   const paths = []; let loop = false;
   const walk = (at, seen, sec, picks) => {
@@ -118,6 +124,7 @@ for (const f of files) {
   if (off.length) warn.push(`${off.length}/${paths.length} 條路不在 ${SEC.join('～')} 秒，最短 ${secs[0].toFixed(0)}、最長 ${secs.at(-1).toFixed(0)}；例如 ${off.sort((a, b) => a.sec - b.sec)[0].way.join(' → ')}`);
   const quiet = paths.filter((p) => !p.way.some((k) => nodes[k].lines?.some((l) => l.vol === 'whisper' || l.vol === 'low')));
   if (quiet.length) bad.push(`${quiet.length} 條路從頭到尾沒有壓低聲音，例如 ${quiet[0].way.join(' → ')}`);
+  if (!s.arc && !LOOSE.has(id) && total > MOST) warn.push(`${total} 句，單段的上限是 ${MOST}`);
   if (long.length) warn.push(`${long.length} 句超過 ${LIMIT} 字：${long.join('、')}`);
   if (later.size) warn.push(`later 指到還沒寫的：${[...later].join('、')}`);
   if (s.todo?.length) warn.push(...s.todo.map((t) => `TODO ${t}`));
@@ -130,7 +137,7 @@ for (const f of files) {
   errors += bad.length; warns += warn.length;
 }
 for (const [id, n] of flagsNeed) if (!flagsSet.has(n.replace(/^!/, ''))) { console.log(`✗ ${id} 需要旗標 ${n}，但沒有任何劇本會設`); errors++; }
-console.log(`\n${files.length} 段，${keys.size} 個語音 key，${errors} 個錯，${warns} 個提醒`);
+console.log(`\n${files.length} 段，${keys.size} 個語音 key（要唸 ${chars} 字），${errors} 個錯，${warns} 個提醒`);
 
 if (docs) {
   fs.mkdirSync(DOCS, { recursive: true });
