@@ -110,7 +110,7 @@
     "tired": {
       "lines": [
         {"id": "tired_1", "who": "npc", "text": "他後來說，阿姨，我可以去上廁所嗎？", "how": "學那個年輕人的聲音", "mood": "cheerful", "vol": "normal"},
-        {"id": "tired_2", "who": "npc", "text": "我說不行！你還沒講醬油在哪裡！", "how": "笑到眼睛都瞇起來", "mood": "cheerful", "vol": "loud"}
+        {"id": "tired_2", "who": "npc", "text": "我說不行！你還沒講，廚房的哪裡！", "how": "笑到眼睛都瞇起來", "mood": "cheerful", "vol": "loud"}
       ],
       "to": "police"
     },

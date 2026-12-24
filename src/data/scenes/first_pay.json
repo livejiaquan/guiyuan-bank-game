@@ -73,10 +73,10 @@
       "lines": [
         {"id": "trans_1", "who": "npc", "text": "……後面，是有誰嗎？", "how": "順著你的眼睛，慢慢轉過去", "mood": "neutral", "vol": "low"},
         {"id": "trans_2", "who": "boss", "text": "我在看，天花板有沒有漏水。", "how": "立刻抬頭，手背在後面，吹口哨", "mood": "neutral", "vol": "normal", "fx": "sign:ceiling", "cam": "two"},
-        {"id": "trans_3", "who": "npc", "text": "漏水，是比這個六嗎？", "how": "很單純的求知，手學得一模一樣", "mood": "neutral", "vol": "normal"}
+        {"id": "trans_3", "who": "npc", "text": "漏水，要用比的嗎？", "how": "很單純的求知，手學得一模一樣", "mood": "neutral", "vol": "normal"}
       ],
       "choices": [
-        {"label": "那是綁六年的意思", "who": "you", "say": "那個六，是要您綁六年。", "how": "忠實口譯", "tone": "blunt", "to": "bought"},
+        {"label": "他要您綁六年", "who": "you", "say": "他是在比，要您綁六年。", "how": "忠實口譯", "tone": "blunt", "to": "bought"},
         {"label": "我們看第二題", "who": "you", "say": "我們看第二題。何時會用到？", "how": "把她的注意力拉回來", "tone": "polite", "to": "plan"}
       ],
       "silence": "bought"
