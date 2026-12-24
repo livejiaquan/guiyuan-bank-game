@@ -106,7 +106,7 @@ const worker = async () => {
     let r;
     try {
       await page.goto(base + '?shot=play&quality=low&absurd=none', { waitUntil: 'networkidle' });
-      const ready = () => page.waitForFunction(() => window.__game?.shift?.react?.mayhem?.weapons && window.__game.shift.react.mayhem.world?.ready, null, { timeout: 60000 });
+      const ready = () => page.waitForFunction(() => window.__game?.shift?.react?.mayhem?.weapons && window.__game.shift.react.mayhem.world?.ready && window.__game.shift.police.chase /* 追捕是另外載的，沒等到就快轉會變成員警沒來 */, null, { timeout: 60000 });
       await ready();
       if (cs.mode === 'chill') { await page.evaluate(() => { document.getElementById('chill').checked = true; window.__game.startShift(); }); await ready(); }
       r = await Promise.race([page.evaluate(RUN, cs), new Promise((_, no) => setTimeout(() => no(new Error('逾時 240 秒')), 240000))]);

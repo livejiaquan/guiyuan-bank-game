@@ -15,6 +15,12 @@ import { Walker } from './walk.js';
 import { Lunch } from './lunch.js';
 import { makeTicket, makeStampProp, makePassbook, makeIdCard, makeForm, makeCash, makeCoin, makeStampMark, makeDmFlyer, makeBentoBox } from './props.js';
 import { routeTo } from '../scene/nav.js';
+import { grab } from '../load.js';
+
+// 上班中第一次用到才需要的分塊：標題畫面閒著的時候先抓好，用到時就不用等、斷網也照演。一個一個來，不跟畫面搶
+export async function warm() {
+  for (const get of [() => import('./mayhem/mayhem.js'), () => import('./pacing.js'), () => import('./greet.js'), () => import('./rage.js'), () => import('./absurd/index.js'), () => import('./chase.js'), () => import('../scene-play/index.js')]) await grab(get);
+}
 import { makeCoinBag, makeOrangeBag, makeSeal, makeInkPad } from './props.js';
 
 const START = 14 * 60, CLOSE = 15 * 60 + 30;
@@ -208,7 +214,8 @@ export class Shift {
     this.street = this.audio.loop?.('amb_street', { at: { x: 0, y: 1.5, z: -15 }, volume: 0.8 });
     // 荒唐突發事件（搶匪抽號碼牌、山羊開戶……）：整包延後載入，不佔首屏
     // 節奏總管（pacing.js）：自己會冒出來的事都先問它，主舞台一次只有一件大事
-    Promise.all([import('./absurd/index.js'), import('./pacing.js')]).then(([m, p]) => {
+    grab(() => Promise.all([import('./absurd/index.js'), import('./pacing.js')])).then(([m, p]) => {
+      if (this.projectiles.latest !== this.react) return; // 網路慢，抓到的時候已經換下一班了
       this.pace = p.start(this);
       this.absurd = m.start(this, {
         pick: (kind, mesh, name) => this.#pick(kind, mesh, name), drop: () => this.#drop(), clearHeld: () => this.#clearHeld(),
@@ -500,9 +507,12 @@ export class Shift {
 
   // 對手戲的入口（src/scene-play/，延後載入）：演完回傳 outcome。person 不給就自己帶一個人走到窗口
   async playScene(id, opts) {
-    const m = await import('../scene-play/index.js');
+    const m = await grab(() => import('../scene-play/index.js'), { tries: 4 }); // 抓不到就跳過這段（pacing.js 會接住）
     return m.playScene(this, { callNext: () => this.#callNext(), endService: (o) => this.#endService(o), bossReturn: (ms) => this.#bossReturn(ms), newStaff: (look) => this.#newStaff(look), dropStaff: () => this.dropStaff() }, id, opts);
   }
+
+  // 節目排好就先把劇本抓下來，開演的時候不用等網路
+  prepScene(id) { grab(() => import('../scene-play/index.js').then((m) => m.loadScene(id)), { tries: 8 }).catch(() => {}); }
 
   // 對手戲裡站在櫃檯內的新進行員
   #newStaff(look) {

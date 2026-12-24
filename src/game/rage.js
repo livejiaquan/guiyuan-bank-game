@@ -332,12 +332,13 @@ export class Rage {
       if (r.acts.cur?.set && r.acts.cur.t > 1.5) { r.climb = false; p.setAction('rage_vault'); r.jump = { t: 0, z: c.pos.z, y: p.group.position.y }; }
       return;
     }
+    if (P.z > INSIDE && c.pos.z < INSIDE && this.inside > MAX_IN) { r.mode = 'stew'; r.in = false; r.close = 0; c.path = []; c.onArrive = null; if (this.turn === r) this.turn = null; r.next = 0.6; return; } // 你從大廳跑回櫃檯：裡面滿了，他留在外面等位子（#storm）
     if (r.warT > TOO_LONG) return this.#exit(r, 'tired');
     if (r.warT > r.limit) return this.#ending(r);
     r.next -= dt; r.chaseT -= dt; r.hush = (r.hush ?? 0) - dt;
     if (r.daze > 0) { r.daze -= dt; return; }
-    const goal = this.#spot(r), rad = r.rad;
-    if (d > rad + 0.3 || (P.z > INSIDE) !== (c.pos.z > INSIDE)) {
+    const goal = this.#spot(r), rad = r.rad; // 已經站到你面前的多留一點餘裕：剛輪到的人從 1.28 公尺往前擠，不能馬上又算「沒到位」，不然兩個人每格互換，誰都不動手
+    if (d > rad + (r.close ? 0.65 : 0.3) || (P.z > INSIDE) !== (c.pos.z > INSIDE)) {
       r.close = 0; if (c.path.length) { r.acts.barge(c); r.p.setExpression('furious'); }
       if (r.chaseT <= 0) {
         // 追不到：先換一條路，再不行就在原地丟東西，最後放棄
@@ -464,18 +465,26 @@ export class Rage {
   #guard(r) {
     const s = this.s, g = s.guard, st = this.r.stage; r.limit += 25; this.r.guardBusy = true;
     const done = () => st.move(g, way(s, g.group.position, GUARD_HOME), 1.4, () => { g.setAction('arms_crossed'); g.group.rotation.y = -0.4; this.r.guardBusy = false; }, 'arms_crossed');
+    // 跟著他走。還遠的時候照原本的路走完，他換地方才重排：每次都重排的話，剛走過的轉角又變成第一個點，會在門口來回打轉
+    let to = null;
+    const follow = (goal, speed, run) => {
+      const at = g.group.position, side = (v) => v.z > INSIDE, near = side(at) === side(goal) && flat(at, goal) < 5;
+      if (to && st.moving(g) && !near && side(to) === side(goal) && flat(to, goal) < 2) return;
+      to = goal.clone(); st.move(g, way(s, at, goal), speed, null, 'talk', { run });
+    };
     let n = 0;
     const chase = () => {
       if (!this.list.includes(r) || r.mode === 'exit') return done();
       const at = g.group.position;
       if (flat(at, r.c.pos) < 1.3) {
+        to = null; st.stop(g);
         faceTo(g, r.c.pos); g.setAction('talk'); this.r.say(g, '警衛阿龍', pick(STAFF_SAY.guard));
         this.r.later(0.9, () => { this.#exit(r, 'guard'); }); 
-        const walk = () => { if (!this.s.crowd.list.includes(r.c) || r.c.pos.z < -11 || n++ > 40) return done(); st.move(g, way(s, at, V(r.c.pos.x + 0.35, r.c.pos.z + 0.75)), 2.2, null, 'talk'); this.r.later(0.6, walk); };
+        const walk = () => { if (!this.s.crowd.list.includes(r.c) || r.c.pos.z < -11 || n++ > 40) return done(); follow(V(r.c.pos.x + 0.35, r.c.pos.z + 0.75), 2.2, false); this.r.later(0.6, walk); };
         return this.r.later(1.6, walk);
       }
       if (n++ > 40) return done();
-      st.move(g, way(s, at, r.c.pos), 3, null, 'talk', { run: true }); this.r.later(0.5, chase);
+      follow(r.c.pos, 3, true); this.r.later(0.5, chase);
     };
     chase();
   }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { grab } from '../load.js';
 import { featurePatch, featurePrint, getFaceAtlas, makeStampMaterial } from './faces.js';
 import { facePatch } from './head.js';
 import { resolveLook } from './looks.js';
@@ -18,7 +19,7 @@ const wrap = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
 // 說話的肢體動作、站著的小動作、被打的平衡反應：整包延後載入（performance.js），載好之前照基本動作演
 let acting = null, asked = null;
 export function loadActing() {
-  return (asked ??= import('./performance.js').then(module => { acting = module; }, () => { asked = null; }));
+  return (asked ??= grab(() => import('./performance.js'), { tries: 5 }).then(module => { acting = module; }, () => { asked = null; }));
 }
 
 const HIT_TIME = 1.5;

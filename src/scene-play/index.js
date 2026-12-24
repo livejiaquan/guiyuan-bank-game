@@ -5,6 +5,7 @@
 // 劇本在 src/data/scenes/<id>.json，格式和原則見對手戲契約（IMPLEMENTATION.md 有摘要）。
 // 參考：Oxenfree 的泡泡選項和「不講話也是選擇」、Firewatch 的隨時插嘴、GTA／Red Dead 的陌生人事件。
 import './scene.css';
+import { grab } from '../load.js';
 import { ScenePlay } from './play.js';
 import { check } from './check.js';
 import { sceneVoices } from '../audio/scene-voices.js';
@@ -16,7 +17,7 @@ export const addScene = (def) => extra.set(def.id, def);
 export const sceneIds = () => [...Object.keys(FILES).map((p) => p.split('/').pop().replace('.json', '')), ...extra.keys()];
 
 export async function loadScene(id) {
-  const def = extra.get(id) ?? await FILES[`../data/scenes/${id}.json`]?.();
+  const def = extra.get(id) ?? await (FILES[`../data/scenes/${id}.json`] && grab(FILES[`../data/scenes/${id}.json`], { tries: 4 }));
   if (!def) throw new Error(`沒有這段對手戲：${id}`);
   const bad = check(def);
   if (bad.length) throw new Error(`對手戲 ${id} 的劇本有問題：${bad.join('；')}`);

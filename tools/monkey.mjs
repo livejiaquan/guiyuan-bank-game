@@ -9,6 +9,7 @@ const page = await (await browser.newContext({ viewport: { width: 640, height: 4
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+if (process.argv[3]) await page.addInitScript((n) => { let a = n * 7919; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, +process.argv[3]);
 await page.goto(base + '?shot=play', { waitUntil: 'networkidle' });
 await page.waitForFunction(() => window.__game?.shift, null, { timeout: 30000 });
 await page.waitForTimeout(1500);

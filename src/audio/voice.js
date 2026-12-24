@@ -1,6 +1,7 @@
 // 預生成台詞播放：mp3 → AudioBuffer，經 voiceBus 輸出；用 AnalyserNode 算音量給嘴型。
 // 檔案缺了就退回瀏覽器 TTS（嘴型用假的開合）。
 import LINES from '../data/lines.json';
+import { grab } from '../load.js';
 import { voiceIdByName, textKey, VOICE_ALT } from './voice-id.js';
 
 const BASE = import.meta.env.BASE_URL + 'voices/';
@@ -22,7 +23,7 @@ export class VoicePlayer {
 
   async load() {
     try {
-      const r = await fetch(BASE + 'manifest.json');
+      const r = await grab(() => fetch(BASE + 'manifest.json'), { tries: 5 });
       if (r.ok) this.manifest = await r.json();
     } catch { /* 離線也能玩 */ }
   }

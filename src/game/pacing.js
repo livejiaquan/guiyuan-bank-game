@@ -136,7 +136,8 @@ export class Pace {
     }
     if (s.phase !== 'shift') { this.item = null; return; }
     if (!s.absurd) return;
-    this.plan ??= this.#draw();
+    if (!this.plan) { this.plan = this.#draw(); for (const x of SCENES) if (x.slot === 'lunch') s.prepScene?.(x.id); }
+    for (const x of this.plan) if (x.type === 'scene' && !x.got) { x.got = true; s.prepScene?.(x.id); } // 劇本先抓好，開演不用等網路
     this.#collect();
     if (this.on) return;
     this.#pantry();

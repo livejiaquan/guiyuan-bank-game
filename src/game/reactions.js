@@ -5,6 +5,7 @@
 // 脆弱的人（阿嬤、被騙的人、快哭的人）被欺負只有壞後果。
 import * as THREE from 'three';
 import { makeTicket } from './props.js';
+import { grab } from '../load.js';
 import { WINDOWS_X } from '../scene/branch.js';
 import { Stage, act, faceTo } from './stage.js';
 import { OBJ, OBJ_NAME, HIT, HURT, ROAST, REJECT, CAUGHT, DM, STAFF, ARRIVAL, LINES } from './reaction-tables.js';
@@ -35,14 +36,14 @@ export class Reactions {
     shift.projectiles.latest = this; // 最新的一班：分塊還在載就又開了一班時，舊班的回呼可能比較晚到，不能把總管綁回去
     this.mayhem = shift.projectiles.fx?.rebind(shift, this) ?? NO_MAYHEM;
     if (this.mayhem === NO_MAYHEM) {
-      import('./mayhem/mayhem.js').then(({ Mayhem }) => {
+      grab(() => import('./mayhem/mayhem.js')).then(({ Mayhem }) => {
         if (shift.projectiles.latest !== this) return; // 這一班已經換掉了
         this.mayhem = shift.projectiles.fx?.rebind(shift, this) ?? new Mayhem(shift, this);
       }).catch((e) => console.warn('[mayhem] 載入失敗，維持簡單版', e));
     }
     // 奧客的怒氣、你先開口：一樣延後載入
     this.rage = this.greet = null;
-    Promise.all([import('./rage.js'), import('./greet.js')]).then(([a, b]) => { this.rage = new a.Rage(this); this.greet = new b.Greet(this); });
+    grab(() => Promise.all([import('./rage.js'), import('./greet.js')])).then(([a, b]) => { if (shift.projectiles.latest !== this) return; this.rage = new a.Rage(this); this.greet = new b.Greet(this); });
     this.reset();
   }
 
