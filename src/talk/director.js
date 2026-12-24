@@ -5,6 +5,7 @@
 // 做法參考 Valve 的 response system（條件挑句、講過不重複）和一般 bark 系統（優先順序、冷卻、逾時放棄）。
 // 時間用遊戲的時間算，不看音檔真的播完沒，測試快轉時才會一樣。
 const COOL = { peipei: 45, guard: 18, boss: 20, crowd: 5 }; // 同一種人兩句之間至少隔幾秒（A 級和回應你的不受限）
+export const LATE = 0.35; // 音檔要抓一下：對話框和動作最多等這麼久
 const TTL = { A: 10, B: 4, C: 2.5 }, C_GAP = 14;
 const ROLES = [[/珮珮/, 'peipei'], [/襄理/, 'boss'], [/阿龍/, 'guard'], [/警員|員警/, 'police'], [/叫號/, 'call'], [/廣播|^你/, 'you']];
 const ACTS = /^(throw|hurt|mic|gate|wp_|reject|obj_|alarm|shove|knockdown|poke|absurd)/; // 事件簿裡「你剛做的事」
@@ -122,11 +123,18 @@ export class Director {
     this.cur = o; this.stats.said++;
     this.pack?.censor(o, this.v);
     // 音檔要抓一下才有聲音：真的出聲那一刻重新算長度，框、動作、聲音才會一起結束
-    o.started = () => { if (this.cur === o && this.now > o.t0) { o.left = o.seconds; this.pack?.started(o); } };
+    o.started = () => { o.sounding = true; if (this.cur !== o) return; if (this.now > o.t0) { o.left = o.seconds; this.pack?.started(o); } this.#act(o); };
     o.left = o.seconds = this.v.play(o);
-    p?.speak?.({ mood: o.mood, seconds: o.seconds, text: o.display ?? o.text, target: o.target ?? this.s.camera.position, first: o.act });
+    if (o.sounding) this.#act(o);
     if (o.tier === 'C') this.nextC = this.now + o.seconds + C_GAP;
     if (COOL[o.role]) this.cool[o.role] = this.now + COOL[o.role];
+  }
+
+  // 身體開始演。跟聲音一起開始；音檔 LATE 秒還沒來就先演
+  #act(o) {
+    if (o.acted || !o.seconds) return;
+    o.acted = true;
+    o.person?.speak?.({ mood: o.mood, seconds: o.seconds, text: o.display ?? o.text, target: o.target ?? this.s.camera.position, first: o.act });
   }
 
   #end(cut) {
@@ -149,6 +157,7 @@ export class Director {
   tick(dt) {
     this.now += dt;
     const c = this.cur;
+    if (c && !c.acted && this.now - c.t0 > LATE) this.#act(c);
     if (c && (c.left -= dt) <= 0) this.#end(false);
     if (this.q.length) {
       this.q = this.q.filter((o) => {

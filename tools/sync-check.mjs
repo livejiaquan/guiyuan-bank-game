@@ -56,8 +56,8 @@ for (const [name, o] of lines) {
   }, o);
   console.log(name, JSON.stringify(r));
   const s0 = r.sound?.[0], e0 = r.sound?.[1];
-  check(`${name}：框和動作跟聲音差不到 0.35 秒開始`, r.sound && r.act && r.box && Math.abs(r.act[0] - s0) < 0.35 && Math.abs(r.box[0] - s0) < 0.35 && Math.abs(r.mouth[0] - s0) < 0.35);
-  check(`${name}：動作和嘴跟聲音差不到 0.35 秒結束，框多留不到 1.3 秒`, r.sound && Math.abs(r.act[1] - e0) < 0.35 && Math.abs(r.mouth[1] - e0) < 0.35 && r.box[1] - e0 > -0.35 && r.box[1] - e0 < 1.3);
+  check(`${name}：框和動作跟聲音差不到 0.12 秒開始，嘴 0.35 秒內`, r.sound && r.act && r.box && Math.abs(r.act[0] - s0) < 0.12 && Math.abs(r.box[0] - s0) < 0.12 && r.mouth[0] - s0 > -0.05 && r.mouth[0] - s0 < 0.35);
+  check(`${name}：動作跟聲音差不到 0.35 秒結束，嘴不會比聲音晚停（錄音尾巴沒聲音時先閉上），框多留不到 1.3 秒`, r.sound && Math.abs(r.act[1] - e0) < 0.35 && r.mouth[1] - e0 < 0.35 && r.box[1] - e0 > -0.35 && r.box[1] - e0 < 1.3);
 }
 // ---- 2. 講到一半被丟到 ----
 for (const [name, o] of lines) {
@@ -81,8 +81,8 @@ await page.context().close();
 for (const [tag, opts] of [['手機', phone], ['桌機', desk]]) {
   const page = await open(opts); await page.evaluate(() => { window.c0 = T.cust('uncle'); }); await page.waitForTimeout(1500);
   for (const first of ['jab', 'thrust', 'crowd', 'slap', 'pound', 'rage']) {
-    await page.evaluate((first) => { const p = c0.person; T.quiet(p); T.g.advance(6); T.face(p); T.quiet(p); p.setExpression('furious'); T.hold(false);
-      T.s.voice.say({ text: '林北今天沒把這間拆了，我就跟你姓！', person: p, speaker: 'm', name: 'A100', mood: 'furious', tier: 'A' }); if (p._talk) p._talk.first = first; window.rows = []; }, first);
+    await page.evaluate((first) => { const p = c0.person; T.quiet(p); T.g.advance(6); T.face(p); T.quiet(p); p.setExpression('furious'); T.hold(false); delete p.speak; const sp = p.speak; p.speak = (o) => { sp.call(p, o); p._talk.first = first; }; T.g.advance(3); T.quiet(p);
+      T.s.voice.say({ text: '林北今天沒把這間拆了，我就跟你姓！', person: p, speaker: 'm', name: 'A100', mood: 'furious', tier: 'A' }); window.rows = []; }, first);
     const shots = [];
     for (let i = 0; i < 12; i++) {
       await page.evaluate(() => { T.hold(false); for (let k = 0; k < 9; k++) { T.g.advance(1 / 30, 1 / 30); const n = T.now(c0.person); rows.push({ ...n.b, act: n.act, show: n.show }); } T.hold(true); });
