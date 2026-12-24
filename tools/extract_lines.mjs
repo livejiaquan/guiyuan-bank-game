@@ -451,7 +451,7 @@ for (const [id, part] of Object.entries(CHASE_LINES)) for (const [text] of Array
 const { RAGE, STAFF_SAY, GREET } = await import(pathToFileURL(path.join(GAME, 'rage-lines.js')));
 for (const [k, L] of Object.entries(RAGE)) for (const t of L) add(t, /^(sneak|won|scared|beaten|victim)$/.test(k) ? CUSTOMER : CUSTOMER.map((v) => `${v}_mad`), 'rage-lines.js', 3);
 for (const [k, L] of Object.entries(STAFF_SAY)) for (const t of L) add(t, [k.replace('_far', '')], 'rage-lines.js');
-for (const [, text, key] of Object.values(GREET).flat()) if (!key) add(text, ['self'], 'rage-lines.js', 2);
+for (const [, text, key] of Object.values(GREET).flatMap((g) => (Array.isArray(g[0]) ? g : [g]))) if (!key) add(text, ['self'], 'rage-lines.js', 2);
 
 // 罵人的（src/talk/swears.js）：聲音是 m_mad／f_mad，音檔照「唸的字」錄，字幕另外一份
 const { SWEARS, spoken } = await import(pathToFileURL(path.join(ROOT, 'src', 'talk', 'swears.js')));

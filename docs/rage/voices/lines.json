@@ -468,10 +468,15 @@
    "intensity": 1,
    "how": "沒抬頭，平平一句，「快一點」沒溫度"
   },
-  "又是你。號碼牌。": {
+  "等很久了嗎？我也是。": {
    "emotion": "complain",
    "intensity": 1,
-   "how": "看一眼就認出來，嘆口氣，三個字伸手討"
+   "how": "前半句像關心，停一拍，「我也是」洩了氣，不是道歉"
+  },
+  "這麼多現金，您自己數過了嗎？": {
+   "emotion": "complain",
+   "intensity": 1,
+   "how": "看著那疊鈔票，心已經累了，語氣還算客氣"
   }
  },
  "clips": [
@@ -619,14 +624,27 @@
    "src": "rage-lines.js"
   },
   {
-   "key": "t_1pu6zzj",
+   "key": "t_1mcoabt",
    "voice": "self",
    "persona": "self",
-   "subtitle": "又是你。號碼牌。",
-   "say": "又是你。號碼牌。",
+   "subtitle": "等很久了嗎？我也是。",
+   "say": "等很久了嗎？我也是。",
    "emotion": "complain",
    "intensity": 1,
-   "how": "看一眼就認出來，嘆口氣，三個字伸手討",
+   "how": "前半句像關心，停一拍，「我也是」洩了氣，不是道歉",
+   "basis": "reviewed",
+   "recorded": false,
+   "src": "rage-lines.js"
+  },
+  {
+   "key": "t_e915kl",
+   "voice": "self",
+   "persona": "self",
+   "subtitle": "這麼多現金，您自己數過了嗎？",
+   "say": "這麼多現金，您自己數過了嗎？",
+   "emotion": "complain",
+   "intensity": 1,
+   "how": "看著那疊鈔票，心已經累了，語氣還算客氣",
    "basis": "reviewed",
    "recorded": false,
    "src": "rage-lines.js"

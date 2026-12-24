@@ -114,7 +114,7 @@ export class Bubbles {
         const on = !b.line?.aside && b.p.front && b.p.x > -10 && b.p.x < W + 10 && b.p.y > 0 && b.p.y < H;
         const small = !b.dots && !b.a && b.person && b.p.d > FAR;
         if (small !== !!b.small) { b.small = small; b.el.classList.toggle('tiny', small); b.name.nextSibling.textContent = small ? '…' : b.text; if (small) b.svg?.remove(); b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; if (!small) this.#measure(b); }
-        if (on) at = this.#above(b, taken, W, H);
+        if (on) at = this.#above(b, taken, W, H) ?? (b.cust && !b.dots ? this.#hat(b, W, H) : null);
         else if (!b.dots && !small && (!b.cust || b.line.aside)) at = this.#edge(b, taken, W, H);
         mode = at ? (on ? 'head' : 'edge') : b.live > 0 && !b.dots && (b.a || b.cust) ? 'bottom' : 'hide';
       }
@@ -159,6 +159,14 @@ export class Bubbles {
     }
     if (b.vol) { const bx = Math.max(PAD, Math.min(W - b.w - PAD, x - b.w / 2)); return { x: bx, y: Math.max(bx < 125 ? 86 : PAD, base), tx: Math.max(16, Math.min(b.w - 16, x - bx)), ty: b.h, r: 0 }; } // 對手戲：一定放在頭上
     return null;
+  }
+
+  // 窗口客人的頭頂和上面那張便利貼之間差一點點放不下：貼著便利貼下緣，寧可蓋到帽子，也不要退回下面的長條字幕
+  #hat(b, W, H) {
+    const { x, y } = b.p, base = y - b.h - TAIL, bx = Math.max(PAD, Math.min(W - b.w - PAD, x - b.w / 2));
+    let by = Math.max(PAD, base);
+    for (const r of [...this.blocks].sort((p, q) => p.y - q.y)) if (r.y < y && hit({ x: bx, y: by, w: b.w, h: b.h }, r)) by = r.y + r.h;
+    return by > base + 70 ? null : { x: bx, y: by, tx: Math.max(16, Math.min(b.w - 16, x - bx)), ty: b.h, r: 0 };
   }
 
   // 畫面外：貼左右或上緣，箭頭朝外指向他
