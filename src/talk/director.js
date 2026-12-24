@@ -95,7 +95,7 @@ export class Director {
     if (o.role !== 'call') this.heard.add(o.text);
     o.state = 'said'; o.t0 = this.now; o.mood ??= this.#mood(o);
     const p = o.person;
-    if (p) o.at = p.getHeadPosition(this.s.tmp.clone());
+    if (p) o.at = p.getHeadPosition?.(this.s.tmp.clone());
     this.cur = o; this.stats.said++;
     this.pack?.censor(o, this.v);
     o.left = o.seconds = this.v.play(o);

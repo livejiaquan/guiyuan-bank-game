@@ -55,6 +55,7 @@ export class Talk {
       if (prev === 'wait') continue; // 接話的人：等前一句輪到
       if (prev === 'dropped') { this.q.splice(i--, 1); continue; }
       if (it.delay > 0) { it.delay -= dt; continue; }
+      if (!it.urgent && this.s.react.mayhem.catches?.tense) { if ((it.ttl -= dt) <= 0) this.q.splice(i--, 1); continue; } // 對丟的時候大家都屏住氣
       this.q.splice(i--, 1);
       const w = this.who(it.who);
       if (!w) continue;
@@ -271,15 +272,15 @@ export class Peipei {
     const r = this.#match(on, facts);
     if (!r) return null;
     const reply = REPLY.test(on), now = this.s.director?.now ?? 0;
-    if (!reply && (WORTH.test(on) ? now < (this.told.get(on) ?? -1) : Math.random() > CHAT_ODDS)) {
-      // 不出聲：該告的狀、該推的客人照樣，只是用表情帶過
+    if (!reply && (WORTH.test(on) || r.act ? now < (this.told.get(on) ?? -1) : Math.random() > CHAT_ODDS)) {
+      // 不出聲：剛剛唸過了，該告的狀、該推的客人照樣，用表情帶過
       if (r.act === 'tattle') this.#tattle();
       if (r.act === 'dump') this.payback = true;
       this.#glance(on, delay);
       return r;
     }
     this.told.set(on, now + 240);
-    const lead = { tier: r.to ? undefined : reply ? (urgent ? 'A' : 'B') : WORTH.test(on) ? 'B' : 'C', force: reply };
+    const lead = { tier: r.to ? undefined : reply ? (urgent ? 'A' : 'B') : WORTH.test(on) || r.act ? 'B' : 'C', force: reply };
     if (r.once) r.dead = true;
     const fix = (w) => (w === 'ref' ? ref : w);
     const line = (arr) => { const i = this.used.get(arr) ?? Math.floor(Math.random() * arr.length); this.used.set(arr, (i + 1) % arr.length); return arr[i]; };

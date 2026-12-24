@@ -27,7 +27,7 @@ export class Bubbles {
 
   show(who, text, sec, line) {
     const person = line.person ?? null, call = /廣播/.test(who);
-    if (PREF.sub === 'bottom' || (!person && !call)) return this.s.hud.subtitle(who, text, sec);
+    if (PREF.sub === 'bottom' || !(person?.getHeadPosition || call)) return this.s.hud.subtitle(who, text, sec);
     this.list = this.list.filter((b) => { if (b.person !== person || b.call !== call) return true; b.el.remove(); return false; });
     this.#add({ person, call, who, text, line, mood: line.mood ?? 'neutral', left: Math.max(1.8, sec + 0.9), live: sec, cust: !!line.cust, a: line.tier === 'A', angry: line.hit || /furious|angry/.test(line.mood ?? '') });
   }
@@ -82,7 +82,7 @@ export class Bubbles {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const b = this.list[i];
       b.left -= dt; b.live -= dt;
-      if (b.left <= 0 || (b.person && !b.person.group.parent) || (b.dots && b.line.state !== 'wait')) { b.el.remove(); this.list.splice(i, 1); }
+      if (b.left <= 0 || (b.person?.group && !b.person.group.parent) || (b.dots && b.line.state !== 'wait')) { b.el.remove(); this.list.splice(i, 1); }
     }
     if (PREF.sub === 'head') for (const o of d.q) if (o.person && o.wait > 0.3 && o.tier !== 'A' && !this.list.some((b) => b.person === o.person)) this.#add({ person: o.person, line: o, dots: true, left: 9, live: 0, who: '', mood: 'dots' });
     if (!this.list.length) return;
