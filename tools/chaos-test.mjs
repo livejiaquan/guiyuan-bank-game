@@ -3,7 +3,7 @@
 //   --only=名字,名字    只跑幾個劇本（可以寫開頭，例如 --only=absurd）
 //   --seed=7            指定亂數種子；--seeds=1,2,3 每個劇本各跑幾個種子
 //   --part=1/2          整套切兩半，兩個終端機平行跑
-//   --jobs=2            同時開幾頁；--cap=90 單一劇本最多跑幾秒真實時間
+//   --jobs=2            同時開幾頁；--cap=120 單一劇本最多跑幾秒真實時間
 //   --list 列出劇本；--trace 印出機器人每個動作；--shot=資料夾 出問題當下存截圖；--json=檔案 存完整結果
 //   --selftest          故意把遊戲弄壞（SABOTAGE），確認每一種檢查真的抓得到（也可以加 --part）
 // 怎麼重現：同一個 --only 和 --seed 會走一樣的路。做法是把時間、計時器、亂數、聲音全部換成跟著遊戲時間走的版本：
@@ -15,7 +15,7 @@ import { chromium } from 'playwright-core';
 
 const argv = process.argv.slice(2), opt = Object.fromEntries(argv.filter((a) => a.startsWith('--')).map((a) => { const [k, ...v] = a.slice(2).split('='); return [k, v.join('=') || true]; }));
 const base = argv.find((a) => !a.startsWith('--')) ?? 'http://127.0.0.1:5460/';
-const CAP = +(opt.cap ?? 90) * 1000, JOBS = +(opt.jobs ?? 2);
+const CAP = +(opt.cap ?? 120) * 1000, JOBS = +(opt.jobs ?? 2);
 
 // ---------- 載入前：把時間、亂數、聲音換掉 ----------
 const BEFORE = (seed) => {
@@ -28,6 +28,9 @@ const BEFORE = (seed) => {
   const real = { set: window.setTimeout.bind(window), clear: window.clearTimeout.bind(window), si: window.setInterval.bind(window), ci: window.clearInterval.bind(window) };
   const T = window.__time = { on: false, now: 0, list: new Map(), id: 1e6, real,
     run(dt) { this.now += dt * 1000; for (const [id, q] of [...this.list].sort((x, y) => x[1].at - y[1].at)) { if (q.at > this.now || !this.list.has(id)) continue; if (q.every) q.at = this.now + q.every; else this.list.delete(id); q.fn(...q.args); } } };
+  // 時鐘：載入時固定，開始測試之後跟著遊戲時間走（按住點鈔機、人物動作的亂數都看它）
+  const now = performance.now.bind(performance), day = 1766563200000 + seed * 1000;
+  T.wall = now; performance.now = () => (T.on ? 1e5 + T.now : now()); Date.now = () => day + (T.on ? T.now : 0); window.__actSeed = seed;
   window.setTimeout = (fn, ms = 0, ...args) => { if (!T.on || typeof fn !== 'function') return real.set(fn, ms, ...args); T.list.set(++T.id, { fn, args, at: T.now + ms }); return T.id; };
   window.setInterval = (fn, ms = 0, ...args) => { if (!T.on) return real.si(fn, ms, ...args); T.list.set(++T.id, { fn, args, at: T.now + ms, every: Math.max(1, ms) }); return T.id; };
   window.clearTimeout = window.clearInterval = (id) => { if (!T.list.delete(id)) { real.clear(id); real.ci(id); } };
@@ -94,7 +97,7 @@ const INSIDE = () => {
     // ---------- 推時間 ----------
     async run(sec, tick) {
       for (let n = Math.max(1, Math.round(sec / DT)); n > 0; n--) {
-        if (performance.now() > this.deadline) throw new Stop('時間用完');
+        if (T.wall() > this.deadline) throw new Stop('時間用完');
         this.k++; this.t += DT; window.__reseed(this.k);
         const s0 = this.s, m0 = s0.minutes, a0 = s0.auditT, p0 = s0.phase;
         try { this.broken?.(); /* 自我測試：故意弄壞 */ T.run(DT); g.advance(DT, DT); g.audio.update?.(DT); A.tick(); } catch (e) { this.fail(3, `js:${e.message}`, `JS 錯誤：${e.message}　${(e.stack ?? '').split('\n').slice(1, 4).map((l) => l.trim().replace(/\(?https?:\/\/[^/]+\//, '').replace(/\?[^:]*/, '')).join(' ← ')}`); }
@@ -162,6 +165,8 @@ const INSIDE = () => {
       if (this.k % 200 === 0) this.count();
     },
     LIMIT: { entering: 75, called: 45, leaving: 8, leaving_out: 60, visitor: 150, w2: 170, ab_scene: 200, outside: 60 },
+    // 目標點是不是落在家具或紅龍的碰撞框裡（客人身體半徑 0.3，這種點永遠走不到）
+    blocked(q) { const b = q && g.branch.colliders.find((k) => q.x > k.minX - 0.3 && q.x < k.maxX + 0.3 && q.z > k.minZ - 0.3 && q.z < k.maxZ + 0.3); return b ? `，那一點壓在${g.branch.stanchions?.colliders?.includes(b) ? '紅龍' : '家具'}上（x ${b.minX.toFixed(1)}～${b.maxX.toFixed(1)}、z ${b.minZ.toFixed(1)}～${b.maxZ.toFixed(1)}）` : ''; },
     people() {
       const s = this.s, B = s.react.mayhem.bodies, seen = new Set(), all = [];
       for (const c of s.crowd.list) all.push([c, c.person, this.who(c), c.state, c.path?.length > 0, this.LIMIT[c.state]]);
@@ -175,8 +180,8 @@ const INSIDE = () => {
         if (!o || o.state !== state) { this.trackers.set(key, { state, t: this.t, x: q.x, z: q.z, moved: this.t }); continue; }
         if (Math.hypot(q.x - o.x, q.z - o.z) > 0.25 || busy || !walking) { o.x = q.x; o.z = q.z; o.moved = this.t; }
         const kind = state.replace(/^.*:/, ''), live = s.phase === 'shift' || s.phase === 'closing';
-        if (live && walking && this.t - o.moved > 15) this.fail(2, `npc:walk:${kind}`, `${name} 走路走不動 15 秒：狀態 ${state}，在 ${xz(q)}，下一點 ${key.path?.[0] ? xz(key.path[0]) : '無'}`);
-        if (live && limit && this.t - o.t > limit) this.fail(state === 'called' ? 3 : 2, `npc:state:${state}`, `${name} 停在同一個狀態超過 ${limit} 秒：${state}，在 ${xz(q)}${key.path ? `，還有 ${key.path.length} 段路` : ''}`);
+        if (live && walking && this.t - o.moved > 15) this.fail(2, `npc:walk:${kind}`, `${name} 走路走不動 15 秒：狀態 ${state}，在 ${xz(q)}，下一點 ${key.path?.[0] ? xz(key.path[0]) : '無'}${this.blocked(key.path?.[0])}`);
+        if (live && limit && this.t - o.t > limit && !(walking && this.t - o.moved > 15)) /* 走不動的上面已經報了 */ this.fail(state === 'called' ? 3 : 2, `npc:state:${state}`, `${name} 停在同一個狀態超過 ${limit} 秒：${state}，在 ${xz(q)}${key.path ? `，還有 ${key.path.length} 段路` : ''}`);
         if (live && state === 'at_window' && s.svc?.customer !== key && this.t - Math.max(o.t, this.svcEnd ?? 0) > 20) this.fail(2, 'npc:window', `${name} 站在窗口 20 秒，但已經沒有他的業務，在 ${xz(q)}`);
         if (Math.abs(q.x) > 40 || q.z > 12 || q.z < -45 || q.y < -1.5) this.fail(2, 'npc:out', `${name} 跑到場外 ${xz(q)}（${state}）`);
       }
@@ -306,7 +311,7 @@ const INSIDE = () => {
   def('cop-shoot', '直接對員警開槍', async () => { await calm(); await C.massacre(1); if (C.ok('員警到場', await C.police())) { for (let i = 0; i < 6 && C.playing(); i++) { const o = pick(C.s.police.officers); if (!o) break; const n = C.D.count.shots; await C.shoot(o, pick(['pistol', 'shotgun', 'knife', 'whip'])); C.ok('對員警動手', C.D.count.shots > n || true); await C.run(rnd(0.2, 3)); } } C.desk(); await C.finish(); });
   def('cop-patrol', '例行巡簽的員警來簽名時對他動手', async () => { await calm(); C.s.police.patrols = [C.s.minutes]; const ok = C.s.pace ? (C.s.pace.off = true) : 0; void ok; C.ok('員警來巡簽', await C.until(() => C.s.police.present, 60)); C.s.pace.off = false; await C.run(rnd(1, 12)); const o = C.s.police.officers[0]; if (o) { await C.shoot(o); C.ok('對巡簽員警開槍'); await C.run(1); await C.massacre(2); } C.desk(); await C.finish(); });
   def('cop-throw', '一直拿東西丟員警', async () => { await calm(); await C.massacre(1); C.D.callGuard(true); C.equip(null); C.desk(); if (C.ok('員警到場', await C.police(90))) for (let i = 0; i < 25 && C.playing(); i++) { const o = pick(C.s.police.officers); if (!o) break; C.look(C.head(o)); await C.run(0.1); C.P.onAction('throw'); C.ok('丟員警'); await C.run(rnd(0.3, 1.5)); } await C.finish(); });
-  def('cop-assist-kill', '打電話請警察來陪櫃檯這位，人來之前把他殺掉', async () => { await calm(); const c = await C.customer(); if (c) { C.ok('打電話叫警察', !!C.s.police.phone(C.s.svc)); await C.run(rnd(1, 14)); C.ok('殺掉當事人', await C.kill(c)); } C.desk(); await C.finish(); });
+  def('cop-assist-kill', '打電話請警察來陪櫃檯這位，人來之前把他殺掉', async () => { await calm(); const c = await C.customer(); if (c) { c.rowdy = true /* 當他在櫃檯咆哮，電話才打得出去 */, C.ok('打電話叫警察', !!C.s.police.phone(C.s.svc)); await C.run(rnd(1, 14)); C.ok('殺掉當事人', await C.kill(c)); } C.desk(); await C.finish(); });
 
   const sceneRun = (ids, act, what) => async () => { await calm(); C.desk(); const id = pick(ids), P = await C.scene(id); if (!C.ok(`開演 ${id}`, !!P)) return C.finish(); if (!C.ok('演到選項', await middle(P))) return C.finish(); await act(P); C.ok(what); await C.run(8); C.desk(); await C.finish(); };
   def('scene-kill-npc', '對手戲演到一半殺掉對手', sceneRun(SOLO, async (P) => { C.ok('對手倒下', await C.kill(P.c, 'pistol')); }, '殺對手'));
@@ -349,17 +354,22 @@ const INSIDE = () => {
   def('idle', '整班站著不動', async () => { C.ok('站著不動'); await C.finish({ idle: true }); });
   def('call-idle', '只叫號，叫來了不理他', async () => { while (C.playing() && C.s.phase === 'shift') { if (!C.s.svc) { C.key('1'); C.ok('叫號', !!C.s.svc); } await C.run(3); } await C.finish({ idle: true }); });
   def('lunch-out', '午休跑出去：擺暫停牌、進茶水間、跑到大廳、站在門口、走到街上', async () => { await calm(); C.key('3'); C.ok('擺暫停牌'); await C.run(2); const p = C.s.branch.anchors.pantry.spot; for (let i = 0; i < 5 && C.playing(); i++) { C.P.pos.set(p.x, 0, p.z); C.key('3'); await C.run(rnd(2, 9)); C.ok('進茶水間'); C.P.pos.set(rnd(-5, 5), 0, rnd(-11, -4)); await C.run(rnd(2, 10)); C.P.pos.set(0, 0, -12.8); C.P.yaw = 0; C.P.keys.w = true; await C.run(rnd(2, 6)); C.P.keys = {}; C.ok(`走到門口外面`, C.P.pos.z < -13.6); C.P.pos.set(0, 0, -12.5); await C.run(3); } C.desk(); await C.finish(); });
-  def('gate-spam', '白天一直拉鐵門', async () => { for (let i = 0; i < 25 && C.playing(); i++) { await C.workFor(rnd(2, 10)); C.ok('拉鐵門', await C.gate()); await C.run(rnd(0.3, 6)); } C.desk(); await C.finish(); });
+  def('gate-spam', '白天一直拉鐵門', async () => { for (let i = 0; i < 25 && C.playing(); i++) { await C.workFor(rnd(2, 10)); C.ok('拉鐵門', await C.gate()); if (rng() < 0.4) { await C.run(rnd(0.2, 3)); await C.pause(rnd(3, 9)); } await C.run(rnd(0.3, 6)); } C.desk(); await C.finish(); });
 
   const late = (act) => async () => { await calm(); C.jump(15 * 60 + 25); await C.workFor(8); await act(async () => { C.jump(15 * 60 + 29.85); await C.run(0.2); }); C.desk(); await C.finish(); };
   def('last-kill', '打烊前最後一秒殺光', late(async (go) => { await go(); C.ok('最後一秒殺人', await C.massacre(5) > 0); }));
   def('last-window', '打烊前最後一秒殺窗口這位', late(async (go) => { const c = await C.customer(20); await go(); C.ok('殺窗口這位', !!c && await C.kill(c)); }));
   def('last-scene', '打烊前最後一秒開演對手戲，演到一半亂來', late(async (go) => { const P = await C.scene(pick(SOLO)); C.ok('開演', !!P); await go(); await C.run(rnd(1, 10)); if (P && rng() < 0.6) C.ok('殺對手', await C.kill(P.c)); }));
   def('last-cop', '打烊前最後一秒員警剛進門', late(async (go) => { await C.massacre(1); C.D.debug('eta', 0); C.ok('員警出發', await C.until(() => C.s.police.officers.length > 0, 20)); await C.run(rnd(0, 6)); await go(); const o = C.s.police.officers[0]; if (o && rng() < 0.6) { await C.shoot(o); C.ok('對員警開槍'); } }));
-  def('last-assist', '打烊前最後一秒打電話請警察來', late(async (go) => { const c = await C.customer(20); await go(); C.ok('打電話', !!c && !!C.s.police.phone(C.s.svc)); }));
+  def('last-assist', '打烊前最後一秒打電話請警察來', late(async (go) => { const c = await C.customer(20); if (c) c.rowdy = true; await go(); C.ok('打電話', !!c && !!C.s.police.phone(C.s.svc)); }));
   def('last-gate', '打烊前最後一秒拉鐵門', late(async (go) => { await go(); C.ok('拉鐵門', await C.gate()); await C.run(2.5); await C.gate(); }));
   def('last-cart', '打烊前最後一秒叫警衛收屍，順便打他', late(async (go) => { await C.massacre(3); C.D.callGuard(true); await C.until(() => C.D.job && C.D.job.state !== 'wait', 12); await go(); await C.shoot(C.s.guard); C.ok('打推車的警衛', !!C.D.job); }));
   def('last-absurd', '打烊前最後一秒荒唐事件還在演', late(async (go) => { const n = pick(['robber', 'goat', 'coins', 'vault', 'boba', 'temple']); C.ok(`觸發 ${n}`, !!(await C.event(n))); await go(); await C.massacre(2); }));
+
+  // 襄理今天請假：警察只唸不抓，亂殺可以殺一整班
+  const chill = (run) => async () => { document.getElementById('chill').checked = true; g.startShift(); await window.__ready(); C.trackers.clear(); C.ok('襄理請假', C.s.bossAway); await run(); };
+  def('chill-kill', '襄理請假：整班一直殺，警察來了照殺', chill(async () => { while (C.playing() && C.s.phase === 'shift') { const c = pick(C.alive()); if (c) C.ok('殺人', await C.kill(c)); if (rng() < 0.3) C.D.callGuard(true); await C.run(rnd(1, 8)); if (rng() < 0.4) { C.desk(); await C.workFor(8); } } C.desk(); await C.finish(); }));
+  def('chill-cop', '襄理請假：每次員警到場就對員警開槍、丟東西、在他面前殺人', chill(async () => { await calm(); for (let i = 0; i < 6 && C.playing() && C.s.phase === 'shift'; i++) { await C.massacre(1); if (!C.ok('員警到場', await C.police(130))) continue; for (let j = 0; j < 5; j++) { const o = pick(C.s.police.officers); if (o) { await C.shoot(o); C.ok('對員警開槍'); } await C.run(rnd(0.2, 6)); } await C.massacre(1); C.desk(); await C.workFor(rnd(10, 40)); } C.desk(); await C.finish(); }));
 
   // 暫停時世界要真的停住：按什麼都不該有反應
   C.pause = async function (sec) {
@@ -367,12 +377,13 @@ const INSIDE = () => {
     const s = this.s, snap = () => JSON.stringify([s.minutes, !!s.svc, s.projectiles.list.length, this.D.count, s.crowd.list.length, s.ledger.timeline.length, !!s.lunch.sign?.up, s.branch.anchors.gate.state.open]), a = snap(), before = s.held?.kind;
     await this.run(Math.min(sec, 0.3)); if (snap() !== a) this.fail(2, 'pause:runs', `暫停時遊戲還在動：${a} → ${snap()}`);
     const b = snap(); for (const k of ['1', 'f', '3', 'e']) this.key(k); if (snap() !== b || s.held?.kind !== before) this.fail(2, 'pause:keys', `暫停畫面開著，按 1／F／3／E 遊戲照樣有反應：${b} → ${snap()}`);
-    await this.run(sec); document.getElementById('resume')?.click(); this.ok('暫停再繼續', g.state() === 'play'); return true;
+    const b2 = snap(); await this.run(sec); if (snap() !== b2) this.fail(2, 'pause:runs', `暫停 ${sec.toFixed(1)} 秒，遊戲還在動：${b2} → ${snap()}`);
+    document.getElementById('resume')?.click(); this.ok('暫停再繼續', g.state() === 'play'); return true;
   };
   C.gate = async function () { const sw = this.s.branch.interact.find((m) => m.userData.interact.id === 'gate_switch').getWorldPosition(new V()), n = this.s.gateAnim; this.P.pos.set(7.6, 0, 1.4); this.look(sw); await this.run(DT); this.look(sw); await this.run(DT); this.P.onAction('use'); await this.run(0.1); return !!this.s.gateAnim && this.s.gateAnim !== n; };
   def('pause-spam', '整班狂按暫停、改視窗大小、手機轉向', async () => { let i = 0; while (C.playing() && C.s.phase === 'shift') { await C.workFor(rnd(1, 9)); if (rng() < 0.25) await C.massacre(1); if (!C.playing()) break; await C.pause(rnd(0.1, 4)); window.__resize(i++ % 4); const c = g.camera; if (Math.abs(c.aspect - innerWidth / innerHeight) > 0.02) C.fail(2, 'cam:aspect', `視窗 ${innerWidth}x${innerHeight}，鏡頭比例還是 ${c.aspect.toFixed(2)}`); if (C.s.minutes < 15 * 60) await C.run(4); C.desk(); } await C.finish(); });
   def('restart-spam', '結局畫面連點「再上一班」，而且每班都在事情演到一半時結束', async () => {
-    for (let i = 0; i < 4; i++) { await C.workFor(6); if (i === 0) await C.scene(pick(SOLO)); if (i === 1) await C.event('goat'); if (i === 2) { await C.massacre(3); C.D.callGuard(true); await C.run(6); } C.s.endNow(pick(['arrested', 'fired'])); await C.until(() => g.state() === 'ending', 8); const b = document.getElementById('again'), old = C.s; b.click(); b.click(); C.ok('再上一班', C.s !== old); await C.run(0.1); await window.__ready(); C.since = {}; C.trackers.clear(); await C.run(3); if (C.s.phase !== 'shift' || Math.abs(C.s.minutes - 840) > 3) C.fail(3, 'again:state', `重新開始後狀態不對：${C.clock()} ${C.s.phase}`); }
+    for (let i = 0; i < 4; i++) { await C.workFor(6); if (i === 0) await C.scene(pick(SOLO)); if (i === 1) await C.event('goat'); if (i === 2) { await C.massacre(3); C.D.callGuard(true); await C.run(6); } C.s.endNow(pick(['arrested', 'fired'])); await C.until(() => g.state() === 'ending', 8); const b = document.getElementById('again'), old = C.s; b.click(); if (b.isConnected && getComputedStyle(document.getElementById('overlay')).display !== 'none') b.click(); /* 按鈕還在畫面上才點得到第二下 */ C.ok('再上一班', C.s !== old); await C.run(0.1); await window.__ready(); C.since = {}; C.trackers.clear(); await C.run(3); if (C.s.phase !== 'shift' || Math.abs(C.s.minutes - 840) > 3) C.fail(3, 'again:state', `重新開始後狀態不對：${C.clock()} ${C.s.phase}`); }
     C.leftover('連點再上一班'); C.did.finish = 1; });
   // 上一班的東西有沒有留到下一班
   C.leftover = function (when) {
@@ -416,12 +427,12 @@ const INSIDE = () => {
   };
 
   window.__play = async (name, cap) => {
-    C.deadline = performance.now() + cap; const t0 = performance.now(); let stop = null;
+    C.deadline = T.wall() + cap; const t0 = T.wall(); let stop = null;
     try { await S[name].run(); } catch (e) { if (e instanceof Stop) stop = e.message; else { stop = `機器人自己出錯：${e.message} ${e.stack?.split('\n')[1] ?? ''}`; } }
-    return { name, stop, did: C.did, bad: [...C.bad.values()], game: +C.t.toFixed(0), at: `${C.clock()} ${C.s.phase}`, ending: C.ending ?? null, sec: +((performance.now() - t0) / 1000).toFixed(1), stocks: C.stocks, count: C.samples.at(-1), hash: C.log.length + ':' + C.log.slice(-3).join('|').length + ':' + C.s.ledger.timeline.length, probes: C.probes ?? 0, tail: C.log.slice(-8), trail: C.s.ledger.timeline.map((e) => `${(+e.min || 0).toFixed(1)} ${e.kind}`).join(';') };
+    return { name, stop, did: C.did, bad: [...C.bad.values()], game: +C.t.toFixed(0), at: `${C.clock()} ${C.s.phase}`, ending: C.ending ?? null, sec: +((T.wall() - t0) / 1000).toFixed(1), stocks: C.stocks, count: C.samples.at(-1), hash: C.log.length + ':' + C.log.slice(-3).join('|').length + ':' + C.s.ledger.timeline.length, probes: C.probes ?? 0, tail: C.log.slice(-8), trail: C.s.ledger.timeline.map((e) => `${(+e.min || 0).toFixed(1)} ${e.kind}`).join(';') };
   };
   window.__broken = async (name) => { // 弄壞之前先乾淨地跑 3 秒：確認那一條本來不會亂叫
-    const x = X[name]; C.deadline = performance.now() + 100000; await C.run(3); const early = [...C.bad.keys()].filter((k) => x.should.test(k));
+    const x = X[name]; C.deadline = T.wall() + 100000; await C.run(3); const early = [...C.bad.keys()].filter((k) => x.should.test(k));
     C.broken = await x.f(); const end = C.t + x.sec; const hit = () => [...C.bad.values()].find((b) => x.should.test(b.key)); const t0 = C.t;
     while (C.t < end && !hit()) { if (x.probe) await C.probe(); if (x.work && C.playing()) await C.work(); else await C.run(1); }
     return { name, early, hit: hit() ? { key: hit().key, text: hit().text, after: +(C.t - t0).toFixed(1) } : null };
@@ -459,7 +470,7 @@ const LEVEL = { 3: '嚴重', 2: '一般', 1: '小' };
 let probe = await open(1, { trace: false, shot: false });
 const scripts = await probe.evaluate(() => Object.entries(window.SCRIPTS).map(([k, v]) => [k, v.about])), sabs = await probe.evaluate(() => Object.keys(window.SABOTAGE));
 await probe.context().close();
-if (opt.list) { for (const [k, a] of scripts) console.log(`${k.padEnd(18)}${a}`); await browser.close(); process.exit(0); }
+if (opt.list) { for (const [k, a] of [...scripts, ['begin-double', '標題畫面的開始鈕用滑鼠點兩下']]) console.log(`${k.padEnd(18)}${a}`); await browser.close(); process.exit(0); }
 
 const pool = async (jobs) => { let i = 0; await Promise.all(Array.from({ length: Math.min(JOBS, jobs.length) }, async () => { while (i < jobs.length) await jobs[i++](); })); };
 const t0 = Date.now();
@@ -476,15 +487,30 @@ if (opt.selftest) {
   await browser.close(); console.log(`自我測試 ${want.length - missed}/${want.length} 種壞法抓得到，${((Date.now() - t0) / 1000).toFixed(0)} 秒`); process.exit(missed ? 1 : 0);
 }
 
-let names = scripts.map(([k]) => k);
+// 開始鈕連點：在真的標題畫面用滑鼠點兩下，看會不會開出兩班
+async function beginDouble(seed) {
+  const page = await (await browser.newContext({ viewport: { width: 1000, height: 640 } })).newPage(); page.jsErrors = []; page.on('pageerror', (e) => { if (!/pointer lock/i.test(e.message)) page.jsErrors.push(e.message); });
+  await page.addInitScript(BEFORE, seed); await page.goto(`${base}?quality=low`, { waitUntil: 'load' });
+  const run = async (clicks) => {
+    await page.reload({ waitUntil: 'load' }); await page.evaluate(() => { document.getElementById('skipIntro').checked = true; window.__made = 0; const g = window.__game, add = g.scene.add.bind(g.scene); g.scene.add = (o) => { if (o?.isSprite) window.__made++; return add(o); }; });
+    const b = await page.locator('#begin').boundingBox(); for (let i = 0; i < clicks; i++) { await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await page.waitForTimeout(120); }
+    await page.waitForFunction(() => window.__game.state() === 'play', null, { polling: 100, timeout: 60000 }); await page.waitForTimeout(2500);
+    return page.evaluate(() => { const A = window.__audio; A.tick(); return { loops: [...A.live].filter((n) => n.loop).length, made: window.__made }; });
+  };
+  const one = await run(1), two = await run(2), bad = [];
+  if (two.loops > one.loops || two.made > one.made) bad.push({ level: 2, key: 'begin:double', n: 1, t: 0, last: 0, at: '標題畫面', text: `開始鈕點兩下會開出兩班：循環音 ${one.loops} → ${two.loops} 條，每班會放一次的提示圈 ${one.made} → ${two.made} 個`, recent: [], scene: { one, two } });
+  return [page, { name: 'begin-double', did: { 開始鈕點兩下: 1 }, bad, stop: null, game: 0, sec: 0, at: '標題畫面', ending: null }];
+}
+
+let names = [...scripts.map(([k]) => k), 'begin-double'];
 if (opt.only) { const w = opt.only.split(','); names = names.filter((n) => w.includes(n) || w.some((x) => !names.includes(x) && n.startsWith(x))); if (!names.length) { console.error(`沒有這個劇本：${opt.only}（--list 看全部）`); process.exit(2); } }
 if (opt.part) { const [i, n] = opt.part.split('/').map(Number); names = names.filter((_, k) => k % n === i - 1); }
 const seeds = opt.seeds ? opt.seeds.split(',').map(Number) : [+(opt.seed ?? 1)], results = [];
 await pool(seeds.flatMap((seed) => names.map((name) => async () => {
   let r, page;
   try {
-    page = await open(seed);
-    r = await limit(page.evaluate(([n, c]) => window.__play(n, c), [name, CAP]), CAP + 30000);
+    if (name === 'begin-double') [page, r] = await beginDouble(seed); else page = await open(seed);
+    r ??= await limit(page.evaluate(([n, c]) => window.__play(n, c), [name, CAP]), CAP + 30000);
   } catch (e) {
     r = { name, did: {}, bad: [{ level: 3, key: e.message === 'HANG' ? 'hang' : 'crash', n: 1, t: 0, at: '', text: e.message === 'HANG' ? '網頁整個沒有回應（可能是無窮迴圈）' : `網頁或測試中斷：${e.message.split('\n')[0]}`, recent: [], scene: {} }], stop: e.message, game: 0, sec: CAP / 1000 };
   }
