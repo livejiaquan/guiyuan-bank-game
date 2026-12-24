@@ -127,13 +127,15 @@ const INSIDE = () => {
       // 2 玩家和鏡頭
       if (st === 'play' && s.phase !== 'ended') {
         const inScene = !!s.sceneplay, ride = !!s.absurd?.rocket?.riding;
-        if (this.held('enabled', !P.enabled) > 1) this.fail(3, 'player:disabled', '玩家的操作被關掉超過 1 秒，沒有還回來');
+        const ch = pol.chase, caught = !!(ch?.act || ch?.locked || ch?.hands || P.shotDown); /* 被壓制、上銬、舉手、跪下：本來就不能動 */
+        if (this.held('caught', caught) > 28) this.fail(3, 'cop:caught', '被抓到 28 秒還沒帶走或放出來');
+        if (this.held('enabled', !P.enabled && !caught) > 1) this.fail(3, 'player:disabled', '玩家的操作被關掉超過 1 秒，沒有還回來');
         if (![P.pos.x, P.pos.y, P.pos.z, P.yaw, P.pitch, cam.position.x, cam.position.y, cam.position.z].every(Number.isFinite)) this.fail(3, 'player:nan', '玩家或鏡頭的位置變成 NaN');
         const calm = !inScene && !ride;
         if (this.held('fov', calm && cam.userData.fovOverride !== undefined) > 3) this.fail(2, 'cam:fov', `鏡頭視野沒還回來（停在 ${cam.fov.toFixed(0)}）`);
         if (this.held('far', calm && Math.hypot(cam.position.x - P.pos.x, cam.position.z - P.pos.z) > 0.8) > 3) this.fail(2, 'cam:far', `鏡頭離玩家 ${Math.hypot(cam.position.x - P.pos.x, cam.position.z - P.pos.z).toFixed(1)} 公尺`);
         if (this.held('mix', calm && (g.audio.sceneMix ?? [1, 1]).some((x) => x !== 1)) > 3) this.fail(2, 'vol:scene', `對手戲演完，環境音和音效沒還回來（${g.audio.sceneMix}）`);
-        if (this.held('cls', calm && (document.body.classList.contains('in-scene') || !!document.getElementById('sceneSay'))) > 3) this.fail(2, 'cam:ui', '對手戲演完，選項或上下黑邊還留在畫面上');
+        if (this.held('cls', calm && (document.body.classList.contains('in-scene') || (!!document.getElementById('sceneSay') && !s.react.greet?.ui))) > 3) this.fail(2, 'cam:ui', '對手戲演完，選項或上下黑邊還留在畫面上');
         if (this.held('hold', calm && !!s.director.hold) > 3) this.fail(2, 'talk:hold', '對手戲演完，說話權沒還回來，其他人都不能開口');
         if (this.held('slow', s.timeScale < 1) > 8) this.fail(2, 'cam:slow', '慢動作超過 8 秒');
         if (this.held('scene', !!s.sceneplay) > 200) this.fail(3, 'scene:long', `對手戲 ${s.sceneplay?.def.id} 演了 200 秒還沒收（${s.sceneplay?.phase}）`);
@@ -148,7 +150,9 @@ const INSIDE = () => {
       if (this.held('cop', pol.officers.length > 0 && pol.present && s.phase !== 'ended') > (pol.job?.type === 'patrol' ? 130 : 100)) this.fail(3, 'cop:stay', `員警在場超過 ${pol.job?.type === 'patrol' ? 130 : 100} 秒沒有結果（${pol.job?.type ?? '沒有工作'}，在 ${pol.officers.map((o) => xz(o.group.position)).join(' / ')}）`);
       if (this.held('copwalk', pol.officers.length > 0 && !pol.present && s.phase !== 'ended') > 40) this.fail(3, 'cop:door', `員警進場 40 秒還沒進到門裡（${xz(pol.officers[0].group.position)}）`);
       if (this.held('copjob', !!pol.job && !pol.officers.length && s.phase !== 'ended') > 40) this.fail(3, 'cop:nobody', `派出所的事（${pol.job?.type}）掛著 40 秒，但一個員警都沒有`);
-      if (this.held('arrest', pol.holding && s.phase !== 'ended') > 20) this.fail(3, 'cop:arrest', '員警說要帶走玩家，20 秒後還沒帶走');
+      if (this.held('greet', !!s.react.greet?.on) > 6) this.fail(2, 'greet:ui', '開場招呼的泡泡超過 6 秒還沒選掉');
+      if (this.held('chase', !!pol.chasing && s.phase !== 'ended') > 130) this.fail(3, 'cop:chase', `追捕 130 秒還沒有結果（${pol.chase?.state}）`);
+      if (this.held('arrest', pol.holding && !pol.chasing && s.phase !== 'ended') > 20) this.fail(3, 'cop:arrest', '員警說要帶走玩家，20 秒後還沒帶走');
       if (D.cops.state !== 'coming') this.dueAt = null; else if (pol.present && this.dueAt != null) this.dueAt = D.clock; /* 別件事的員警在場：等他辦完才開始算 */ else if (D.clock >= D.cops.eta - DT * 2) this.dueAt ??= D.clock; // 派出所在忙時遊戲會一直把 eta 往後延 3 秒，所以記第一次該到的時間
       if (s.phase === 'shift' && this.dueAt != null && D.clock - this.dueAt > 45) this.fail(3, 'cop:late', `報案後預定到場時間過了 45 秒，員警還沒來（派出所正在忙：${pol.job?.type ?? '沒有'}）`);
       if (this.held('onsite', D.cops.state === 'onsite' && !pol.officers.length && s.phase === 'shift') > 15) this.fail(3, 'cop:state', '員警已經不在，殺人報案那邊還停在「在場」，之後不會再有人來');
@@ -269,7 +273,7 @@ const INSIDE = () => {
       for (const k of ['w', 's', 'a', 'd']) { P.pos.copy(keep); this.key(k, false); await this.run(0.3); dispatchEvent(new KeyboardEvent('keyup', { key: k })); if (!this.playing()) return; best = Math.max(best, Math.hypot(P.pos.x - keep.x, P.pos.z - keep.z)); if (best > 0.3) break; }
       P.pos.copy(keep); P.yaw = yaw; this.probes = (this.probes ?? 0) + 1;
       if (best < 0.1) this.fail(3, 'player:stuck', `玩家在 ${xz(keep)} 四個方向都走不動`);
-      function D_busy() { return !!C.D.drag; }
+      function D_busy() { const ch = C.s.police.chase; return !!C.D.drag || !!(ch?.act || ch?.locked || ch?.hands || ch?.hidden) || C.P.shotDown || C.P.stunT > 0; }
     },
     // 開演一段對手戲（先把窗口清出來）。回傳正在演的那一段
     async scene(id) {

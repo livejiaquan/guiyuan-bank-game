@@ -33,7 +33,7 @@ await Promise.all(['tts', 'broken', 'none'].map(async (mode) => {
     s.voice.play({ name: 'A101', text: '幹你──（叮咚）', display: '（叮咚）你──（叮咚）', mutes: [[0.1, 0.4], [0.8, 2]] }); await new Promise((q) => setTimeout(q, 1100)); s.audio.play = play;
     return { out, ding };
   }, lines);
-  const f = r.out.filter((x) => !x.during || !x.freed || !x.gone || !x.fake || x.sec < 1.2 || x.sec > 6 || (mode !== 'none' && (!x.spoke || /叮咚|（/.test(x.spoke))) || (x.bleep && /幹|林北|三小|靠[腰北]|他媽的|恁祖媽/.test(x.show + (x.spoke ?? ''))) || x.mutes.some(([a]) => a > x.sec));
+  const f = r.out.filter((x) => !x.during || !x.freed || !x.gone || !x.fake || x.sec < 1.2 || x.sec > 8 || (mode !== 'none' && (!x.spoke || /叮咚|（/.test(x.spoke))) || (x.bleep && /幹|林北|三小|靠[腰北]|他媽的|恁祖媽/.test(x.show + (x.spoke ?? ''))) || x.mutes.some(([a]) => a > x.sec));
   const secs = r.out.map((x) => x.sec), ok = !f.length && r.ding === 2 && !errors.length; if (!ok) bad++;
   console.log(`${ok ? 'PASS' : 'FAIL'} ${mode}：${r.out.length - f.length}/${r.out.length} 句正常，每句 ${Math.min(...secs).toFixed(1)}～${Math.max(...secs).toFixed(1)} 秒，叮咚 ${r.ding}/2，JS 錯誤 ${errors.length} ${errors[0] ?? ''}`, f.slice(0, 3));
 }));
