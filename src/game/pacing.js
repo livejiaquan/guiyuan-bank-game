@@ -91,9 +91,11 @@ export class Pace {
   // 1 可以、0 先等（下一格再問）、-1 算了。會自己冒出來的事都先問；玩家做的事不要問
   ask(k) {
     if (this.off) return 1;
+    if (this.s.react.notice?.hush) return 0; // 武器剛打中人那兩三秒（反應組的 notice）：先讓大家反應，不要插進別的事
     return k in SMALL ? this.#askSmall(k) : this.#askBig(k);
   }
   #askSmall(k) {
+    if (this.#caring) return 0; // 正在攔詐騙：巡簽、跑腿、2 號推人過來都不要插進來
     if (this.on || this.small || this.hold || this.run || this.resting || (this.item && this.item.at - this.now < SMALL[k]) || this.left - TAIL < SMALL[k]) return 0;
     this.#take(k, 2); this.small = k;
     return 1;
@@ -105,6 +107,7 @@ export class Pace {
     const first = [...this.queue].filter(([, v]) => this.now - v.last < 3).sort((a, b) => a[1].t0 - b[1].t0)[0][0] === k;
     // 襄理因為你鬧事走出來：跟你在鬧、警察在場是同一件事，不擋；對手戲和荒唐事件演到一半才要等
     let ok = !this.on && !this.hold && first && (B.rest === false || !this.resting);
+    if (/^(patrol_boss|family)$/.test(k) && this.#caring) return 0; // 他們晚點再來。因為你鬧事才來的（ladder）不擋
     if (k === 'ladder') ok = !this.hold && !/^(scene|absurd|family)/.test(this.on ?? '');
     if (k === 'patrol_boss') ok = this.bossGo || ok && !this.small && this.bossTimes < 2 && this.left > 80 && (!this.item || this.item.at - this.now > B.len + REST[0]);
     if (ok || (B.go && waited > B.ttl)) { this.queue.delete(k); if (k === 'patrol_boss') { this.bossTimes++; this.bossGo = false; } this.#take(k, 4); return 1; }
@@ -159,7 +162,8 @@ export class Pace {
   }
 
   // 警察已經在路上，或窗口這位多半會請警察來（關懷提問）：先不要開戲
-  #soon() { const s = this.s; return s.police.calls.some((c) => c.at - s.minutes < 6) || (!!s.svc?.arrived && s.svc.event.cat === '關懷提問與阻詐'); }
+  #soon() { const s = this.s; return s.police.calls.some((c) => c.at - s.minutes < 6) || this.#caring; }
+  get #caring() { const v = this.s.svc; return !!v?.arrived && v.event.cat === '關懷提問與阻詐'; } // 窗口這位正在被騙
 
   // ---------- 這一班演什麼 ----------
   // 剩下的對手戲快排不下了：喘息就用最短的 20 秒，不要多等那十幾秒，結果你剛好請警察來，壓軸就沒了
