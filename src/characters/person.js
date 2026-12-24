@@ -406,6 +406,7 @@ class Person {
   _refreshFace() {
     const expression = this._hitAge < HIT_TIME * (this._reel ? 0.3 : 1) ? 'dizzy' : this._face2 ?? this._actionExpression ?? this._expression;
     this._face = this._atlas.expressions.get(expression);
+    this._mad = expression === 'furious' || expression === 'angry';
     this._model.eyes.geometry = this._face.eyes;
     this._applyMouth();
   }
@@ -414,7 +415,7 @@ class Person {
     const open = Math.max(this._mouthOpen, this._actionMouth);
     const talking = open > 0.025;
     this._model.mouth.geometry = talking
-      ? this._atlas.talkMouths[Math.round(open * (this._atlas.talkMouths.length - 1))]
+      ? this._atlas[this._mad ? 'shoutMouths' : 'talkMouths'][Math.round(open * 23)]
       : this._face.mouth;
   }
 

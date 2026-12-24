@@ -309,7 +309,8 @@ export function perform(p, pose, dt, t) {
   const locked = LOCKED.test(p._action);
   let talk = p._talk;
   if (!talk && ACTED[p._action]) talk = p._mute?.action === p._action ? p._mute : (p._mute = { mood: ACTED[p._action], action: p._action, first: FIRST[p._action], seconds: Infinity, t: 0, mute: true });
-  else if (talk || p._mute?.action !== p._action) { if (p._mute) p._cut = true; p._mute = null; }
+  else if (talk || p._mute?.action !== p._action) { if (p._mute) { p._cut = true; p._show = p._gaze = null; if (!talk && !locked) simmer(p, MOODS[p._mute.mood]); } p._mute = null; }
+  if (talk && p._after) p._after = null;
   if (talk) {
     talk.t += dt;
     if (talk.over || talk.t > talk.seconds + 0.45) { endTalk(p, talk); talk = null; }
@@ -317,7 +318,8 @@ export function perform(p, pose, dt, t) {
   }
   const standing = !p._walk.moving && !(pose.sit > 0.01) && !locked;
   if (!p._reel && standing) weight(p, pose, dt, t, talk);
-  if (!talk && !p._reel && !p._walk.moving && !locked) fidget(p, pose, dt, t);
+  if (p._after) cool(p, pose, dt, t, standing && p._action === 'idle');
+  if (!talk && !p._reel && !p._walk.moving && !locked && !p._after) fidget(p, pose, dt, t);
   else if (p._habit) { p._habit = null; p._cut = true; }
   if (p._reel) { reel(p, pose, dt); return; }
   // 身體往前逼、往後縮、轉身踱步：跟過去，腳會自己踩
@@ -346,10 +348,33 @@ function busyHand(p, pose, i) {
 }
 
 function choose(p, talk, left) {
+// 罵完氣還沒消：眼睛還瞪著、咬牙、胸口起伏、拳頭握著，兩三秒才慢慢退
+const COOLED = new Set(['happy', 'smug', 'sad', 'shocked', 'crying', 'dizzy', 'sleepy', 'forced_smile']);
+const shownFace = (p) => p._actionExpression ?? p._expression;
+function simmer(p, mood) {
+  if (mood.face !== 'furious' && mood.face !== 'angry') return;
+  p._after = { mood, t: 0, was: shownFace(p) }; p._face2 = mood.face; p._refreshFace();
+}
+function heave(p, pose, t, k) { // 喘
+  const h = Math.sin(t * 6.8 + p._phase);
+  pose.chX += k * (0.035 - 0.040 * h); pose.shoulder += k * (0.012 + 0.013 * h); pose.nod += k * 0.02 * h; pose.jut += 0.02 * k;
+}
+function cool(p, pose, dt, t, free) {
+  const A = p._after, was = A.was, now = shownFace(p); A.t += dt;
+  if (A.t > 3.1 || p._reel || now !== was && COOLED.has(now)) { p._after = null; if (p._face2) { p._face2 = null; p._refreshFace(); } p._cut = true; return; }
+  if (A.t > 1.5 && p._face2 === 'furious') { p._face2 = 'angry'; p._refreshFace(); }
+  const k = 1 - smooth((A.t - 1.4) / 1.6);
+  heave(p, pose, t, k * (0.6 + 0.4 * (A.mood.tense ?? 0)));
+  if (!free) return;
+  pose.lean += 0.07 * k; pose.nod -= 0.02 * k;
+  arm(p, pose, 1, DOWN_FIST, k, false); arm(p, pose, -1, DOWN_FIST, k, false);
+}
+
   const mood = MOODS[talk.mood] ?? MOODS.neutral, me = styleOf(p);
   const sitting = p._pose.sit > 0.3, moving = p._walk.moving, desk = !!p._desk;
   const used = (p._used ??= []);
   let best = null, score = -1;
+  simmer(p, MOODS[talk.mood] ?? MOODS.neutral);
   for (let name of mood.set) {
     if (me.never.has(name)) continue;
     const g = G[name];
@@ -374,7 +399,8 @@ function act(p, talk, pose, t) {
   if (!talk.on) {
     talk.on = true; p._cut = true;
     talk.beats = talk.mute ? beatsRandom(me.seed * 50) : beatsFrom(talk.text, talk.seconds);
-    if (!talk.mute && mood.face && p._face2 !== mood.face) { p._face2 = mood.face; p._refreshFace(); }
+    const face = talk.mute ? null : mood.face; // 上一句留下來的臉也在這裡換掉
+    if ((p._face2 ?? null) !== face) { p._face2 = face; p._refreshFace(); }
   }
   if (talk.heard && !talk.heard.used) {
     talk.heard.used = true; const at = talk.heard.at;
@@ -463,6 +489,15 @@ function lookPoint(p, target) {
   if (target.getHeadPosition) return target._disposed ? null : target.getHeadPosition(look1);
   if (target.isVector3) return look1.copy(target).setY(target.y > 0.8 ? target.y : 1.6); // 腳底的座標也看得到臉
   const at = target.position ?? target.pos; // 相機、玩家
+  // 拍下去那一下：全身跟著一震
+  if (g.desk || g.slow) {
+    let hit = 9, power = 0; for (const b of talk.beats) if (b.t <= talk.t) { hit = talk.t - b.t; power = b.power; }
+    const J = Math.exp(-8 * hit) * Math.sin(46 * hit) * power;
+    put('nod', 0.11 * J); put('shoulder', 0.024 * J); put('lift', -0.014 * J); put('chX', 0.05 * J); put('tilt', 0.05 * J * side);
+  }
+  // 停頓的時候喘
+  talk.quiet = mix(talk.quiet ?? 0, p._mouthOpen > 0.04 || talk.mute ? 0 : 1, 0.12);
+  if (mood.tense) heave(p, pose, t, talk.quiet * mood.tense * w);
   return at ? look1.copy(at).setY(at.y > 0.8 ? at.y : 1.6) : Number.isFinite(target.x) ? look1.set(target.x, target.y > 0.8 ? target.y : 1.6, target.z) : null;
 }
 // 他自己前方偏 yaw 的地方
