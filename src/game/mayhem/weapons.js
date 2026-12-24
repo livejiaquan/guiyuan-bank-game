@@ -216,7 +216,7 @@ export class Weapons {
   use(h) {
     const id = h?.id;
     if (typeof id !== 'string' || !id.startsWith('wp:')) return false;
-    if (id === 'wp:body') return this.after.use(h);
+    if (id === 'wp:body' || id.startsWith('wp:hide:')) return this.after.use(h);
     const s = this.s;
     if (id === 'wp:drawer') {
       if (this.lockT > 0) { s.hud.toast(`裡面是空的，${this.after.keeper}還在保管（${Math.ceil(this.lockT)} 秒）`); return true; }

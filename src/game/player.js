@@ -223,7 +223,7 @@ export class Player {
     if (this.guideT > 0) this.guideT -= dt;
     if (Math.hypot(this.stick.x, this.stick.y) > 0.2) this.guideT = 0;
     const auto = this.enabled && (this.keys.q || this.autoHeld || this.guideT > 0) && this.autoTarget;
-    const speed = 2.6;
+    const speed = 2.6 * (this.pace ?? 1); // pace：被追的時候跑快一點、被押著走不動（chase.js）
     let vx = 0, vz = 0;
     if (auto) {
       const tp = this.autoTarget.pos;

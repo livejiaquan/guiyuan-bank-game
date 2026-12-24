@@ -17,11 +17,10 @@ const STAFF_DOWN = 3.2; // 襄理、珮珮姐、警衛被打倒躺幾秒
 const CONFISCATE_SEC = 25; // 被阿嬤沒收多久
 const JAM_SEC = 1.2; // 卡彈／打結要弄多久
 const REPORT_DELAY = [8, 14]; // 開槍或有人倒下之後，多久有人報警
-const POLICE_ETA = [100, 130]; // 報警到員警進門
-const POLICE_EARLIEST = [285, 330]; // 開班之後最早這時候才會到（不收屍的話，大約撐到這裡）
-const POLICE_REVISIT = 110; // 上一趟走了之後至少隔這麼久才會再來
+// 報警到員警進門：倒得越多來得越快。只倒一位還有時間叫警衛收乾淨，倒一整排就沒有了
+const policeEta = (n) => (n >= 5 ? [10, 15] : n >= 3 ? [20, 30] : n === 2 ? [40, 52] : [55, 72]);
+const POLICE_REVISIT = 60; // 上一趟走了之後至少隔這麼久才會再來（又有人倒下就不用等）
 const POLICE_WARN = 60; // 到之前多久開始在提示條提醒
-const SCOLD_GAP = 20; // 「襄理請假」模式：員警唸完一次，隔這麼久才會再唸
 const CART_SPEED = 3.4, CART_MAX = 2; // 推車多快、一車疊幾位
 const LOAD_SEC = 0.9, COVER_SEC = 0.5, MOP_SEC = 1.0;
 const DRAG_HOLD = 0.3; // 按住互動多久變成拖著走
@@ -113,7 +112,7 @@ export class Aftermath {
     this.wet.length = 0;
     if (this.cart) { this.cart.parent?.remove(this.cart); this.cart.visible = false; }
     this.job = null; this.press = null; this.drag = null; this.timers = []; this.clock = 0; this.fleeing = [];
-    this.cops = { state: 'idle', t: 0, eta: 0, left: -999, siren: false, scold: -999, caught: false };
+    this.cops = { state: 'idle', t: 0, eta: 0, left: -999, siren: false, seen: 0 };
     this.count = { ended: 0, kept: 0, hid: 0, shots: 0, visits: 0 };
     this.haulI = Math.floor(Math.random() * 8); this.bossI = 0; this.bossCd = 0; this.sayCd = 0; this.panicCd = 0; this.propCd = {}; this.newT = 0; this.refused = 0;
     this.keeper = '阿嬤'; this.patrolSaid = false; this.jamLogged = false; this.granny = null; this.logN = {};
@@ -177,6 +176,7 @@ export class Aftermath {
   // ---------- 打到人 ----------
   hit(t, h) {
     if (t.kind === 'customer') return this.#hitCustomer(t, h);
+    if (t.kind === 'police' && this.s.police.chasing) return this.s.police.chase.hit(t.person, WEAPONS[h.weapon].tame ? 1 : 2);
     if (t.kind === 'police') { this.m.bodies.react(t.person, { zone: h.zone, power: 0.8, dir: h.dir, type: 'stagger', info: { ...this.m.infoOf(t), quiet: true } }); return this.#caught('hit'); }
     return this.#hitStaff(t, h);
   }
@@ -457,6 +457,7 @@ export class Aftermath {
     this.count.shots++;
     this.#adopt();
     this.#panic(at, { loud: true });
+    if (this.s.police.chasing) return this.s.police.chase.shotFired();
     if (this.s.police.present) return this.#caught('saw');
     this.#report();
   }
@@ -465,6 +466,7 @@ export class Aftermath {
   #report() {
     const s = this.s, k = this.cops;
     this.#adopt();
+    if (s.police.chasing) return;
     if (s.police.present) return this.#caught('saw');
     if (k.state !== 'idle' || s.phase !== 'shift') return;
     k.state = 'called'; k.t = rnd(...REPORT_DELAY);
@@ -473,33 +475,20 @@ export class Aftermath {
   #caught(why) {
     const s = this.s, k = this.cops;
     this.#adopt();
-    if (k.caught || s.phase !== 'shift') return;
-    if (s.bossAway && this.clock - k.scold < SCOLD_GAP) return;
-    k.caught = true;
-    const ok = s.police.inspect((P) => {
-      this.#log('police_visit', why === 'hit' ? '行員以防身用品攻擊到場員警' : '員警當場看到行員開槍', { who: 'police' });
-      if (s.bossAway) return this.#scold(P);
-      P.seq([() => P.say(0, lines('copSaw')[0]), 3.4, () => P.say(0, lines('copTake')[0]), () => P.arrest('在員警面前使用防身用品，隨同返所說明')]);
-    }, { force: true });
-    if (!ok) k.caught = false; else k.state = 'onsite';
+    if (s.phase !== 'shift') return;
+    if (s.police.pursue(3, why === 'hit' ? '行員以防身用品攻擊到場員警' : '員警當場看到行員開槍')) this.#onsite();
   }
+  #onsite() { this.cops.state = 'onsite'; this.cops.seen = this.count.ended; }
   // 被警鈴叫來、正在陪搶匪等叫號的員警（absurd/robber.js）：看到你開槍就不陪了，由派出所那一套接手處理你
   #adopt() { const s = this.s; if (s.phase === 'shift' && !s.police.officers.length) { const list = s.absurd?.handOver() ?? []; if (list.length) s.police.adopt(list); } }
-  // 「襄理今天請假」：只唸不抓
-  #scold(P) {
-    const k = this.cops, C = lines('copChill');
-    P.seq([() => P.say(0, C[0]), 3.6, () => P.say(0, C[1]), () => this.#log('wp_police_scold', '員警口頭告誡：防身用品請收好'), 3, () => { k.scold = this.clock; k.caught = false; P.leave(); }]);
-  }
   #inspect() {
-    const s = this.s, k = this.cops;
+    const s = this.s, n = this.visible();
+    // 地上有人躺著、你手上還拿著武器：不是來問話的，拔槍衝進來
+    if (n > 0 || this.w.cur) return s.police.pursue(3, n ? `有人報案，員警到場時大廳還躺著 ${n} 位` : '有人報案說銀行裡有槍聲，行員手上還拿著武器');
     return s.police.inspect((P) => {
       this.count.visits++;
       this.#log('police_visit', '派出所員警到場：有人報案說銀行裡有槍聲', { who: 'police' });
-      const found = () => {
-        const n = this.visible();
-        if (s.bossAway) { P.seq([() => P.say(0, lines('copFound')[0]), 3.2, () => this.#scold(P)]); return; }
-        P.seq([() => P.say(0, lines('copFound')[0]), 3.4, () => P.say(0, lines('copTake')[0]), () => P.arrest(`員警於大廳發現待保管客人 ${n} 位，行員隨同返所說明`)]);
-      };
+      const found = () => { P.say(0, lines('copFound')[0]); P.arrest(`員警於大廳發現待保管客人 ${this.visible()} 位`); };
       if (this.visible() > 0) return found();
       // 地上是乾淨的：巡一圈，警衛和珮珮姐幫忙裝沒事
       const g = s.guard, wet = this.wet.length > 0;
@@ -520,7 +509,10 @@ export class Aftermath {
     }, { spots: [new THREE.Vector3(0.6, 0, -5.6), new THREE.Vector3(1.7, 0, -6.3)] });
   }
   // shift.js 的提示條：警察快到了，還有幾具
+  // 有人報警了，或員警還在：躲的地方這時候才點得到（chase.js）
+  get expecting() { return this.cops.state !== 'idle'; }
   goal() {
+    const cg = this.s.police.chase?.goal(); if (cg) return cg;
     const k = this.cops, n = this.visible();
     if (k.state === 'coming' && k.eta - this.clock <= POLICE_WARN) {
       return { goal: n ? `警察快到了，還有 ${n} 具沒處理` : '警察快到了，地上是乾淨的', icon: '🚨', kind: 'alert', onTap: n ? () => this.callGuard(true) : null };
@@ -661,6 +653,7 @@ export class Aftermath {
   // ---------- 自己拖 ----------
   // 點到地上的人：按一下叫警衛，按住拖著走
   use(h) {
+    if (h?.id?.startsWith('wp:hide:')) { this.s.police.chase?.hide(h.id.slice(8)); return true; }
     if (h?.id !== 'wp:body') return false;
     const corpse = h.obj?.userData.corpse; if (!corpse) return true;
     this.press = { corpse, t: 0 };
@@ -745,12 +738,12 @@ export class Aftermath {
     else if (k.state === 'called') {
       if ((k.t -= dt) <= 0) {
         k.state = 'coming'; k.siren = false;
-        k.eta = Math.max(this.clock + rnd(...POLICE_ETA), rnd(...POLICE_EARLIEST), k.left + POLICE_REVISIT);
+        k.eta = Math.max(this.clock + rnd(...policeEta(this.count.ended - (k.seen ?? 0))), this.count.ended > (k.seen ?? 0) ? 0 : k.left + POLICE_REVISIT);
         this.#log('wp_report', '民眾於騎樓撥打 110：銀行裡有槍聲', { who: '民眾' });
       }
     } else if (k.state === 'coming') {
-      if (this.clock >= k.eta) { if (this.#inspect()) k.state = 'onsite'; else k.eta = this.clock + 3; }
-    } else if (k.state === 'onsite' && !s.police.present && !s.police.job) { k.state = 'idle'; k.left = this.clock; k.caught = false; }
+      if (s.police.chasing) k.state = 'onsite'; else if (this.clock >= k.eta) { if (this.#inspect()) this.#onsite(); else k.eta = this.clock + 3; }
+    } else if (k.state === 'onsite' && !s.police.present && !s.police.job) { k.state = 'idle'; k.left = this.clock; }
   }
 
   // 測試、截圖工具用

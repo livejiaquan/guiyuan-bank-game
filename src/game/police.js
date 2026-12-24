@@ -13,7 +13,7 @@ const V = (x, z) => new THREE.Vector3(x, 0, z);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const START = 14 * 60;
-const NAMES = ['陳警員', '吳警員'];
+const NAMES = ['陳警員', '吳警員', '林警員', '許警員'];
 const SPAWN = [V(-0.3, -18.6), V(0.9, -19.4)];
 const DOOR = V(-0.3, -13.2);
 // 大廳中間有一排長椅，走左邊繞過去
@@ -39,10 +39,13 @@ export class Police {
     this.stage = new Stage();
     this.stage.route = (from, points) => this.s.crowd?.aroundBelts?.(from, points); // 進出大廳不穿過紅龍
     this.officers = [];
+    this.chase = null; // 追捕（chase.js）延後載入；還沒載好之前有人要追，先記在 wantChase
+    import('./chase.js').then((m) => { this.chase = new m.Chase(this); if (this.wantChase) this.pursue(...this.wantChase); });
     this.reset();
   }
 
   reset() {
+    this.chase?.reset(); this.wantChase = null; this.strikes = 0; this.strikesSeen = 0;
     this.#removeAll();
     this.stage.reset();
     this.bell?.stop?.(0.1); this.bell = null;
@@ -71,6 +74,20 @@ export class Police {
     const near = (p) => Math.abs(p.z + 14) < 2.4 && Math.abs(p.x) < 2.8;
     return this.officers.some((o) => near(o.group.position)) || (this.mule ? near(this.mule.walker.person.group.position) : false);
   }
+
+  // ---------- 追捕 ----------
+  // lv 2：對人動手第二次以上，跑進來抓你；lv 3：開槍、有人倒下、打員警，拔槍衝進來。現在排不進去回 false
+  pursue(lv, why = '') {
+    if (this.s.phase !== 'shift' && this.s.phase !== 'closing') return false;
+    if (!this.chase) { this.wantChase = [lv, why]; return true; }
+    this.strikesSeen = this.strikes;
+    return this.chase.start(lv, why);
+  }
+  get chasing() { return !!(this.chase?.on || this.chase?.locked); }
+  takeOver() { this.#cancelJob(); this.#unfreeze(); this.bell?.stop?.(0.2); this.bell = null; this.holdSvc = null; this.calls = []; }
+  removeOfficer(o) { this.#remove(o); if (!this.officers.length) this.present = false; }
+  // 今天已經處理過你一次，之後又對人動手：不再用講的
+  get #fedUp() { return this.level >= 1 && this.strikes >= 2 && this.strikes > this.strikesSeen; }
 
   #spawn(n = 1) {
     n = Math.min(2, n);
@@ -140,10 +157,13 @@ export class Police {
     this.time += dt;
     const s = this.s;
     for (const o of this.officers) o.update(dt, t);
+    this.chase?.afterPeople();
     if (this.mule) this.mule.walker.update(dt, t);
     this.stage.tick(dt, s.camera.position);
+    this.chase?.tick(dt);
+    if (this.chasing) return;
     if (s.phase === 'ended') return;
-    if (s.phase === 'audit') { if (this.officers.length || this.job) this.#abort(); return; }
+    if (s.phase === 'audit') { this.chase?.comeback != null && (this.chase.comeback = null); if (this.officers.length || this.job) this.#abort(); return; }
     if (this.holdSvc) {
       if (s.svc === this.holdSvc && s.svc.arrived) s.svc.patience = Math.max(s.svc.patience, 0.7); // 等警察來的時候客人不會走
       else this.holdSvc = null;
@@ -238,13 +258,13 @@ export class Police {
   }
 
   // 今天對人動手了（直接丟中、蓋章在額頭、弄哭弱勢的人、鐵門壓到人）：之後警察可以一路處理到帶走
-  struckPerson() { this.struck = true; }
+  struckPerson() { this.struck = true; if (this.time - (this.struckAt ?? -9) > 2) this.strikes++; this.struckAt = this.time; } // 同一下打到好幾個人只算一次
 
   // ---------- 有人報警 ----------
   // reason：'report'（客人打 110）、'guard'（警衛用對講機）、'hurt'（欺負老人家，jump 直接跳一級）
   call(reason, { who = '', text = '', jump = 0, delay, elder = false } = {}) {
     const s = this.s;
-    if (reason === 'hurt') this.struck = true;
+    if (reason === 'hurt') this.struckPerson();
     if (s.phase !== 'shift' || this.holding) return;
     if (this.present) {
       const soon = s.minutes - this.lastVisitMin < VISIT_GAP_MIN; // 這一趟已經處理過你，現場只會再喊一聲
@@ -260,6 +280,7 @@ export class Police {
 
   #report(call) {
     const s = this.s;
+    if (this.#fedUp && this.pursue(2, call.text)) return;
     const job = this.job = { type: 'report', call };
     s.audio.play('police_siren_far', { at: { x: 4, y: 2, z: -22 } });
     job.seq = this.stage.seq([
@@ -269,7 +290,7 @@ export class Police {
         s.audio.play('walkie_talkie', { at: { x: 0, y: 1.5, z: -15 }, volume: 0.8 });
         this.#spawn(this.level >= 1 || call.jump ? 2 : 1);
       },
-      (next) => this.#walkIn(AT_COUNTER, { speed: 2.1 }, next),
+      (next) => this.#walkIn(AT_COUNTER, { speed: 2.6 }, next), // 快步走過來
       () => this.#ladder(job.call),
     ]);
   }
@@ -294,6 +315,7 @@ export class Police {
       return;
     }
     this.lastEsc = this.time;
+    if (this.#fedUp && this.pursue(2, '員警當場看到你又對人動手')) return;
     this.#cancelJob();
     this.#unfreeze();
     const job = this.job = { type: 'report', call: { onSite: true, jump: fragile ? 1 : 0, who, text: text || (report ? '有人當場跟員警說你丟人' : `員警當場看到你${fragile ? '欺負客人' : '拿東西丟人'}`) } };
@@ -312,16 +334,18 @@ export class Police {
   hit(person, kind, dir, direct = true) {
     const i = Math.max(0, this.officers.indexOf(person));
     person.hit?.(dir, 0.8);
+    if (this.chase?.on) { if (direct) { this.hits++; this.chase.hit(person, ['stamp', 'coinbag', 'reject_stamp', 'orange'].includes(kind) ? 1.6 : 1); } return; }
     if (!direct) { // 彈過去的不算故意丟警察：當成他人在現場看到你亂丟
       this.ledger.log('throw_hit', `丟出去的${OBJ_NAME[kind] ?? '東西'}彈到${NAMES[i]}身上`, { who: 'police', obj: kind, boss: 1 });
       this.s.witness('throw_hit', person.group.position, { radius: 10 });
       return this.incident({ who: NAMES[i] });
     }
-    this.struck = true;
+    this.struckPerson();
     this.hits++;
     this.ledger.log('throw_hit', `用${OBJ_NAME[kind] ?? '東西'}丟中${NAMES[i]}`, { who: 'police', obj: kind, boss: 3 });
     this.s.witness('throw_hit', person.group.position, { radius: 10 });
     if (this.holding) return;
+    if ((this.hits >= 2 || this.level >= 1) && this.pursue(2, `拿東西丟${NAMES[i]}`)) return; // 丟警察第二次，或已經被處理過：直接上來抓
     if (this.s.minutes - this.lastVisitMin < VISIT_GAP_MIN) { // 這一趟已經處理過你：一趟只升一級，這筆記著，下一趟再算
       if (this.time - this.lastEsc >= 9) { this.lastEsc = this.time; this.stage.watch(person, 8); this.#say(person, NAMES[i], '……你剛剛，是丟我嗎？', false); }
       if (this.s.phase === 'shift' && !this.calls.some((c) => c.type === 'report')) this.calls.push({ type: 'report', at: this.lastVisitMin + VISIT_GAP_MIN, reason: 'report', who: NAMES[i], text: `拿東西丟${NAMES[i]}`, jump: 1, assault: true });
@@ -354,7 +378,7 @@ export class Police {
       walk: (i, points, cb) => (this.officers[i] ? this.stage.move(this.officers[i], points, 1.6, cb, 'idle') : cb?.()),
       seq: (steps) => { job.seq?.cancel(); return (job.seq = this.stage.seq(steps)); },
       leave: () => this.#leave(),
-      arrest: (text) => { this.holding = true; this.level = 3; this.ledger.log('police_arrest', text, { boss: 3 }); this.stage.later(4.4, () => s.endNow?.('arrested')); },
+      arrest: (text) => this.pursue(3, text),
     };
     const go = () => { if (this.job !== job) return; this.visits++; this.lastVisitMin = s.minutes; for (const o of this.officers) { faceTo(o, s.camera.position); this.stage.watch(o, 12); } run(kit); };
     if (this.officers.length) { this.#walkIn(spots, { speed: 2.4 }, go); return true; }
@@ -381,7 +405,9 @@ export class Police {
     this.lastEsc = this.time;
     // 一次只升一級：再誇張也要第三次到場才帶走，不然亂玩兩三分鐘就結束了。沒對人動手的話停在抄資料
     // 「襄理今天請假」是給人純惡搞的：就算對人動手，也停在抄資料，一定玩得到打烊
-    this.level = Math.min(this.struck && !s.bossAway ? 3 : PROPERTY_MAX_LEVEL, this.level + 1);
+    if (this.struck && this.level >= PROPERTY_MAX_LEVEL && this.pursue(2, call.text)) return;
+    this.strikesSeen = this.strikes;
+    this.level = Math.min(PROPERTY_MAX_LEVEL, this.level + 1);
     this.lastVisitMin = s.minutes;
     const lv = this.level;
     this.visits++;
@@ -395,7 +421,9 @@ export class Police {
     if (lv === 1) {
       job.seq = this.stage.seq([
         () => this.#osay(0, open),
-        4.8,
+        2.2,
+        () => this.#osay(0, '手先放桌上，我看得到的地方。'),
+        3.0,
         () => this.r.bossComes('警察來了', '警察先生不好意思，是我們管教不周，內部一定檢討……', null),
         () => { act(a, 'point_down', 'talk'); this.#say(a, NAMES[0], '這次先口頭勸導。客人再怎麼樣，東西不能丟，好不好？'); },
         () => this.ledger.log('police_warn', '員警口頭勸導：客人再怎麼樣，東西不能丟'), // 襄理已經出來鞠躬了，這一筆不再另外算
@@ -418,16 +446,6 @@ export class Police {
         () => this.#osay(0, '我講白一點。再有下一次，就是請你回所裡說明了。'),
         4.6,
         () => this.#leave(),
-      ]);
-    } else {
-      this.holding = true;
-      job.seq = this.stage.seq([
-        () => this.#osay(0, open),
-        4.0,
-        () => { act(a, 'point_down', 'angry_point'); this.#say(a, NAMES[0], '東西放著。麻煩你跟我們回派出所，做個筆錄。'); if (b) act(b, 'hands_hips', 'arms_crossed'); },
-        () => this.ledger.log('police_arrest', '被員警帶回派出所做筆錄', { boss: 3 }),
-        4.4,
-        () => { s.endNow?.('arrested'); },
       ]);
     }
   }
