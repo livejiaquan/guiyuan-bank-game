@@ -4,12 +4,21 @@
   "arc": null,
   "needs": [],
   "weight": 1,
+  "start": "open",
   "cast": {
-    "npc": {"name": "什麼都怪政府阿伯", "look": {"arch": "uncle", "outfit": "計程車背心、毛巾掛脖子", "prop": "保溫瓶"}, "voice": "Charon", "persona": "六十二歲男性，開計程車三十年。聲音低、沙，國語帶自然台灣國語，像廣播節目主持人，自問自答，越講越大聲。"},
+    "npc": {"name": "什麼都怪政府阿伯", "look": {"arch":"uncle","outfit":"計程車背心、毛巾掛脖子","prop":"保溫瓶"}, "voice": "Charon", "persona": "六十二歲男性，開計程車三十年。聲音低、沙，國語帶自然台灣國語，像廣播節目主持人，自問自答，越講越大聲。"},
     "crowd": {"name": "排隊的阿姨", "voice": "Vindemiatrix", "persona": "五十多歲女性，等候區的客人。國語帶自然台灣腔，嗓門亮，愛接話，看熱鬧不嫌事大。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，存還是領", "who": "you", "say": "您好，請問要存還是領？", "how": "標準笑容", "tone": "polite", "to": "deposit"},
+        {"label": "號碼牌呢", "who": "you", "say": "號碼牌呢？沒有就後面。", "how": "手指往後比", "tone": "blunt", "to": "a"},
+        {"label": "又要罵政府？", "who": "you", "say": "又要罵政府？您上次投給誰？", "how": "筆放下，等他答", "tone": "snarky", "to": "vote"}
+      ],
+      "silence": "radio"
+    },
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "利率降了？都是政府害的！", "how": "對著利率牌罵，毛巾往肩上一甩", "mood": "angry", "vol": "loud", "cam": "push", "act": "jab"},
@@ -18,31 +27,21 @@
       ],
       "choices": [
         {"label": "那您存還是領", "who": "you", "say": "那您今天，要存還是領？", "how": "音量平平，把他拉回窗口", "tone": "polite", "to": "deposit"},
-        {"label": "政府真的很忙", "who": "you", "say": "政府今天，真的很忙。", "how": "點頭附和，語氣很同情", "tone": "snarky", "to": "busy"}
+        {"label": "政府真的很忙", "who": "you", "say": "政府今天，真的很忙。", "how": "點頭附和，語氣很同情", "tone": "snarky", "to": "minister"}
       ],
-      "silence": "radio"
+      "silence": "riot"
     },
     "deposit": {
       "lines": [
         {"id": "deposit_1", "who": "npc", "text": "存。油價又漲，都是……", "how": "數鈔票，講一半等你接", "mood": "neutral", "vol": "normal"},
-        {"id": "deposit_2", "who": "crowd", "text": "政府害的！", "how": "合唱一樣接上去，很過癮", "mood": "cheerful", "vol": "shout", "cam": "two"}
+        {"id": "deposit_2", "who": "crowd", "text": "政府害的！", "how": "合唱一樣接上去，很過癮", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "deposit_3", "who": "npc", "text": "這疊給我存！手腳快一點！", "how": "橡皮筋綁的鈔票直接丟到你胸口", "mood": "angry", "vol": "loud", "cam": "wide", "act": "throw_at_you"}
       ],
       "choices": [
-        {"label": "那這張破掉的呢", "who": "you", "say": "這張破掉的，也是嗎？", "how": "舉起一張缺角的鈔票", "tone": "deadpan", "to": "torn"},
+        {"label": "那這張破掉的呢", "who": "you", "say": "這張破掉的，也是嗎？", "how": "舉起一張缺角的鈔票", "tone": "deadpan", "to": "torn2"},
         {"label": "您投給誰", "who": "you", "say": "那您上次，投給誰？", "how": "很輕地問，像在問生日", "tone": "blunt", "to": "vote"}
       ],
-      "silence": "mum"
-    },
-    "busy": {
-      "lines": [
-        {"id": "busy_1", "who": "npc", "text": "你這个小姐，有國際觀！", "how": "拍桌，相見恨晚", "mood": "smug", "vol": "loud", "cam": "close"},
-        {"id": "busy_2", "who": "npc", "text": "我開車三十年，國家大事，我最清楚！", "how": "壓低聲線，廣播主持人上身", "mood": "neutral", "vol": "normal"}
-      ],
-      "choices": [
-        {"label": "您載過大官嗎", "who": "you", "say": "您有載過大官嗎？", "how": "配合地托著下巴，等故事", "tone": "warm", "to": "minister"},
-        {"label": "您投給誰", "who": "you", "say": "那您上次，投給誰？", "how": "很輕地問，像在問生日", "tone": "blunt", "to": "vote"}
-      ],
-      "silence": "mum"
+      "silence": "riot"
     },
     "radio": {
       "lines": [
@@ -51,21 +50,9 @@
       ],
       "choices": [
         {"label": "我要叩應", "who": "you", "say": "叩應。請問主持人，投給誰？", "how": "拿起電話，貼著耳朵，看著他", "tone": "snarky", "to": "vote"},
-        {"label": "先辦業務", "who": "you", "say": "主持人，您這張鈔票破了。", "how": "把那張缺角的鈔票舉起來", "tone": "polite", "to": "torn"}
+        {"label": "先辦業務", "who": "you", "say": "主持人，您這張鈔票破了。", "how": "把那張缺角的鈔票舉起來", "tone": "polite", "to": "torn2"}
       ],
-      "silence": "mum"
-    },
-    "torn": {
-      "lines": [
-        {"id": "torn_1", "who": "npc", "text": "你看！連印錢都印成這樣！政府……", "how": "抓到鐵證，舉高給全場看", "mood": "angry", "vol": "loud", "cam": "push"},
-        {"id": "torn_2", "who": "crowd", "text": "那是檳榔汁吧。", "how": "湊過去看，聞一下", "mood": "neutral", "vol": "normal", "cam": "two"},
-        {"id": "torn_3", "who": "npc", "text": "……那個。", "say": "<throat-clearing> 那個。", "how": "張開嘴，沒有聲音，把嘴巴擦一下", "mood": "scared", "vol": "normal", "cam": "two"}
-      ],
-      "choices": [
-        {"label": "誰家的檳榔", "who": "you", "say": "那，是誰的檳榔？", "how": "慢慢問，把鈔票翻面", "tone": "snarky", "to": "betel"},
-        {"label": "您投給誰", "who": "you", "say": "沒關係。您上次投給誰？", "how": "換一題，更狠的", "tone": "blunt", "to": "vote"}
-      ],
-      "silence": "mum"
+      "silence": "riot"
     },
     "minister": {
       "lines": [
@@ -76,61 +63,91 @@
         {"label": "他有付錢嗎", "who": "you", "say": "那車錢，他有付嗎？", "how": "抓重點，往前靠", "tone": "snarky", "to": "toll"},
         {"label": "您投給誰", "who": "you", "say": "那您後來，投給他嗎？", "how": "順著問，沒有惡意，有陷阱", "tone": "blunt", "to": "vote"}
       ],
-      "silence": "mum"
-    },
-    "vote": {
-      "lines": [
-        {"id": "vote_1", "who": "npc", "text": "投票喔……", "say": "<throat-clearing> 投票喔。", "how": "清喉嚨，看左看右，毛巾擦汗", "mood": "scared", "vol": "low", "cam": "close"},
-        {"id": "vote_2", "who": "npc", "text": "我那天，睡過頭。沒去。", "how": "講得很快，想混過去", "mood": "neutral", "vol": "normal"},
-        {"id": "vote_3", "who": "crowd", "text": "沒去投你罵什麼罵！", "how": "全大廳爆炸，椅子往後倒", "mood": "furious", "vol": "shout", "cam": "two", "act": "jab"},
-        {"id": "vote_4", "who": "npc", "text": "那也是政府害的！投票日為什麼要放假！放假我就睡著啦！", "how": "越吼越順，竟然被他圓回來了", "mood": "furious", "vol": "shout", "cam": "two"},
-        {"id": "vote_5", "who": "crowd", "text": "……好像有道理欸！", "how": "愣一下，被說服，也開始罵", "mood": "angry", "vol": "shout", "cam": "two"}
-      ],
-      "end": {"outcome": "stay_loud", "log": "來賓說明其未投票之責任歸屬，大廳民眾轉為支持，現場聲援政府放假太多。"}
+      "silence": "riot"
     },
     "toll": {
       "lines": [
         {"id": "toll_1", "who": "npc", "text": "沒有！他說他沒帶零錢！", "how": "積怨八年，終於有人問", "mood": "furious", "vol": "shout", "cam": "push", "act": "pound"},
-        {"id": "toll_2", "who": "npc", "text": "兩百三十五塊！我記到現在！", "how": "從皮夾掏出一張泛黃的收據，拍在桌上", "mood": "furious", "vol": "shout"},
-        {"id": "toll_3", "who": "crowd", "text": "去跟他要啦！我們陪你去！", "how": "站起來，包包都揹好了", "mood": "cheerful", "vol": "shout", "cam": "two"},
-        {"id": "toll_4", "who": "guard", "text": "大家……門要用推的。", "how": "被人潮擠到牆邊，扶著門", "mood": "scared", "vol": "normal", "cam": "wide"}
+        {"id": "toll_r2", "who": "npc", "text": "他沒付，你們銀行替他付。", "how": "手心朝上，伸到你面前", "mood": "furious", "vol": "low", "cam": "close"}
       ],
-      "end": {"outcome": "left_loud", "log": "來賓率領民眾十餘人，前往追討八年前車資二百三十五元。"}
+      "choices": [
+        {"label": "您找他，別找我", "who": "you", "say": "冤有頭。您載他，沒有載我。", "how": "把他的手推回去", "tone": "blunt", "to": "war"},
+        {"label": "兩百三十五，寫借據", "who": "you", "say": "兩百三十五？那您幫我寫借據。", "how": "紙筆遞過去，公事公辦", "tone": "deadpan", "to": "back"}
+      ],
+      "silence": "riot"
     },
-    "betel": {
+    "torn2": {
       "lines": [
-        {"id": "betel_1", "who": "npc", "text": "……我的。", "how": "很小聲，用毛巾擦那張鈔票", "mood": "scared", "vol": "low", "cam": "close"},
-        {"id": "betel_2", "who": "npc", "text": "可是會吃檳榔，是因為要熬夜開車。", "how": "開始鋪陳，聲音恢復", "mood": "neutral", "vol": "normal"},
-        {"id": "betel_3", "who": "npc", "text": "要熬夜開車，是因為油價貴！", "how": "眼睛亮了，路找到了", "mood": "neutral", "vol": "loud"},
-        {"id": "betel_4", "who": "crowd", "text": "油價貴，是因為！", "how": "整個大廳拍著椅子等", "mood": "cheerful", "vol": "shout", "cam": "two"},
-        {"id": "betel_5", "who": "npc", "text": "政府害的！", "how": "雙手高舉，全場歡呼，像進球", "mood": "cheerful", "vol": "shout", "cam": "push", "act": "cheer"}
+        {"id": "torn_1", "who": "npc", "text": "你看！連印錢都印成這樣！政府……", "how": "抓到鐵證，舉高給全場看", "mood": "angry", "vol": "loud", "cam": "push"},
+        {"id": "torn_2", "who": "crowd", "text": "那是檳榔汁吧。", "how": "湊過去看，聞一下", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "torn2_3", "who": "npc", "text": "你吐的！你剛剛偷吐的！", "how": "嘴裡還在嚼，紅紅的手指著你", "mood": "furious", "vol": "shout", "cam": "push", "act": "jab"}
       ],
-      "end": {"outcome": "stay_loud", "log": "來賓以三段論證說明鈔票污損之責任歸屬，獲全場起立鼓掌。破損鈔票依規定兌換。"}
+      "choices": [
+        {"label": "您嘴巴還在嚼", "who": "you", "say": "我不吃檳榔。您嘴巴還在嚼。", "how": "指指他的嘴角", "tone": "snarky", "to": "war"},
+        {"label": "簽名，寫誰吐的", "who": "you", "say": "依規定換。先寫，是誰吐的。", "how": "表格推過去，筆放正", "tone": "deadpan", "to": "back"}
+      ],
+      "silence": "riot"
     },
-    "mum": {
+    "vote": {
       "lines": [
-        {"id": "mum_1", "who": "npc", "text": "……你怎麼都不罵？", "how": "自己罵得很累，停下來喘", "mood": "neutral", "vol": "normal", "cam": "close"},
-        {"id": "mum_2", "who": "npc", "text": "你們這一代，就是太安靜，才會被政府害。", "how": "語重心長，搖頭", "mood": "complain", "vol": "normal"},
-        {"id": "mum_3", "who": "you", "text": "我昨天加班到十點。", "how": "很平", "mood": "neutral", "vol": "low"},
-        {"id": "mum_4", "who": "npc", "text": "這個就真的是！真的是！", "how": "拍桌站起來，氣到講不出下兩個字", "mood": "furious", "vol": "shout", "cam": "push", "act": "pound"},
-        {"id": "mum_5", "who": "crowd", "text": "政府害的！", "how": "幫他接完", "mood": "cheerful", "vol": "shout", "cam": "two"}
+        {"id": "vote_1", "who": "npc", "text": "投票喔……", "say": "<throat-clearing> 投票喔。", "how": "清喉嚨，看左看右，毛巾擦汗", "mood": "scared", "vol": "low", "cam": "close"},
+        {"id": "vote_2", "who": "npc", "text": "我那天，睡過頭。沒去。", "how": "講得很快，想混過去", "mood": "angry", "vol": "normal"},
+        {"id": "vote_3", "who": "crowd", "text": "沒去投你罵什麼罵！", "how": "全大廳爆炸，椅子往後倒", "mood": "furious", "vol": "shout", "cam": "two", "act": "jab"},
+        {"id": "vote_4", "who": "npc", "text": "那也是政府害的！投票日為什麼要放假！放假我就睡著啦！", "how": "越吼越順，竟然被他圓回來了", "mood": "furious", "vol": "shout", "cam": "two"}
       ],
-      "end": {"outcome": "stay_served", "log": "來賓就承辦行員之加班時數表示憤慨，責任歸屬同前。"}
+      "choices": [
+        {"label": "所以是你自己害的", "who": "you", "say": "所以，是您自己害的。", "how": "兩手一攤", "tone": "snarky", "to": "war"},
+        {"label": "請大家評評理", "who": "you", "say": "請大家評評理。沒投的舉手。", "how": "站起來，對著大廳", "tone": "polite", "to": "shame"}
+      ],
+      "silence": "riot"
+    },
+    "riot": {
+      "lines": [
+        {"id": "riot_1", "who": "npc", "text": "大家聽我講！手續費不要繳！", "how": "站上椅子，保溫瓶當麥克風", "mood": "furious", "vol": "shout", "cam": "wide", "act": "call_crowd"},
+        {"id": "riot_2", "who": "crowd", "text": "對！不要繳！", "how": "一呼百應，大廳全部站起來", "mood": "angry", "vol": "shout", "cam": "two"},
+        {"id": "riot_3", "who": "boss", "text": "免收！今天全部免收！", "how": "從門縫伸出一隻手投降", "mood": "scared", "vol": "shout", "cam": "two"},
+        {"id": "riot_4", "who": "npc", "text": "學起來。會吵的，就有糖吃。", "how": "跳下來，拍拍你的臉", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}
+      ],
+      "end": {"outcome": "win_waive", "log": "本日手續費全面免收。來賓表示明日將爭取利息加倍。"}
+    },
+    "war": {
+      "lines": [
+        {"id": "war_1", "who": "npc", "text": "少年仔，你是政府派來的？", "how": "眼睛瞇成一條線，保溫瓶拿起來", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "war_2", "who": "you", "text": "政府沒有這麼低薪。", "how": "攤開自己的薪水單", "mood": "neutral", "vol": "normal"},
+        {"id": "war_3", "who": "npc", "text": "那就打到你們有感！", "how": "保溫瓶往櫃檯猛敲，一下比一下近", "mood": "furious", "vol": "shout", "cam": "push", "act": "slam"}
+      ],
+      "end": {"outcome": "war_gov", "log": "來賓以保溫瓶反映施政意見，受理單位為三號窗口。"}
+    },
+    "back": {
+      "lines": [
+        {"id": "back_1", "who": "npc", "text": "不辦了！我叫車隊來！", "how": "一把掃掉表格，車鑰匙甩得噹噹響", "mood": "furious", "vol": "shout", "cam": "wide", "act": "sweep"},
+        {"id": "back_2", "who": "npc", "text": "三十台，喇叭按到你下班。", "how": "比了一個按喇叭的手勢，慢慢按", "mood": "smug", "vol": "low", "cam": "close"}
+      ],
+      "end": {"outcome": "back_taxi", "log": "來賓離去，並預告三十輛計程車將於營業時間內鳴笛致意。"}
+    },
+    "shame": {
+      "lines": [
+        {"id": "shame_1", "who": "crowd", "text": "我有投！我們整排都有投！", "how": "一排人全部舉手，像小學生", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "shame_2", "who": "npc", "text": "……我是，用睡覺抗議。", "how": "聲音忽然很小", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "shame_3", "who": "guard", "text": "我站大夜都有去投欸！", "how": "全大廳噓聲加笑聲", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "shame_4", "who": "npc", "text": "你們都被收買了！我不載你們！", "how": "惱羞，走到門口還被自動門夾到", "mood": "furious", "vol": "shout", "cam": "wide"}
+      ],
+      "end": {"outcome": "left_shamed", "log": "經現場舉手表決，未投票者計一人。來賓宣布今後不搭載在場所有民眾。"}
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "你看！現在行員都會打人！", "how": "指著你，對大廳喊", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
-      {"id": "hit_2", "who": "crowd", "text": "政府害的！", "how": "全場齊聲，已經養成習慣", "mood": "cheerful", "vol": "shout", "cam": "two"}
-    ],
-    "end": {"outcome": "stay_hit", "log": "來賓遭物品擊中，責任歸屬同前。"}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "你看！現在行員都會打人！", "how": "指著你，對大廳喊", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
+        {"id": "hit_2", "who": "crowd", "text": "政府害的！", "how": "全場齊聲，已經養成習慣", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "hit_3", "who": "npc", "text": "今天換老百姓打回去！", "how": "保溫瓶當鼓槌，一下一下往你這邊敲過來", "mood": "furious", "vol": "shout", "cam": "push", "act": "slam"}
+      ],
+      "end": {"outcome": "war_hit", "log": "來賓遭物品擊中，責任歸屬同前，惟改向行員求償。"}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "走了？不敢面對啊。跟政府一樣。", "how": "對旁邊的人分析", "mood": "neutral", "vol": "normal", "cam": "wide"},
-      {"id": "leave_2", "who": "crowd", "text": "她去裝水。", "how": "看著茶水間", "mood": "neutral", "vol": "normal", "cam": "two"},
-      {"id": "leave_3", "who": "npc", "text": "水費也漲了。都是……", "how": "停住，等全場接", "mood": "neutral", "vol": "normal", "cam": "two"}
-    ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員離席裝水，水費調漲之責任歸屬同前。"}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "走了？不敢面對啊。跟政府一樣。", "how": "對旁邊的人分析", "mood": "angry", "vol": "normal", "cam": "wide"},
+        {"id": "leave_r2", "who": "npc", "text": "政府跑得掉，你跑不掉！", "how": "拖鞋一脫，爬上櫃檯", "mood": "furious", "vol": "shout", "cam": "wide", "act": "climb"}
+      ],
+      "end": {"outcome": "war_leave", "log": "承辦行員離席，來賓翻越櫃檯追討，追討項目未明。"}
+    }
 }

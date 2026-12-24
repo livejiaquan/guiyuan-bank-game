@@ -7,7 +7,7 @@
   "todo": ["代辦開戶的實際規定（本人未到場可否辦理、需要哪些文件）待真櫃員校對"],
   "start": "open",
   "cast": {
-    "npc": {"name": "媽寶的媽", "look": {"arch":"auntie","outfit":"花襯衫、防曬袖套、大包包","prop":"兒童水壺"}, "voice": "Vindemiatrix", "persona": "六十多歲女性。聲音軟、碎、停不下來，國語帶自然台灣腔。對兒子的事什麼都大驚小怪，對別人的事什麼都直接問。是真的愛他，也真的不知道怎麼停。"},
+    "npc": {"name": "媽寶的媽", "look": {"arch":"auntie","outfit":"花襯衫、防曬袖套、大包包","prop":"兒童水壺"}, "voice": "Vindemiatrix", "persona": "六十多歲女性。聲音軟、碎、停不下來，國語帶自然台灣腔。對兒子像對三歲，對別人刻薄、直接、控制慾強，笑著使喚人。一扯到兒子就翻臉，嗓門變尖。"},
     "phone": {"name": "四十二歲的小朋友", "look": {"arch":"office","outfit":"襯衫、識別證","prop":"號碼牌"}, "voice": "Enceladus", "persona": "四十二歲男性，媽寶的媽的兒子。聲音低、穩、成熟，標準國語，語速慢。完全是正常的大人，早就習慣媽媽這樣，無奈裡有疼惜，從不對她大聲。"},
     "crowd": {"name": "排隊的先生", "voice": "Iapetus", "persona": "四十一歲男性，等候區的客人。聲音疲倦，國語帶一般台灣腔，像三天沒睡好，隨口插話。"}
   },
@@ -19,7 +19,7 @@
         {"label": "又幫兒子辦？", "who": "you", "say": "又幫兒子辦？他今年幾歲？", "how": "筆停下來，抬頭看她", "tone": "snarky", "to": "age"},
         {"label": "本人沒來不能辦", "who": "you", "say": "本人沒來，不能辦。", "how": "先講清楚，手按著表格", "tone": "blunt", "to": "must"}
       ],
-      "silence": "assess"
+      "silence": "a"
     },
     "a": {
       "lines": [
@@ -75,7 +75,8 @@
       ],
       "choices": [
         {"label": "先生您好", "who": "you", "say": "先生您好，請問要辦什麼？", "how": "越過媽媽看他，鬆一口氣，終於有大人來了", "tone": "polite", "to": "son"},
-        {"label": "弟弟好勇敢", "who": "you", "say": "哇，弟弟自己走進來，好勇敢喔。", "how": "幼兒園老師的聲音，對著四十二歲的男人", "tone": "snarky", "to": "war"}
+        {"label": "弟弟好勇敢", "who": "you", "say": "哇，弟弟自己走進來，好勇敢喔。", "how": "幼兒園老師的聲音，對著四十二歲的男人", "tone": "snarky", "to": "war"},
+        {"label": "請他自己跟您說", "who": "you", "say": "先生，您自己跟媽媽說。", "how": "椅子拉開，請後面那位過來", "tone": "polite", "to": "shame"}
       ],
       "silence": "proud"
     },
@@ -131,6 +132,16 @@
         {"id": "war_3", "who": "npc", "text": "你媽沒教你，我來教。", "how": "一把揪住你的領子，水壺舉起來", "mood": "furious", "vol": "low", "cam": "close", "act": "grab_tie"}
       ],
       "end": {"outcome": "war_mom", "log": "來賓代替承辦行員之母親進行管教，教具為兒童水壺。", "set": ["mama_met"]}
+    },
+    "shame": {
+      "lines": [
+        {"id": "shame_1", "who": "phone", "text": "媽，你昨天，幫我請了育嬰假。", "how": "平靜，站得直直的，全大廳都聽得到", "mood": "neutral", "vol": "normal"},
+        {"id": "shame_2", "who": "crowd", "text": "四十二歲，請育嬰假！哈哈哈！", "how": "笑到坐不住，後面整排跟著笑", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "shame_3", "who": "npc", "text": "笑什麼！他昨天流鼻水！", "how": "轉身罵大廳，越罵大家越笑", "mood": "angry", "vol": "shout", "cam": "two"},
+        {"id": "shame_4", "who": "phone", "text": "我自己抽號。你去外面等。", "how": "把水壺從她手上拿走", "mood": "neutral", "vol": "low"},
+        {"id": "shame_5", "who": "npc", "text": "都是這個行員帶壞的！我記住你！", "how": "被兒子推著走，還回頭指你", "mood": "furious", "vol": "shout", "cam": "push", "act": "jab"}
+      ],
+      "end": {"outcome": "left_shamed", "log": "本人到場並自行抽號。家屬於民眾笑聲中離去，認定責任歸屬為承辦行員。", "set": ["mama_met"]}
     }
   },
   "hit": {

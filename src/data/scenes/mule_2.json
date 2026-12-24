@@ -5,12 +5,21 @@
   "needs": ["mule_met"],
   "weight": 3,
   "todo": ["臨櫃通報可疑提領的實際步驟、誰去按警民連線，待真櫃員校對"],
+  "start": "open",
   "cast": {
-    "npc": {"name": "超不會演的車手", "look": {"arch": "student", "outfit": "新買的襯衫、吊牌沒剪", "prop": "一張摺了很多次的小抄"}, "voice": "Zubenelgenubi", "persona": "十九歲男性，叫阿凱。聲音軟、有點悶，國語帶一般台灣腔。完全不會說謊，照稿唸的時候像小學生朗讀，一離開稿子就結巴。沒有惡意，很聽話，聽錯人的話。演他的緊張和老實，不要演笨。"},
-    "phone": {"name": "電話裡的大哥", "voice": "Rasalgethi", "persona": "三十多歲男性，只從電話裡出現，有電話音質。聲音偏薄，語速快，對阿凱一直不耐煩，對外人會突然變得很有禮貌。越來越崩潰，但不要演成卡通壞人。"}
+    "npc": {"name": "超不會演的車手", "look": {"arch":"student","outfit":"新買的襯衫、吊牌沒剪","prop":"一張摺了很多次的小抄"}, "voice": "Zubenelgenubi", "persona": "十九歲男性，叫阿凱。聲音軟、有點悶，國語帶一般台灣腔。完全不會說謊，照稿唸的時候像小學生朗讀，一離開稿子就結巴。沒有惡意，很聽話，聽錯人的話。演他的緊張和老實，不要演笨。"},
+    "phone": {"name": "電話裡的大哥", "voice": "Rasalgethi", "persona": "三十多歲男性。聲音偏薄，語速快，是專門騙年輕人去當車手的人。對阿凱又罵又威脅，把人當工具；對外人會突然變得很有禮貌，那個禮貌比罵人還可怕。被戳破就翻臉放話，從不覺得自己有錯。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，又是你", "who": "you", "say": "您好。……又是你？", "how": "認出他，聲音放輕", "tone": "polite", "to": "a"},
+        {"label": "手機開擴音", "who": "you", "say": "手機開擴音，叫你哥自己講。", "how": "手伸過去，指著他耳朵邊的手機", "tone": "snarky", "to": "taunt"},
+        {"label": "八十萬，裝潢嘛", "who": "you", "say": "八十萬，裝潢嘛。馬上辦。", "how": "眨一下眼，演得很大聲", "tone": "deadpan", "to": "act"}
+      ],
+      "silence": "write"
+    },
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "你好，我要領八十萬。", "how": "這次沒有唸錯，講完自己鬆一口氣，偷偷有點驕傲", "mood": "polite", "vol": "normal", "cam": "push"},
@@ -77,9 +86,10 @@
         {"id": "stall_1", "who": "phone", "text": "兩個小時？你現在就給我出來！", "how": "嗓子拉高，破音", "mood": "scared", "vol": "loud"},
         {"id": "stall_2", "who": "npc", "text": "哥，你昨天說，做大事要有耐心。", "how": "很誠懇，把學到的還給他", "mood": "polite", "vol": "normal"},
         {"id": "stall_3", "who": "phone", "text": "……我說的大事，不是這個。", "how": "氣到沒力，像在跟自己講", "mood": "plead", "vol": "low"},
-        {"id": "stall_4", "who": "npc", "text": "我第一次讓他等欸。", "how": "轉回來對你，氣音，眼睛發亮", "mood": "cheerful", "vol": "whisper", "cam": "close"}
+        {"id": "stall_4", "who": "npc", "text": "我第一次讓他等欸。", "how": "轉回來對你，氣音，眼睛發亮", "mood": "cheerful", "vol": "whisper", "cam": "close"},
+        {"id": "stall_5", "who": "phone", "text": "你們兩個，我一個都不放過！", "how": "摔東西的聲音，後面還有狗在叫", "mood": "furious", "vol": "shout"}
       ],
-      "end": {"outcome": "left_stalled", "log": "來賓於窗口候辦期間，與電話中友人討論耐心之重要。未付款，已依規定通報。", "set": ["mule_2_done"], "later": {"after": 300, "scene": "mule_3"}}
+      "end": {"outcome": "left_stalled", "log": "來賓於窗口候辦期間，與電話中友人討論耐心之重要。該友人缺乏耐心。未付款，已依規定通報。", "set": ["mule_2_done"], "later": {"after":300,"scene":"mule_3"}}
     },
     "eat": {
       "lines": [
@@ -88,7 +98,7 @@
         {"id": "eat_3", "who": "npc", "text": "她有問啊。", "how": "停一下，第一次頂嘴，聲音不大", "mood": "angry", "vol": "low", "cam": "hold"},
         {"id": "eat_4", "who": "npc", "text": "你三個月，都沒問過。", "how": "講完自己也嚇一跳，把手機翻過去蓋在桌上", "mood": "neutral", "vol": "low"}
       ],
-      "end": {"outcome": "left_thinking", "log": "來賓自承尚未用餐，隨後主動將通話中之手機面朝下放置。未付款，已依規定通報。", "set": ["mule_trust", "mule_2_done"], "later": {"after": 300, "scene": "mule_3"}}
+      "end": {"outcome": "left_thinking", "log": "來賓自承尚未用餐，隨後主動將通話中之手機面朝下放置。未付款，已依規定通報。", "set": ["mule_trust","mule_2_done"], "later": {"after":300,"scene":"mule_3"}}
     },
     "police": {
       "lines": [
@@ -96,9 +106,10 @@
         {"id": "police_2", "who": "phone", "text": "你誰？", "how": "整個人繃住", "mood": "scared", "vol": "normal"},
         {"id": "police_3", "who": "guard", "text": "我阿龍啊，警衛。你哪位？", "how": "很老實地自我介紹", "mood": "neutral", "vol": "normal"},
         {"id": "police_4", "who": "phone", "text": "……打錯了。", "how": "停很久，硬擠出三個字", "mood": "scared", "vol": "low"},
-        {"id": "police_5", "who": "npc", "text": "哥，是你打給我的欸。", "how": "覺得要講公道話", "mood": "neutral", "vol": "normal", "cam": "close"}
+        {"id": "police_5", "who": "npc", "text": "哥，是你打給我的欸。", "how": "覺得要講公道話", "mood": "neutral", "vol": "normal", "cam": "close"},
+        {"id": "police_6", "who": "phone", "text": "……阿凱，你死定了。", "how": "壓低聲音，一個字一個字", "mood": "furious", "vol": "low"}
       ],
-      "end": {"outcome": "left_caught", "log": "電話中男子向警衛表示打錯電話，惟該通電話係由其撥出。未付款，已依規定通報。", "set": ["mule_2_done"], "later": {"after": 300, "scene": "mule_3"}}
+      "end": {"outcome": "left_caught", "log": "電話中男子向警衛表示打錯電話，隨後恐嚇來賓。未付款，已依規定通報，並安排員警陪同來賓離開。", "set": ["mule_2_done"], "later": {"after":300,"scene":"mule_3"}}
     },
     "table": {
       "lines": [
@@ -107,7 +118,7 @@
         {"id": "table_3", "who": "phone", "text": "去哪裡啊！你們到底在講什麼！", "how": "理智斷線，聽筒爆音", "mood": "furious", "vol": "shout"},
         {"id": "table_4", "who": "phone", "text": "你在那邊等！我自己過來！", "how": "撂狠話，講完才發現自己講了什麼", "mood": "furious", "vol": "loud"}
       ],
-      "end": {"outcome": "left_angry", "log": "電話中男子情緒激動，表示將親自到行。已依規定通報並予以歡迎。", "set": ["mule_2_done"], "later": {"after": 300, "scene": "mule_3"}}
+      "end": {"outcome": "left_angry", "log": "電話中男子情緒激動，表示將親自到行。已依規定通報並予以歡迎。", "set": ["mule_2_done"], "later": {"after":300,"scene":"mule_3"}}
     },
     "nameb": {
       "lines": [
@@ -116,39 +127,41 @@
         {"id": "nameb_3", "who": "npc", "text": "他姓蔡啦。", "how": "湊過來小聲更正，怕你表格寫錯", "mood": "whisper", "vol": "whisper", "cam": "close"},
         {"id": "nameb_4", "who": "phone", "text": "阿凱！", "how": "吼完才發現把阿凱的名字也講出去了", "mood": "furious", "vol": "shout"}
       ],
-      "end": {"outcome": "left_caught", "log": "電話中男子先後自稱王姓、陳姓，經來賓當場更正為蔡姓。已依規定通報。", "set": ["mule_2_done"], "later": {"after": 300, "scene": "mule_3"}}
+      "end": {"outcome": "left_caught", "log": "電話中男子先後自稱王姓、陳姓，經來賓當場更正為蔡姓。已依規定通報。", "set": ["mule_2_done"], "later": {"after":300,"scene":"mule_3"}}
     },
     "weather": {
       "lines": [
         {"id": "weather_1", "who": "phone", "text": "銀行放什麼氣象？", "how": "半信半疑，火氣被問號蓋掉", "mood": "angry", "vol": "normal"},
         {"id": "weather_2", "who": "you", "text": "柬埔寨，三十四度，晴時多雲。", "how": "主播的口氣，看著一面什麼都沒有的牆", "mood": "neutral", "vol": "normal"},
         {"id": "weather_3", "who": "npc", "text": "哥，那邊天氣很好欸。", "how": "真的替他高興", "mood": "cheerful", "vol": "normal", "cam": "close"},
-        {"id": "weather_4", "who": "phone", "text": "……我又不在那裡。", "how": "被繞進去，下意識說實話，說完立刻掛斷", "mood": "plead", "vol": "low"}
+        {"id": "weather_4", "who": "phone", "text": "……我又不在那裡。", "how": "被繞進去，下意識說實話，說完立刻掛斷", "mood": "plead", "vol": "low"},
+        {"id": "weather_5", "who": "phone", "text": "你套我話！我現在就過去找你！", "how": "三秒後才發現自己講了什麼，惱羞成怒", "mood": "furious", "vol": "shout"}
       ],
-      "end": {"outcome": "left_caught", "log": "電話中男子於收聽氣象後，不慎表示其人不在柬埔寨。未付款，已依規定通報。", "set": ["mule_2_done"], "later": {"after": 300, "scene": "mule_3"}}
+      "end": {"outcome": "left_caught", "log": "電話中男子於收聽氣象後，不慎表示其人不在柬埔寨，並揚言到行。未付款，已依規定通報。", "set": ["mule_2_done"], "later": {"after":300,"scene":"mule_3"}}
     },
     "mum": {
       "lines": [
         {"id": "mum_1", "who": "phone", "text": "喂？怎麼都沒聲音？是不是被抓了？", "how": "安靜太久，自己嚇自己，語速越來越快", "mood": "scared", "vol": "loud"},
         {"id": "mum_2", "who": "npc", "text": "他在怕欸。", "how": "摀住手機，氣音，像發現新大陸", "mood": "cheerful", "vol": "whisper", "cam": "close", "act": "cup"},
         {"id": "mum_3", "who": "phone", "text": "……阿凱，你回我一下。", "how": "第一次用拜託的語氣", "mood": "plead", "vol": "low"},
-        {"id": "mum_4", "who": "npc", "text": "你好，你撥的電話，現在在排隊。", "how": "學總機小姐，字正腔圓，演得意外地好", "mood": "polite", "vol": "normal"}
+        {"id": "mum_4", "who": "npc", "text": "你好，你撥的電話，現在在排隊。", "how": "學總機小姐，字正腔圓，演得意外地好", "mood": "polite", "vol": "normal"},
+        {"id": "mum_5", "who": "phone", "text": "你敢笑我！我聽到了！給我等著！", "how": "發現被耍，整個炸開", "mood": "furious", "vol": "shout"}
       ],
-      "end": {"outcome": "left_quiet", "log": "電話中男子因長時間無人回應而情緒不安。來賓未領款，已依規定通報。", "set": ["mule_2_done"], "later": {"after": 300, "scene": "mule_3"}}
+      "end": {"outcome": "left_quiet", "log": "電話中男子因長時間無人回應而情緒不安，後因有人回應而情緒更不安。未領款，已依規定通報。", "set": ["mule_2_done"], "later": {"after":300,"scene":"mule_3"}}
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "噢！我今天有認真演欸！", "how": "抱頭，很委屈，覺得這次不該被打", "mood": "scared", "vol": "loud", "cam": "push", "act": "guard"},
-      {"id": "hit_2", "who": "phone", "text": "……她打你喔？", "how": "第一次有點關心，但不多", "mood": "neutral", "vol": "normal"}
-    ],
-    "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，並強調本次有認真準備。", "set": ["mule_2_done"], "later": {"after": 300, "scene": "mule_3"}}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "噢！我今天有認真演欸！", "how": "抱頭，很委屈，覺得這次不該被打", "mood": "scared", "vol": "loud", "cam": "push", "act": "guard"},
+        {"id": "hit_2", "who": "phone", "text": "……她打你喔？", "how": "第一次有點關心，但不多", "mood": "neutral", "vol": "normal"}
+      ],
+      "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，並強調本次有認真準備。", "set": ["mule_2_done"], "later": {"after":300,"scene":"mule_3"}}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "哥，她又走了。", "how": "已經有經驗了，還是有點失落", "mood": "scared", "vol": "low", "cam": "wide"},
-      {"id": "leave_2", "who": "phone", "text": "她到底有沒有在上班！", "how": "為了奇怪的地方生氣", "mood": "angry", "vol": "normal"}
-    ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員中途離席。電話中男子對本行出勤狀況表示不滿。", "set": ["mule_2_done"], "later": {"after": 300, "scene": "mule_3"}}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "哥，她又走了。", "how": "已經有經驗了，還是有點失落", "mood": "scared", "vol": "low", "cam": "wide"},
+        {"id": "leave_2", "who": "phone", "text": "她到底有沒有在上班！", "how": "為了奇怪的地方生氣", "mood": "angry", "vol": "normal"}
+      ],
+      "end": {"outcome": "wait_ignored", "log": "承辦行員中途離席。電話中男子對本行出勤狀況表示不滿。", "set": ["mule_2_done"], "later": {"after":300,"scene":"mule_3"}}
+    }
 }

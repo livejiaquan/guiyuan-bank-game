@@ -5,12 +5,32 @@
   "needs": [],
   "weight": 1,
   "todo": ["法定代理、寵物信託等真實業務是否存在，待真櫃員校對"],
+  "start": "open",
   "cast": {
-    "npc": {"name": "信義區貴婦", "look": {"arch": "rich", "outfit": "整套名牌、墨鏡", "prop": "抱著一隻叫香奈兒的狗"}, "voice": "Despina", "persona": "四十五歲女性。聲音懶、低、慢，標準國語，每句話都像嘆氣，從來不需要大聲。只有對狗講話才有感情。"},
+    "npc": {"name": "信義區貴婦", "look": {"arch":"rich","outfit":"整套名牌、墨鏡","prop":"抱著一隻叫香奈兒的狗"}, "voice": "Despina", "persona": "四十五歲女性。聲音懶、低、慢，標準國語，每句話都像嘆氣，從來不需要大聲。只有對狗講話才有感情。"},
     "crowd": {"name": "排隊的先生", "voice": "Iapetus", "persona": "四十一歲男性，等候區的客人。聲音疲倦，國語帶一般台灣腔，像三天沒睡好，隨口插話。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，辦什麼", "who": "you", "say": "您好，請問要辦什麼？", "how": "微笑，狗已經在聞你的手", "tone": "polite", "to": "a"},
+        {"label": "狗在咬我們立牌", "who": "you", "say": "狗請抱好。牠在咬我們的立牌。", "how": "拉住立牌的另一頭", "tone": "blunt", "to": "bite"},
+        {"label": "好可愛，牠會握手嗎", "who": "you", "say": "好可愛。牠會跟人握手嗎？", "how": "手伸出去，笑得有點硬", "tone": "snarky", "to": "shake"}
+      ],
+      "silence": "judge"
+    },
+    "bite": {
+      "lines": [
+        {"id": "bite_1", "who": "npc", "text": "牠咬你，是看得起你。", "how": "懶懶的，連看都不看", "mood": "smug", "vol": "normal", "cam": "close"},
+        {"id": "bite_2", "who": "npc", "text": "牠只咬，月薪五萬以下的。", "how": "幫狗擦嘴，嫌你髒", "mood": "complain", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "那牠該咬襄理", "who": "you", "say": "那牠應該，先去咬襄理。", "how": "指著辦公室的門", "tone": "snarky", "to": "chase"},
+        {"label": "請您跟牠出去", "who": "you", "say": "請您跟牠，一起出去。", "how": "站起來，手指大門", "tone": "blunt", "to": "war"}
+      ],
+      "silence": "poop"
+    },
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "你們貴賓室的香檳，怎麼是氣泡水？", "say": "<sigh> 你們貴賓室的香檳，怎麼是氣泡水？", "how": "連抱怨都懶，墨鏡沒拿下來", "mood": "complain", "vol": "normal", "cam": "push"},
@@ -20,7 +40,7 @@
         {"label": "跟牠握手", "who": "you", "say": "香奈兒你好。手好軟喔。", "how": "完全淪陷，專業全忘", "tone": "warm", "to": "shake"},
         {"label": "狗不能開戶喔", "who": "you", "say": "不好意思，狗不能開戶喔。", "how": "標準答案，眼睛離不開那隻狗", "tone": "polite", "to": "cannot"}
       ],
-      "silence": "judge"
+      "silence": "poop"
     },
     "shake": {
       "lines": [
@@ -31,18 +51,18 @@
         {"label": "牠月薪多少", "who": "you", "say": "請問，牠月薪多少？", "how": "忍不住，心裡有不好的預感", "tone": "blunt", "to": "salary"},
         {"label": "那印鑑呢", "who": "you", "say": "那印鑑，用哪一隻腳？", "how": "把印泥打開，很認真", "tone": "deadpan", "to": "paw"}
       ],
-      "silence": "mum"
+      "silence": "poop"
     },
     "cannot": {
       "lines": [
         {"id": "cannot_1", "who": "npc", "text": "什麼叫做，狗不能開戶？", "how": "慢慢轉過來，第一次正眼看你", "mood": "complain", "vol": "normal", "cam": "close"},
-        {"id": "cannot_2", "who": "npc", "text": "牠的存款，比你多耶。", "how": "陳述事實，沒有惡意，所以更痛", "mood": "neutral", "vol": "normal"}
+        {"id": "cannot_2", "who": "npc", "text": "牠的存款，比你多耶。", "how": "陳述事實，沒有惡意，所以更痛", "mood": "smug", "vol": "normal"}
       ],
       "choices": [
         {"label": "多多少", "who": "you", "say": "……多多少？", "how": "自尊心碎了，還是想知道", "tone": "blunt", "to": "salary"},
         {"label": "牠會簽名嗎", "who": "you", "say": "那牠，會簽名嗎？", "how": "抓住規定的最後一根稻草", "tone": "snarky", "to": "paw"}
       ],
-      "silence": "mum"
+      "silence": "back"
     },
     "judge": {
       "lines": [
@@ -53,90 +73,101 @@
         {"label": "牠在哪裡做臉", "who": "you", "say": "……牠做臉，一次多少？", "how": "摸自己的臉，很在意", "tone": "warm", "to": "salary"},
         {"label": "請牠蓋手印", "who": "you", "say": "好。那請牠蓋一下手印。", "how": "懶得掙扎，把印泥推過去", "tone": "deadpan", "to": "paw"}
       ],
-      "silence": "mum"
+      "silence": "poop"
     },
     "salary": {
       "lines": [
         {"id": "salary_1", "who": "npc", "text": "一支影片，八萬。牠只要，打呵欠。", "how": "數不清楚，揮揮手", "mood": "neutral", "vol": "normal"},
-        {"id": "salary_2", "who": "crowd", "text": "……我打了一整天了。", "how": "從椅子上，發自靈魂", "mood": "plead", "vol": "normal", "cam": "two"}
+        {"id": "salary_r2", "who": "npc", "text": "你做一年，不如牠打一個呵欠。", "how": "輕輕笑，幫狗順毛", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}
       ],
       "choices": [
         {"label": "還缺人嗎", "who": "you", "say": "請問，還缺人嗎？我會坐下。", "how": "已經把履歷印出來了", "tone": "snarky", "to": "resume"},
-        {"label": "牠會理財嗎", "who": "you", "say": "那牠平常，怎麼理財？", "how": "拿出筆記本，向狗請教", "tone": "deadpan", "to": "invest"}
+        {"label": "牠會理財嗎", "who": "you", "say": "那牠平常，怎麼理財？", "how": "拿出筆記本，向狗請教", "tone": "deadpan", "to": "paw"}
       ],
-      "silence": "mum"
+      "silence": "poop"
+    },
+    "resume": {
+      "lines": [
+        {"id": "resume_1", "who": "npc", "text": "會握手嗎？", "how": "上下打量你，真的在考慮", "mood": "smug", "vol": "normal", "cam": "close"},
+        {"id": "resume_2", "who": "you", "text": "會。左手右手都會。", "how": "伸手，非常俐落", "mood": "polite", "vol": "normal"},
+        {"id": "resume_r3", "who": "npc", "text": "那，去撿回來。", "how": "從包包拿一顆球，往大廳一丟", "mood": "smug", "vol": "normal", "cam": "wide", "act": "throw_at_you"}
+      ],
+      "choices": [
+        {"label": "你自己去撿", "who": "you", "say": "我是行員。球，你自己撿。", "how": "坐著，一動也不動", "tone": "blunt", "to": "war"},
+        {"label": "汪。手續費五千", "who": "you", "say": "汪。陪玩手續費，五千。", "how": "面無表情，收據已經開好", "tone": "snarky", "to": "back"}
+      ],
+      "silence": "poop"
     },
     "paw": {
       "lines": [
         {"id": "paw_1", "who": "npc", "text": "香奈兒，來，左手。……你的另一個左手。", "how": "哄著，狗踩翻印泥", "mood": "cheerful", "vol": "normal", "cam": "close"},
-        {"id": "paw_2", "who": "crowd", "text": "牠跑出來了！牠跑到傳票上了！", "how": "坐直，手指著一排綠色腳印", "mood": "scared", "vol": "normal", "cam": "two"}
+        {"id": "paw_2", "who": "crowd", "text": "牠跑出來了！牠跑到傳票上了！", "how": "坐直，手指著一排綠色腳印", "mood": "scared", "vol": "normal", "cam": "two"},
+        {"id": "paw_3", "who": "npc", "text": "不准碰牠！牠比你貴！", "how": "尖叫，手指對著你", "mood": "furious", "vol": "shout", "cam": "push"}
       ],
       "choices": [
-        {"label": "每張都蓋到了", "who": "you", "say": "好的，每一張都蓋到了。", "how": "看著滿桌腳印，徹底放棄", "tone": "snarky", "to": "stamped"},
-        {"label": "抓住牠", "who": "you", "say": "抓住牠！那是今天的帳！", "how": "整個人撲過去，椅子倒了", "tone": "blunt", "to": "chase"}
+        {"label": "每張都蓋到了", "who": "you", "say": "好的，每一張都蓋到了。", "how": "看著滿桌腳印，徹底放棄", "tone": "snarky", "to": "back"},
+        {"label": "抓住牠", "who": "you", "say": "抓住牠！那是今天的帳！", "how": "整個人撲過去，椅子倒了", "tone": "blunt", "to": "chase"},
+        {"label": "香奈兒，過來", "who": "you", "say": "香奈兒，來。這裡有蛋黃酥。", "how": "蹲下去，聲音很溫柔", "tone": "warm", "to": "shame"}
       ],
-      "silence": "mum"
-    },
-    "resume": {
-      "lines": [
-        {"id": "resume_1", "who": "npc", "text": "會握手嗎？", "how": "上下打量你，真的在考慮", "mood": "neutral", "vol": "normal", "cam": "close"},
-        {"id": "resume_2", "who": "you", "text": "會。左手右手都會。", "how": "伸手，非常俐落", "mood": "polite", "vol": "normal"},
-        {"id": "resume_3", "who": "npc", "text": "會不會掉毛？", "how": "語氣像在買大衣", "mood": "complain", "vol": "normal"},
-        {"id": "resume_4", "who": "crowd", "text": "我不會！我禿的！選我！", "how": "衝到窗口，立正站好", "mood": "cheerful", "vol": "shout", "cam": "two"},
-        {"id": "resume_5", "who": "npc", "text": "……這隻，比較活潑。", "how": "推一下墨鏡，對他點點頭", "mood": "smug", "vol": "normal", "cam": "two"}
-      ],
-      "end": {"outcome": "stay_served", "log": "來賓於窗口進行徵才，一位等候民眾通過初試。職稱為「哥哥」。"}
-    },
-    "invest": {
-      "lines": [
-        {"id": "invest_1", "who": "npc", "text": "牠都埋在，院子裡。", "how": "很驕傲，摸著狗的頭", "mood": "smug", "vol": "normal"},
-        {"id": "invest_2", "who": "you", "text": "……抗通膨嗎？", "how": "寫下來，真的在學", "mood": "neutral", "vol": "normal"},
-        {"id": "invest_3", "who": "npc", "text": "骨頭去年，漲了三成。", "how": "淡淡的，像在講股市", "mood": "neutral", "vol": "normal"},
-        {"id": "invest_4", "who": "crowd", "text": "哪一種骨頭！", "how": "拿出手機，準備下單", "mood": "cheerful", "vol": "loud", "cam": "two"}
-      ],
-      "end": {"outcome": "stay_served", "log": "來賓分享其寵物之投資組合，等候民眾三人表示跟進。"}
-    },
-    "stamped": {
-      "lines": [
-        {"id": "stamped_1", "who": "npc", "text": "很好。這樣，每一筆都是牠的了。", "how": "滿意，看著傳票", "mood": "neutral", "vol": "normal"},
-        {"id": "stamped_2", "who": "boss", "text": "桂圓！為什麼我的考績表上有腳印！", "how": "從後面衝出來，手上的紙全是綠點", "mood": "scared", "vol": "loud", "cam": "two"},
-        {"id": "stamped_3", "who": "npc", "text": "牠給你，三隻腳。滿分四隻。", "how": "看一眼，代為解釋", "mood": "neutral", "vol": "normal", "cam": "two"},
-        {"id": "stamped_4", "who": "boss", "text": "……哪一項扣分？", "how": "停一下，小心地問狗", "mood": "scared", "vol": "normal"}
-      ],
-      "end": {"outcome": "stay_served", "log": "本日傳票十九張及襄理考績表一份，經來賓之寵物核章。"}
+      "silence": "poop"
     },
     "chase": {
       "lines": [
         {"id": "chase_1", "who": "crowd", "text": "在影印機！不對！在襄理頭上！", "how": "站在椅子上轉播，手指來指去", "mood": "scared", "vol": "shout", "cam": "two"},
-        {"id": "chase_2", "who": "npc", "text": "不要追牠！牠是名人！", "how": "今生第一次大叫，墨鏡飛出去", "mood": "scared", "vol": "shout", "cam": "push", "act": "rage"},
+        {"id": "chase_2", "who": "npc", "text": "不要追牠！牠是名人！", "how": "今生第一次大叫，墨鏡飛出去", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
         {"id": "chase_3", "who": "boss", "text": "誰的狗！誰的……啊！", "how": "慘叫，接著一聲巨響，紙飛滿天", "mood": "scared", "vol": "shout", "cam": "wide", "act": "flattened"},
-        {"id": "chase_4", "who": "npc", "text": "……牠玩得好開心。", "how": "恢復慵懶，拿起手機在錄", "mood": "cheerful", "vol": "normal", "cam": "close"},
-        {"id": "chase_5", "who": "npc", "text": "這支，可以賣十二萬。", "how": "按下停止，對你點點頭，當作道謝", "mood": "neutral", "vol": "normal"}
+        {"id": "chase_r4", "who": "you", "text": "我考績完了。", "how": "看著襄理頭上的狗，聲音很輕", "mood": "neutral", "vol": "low"},
+        {"id": "chase_r5", "who": "npc", "text": "你嚇到牠了！精神賠償，十萬！", "how": "名牌包當流星錘，掃過整個櫃檯", "mood": "furious", "vol": "shout", "cam": "push", "act": "sweep"}
       ],
-      "end": {"outcome": "stay_loud", "log": "來賓之寵物於營業大廳巡迴一周，影片售得十二萬元，本行未獲分潤。"}
+      "end": {"outcome": "war_chase", "log": "來賓之寵物於襄理頭部停留二十秒。來賓就寵物之精神損失，對三號窗口動手求償。"}
     },
-    "mum": {
+    "poop": {
       "lines": [
-        {"id": "mum_1", "who": "npc", "text": "香奈兒，她不理你欸。好有個性。", "how": "對狗說，覺得很新鮮", "mood": "smug", "vol": "normal", "cam": "close"},
-        {"id": "mum_2", "who": "npc", "text": "從來沒有人，不理牠。", "how": "停下來，第一次有興趣地看著你", "mood": "neutral", "vol": "normal"},
-        {"id": "mum_3", "who": "you", "text": "（小聲）握手。", "say": "<whispers> 握手。", "how": "忍耐到極限，對著狗伸出手", "mood": "cheerful", "vol": "low"},
-        {"id": "mum_4", "who": "npc", "text": "……撐了八秒。你比我先生久。", "how": "看一眼錶，把狗爪放在你手上", "mood": "smug", "vol": "normal", "cam": "close"}
+        {"id": "poop_1", "who": "npc", "text": "啊。牠上在你鞋子上了。", "how": "看一眼，非常平靜", "mood": "smug", "vol": "normal", "cam": "close"},
+        {"id": "poop_2", "who": "boss", "text": "桂圓！快擦！用手！不要讓貴賓等！", "how": "遞過來的不是衛生紙，是笑臉貼紙", "mood": "scared", "vol": "loud", "cam": "two"},
+        {"id": "poop_3", "who": "you", "text": "為什麼，要用手。", "how": "蹲著，看著自己的鞋", "mood": "neutral", "vol": "low"},
+        {"id": "poop_4", "who": "npc", "text": "衛生紙，會傷到牠的自尊。", "how": "低頭看你，第一次笑得這麼開心", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}
       ],
-      "end": {"outcome": "stay_served", "log": "承辦行員以沉默維持專業八秒，隨後與來賓之寵物握手。"}
+      "end": {"outcome": "win_poop", "log": "承辦行員奉指示徒手處理寵物排遺一份。來賓給予服務評價三隻腳，滿分四隻。"}
+    },
+    "war": {
+      "lines": [
+        {"id": "war_1", "who": "npc", "text": "……你跟我，這樣講話？", "how": "墨鏡慢慢拿下來", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "war_2", "who": "you", "text": "我也可以跟牠講。牠比較懂。", "how": "低頭看狗，狗點頭", "mood": "neutral", "vol": "normal"},
+        {"id": "war_3", "who": "npc", "text": "香奈兒！咬她！咬她！", "how": "狗不動，她把名牌包整個砸過來", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you"}
+      ],
+      "end": {"outcome": "war_bag", "log": "來賓下令寵物攻擊，寵物未從。來賓遂以手提包代勞。"}
+    },
+    "back": {
+      "lines": [
+        {"id": "back_1", "who": "npc", "text": "好。你們這間，我買下來。", "how": "黑卡啪一聲拍在桌上", "mood": "furious", "vol": "loud", "cam": "push", "act": "slam"},
+        {"id": "back_2", "who": "npc", "text": "第一件事，就是開除你。", "how": "幫狗戴上墨鏡，慢慢走", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}
+      ],
+      "end": {"outcome": "back_buy", "log": "來賓表示將收購本行，簽約日期視其寵物美容行程而定。"}
+    },
+    "shame": {
+      "lines": [
+        {"id": "shame_1", "who": "crowd", "text": "牠跑去舔行員了！牠不要你了！", "how": "指著，笑到彎腰", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "shame_2", "who": "npc", "text": "香奈兒。過來。……香奈兒？", "how": "聲音發緊，拍手，狗連頭都沒回", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "shame_3", "who": "you", "text": "牠說，家裡只有生菜。", "how": "狗趴在你腿上打呵欠", "mood": "neutral", "vol": "normal"},
+        {"id": "shame_4", "who": "crowd", "text": "狗都比較想上班啦！哈哈哈！", "how": "全大廳笑到有人在擦眼淚", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "shame_5", "who": "npc", "text": "牠是假笑！牠在演戲！你等著！", "how": "硬把狗抱走，狗一路回頭看你", "mood": "furious", "vol": "shout", "cam": "wide"}
+      ],
+      "end": {"outcome": "left_shamed", "log": "來賓之寵物當眾選擇三號窗口。來賓強行帶離，並指稱其寵物遭蛋黃酥收買。"}
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "……你知道，這件衣服，要乾洗嗎？", "how": "連痛都很懶，低頭看污漬", "mood": "complain", "vol": "normal", "cam": "push"},
-      {"id": "hit_2", "who": "npc", "text": "香奈兒，幫媽媽記住她。", "how": "輕輕對狗說，狗看著你，打呵欠", "mood": "smug", "vol": "normal"}
-    ],
-    "end": {"outcome": "left_hit", "log": "來賓遭物品擊中。其寵物已記住承辦行員之氣味。"}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "……你知道，這件衣服，要乾洗嗎？", "how": "連痛都很懶，低頭看污漬", "mood": "complain", "vol": "normal", "cam": "push"},
+        {"id": "hit_r2", "who": "npc", "text": "你賠得起嗎！你賠啊！", "how": "高跟鞋、墨鏡、包包，一樣一樣丟過來", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you"}
+      ],
+      "end": {"outcome": "war_hit", "log": "來賓遭物品擊中，隨即以總價約四十萬元之配件還擊。"}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "走了。……香奈兒，你是不是嚇到人家了。", "how": "對狗說，毫不在意", "mood": "neutral", "vol": "normal", "cam": "wide"},
-      {"id": "leave_2", "who": "crowd", "text": "我可以握手嗎？", "how": "終於等到機會，小心翼翼伸手", "mood": "cheerful", "vol": "normal", "cam": "two"}
-    ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員離席，等候民眾排隊與來賓之寵物握手，隊伍長於本行業務。"}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "走了。……香奈兒，你是不是嚇到人家了。", "how": "對狗說，毫不在意", "mood": "smug", "vol": "normal", "cam": "wide"},
+        {"id": "leave_r2", "who": "npc", "text": "來，她的椅子，給你當廁所。", "how": "把狗放到你的座位上，還鋪了你的外套", "mood": "smug", "vol": "normal", "cam": "close"}
+      ],
+      "end": {"outcome": "win_leave", "log": "承辦行員離席，座椅遭來賓之寵物徵用。外套送洗中。"}
+    }
 }

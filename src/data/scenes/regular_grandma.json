@@ -4,12 +4,20 @@
   "arc": null,
   "needs": [],
   "weight": 2,
+  "start": "open",
   "cast": {
-    "npc": {"name": "常客阿嬤", "look": {"arch": "grandma", "outfit": "開襟毛衣、手提布袋", "prop": "布袋裡的橘子"}, "voice": "Aoede", "persona": "七十六歲女性。聲音輕、暖、有點沙，國語帶自然台灣國語，語速慢，話題會飄。知道自己在打擾人，所以每次都先找一個理由。不要可憐，不要裝可愛。"},
+    "npc": {"name": "常客阿嬤", "look": {"arch":"grandma","outfit":"開襟毛衣、手提布袋","prop":"布袋裡的橘子"}, "voice": "Aoede", "persona": "七十六歲女性。聲音輕、暖、有點沙，國語帶自然台灣國語，語速慢，話題會飄。知道自己在打擾人，所以每次都先找一個理由。不要可憐，不要裝可愛。"},
     "crowd": {"name": "排隊的先生", "voice": "Iapetus", "persona": "四十一歲男性，等候區的客人。聲音疲倦，國語帶一般台灣腔，像三天沒睡好，隨口插話。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "阿嬤好，來刷摺？", "who": "you", "say": "阿嬤好。今天，也是來刷摺？", "how": "已經把機器打開了", "tone": "warm", "to": "a"},
+        {"label": "您昨天才來過", "who": "you", "say": "阿嬤，您昨天才來過。", "how": "沒有趕她的意思，只是記得", "tone": "deadpan", "to": "again"}
+      ],
+      "silence": "quiet"
+    },
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "小姐，我來刷摺。昨天刷過了，今天再刷一次。", "how": "慢慢坐下來，布袋放腿上，先笑", "mood": "cheerful", "vol": "low", "cam": "push"},
@@ -116,17 +124,17 @@
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "……你是不是，還沒吃飯？", "how": "嚇一跳，手按著胸口，第一句還是問這個", "mood": "scared", "vol": "low", "cam": "hold"},
-      {"id": "hit_2", "who": "npc", "text": "橘子放這裡。我明天，再來。", "how": "把橘子放好，擺正，慢慢站起來", "mood": "polite", "vol": "low"}
-    ],
-    "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，留下橘子一顆。"}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "……你是不是，還沒吃飯？", "how": "嚇一跳，手按著胸口，第一句還是問這個", "mood": "scared", "vol": "low", "cam": "hold"},
+        {"id": "hit_2", "who": "npc", "text": "橘子放這裡。我明天，再來。", "how": "把橘子放好，擺正，慢慢站起來", "mood": "polite", "vol": "low"}
+      ],
+      "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，留下橘子一顆。"}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "去忙，去忙。我坐一下。", "how": "揮揮手，很習慣", "mood": "polite", "vol": "low", "cam": "wide"},
-      {"id": "leave_2", "who": "npc", "text": "你旁邊，有沒有人坐？", "how": "轉頭，問隔壁排隊的先生", "mood": "cheerful", "vol": "low", "cam": "two"}
-    ],
-    "end": {"outcome": "wait_soft", "log": "承辦行員離席，來賓改至等候區，與另一位來賓比鄰而坐。"}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "去忙，去忙。我坐一下。", "how": "揮揮手，很習慣", "mood": "polite", "vol": "low", "cam": "wide"},
+        {"id": "leave_2", "who": "npc", "text": "你旁邊，有沒有人坐？", "how": "轉頭，問隔壁排隊的先生", "mood": "cheerful", "vol": "low", "cam": "two"}
+      ],
+      "end": {"outcome": "wait_soft", "log": "承辦行員離席，來賓改至等候區，與另一位來賓比鄰而坐。"}
+    }
 }

@@ -4,57 +4,67 @@
   "arc": null,
   "needs": [],
   "weight": 2,
+  "start": "open",
   "cast": {
-    "npc": {"name": "發脆公審", "look": {"arch": "office", "outfit": "皮外套、行動電源", "prop": "手機"}, "voice": "Zephyr", "persona": "二十九歲女性。聲音清楚、戲劇化，每句都像在唸標題，威脅人時特別慢。讀留言時情緒跟著每一則起伏，會暴走。"},
+    "npc": {"name": "發脆公審", "look": {"arch":"office","outfit":"皮外套、行動電源","prop":"手機"}, "voice": "Zephyr", "persona": "二十九歲女性。聲音清楚、戲劇化，每句都像在唸標題，威脅人時特別慢。讀留言時情緒跟著每一則起伏，會暴走。"},
     "crowd": {"name": "排隊的先生", "voice": "Iapetus", "persona": "四十一歲男性，等候區的客人。聲音疲倦，國語帶一般台灣腔，像三天沒睡好，隨口插話。"},
     "phone": {"name": "她媽媽", "voice": "Vindemiatrix", "persona": "五十多歲女性，從手機視訊裡講話。嗓門亮，國語帶自然台灣腔，對女兒很直接，對外人很客氣。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好", "who": "you", "say": "您好。", "how": "兩個字，標準笑容", "tone": "polite", "to": "hello"},
+        {"label": "手機放下，輪到你", "who": "you", "say": "手機放下，輪到您了。", "how": "號碼燈按了三次", "tone": "blunt", "to": "a"},
+        {"label": "拍左邊，比較好看", "who": "you", "say": "要拍就拍左邊。比較好看。", "how": "側過臉，撥頭髮", "tone": "snarky", "to": "front"}
+      ],
+      "silence": "silent"
+    },
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "你這什麼態度？我現在就發脆！", "how": "手機舉起來，每個字都像標題", "mood": "angry", "vol": "loud", "cam": "push", "act": "film"},
-        {"id": "a_2", "who": "npc", "text": "等一下，我打字比較慢。……你不要動喔。", "how": "氣勢斷掉，低頭找注音，一邊交代你", "mood": "scared", "vol": "normal"},
-        {"id": "a_3", "who": "npc", "text": "「有人知道，這間銀行，怎麼了嗎。」", "how": "邊打邊唸，唸到最後故意停一下", "mood": "smug", "vol": "low", "cam": "close"}
+        {"id": "a_r2", "who": "npc", "text": "標題：銀行霸凌單親媽媽。", "how": "邊打邊念，很滿意", "mood": "smug", "vol": "low", "cam": "close", "act": "film"},
+        {"id": "a_r3", "who": "you", "text": "您是單親媽媽？", "how": "看著她的資料，愣一下", "mood": "neutral", "vol": "normal"},
+        {"id": "a_4", "who": "npc", "text": "不是啊。這樣比較多讚。", "how": "理所當然，頭都沒抬", "mood": "smug", "vol": "normal", "cam": "close"}
       ],
       "choices": [
         {"label": "我剛說「您好」", "who": "you", "say": "我剛剛，只有說「您好」。", "how": "很困惑，回想自己哪裡做錯", "tone": "deadpan", "to": "hello"},
         {"label": "要不要拍正面", "who": "you", "say": "要拍正面嗎？左邊比較好看。", "how": "整理瀏海，坐正", "tone": "snarky", "to": "front"}
       ],
-      "silence": "silent"
+      "silence": "viral"
     },
     "hello": {
       "lines": [
         {"id": "hello_1", "who": "npc", "text": "就是那個「您」！你在酸我！", "how": "找到罪證，手指發抖", "mood": "furious", "vol": "shout", "cam": "push", "act": "jab"},
-        {"id": "hello_2", "who": "npc", "text": "「她連『您』都說得出口。」發。", "how": "三秒冷靜，補上第二篇", "mood": "neutral", "vol": "normal"}
+        {"id": "hello_2", "who": "npc", "text": "「她連『您』都說得出口。」發。", "how": "三秒冷靜，補上第二篇", "mood": "smug", "vol": "normal"}
       ],
       "choices": [
         {"label": "那「你好」", "who": "you", "say": "那，你好？", "how": "小心翼翼地拿掉一個心", "tone": "polite", "to": "likes"},
         {"label": "有人按讚嗎", "who": "you", "say": "有人按讚嗎？", "how": "很輕，很致命", "tone": "blunt", "to": "likes2"}
       ],
-      "silence": "mum"
+      "silence": "viral"
     },
     "front": {
       "lines": [
-        {"id": "front_1", "who": "npc", "text": "你……你不怕喔？", "how": "劇本裡沒有這一段，手機放低一點", "mood": "scared", "vol": "normal"},
+        {"id": "front_r1", "who": "npc", "text": "不怕？那我連你全名一起打。", "how": "湊近看你的名牌，一個字一個字按", "mood": "smug", "vol": "normal", "cam": "close"},
         {"id": "front_2", "who": "npc", "text": "我有三千個追蹤！三千！", "how": "把數字頂到玻璃上，壯膽", "mood": "angry", "vol": "loud"}
       ],
       "choices": [
         {"label": "幾個讚了", "who": "you", "say": "那現在，幾個讚了？", "how": "往前湊，真的關心成效", "tone": "blunt", "to": "likes2"},
         {"label": "錯字先改一下", "who": "you", "say": "等一下，「銀行」的「銀」，打錯了。", "how": "指著螢幕，像在校稿", "tone": "deadpan", "to": "likes"}
       ],
-      "silence": "mum"
+      "silence": "viral"
     },
     "silent": {
       "lines": [
         {"id": "silent_1", "who": "npc", "text": "已讀不回？你本人已讀不回？", "how": "不敢相信，湊近看你有沒有眨眼", "mood": "angry", "vol": "loud", "cam": "close"},
-        {"id": "silent_2", "who": "npc", "text": "「她看著我，不說話。我哭了。」", "how": "沒有哭，打字飛快", "mood": "neutral", "vol": "normal"}
+        {"id": "silent_2", "who": "npc", "text": "「她看著我，不說話。我哭了。」", "how": "沒有哭，打字飛快", "mood": "smug", "vol": "normal"}
       ],
       "choices": [
         {"label": "您沒有哭啊", "who": "you", "say": "您沒有哭啊。……有人按讚嗎？", "how": "觀察她的臉，陳述事實", "tone": "deadpan", "to": "likes2"},
         {"label": "您好，請坐", "who": "you", "say": "您好，請坐，要不要喝水？", "how": "重新開始，倒一杯水", "tone": "polite", "to": "likes"}
       ],
-      "silence": "mum"
+      "silence": "viral"
     },
     "likes": {
       "lines": [
@@ -66,71 +76,92 @@
         {"label": "三個是誰", "who": "you", "say": "那三個，是誰按的？", "how": "淡淡地問，手沒有停下工作", "tone": "blunt", "to": "reveal"},
         {"label": "您先生留什麼", "who": "you", "say": "那位先生，您留了什麼？", "how": "對後面揚一下下巴", "tone": "polite", "to": "comment"}
       ],
-      "silence": "mum"
+      "silence": "viral"
     },
     "likes2": {
       "lines": [
         {"id": "likes2_1", "who": "npc", "text": "三個了！才一分鐘！", "how": "逞強，螢幕往下拉，再拉", "mood": "smug", "vol": "normal"},
-        {"id": "likes2_2", "who": "npc", "text": "……還是三個。", "how": "又拉一次，音量不見了", "mood": "neutral", "vol": "low"}
+        {"id": "likes2_r2", "who": "npc", "text": "你跪下道歉，錄起來，我就刪。", "how": "笑得很甜，鏡頭已經往下對準地板", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}
       ],
       "choices": [
         {"label": "三個是誰", "who": "you", "say": "那三個，是誰？", "how": "同情，聲音放低", "tone": "blunt", "to": "reveal"},
         {"label": "開地球給大家看", "who": "you", "say": "要不要開公開？您現在是鎖帳號。", "how": "指著那個小鎖頭，好心提醒", "tone": "snarky", "to": "war"}
       ],
-      "silence": "mum"
+      "silence": "viral"
     },
     "reveal": {
       "lines": [
-        {"id": "reveal_1", "who": "npc", "text": "一個是我。一個是我分身。", "say": "一個是我。<short pause> 一個，是我分身。", "how": "講得很快，看著旁邊", "mood": "scared", "vol": "normal", "cam": "close"},
-        {"id": "reveal_2", "who": "npc", "text": "……還有一個，是我媽。", "say": "<sigh> 還有一個，是我媽。", "how": "嘆氣，全大廳都聽到了", "mood": "complain", "vol": "low"},
+        {"id": "reveal_1", "who": "npc", "text": "一個是我。一個是我分身。", "say": "一個是我。<short pause> 一個，是我分身。", "how": "講得很快，看著旁邊", "mood": "angry", "vol": "normal", "cam": "close"},
+        {"id": "reveal_2", "who": "npc", "text": "……還有一個，是我媽。", "say": "<sigh> 還有一個，是我媽。", "how": "嘆氣，全大廳都聽到了", "mood": "furious", "vol": "low"},
         {"id": "reveal_3", "who": "phone", "text": "妹妹！你又在外面跟人家吵架喔！", "how": "手機自動跳出視訊，嗓門穿透大廳", "mood": "neutral", "vol": "loud"},
-        {"id": "reveal_4", "who": "npc", "text": "媽！我在公審啦！", "how": "尖叫，手忙腳亂關不掉", "mood": "scared", "vol": "shout", "cam": "push"},
-        {"id": "reveal_5", "who": "phone", "text": "小姐歹勢啦，她從幼稚園就這樣，都告老師。", "how": "越過女兒跟你道歉，還揮手", "mood": "polite", "vol": "normal"}
+        {"id": "reveal_4", "who": "npc", "text": "媽！我在公審啦！", "how": "尖叫，手忙腳亂關不掉", "mood": "angry", "vol": "shout", "cam": "push"}
       ],
-      "end": {"outcome": "left_ashamed", "log": "來賓之公審貼文獲三讚，其母親於線上代為致歉。"}
+      "choices": [
+        {"label": "阿姨，請開擴音", "who": "you", "say": "阿姨您好。麻煩您大聲一點。", "how": "對著她手機，非常有禮貌", "tone": "polite", "to": "shame"},
+        {"label": "三個讚，恭喜", "who": "you", "say": "三個讚。恭喜，其中一個是真人。", "how": "拍手，拍三下", "tone": "snarky", "to": "slapd"}
+      ],
+      "silence": "slapd"
+    },
+    "slapd": {
+      "lines": [
+        {"id": "slapd_1", "who": "npc", "text": "你讓我在我媽面前，丟臉。", "how": "視訊切掉，聲音發抖", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "slapd_2", "who": "you", "text": "她習慣了。她按讚了。", "how": "看著那個讚", "mood": "neutral", "vol": "normal"},
+        {"id": "slapd_3", "who": "npc", "text": "那你按這個！", "how": "手機整支砸過來，還在直播", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you"}
+      ],
+      "end": {"outcome": "war_phone", "log": "來賓以手機進行投擲，直播畫面旋轉三圈，獲第四個讚。"}
     },
     "comment": {
       "lines": [
         {"id": "comment_1", "who": "crowd", "text": "我留：「本人在場，行員只有說您好。」", "how": "老實唸出來，按下送出", "mood": "neutral", "vol": "normal", "cam": "two"},
         {"id": "comment_2", "who": "npc", "text": "你站哪一邊！", "how": "整個人轉過去，椅子撞飛", "mood": "furious", "vol": "shout", "cam": "two", "act": "rage"},
         {"id": "comment_3", "who": "crowd", "text": "我站在排隊這一邊！你已經講二十分鐘了！", "how": "第一次大聲，黑眼圈都在抖", "mood": "angry", "vol": "shout", "cam": "two"},
-        {"id": "comment_4", "who": "npc", "text": "……他被按八百個讚！憑什麼！", "how": "低頭看手機，慘叫，比輸還痛", "mood": "scared", "vol": "shout"},
-        {"id": "comment_5", "who": "npc", "text": "我要公審你！你也不要走！", "how": "追著他繞填單檯，手機一直在錄", "mood": "furious", "vol": "shout", "cam": "wide", "act": "rage"}
+        {"id": "comment_r4", "who": "npc", "text": "好。你們兩個，我一起肉搜。", "how": "忽然冷靜，把兩個人拍在同一格", "mood": "smug", "vol": "low", "cam": "close", "act": "film"},
+        {"id": "comment_r5", "who": "you", "text": "我就在這。不用搜。", "how": "指指名牌", "mood": "neutral", "vol": "normal"},
+        {"id": "comment_6", "who": "npc", "text": "明天起，每天一篇。連載。", "how": "打卡、標註、送出，揮揮手走掉", "mood": "smug", "vol": "loud", "cam": "wide"}
       ],
-      "end": {"outcome": "stay_loud", "log": "來賓轉而公審另一名等候民眾，後者獲八百讚，前者獲三讚。"}
+      "end": {"outcome": "back_series", "log": "來賓宣布以本行為題展開連載，明日刊出第一回。"}
     },
     "war": {
       "lines": [
         {"id": "war_1", "who": "npc", "text": "公開就公開！……好了。", "how": "按下去，得意地雙手抱胸", "mood": "smug", "vol": "normal", "cam": "close"},
         {"id": "war_2", "who": "npc", "text": "一百！五百！一千！爆了！我爆了！", "how": "跳起來，整個大廳都被嚇醒", "mood": "cheerful", "vol": "shout"},
-        {"id": "war_3", "who": "npc", "text": "「笑死，奧客。」「行員好可憐。」「推珮珮姐蛋捲。」", "how": "唸留言，越唸越慢，臉越來越白", "mood": "scared", "vol": "normal", "cam": "close"},
-        {"id": "war_4", "who": "npc", "text": "為什麼都在罵我！我是受害者！刪掉！怎麼刪！", "how": "對手機怒吼，瘋狂按，按到直播", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
-        {"id": "war_5", "who": "peipei", "text": "大家好！蛋捲一箱三百五！私訊我！", "how": "搶進鏡頭，兩箱舉高", "mood": "cheerful", "vol": "shout", "cam": "two"}
+        {"id": "war_r3", "who": "you", "text": "留言說：笑死，是奧客。", "how": "念自己的手機，語調平平", "mood": "neutral", "vol": "normal"},
+        {"id": "war_r4", "who": "npc", "text": "刪掉！你叫他們給我刪掉！", "how": "手機往玻璃上猛敲，敲一下多十則留言", "mood": "furious", "vol": "shout", "cam": "push", "act": "slam"}
       ],
-      "end": {"outcome": "stay_loud", "log": "來賓公開貼文後遭全網檢討，誤開直播。本行資深行員售出蛋捲六十四箱。"}
+      "end": {"outcome": "war_flop", "log": "貼文公開後獲留言三千則，來賓要求本行逐一刪除，並敲擊窗口以示急迫。"}
     },
-    "mum": {
+    "viral": {
       "lines": [
-        {"id": "mum_1", "who": "npc", "text": "……你講句話，我才有得截圖。", "how": "等素材，越等越慌，手機快沒電", "mood": "scared", "vol": "normal", "cam": "close"},
-        {"id": "mum_2", "who": "npc", "text": "「銀行今天，很平靜。」", "how": "唸出來，自己都覺得無聊，刪掉", "mood": "complain", "vol": "normal"},
-        {"id": "mum_3", "who": "crowd", "text": "這篇我按讚。", "how": "舉手，心得是真的", "mood": "neutral", "vol": "normal", "cam": "two"},
-        {"id": "mum_4", "who": "npc", "text": "……第四個。", "how": "看著螢幕，愣住，竟然有點感動", "mood": "scared", "vol": "normal", "cam": "two"}
+        {"id": "viral_1", "who": "npc", "text": "破萬了！全部都在罵你！", "how": "開心到跳起來，像中獎", "mood": "cheerful", "vol": "loud", "cam": "wide"},
+        {"id": "viral_2", "who": "boss", "text": "桂圓！悔過書！五百字！", "how": "平板舉在胸前，畫面一直跳通知", "mood": "scared", "vol": "loud", "cam": "two"},
+        {"id": "viral_3", "who": "you", "text": "我只有說，您好。", "how": "看著自己的照片被畫上豬鼻子", "mood": "neutral", "vol": "low"},
+        {"id": "viral_4", "who": "npc", "text": "對啊。可是誰在乎？", "how": "拍拍玻璃，順手跟你自拍一張", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}
       ],
-      "end": {"outcome": "stay_served", "log": "來賓發布「銀行今天很平靜」一則，獲其史上首位真人按讚。"}
+      "end": {"outcome": "win_viral", "log": "承辦行員因說出「您好」二字，奉命繳交悔過書五百字。來賓追蹤人數增加兩萬。"}
+    },
+    "shame": {
+      "lines": [
+        {"id": "shame_1", "who": "phone", "text": "妹妹！你又偷用我的帳號按讚！", "how": "擴音，全大廳都聽到，還有炒菜聲", "mood": "angry", "vol": "loud"},
+        {"id": "shame_2", "who": "phone", "text": "小姐歹勢，她連水電行都公審過。", "how": "對你很客氣，嘆一口氣", "mood": "polite", "vol": "normal"},
+        {"id": "shame_3", "who": "crowd", "text": "水電行那篇我有看過！笑死！", "how": "舉手機，大廳笑成一片", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "shame_4", "who": "npc", "text": "媽，不要再講了……", "how": "摀住手機，摀不住擴音", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "shame_5", "who": "npc", "text": "你們通通封鎖！封鎖！封鎖！", "how": "對著每個人按一下，邊按邊退出大門", "mood": "furious", "vol": "shout", "cam": "wide"}
+      ],
+      "end": {"outcome": "left_shamed", "log": "來賓之公審紀錄由其母親代為說明。來賓離去前，已封鎖在場全體民眾。"}
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "打人！她打人！有沒有人拍到！", "how": "痛和狂喜同時發生", "mood": "cheerful", "vol": "shout", "cam": "push", "act": "film"},
-      {"id": "hit_2", "who": "npc", "text": "……我剛剛鏡頭是，自拍模式。", "how": "看回放，十秒，全是自己的鼻孔", "mood": "scared", "vol": "normal"}
-    ],
-    "end": {"outcome": "stay_hit", "log": "來賓遭物品擊中，惟錄影內容僅有其鼻孔，未達舉證程度。"}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "打人！她打人！有沒有人拍到！", "how": "痛和狂喜同時發生", "mood": "furious", "vol": "shout", "cam": "push", "act": "film"},
+        {"id": "hit_r2", "who": "npc", "text": "這支會破百萬！你完了！", "how": "舉著手機邊錄邊衝", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge"}
+      ],
+      "end": {"outcome": "war_hit", "log": "來賓遭物品擊中，隨即以第一人稱視角直播追擊過程。"}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "「她畏罪潛逃！」發！", "how": "對背影拍，手抖，糊的", "mood": "angry", "vol": "loud", "cam": "wide"},
-      {"id": "leave_2", "who": "crowd", "text": "她去換零錢啦。這個我也留言喔。", "how": "很熱心", "mood": "neutral", "vol": "normal", "cam": "two"}
-    ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員離席換零錢，經來賓發文指為潛逃，留言區已更正。"}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "「她畏罪潛逃！」發！", "how": "對背影拍，手抖，糊的", "mood": "angry", "vol": "loud", "cam": "wide"},
+        {"id": "leave_r2", "who": "npc", "text": "來，大家看她抽屜裡有什麼。", "how": "鏡頭伸進櫃檯，開始開箱", "mood": "smug", "vol": "low", "cam": "close", "act": "film"}
+      ],
+      "end": {"outcome": "win_leave", "log": "承辦行員離席，其抽屜經來賓直播開箱，觀看數為來賓歷年最高。"}
+    }
 }

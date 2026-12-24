@@ -48,6 +48,7 @@
       ],
       "choices": [
         {"label": "叫警察來看", "who": "you", "say": "好，請警察一起看。看完整版。", "how": "話筒已經拿起來", "tone": "blunt", "to": "loud"},
+        {"label": "投到大廳螢幕", "who": "you", "say": "好。完整版，投到大廳螢幕。", "how": "按下遙控器", "tone": "deadpan", "to": "shame"},
         {"label": "偷拍誰，八百粉？", "who": "you", "say": "誰要偷拍你？你自己都沒人看。", "how": "頭歪一邊，非常誠懇", "tone": "snarky", "to": "light"}
       ],
       "silence": "edit"
@@ -160,7 +161,7 @@
     "bosscam": {
       "lines": [
         {"id": "bosscam_1", "who": "boss", "text": "……啊，在拍喔？大家好，我是林襄理。", "how": "慘叫到一半，看到鏡頭，馬上整理頭髮", "mood": "polite", "vol": "normal", "cam": "two"},
-        {"id": "bosscam_r2", "who": "npc", "text": "襄理！他剛剛叫我滾！", "how": "眼淚準時掉下來，還找好角度", "mood": "plead", "vol": "shout", "cam": "two"},
+        {"id": "bosscam_r2", "who": "npc", "text": "襄理！她剛剛叫我滾！", "how": "眼淚準時掉下來，還找好角度", "mood": "plead", "vol": "shout", "cam": "two"},
         {"id": "bosscam_r3", "who": "boss", "text": "桂圓！對鏡頭道歉！現在！", "how": "一邊罵你，一邊撥瀏海", "mood": "scared", "vol": "shout", "cam": "two"},
         {"id": "bosscam_r4", "who": "you", "text": "對不起，鏡頭。", "how": "對著手機鞠躬，不是對她", "mood": "neutral", "vol": "low"},
         {"id": "bosscam_r5", "who": "npc", "text": "收工！這支會爆。", "how": "眼淚一抹，連謝謝都沒有", "mood": "smug", "vol": "normal", "cam": "close"}
@@ -171,7 +172,7 @@
       "lines": [
         {"id": "live_r1", "who": "npc", "text": "……關你屁事。", "how": "真的聲音，很低，眼神死掉", "mood": "furious", "vol": "low", "cam": "close"},
         {"id": "live_r2", "who": "crowd", "text": "小姐，你直播還開著喔。", "how": "把自己的手機舉起來，畫面就是她", "mood": "neutral", "vol": "normal", "cam": "two"},
-        {"id": "live_r3", "who": "npc", "text": "你害的！賠我人設！", "how": "隔著櫃檯一把揪住你", "mood": "furious", "vol": "shout", "cam": "push", "act": "grab_tie"}
+        {"id": "live_r3", "who": "npc", "text": "你害的！賠我人設！", "how": "自拍棒當球棒揮，整個櫃檯掃平", "mood": "furious", "vol": "shout", "cam": "push", "act": "sweep"}
       ],
       "end": {"outcome": "war_live", "log": "來賓於直播中誤用本人聲音，認定行員應負賠償責任，並當場執行。", "set": ["reels_grudge"]}
     },
@@ -202,6 +203,15 @@
         {"id": "light_3", "who": "npc", "text": "我讓你變成迷因！", "how": "舉著自拍棒衝過來", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge"}
       ],
       "end": {"outcome": "war_light", "log": "來賓關閉直播後情緒趨於真實，並持自拍棒接近行員。", "set": ["reels_grudge"]}
+    },
+    "shame": {
+      "lines": [
+        {"id": "shame_1", "who": "crowd", "text": "「我都能剪」！哈哈，她自己講的！", "how": "指著大螢幕念，整排人笑到拍椅子", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "shame_2", "who": "npc", "text": "……關掉。", "how": "笑容僵在臉上，用真的聲音", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "shame_3", "who": "crowd", "text": "留言說，姐姐演技好爛。", "how": "念手機，念得很認真", "mood": "cheerful", "vol": "normal", "cam": "two"},
+        {"id": "shame_4", "who": "npc", "text": "笑屁啊！我一個一個檢舉！", "how": "補光燈夾在腋下，線拖在地上，邊走邊罵", "mood": "furious", "vol": "shout", "cam": "wide", "act": "sweep"}
+      ],
+      "end": {"outcome": "left_shamed", "log": "完整版影片於大廳播放一次，應觀眾要求重播兩次。來賓表示將檢舉全體觀眾。"}
     }
   },
   "hit": {

@@ -8,7 +8,21 @@ node tools/check-scenes.mjs mule_1   # 只看一段
 node tools/check-scenes.mjs --docs   # 檢查，並重新產生這裡的 .md 和下面的旗標表
 ```
 
-檢查的項目：必要欄位、每條路都走得到結尾、沒有孤兒節點、不繞圈、每條路 2～4 次選擇、一句 28 字以內（長篇 45）、選項 10 字以內、語音 key 不重複、同一個人跨段聲音一樣、情緒和動作是遊戲裡真的有的、每條路至少有一次壓低聲音。估計秒數不在 45～90 只提醒，不算錯。
+檢查的項目：
+
+- 基本：必要欄位、每條路都走得到結尾、沒有孤兒節點、不繞圈、每條路 2～6 次選擇、一句 28 字以內（長篇 45）、選項 10 字以內、語音 key 不重複、同一個人跨段聲音一樣、情緒和動作是遊戲裡真的有的、每條路至少有一次壓低聲音。
+- 你先開口：`start` 沒有台詞、直接 2～3 個開場選項，或只有一句你講的話（用 `to` 接下一個節點）。跟同事演的、有來電的可以由別人先講，最多一句。
+- 來回要快：同一個人最多連講 2 句，全部是 15 字內的怒吼可以 3 句。喘息用的 8 段只提醒。
+- 收場比例（全部加總）：還在火大、得意或直接開打 ≥55%；`win_` ≥20%；服軟或溫馨 ≤25%。算法是看 outcome 開頭，沒有的話看對方最後一句的 `mood`。
+- 錄音：唸的字改了就要換新 id。`--voice` 列出每段沿用、重錄、新錄幾句；基準是 `RECORDED` 那個 commit。
+
+估計秒數不在 25～80 只提醒，不算錯。
+
+## 寫奧客的原則
+
+- 他是真的壞：有心機、會說謊、占便宜、拿權勢壓人。笑點在他的歪理和銀行流程的荒謬，不拿族群、性別、長相、病痛當笑點，也不笑受害者、長輩、移工。
+- 你嘴贏他，他是惱羞成怒，不是懂了。每段留一條比較難找的路讓他當眾出糗（節點通常叫 `shame`），走的時候照樣撂狠話。
+- 襄理道歉的方式每段換一種，蛋捲整套最多 5 段。`war_` 的打法跟著角色的道具走。
 
 ## 約定裡沒寫、劇本有用到的
 
@@ -22,10 +36,10 @@ node tools/check-scenes.mjs --docs   # 檢查，並重新產生這裡的 .md 和
 | `cast.npc.staff` | `true` 表示對手是新進行員：站在櫃檯裡你的左手邊，不是窗口的客人；窗口外的客人寫在 `cast.crowd` |
 | `set` 的格式 | 只能是旗標名稱（小寫英文、數字、底線）。怎麼唸寫在 `how` |
 | `todo` | 銀行流程還沒跟真櫃員確認的地方 |
-| `outcome` 開頭 | `stay_` 留在窗口繼續辦業務；`wait_` 回去坐著等；`left_` 直接離開 |
+| `outcome` 開頭 | `stay_` 留在窗口繼續辦業務；`wait_` 回去坐著等；`left_` 直接離開；`win_` 他贏了，得意地走；`war_` 戲一結束就衝過來打你；`back_` 之後會再回來 |
 | `tone` | `polite` 客氣、`warm` 真心、`deadpan` 面無表情、`snarky` 嗆、`blunt` 直接 |
 
-`act` 用 `src/characters/moves.js` 的動作名或 `performance.js` 的手勢名。約定範例裡的 `point` 沒有這個名字，指人請用 `jab`。
+`act` 用 `src/characters/moves.js` 的動作名或 `performance.js` 的手勢名。約定範例裡的 `point` 沒有這個名字，指人請用 `jab`。奧客發飆的動作只給 `npc` 用：`slam`、`sweep`、`climb`、`charge`、`grab_tie`、`throw_at_you`、`spit_word`、`lie_down`、`call_crowd`。
 
 ## 全部劇本
 
@@ -115,21 +129,22 @@ node tools/check-scenes.mjs --docs   # 檢查，並重新產生這裡的 .md 和
 | `trainer_met` | [trainer](trainer.md)（每種收場都設，含被打和你走掉） | [x_pitch](x_pitch.md) |
 | `yu_2_done` | [yu_2](yu_2.md)（每種收場都設，含被打和你走掉） | [yu_3](yu_3.md) |
 | `yu_met` | [yu_1](yu_1.md)（每種收場都設，含被打和你走掉） | [yu_2](yu_2.md) |
-| `check_grudge` | [taiwan_check](taiwan_check.md)（每種收場都設，含被打和你走掉） | 還沒有人用 |
+| `check_grudge` | [taiwan_check](taiwan_check.md)（`battle`、`penalty`、`gift`、`bosspay`、`invoice`、`choke`、`reject`、`hit`、`leave`） | 還沒有人用 |
 | `hao_guard` | [hao_3](hao_3.md)（`callma`、`hired`） | 還沒有人用 |
 | `hao_hero` | [mule_3](mule_3.md)（`chase`、`brawl`） | 還沒有人用 |
-| `haoma_payroll` | [hao_2](hao_2.md)（`war`、`five`） | 還沒有人用 |
-| `know_grudge` | [know_who_i_am](know_who_i_am.md)（每種收場都設，含被打和你走掉） | 還沒有人用 |
+| `haoma_payroll` | [hao_2](hao_2.md)（`war`、`five`、`dock`） | 還沒有人用 |
+| `know_118_friend` | [know_who_i_am](know_who_i_am.md)（`shame`） | 還沒有人用 |
+| `know_grudge` | [know_who_i_am](know_who_i_am.md)（`sorry`、`tie`、`water`、`back`、`hit`、`leave`） | 還沒有人用 |
 | `lin_clue` | [lin_1](lin_1.md)（`num`） | 還沒有人用 |
 | `lin_done` | [lin_4](lin_4.md)（`wrong`、`chorus`、`sell`、`leave`） | 還沒有人用 |
 | `lin_song` | [lin_3](lin_3.md)（`creative`、`yes`） | 還沒有人用 |
-| `mama_soft` | [mama_boy](mama_boy.md)（`proud`、`let_go`、`cooker`、`quiet`） | 還沒有人用 |
+| `mama_soft` | [mama_boy](mama_boy.md)（`proud`） | 還沒有人用 |
 | `memo_dad` | [last_one](last_one.md)（`win`） | 還沒有人用 |
 | `mule_named` | [mule_1](mule_1.md)（`name`） | 還沒有人用 |
 | `mule_trust` | [mule_1](mule_1.md)（`door`、`learn`、`think`）、[mule_2](mule_2.md)（`eat`） | 還沒有人用 |
-| `payroll_won` | [pay_4](pay_4.md)（`cookie`、`stamp`、`chase`、`mum`） | 還沒有人用 |
+| `payroll_won` | [pay_4](pay_4.md)（`cookie`、`stamp`、`chase`） | 還沒有人用 |
 | `peipei_coin` | [peipei_lunch](peipei_lunch.md)（`found`、`song`） | 還沒有人用 |
-| `reels_grudge` | [wanghong](wanghong.md)（每種收場都設，含被打和你走掉） | 還沒有人用 |
+| `reels_grudge` | [wanghong](wanghong.md)（`egg`、`viral`、`bosscam`、`live`、`change`、`loud`、`light`、`hit`、`leave`） | 還沒有人用 |
 | `yu_colleague` | [yu_3](yu_3.md)（`calc`、`scream`、`mum`） | 還沒有人用 |
 | `yu_job` | [yu_2](yu_2.md)（`boss`、`thirty`） | 還沒有人用 |
 <!-- 自動 -->

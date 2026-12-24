@@ -6,11 +6,19 @@
   "weight": 1,
   "slot": "closing",
   "todo": ["臨櫃轉帳一元是否受理、跨行手續費金額、備註欄可以寫幾個字，待真櫃員校對"],
+  "start": "open",
   "cast": {
-    "npc": {"name": "等到最後的先生", "look": {"arch": "uncle", "outfit": "舊夾克、熨過的襯衫，頭上推著老花眼鏡", "prop": "翻爛的存摺"}, "voice": "Algieba", "persona": "六十歲出頭男性，話很少。聲音低、乾，國語帶一般台灣腔，語速慢，句子之間會停。不求人、不訴苦，講到女兒的時候語氣跟講天氣一樣。不要哽咽，不要演可憐，越平常越好。"}
+    "npc": {"name": "等到最後的先生", "look": {"arch":"uncle","outfit":"舊夾克、熨過的襯衫，頭上推著老花眼鏡","prop":"翻爛的存摺"}, "voice": "Algieba", "persona": "六十歲出頭男性，話很少。聲音低、乾，國語帶一般台灣腔，語速慢，句子之間會停。不求人、不訴苦，講到女兒的時候語氣跟講天氣一樣。不要哽咽，不要演可憐，越平常越好。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "五號，還在嗎", "who": "you", "say": "五號。五號，還在嗎？", "how": "最後一次叫號，聲音放輕", "tone": "polite", "to": "a"},
+        {"label": "鐵門快下來了", "who": "you", "say": "先生，鐵門快下來了。", "how": "看一眼時鐘，不是在趕他", "tone": "deadpan", "to": "gate"}
+      ],
+      "silence": "tired"
+    },
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "不急。你先忙完。", "how": "坐到最後才站起來，走到窗口，聲音很輕", "mood": "polite", "vol": "low", "cam": "push"},
@@ -149,7 +157,7 @@
         {"id": "win_3", "who": "guard", "text": "先生，鐵門要下來囉。慢慢走，不急。", "how": "遠遠地說，手扶著開關，沒有按", "mood": "neutral", "vol": "normal", "cam": "wide"},
         {"id": "win_4", "who": "npc", "text": "好。你也早點下班。", "how": "把存摺放進胸前的口袋，拍一下", "mood": "polite", "vol": "low", "cam": "hold"}
       ],
-      "end": {"outcome": "left_soft", "log": "受理轉帳一筆，新臺幣壹元整。備註：過年有空嗎，爸。", "set": ["memo_sent", "memo_dad"]}
+      "end": {"outcome": "left_soft", "log": "受理轉帳一筆，新臺幣壹元整。備註：過年有空嗎，爸。", "set": ["memo_sent","memo_dad"]}
     },
     "fight": {
       "lines": [
@@ -169,17 +177,17 @@
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "……你今天，很累喔。", "how": "沒有生氣，揉一下額頭，看著你", "mood": "neutral", "vol": "low", "cam": "hold"},
-      {"id": "hit_2", "who": "npc", "text": "沒關係。我下個月再來。", "how": "彎腰把存摺撿起來，拍一拍灰塵", "mood": "polite", "vol": "low"}
-    ],
-    "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，自行拾回存摺離去，未提出申訴。"}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "……你今天，很累喔。", "how": "沒有生氣，揉一下額頭，看著你", "mood": "neutral", "vol": "low", "cam": "hold"},
+        {"id": "hit_2", "who": "npc", "text": "沒關係。我下個月再來。", "how": "彎腰把存摺撿起來，拍一拍灰塵", "mood": "polite", "vol": "low"}
+      ],
+      "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，自行拾回存摺離去，未提出申訴。"}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "去忙，去忙。", "how": "對著你的背影揮揮手", "mood": "polite", "vol": "low", "cam": "wide"},
-      {"id": "leave_2", "who": "npc", "text": "我坐一下。鐵門下來以前，我會走。", "how": "自己坐回去，講給空的大廳聽", "mood": "neutral", "vol": "low", "cam": "hold"}
-    ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員離席。最後一位來賓於鐵門關閉前自行離去，存摺未補登。"}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "去忙，去忙。", "how": "對著你的背影揮揮手", "mood": "polite", "vol": "low", "cam": "wide"},
+        {"id": "leave_2", "who": "npc", "text": "我坐一下。鐵門下來以前，我會走。", "how": "自己坐回去，講給空的大廳聽", "mood": "neutral", "vol": "low", "cam": "hold"}
+      ],
+      "end": {"outcome": "wait_ignored", "log": "承辦行員離席。最後一位來賓於鐵門關閉前自行離去，存摺未補登。"}
+    }
 }

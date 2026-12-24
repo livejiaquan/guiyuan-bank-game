@@ -15,9 +15,9 @@
       "choices": [
         {"label": "您好，辦什麼", "who": "you", "say": "您好，請問要辦什麼？", "how": "標準笑容", "tone": "polite", "to": "a"},
         {"label": "用英文問她", "who": "you", "say": "Hi. How long were you there?", "how": "看一眼行李箱的貼條，微笑", "tone": "snarky", "to": "english"},
-        {"label": "這裡講中文", "who": "you", "say": "這裡講中文就好。", "how": "眼睛盯著螢幕，手沒停", "tone": "blunt", "to": "hmm"}
+        {"label": "這裡講中文", "who": "you", "say": "這裡講中文就好。", "how": "眼睛盯著螢幕，手沒停", "tone": "blunt", "to": "save"}
       ],
-      "silence": "manager"
+      "silence": "hmm"
     },
     "a": {
       "lines": [
@@ -83,7 +83,8 @@
       ],
       "choices": [
         {"label": "嘉義也很遠", "who": "you", "say": "嘉義也很遠。時差調過來了嗎？", "how": "溫柔地關心，不知道是不是在酸", "tone": "warm", "to": "back"},
-        {"label": "中文怎麼講嘉義", "who": "you", "say": "Chiayi，中文怎麼講？", "how": "歪著頭請教，一臉求知", "tone": "snarky", "to": "native"}
+        {"label": "中文怎麼講嘉義", "who": "you", "say": "Chiayi，中文怎麼講？", "how": "歪著頭請教，一臉求知", "tone": "snarky", "to": "native"},
+        {"label": "貼條念給大家聽", "who": "you", "say": "貼條寫，阿里山，一日遊。", "how": "念得很大聲，字正腔圓", "tone": "deadpan", "to": "shame"}
       ],
       "silence": "manager"
     },
@@ -113,6 +114,15 @@
         {"id": "manager_5", "who": "npc", "text": "算你聽話。這個娃娃，我拿走囉。", "how": "把櫃檯的桂圓娃娃塞進行李箱", "mood": "smug", "vol": "low", "cam": "close"}
       ],
       "end": {"outcome": "win_sorry", "log": "行員以英語致歉，經襄理翻譯後獲來賓接受。來賓攜走吉祥物一隻。"}
+    },
+    "shame": {
+      "lines": [
+        {"id": "shame_1", "who": "crowd", "text": "阿里山也有 jet lag 喔！", "how": "憋了很久，終於笑出來", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "shame_2", "who": "npc", "text": "……you 閉嘴。", "how": "臉紅到耳朵，中英文打結", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "shame_3", "who": "peipei", "text": "小火車有沒有 business class！", "how": "隔壁窗口補一刀，全大廳笑到東倒西歪", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "shame_4", "who": "npc", "text": "我阿里山也是坐第一排啦！等著！", "how": "貼條一把撕掉，拖著行李箱撞出去", "mood": "furious", "vol": "shout", "cam": "wide"}
+      ],
+      "end": {"outcome": "left_shamed", "log": "來賓之旅居地經行李貼條證實為阿里山。來賓強調其座位為第一排。"}
     }
   },
   "hit": {

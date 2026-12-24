@@ -5,12 +5,21 @@
   "needs": [],
   "weight": 1,
   "todo": ["外籍人士開戶需要的證件，待真櫃員校對"],
-  "start": "a",
+  "start": "open",
   "cast": {
     "npc": {"name": "愛台灣的外國人", "look": {"arch":"student","outfit":"台灣國旗色背心、夾腳拖、斗笠","prop":"悠遊卡"}, "voice": "Puck", "persona": "三十歲出頭的外國男性，在台灣住了很久。國語非常流利，熱情到爆，音量大，偶爾英文脫口而出。口音自然就好，不要模仿或誇大，笑點是他太愛台灣，不是口音。"},
     "crowd": {"name": "排隊的阿姨", "voice": "Vindemiatrix", "persona": "五十多歲女性，等候區的客人。國語帶自然台灣腔，嗓門亮，愛接話，看熱鬧不嫌事大。"}
   },
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，證件給我", "who": "you", "say": "您好，請問要辦什麼？證件給我。", "how": "標準笑容", "tone": "polite", "to": "a"},
+        {"label": "小聲一點", "who": "you", "say": "先生，小聲一點。後面在睡覺。", "how": "手指往等候區比", "tone": "blunt", "to": "a3"},
+        {"label": "台灣人先考試", "who": "you", "say": "自稱台灣人的，要先考試。", "how": "拿出一張空白傳票，寫上考題", "tone": "snarky", "to": "quiz"}
+      ],
+      "silence": "tea"
+    },
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "哈囉！我超級愛台灣！臭豆腐！珍珠奶茶！", "how": "張開雙手衝進來，每個名詞都是歡呼", "mood": "cheerful", "vol": "shout", "cam": "push", "act": "spread"},
@@ -101,21 +110,12 @@
     },
     "mum": {
       "lines": [
-        {"id": "mum_r1", "who": "npc", "text": "你太累了。起來，換我。", "how": "直接繞到旁邊，把叫號麥克風搶走", "mood": "smug", "vol": "normal", "cam": "push"},
+        {"id": "mum_r1", "who": "npc", "text": "你太累了。起來，換我。", "how": "直接繞到旁邊，把叫號麥克風搶走", "mood": "smug", "vol": "low", "cam": "push"},
         {"id": "mum_r2", "who": "npc", "text": "來！下一位！呷飽沒！", "how": "對著全大廳廣播，回音三次", "mood": "cheerful", "vol": "shout", "cam": "wide"},
         {"id": "mum_r3", "who": "crowd", "text": "這個比較親切！換他坐！", "how": "整排阿姨站起來鼓掌", "mood": "cheerful", "vol": "shout", "cam": "two"},
         {"id": "mum_4", "who": "boss", "text": "桂圓，你去倒茶。讓他試一下。", "how": "眼睛發亮，已經在找名牌", "mood": "cheerful", "vol": "loud", "cam": "two"}
       ],
       "end": {"outcome": "win_counter", "log": "來賓代理三號窗口十五分鐘，顧客滿意度為開業以來最高。承辦行員改任倒茶。"}
-    },
-    "open": {
-      "lines": [],
-      "choices": [
-        {"label": "您好，證件給我", "who": "you", "say": "您好，請問要辦什麼？證件給我。", "how": "標準笑容", "tone": "polite", "to": "a"},
-        {"label": "小聲一點", "who": "you", "say": "先生，小聲一點。後面在睡覺。", "how": "手指往等候區比", "tone": "blunt", "to": "a3"},
-        {"label": "台灣人先考試", "who": "you", "say": "自稱台灣人的，要先考試。", "how": "拿出一張空白傳票，寫上考題", "tone": "snarky", "to": "quiz"}
-      ],
-      "silence": "tea"
     },
     "a3": {
       "lines": [

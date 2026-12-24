@@ -6,7 +6,7 @@
   "weight": 1,
   "start": "open",
   "cast": {
-    "npc": {"name": "科技業工程師", "look": {"arch":"office","outfit":"識別證、素色襯衫、黑眼圈","prop":"筆電"}, "voice": "Iapetus", "persona": "三十四歲男性。聲音低平、疲倦，標準國語夾專業英文，句子短。沒有力氣生氣，把所有事情都當成產線異常在處理。"},
+    "npc": {"name": "科技業工程師", "look": {"arch":"office","outfit":"識別證、素色襯衫、黑眼圈","prop":"筆電"}, "voice": "Iapetus", "persona": "三十四歲男性。聲音低平、疲倦，標準國語夾專業英文，句子短。笑裡藏刀，用流程和報告整人，推責任推得很熟。生氣時先變得更小聲，再突然爆開。"},
     "phone": {"name": "慣老闆", "look": {"arch":"rich","outfit":"訂做西裝、袖扣","prop":"保溫杯"}, "voice": "Schedar", "persona": "五十五歲男性。聲音滑、厚、假溫暖，標準國語，語速慢，句句像在演講。一談到錢就換話題；被逼急了，溫暖會一層一層掉光，最後聲音變尖。"}
   },
   "nodes": {
@@ -82,7 +82,8 @@
       ],
       "choices": [
         {"label": "原因就是您", "who": "you", "say": "Root cause，是您。", "how": "宣判，一個字一個字", "tone": "blunt", "to": "war"},
-        {"label": "換一張，別放那", "who": "you", "say": "換一張。不要放在那裡。", "how": "累了，直接講結論", "tone": "polite", "to": "back"}
+        {"label": "換一張，別放那", "who": "you", "say": "換一張。不要放在那裡。", "how": "累了，直接講結論", "tone": "polite", "to": "back"},
+        {"label": "您麥克風沒關", "who": "you", "say": "您的線上會議，麥克風沒關。", "how": "指指筆電上那顆綠燈", "tone": "deadpan", "to": "shame"}
       ],
       "silence": "mail"
     },
@@ -111,12 +112,22 @@
         {"id": "mail_4", "who": "npc", "text": "我知道啊。可是，結案了。", "how": "把筆電收進包包，第一次笑", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}
       ],
       "end": {"outcome": "win_report", "log": "來賓發送檢討報告予二百七十人，原因欄載明為行員。實際原因為來賓本人，未列入。"}
+    },
+    "shame": {
+      "lines": [
+        {"id": "shame_1", "who": "phone", "text": "年輕人，兩百七十個人都聽到了。", "how": "筆電喇叭放出來的，溫溫的，很清楚", "mood": "smug", "vol": "normal"},
+        {"id": "found2_2", "who": "peipei", "text": "兇手是他自己！", "how": "完全沒有要保密，拍桌宣布", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "shame_3", "who": "npc", "text": "……剛剛那段，不列入紀錄。", "how": "手忙腳亂找靜音鍵，按成擴音", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "shame_4", "who": "phone", "text": "列入了。扣三千。", "how": "後面有兩百多人的笑聲", "mood": "smug", "vol": "normal"},
+        {"id": "shame_5", "who": "npc", "text": "是銀行設計我！我會再寫一份！", "how": "筆電夾著就走，會議還在笑", "mood": "furious", "vol": "shout", "cam": "push", "act": "slam"}
+      ],
+      "end": {"outcome": "left_shamed", "log": "事件原因經來賓自行口述，由線上二百七十人共同確認。來賓表示將另提第二版報告。"}
     }
   },
   "hit": {
       "lines": [
         {"id": "hit_1", "who": "npc", "text": "落下測試，通過。", "how": "頭歪一邊，記錄下來", "mood": "neutral", "vol": "normal", "cam": "push"},
-        {"id": "hit_r2", "who": "npc", "text": "現在換我測你！", "how": "眼鏡一推，衝過來", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge"}
+        {"id": "hit_r2", "who": "npc", "text": "現在換我測你！", "how": "眼鏡一推，滑鼠、充電器、筆電，照順序丟", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you"}
       ],
       "end": {"outcome": "war_hit", "log": "來賓遭物品擊中，隨即展開對照組試驗。"}
     },

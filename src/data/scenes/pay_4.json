@@ -4,12 +4,21 @@
   "arc": "payroll",
   "needs": ["pay_3_done"],
   "weight": 4,
+  "start": "open",
   "cast": {
-    "npc": {"name": "慣老闆", "look": {"arch": "rich", "outfit": "訂做西裝、袖扣", "prop": "保溫杯"}, "voice": "Schedar", "persona": "五十五歲男性。聲音滑、厚、假溫暖，標準國語，語速慢，句句像在演講。一談到錢就換話題；被逼急了，溫暖會一層一層掉光，最後聲音變尖。"},
-    "crowd": {"name": "阿豪的媽媽", "look": {"arch": "auntie", "outfit": "工廠制服、袖套、機車安全帽", "prop": "安全帽"}, "voice": "Pulcherrima", "persona": "四十八歲女性，在工廠做包裝二十年。嗓門極大、穿透力強，國台語混著講，語速快、不換氣，罵人像連發。罵兒子也罵全場，誰有理就挺誰。"}
+    "npc": {"name": "慣老闆", "look": {"arch":"rich","outfit":"訂做西裝、袖扣","prop":"保溫杯"}, "voice": "Schedar", "persona": "五十五歲男性。聲音滑、厚、假溫暖，標準國語，語速慢，句句像在演講。一談到錢就換話題；被逼急了，溫暖會一層一層掉光，最後聲音變尖。"},
+    "crowd": {"name": "阿豪的媽媽", "look": {"arch":"auntie","outfit":"工廠制服、袖套、機車安全帽","prop":"安全帽"}, "voice": "Pulcherrima", "persona": "四十八歲女性，在工廠做包裝二十年。嗓門極大、穿透力強，國台語混著講，語速快、不換氣，罵人像連發。罵兒子也罵全場，誰有理就挺誰。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "爸爸，先抽號", "who": "you", "say": "您好，爸爸。先抽號。", "how": "號碼牌推過去，笑得很甜", "tone": "snarky", "to": "ticket"},
+        {"label": "櫃檯不能進來", "who": "you", "say": "這裡不能進來。尤其是您。", "how": "把側門鎖上，喀一聲", "tone": "blunt", "to": "a"},
+        {"label": "十二筆，現在轉", "who": "you", "say": "薪水十二筆。現在轉。", "how": "單子已經印好，一張一張排開", "tone": "blunt", "to": "transfer"}
+      ],
+      "silence": "corner"
+    },
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "小姐！快！開門！讓我進去櫃檯！", "how": "西裝皺了，保溫杯只剩蓋子，後面全是腳步聲", "mood": "scared", "vol": "shout", "cam": "push", "act": "guard"},
@@ -75,10 +84,12 @@
         {"id": "cookie_1", "who": "you", "text": "上個月過期的！你拿去當員工福利！", "how": "專業微笑碎掉，直接吼出來", "mood": "furious", "vol": "loud", "cam": "push"},
         {"id": "cookie_2", "who": "crowd", "text": "過期的！", "how": "十二個人一起吸氣，然後一起爆炸", "mood": "furious", "vol": "shout", "cam": "two", "act": "rage"},
         {"id": "cookie_3", "who": "npc", "text": "我以為那是，復古包裝！", "how": "抱頭往填單檯底下鑽", "mood": "scared", "vol": "shout"},
-        {"id": "cookie_4", "who": "npc", "text": "好啦！轉！現在轉！", "how": "從桌子底下伸出一隻手，手上拿著印章", "mood": "plead", "vol": "shout", "cam": "wide", "act": "hands_up"},
-        {"id": "cookie_5", "who": "crowd", "text": "水啦！", "how": "安全帽往上丟，天花板掉一塊", "mood": "cheerful", "vol": "shout", "cam": "two", "act": "cheer"}
+        {"id": "cookie_4", "who": "npc", "text": "好啦！轉！現在轉！", "how": "從桌子底下伸出一隻手，手上拿著印章", "mood": "furious", "vol": "shout", "cam": "wide", "act": "hands_up"},
+        {"id": "cookie_5", "who": "crowd", "text": "水啦！", "how": "安全帽往上丟，天花板掉一塊", "mood": "cheerful", "vol": "shout", "cam": "two", "act": "cheer"},
+        {"id": "cookie_6", "who": "you", "text": "十二筆，都進去了。", "how": "按下確認，鬆一口氣", "mood": "neutral", "vol": "low"},
+        {"id": "cookie_7", "who": "npc", "text": "轉完，全部開除！一個都不留！", "how": "錢按出去了才翻臉，保溫杯砸在地上", "mood": "furious", "vol": "shout", "cam": "wide", "act": "throw_at_you"}
       ],
-      "end": {"outcome": "stay_paid", "log": "薪資十二筆當場轉帳完成。本行天花板一片、蘇打餅一盒列入損耗。", "set": ["payroll_won"]}
+      "end": {"outcome": "left_paid", "log": "薪資十二筆當場轉帳完成。來賓隨即宣布全員開除，全員鼓掌。蘇打餅一盒列入損耗。", "set": ["payroll_won"]}
     },
     "stamp": {
       "lines": [
@@ -86,9 +97,9 @@
         {"id": "stamp_2", "who": "you", "text": "十二張，我蓋很快。", "how": "砰、砰、砰，節奏越來越爽", "mood": "neutral", "vol": "normal"},
         {"id": "stamp_3", "who": "crowd", "text": "入來矣！三萬二！入來矣！", "gloss": "進來了！三萬二！進來了！", "how": "手機舉高，叮咚聲此起彼落", "mood": "cheerful", "vol": "shout", "cam": "two", "act": "cheer"},
         {"id": "stamp_4", "who": "crowd", "text": "啊下午茶彼兩千咧！", "gloss": "那下午茶那兩千呢！", "how": "高興三秒，想起來了，全部人又轉頭看他", "mood": "angry", "vol": "shout", "cam": "two"},
-        {"id": "stamp_5", "who": "npc", "text": "還沒完啊！", "how": "拔腿就跑，西裝卡在自動門上", "mood": "scared", "vol": "shout", "cam": "wide"}
+        {"id": "stamp_r5", "who": "npc", "text": "你蓋的章，我告到你賠光。", "how": "扯回項鍊，眼睛只看你一個人", "mood": "furious", "vol": "low", "cam": "close"}
       ],
-      "end": {"outcome": "left_paid", "log": "薪資十二筆轉帳完成。來賓西裝外套一件，由警衛保管中。", "set": ["payroll_won"]}
+      "end": {"outcome": "back_sue", "log": "薪資十二筆轉帳完成。來賓西裝外套一件，由警衛保管中。來賓表示將委請律師對承辦行員提告。", "set": ["payroll_won"]}
     },
     "chase": {
       "lines": [
@@ -96,33 +107,37 @@
         {"id": "chase_2", "who": "crowd", "text": "走佗去！", "gloss": "往哪跑！", "how": "十二個人追著他繞大廳，安全帽在空中飛", "mood": "furious", "vol": "shout", "cam": "two", "act": "sleeves"},
         {"id": "chase_3", "who": "npc", "text": "公司就是你們的家！不要拆自己的家！", "how": "邊跑邊喊，皮鞋掉了一隻", "mood": "scared", "vol": "shout", "cam": "wide"},
         {"id": "chase_4", "who": "crowd", "text": "阮這馬就轉厝，共厝稅提轉來！", "gloss": "我們現在就回家，把房租收回來！", "how": "撿起皮鞋當證物，喘著吼", "mood": "furious", "vol": "shout", "cam": "push"},
-        {"id": "chase_5", "who": "npc", "text": "我轉！我轉！我現在就轉！", "how": "投降，趴在你的窗口，額頭貼著玻璃", "mood": "plead", "vol": "shout"}
+        {"id": "chase_5", "who": "npc", "text": "我轉！我轉！我現在就轉！", "how": "投降，趴在你的窗口，額頭貼著玻璃", "mood": "furious", "vol": "shout"},
+        {"id": "chase_6", "who": "you", "text": "十二筆，成功。", "how": "按下確認，只講給自己聽", "mood": "neutral", "vol": "low"},
+        {"id": "chase_7", "who": "npc", "text": "我記住你們每一個！每一個！", "how": "鞋子只剩一隻，單腳跳著罵出去", "mood": "furious", "vol": "shout", "cam": "wide"}
       ],
-      "end": {"outcome": "stay_paid", "log": "來賓繞行大廳三圈後，同意即刻辦理薪資轉帳。皮鞋一隻已歸還。", "set": ["payroll_won"]}
+      "end": {"outcome": "left_paid", "log": "來賓繞行大廳三圈後辦理薪資轉帳，全場歡呼。皮鞋一隻待領，來賓表示不會來領。", "set": ["payroll_won"]}
     },
     "mum": {
       "lines": [
-        {"id": "mum_1", "who": "npc", "text": "大家……不要突然安靜，好可怕。", "how": "吼叫聲一瞬間全停了，只剩他自己的呼吸", "mood": "scared", "vol": "low", "cam": "two"},
+        {"id": "mum_1", "who": "npc", "text": "大家……不要突然安靜，好可怕。", "how": "吼叫聲一瞬間全停了，只剩他自己的呼吸", "mood": "smug", "vol": "low", "cam": "two"},
         {"id": "mum_2", "who": "crowd", "text": "阮逐個月，攏是按呢恬恬咧等。", "gloss": "我們每個月，都是這樣靜靜地等。", "how": "沒有吼，聲音很低，比吼還重", "mood": "angry", "vol": "low", "cam": "close"},
         {"id": "mum_3", "who": "peipei", "text": "轉吧。", "how": "嘴唇動一下，全大廳都聽到了", "mood": "neutral", "vol": "whisper", "cam": "two"},
-        {"id": "mum_4", "who": "npc", "text": "……我轉。", "how": "解開領口那條鍊子，印章掉在櫃檯上，一聲", "mood": "plead", "vol": "low", "cam": "close"},
-        {"id": "mum_5", "who": "you", "text": "好的。請稍等，十二筆。", "how": "手指放上鍵盤，喀，喀，喀", "mood": "polite", "vol": "normal"}
+        {"id": "mum_r4", "who": "npc", "text": "好啊。帳戶裡，有八十七塊。", "how": "慢慢攤開手，一點都不怕了", "mood": "smug", "vol": "low", "cam": "close"},
+        {"id": "mum_r5", "who": "crowd", "text": "八十七？阮十二个人咧！", "gloss": "八十七？我們有十二個人欸！", "how": "安全帽掉在地上", "mood": "furious", "vol": "shout", "cam": "two"},
+        {"id": "mum_6", "who": "npc", "text": "公司我昨天賣了。各位，保重。", "how": "整整領帶，從大家中間走出去", "mood": "smug", "vol": "normal", "cam": "wide"}
       ],
-      "end": {"outcome": "stay_paid", "log": "薪資十二筆轉帳完成。辦理期間，大廳無人說話。", "set": ["payroll_won"]}
+      "end": {"outcome": "win_escape", "log": "來賓之公司已於昨日出售，薪資帳戶餘額八十七元。勞工局已受理，本行提供影本。"}
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "連你也打我！", "how": "捂著頭，不敢相信世界", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
-      {"id": "hit_2", "who": "crowd", "text": "丟予好！閣來一个！", "gloss": "丟得好！再來一個！", "how": "全場歡聲雷動，有人遞東西給你", "mood": "cheerful", "vol": "shout", "cam": "two", "act": "cheer"}
-    ],
-    "end": {"outcome": "stay_hit", "log": "承辦行員之物品擊中來賓，獲十二位民眾起立鼓掌。"}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "連你也打我！", "how": "捂著頭，不敢相信世界", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
+        {"id": "hit_2", "who": "crowd", "text": "丟予好！閣來一个！", "gloss": "丟得好！再來一個！", "how": "全場歡聲雷動，有人遞東西給你", "mood": "cheerful", "vol": "shout", "cam": "two", "act": "cheer"},
+        {"id": "hit_3", "who": "npc", "text": "我先開除你！", "how": "甩開員工，保溫杯舉高衝向你", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge"}
+      ],
+      "end": {"outcome": "war_hit", "log": "承辦行員之物品擊中來賓，獲十二位民眾起立鼓掌。來賓宣布開除承辦行員，並親自執行。"}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "你不要走！你走了，就只剩我跟家人了！", "how": "聲音慘烈", "mood": "scared", "vol": "shout", "cam": "wide"},
-      {"id": "leave_2", "who": "crowd", "text": "……頭家，坐。", "gloss": "……老闆，坐。", "how": "音量突然正常，大家圍成一圈，拉椅子的聲音", "mood": "smug", "vol": "normal", "cam": "two"}
-    ],
-    "end": {"outcome": "wait_family", "log": "承辦行員離席。來賓與其員工召開家庭會議，會議氣氛安靜。"}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "你不要走！你走了，就只剩我跟家人了！", "how": "聲音慘烈", "mood": "scared", "vol": "shout", "cam": "wide"},
+        {"id": "leave_2", "who": "crowd", "text": "……頭家，坐。", "gloss": "……老闆，坐。", "how": "音量突然正常，大家圍成一圈，拉椅子的聲音", "mood": "smug", "vol": "normal", "cam": "two"}
+      ],
+      "end": {"outcome": "wait_family", "log": "承辦行員離席。來賓與其員工召開家庭會議，會議氣氛安靜。"}
+    }
 }

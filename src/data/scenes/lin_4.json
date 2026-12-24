@@ -5,16 +5,14 @@
   "needs": ["lin_3_done"],
   "weight": 4,
   "with": "boss",
+  "start": "a",
   "cast": {
     "phone": {"name": "歌唱節目的製作人", "voice": "Achernar", "persona": "三十多歲女性，只從電話裡出現，有電話音質。聲音柔、快、熱情，標準國語，講話像在錄外景，非常有耐心地追著人跑。"},
-    "crowd": {"name": "全糖台南人", "look": {"arch": "uncle", "outfit": "花襯衫、涼鞋", "prop": "一罐砂糖"}, "voice": "Umbriel", "persona": "四十歲男性。聲音鬆、慢、誠懇，國語帶自然的南部腔，句尾「捏、啦」輕輕拖。不是找麻煩，是真的替人難過。"}
+    "crowd": {"name": "全糖台南人", "look": {"arch":"uncle","outfit":"花襯衫、涼鞋","prop":"一罐砂糖"}, "voice": "Umbriel", "persona": "四十歲男性。聲音鬆、慢、誠懇，國語帶自然的南部腔，句尾「捏、啦」輕輕拖。不是找麻煩，是真的替人難過。"}
   },
-  "start": "a",
   "nodes": {
     "a": {
       "lines": [
-        {"id": "a_1", "who": "phone", "text": "各位觀眾！三十七號，在銀行上班的林先生！", "how": "從架在櫃檯上的手機裡大喊，全大廳鼓掌", "mood": "cheerful", "vol": "shout", "cam": "wide"},
-        {"id": "a_2", "who": "peipei", "text": "我壓你第一名，兩百塊，不要害我。", "how": "替他拉正領帶，手勁很大", "mood": "smug", "vol": "normal", "cam": "two"},
         {"id": "a_3", "who": "boss", "text": "桂圓，我忘詞了。整首。", "how": "笑容僵在臉上，嘴唇沒動，汗滴到領帶", "mood": "scared", "vol": "whisper", "cam": "close"}
       ],
       "choices": [
@@ -74,9 +72,10 @@
         {"id": "wrong_2", "who": "peipei", "text": "喔喔喔──！", "how": "起鬨，拍桌子", "mood": "cheerful", "vol": "loud", "cam": "two"},
         {"id": "wrong_3", "who": "boss", "text": "不是你！我結婚二十六年了！", "how": "麥克風沒關，傳遍全國", "mood": "scared", "vol": "shout"},
         {"id": "wrong_4", "who": "phone", "text": "收視率破表了！", "how": "歡呼，有人在丟紙花", "mood": "cheerful", "vol": "shout"},
-        {"id": "wrong_5", "who": "phone", "text": "老婆傳簡訊來了，「晚上回家唱」。", "how": "唸出來，笑到講不下去", "mood": "cheerful", "vol": "normal"}
+        {"id": "wrong_5", "who": "phone", "text": "老婆傳簡訊來了，「晚上回家唱」。", "how": "唸出來，笑到講不下去", "mood": "cheerful", "vol": "normal"},
+        {"id": "wrong_6", "who": "boss", "text": "都是你。我今天睡你家。", "how": "麥克風沒關，全國都聽到", "mood": "furious", "vol": "low", "cam": "close"}
       ],
-      "end": {"outcome": "stay_show", "log": "襄理於決賽中向全國觀眾說明其婚姻狀況。成績第四名。", "set": ["lin_done"]}
+      "end": {"outcome": "win_sofa", "log": "襄理於決賽中向全國觀眾說明其婚姻狀況。成績第四名，當晚借住承辦行員家中。", "set": ["lin_done"]}
     },
     "chorus": {
       "lines": [
@@ -94,9 +93,10 @@
         {"id": "sell_2", "who": "phone", "text": "我也辦！表格傳真過來！", "how": "主持人自己也失控", "mood": "cheerful", "vol": "shout"},
         {"id": "sell_3", "who": "boss", "text": "十二件！十二件了！", "how": "跪在地上，麥克風舉向天花板，比得獎還激動", "mood": "cheerful", "vol": "shout", "cam": "push", "act": "cheer"},
         {"id": "sell_4", "who": "phone", "text": "林先生，您第四名喔。", "how": "小心地插話", "mood": "neutral", "vol": "normal"},
-        {"id": "sell_5", "who": "boss", "text": "誰管那個！業績達標了！", "how": "熱淚盈眶，職業病贏了", "mood": "cheerful", "vol": "shout"}
+        {"id": "sell_5", "who": "boss", "text": "誰管那個！業績達標了！", "how": "熱淚盈眶，職業病贏了", "mood": "cheerful", "vol": "shout"},
+        {"id": "sell_6", "who": "boss", "text": "這十二件算我的。你的，還差十二件。", "how": "摟著你的肩膀對鏡頭笑，嘴巴沒動", "mood": "smug", "vol": "low", "cam": "close"}
       ],
-      "end": {"outcome": "stay_show", "log": "襄理決賽第四名，惟當月信用卡業績於副歌期間達標，係本行首例。", "set": ["lin_done"]}
+      "end": {"outcome": "win_credit", "log": "襄理決賽第四名，當月信用卡業績達標。承辦行員之業績，經重新計算為零件。", "set": ["lin_done"]}
     },
     "mum": {
       "lines": [
@@ -110,17 +110,17 @@
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "boss", "text": "現場直播欸！", "how": "抱頭，音卻沒有斷，還加了抖音", "mood": "scared", "vol": "shout", "cam": "push", "act": "guard"},
-      {"id": "hit_2", "who": "phone", "text": "特效！好逼真的特效！", "how": "佩服", "mood": "cheerful", "vol": "shout"}
-    ],
-    "end": {"outcome": "stay_hit", "log": "襄理演唱期間遭物品擊中，製作單位列為舞台效果。"}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "boss", "text": "現場直播欸！", "how": "抱頭，音卻沒有斷，還加了抖音", "mood": "scared", "vol": "shout", "cam": "push", "act": "guard"},
+        {"id": "hit_2", "who": "phone", "text": "特效！好逼真的特效！", "how": "佩服", "mood": "cheerful", "vol": "shout"}
+      ],
+      "end": {"outcome": "stay_hit", "log": "襄理演唱期間遭物品擊中，製作單位列為舞台效果。"}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "boss", "text": "桂圓！桂圓！……好，我自己來。", "how": "看著你走，吸一口氣，把麥克風握緊", "mood": "scared", "vol": "whisper", "cam": "wide"},
-      {"id": "leave_2", "who": "boss", "text": "愛──！", "how": "從背後傳來，這次沒有停", "mood": "cheerful", "vol": "shout"}
-    ],
-    "end": {"outcome": "stay_show", "log": "承辦行員離席，襄理獨力完成演出。成績第四名。", "set": ["lin_done"]}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "boss", "text": "桂圓！桂圓！……好，我自己來。", "how": "看著你走，吸一口氣，把麥克風握緊", "mood": "scared", "vol": "whisper", "cam": "wide"},
+        {"id": "leave_2", "who": "boss", "text": "愛──！", "how": "從背後傳來，這次沒有停", "mood": "cheerful", "vol": "shout"}
+      ],
+      "end": {"outcome": "stay_show", "log": "承辦行員離席，襄理獨力完成演出。成績第四名。", "set": ["lin_done"]}
+    }
 }

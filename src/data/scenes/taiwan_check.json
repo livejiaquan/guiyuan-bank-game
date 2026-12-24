@@ -127,7 +127,8 @@
       ],
       "choices": [
         {"label": "我幫您扣幾分", "who": "you", "say": "那這個，要扣幾分？", "how": "拿起他的板夾，筆已經準備好", "tone": "snarky", "to": "penalty"},
-        {"label": "您說是贈品吧", "who": "you", "say": "應該是……贈品吧？", "how": "給他一條路走，聲音很輕", "tone": "warm", "to": "gift"}
+        {"label": "您說是贈品吧", "who": "you", "say": "應該是……贈品吧？", "how": "給他一條路走，聲音很輕", "tone": "warm", "to": "gift"},
+        {"label": "大家幫隊長檢查", "who": "you", "say": "來，大家一起幫隊長檢查。", "how": "站起來對大廳招手", "tone": "polite", "to": "shame"}
       ],
       "silence": "bosspay"
     },
@@ -182,8 +183,8 @@
     },
     "choke": {
       "lines": [
-        {"id": "choke_1", "who": "npc", "text": "這哨子，我吹了二十年。", "how": "揪住你的領帶，哨子就在你鼻子前面", "mood": "furious", "vol": "low", "cam": "close", "act": "grab_tie"},
-        {"id": "choke_2", "who": "you", "text": "難怪沒人跟你出門。", "how": "被拉著，還是把話講完", "mood": "neutral", "vol": "normal"},
+        {"id": "choke_1", "who": "npc", "text": "這哨子，我吹了二十年。", "how": "哨子塞到你耳朵旁邊，慢慢吸一口氣", "mood": "furious", "vol": "low", "cam": "close", "act": "lean_in"},
+        {"id": "choke_2", "who": "you", "text": "難怪沒人跟你出門。", "how": "一隻手塞住耳朵，還是把話講完", "mood": "neutral", "vol": "normal"},
         {"id": "choke_3", "who": "npc", "text": "嗶——！妨礙公務！", "how": "吹著哨子直接撲上來", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge"}
       ],
       "end": {"outcome": "war_whistle", "log": "來賓認定行員妨礙其民間公務，並以肢體執行。", "set": ["check_grudge"]}
@@ -194,6 +195,16 @@
         {"id": "reject_2", "who": "npc", "text": "名牌拍到了。明天全隊來。", "how": "忽然笑了，手機收進胸前口袋", "mood": "smug", "vol": "low", "cam": "close", "act": "film"}
       ],
       "end": {"outcome": "back_reject", "log": "罰單因格式不符退件。來賓表示將補件，並攜帶人員。", "set": ["check_grudge"]}
+    },
+    "shame": {
+      "lines": [
+        {"id": "penalty_2", "who": "crowd", "text": "扣一百！帽子也看一下！", "how": "興奮，伸手去翻他帽子的標籤", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "penalty_3", "who": "npc", "text": "帽子不行！鞋子也不行！", "how": "抱住全身，不知道該遮哪裡", "mood": "angry", "vol": "shout"},
+        {"id": "shame_3", "who": "you", "text": "隊長，總分零。罰三百。", "how": "撕一張他的罰單，貼在他板夾上", "mood": "neutral", "vol": "low"},
+        {"id": "shame_4", "who": "crowd", "text": "收據要不要打統編！", "how": "全大廳笑翻，有人真的在鼓掌", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "shame_5", "who": "npc", "text": "不准拍！你們全部都有案底了！", "how": "一手抓帽子一手抓鞋子，倒退著走出去", "mood": "furious", "vol": "shout", "cam": "wide"}
+      ],
+      "end": {"outcome": "left_shamed", "log": "來賓經民眾複查，總分為零。遺留鞋子一雙，產地不便透露。"}
     }
   },
   "hit": {
@@ -206,7 +217,7 @@
   "leave": {
       "lines": [
         {"id": "leave_1", "who": "npc", "text": "沒有說「先走囉」！扣十分！", "how": "對背影吹哨子", "mood": "angry", "vol": "loud", "cam": "wide"},
-        {"id": "leave_r2", "who": "npc", "text": "罰單還沒簽！給我站住！", "how": "一邊吹哨子，一邊爬櫃檯", "mood": "furious", "vol": "shout", "cam": "wide", "act": "climb"}
+        {"id": "leave_r2", "who": "npc", "text": "罰單還沒簽！給我站住！", "how": "一邊吹哨子，一邊繞過櫃檯追人", "mood": "furious", "vol": "shout", "cam": "wide", "act": "charge"}
       ],
       "end": {"outcome": "war_leave", "log": "承辦行員離席未道別，來賓越過櫃檯追討十分。", "set": ["check_grudge"]}
     }

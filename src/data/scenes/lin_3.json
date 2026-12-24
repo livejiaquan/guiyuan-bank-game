@@ -5,15 +5,13 @@
   "needs": ["lin_2_done"],
   "weight": 3,
   "with": "boss",
+  "start": "a",
   "cast": {
     "phone": {"name": "歌唱節目的製作人", "voice": "Achernar", "persona": "三十多歲女性，只從電話裡出現，有電話音質。聲音柔、快、熱情，標準國語，講話像在錄外景，非常有耐心地追著人跑。"}
   },
-  "start": "a",
   "nodes": {
     "a": {
       "lines": [
-        {"id": "a_1", "who": "boss", "text": "桂圓，你進來一下。把門帶上。", "how": "開會的口氣，站在金庫裡，旁邊是伴唱機", "mood": "polite", "vol": "normal", "cam": "push"},
-        {"id": "a_2", "who": "boss", "text": "不是業績的事。……也算業績。", "how": "自己講完也覺得不對，轉身調伴唱機的音量", "mood": "neutral", "vol": "normal"},
         {"id": "a_3", "who": "boss", "text": "你平常……都聽什麼歌？", "say": "<throat-clearing> 你平常，都聽什麼歌？", "how": "清喉嚨，看牆壁，問得很不自然", "mood": "neutral", "vol": "low", "cam": "close"}
       ],
       "choices": [
@@ -107,9 +105,10 @@
         {"id": "creative_1", "who": "boss", "text": "你這個年輕人，有創意。", "how": "第一次真心誇你，然後立刻後悔", "mood": "cheerful", "vol": "normal", "cam": "close"},
         {"id": "creative_2", "who": "phone", "text": "林先生！我聽到了！就這首！", "how": "原來電話一直沒掛，從口袋裡傳出來", "mood": "cheerful", "vol": "normal"},
         {"id": "creative_3", "who": "boss", "text": "你什麼時候接通的！", "how": "從口袋掏手機，掏出三支筆和一張傳票", "mood": "scared", "vol": "shout", "cam": "push", "act": "rage"},
-        {"id": "creative_4", "who": "phone", "text": "禮拜五！大廳見！我們要來外景！", "how": "根本沒在聽，尖叫著掛斷", "mood": "cheerful", "vol": "shout"}
+        {"id": "creative_4", "who": "phone", "text": "禮拜五！大廳見！我們要來外景！", "how": "根本沒在聽，尖叫著掛斷", "mood": "cheerful", "vol": "shout"},
+        {"id": "creative_5", "who": "boss", "text": "外景那天，兩百張椅子，你搬。", "how": "掛掉電話，拍拍你的肩膀，像在賞你", "mood": "smug", "vol": "low", "cam": "close"}
       ],
-      "end": {"outcome": "stay_shift", "log": "襄理參賽曲目確定。節目單位將於近日至本行大廳錄影，襄理表示不知情。", "set": ["lin_song", "lin_3_done"]}
+      "end": {"outcome": "win_chairs", "log": "襄理參賽曲目確定。外景所需座椅二百張，由承辦行員獨力搬運。", "set": ["lin_song","lin_3_done"]}
     },
     "yes": {
       "lines": [
@@ -118,7 +117,7 @@
         {"id": "yes_3", "who": "phone", "text": "啊──！他接了！他接了！", "how": "整個製作組在尖叫", "mood": "cheerful", "vol": "shout"},
         {"id": "yes_4", "who": "boss", "text": "小聲一點，我在上班。", "how": "把話筒拿遠，嘴角藏不住", "mood": "complain", "vol": "normal"}
       ],
-      "end": {"outcome": "stay_shift", "log": "襄理親自接聽來電一次。節目單位將於近日至本行大廳錄影。", "set": ["lin_song", "lin_3_done"]}
+      "end": {"outcome": "stay_shift", "log": "襄理親自接聽來電一次。節目單位將於近日至本行大廳錄影。", "set": ["lin_song","lin_3_done"]}
     },
     "mum": {
       "lines": [
@@ -132,17 +131,17 @@
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "boss", "text": "噢！評審也沒有這樣的！", "how": "摀著頭，麥克風尖叫一聲", "mood": "angry", "vol": "shout", "cam": "push", "act": "guard"},
-      {"id": "hit_2", "who": "boss", "text": "……是哪一段不好？", "how": "過兩秒，小心翼翼地問", "mood": "scared", "vol": "normal"}
-    ],
-    "end": {"outcome": "stay_hit", "log": "襄理遭物品擊中，詢問是否為音準問題。", "set": ["lin_3_done"]}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "boss", "text": "噢！評審也沒有這樣的！", "how": "摀著頭，麥克風尖叫一聲", "mood": "angry", "vol": "shout", "cam": "push", "act": "guard"},
+        {"id": "hit_2", "who": "boss", "text": "……是哪一段不好？", "how": "過兩秒，小心翼翼地問", "mood": "scared", "vol": "normal"}
+      ],
+      "end": {"outcome": "stay_hit", "log": "襄理遭物品擊中，詢問是否為音準問題。", "set": ["lin_3_done"]}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "boss", "text": "走了？……有那麼難聽嗎？", "how": "愣愣看著門，把音量轉小", "mood": "scared", "vol": "normal", "cam": "wide"},
-      {"id": "leave_2", "who": "boss", "text": "那我，再練一下。", "how": "門輕輕關上，伴奏又響起來", "mood": "plead", "vol": "whisper"}
-    ],
-    "end": {"outcome": "stay_ignored", "log": "承辦行員離席，襄理繼續於金庫盤點，伴奏聲明顯。", "set": ["lin_3_done"]}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "boss", "text": "走了？……有那麼難聽嗎？", "how": "愣愣看著門，把音量轉小", "mood": "scared", "vol": "normal", "cam": "wide"},
+        {"id": "leave_2", "who": "boss", "text": "那我，再練一下。", "how": "門輕輕關上，伴奏又響起來", "mood": "plead", "vol": "whisper"}
+      ],
+      "end": {"outcome": "stay_ignored", "log": "承辦行員離席，襄理繼續於金庫盤點，伴奏聲明顯。", "set": ["lin_3_done"]}
+    }
 }

@@ -5,12 +5,21 @@
   "needs": [],
   "weight": 2,
   "todo": ["代辦長輩定存解約需要本人到場的規定，待真櫃員校對"],
+  "start": "open",
   "cast": {
-    "npc": {"name": "幣圈少年", "look": {"arch": "student", "outfit": "連帽衣、兩支手機", "prop": "兩支手機"}, "voice": "Fenrir", "persona": "二十一歲男性，叫小宇。亢奮、上氣不接下氣，語速極快，英文單字亂插。賠錢的瞬間聲音整個垮掉，三秒後又有新的主意。"},
+    "npc": {"name": "幣圈少年", "look": {"arch":"student","outfit":"連帽衣、兩支手機","prop":"兩支手機"}, "voice": "Fenrir", "persona": "二十一歲男性，叫小宇。亢奮、上氣不接下氣，語速極快，英文單字亂插。賠錢的瞬間聲音整個垮掉，三秒後又有新的主意。"},
     "crowd": {"name": "排隊的先生", "voice": "Iapetus", "persona": "四十一歲男性，等候區的客人。聲音疲倦，國語帶一般台灣腔，像三天沒睡好，隨口插話。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，辦什麼", "who": "you", "say": "您好，請問要辦什麼？", "how": "標準笑容，看他鞋子還在冒煙", "tone": "polite", "to": "a"},
+        {"label": "阿嬤的存摺怎麼在你這", "who": "you", "say": "阿嬤的存摺，怎麼在你手上？", "how": "手指按住那本存摺，不讓他抽回去", "tone": "blunt", "to": "know"},
+        {"label": "讓我猜，穩賺的", "who": "you", "say": "讓我猜。穩賺不賠，對吧？", "how": "手撐著下巴，看他兩支手機", "tone": "snarky", "to": "coin"}
+      ],
+      "silence": "chart"
+    },
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "姊！快快快！我阿嬤的定存，全部解掉！", "how": "衝到窗口，喘著，兩支手機同時亮", "mood": "cheerful", "vol": "loud", "cam": "push", "act": "spread"},
@@ -82,46 +91,51 @@
     },
     "zero": {
       "lines": [
-        {"id": "zero_1", "who": "npc", "text": "欸？等一下……", "say": "<gasp> 欸？等一下。", "how": "手指在螢幕上一直往下拉，聲音變小", "mood": "scared", "vol": "normal", "cam": "close"},
         {"id": "zero_2", "who": "npc", "text": "歸零了。", "how": "一個字一個字，像在唸訃聞", "mood": "scared", "vol": "low"},
         {"id": "zero_3", "who": "npc", "text": "不對！它還在跌！零的下面還有喔！", "how": "抱頭大叫，全大廳都湊過來看", "mood": "scared", "vol": "shout", "cam": "push", "act": "rage"},
         {"id": "zero_4", "who": "crowd", "text": "借我看，我沒看過負的。", "how": "第一次有精神，走過來", "mood": "cheerful", "vol": "normal", "cam": "two"},
-        {"id": "zero_5", "who": "npc", "text": "姊，你們這邊，還有缺人嗎？", "how": "放下手機，三秒就想好下一步，認真地問", "mood": "neutral", "vol": "normal", "cam": "close"}
+        {"id": "zero_r4", "who": "npc", "text": "都是你拖時間！你賠我！", "how": "手機當場砸過來，砸完又心疼", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you"}
       ],
-      "end": {"outcome": "wait_zero", "log": "來賓投資標的於臨櫃期間歸零，隨後詢問本行職缺。定存未解約。", "set": ["yu_met"], "later": {"after": 240, "scene": "yu_2"}}
+      "end": {"outcome": "war_zero", "log": "來賓投資標的於臨櫃期間歸零，認定係行員關懷提問所致，並以手機求償。定存未解約。", "set": ["yu_met"], "later": {"after":240,"scene":"yu_2"}}
     },
     "zero2": {
       "lines": [
         {"id": "zero2_1", "who": "npc", "text": "叫是好事！叫就是……", "how": "低頭看，笑容一格一格掉下來", "mood": "cheerful", "vol": "normal"},
         {"id": "zero2_2", "who": "npc", "text": "「老師，已離開群組。」", "how": "唸通知，聲音飄飄的", "mood": "scared", "vol": "low", "cam": "close"},
+        {"id": "zero2_r3", "who": "you", "text": "他退群，你還在群裡。", "how": "指指畫面上剩下的一個人", "mood": "neutral", "vol": "low"},
         {"id": "zero2_3", "who": "npc", "text": "老師！你麥克風沒關！我聽到你在吃滷肉飯！", "how": "對手機大吼，又氣又想哭", "mood": "furious", "vol": "shout", "cam": "push", "act": "jab"},
         {"id": "zero2_4", "who": "crowd", "text": "……滷肉飯有加蛋嗎？", "how": "肚子叫了一聲", "mood": "neutral", "vol": "normal", "cam": "two"},
-        {"id": "zero2_5", "who": "npc", "text": "有。用我的錢加的。", "how": "垂著頭，聽得很清楚", "mood": "plead", "vol": "normal"}
+        {"id": "zero2_6", "who": "npc", "text": "……你早就知道。你們是一夥的。", "how": "眼神轉過來，忽然很安靜", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "zero2_7", "who": "npc", "text": "我叫全群組，明天來擠兌你！", "how": "倒退著走，撞到柱子還在喊", "mood": "furious", "vol": "loud", "cam": "wide", "act": "jab"}
       ],
-      "end": {"outcome": "wait_zero", "log": "來賓之投資老師退出群組，疑似正在用餐。定存未解約，已告知165專線。", "set": ["yu_met"], "later": {"after": 240, "scene": "yu_2"}}
+      "end": {"outcome": "back_run", "log": "來賓之投資老師退出群組，疑似正在用餐。來賓將動員群組成員到行擠兌，成員計一人。已告知165專線。", "set": ["yu_met"], "later": {"after":240,"scene":"yu_2"}}
     },
     "mum": {
       "lines": [
         {"id": "mum_1", "who": "npc", "text": "姊你說話啦，你的臉好像盤整，平的。", "how": "受不了，在玻璃上比一條水平線", "mood": "scared", "vol": "normal", "cam": "close"},
         {"id": "mum_2", "who": "crowd", "text": "平的，那叫停牌。", "how": "沒有抬頭，很懂", "mood": "neutral", "vol": "normal", "cam": "two"},
         {"id": "mum_3", "who": "npc", "text": "……真的停牌了。", "how": "低頭看手機，聲音越來越小", "mood": "scared", "vol": "low"},
-        {"id": "mum_4", "who": "npc", "text": "姊你好準！你要不要開群組！", "how": "三秒後抬頭，眼睛又亮了", "mood": "cheerful", "vol": "shout", "cam": "push"}
+        {"id": "mum_4", "who": "npc", "text": "姊你好準！你要不要開群組！", "how": "三秒後抬頭，眼睛又亮了", "mood": "cheerful", "vol": "shout", "cam": "push"},
+        {"id": "mum_5", "who": "boss", "text": "桂圓！是什麼？我也要跟！", "how": "聞聲而來，信用卡已經在手上", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "mum_6", "who": "npc", "text": "入會費三萬。襄理，這邊刷。", "how": "一秒變成老師，手機轉過去", "mood": "smug", "vol": "normal", "cam": "close"},
+        {"id": "mum_7", "who": "you", "text": "襄理，那支已經歸零了。", "how": "拉襄理的袖子，拉不住", "mood": "neutral", "vol": "low"},
+        {"id": "mum_8", "who": "npc", "text": "姊，噓。這叫，接棒。", "how": "眨眨眼，把刷卡單撕下來", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}
       ],
-      "end": {"outcome": "wait_zero", "log": "來賓邀請承辦行員擔任投資老師，已婉拒。定存未解約。", "set": ["yu_met"], "later": {"after": 240, "scene": "yu_2"}}
+      "end": {"outcome": "win_group", "log": "來賓於窗口成立投資群組，首位會員為本行襄理。165專線由承辦行員代為撥打。定存未解約。", "set": ["yu_met"], "later": {"after":240,"scene":"yu_2"}}
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "噢！我的幣！", "how": "先護手機，再護頭", "mood": "scared", "vol": "loud", "cam": "push", "act": "guard"},
-      {"id": "hit_2", "who": "npc", "text": "欸？它漲了！你再丟一次！", "how": "看螢幕，狂喜，湊過來要你丟", "mood": "cheerful", "vol": "shout"}
-    ],
-    "end": {"outcome": "wait_hit", "log": "來賓遭物品擊中後，其持有標的短暫上漲百分之二，來賓認為兩者相關。", "set": ["yu_met"], "later": {"after": 240, "scene": "yu_2"}}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "噢！我的幣！", "how": "先護手機，再護頭", "mood": "scared", "vol": "loud", "cam": "push", "act": "guard"},
+        {"id": "hit_2", "who": "npc", "text": "欸？它漲了！你再丟一次！", "how": "看螢幕，狂喜，湊過來要你丟", "mood": "cheerful", "vol": "shout"}
+      ],
+      "end": {"outcome": "wait_hit", "log": "來賓遭物品擊中後，其持有標的短暫上漲百分之二，來賓認為兩者相關。", "set": ["yu_met"], "later": {"after":240,"scene":"yu_2"}}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "姊！你要去買對不對！", "how": "以為你被說服，對背影比讚", "mood": "cheerful", "vol": "loud", "cam": "wide"},
-      {"id": "leave_2", "who": "crowd", "text": "她去廁所。", "how": "很確定", "mood": "neutral", "vol": "normal", "cam": "two"}
-    ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員離席，來賓向全體候位民眾宣布行員已進場。", "set": ["yu_met"], "later": {"after": 240, "scene": "yu_2"}}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "姊！你要去買對不對！", "how": "以為你被說服，對背影比讚", "mood": "cheerful", "vol": "loud", "cam": "wide"},
+        {"id": "leave_2", "who": "crowd", "text": "她去廁所。", "how": "很確定", "mood": "neutral", "vol": "normal", "cam": "two"}
+      ],
+      "end": {"outcome": "wait_ignored", "log": "承辦行員離席，來賓向全體候位民眾宣布行員已進場。", "set": ["yu_met"], "later": {"after":240,"scene":"yu_2"}}
+    }
 }

@@ -4,12 +4,21 @@
   "arc": null,
   "needs": [],
   "weight": 1,
+  "start": "open",
   "cast": {
-    "npc": {"name": "宮廟師兄", "look": {"arch": "uncle", "outfit": "宮廟背心、佛珠、藍白拖", "prop": "一對筊"}, "voice": "Algenib", "persona": "五十歲男性。聲音粗、低、神祕，台語為主，每句都講得像天機。跟阿豪是不同的人，要更老、更慢、更沉。"},
+    "npc": {"name": "宮廟師兄", "look": {"arch":"uncle","outfit":"宮廟背心、佛珠、藍白拖","prop":"一對筊"}, "voice": "Algenib", "persona": "五十歲男性。聲音粗、低、神祕，台語為主，每句都講得像天機。跟阿豪是不同的人，要更老、更慢、更沉。"},
     "crowd": {"name": "排隊的阿姨", "voice": "Vindemiatrix", "persona": "五十多歲女性，等候區的客人。國語帶自然台灣腔，嗓門亮，愛接話，看熱鬧不嫌事大。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，辦什麼", "who": "you", "say": "您好，請問要辦什麼？", "how": "微笑，鼻子聞到香的味道", "tone": "polite", "to": "a"},
+        {"label": "不買平安符", "who": "you", "say": "不買平安符。謝謝。", "how": "頭沒抬，手先搖", "tone": "deadpan", "to": "curse"},
+        {"label": "存錢還是借錢", "who": "you", "say": "香熄掉。今天是存錢還是借錢？", "how": "遞一杯水過去滅香", "tone": "blunt", "to": "loan"}
+      ],
+      "silence": "trance"
+    },
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "少年仔，你印堂發烏喔。", "gloss": "年輕人，你印堂發黑喔。", "how": "開口就很沉，瞇眼看你的額頭", "mood": "whisper", "vol": "normal", "cam": "push"},
@@ -17,9 +26,30 @@
       ],
       "choices": [
         {"label": "那您來辦什麼", "who": "you", "say": "那您今天來辦什麼？", "how": "很實際，筆拿起來", "tone": "blunt", "to": "loan"},
-        {"label": "我是熬夜啦", "who": "you", "say": "那是黑眼圈，我昨天對帳到十點。", "how": "摸一下額頭，語氣很累", "tone": "deadpan", "to": "dark"}
+        {"label": "我是熬夜啦", "who": "you", "say": "那是黑眼圈，我昨天對帳到十點。", "how": "摸一下額頭，語氣很累", "tone": "deadpan", "to": "curse"}
       ],
-      "silence": "trance"
+      "silence": "fee"
+    },
+    "curse": {
+      "lines": [
+        {"id": "curse_1", "who": "npc", "text": "你後壁，徛兩个。", "gloss": "你後面，站了兩個。", "how": "眼睛看你背後，慢慢數", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"},
+        {"id": "curse_2", "who": "npc", "text": "三千六，我共你處理。今仔日特價。", "gloss": "三千六，我幫你處理。今天特價。", "how": "符紙一張一張攤開", "mood": "smug", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "有特價的都是詐騙", "who": "you", "say": "有特價的，都是詐騙。", "how": "把反詐騙立牌轉過去", "tone": "snarky", "to": "war"},
+        {"label": "後面那個是襄理", "who": "you", "say": "後面那個，是我們襄理。", "how": "頭都不用回", "tone": "deadpan", "to": "exor"}
+      ],
+      "silence": "fee"
+    },
+    "exor": {
+      "lines": [
+        {"id": "exorcise_1", "who": "npc", "text": "退！", "how": "符紙一甩，啪，貼在襄理額頭上", "mood": "furious", "vol": "shout", "cam": "two"},
+        {"id": "exorcise_2", "who": "boss", "text": "桂圓，這個……可以拿下來嗎？", "how": "透過符紙，聲音悶悶的，不敢動", "mood": "scared", "vol": "normal", "cam": "two"},
+        {"id": "exor_3", "who": "npc", "text": "一張三千六！刷卡抑是現金？", "gloss": "一張三千六！刷卡還是現金？", "how": "手心朝上，另一張已經沾好漿糊", "mood": "smug", "vol": "loud", "cam": "push"},
+        {"id": "exor_4", "who": "you", "text": "襄理，那張是影印的。", "how": "看到符紙背面有影印店的字", "mood": "neutral", "vol": "low"},
+        {"id": "exor_5", "who": "boss", "text": "……不要講。它在發燙。", "how": "不敢動，符紙隨著呼吸一掀一掀", "mood": "scared", "vol": "low", "cam": "two"}
+      ],
+      "end": {"outcome": "win_charm", "log": "襄理額貼符紙一張，付費三千六百元。符紙背面印有影印店電話。"}
     },
     "loan": {
       "lines": [
@@ -30,111 +60,113 @@
         {"label": "請他本人來簽名", "who": "you", "say": "那要請祂本人，來簽名喔。", "how": "照規定講，非常平靜", "tone": "polite", "to": "sign"},
         {"label": "祂信用評分呢", "who": "you", "say": "請問祂的，信用評分多少？", "how": "打開查詢畫面，認真要輸入", "tone": "snarky", "to": "score"}
       ],
-      "silence": "mum"
-    },
-    "dark": {
-      "lines": [
-        {"id": "dark_1", "who": "npc", "text": "毋是。是你後壁有一个，一直共你看。", "gloss": "不是。是你後面有一個，一直看著你。", "how": "壓低，看向你身後", "mood": "whisper", "vol": "normal", "cam": "close"},
-        {"id": "dark_2", "who": "boss", "text": "……你們，在說我嗎？", "how": "端著茶站在你後面，不知道多久了", "mood": "polite", "vol": "normal", "cam": "two"}
-      ],
-      "choices": [
-        {"label": "對，每天都在", "who": "you", "say": "對。他每天都在。", "how": "沒回頭，嘆氣，請求協助", "tone": "snarky", "to": "exorcise"},
-        {"label": "先生辦什麼", "who": "you", "say": "……先生，今天要辦什麼？", "how": "強行拉回來，背脊發涼", "tone": "polite", "to": "loan"}
-      ],
-      "silence": "mum"
+      "silence": "fee"
     },
     "trance": {
       "lines": [
         {"id": "trance_1", "who": "npc", "text": "三太子來矣！", "gloss": "三太子來了！", "how": "突然拍桌大喝，全大廳倒退一步", "mood": "furious", "vol": "shout", "cam": "push", "act": "pound"},
-        {"id": "trance_2", "who": "npc", "text": "……有棒棒糖無？", "gloss": "……有沒有棒棒糖？", "how": "聲音一變，天真活潑，手伸出來", "mood": "cheerful", "vol": "normal", "cam": "close"},
-        {"id": "trance_3", "who": "crowd", "text": "……祂上次來，是要巧克力的。", "how": "小聲通報，熟門熟路，手已經合十", "mood": "scared", "vol": "low", "cam": "two"}
+        {"id": "trance_r2", "who": "npc", "text": "無糖仔，我就砸店！", "gloss": "沒有糖果，我就砸店！", "how": "聲音忽大忽小，偷看你一眼", "mood": "angry", "vol": "loud", "cam": "push", "act": "slam"}
       ],
       "choices": [
         {"label": "給他一支", "who": "you", "say": "有，草莓的。", "how": "從抽屜拿出來，完全接受現實", "tone": "warm", "to": "candy"},
         {"label": "請問要辦什麼", "who": "you", "say": "三太子您好，今天要辦什麼？", "how": "對神明也是同一套服務用語", "tone": "polite", "to": "loan"}
       ],
-      "silence": "mum"
+      "silence": "fee"
     },
     "sign": {
       "lines": [
         {"id": "sign_1", "who": "npc", "text": "伊今仔日有代誌。伊佇別間銀行。", "gloss": "祂今天有事。祂在別間銀行。", "how": "停一下，看天花板，很肯定", "mood": "neutral", "vol": "normal", "cam": "close"},
-        {"id": "sign_2", "who": "crowd", "text": "哪一間？利率有比較好喔？", "how": "認真想知道", "mood": "cheerful", "vol": "normal", "cam": "two"}
+        {"id": "sign_r2", "who": "npc", "text": "你毋信？你敢毋信？", "gloss": "你不信？你敢不信？", "how": "筊往桌上一拍，整疊傳票跳起來", "mood": "angry", "vol": "loud", "cam": "push", "act": "slam"}
       ],
       "choices": [
         {"label": "那擲筊問祂", "who": "you", "say": "那我們問祂，借不借。", "how": "把那對筊推到他面前", "tone": "snarky", "to": "poe"},
-        {"label": "那辦信用卡吧", "who": "you", "say": "那祂要不要，先辦一張信用卡？", "how": "業績本能，笑容亮起來", "tone": "snarky", "to": "card"}
+        {"label": "那辦信用卡吧", "who": "you", "say": "那祂要不要，先辦一張信用卡？", "how": "業績本能，笑容亮起來", "tone": "snarky", "to": "war"}
       ],
-      "silence": "mum"
+      "silence": "fee"
     },
     "score": {
       "lines": [
         {"id": "score_1", "who": "npc", "text": "伊的信用，千外年矣，毋捌失約。", "gloss": "祂的信用，一千多年了，沒有失約過。", "how": "摸佛珠，非常有把握", "mood": "smug", "vol": "normal"},
-        {"id": "score_2", "who": "you", "text": "……查無資料。祂沒有辦過信用卡。", "how": "看著螢幕，念出結果", "mood": "neutral", "vol": "normal"}
+        {"id": "score_2", "who": "you", "text": "……查無資料。祂沒有辦過信用卡。", "how": "看著螢幕，念出結果", "mood": "neutral", "vol": "normal"},
+        {"id": "score_3", "who": "npc", "text": "神明，你也敢查？", "how": "聲音沉到地板，香灰彈到你鍵盤上", "mood": "furious", "vol": "low", "cam": "close"}
       ],
       "choices": [
         {"label": "擲筊決定吧", "who": "you", "say": "那擲筊吧，三個聖筊就送件。", "how": "放棄制度，把筊推過去", "tone": "snarky", "to": "poe"},
-        {"label": "祂要不要辦一張", "who": "you", "say": "那要不要，順便幫祂辦一張？", "how": "業績本能，笑容亮起來", "tone": "polite", "to": "card"}
+        {"label": "祂要不要辦一張", "who": "you", "say": "那要不要，順便幫祂辦一張？", "how": "業績本能，笑容亮起來", "tone": "polite", "to": "war"}
       ],
-      "silence": "mum"
+      "silence": "poe"
     },
     "poe": {
       "lines": [
         {"id": "poe_1", "who": "npc", "text": "三太子！借無？", "gloss": "三太子！借不借？", "how": "兩手一拋，筊飛起來，全大廳站起來看", "mood": "neutral", "vol": "shout", "cam": "push"},
         {"id": "poe_2", "who": "crowd", "text": "笑筊！祂在笑！", "how": "衝到最前面，比他還激動", "mood": "cheerful", "vol": "shout", "cam": "two"},
-        {"id": "poe_3", "who": "npc", "text": "閣來！……蓋筊！", "gloss": "再來！……蓋筊！（不答應）", "how": "連擲，汗流下來，越擲越急", "mood": "angry", "vol": "shout"},
-        {"id": "poe_4", "who": "crowd", "text": "祂生氣了啦！你欠祂多少！", "how": "幫忙翻譯，指著他", "mood": "scared", "vol": "shout", "cam": "two"},
-        {"id": "poe_5", "who": "npc", "text": "……頂一擺借的，閣未還。", "gloss": "……上次借的，還沒還。", "how": "氣音，跪在地上撿筊，不敢抬頭", "mood": "scared", "vol": "whisper", "cam": "close"}
+        {"id": "poe_r3", "who": "you", "text": "祂是不是在說，上次的還沒還？", "how": "湊過去看地上的筊，聲音很小", "mood": "neutral", "vol": "low"},
+        {"id": "poe_4", "who": "crowd", "text": "祂生氣了啦！你欠祂多少！", "how": "幫忙翻譯，指著他", "mood": "scared", "vol": "shout", "cam": "two"}
       ],
-      "end": {"outcome": "left_ashamed", "log": "來賓以擲筊方式申貸，連續九次未獲同意，原因係前債未清。"}
+      "choices": [
+        {"label": "請大家幫忙念", "who": "you", "say": "欠條在這。請大家一起念。", "how": "從他的符紙堆裡抽出一張", "tone": "snarky", "to": "shame"},
+        {"label": "不借", "who": "you", "say": "三太子說，不借。下一位。", "how": "蓋章，蓋得很響", "tone": "blunt", "to": "war"}
+      ],
+      "silence": "curse2"
     },
-    "card": {
+    "curse2": {
       "lines": [
-        {"id": "card_1", "who": "npc", "text": "會使分期無？祂欲換新的風火輪。", "gloss": "可以分期嗎？祂想換新的風火輪。", "how": "眼睛亮了，壓不住興奮", "mood": "cheerful", "vol": "normal", "cam": "close"},
-        {"id": "card_2", "who": "boss", "text": "可以！零利率！新戶送行李箱！", "how": "不知道從哪裡衝出來的，聽到「辦卡」兩個字", "mood": "cheerful", "vol": "loud", "cam": "two"},
-        {"id": "card_3", "who": "npc", "text": "祂免行李箱。祂攏用飛的。", "gloss": "祂不用行李箱。祂都用飛的。", "how": "很冷靜地婉拒贈品", "mood": "neutral", "vol": "normal", "cam": "two"},
-        {"id": "card_4", "who": "boss", "text": "……那送靠枕。", "how": "想了一下，繼續努力", "mood": "neutral", "vol": "normal"}
+        {"id": "curse2_1", "who": "npc", "text": "筊是你動手跤的！", "gloss": "筊杯是你動了手腳！", "how": "供品水果全部掃到你桌上", "mood": "furious", "vol": "shout", "cam": "push", "act": "sweep"},
+        {"id": "curse2_2", "who": "npc", "text": "初一十五，我攏來你門口燒香。", "gloss": "初一十五，我都來你門口燒香。", "how": "收筊，笑得陰陰的", "mood": "smug", "vol": "low", "cam": "close", "act": "jab"}
       ],
-      "end": {"outcome": "stay_served", "log": "襄理受理三太子信用卡申請一件，職業欄填寫「將軍」。"}
-    },
-    "exorcise": {
-      "lines": [
-        {"id": "exorcise_1", "who": "npc", "text": "退！", "how": "符紙一甩，啪，貼在襄理額頭上", "mood": "furious", "vol": "shout", "cam": "two"},
-        {"id": "exorcise_2", "who": "boss", "text": "桂圓，這個……可以拿下來嗎？", "how": "透過符紙，聲音悶悶的，不敢動", "mood": "scared", "vol": "normal", "cam": "two"},
-        {"id": "exorcise_3", "who": "npc", "text": "袂使。愛貼到五點半，伊才袂出來加班。", "gloss": "不行。要貼到五點半，它才不會出來加班。", "how": "收功，擦汗", "mood": "neutral", "vol": "normal", "cam": "two"},
-        {"id": "exorcise_4", "who": "peipei", "text": "師兄！這邊還有一位！我自己！", "how": "舉手，衝過來排隊", "mood": "cheerful", "vol": "shout", "cam": "two"}
-      ],
-      "end": {"outcome": "stay_served", "log": "襄理額貼符紙一張，至五點三十分始撕下。當日無人加班。"}
+      "end": {"outcome": "back_incense", "log": "來賓以擲筊方式申貸未果，表示今後每逢初一、十五將於本行門口設壇。"}
     },
     "candy": {
       "lines": [
         {"id": "candy_1", "who": "npc", "text": "多謝阿姊！", "how": "開心吃起來，腳還在晃", "mood": "cheerful", "vol": "normal", "cam": "close"},
         {"id": "candy_2", "who": "npc", "text": "阿姊，伊昨暗去唱歌，無來共我上香喔。", "gloss": "姊姊，他昨晚去唱歌，沒來幫我上香喔。", "how": "邊吃邊告狀，手指自己", "mood": "cheerful", "vol": "normal"},
-        {"id": "candy_3", "who": "npc", "text": "……啥物？我啥物時陣講的？", "gloss": "……什麼？我什麼時候講的？", "how": "聲音變回來，看著嘴裡的棒棒糖，全身一震", "mood": "scared", "vol": "normal"},
-        {"id": "candy_4", "who": "crowd", "text": "三太子說你去唱歌啦！我們都聽到了！", "how": "樂得轉達，全大廳點頭", "mood": "cheerful", "vol": "shout", "cam": "two"}
+        {"id": "candy_r3", "who": "you", "text": "三太子，再多講一點。", "how": "遞第二支棒棒糖，壓低聲音", "mood": "neutral", "vol": "low"},
+        {"id": "candy_r4", "who": "npc", "text": "……啥物？彼句，袂使算。", "gloss": "……什麼？那一句不算數。", "how": "忽然變回自己的聲音", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "candy_4", "who": "crowd", "text": "三太子說你去唱歌啦！我們都聽到了！", "how": "樂得轉達，全大廳點頭", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "candy_6", "who": "npc", "text": "糖仔有毒！你共三太子落藥！", "gloss": "糖果有毒！你對三太子下藥！", "how": "棒棒糖一口噴過來，人也跟著撲", "mood": "furious", "vol": "shout", "cam": "push", "act": "spit_word"}
       ],
-      "end": {"outcome": "left_ashamed", "log": "三太子於窗口揭露來賓昨夜行蹤，來賓表示不知情並取走棒棒糖。"}
+      "end": {"outcome": "war_candy", "log": "三太子於窗口揭露來賓昨夜行蹤。來賓指控棒棒糖有問題，並將其歸還。"}
     },
-    "mum": {
+    "fee": {
       "lines": [
-        {"id": "mum_1", "who": "npc", "text": "你無講話，是咧通靈乎？", "gloss": "你不講話，是在通靈嗎？", "how": "壓低聲音，同行相認的眼神", "mood": "smug", "vol": "normal", "cam": "close"},
-        {"id": "mum_2", "who": "npc", "text": "……你看著啥？佗位？毋通嚇我。", "gloss": "……你看到什麼？哪裡？不要嚇我。", "how": "順著你的視線慢慢轉頭，越來越慌", "mood": "scared", "vol": "normal"},
-        {"id": "mum_3", "who": "npc", "text": "阮毋是真的師兄啦！我是代班的！", "gloss": "我不是真的師兄啦！我是代班的！", "how": "抱頭往外衝，一隻藍白拖留在現場", "mood": "scared", "vol": "shout", "cam": "wide", "act": "cower"}
+        {"id": "fee_1", "who": "npc", "text": "無講話，就是有誠意。三千六。", "gloss": "沒講話，就是有誠意。三千六。", "how": "符已經貼在你螢幕上", "mood": "smug", "vol": "normal", "cam": "close"},
+        {"id": "fee_2", "who": "boss", "text": "師兄別生氣！她的從薪水扣！", "how": "雙手合十，拜的是收據", "mood": "scared", "vol": "loud", "cam": "two"},
+        {"id": "fee_3", "who": "you", "text": "為什麼是扣我的。", "how": "看著襄理，再看著符", "mood": "neutral", "vol": "low"},
+        {"id": "fee_4", "who": "npc", "text": "襄理有慧根。這个，歹教。", "gloss": "襄理有慧根。這個，難教。", "how": "收據一撕，拍拍襄理的頭", "mood": "smug", "vol": "low", "cam": "close"}
       ],
-      "end": {"outcome": "left_ran", "log": "來賓於承辦行員未發一語之情況下，坦承其為代班人員。拖鞋一隻待領。"}
+      "end": {"outcome": "win_fee", "log": "承辦行員獲安太歲一份，費用自薪資扣除。經查今年並未犯太歲。"}
+    },
+    "war": {
+      "lines": [
+        {"id": "war_1", "who": "npc", "text": "你講啥？閣講一遍。", "gloss": "你說什麼？再說一遍。", "how": "筊握在手裡，關節喀喀響", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "war_2", "who": "you", "text": "我說，三太子也要抽號。", "how": "號碼牌推過去，兩張", "mood": "neutral", "vol": "normal"},
+        {"id": "war_3", "who": "npc", "text": "予你看，啥物叫做聖筊！", "gloss": "讓你看看，什麼叫聖筊！", "how": "兩塊筊當飛鏢，一前一後射過來", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you"}
+      ],
+      "end": {"outcome": "war_poe", "log": "來賓以筊杯一對進行投擲，三號窗口獲聖筊一次。"}
+    },
+    "shame": {
+      "lines": [
+        {"id": "shame_1", "who": "crowd", "text": "「借三太子五百，買檳榔。」", "how": "大聲念出來，念完自己先笑", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "shame_2", "who": "crowd", "text": "還有簽名！「代班的」！", "how": "欠條傳到後面，笑聲一路傳過去", "mood": "cheerful", "vol": "normal", "cam": "two"},
+        {"id": "shame_3", "who": "npc", "text": "……彼張，毋是我寫的。", "gloss": "……那張，不是我寫的。", "how": "手伸出去搶，抓空", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "shame_4", "who": "guard", "text": "師兄！你連神明都欠喔！", "how": "全大廳笑到有人去扶牆壁", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "shame_5", "who": "npc", "text": "笑！逐家攏會卡著！", "gloss": "笑！大家都會中邪！", "how": "抱著筊往外衝，拖鞋飛掉一隻", "mood": "furious", "vol": "shout", "cam": "wide"}
+      ],
+      "end": {"outcome": "left_shamed", "log": "來賓經查為代班人員，並積欠三太子五百元。拖鞋一隻待領。"}
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "你敢摃三太子！", "gloss": "你敢打三太子！", "how": "怒吼，手指向天", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
-      {"id": "hit_2", "who": "npc", "text": "……祂講，無要緊，伊閃過矣，是我予你摃著的。", "gloss": "……祂說，沒關係，祂閃過了，是我被你打到的。", "how": "側耳聽，臉色很難看", "mood": "neutral", "vol": "normal"}
-    ],
-    "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，據三太子表示，祂本人已閃避成功。"}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "你敢摃三太子！", "gloss": "你敢打三太子！", "how": "怒吼，手指向天", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
+        {"id": "hit_r2", "who": "npc", "text": "三太子欲摃你矣！", "gloss": "三太子要打你了！", "how": "踩著看不見的風火輪衝過來", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge"}
+      ],
+      "end": {"outcome": "war_hit", "log": "來賓遭物品擊中，三太子隨即附身，並徒步追擊。"}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "行矣？伊有看著無應該看的物件。", "gloss": "走了？她有看到不該看的東西。", "how": "對旁邊的人說，語氣沉重", "mood": "whisper", "vol": "normal", "cam": "wide"},
-      {"id": "leave_2", "who": "crowd", "text": "她看到的是下班時間啦。", "how": "很懂", "mood": "neutral", "vol": "normal", "cam": "two"}
-    ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員離席，來賓於窗口張貼平安符一張。"}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "行矣？伊有看著無應該看的物件。", "gloss": "走了？她有看到不該看的東西。", "how": "對旁邊的人說，語氣沉重", "mood": "whisper", "vol": "normal", "cam": "wide"},
+        {"id": "leave_r2", "who": "npc", "text": "符仔貼佇伊椅仔。三千六。", "gloss": "符貼在她椅子上了。三千六。", "how": "貼完，順手開好收據", "mood": "smug", "vol": "low", "cam": "close"}
+      ],
+      "end": {"outcome": "win_leave", "log": "承辦行員離席，座椅遭來賓安置平安符一張並開立收據。"}
+    }
 }

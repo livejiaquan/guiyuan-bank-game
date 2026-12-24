@@ -5,11 +5,20 @@
   "needs": [],
   "weight": 2,
   "todo": ["薪資轉帳的入帳日可以怎麼設定、臨櫃怎麼改，待真櫃員校對"],
+  "start": "open",
   "cast": {
-    "npc": {"name": "慣老闆", "look": {"arch": "rich", "outfit": "訂做西裝、袖扣", "prop": "保溫杯"}, "voice": "Schedar", "persona": "五十五歲男性。聲音滑、厚、假溫暖，標準國語，語速慢，句句像在演講。一談到錢就換話題；被逼急了，溫暖會一層一層掉光，最後聲音變尖。"}
+    "npc": {"name": "慣老闆", "look": {"arch":"rich","outfit":"訂做西裝、袖扣","prop":"保溫杯"}, "voice": "Schedar", "persona": "五十五歲男性。聲音滑、厚、假溫暖，標準國語，語速慢，句句像在演講。一談到錢就換話題；被逼急了，溫暖會一層一層掉光，最後聲音變尖。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，辦什麼", "who": "you", "say": "您好，請問要辦什麼？", "how": "標準笑容", "tone": "polite", "to": "a"},
+        {"label": "來付薪水的嗎", "who": "you", "say": "您好。是來付薪水的嗎？", "how": "翻開薪轉名單，十二個名字", "tone": "snarky", "to": "salary"},
+        {"label": "有話快說", "who": "you", "say": "不用握手。今天要辦什麼？", "how": "看著他伸出來的手，沒動", "tone": "blunt", "to": "year"}
+      ],
+      "silence": "tea"
+    },
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "年輕人，我看你很有潛力。", "how": "雙手交疊在櫃檯上，像要頒獎給你", "mood": "smug", "vol": "normal", "cam": "push", "act": "front"},
@@ -24,7 +33,7 @@
     "salary": {
       "lines": [
         {"id": "salary_1", "who": "npc", "text": "年輕人，不要一開口就談錢。", "how": "搖手指，失望得很有教養", "mood": "smug", "vol": "normal", "cam": "close", "act": "wag"},
-        {"id": "salary_2", "who": "npc", "text": "我們有下午茶！", "how": "宣布大禮，等你驚喜", "mood": "cheerful", "vol": "loud"}
+        {"id": "salary_2", "who": "npc", "text": "我們有下午茶！", "how": "宣布大禮，等你驚喜", "mood": "smug", "vol": "loud"}
       ],
       "choices": [
         {"label": "我們也有，過期的", "who": "you", "say": "我們也有。蘇打餅，上個月過期的。", "how": "打開抽屜給他看，沒有表情", "tone": "deadpan", "to": "cracker"},
@@ -35,24 +44,24 @@
     "dishes": {
       "lines": [
         {"id": "dishes_1", "who": "npc", "text": "大家，輪流洗。", "how": "停一下，選了個好聽的說法", "mood": "smug", "vol": "normal"},
-        {"id": "dishes_2", "who": "npc", "text": "我是爸爸，所以我不用。", "how": "補充，理所當然", "mood": "neutral", "vol": "normal", "cam": "close"}
+        {"id": "dishes_2", "who": "npc", "text": "我是爸爸，所以我不用。", "how": "補充，理所當然", "mood": "smug", "vol": "normal", "cam": "close"}
       ],
       "choices": [
         {"label": "那爸爸給零用錢嗎", "who": "you", "say": "那爸爸，零用錢準時給嗎？", "how": "順著他的比喻，慢慢拐進去", "tone": "snarky", "to": "rent"},
         {"label": "爸爸要辦什麼", "who": "you", "say": "好的爸爸，今天要辦什麼？", "how": "職業笑容，叫得毫無感情", "tone": "polite", "to": "year"}
       ],
-      "silence": "mum"
+      "silence": "fired"
     },
     "tea": {
       "lines": [
         {"id": "tea_1", "who": "npc", "text": "不講話，有定力。我最喜歡這種員工。", "how": "越看越中意", "mood": "smug", "vol": "normal", "cam": "close"},
-        {"id": "tea_2", "who": "npc", "text": "上一個跟你一樣安靜的，做了三年才發現沒加班費。", "how": "慈祥地回憶，笑出聲", "mood": "cheerful", "vol": "normal"}
+        {"id": "tea_2", "who": "npc", "text": "上一個跟你一樣安靜的，做了三年才發現沒加班費。", "how": "慈祥地回憶，笑出聲", "mood": "smug", "vol": "normal"}
       ],
       "choices": [
         {"label": "後來呢", "who": "you", "say": "後來呢？", "how": "嚇到笑容不見了，小聲問", "tone": "deadpan", "to": "rent"},
         {"label": "您今天要辦什麼", "who": "you", "say": "……先生，今天要辦什麼？", "how": "把話題搶回來，語速變快", "tone": "polite", "to": "year"}
       ],
-      "silence": "mum"
+      "silence": "fired"
     },
     "rent": {
       "lines": [
@@ -63,18 +72,18 @@
         {"label": "您當年是老闆嗎", "who": "you", "say": "那公司，是誰的？", "how": "抓到一個洞，輕輕一戳", "tone": "blunt", "to": "son"},
         {"label": "那今天要辦什麼", "who": "you", "say": "了解。那今天要辦什麼？", "how": "筆敲兩下，不想聽回憶錄", "tone": "polite", "to": "year"}
       ],
-      "silence": "mum"
+      "silence": "fired"
     },
     "cracker": {
       "lines": [
         {"id": "cracker_1", "who": "npc", "text": "……這個口味不錯。", "how": "拿一片吃起來，嚼得很認真", "mood": "neutral", "vol": "normal", "cam": "close"},
-        {"id": "cracker_2", "who": "npc", "text": "你們過期的，都怎麼處理？我們公司可以收。", "how": "眼睛亮了，生意頭腦", "mood": "cheerful", "vol": "normal"}
+        {"id": "cracker_2", "who": "npc", "text": "你們過期的，都怎麼處理？我們公司可以收。", "how": "眼睛亮了，生意頭腦", "mood": "smug", "vol": "normal"}
       ],
       "choices": [
         {"label": "員工知道嗎", "who": "you", "say": "您的員工，知道下午茶是這個嗎？", "how": "把餅乾盒抽回來，蓋上", "tone": "blunt", "to": "son"},
         {"label": "一片三十", "who": "you", "say": "可以啊，一片三十，不能明年再付。", "how": "伸出手，掌心朝上", "tone": "snarky", "to": "year"}
       ],
-      "silence": "mum"
+      "silence": "fired"
     },
     "year": {
       "lines": [
@@ -85,7 +94,7 @@
         {"label": "明年幾月幾號", "who": "you", "say": "明年，幾月幾號？", "how": "真的拿起筆，語氣平靜得很可怕", "tone": "deadpan", "to": "lunar"},
         {"label": "不可以", "who": "you", "say": "不可以。", "how": "兩個字，微笑，語尾上揚", "tone": "blunt", "to": "no"}
       ],
-      "silence": "mum"
+      "silence": "fired"
     },
     "lunar": {
       "lines": [
@@ -93,19 +102,21 @@
         {"id": "lunar_2", "who": "you", "text": "國曆年，還是農曆年？", "how": "繼續問，筆沒停", "mood": "neutral", "vol": "normal"},
         {"id": "lunar_3", "who": "npc", "text": "有差嗎？", "how": "笑著，沒發現後面的陷阱", "mood": "cheerful", "vol": "normal"},
         {"id": "lunar_4", "who": "you", "text": "有。您員工問我的時候，我要照實回答。", "how": "抬起頭，字字清楚，笑容還在", "mood": "neutral", "vol": "normal"},
-        {"id": "lunar_5", "who": "npc", "text": "……他們會來問？", "how": "保溫杯停在半空中，笑容掉了一點", "mood": "scared", "vol": "normal", "cam": "close"}
+        {"id": "lunar_r5", "who": "npc", "text": "誰敢來問，我就開除誰。", "how": "溫暖整層掉光，保溫杯放得很輕", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "lunar_6", "who": "you", "text": "那您公司，會只剩下爸爸。", "how": "合上名單", "mood": "neutral", "vol": "normal"},
+        {"id": "lunar_7", "who": "npc", "text": "你叫什麼名字！寫下來！", "how": "保溫杯重重一敲，枸杞噴出來", "mood": "furious", "vol": "shout", "cam": "push", "act": "slam"}
       ],
-      "end": {"outcome": "left_smooth", "log": "來賓洽詢薪資延後至明年入帳。已說明本行將據實回覆其員工之詢問。", "set": ["pay_met"], "later": {"after": 200, "scene": "pay_2"}}
+      "end": {"outcome": "left_angry", "log": "來賓洽詢薪資延後至明年入帳。已說明本行將據實回覆其員工，來賓記下承辦行員姓名，寫錯一個字。", "set": ["pay_met"], "later": {"after":200,"scene":"pay_2"}}
     },
     "no": {
       "lines": [
         {"id": "no_1", "who": "npc", "text": "年輕人，講話不要這麼直接。", "how": "笑容不變，溫度降了三度", "mood": "smug", "vol": "normal", "cam": "close"},
         {"id": "no_2", "who": "npc", "text": "這樣你在我公司，走不遠的。", "how": "惋惜，拿起保溫杯", "mood": "complain", "vol": "normal"},
         {"id": "no_3", "who": "you", "text": "我現在就坐在銀行，離錢只有三十公分。", "how": "平平地說，手拍一下抽屜", "mood": "neutral", "vol": "normal"},
-        {"id": "no_4", "who": "npc", "text": "錢，乃身外之物。", "how": "轉身，語重心長", "mood": "smug", "vol": "normal"},
-        {"id": "no_5", "who": "npc", "text": "……欸，停車費你們有沒有折抵！", "how": "走三步回頭，暖意全失，聲音變尖", "mood": "angry", "vol": "loud", "cam": "wide"}
+        {"id": "no_r4", "who": "npc", "text": "你這種人，一輩子坐在這裡。", "how": "笑容沒了，慢慢掏口袋", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "no_r5", "who": "npc", "text": "拿去！你就值這個價！", "how": "一把零錢往你臉上砸", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you"}
       ],
-      "end": {"outcome": "left_smooth", "log": "來賓表示錢乃身外之物，隨後要求折抵停車費三十元。", "set": ["pay_met"], "later": {"after": 200, "scene": "pay_2"}}
+      "end": {"outcome": "war_coin", "log": "來賓以零錢若干對承辦行員進行估價，付款方式為投擲。共計三十七元。", "set": ["pay_met"], "later": {"after":200,"scene":"pay_2"}}
     },
     "son": {
       "lines": [
@@ -113,33 +124,34 @@
         {"id": "son_2", "who": "you", "text": "……喔。那您是真的，像一個大家庭。", "how": "停一下，恍然大悟，語氣佩服", "mood": "neutral", "vol": "normal"},
         {"id": "son_3", "who": "npc", "text": "對啊，我不是說了嗎。", "how": "完全沒聽出來，很高興你終於懂了", "mood": "smug", "vol": "normal"},
         {"id": "son_4", "who": "npc", "text": "那薪水，明年？", "how": "趁氣氛好，回到正題", "mood": "polite", "vol": "low", "cam": "close"},
-        {"id": "son_5", "who": "you", "text": "今年。", "how": "微笑，蓋章，砰", "mood": "polite", "vol": "normal"}
+        {"id": "son_5", "who": "you", "text": "今年。", "how": "微笑，蓋章，砰", "mood": "polite", "vol": "normal"},
+        {"id": "son_6", "who": "npc", "text": "你讓我難看。我讓你沒工作。", "how": "靠過來，替你把名牌扶正", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "son_7", "who": "npc", "text": "你們董事長，禮拜六跟我打球。", "how": "重新微笑，揮揮手走掉", "mood": "smug", "vol": "normal"}
       ],
-      "end": {"outcome": "left_smooth", "log": "來賓說明其家族企業背景。薪資入帳日維持不變，惟帳戶餘額不足，已提醒。", "set": ["pay_met"], "later": {"after": 200, "scene": "pay_2"}}
+      "end": {"outcome": "back_golf", "log": "來賓說明其家族企業背景，並預告將於週六第九洞反映承辦行員之態度。", "set": ["pay_met"], "later": {"after":200,"scene":"pay_2"}}
     },
-    "mum": {
+    "fired": {
       "lines": [
         {"id": "mum_1", "who": "npc", "text": "不說話，就是同意。這是我們公司的文化。", "how": "滿意，自己幫你下結論", "mood": "smug", "vol": "normal", "cam": "close"},
-        {"id": "mum_2", "who": "you", "text": "不說話，是在報警。", "how": "很輕，嘴唇幾乎沒動", "mood": "neutral", "vol": "low"},
-        {"id": "mum_3", "who": "npc", "text": "報、報什麼警？", "how": "保溫杯蓋子掉到地上，滾很遠", "mood": "scared", "vol": "normal"},
-        {"id": "mum_4", "who": "you", "text": "開玩笑的。薪轉日期，不能改。", "how": "笑容回來，標準八顆牙", "mood": "polite", "vol": "normal"},
-        {"id": "mum_5", "who": "npc", "text": "我突然想到，我車停紅線！", "how": "一邊倒退一邊揮手，暖意全忘在櫃檯上", "mood": "scared", "vol": "loud", "cam": "wide"}
+        {"id": "fired_2", "who": "boss", "text": "老闆！沒問題！薪轉先暫停！", "how": "端著茶出來，連問都沒問", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "fired_3", "who": "you", "text": "襄理。那是十二個人的薪水。", "how": "手按在名單上", "mood": "neutral", "vol": "low"},
+        {"id": "fired_4", "who": "npc", "text": "才十二個。再請就有了。", "how": "喝一口茶，像在講換燈泡", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}
       ],
-      "end": {"outcome": "left_smooth", "log": "來賓因故匆忙離去。薪資入帳日未予更改。", "set": ["pay_met"], "later": {"after": 200, "scene": "pay_2"}}
+      "end": {"outcome": "win_delay", "log": "來賓之薪轉業務經襄理受理為「研議中」。十二名員工之薪資，入帳日期待定。", "set": ["pay_met"], "later": {"after":200,"scene":"pay_2"}}
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "……沒關係，在大家庭裡，難免有摩擦。", "how": "捂著額頭，硬把笑容撐回來", "mood": "scared", "vol": "normal", "cam": "push", "act": "guard"},
-      {"id": "hit_2", "who": "npc", "text": "我的西裝！", "how": "低頭看到污漬，大家庭瞬間解散", "mood": "furious", "vol": "shout"}
-    ],
-    "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，起初表示包容，發現西裝受損後撤回。", "set": ["pay_met"], "later": {"after": 200, "scene": "pay_2"}}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "……沒關係，在大家庭裡，難免有摩擦。", "how": "捂著額頭，硬把笑容撐回來", "mood": "smug", "vol": "normal", "cam": "push", "act": "guard"},
+        {"id": "hit_2", "who": "npc", "text": "我的西裝！", "how": "低頭看到污漬，大家庭瞬間解散", "mood": "furious", "vol": "shout"}
+      ],
+      "end": {"outcome": "war_hit", "log": "來賓遭物品擊中，起初表示包容，發現西裝受損後改採行動。", "set": ["pay_met"], "later": {"after":200,"scene":"pay_2"}}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "有主見，不錯。我最欣賞不請假就走的人。", "how": "對背影讚賞，習慣性糾正", "mood": "smug", "vol": "normal", "cam": "wide"},
-      {"id": "leave_2", "who": "npc", "text": "……扣半天。", "how": "拿出小本子記下來，忘記你不是他員工", "mood": "neutral", "vol": "normal"}
-    ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員離席，來賓為其記曠職半日，惟雙方並無僱傭關係。", "set": ["pay_met"], "later": {"after": 200, "scene": "pay_2"}}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "有主見，不錯。我最欣賞不請假就走的人。", "how": "對背影讚賞，習慣性糾正", "mood": "smug", "vol": "normal", "cam": "wide"},
+        {"id": "leave_2", "who": "npc", "text": "……扣半天。", "how": "拿出小本子記下來，忘記你不是他員工", "mood": "smug", "vol": "normal"}
+      ],
+      "end": {"outcome": "win_leave", "log": "承辦行員離席，來賓為其記曠職半日，並經襄理用印核准，惟雙方並無僱傭關係。", "set": ["pay_met"], "later": {"after":200,"scene":"pay_2"}}
+    }
 }

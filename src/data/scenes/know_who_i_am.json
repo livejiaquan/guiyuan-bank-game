@@ -6,7 +6,7 @@
   "weight": 1,
   "start": "open",
   "cast": {
-    "npc": {"name": "坐一百一十八桌的先生", "look": {"arch":"uncle","outfit":"過大的西裝、金錶","prop":"燙金喜帖"}, "voice": "Orus", "persona": "五十多歲男性。胸腔共鳴強，國語帶台灣腔，愛用董事長的派頭講話，每句都像在台上致詞。一被問到細節，音量馬上掉一半，清喉嚨，斷句變碎。他不是壞人，是怕別人看不起他。"},
+    "npc": {"name": "坐一百一十八桌的先生", "look": {"arch":"uncle","outfit":"過大的西裝、金錶","prop":"燙金喜帖"}, "voice": "Orus", "persona": "五十多歲男性。胸腔共鳴強，國語帶台灣腔，董事長派頭，每句都像在訓下屬。說謊臉不紅，壓低聲音的時候最可怕。被拆穿只會更兇，從不認錯。"},
     "crowd": {"name": "坐第八桌的先生", "voice": "Iapetus", "persona": "六十多歲男性，坐在等候區的客人。聲音鬆、低，語速慢，國語帶輕微台灣腔。真的有來頭，所以從來不用提高音量，人很客氣。"}
   },
   "nodes": {
@@ -160,7 +160,8 @@
       ],
       "choices": [
         {"label": "醉了還知道躲您", "who": "you", "say": "他都醉了，還知道要躲您。", "how": "點點頭，很佩服的樣子", "tone": "snarky", "to": "tie"},
-        {"label": "白開水，我敬您", "who": "you", "say": "來，白開水。我替董事長敬您。", "how": "紙杯舉高，笑得很誠懇", "tone": "deadpan", "to": "water"}
+        {"label": "白開水，我敬您", "who": "you", "say": "來，白開水。我替董事長敬您。", "how": "紙杯舉高，笑得很誠懇", "tone": "deadpan", "to": "water"},
+        {"label": "問後面那位先生", "who": "you", "say": "後面那位先生說，他也有去。", "how": "探頭，很客氣地請後面的人作證", "tone": "polite", "to": "shame"}
       ],
       "silence": "sorry"
     },
@@ -178,7 +179,7 @@
     "bossin": {
       "lines": [
         {"id": "bossin_1", "who": "boss", "text": "先生先生！有話好說！我們有誠意！", "how": "從辦公室小跑步出來，鞋子差點掉", "mood": "scared", "vol": "loud", "cam": "two"},
-        {"id": "bossin_2", "who": "npc", "text": "襄理！他罵我！他叫我去死！", "how": "眼淚說來就來，手還偷偷指著你", "mood": "plead", "vol": "shout", "cam": "close"},
+        {"id": "bossin_2", "who": "npc", "text": "襄理！她罵我！她叫我去死！", "how": "眼淚說來就來，手還偷偷指著你", "mood": "plead", "vol": "shout", "cam": "close"},
         {"id": "bossin_3", "who": "boss", "text": "桂圓……跟人家道個歉。", "how": "壓低聲音，不敢看你", "mood": "scared", "vol": "low", "cam": "two"}
       ],
       "choices": [
@@ -217,6 +218,15 @@
         {"id": "back_2", "who": "npc", "text": "我表弟專門處理你這種的。等著。", "how": "走兩步又回頭，指指你的名牌，笑", "mood": "smug", "vol": "low", "cam": "close", "act": "jab"}
       ],
       "end": {"outcome": "back_cousin", "log": "來賓離去，並預告將偕同表弟再次光臨。本行原子筆折損七支。", "set": ["know_grudge"]}
+    },
+    "shame": {
+      "lines": [
+        {"id": "eight_1", "who": "crowd", "text": "不好意思喔。董事長是我表弟，我也很少講。", "how": "客氣得有點抱歉，慢慢站起來，沒有炫耀", "mood": "polite", "vol": "normal", "cam": "two", "act": "roll"},
+        {"id": "shame_2", "who": "crowd", "text": "一百一十八桌，是給走錯場的坐。", "how": "慢慢回想，完全沒有惡意", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "shame_3", "who": "guard", "text": "走錯還全部吃完喔！", "how": "憋不住，整排等候區跟著笑出來", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "shame_4", "who": "npc", "text": "笑什麼笑！你們每一張臉我都記住了！", "how": "臉紅到脖子，把筆筒掃掉，大步走，又撞到玻璃門", "mood": "furious", "vol": "shout", "cam": "wide", "act": "sweep"}
+      ],
+      "end": {"outcome": "left_shamed", "log": "來賓之喜宴座次經董事長親屬當場說明，大廳氣氛融洽。來賓離去時表示將記住在場三十一人。", "set": ["know_118_friend"]}
     }
   },
   "hit": {

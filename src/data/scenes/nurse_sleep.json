@@ -4,12 +4,20 @@
   "arc": null,
   "needs": [],
   "weight": 2,
+  "start": "open",
   "cast": {
-    "npc": {"name": "剛下夜班的護理師", "look": {"arch": "office", "outfit": "外套裡面還穿著工作服、頭髮快散了", "prop": "超商咖啡"}, "voice": "Kore", "persona": "二十九歲女性。聲音啞、輕、慢，標準國語，累到句子只講一半，反應慢兩拍，冷面好笑。"},
+    "npc": {"name": "剛下夜班的護理師", "look": {"arch":"office","outfit":"外套裡面還穿著工作服、頭髮快散了","prop":"超商咖啡"}, "voice": "Kore", "persona": "二十九歲女性。聲音啞、輕、慢，標準國語，累到句子只講一半，反應慢兩拍，冷面好笑。"},
     "crowd": {"name": "排隊的先生", "voice": "Iapetus", "persona": "四十一歲男性，等候區的客人。聲音疲倦，國語帶一般台灣腔，像三天沒睡好，隨口插話。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，下一位", "who": "you", "say": "您好，下一位。", "how": "按下號碼燈", "tone": "polite", "to": "a"},
+        {"label": "您剛下大夜？", "who": "you", "say": "您剛下大夜班喔？", "how": "看到她口袋裡三支筆，跟睜不開的眼睛", "tone": "warm", "to": "shift"}
+      ],
+      "silence": "nod"
+    },
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "下一位……不對，我是下一位。", "how": "走到窗口，自己先叫號，愣兩秒", "mood": "neutral", "vol": "low", "cam": "push"},
@@ -107,18 +115,18 @@
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "……意識清楚。沒有流血。", "how": "摸一下自己的額頭，檢查完，還是很平靜", "mood": "neutral", "vol": "low", "cam": "hold"},
-      {"id": "hit_2", "who": "npc", "text": "你比較嚴重。你，要不要坐一下？", "how": "看著你，是真的在問", "mood": "neutral", "vol": "low"}
-    ],
-    "end": {"outcome": "stay_hit", "log": "來賓遭物品擊中，自行評估後，認為承辦行員狀況較為嚴重。"}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "……意識清楚。沒有流血。", "how": "摸一下自己的額頭，檢查完，還是很平靜", "mood": "neutral", "vol": "low", "cam": "hold"},
+        {"id": "hit_2", "who": "npc", "text": "你比較嚴重。你，要不要坐一下？", "how": "看著你，是真的在問", "mood": "neutral", "vol": "low"}
+      ],
+      "end": {"outcome": "stay_hit", "log": "來賓遭物品擊中，自行評估後，認為承辦行員狀況較為嚴重。"}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "好，你先去。病人……客人，我幫你看。", "how": "點頭，轉身面對大廳", "mood": "polite", "vol": "low", "cam": "wide"},
-      {"id": "leave_2", "who": "npc", "text": "下一位，哪裡不舒服？", "how": "對排隊的先生說，很自然", "mood": "neutral", "vol": "low", "cam": "two"},
-      {"id": "leave_3", "who": "crowd", "text": "……都不太舒服。", "how": "想了一下，在她面前坐下來", "mood": "neutral", "vol": "low", "cam": "two"}
-    ],
-    "end": {"outcome": "wait_soft", "log": "承辦行員離席，來賓代為叫號三位，均獲得休息建議。"}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "好，你先去。病人……客人，我幫你看。", "how": "點頭，轉身面對大廳", "mood": "polite", "vol": "low", "cam": "wide"},
+        {"id": "leave_2", "who": "npc", "text": "下一位，哪裡不舒服？", "how": "對排隊的先生說，很自然", "mood": "neutral", "vol": "low", "cam": "two"},
+        {"id": "leave_3", "who": "crowd", "text": "……都不太舒服。", "how": "想了一下，在她面前坐下來", "mood": "neutral", "vol": "low", "cam": "two"}
+      ],
+      "end": {"outcome": "wait_soft", "log": "承辦行員離席，來賓代為叫號三位，均獲得休息建議。"}
+    }
 }

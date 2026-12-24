@@ -92,14 +92,15 @@
       ],
       "choices": [
         {"label": "滑鼠還我", "who": "you", "say": "滑鼠還我。線還連著。", "how": "拉線，把她整個人拉近一步", "tone": "snarky", "to": "lie"},
+        {"label": "寶寶掉出來了", "who": "you", "say": "小心。寶寶掉出來了。", "how": "指著她衣服底下滾出來的東西", "tone": "deadpan", "to": "shame"},
         {"label": "請警察來抱您", "who": "you", "say": "您躺。我請警察來抱。", "how": "話筒已經拿起來", "tone": "blunt", "to": "back"}
       ],
       "silence": "lie"
     },
     "lie": {
       "lines": [
-        {"id": "lie_1", "who": "npc", "text": "打孕婦！她打孕婦！", "how": "往地上一躺，還先鋪了傳單", "mood": "plead", "vol": "shout", "cam": "wide", "act": "lie_down"},
         {"id": "future_2", "who": "crowd", "text": "你從頭到尾都沒有寶寶！", "how": "全大廳忍很久了，一起站起來", "mood": "angry", "vol": "shout", "cam": "two"},
+        {"id": "lie_2", "who": "npc", "text": "打孕婦！她打孕婦！", "how": "往地上一躺，還先鋪了傳單", "mood": "plead", "vol": "shout", "cam": "wide", "act": "lie_down"},
         {"id": "lie_3", "who": "boss", "text": "有人在拍！糖果全部給她！", "how": "用身體擋鏡頭，整箱糖果往外搬", "mood": "scared", "vol": "loud", "cam": "two"},
         {"id": "lie_4", "who": "npc", "text": "……還有那個滑鼠。", "how": "眼淚沒有半滴，睜開一隻眼", "mood": "smug", "vol": "low", "cam": "close"}
       ],
@@ -151,13 +152,22 @@
         {"id": "back_2", "who": "npc", "text": "媽媽社團八萬人。你等著紅。", "how": "拍下你撿錢的樣子，笑著倒退走", "mood": "smug", "vol": "low", "cam": "close", "act": "film"}
       ],
       "end": {"outcome": "back_moms", "log": "手續費十五元已收訖，現金散布於半徑三公尺內。來賓表示將邀集社團成員到行。"}
+    },
+    "shame": {
+      "lines": [
+        {"id": "shame_1", "who": "crowd", "text": "恭喜！生了一個筆筒！", "how": "撿起來高高舉給全大廳看", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "shame_2", "who": "npc", "text": "……還我。", "how": "牙齒咬著，肚子已經扁了", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "shame_3", "who": "guard", "text": "還有一個！是我的滑鼠！", "how": "大廳笑成一團，有人唱起生日快樂歌", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "shame_4", "who": "npc", "text": "笑什麼！我下個月再懷給你們看！", "how": "糖果邊走邊掉，撿都不撿", "mood": "furious", "vol": "shout", "cam": "wide", "act": "sweep"}
+      ],
+      "end": {"outcome": "left_shamed", "log": "來賓於大廳產下筆筒一個、滑鼠一只，均平安。來賓預告下月再次懷孕。"}
     }
   },
   "hit": {
       "lines": [
         {"id": "hit_1", "who": "npc", "text": "噢！你丟到寶寶了！", "how": "護住空氣，尖叫", "mood": "furious", "vol": "shout", "cam": "push", "act": "guard"},
         {"id": "hit_2", "who": "crowd", "text": "……在哪裡？在哪裡？", "how": "慌張地在地上找", "mood": "scared", "vol": "normal", "cam": "two"},
-        {"id": "hit_3", "who": "npc", "text": "我讓你看清楚在哪裡！", "how": "媽媽包繞頭一圈，直接殺過來", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge"}
+        {"id": "hit_3", "who": "npc", "text": "我讓你看清楚在哪裡！", "how": "媽媽包繞頭一圈，整個甩過來", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you"}
       ],
       "end": {"outcome": "war_hit", "log": "來賓表示其寶寶遭物品擊中，隨即代替寶寶還擊。"}
     },

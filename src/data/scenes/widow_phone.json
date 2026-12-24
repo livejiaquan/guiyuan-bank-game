@@ -5,12 +5,20 @@
   "needs": [],
   "weight": 2,
   "todo": ["已故客戶帳戶的扣款和繼承流程，待真櫃員校對；劇本裡的電話費是從太太自己的帳戶扣"],
+  "start": "open",
   "cast": {
-    "npc": {"name": "來問扣款的太太", "look": {"arch": "auntie", "outfit": "素色外套、戴著舊婚戒", "prop": "兩本存摺"}, "voice": "Achernar", "persona": "五十八歲女性。聲音柔、平，標準國語帶台灣腔，愛講冷笑話，講完自己先笑。不哭、不哽咽，笑話裡的停頓才是重點。"},
+    "npc": {"name": "來問扣款的太太", "look": {"arch":"auntie","outfit":"素色外套、戴著舊婚戒","prop":"兩本存摺"}, "voice": "Achernar", "persona": "五十八歲女性。聲音柔、平，標準國語帶台灣腔，愛講冷笑話，講完自己先笑。不哭、不哽咽，笑話裡的停頓才是重點。"},
     "phone": {"name": "語音信箱裡的先生", "voice": "Alnilam", "persona": "六十歲左右男性，三年前錄的語音信箱問候語，有電話音質。不會錄音的人那種僵硬，照著唸，唸完忘記按結束，後面多了一句家常話。平常就好，不要感傷。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，辦什麼", "who": "you", "say": "您好，請問要辦什麼？", "how": "標準笑容", "tone": "polite", "to": "a"},
+        {"label": "是那筆一百八嗎", "who": "you", "say": "您好。又是那筆一百八嗎？", "how": "認得她，聲音放輕", "tone": "warm", "to": "stop"}
+      ],
+      "silence": "wait"
+    },
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "小姐，我想問，這個每個月扣的一百八十。", "how": "存摺打開，用筆圈起來了，圈得很工整", "mood": "polite", "vol": "low", "cam": "push"},
@@ -108,17 +116,17 @@
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "……唉唷。他以前，也愛亂丟襪子。", "how": "愣一下，撿起來，摺好，放回櫃檯上", "mood": "neutral", "vol": "low", "cam": "hold"},
-      {"id": "hit_2", "who": "npc", "text": "丟得，比你準。", "how": "說完笑一下，自己走了", "mood": "cheerful", "vol": "low"}
-    ],
-    "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，將該物品摺妥後歸還。"}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "……唉唷。他以前，也愛亂丟襪子。", "how": "愣一下，撿起來，摺好，放回櫃檯上", "mood": "neutral", "vol": "low", "cam": "hold"},
+        {"id": "hit_2", "who": "npc", "text": "丟得，比你準。", "how": "說完笑一下，自己走了", "mood": "cheerful", "vol": "low"}
+      ],
+      "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，將該物品摺妥後歸還。"}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "……你也不方便接喔。", "how": "對著空椅子講，講完自己笑了", "mood": "cheerful", "vol": "low", "cam": "wide"},
-      {"id": "leave_2", "who": "npc", "text": "沒關係，我會等一下。", "how": "坐好，把手機放在存摺上面", "mood": "neutral", "vol": "low", "cam": "hold"}
-    ],
-    "end": {"outcome": "wait_soft", "log": "承辦行員暫離，來賓表示可以等一下。"}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "……你也不方便接喔。", "how": "對著空椅子講，講完自己笑了", "mood": "cheerful", "vol": "low", "cam": "wide"},
+        {"id": "leave_2", "who": "npc", "text": "沒關係，我會等一下。", "how": "坐好，把手機放在存摺上面", "mood": "neutral", "vol": "low", "cam": "hold"}
+      ],
+      "end": {"outcome": "wait_soft", "log": "承辦行員暫離，來賓表示可以等一下。"}
+    }
 }

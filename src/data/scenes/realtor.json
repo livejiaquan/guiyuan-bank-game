@@ -83,7 +83,8 @@
       ],
       "choices": [
         {"label": "那我們分行呢", "who": "you", "say": "那這間分行，你會怎麼賣？", "how": "好奇，托著下巴", "tone": "warm", "to": "branch"},
-        {"label": "真的有人買嗎", "who": "you", "say": "講半天，有人要買嗎？", "how": "直接戳", "tone": "blunt", "to": "tour"}
+        {"label": "真的有人買嗎", "who": "you", "say": "講半天，有人要買嗎？", "how": "直接戳", "tone": "blunt", "to": "tour"},
+        {"label": "念他的業績表", "who": "you", "say": "傳單背面，是您的業績表。零。", "how": "翻過來，舉高給大家看", "tone": "deadpan", "to": "shame"}
       ],
       "silence": "deposit"
     },
@@ -135,9 +136,9 @@
     },
     "war": {
       "lines": [
-        {"id": "war_1", "who": "npc", "text": "你知道我差幾件嗎？差一件！", "how": "揪住領帶，手在抖", "mood": "furious", "vol": "low", "cam": "close", "act": "grab_tie"},
-        {"id": "war_2", "who": "you", "text": "差一件良心，是不是？", "how": "臉被拉得很近，還是講完", "mood": "neutral", "vol": "normal"},
-        {"id": "war_3", "who": "npc", "text": "這間我拆給你看！", "how": "用量尺當武器，撲上來", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge"}
+        {"id": "war_1", "who": "npc", "text": "你知道我差幾件嗎？差一件！", "how": "捲尺拉出來又彈回去，啪一聲", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "war_2", "who": "you", "text": "差一件良心，是不是？", "how": "看著那把捲尺，還是講完", "mood": "neutral", "vol": "normal"},
+        {"id": "war_3", "who": "npc", "text": "這間我拆給你看！", "how": "捲尺當鞭子甩，從你的螢幕開始拆", "mood": "furious", "vol": "shout", "cam": "push", "act": "sweep"}
       ],
       "end": {"outcome": "war_sale", "log": "來賓因成交失敗，改為現場拆屋。", "set": ["realtor_met"]}
     },
@@ -147,12 +148,21 @@
         {"id": "back_2", "who": "npc", "text": "三號窗口含人，月租三千。明天帶看。", "how": "邊打字邊念，按下發布", "mood": "smug", "vol": "low", "cam": "close", "act": "film"}
       ],
       "end": {"outcome": "back_viewing", "log": "三號窗口已遭刊登招租，含承辦行員一名。明日起開放看屋。", "set": ["realtor_met"]}
+    },
+    "shame": {
+      "lines": [
+        {"id": "shame_1", "who": "crowd", "text": "零？你連鳥籠都沒賣掉喔！", "how": "等候區笑成一片", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "shame_2", "who": "npc", "text": "……那是本週。", "how": "伸手去搶，搶不到", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "shame_3", "who": "crowd", "text": "上面寫今年啦！哈哈哈！", "how": "走過來湊著看，還念給後面的人聽", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "shame_4", "who": "npc", "text": "笑！你們全部買不到捷運站！", "how": "傳單整疊往天上一丟，頭也不回", "mood": "furious", "vol": "shout", "cam": "wide", "act": "throw_at_you"}
+      ],
+      "end": {"outcome": "left_shamed", "log": "來賓年度業績經民眾宣讀為零件。來賓祝福在場人士皆無法購得捷運宅。", "set": ["realtor_met"]}
     }
   },
   "hit": {
       "lines": [
         {"id": "hit_1", "who": "npc", "text": "……採光突然變好了，有星星。", "how": "晃一下，還是在講優點", "mood": "smug", "vol": "normal", "cam": "push"},
-        {"id": "hit_r2", "who": "npc", "text": "等一下，這裡就是凶宅！", "how": "傳單一丟，低頭衝過來", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge"}
+        {"id": "hit_r2", "who": "npc", "text": "等一下，這裡就是凶宅！", "how": "捲尺甩開，把整個櫃檯掃平", "mood": "furious", "vol": "shout", "cam": "push", "act": "sweep"}
       ],
       "end": {"outcome": "war_hit", "log": "來賓遭物品擊中，表示將使本行成為凶宅，影響房價。", "set": ["realtor_met"]}
     },

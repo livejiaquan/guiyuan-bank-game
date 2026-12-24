@@ -71,7 +71,8 @@
       ],
       "choices": [
         {"label": "另外三個呢", "who": "you", "say": "那另外三個呢？", "how": "不放過，問得很輕", "tone": "blunt", "to": "ama"},
-        {"label": "這是金字塔欸", "who": "you", "say": "我畫出來了。是金字塔欸。", "how": "把紙轉過去給她看", "tone": "snarky", "to": "war"}
+        {"label": "這是金字塔欸", "who": "you", "say": "我畫出來了。是金字塔欸。", "how": "把紙轉過去給她看", "tone": "snarky", "to": "war"},
+        {"label": "打一支看看", "who": "you", "say": "五支門號，我打一支看看。", "how": "話筒拿起來，慢慢按", "tone": "deadpan", "to": "shame"}
       ],
       "silence": "signed"
     },
@@ -131,6 +132,16 @@
         {"id": "back_2", "who": "npc", "text": "妹妹，明天他們都來找你喝茶。", "how": "理理頭髮，又變回甜的", "mood": "smug", "vol": "low", "cam": "close", "act": "jab"}
       ],
       "end": {"outcome": "back_downline", "log": "來賓就承辦行員撥打反詐騙專線一事表示遺憾，將動員八百名夥伴到行關心。", "set": ["mlm_met"]}
+    },
+    "shame": {
+      "lines": [
+        {"id": "shame_1", "who": "crowd", "text": "她包包在響！五支一起響！", "how": "站起來指，整個大廳都是同一首鈴聲", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "shame_2", "who": "npc", "text": "……我妹把手機放我這。", "how": "用手壓住包包，壓不住", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "shame_3", "who": "you", "text": "您妹妹接了。是您的聲音。", "how": "把話筒轉成擴音", "mood": "neutral", "vol": "normal"},
+        {"id": "shame_4", "who": "guard", "text": "大姐！那我那五箱可以退嗎！", "how": "全大廳大笑，已經有人在排退貨", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "shame_5", "who": "npc", "text": "不賣了！你們都沒有福氣！", "how": "抱著包包往外衝，鈴聲一路響出去", "mood": "furious", "vol": "shout", "cam": "wide", "act": "sweep"}
+      ],
+      "end": {"outcome": "left_shamed", "log": "來賓之下線五名經撥號查證，均為來賓本人。現場受理退貨十四件。", "set": ["mlm_met"]}
     }
   },
   "hit": {
