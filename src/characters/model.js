@@ -590,7 +590,7 @@ function buildArm({ mesh }, torso, side, look) {
     return part;
   };
   // 肩膀那顆圓的：手舉起來的時候袖子和身體中間才不會裂開
-  mesh(upper, 'curl', length || top !== 'tank' ? sleeve : skin, -side * 0.018, -0.006, 0, 0.104, 0.098, 0.106);
+  mesh(upper, 'curl', length ? sleeve : skin, -side * 0.018, -0.006, 0, 0.104, 0.098, 0.106);
   if (length === 2) {
     tube('long', sleeve, [0, 1]);
     mesh(lower, 'tube', shade(look.trim ?? sleeve, top === 'vest_uniform' ? 0.86 : 0.74), 0, -LOWER_ARM + 0.018, 0, 0.074, 0.030, 0.080);

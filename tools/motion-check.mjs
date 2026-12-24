@@ -14,7 +14,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/
 const one = async (job) => {
   const page = await browser.newPage({ viewport: { width: 200, height: 260 } });
   page.on('pageerror', (e) => console.log('pageerror', job.id, e.message));
-  await page.addInitScript(() => { let s = 7; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let v = Math.imul(s ^ (s >>> 15), s | 1); v ^= v + Math.imul(v ^ (v >>> 7), v | 61); return ((v ^ (v >>> 14)) >>> 0) / 4294967296; }; });
+  await page.addInitScript(() => { window.__actSeed = 5; let s = 7; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let v = Math.imul(s ^ (s >>> 15), s | 1); v ^= v + Math.imul(v ^ (v >>> 7), v | 61); return ((v ^ (v >>> 14)) >>> 0) / 4294967296; }; });
   await page.goto(base + 'tools/motion-stage.html'); await page.waitForFunction(() => window.__stage); await page.waitForTimeout(400);
   const row = await page.evaluate(async (j) => {
     const G = window.__stage, V = G.THREE.Vector3; G.manual(); G.setPerson(j.who ?? 0); G.setPlace(j.place);

@@ -136,5 +136,16 @@ node tools/coin-test.mjs                # 會跑的 1 元
 node tools/absurd-test.mjs              # 八個荒唐事件（ONLY=goat,coins 只跑幾個）
 node tools/combo-test.mjs               # 武器 × 荒唐事件 × 對打接在一起的部分（ONLY=robber,rally 只跑幾個）
 node tools/weapons-fps.mjs               # 平常／5 具屍體／加上連發／零錢倒滿地的畫格數對照，要單獨跑
+node tools/motion-check.mjs              # 人物動作量測：腳滑、關節最快轉速、突跳、左右手同步、穿地板（DETAIL=1 列出每次突跳）
+JOBS='[…]' node tools/motion-shots.mjs 資料夾   # 動作的連續影格或影片，欄位見檔頭
+node tools/motion-lobby.mjs out.mp4      # 真遊戲的大廳錄影
+node tools/build-motion-stage.mjs        # 動作展示頁包成一個 html（dist-motion/，不進正式版）
 ```
 測試的第一個參數都可以帶網址（`playtest.mjs` 是第二個）；需要本機有 Chromium，路徑用 `CHROME` 指定。
+
+## 人物動作怎麼分層
+- `src/characters/motion.js`：基本動作和走路，每格算出「想要的姿勢」。
+- `src/characters/performance.js`（延後載入）：蓋在上面的演技。罵人和各種情緒的手勢表 `G`、每種人的習慣 `KINDS`、沒講話時的小動作 `HABITS`、被打踉蹌 `reel`、倒地和爬起 `fall`。加新招式就在 `G` 加一筆，再放進 `MOODS` 的清單。
+- `src/characters/person.js`：把姿勢變成骨架角度。腳釘在地上、髖部移動時自己跨步；換動作時的差距慢慢收掉（設 `_cut`），所以不用自己做淡入。
+- 講話：`person.speak({ mood, seconds, text, target })` 開始演，`person.hush()` 收手，`person.hear(buffer)` 讓出手對準那段錄音的重音（`voice.js` 播放時會叫）。`mood`：furious、angry、complain、plead、smug、polite、scared、whisper、cheerful、neutral。
+- 長輩（`styleOf` 的 `old`）不做拍桌、捲袖子、轉身這類大動作，幅度和速度也調小。

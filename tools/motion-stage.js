@@ -8,7 +8,7 @@ const { createPerson } = Person;
 import { Bodies } from '../src/game/mayhem/bodies.js';
 
 const $ = (id) => document.getElementById(id);
-const VOICES = import.meta.env.BASE_URL + 'voices/';
+const VOICES = window.__voices ? null : import.meta.env.BASE_URL + 'voices/'; // 打包成單一檔案時語音已經在頁面裡
 const COUNTER = { x: 0, z: 1, d: -0.525, top: 1.11 };
 const SPOT = new THREE.Vector3(0, 0, -1.05), EYE = new THREE.Vector3(0, 1.62, 1.05);
 
@@ -24,6 +24,8 @@ export const MOODS = [
   ['polite', '客氣'], ['scared', '害怕'], ['whisper', '悄悄話'], ['cheerful', '開心'], ['neutral', '平常'],
 ];
 // [情緒, 台詞, 男聲檔, 女聲檔]
+// 正在演的招式（performance.js 裡的名字）
+const SHOWN = { jab: '食指連點', slap: '拍櫃檯', slapHand: '手背拍掌心', open: '雙手一攤', akimbo: '叉腰逼近', chop: '手刀', rage: '握拳往下頓', crowd: '找旁人評理', pound: '拿存摺敲桌', sleeves: '捲袖子', turnback: '轉身又回頭', wag: '搖食指', wrist: '點手錶', fling: '甩手', temple: '指太陽穴', count: '一條條數', half: '單手一攤', crossed: '抱胸搖頭', neck: '摸後頸', clasp: '合掌', reach: '伸手', heart: '按胸口', chin: '抬下巴抱胸', thumb: '拇指比自己', flick: '手背掃開', front: '雙手交疊', offer: '請', guard: '雙手擋', clutch: '抓胸口', shaky: '發抖指', cup: '遮嘴湊近', glance: '左右張望', sly: '偷比旁邊', spread: '張開手', claps: '拍手', thumbup: '比讚', roll: '繞手腕／轉脖子', both: '比大小', peek: '伸頭看前面', look: '左右看', tap: '點腳尖', sigh: '嘆氣', nose: '抓鼻子', watch: '看錶', back: '手背後面', hips: '單手叉腰', jiggle: '抖腳', slump: '癱著', flinch: '縮一下', stagger: '踉蹌', hop: '抱腿單腳跳' };
 const LINES = [
   ['furious', '叫你們經理出來！我今天跟你沒完！', 't_1kubmbw', 't_1jqkrm3'],
   ['furious', '你過來！我等快一個小時了你知道嗎？', 't_1s9yikz', 't_12t51mu'],
@@ -119,7 +121,7 @@ const cache = new Map();
 let ac = null;
 const ctx = () => (ac ??= new (window.AudioContext ?? window.webkitAudioContext)());
 function load(key) {
-  if (!cache.has(key)) cache.set(key, fetch(VOICES + key + '.mp3').then((r) => r.arrayBuffer()).then((b) => new OfflineAudioContext(1, 1, 24000).decodeAudioData(b)));
+  if (!cache.has(key)) cache.set(key, fetch(window.__voices?.[key] ?? VOICES + key + '.mp3').then((r) => r.arrayBuffer()).then((b) => new OfflineAudioContext(1, 1, 24000).decodeAudioData(b)));
   return cache.get(key);
 }
 
@@ -176,7 +178,7 @@ function loop(now) {
   if (!live) return;
   const dt = Math.min(0.05, (now - last) / 1000) * S.slow; last = now;
   step(dt); controls.update(); renderer.render(scene, camera);
-  const act = S.person.doing; $('now').textContent = `${PEOPLE[S.index][0]}${act ? '｜' + act : ''}`;
+  const act = (SHOWN[S.person.doing] ?? S.person.doing); $('now').textContent = `${PEOPLE[S.index][0]}${act ? '｜' + act : ''}`;
 }
 
 // ---------- 按鈕 ----------
@@ -198,9 +200,12 @@ for (const [n, yaw] of [['正面', 0], ['側面', 1.45], ['背面', Math.PI]]) b
 });
 
 addEventListener('resize', resize); new ResizeObserver(resize).observe(view);
-await Person.loadActing?.();
+async function start() {
+await Person.loadActing?.(); // 舊版沒有這個，照樣能開
 setPerson(0); resize(); frameAt(CAMS.counter);
 requestAnimationFrame(loop);
 window.__stage = { S, THREE, scene, camera, PEOPLE, LINES, MOODS, CAMS, setPerson, setPlace, say, hit, step, frameAt, bodies, renderer,
   manual() { live = false; $('panel').style.display = 'none'; $('now').style.display = 'none'; resize(); },
   draw() { renderer.render(scene, camera); } };
+}
+start();

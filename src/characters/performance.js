@@ -7,10 +7,13 @@
 //   身體先動、手跟上、手腕最後到（動畫的 overlapping action）
 //   被打用「重心往哪裡跑，腳就跨到哪裡接住」（雙足機器人的 capture point，GTA 的 Euphoria 看起來會努力站穩也是這個道理）
 import * as THREE from 'three';
-import { SHOULDER_X, SHOULDER_Y } from './model.js';
+import { SHIN, SHOULDER_X, SHOULDER_Y, THIGH } from './model.js';
 import { rest } from './motion.js';
 
 const TAU = Math.PI * 2;
+// 演技自己的亂數：不動到遊戲的 Math.random 順序（測試固定亂數時，客人和事件才會跟沒有演技時一樣）
+let seed = globalThis.__actSeed ?? Date.now() | 0;
+const rand = () => { seed = (seed + 0x6d2b79f5) | 0; let v = Math.imul(seed ^ (seed >>> 15), seed | 1); v ^= v + Math.imul(v ^ (v >>> 7), v | 61); return ((v ^ (v >>> 14)) >>> 0) / 4294967296; };
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (v) => { const t = clamp(v); return t * t * (3 - 2 * t); };
@@ -207,7 +210,7 @@ function styleOf(p) {
   const old = look.feature === 'elder' || look.build === 'elder';
   return (p._manner = {
     amp: base.amp * mix(0.9, 1.12, r) * (old ? 0.85 : 1), speed: base.speed * mix(0.92, 1.1, hash(r * 311)) * (old ? 0.82 : 1),
-    like: base.like, never: new Set([...(base.never ?? []), ...(old ? ['sleeves', 'rage', 'turnback', 'pound'] : [])]),
+    like: base.like, never: new Set([...(base.never ?? []), ...(old ? ['sleeves', 'rage', 'turnback', 'pound', 'slap'] : [])]),
     side: hash(r * 77) < 0.22 ? -1 : 1, old, seed: r,
   });
 }
@@ -352,7 +355,7 @@ function choose(p, talk, left) {
     if (g.desk && !desk) { if (name === 'slap') name = 'slapHand'; else continue; }
     if (g.once && (sitting || moving || left < g.once - 0.25 || talk.mute && name === 'turnback')) continue;
     if (sitting && /akimbo|sleeves/.test(name)) continue;
-    const s = Math.random() + (me.like.includes(name) ? 0.35 : 0) - (used.at(-1) === name ? 9 : used.includes(name) ? 0.55 : 0);
+    const s = rand() + (me.like.includes(name) ? 0.35 : 0) - (used.at(-1) === name ? 9 : used.includes(name) ? 0.55 : 0);
     if (s > score) { score = s; best = name; }
   }
   best ??= 'half';
@@ -384,9 +387,9 @@ function act(p, talk, pose, t) {
   // 換手勢：一招演 1.5～2.6 秒，等到兩個重音中間才換
   let seg = talk.seg;
   if (!seg || talk.t > seg.until && nextBeat(talk) > 0.22 && talk.seconds - talk.t > 0.8) {
-    const left = talk.seconds - talk.t, name = seg ? choose(p, talk, left) : (talk.first && (G[talk.first].desk ? p._desk : true) && talk.first) || choose(p, talk, left);
+    const left = talk.seconds - talk.t, name = seg ? choose(p, talk, left) : (talk.first && !me.never.has(talk.first) && (G[talk.first].desk ? p._desk : true) && talk.first) || choose(p, talk, left);
     const g = G[name];
-    seg = talk.seg = { name, g, from: talk.t, until: talk.t + (g.once ?? mix(1.5, 2.7, Math.random()) / speed), side: g.side ?? me.side * (Math.random() < 0.14 ? -1 : 1) };
+    seg = talk.seg = { name, g, from: talk.t, until: talk.t + (g.once ?? mix(1.5, 2.7, rand()) / speed), side: g.side ?? me.side * (rand() < 0.14 ? -1 : 1) };
     // 主要那隻手沒空就換另一隻
     if (busyHand(p, pose, seg.side > 0 ? 1 : 0) && !busyHand(p, pose, seg.side > 0 ? 0 : 1) && !g.book) seg.side *= -1;
     p._show = seg; p._cut = true;
@@ -495,7 +498,7 @@ function arm(p, pose, side, h, w, typing) {
 // 站著：每隔幾秒換一隻腳撐。髖移過去、另一邊放鬆、上半身往回靠
 function weight(p, pose, dt, t, talk) {
   const S = (p._stance ??= { x: 0, v: 0, to: hash(p._phase) < 0.5 ? -1 : 1, next: 1 + 3 * hash(p._phase * 3) });
-  if ((S.next -= dt) < 0) { S.to = Math.random() < 0.18 ? 0 : -Math.sign(S.to || 1); S.next = 3.5 + Math.random() * 7; }
+  if ((S.next -= dt) < 0) { S.to = rand() < 0.18 ? 0 : -Math.sign(S.to || 1); S.next = 3.5 + rand() * 7; }
   const w = 4.2; // 換重心大約一秒，頭尾都慢
   S.v += (w * w * (S.to - S.x) - 2 * 0.86 * w * S.v) * Math.min(dt, 0.034); S.x += S.v * Math.min(dt, 0.034);
   const d = 0.046 * S.x * (talk ? 0.35 : 1);
@@ -526,17 +529,17 @@ function fidget(p, pose, dt, t) {
   let H = p._habit;
   if (!H) {
     if ((p._nextHabit ??= 0.5 + 5 * hash(p._phase * 5)) > 0) { p._nextHabit -= dt; return; }
-    p._nextHabit = 2.5 + Math.random() * 6;
+    p._nextHabit = 2.5 + rand() * 6;
     const act2 = p._action, free = (act2 === 'idle' || act2 === 'sit') && !busyHand(p, pose, 0) && !busyHand(p, pose, 1) && !p._carried.has('docs');
     const calm = act2 === 'idle' || act2 === 'sit' || act2 === 'arms_crossed' || act2 === 'sit_arms_crossed';
     if (!calm) return;
     const pool = [...ANY, ...(sitting ? ['jiggle', 'slump'] : ['tap'])];
     if (free) pool.push(...(sitting ? ['neck', 'nose', 'watch'] : STAND_HANDS));
     if (me.old) for (const n of ['jiggle', 'tap', 'peek']) { const i = pool.indexOf(n); if (i >= 0) pool.splice(i, 1); }
-    const name = pool.filter((n) => n !== p._lastHabit)[Math.floor(Math.random() * (pool.length - 1))];
+    const name = pool.filter((n) => n !== p._lastHabit)[Math.floor(rand() * (pool.length - 1))];
     if (!name) return;
     p._lastHabit = name;
-    H = p._habit = { h: HABITS[name], t: 0, side: Math.random() < 0.5 ? -1 : 1, name };
+    H = p._habit = { h: HABITS[name], t: 0, side: rand() < 0.5 ? -1 : 1, name };
   }
   H.t += dt * mix(0.85, 1.1, me.seed);
   if (H.t > H.h.sec) { p._habit = null; return; }
@@ -548,7 +551,7 @@ function fidget(p, pose, dt, t) {
 // 遊戲那邊（mayhem/bodies.js）打到人時叫。dx、dz 是他自己座標裡往哪邊被打（z- 是往後），S 是力道 0～1，type：flinch｜stagger｜hop｜spin
 export function startReel(p, type, dx, dz, S, zone) {
   const old = p._reel ? { x: p.shift.x, z: p.shift.z } : null;
-  p._reel = { type, dx, dz, S, zone, t: 0, side: Math.random() < 0.5 ? -1 : 1, from: { x: old?.x ?? p.shift.x, z: old?.z ?? p.shift.z }, far: type === 'flinch' ? 0.05 : type === 'hop' ? 0.16 : 0.16 + 0.46 * S, phase: Math.random() * 6 };
+  p._reel = { type, dx, dz, S, zone, t: 0, side: rand() < 0.5 ? -1 : 1, from: { x: old?.x ?? p.shift.x, z: old?.z ?? p.shift.z }, far: type === 'flinch' ? 0.05 : type === 'hop' ? 0.16 : 0.16 + 0.46 * S, phase: rand() * 6 };
   p._cut = true;
   if (p._talk && type !== 'flinch') p._talk.over = true;
 }
@@ -669,4 +672,31 @@ function fall(p, pose) {
     pose[i + 'y'] = mix(pose[i + 'y'], mix(x[1], y[1], k) + flail, own); pose[i + 'z'] = mix(pose[i + 'z'], mix(x[2], y[2], k), own);
     pose[i + 'W'] = own; pose[i + 'Curl'] = mix(pose[i + 'Curl'], get('curl') || 0.26, own); pose[i + 'Turn'] = -1.1 * own; pose[i + 'Flex'] = -0.5 * own * (F.phase === 'lie' ? 0.2 : 1); pose[i + 'Pole'] = 0.3 * own;
   }
+}
+
+// 共用的暫存（不每格新增物件）
+const quat = new THREE.Quaternion(), quat2 = new THREE.Quaternion(), axisX = new THREE.Vector3(), axisY = new THREE.Vector3(), axisZ = new THREE.Vector3(), point = new THREE.Vector3();
+// 照目前的姿勢、整個人轉成 q 之後，最低的地方離原點多低（正的，公尺）。躺著、跪著、坐在地上時拿來貼地
+// at 會填上髖部轉完之後的位置
+export function floorY(p, q, at, hands = false) { // hands：往前撲、四肢著地時手也撐著地；躺著坐著時不算，不然會被手肘墊高
+  const { hips, torso, chest, legs, arms } = p._model, size = p._visual.scale;
+  let low = Infinity;
+  const probe = (v, r) => { v.multiply(size).applyQuaternion(q); low = Math.min(low, v.y - r); };
+  quat.copy(hips.quaternion);
+  for (const { leg, knee } of legs) {
+    quat2.copy(quat).multiply(leg.quaternion);
+    const top = axisX.copy(leg.position).applyQuaternion(quat).add(hips.position);
+    const k = axisY.set(0, -THIGH, 0).applyQuaternion(quat2).add(top);
+    const foot = axisZ.set(0, -SHIN, 0).applyQuaternion(quat2.multiply(knee.quaternion)).add(k);
+    probe(point.copy(k), 0.065); probe(point.copy(foot), 0.085);
+  }
+  probe(point.copy(hips.position), 0.105);
+  quat.multiply(torso.quaternion);
+  quat2.copy(quat).multiply(chest.quaternion);
+  const base = axisX.copy(chest.position).applyQuaternion(quat).add(hips.position);
+  probe(point.set(0, 0.40, 0).applyQuaternion(quat2).add(base), 0.115);
+  probe(point.copy(p._model.head.position).applyQuaternion(quat2).add(base), 0.125);
+  if (hands) for (const { hand, lower } of arms) { probe(point.copy(hand.position).applyQuaternion(quat2).add(base), 0.035); probe(point.copy(lower.position).applyQuaternion(quat2).add(base), 0.045); }
+  at?.copy(hips.position).multiply(size).applyQuaternion(q);
+  return -low;
 }

@@ -196,31 +196,7 @@ class Person {
     this._fall = state;
     return state ? acting.fallTilt(state) : 0;
   }
-  // 照目前的姿勢、整個人轉成 q 之後，最低的地方離原點多低（正的，公尺）。躺著、跪著、坐在地上時拿來貼地
-  // at 會填上髖部轉完之後的位置
-  floorY(q, at, hands = false) { // hands：往前撲、四肢著地時手也撐著地；躺著坐著時不算，不然會被手肘墊高
-    const { hips, torso, chest, legs, arms } = this._model, size = this._visual.scale;
-    let low = Infinity;
-    const probe = (v, r) => { v.multiply(size).applyQuaternion(q); low = Math.min(low, v.y - r); };
-    quat.copy(hips.quaternion);
-    for (const { leg, knee } of legs) {
-      quat2.copy(quat).multiply(leg.quaternion);
-      const top = axisX.copy(leg.position).applyQuaternion(quat).add(hips.position);
-      const k = axisY.set(0, -THIGH, 0).applyQuaternion(quat2).add(top);
-      const foot = axisZ.set(0, -SHIN, 0).applyQuaternion(quat2.multiply(knee.quaternion)).add(k);
-      probe(point.copy(k), 0.065); probe(point.copy(foot), 0.085);
-    }
-    probe(point.copy(hips.position), 0.105);
-    quat.multiply(torso.quaternion);
-    quat2.copy(quat).multiply(chest.quaternion);
-    const base = axisX.copy(chest.position).applyQuaternion(quat).add(hips.position);
-    probe(point.set(0, 0.40, 0).applyQuaternion(quat2).add(base), 0.115);
-    probe(point.copy(this._model.head.position).applyQuaternion(quat2).add(base), 0.125);
-    if (hands) for (const { hand, lower } of arms) { probe(point.copy(hand.position).applyQuaternion(quat2).add(base), 0.035); probe(point.copy(lower.position).applyQuaternion(quat2).add(base), 0.045); }
-    at?.copy(hips.position).multiply(size).applyQuaternion(q);
-    return -low;
-  }
-
+  floorY(...args) { return acting.floorY(this, ...args); }
   // 現在在演什麼（展示頁用）
   get doing() { return this._fall ? '倒地' : this._reel ? this._reel.type : this._show?.name ?? this._habit?.name ?? ''; }
 

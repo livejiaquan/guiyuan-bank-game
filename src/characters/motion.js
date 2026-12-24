@@ -58,7 +58,6 @@ const ANKLE = 0.10; // 腳踝離地多高
 const BALL = 0.11;  // 腳踝到前腳掌的距離
 const clamp01 = value => Math.min(1, Math.max(0, value));
 const smooth = value => { const t = clamp01(value); return t * t * (3 - 2 * t); };
-const heelRise = roll => BALL * Math.sin(roll) - ANKLE * (1 - Math.cos(roll));
 
 // 一隻腳在一步裡的位置（相對於髖關節，z 沿著移動方向）。踩地時等速往後，所以腳掌不會在地上滑；
 // 最後一段腳跟先離地（pitch，前腳掌還踩著，腳踝的位置由 person.js 照角度補）；離地後抬起來往前擺。
