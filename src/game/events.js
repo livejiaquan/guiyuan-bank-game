@@ -91,6 +91,23 @@ const pickHash = (arr, seedStr = '') => {
   return arr[(h >>> 0) % arr.length];
 };
 
+// 有些話只有某種人講得出來：文字對到左邊，講的人就要符合右邊（voice 是 m／f／grandma）
+const ONLY = [
+  [/阿嬤/, (e) => e.arch === 'grandma'],
+  [/娶我/, (e, voice) => voice !== 'm'],
+  [/號先生/, (e, voice) => voice === 'm'],
+  [/民國八十年|高爾夫/, (e) => !/學生|新鮮人|年輕人|移工/.test(e.who)],
+  [/不能領薪水/, (e) => !/退休|老闆/.test(e.who)],
+  [/房租/, (e) => e.who !== '真・大戶'],
+  [/不急/, (e) => e.arch !== 'rusher'],
+];
+// 照原本的方式挑一句；這個人不適合講才從其他句（加上 more）重挑，其他客人講的話不受影響
+function pickFor(e, voice, arr, k, more = []) {
+  const fits = (t) => ONLY.every(([re, ok]) => !re.test(t) || ok({ who: '', ...e }, voice));
+  const t = pickHash(arr, k);
+  return fits(t) ? t : pickHash([...arr, ...more].filter(fits), k);
+}
+
 // 螢幕上只有核心系統真的會有的欄位（餘額、往來等級、警示註記），不寫這個人是什麼個性
 export function accountInfoFor(e, seed = 0) {
   const who = e?.who ?? '', emo = e?.emo ?? '', cat = e?.cat ?? '';
@@ -131,10 +148,16 @@ export function openingLineFor(e) {
     ], k);
   }
   if (cat === '常客溫暖與突發' || (e.arch === 'grandma' && cat !== '關懷提問與阻詐')) {
-    return pickHash([
+    return pickFor(e, null, [
       '妹妹啊～幫阿嬤刷一下本子，看這個月老人年金進來了沒？',
       '你們中午有沒有吃飯？看你忙成這樣，阿嬤不急你慢慢弄喔。',
-    ], k);
+    ], k, [
+      '辛苦你們了今天人這麼多，單子我有先寫好，你看哪裡要補章跟我說。',
+      '不好意思，我這個不急，你先喝口水，等一下再幫我看就好。',
+      '我的事情很小，兩分鐘就好，不會耽誤後面的人。',
+      '今天人好多喔，你們有輪流去吃飯嗎？我這個簡單，慢慢來。',
+      '我號碼牌捏到都皺掉了，你看得懂嗎？麻煩你了喔。',
+    ]);
   }
   if (cat === '關懷提問與阻詐') {
     if (/裝潢/.test(t)) return `我要領 ${amt} 付家裡裝潢啦！問東問西幹嘛，我領自己的錢還要你管喔？`;
@@ -155,7 +178,7 @@ export function openingLineFor(e) {
     ], k);
   }
   if (cat === '證件印章與密碼') {
-    return pickHash([
+    return pickFor(e, null, [
       '為什麼要雙證件？我就本人站在你面前啊，這裡是銀行還是派出所？！',
       '不可能！我印章從民國八十年就只有這一顆，一定是你們電腦建檔建錯！',
       '密碼怎麼可能錯三次被鎖卡？明明就是我生日啊，你們機器爛吃我卡啦！',
@@ -168,13 +191,13 @@ export function openingLineFor(e) {
     ], k);
   }
   if (cat === '外匯卡險與業績') {
-    return pickHash([
+    return pickFor(e, null, [
       '你們美金匯率怎麼比隔壁貴兩分？手續費都偷藏在匯率裡面騙外行人喔！',
       '我跟你們經理打高爾夫球的欸，跨行手續費十五塊也要跟我計較喔？',
     ], k);
   }
   if (cat === '開戶與帳戶狀態') {
-    return pickHash([
+    return pickFor(e, null, [
       '我開個戶問那麼多幹嘛？我朋友說借他收網拍貨款一個月給我五千塊啊！',
       '為什麼我帳戶變警示凍結不能領薪水？我只是把提款卡寄給網友抽獎而已啊！',
     ], k);
@@ -189,17 +212,17 @@ export function openingLineFor(e) {
 }
 
 // 點客人「問清楚用途」時的直白回嘴
-export function askReplyFor(e) {
+export function askReplyFor(e, voice) {
   if (!e) return '快點幫我辦啦！';
   if (e.ask) return e.ask;
   if (e.cat === '關懷提問與阻詐') {
-    return pickHash([
+    return pickFor(e, voice, [
       '唉唷就跟你說買裝潢材料了嘛，群組助理叫我絕對不能講投資兩個字……啊不是啦！',
       '對方是聯合國駐軍工程師啦，他說匯完這筆就會飛來台灣娶我了！',
       '檢察官在電話裡說偵查不公開，叫我領現金去公園交給車手監管啦！',
     ], e.id);
   }
-  return pickHash([
+  return pickFor(e, voice, [
     '問那麼多幹嘛？錢是我的又不是你的，金管會規定？金管會幾號你叫他跟我講！',
     '繳卡費跟房租啦，確認完了沒？手腳快一點好不好！',
     '買東西給家裡用的啦，沒問題就快點幫我蓋章！',
@@ -207,11 +230,11 @@ export function askReplyFor(e) {
 }
 
 // 公開廣播處刑奧客的直白台詞
-export function roastLineFor(e, num, acct) {
+export function roastLineFor(e, num, acct, voice) {
   if (acct?.brokeBully) {
     return `全行廣播：3號櫃檯 A${num} 號帳戶餘額 ${acct.rawBal} 元的貴賓，說他跟總經理很熟要求免手續費十五元，請總經理下樓認親～`;
   }
-  return pickHash([
+  return pickFor(e, voice, [
     `全行廣播：請大廳排隊的十幾位來賓注意，3號櫃檯 A${num} 號先生說他的時間最寶貴，問大家能不能讓他插隊～`,
     `全行廣播：3號窗口 A${num} 號客人表示本行三點半就下班很涼，歡迎他明天起留下來陪我們抓帳到晚上九點～`,
     `全行廣播：3號櫃檯 A${num} 號貴賓沒帶身分證但強調「我就是本人」，請大廳有認識他的人幫忙指認一下～`,
