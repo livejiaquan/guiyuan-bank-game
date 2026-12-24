@@ -153,7 +153,7 @@ export function makeParts() {
       const indices = new Uint8Array(count * 4);
       const weights = new Uint8Array(count * 4);
       // 大部分零件只跟一根骨頭；手肘、膝蓋那一段照高度混兩根，彎起來才沒有接縫。
-      const [other, from, to] = part.userData.blend ?? [];
+      const [other, from, to] = part.userData.blend ?? bone.userData.blend ?? [];
       const first = boneId(bone);
       const second = other ? boneId(other) : first;
       for (let i = 0; i < count; i++) {
@@ -299,7 +299,7 @@ export const THIGH = 0.410;
 export const SHIN = 0.367;
 const ARM = UPPER_ARM + LOWER_ARM;
 const LEG = THIGH + SHIN;
-const HEAD_Y = 0.735;
+export const HEAD_Y = 0.735;
 const HEAD_SCALE = 1.3;
 
 // 體型：[臀, 腰, 胸, 肩, 肚子往前, 胸部往前]
@@ -571,7 +571,9 @@ function addClothes(mesh, torso, look) {
   }
 }
 
-function buildArm({ mesh, dynamicMesh }, torso, side, look) {
+const FINGER = [[-0.080, 0, 0], [-0.078, 0.0060, 0.0060], [-0.060, 0.0088, 0.0092], [-0.034, 0.0094, 0.0100], [0.004, 0.0100, 0.0112], [0.012, 0, 0]];
+
+function buildArm({ mesh }, torso, side, look) {
   const { top, topColor, skin, accessories } = look;
   const length = look.sleeves ?? (top === 'polo' || top === 'tshirt' ? 1 : top === 'tank' ? 0 : 2);
   const sleeve = look.sleeveColor ?? (top === 'vest_uniform' || top === 'vest' ? look.innerColor ?? WHITE : topColor);
@@ -600,16 +602,23 @@ function buildArm({ mesh, dynamicMesh }, torso, side, look) {
     mesh(lower, 'taper', look.gearColor ?? '#3a4f78', 0, -0.130, 0, 0.082, 0.220, 0.088).userData.fabric = ['floralB', 0.06];
   }
   if (side === -1 && accessories.has('watch')) addWatch(mesh, lower);
-  // 手掌、四指併在一起、拇指另外一根
-  mesh(hand, 'orb', skin, 0, -0.040, 0.002, 0.070, 0.092, 0.040);
-  mesh(hand, 'orb', skin, 0, -0.092, 0.010, 0.064, 0.074, 0.034).rotation.x = -0.30;
-  const thumb = joint(hand, -side * 0.030, -0.030, 0.020);
-  mesh(thumb, 'orb', skin, 0, -0.008, 0, 0.026, 0.060, 0.026).rotation.z = side * 0.42;
-  const finger = side === 1
-    ? dynamicMesh(hand, 'detail', skin, -0.017, -0.072, 0.035, 0.023, 0.076, 0.023)
-    : null;
-  if (finger) finger.visible = false;
-  return { upper, lower, hand, thumb, finger };
+  // 手掌、拇指、四根手指。食指自己一組骨頭，另外三根一組；每組兩節，握拳、張開、指人都靠這幾根（person.js 的 _applyHand）
+  mesh(hand, 'orb', skin, 0, -0.040, 0.002, 0.070, 0.096, 0.038);
+  const thumb = joint(hand, -side * 0.028, -0.026, 0.002);
+  mesh(thumb, 'orb', skin, -side * 0.009, -0.024, 0, 0.024, 0.066, 0.025).rotation.z = -side * 0.36;
+  const finger = (x, at, size) => {
+    const base = joint(hand, at, -0.076, 0.002);
+    const tip = joint(base, 0, -0.034, 0);
+    base.userData.blend = [tip, -0.024, -0.042];
+    for (const [i, dx] of x.entries()) {
+      const part = mesh(base, shape('finger', 5, () => FINGER), skin, dx, 0.002, 0, size[i], size[i], 1);
+      part.rotation.z = dx * 2.6;
+    }
+    return { base, tip };
+  };
+  const index = finger([0], -side * 0.025, [1]);
+  const rest = finger([-side * 0.017, 0, side * 0.016], side * 0.009, [1.06, 1, 0.84]);
+  return { upper, lower, hand, thumb, index, rest };
 }
 
 function addWatch(mesh, wrist) {
@@ -681,14 +690,18 @@ export function buildModel(parts, visual, look, faceAtlas, feature) {
   const hips = joint(visual, 0, HIP_Y);
   const torso = joint(hips);
   torso.rotation.x = look.lean;
+  // 胸椎：上半身的衣服照高度混這兩根骨頭，腰以下跟 torso、胸口以上跟 chest，所以能扭腰、挺胸、駝背。
+  // 座標跟 torso 一樣（轉動的中心在 person.js 補回來），手的位置沿用同一套數字
+  const chest = joint(torso);
+  torso.userData.blend = [chest, 0.10, 0.36];
   mesh(hips, pelvis, look.bottomColor, 0, 0, 0, 1, 1, 1);
   addClothes(mesh, torso, look);
-  const head = joint(torso, 0, HEAD_Y, 0.012);
+  const head = joint(chest, 0, HEAD_Y, 0.012);
   // 頭比真人大一點，表情遠遠就看得到
   head.scale.set(HEAD_SCALE * look.width ** -0.68, HEAD_SCALE, HEAD_SCALE);
   head.rotation.x = -look.lean * 0.62;
   const face = addHead(mesh, head, look, faceAtlas, feature);
-  const arms = [-1, 1].map(side => buildArm(parts, torso, side, look));
+  const arms = [-1, 1].map(side => buildArm(parts, chest, side, look));
   const legs = [-1, 1].map(side => buildLeg(mesh, hips, side, look));
   addCarryProps(mesh, arms, look);
 
@@ -698,7 +711,7 @@ export function buildModel(parts, visual, look, faceAtlas, feature) {
   mesh(phone, 'detail', '#747886', 0.018, 0.044, 0.009, 0.016, 0.016, 0.006);
   phone.visible = false;
 
-  return { hips, torso, head, ...face, arms, legs, phone };
+  return { hips, torso, chest, head, ...face, arms, legs, phone };
 }
 
 export function buildActionProps({ mesh, mergeRigid }, { arms, phone }, look) {
