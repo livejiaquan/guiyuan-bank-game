@@ -127,7 +127,7 @@ const INSIDE = () => {
       // 2 玩家和鏡頭
       if (st === 'play' && s.phase !== 'ended') {
         const inScene = !!s.sceneplay, ride = !!s.absurd?.rocket?.riding;
-        const ch = pol.chase, caught = !!(ch?.act || ch?.locked || ch?.hands || P.shotDown); /* 被壓制、上銬、舉手、跪下：本來就不能動 */
+        const ch = pol.chase, caught = !!(ch?.act || (ch?.locked && !ch.locked.out) || ch?.hands || P.shotDown); /* 被壓制、上銬、舉手、跪下：本來就不能動 */
         if (this.held('caught', caught) > 28) this.fail(3, 'cop:caught', '被抓到 28 秒還沒帶走或放出來');
         if (this.held('enabled', !P.enabled && !caught) > 1) this.fail(3, 'player:disabled', '玩家的操作被關掉超過 1 秒，沒有還回來');
         if (![P.pos.x, P.pos.y, P.pos.z, P.yaw, P.pitch, cam.position.x, cam.position.y, cam.position.z].every(Number.isFinite)) this.fail(3, 'player:nan', '玩家或鏡頭的位置變成 NaN');

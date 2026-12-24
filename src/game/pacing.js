@@ -216,7 +216,7 @@ export class Pace {
       it = null;
     }
     if (!it && !fin) return this.plan.filter((x) => x.after).sort((a, b) => a.after - b.after).map((x) => Object.assign(x, { at: Math.max(from, x.after) }))[0] ?? null;
-    if (!it) { fin.at = fin.now ? from : Math.max(from, stop - fin.sec - 40); return fin; }
+    if (!it) { fin.at = fin.now ? from : Math.max(from, stop - fin.sec - 70); return fin; } // 70：前面那段談崩會接著打一場、你又請一次警察來，壓軸還是排得下
     // 多出來的時間平均分給每個空檔（跑腿、巡簽、下午茶在這裡），整班才不會前面擠後面空
     const todo = this.plan.length, need = this.plan.reduce((n, x) => n + x.sec, 0) + todo * (REST[1] + 10) + (this.left > 200 ? 80 : 0); // 10：等手上這位辦完；80：你請警察來之類的事會用掉的時間，先留著
     const spare = Math.max(0, Math.min(30, (stop - from - need) / todo));

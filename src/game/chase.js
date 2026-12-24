@@ -65,6 +65,8 @@ export class Chase {
     this.car?.parent?.remove(this.car); this.#cuffs(false); this.#slit(false); this.btn?.classList.add('hidden'); document.body.classList.remove('cuffed', 'hiding', 'chased'); this.fx.off(); this.fx.duck = false;
   }
 
+  dispose() { removeEventListener('keydown', this.key); for (const o of [...(this.fx.arm ?? []), ...(this.cuff ?? []), this.chain]) o?.removeFromParent(); this.btn?.parentElement?.remove(); this.sl?.remove(); }
+
   // ---------- 開始 ----------
   // lv 2：空手追；3：拔槍。已經在追就只會往上升，不會重來
   start(lv, why = '', { again = false } = {}) {
