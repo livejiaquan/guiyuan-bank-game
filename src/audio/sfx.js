@@ -1,3 +1,4 @@
+import { grab } from '../load.js'
 import { MUSIC_PITCH, SAMPLE_RATE, renderSounds, LATE_SOUNDS } from './sfx-synthesis.js'
 export { SOUND_NAMES } from './sfx-synthesis.js'
 
@@ -162,7 +163,7 @@ export class GameAudio {
       }
     }
     // 真實錄音：背景下載，到一個用一個；整包拿不到就一直用合成音
-    this.samplesReady = import('./samples/index.js')
+    this.samplesReady = grab(() => import('./samples/index.js'), { tries: 6 })
       .then(({ loadSamples }) => loadSamples(this.#ctx, this.#samples, name => {
         for (const voice of this.#voices) if (voice.name === name) voice.swap?.()
       }))

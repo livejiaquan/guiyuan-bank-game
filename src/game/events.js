@@ -43,6 +43,7 @@ export class EventDeck {
 
   async load(url) {
     const r = await fetch(url);
+    if (!r.ok) throw new Error(`事件庫 ${r.status}`);
     this.events = (await r.json()).events;
   }
 
