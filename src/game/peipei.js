@@ -340,7 +340,7 @@ export class Peipei {
       case 'hurt': this.remember('hurt_regular', -25, 60, 2); this.say('hurt', {}, { delay: 3.5 }); break;
       case 'filmed': if (this.present) this.say('filmed', {}, { delay: 4 }); break;
       case 'complaint': if (this.present) this.say('complaint', {}, { delay: 5 }); break;
-      case 'police_visit': if (this.present) this.say('police_visit', {}, { delay: 3 }); break;
+      case 'police_visit': if (this.present && !this.s.police.chasing) this.say('police_visit', {}, { delay: 3 }); break;
       case 'alarm_false': this.say('alarm_false', {}, { delay: 2.5 }); break;
       case 'boss_talk': if (this.present) this.say('boss_talk', {}, { delay: 9 }); break;
       case 'served': if (this.present && !this.busy) this.say('served', {}, { delay: 2.5 }); else this.heard.served = (this.heard.served ?? 0) + 1; break;

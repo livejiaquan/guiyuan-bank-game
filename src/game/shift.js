@@ -508,7 +508,7 @@ export class Shift {
   }
   dropStaff() { if (!this.trainee) return; this.scene.remove(this.trainee.person.group); this.trainee = null; this.refreshTargets(); }
 
-  get inScene() { return !!this.sceneplay?.rig && !this.sceneplay.over; } // 包括被打斷、他還在喊的那幾秒：鏡頭不要自己轉去下一步
+  get inScene() { return !!this.police?.chasing || !!this.sceneplay?.rig && !this.sceneplay.over; } // 包括被打斷、他還在喊的那幾秒：鏡頭不要自己轉去下一步
   get step() { return this.svc?.arrived && !this.inScene ? this.svc.steps[this.svc.stepIndex] : null; }
 
   #advance(msg) {
@@ -884,6 +884,7 @@ export class Shift {
         return;
       case 'coin': return this.#foundCoin();
       case 'back_door':
+        if (this.police.chase?.backDoor()) return; // 被追的時候：後門外面也有人
         if (this.quitArmed > 0) return this.#end('quit');
         this.quitArmed = 3;
         this.hud.toast('真的要推開後門直接走？再按一次就下班了。', 'bad');
