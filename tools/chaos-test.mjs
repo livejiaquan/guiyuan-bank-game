@@ -98,7 +98,7 @@ const INSIDE = () => {
     async run(sec, tick) {
       for (let n = Math.max(1, Math.round(sec / DT)); n > 0; n--) {
         if (T.wall() > this.deadline) throw new Stop('時間用完');
-        this.k++; this.t += DT; window.__reseed(this.k);
+        this.k++; if (g.state() !== 'paused') this.t += DT; /* 暫停的時間不算進任何「幾秒內」 */ window.__reseed(this.k);
         const s0 = this.s, m0 = s0.minutes, a0 = s0.auditT, p0 = s0.phase;
         try { this.broken?.(); /* 自我測試：故意弄壞 */ T.run(DT); g.advance(DT, DT); g.audio.update?.(DT); A.tick(); } catch (e) { this.fail(3, `js:${e.message}`, `JS 錯誤：${e.message}　${(e.stack ?? '').split('\n').slice(1, 4).map((l) => l.trim().replace(/\(?https?:\/\/[^/]+\//, '').replace(/\?[^:]*/, '')).join(' ← ')}`); }
         await flush();
@@ -149,13 +149,13 @@ const INSIDE = () => {
       if (this.held('copwalk', pol.officers.length > 0 && !pol.present && s.phase !== 'ended') > 40) this.fail(3, 'cop:door', `員警進場 40 秒還沒進到門裡（${xz(pol.officers[0].group.position)}）`);
       if (this.held('copjob', !!pol.job && !pol.officers.length && s.phase !== 'ended') > 40) this.fail(3, 'cop:nobody', `派出所的事（${pol.job?.type}）掛著 40 秒，但一個員警都沒有`);
       if (this.held('arrest', pol.holding && s.phase !== 'ended') > 20) this.fail(3, 'cop:arrest', '員警說要帶走玩家，20 秒後還沒帶走');
-      if (D.cops.state !== 'coming') this.dueAt = null; else if (D.clock >= D.cops.eta - DT * 2) this.dueAt ??= D.clock; // 派出所在忙時遊戲會一直把 eta 往後延 3 秒，所以記第一次該到的時間
+      if (D.cops.state !== 'coming') this.dueAt = null; else if (pol.present && this.dueAt != null) this.dueAt = D.clock; /* 別件事的員警在場：等他辦完才開始算 */ else if (D.clock >= D.cops.eta - DT * 2) this.dueAt ??= D.clock; // 派出所在忙時遊戲會一直把 eta 往後延 3 秒，所以記第一次該到的時間
       if (s.phase === 'shift' && this.dueAt != null && D.clock - this.dueAt > 45) this.fail(3, 'cop:late', `報案後預定到場時間過了 45 秒，員警還沒來（派出所正在忙：${pol.job?.type ?? '沒有'}）`);
       if (this.held('onsite', D.cops.state === 'onsite' && !pol.officers.length && s.phase === 'shift') > 15) this.fail(3, 'cop:state', '員警已經不在，殺人報案那邊還停在「在場」，之後不會再有人來');
       // 5 倒下的人
       for (const c of D.corpses) {
         const q = c.p.group.position, o = c.cw ??= { t: this.t, x: q.x, z: q.z, at: this.t };
-        if (c.state !== 'floor' || c.vel || D.drag === c || this.t - o.t < 6) { o.x = q.x; o.z = q.z; if (c.state !== 'floor') o.at = this.t; } else if (Math.hypot(q.x - o.x, q.z - o.z) > 0.6 && !c.movedByBot) { this.fail(2, 'dead:walk', `倒下的 ${c.who} 自己移動了 ${Math.hypot(q.x - o.x, q.z - o.z).toFixed(1)} 公尺`); o.x = q.x; o.z = q.z; }
+        if (c.state !== 'floor' || c.vel || c.shoved === this.k /* 零錢推車頂開的，是設計 */ || D.drag === c || this.t - o.t < 6) { o.x = q.x; o.z = q.z; if (c.state !== 'floor') o.at = this.t; } else if (Math.hypot(q.x - o.x, q.z - o.z) > 0.6 && !c.movedByBot) { this.fail(2, 'dead:walk', `倒下的 ${c.who} 自己移動了 ${Math.hypot(q.x - o.x, q.z - o.z).toFixed(1)} 公尺`); o.x = q.x; o.z = q.z; }
         if (/^(walk|run)$/.test(c.p.action ?? '') && this.t - o.t > 6) this.fail(2, 'dead:anim', `倒下的 ${c.who} 還在做走路動作`);
         if (Math.abs(q.y) > 1.2 && c.state === 'floor' && !c.vel) this.fail(1, 'dead:float', `倒下的 ${c.who} 浮在 ${q.y.toFixed(1)} 公尺`);
         const n = c.c; if (n && !n.abOwner && !c.fragileSeen) { c.fragileSeen = true; if (n.event?.protected || /阿嬤|阿公|阿伯|抱小孩|移工/.test(`${n.event?.who ?? ''}`)) this.fail(3, 'dead:fragile', `受保護的客人倒下了：${n.event?.who}`); }
@@ -221,7 +221,7 @@ const INSIDE = () => {
         await this.run(DT);
         if (Math.hypot(P.pos.x - last.x, P.pos.z - last.z) > 0.15) { last = P.pos.clone(); still = 0; }
         else if (P.enabled && (still += DT) > 6) {
-          if (q.z < 0.7 && P.pos.z < 0.7 && nav.routeLength(g.branch.colliders, P.pos, new V(q.x, 0, q.z)) === Infinity) break; // 目標坐在椅子上之類，本來就走不進去：走到旁邊就好
+          if (g.branch.colliders.some((c) => q.x > c.minX - 0.28 && q.x < c.maxX + 0.28 && q.z > c.minZ - 0.28 && q.z < c.maxZ + 0.28)) break; // 目標坐在椅子上、點在家具裡，本來就走不進去：走到旁邊就好
           this.fail(2, 'player:walk', `玩家用走的走不過去：卡在 ${xz(P.pos)}，要去 ${xz(q)}`); break; }
       }
       dispatchEvent(new KeyboardEvent('keyup', { key: 'w' })); this.steps = (this.steps ?? 0) + 1; return there;
@@ -297,6 +297,8 @@ const INSIDE = () => {
     async again() { document.getElementById('again')?.click(); await this.run(0.1); await window.__ready(); this.since = {}; this.trackers.clear(); await this.run(3); },
   };
 
+  // 零錢推車會把躺在路上的人頂開：記下來，不算「自己移動」
+  const shove = C.D.shove; C.D.shove = function (...a) { const at = this.corpses.map((c) => c.p.group.position.clone()); shove.apply(this, a); this.corpses.forEach((c, i) => { if (c.p.group.position.distanceTo(at[i]) > 1e-4) c.shoved = C.k; }); };
   // 死人不會講話：每一句出聲時看是誰講的（倒下那一刻的臨終抱怨 cut 不算）
   const voice = g.shift.voice, play = voice.play;
   voice.play = function (o) {
