@@ -30,7 +30,7 @@ function install({ cond, id }) {
       st?.(); const c = v.current, buf = c?.src?.buffer; r.sound = live(); r.fake = !!c?.fake; if (!buf) return;
       const x = buf.getChannelData(0), w = Math.round(buf.sampleRate * 0.02), e = []; let pk = 0;
       for (let i = 0; i + w < x.length; i += w) { let q = 0; for (let k = 0; k < w; k += 4) q = Math.max(q, Math.abs(x[i + k])); e.push(q); pk = Math.max(pk, q); }
-      r.dur = buf.duration; r.on = e.findIndex((q) => q > pk * 0.06) * 0.02; r.off = (e.length - [...e].reverse().findIndex((q) => q > pk * 0.06)) * 0.02; r.peak = pk; r.src = c.src; r.at = c.at; if (g.audio.ctx.state !== 'running') r.held = true;
+      r.dur = buf.duration; r.on = e.findIndex((q) => q > pk * 0.06) * 0.02; r.off = (e.length - [...e].reverse().findIndex((q) => q > pk * 0.06)) * 0.02; r.peak = pk; r.src = c.src; r.at = c.at; r.lag = g.audio.ctx.outputLatency || 0; if (g.audio.ctx.state !== 'running') r.held = true;
     };
     const n = play(o); r.text ??= o.text; r.key = o.key; return n;
   };
@@ -46,7 +46,7 @@ function install({ cond, id }) {
     return [false, 0, L];
   };
   const look = () => {
-    window.__F.n++; const t = live();
+    window.__F.n++; const t = live(), gap = t - (window.__F.last ?? t); window.__F.last = t; if (d.cur?.__r && d.cur.pos < 0.8) d.cur.__r.gap = Math.max(d.cur.__r.gap ?? 0, gap);
     for (const r of R) {
       if (r.closed) continue;
       const [vis, k, L] = seen(r);
@@ -115,7 +115,8 @@ function judge(r, cond) {
   if (r.fake) { if (!mute) noRec.add(`${r.who}「${r.text}」`); return [a, b, bad]; }
   if (r.first == null) { if (!(short && r.stopped < r.on + 0.2)) bad.push('有聲音沒有字'); return [a, b, bad]; }
   a = (r.wait > 1.5 ? r.first2 : r.first) - (r.sound + r.on); // 等超過 1.5 秒才先出字：從聲音開始重新算
-  if (!r.held && Math.abs(a) > START) bad.push(`開始差 ${a.toFixed(2)}`); if (r.held) a = null;
+  if (r.held || (r.wait > 1.5 && !r.vol)) a = null; // 停過的不算；整句一次出來的框等過 1.5 秒就已經先上字了
+  else if (Math.abs(a) > START) bad.push(`開始差 ${a.toFixed(2)}（那時一格 ${r.gap?.toFixed(2)} 秒、輸出延遲 ${r.lag?.toFixed(2)}）`);
   if (!short && r.cut !== 'bail') {
     if (r.stopped != null && r.stopped < r.off - 0.05) bad.push(`切尾：${r.off.toFixed(1)} 秒只講到 ${r.stopped.toFixed(1)}`);
     if (r.vol && r.full) { b = r.full - (r.sound + r.off); if (r.held) b = null; else if (Math.abs(b) > DONE) bad.push(`打完差 ${b.toFixed(2)}`); }

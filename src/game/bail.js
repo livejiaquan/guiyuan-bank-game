@@ -120,7 +120,8 @@ export class Bail {
 
   // 接手：從這一刻起分行停住
   start(u, rival) {
-    const s = this.s, P = s.player; s.bail = this; this.u = u; this.copName = s.police.nameOf(u.p) ?? '員警'; this.rival = rival; this.m0 = s.minutes; this.late = s.phase !== 'shift' || s.minutes > CLOSE - KEEP - 5;
+    const s = this.s, P = s.player, o = s.director.cur; if (o && o.role !== 'police') s.director.cutOff(o); // 大廳的閒聊不帶進警車
+    s.bail = this; this.u = u; this.copName = s.police.nameOf(u.p) ?? '員警'; this.rival = rival; this.m0 = s.minutes; this.late = s.phase !== 'shift' || s.minutes > CLOSE - KEEP - 5;
     this.m1 = this.late ? Math.max(s.minutes, CLOSE) : Math.min(s.minutes + JUMP, CLOSE - KEEP); this.hurt = null;
     P.enabled = true; P.pace = 0; // 開著才按得到暫停和選項；位置和鏡頭每格都由這裡決定
     s.director.q = []; s.timeScale = 1; s.slowmo = 0; s.audio.setScene?.(0.35, 1);

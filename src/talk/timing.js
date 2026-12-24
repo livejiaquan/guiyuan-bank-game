@@ -58,15 +58,17 @@ export function marks(text, seconds, buffer) {
     while (k < S.sum.length - 1 && S.sum[k] < v + (w[i] ? HOP : 0)) k++;
     at[i] = i && !w[i] ? Math.max(at[i - 1], Math.min(k * HOP, at[i - 1] + 0.3)) : k * HOP;
   }
-  at[last] = Math.max(at[last], S.off - 0.25); // 最後一個字和句尾的標點跟著聲音收
+  for (let i = 0; i <= last; i++) at[i] = Math.max(at[i], S.on); // 句首的「……」（小聲）也等他出聲
+  if (last > 0) at[last] = Math.max(at[last], S.off - 0.2); // 最後一個字和句尾的標點跟著聲音收
   for (let i = last + 1; i < N; i++) at[i] = Math.max(at[last], S.off - 0.06);
   for (let i = N - 2; i >= 0; i--) at[i] = Math.min(at[i], at[i + 1]);
   return at;
 }
 
-// 現在該露出幾個字
+// 現在該露出幾個字。畫面一格一格更新，平均晚半格，所以早一點點
+const EARLY = 0.04;
 export function typed(line) {
-  const m = line.marks, t = line.pos ?? 0; if (!m) return 0;
+  const m = line.marks, t = (line.pos ?? 0) + EARLY; if (!m) return 0;
   let n = 0; while (n < m.length && m[n] <= t) n++;
   return n;
 }

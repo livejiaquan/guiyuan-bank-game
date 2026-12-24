@@ -130,7 +130,7 @@ export class Bubbles {
         if (small !== !!b.small) { b.small = small; b.el.classList.toggle('tiny', small); b.name.nextSibling.textContent = small ? '…' : b.text; if (small) b.svg?.remove(); b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; if (!small) this.#measure(b); }
         if (on) at = this.#above(b, taken, W, H) ?? (b.cust && !b.dots ? this.#hat(b, W, H) : null);
         else if (!b.dots && !small && (!b.cust || b.line.aside)) at = this.#edge(b, taken, W, H);
-        mode = at ? (on ? 'head' : 'edge') : b.live > 0 && !b.dots && (b.a || b.cust) ? 'bottom' : 'hide';
+        mode = at ? (on ? 'head' : 'edge') : b.live > 0 && !b.dots && (b.a || b.cust || b.line === c) ? 'bottom' : 'hide';
       }
       // 換地方要穩定一下才換，低頭抬頭的時候不會閃來閃去
       if (mode === 'head' && b.mode === 'edge') b.mode = null;
