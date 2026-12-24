@@ -105,10 +105,10 @@ export class Bubbles {
       const p = b.person ? b.person.getHeadPosition(b.at ??= new THREE.Vector3()) : SPEAKER;
       if (b.person && b.person === s.sceneplay?.low) p.copy(b.person.group.position).setY(0.86); // 彎著腰看不到臉：貼在他背上方，不擋手上捧的
       b.p = this.#project(b.person ? p.setY(p.y + 0.2) : p);
-      b.rank = (b.dots ? 50 : 0) - (b.live > 0 ? 20 : 0) - (b.cust ? 10 : 0) - (b.angry ? 5 : 0) + b.p.d;
+      b.rank = (b.dots ? 50 : 0) - (b.live > 0 && !b.stop ? 20 : 0) - (b.cust ? 10 : 0) - (b.angry ? 5 : 0) + b.p.d;
     }
     this.list.sort((a, b) => a.rank - b.rank);
-    let n = 0;
+    let n = 0; const shown = []; // 這一格已經放好的框，後面的一律不准疊上去
     for (const b of this.list) {
       if (!b.dots && !b.line.sounding && d.now - b.line.t0 < LATE) continue; // 還沒出聲：等一下聲音
       let at = null, mode = 'hide';
@@ -132,15 +132,28 @@ export class Bubbles {
         b.name.hidden = mode !== 'edge' || !b.who;
         if (mode === 'edge' || b.wide) { b.wide = mode === 'edge'; b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; if (b.mood === 'furious') this.#measure(b); }
       }
-      if (!at) { b.el.style.visibility = 'hidden'; continue; }
+      const rim = b.mood === 'furious' ? 11 : 5, box = (x, y) => ({ x: x - rim, y: y - rim, w: b.w + rim * 2, h: b.h + rim * 2 }), clash = (x, y) => shown.some((r) => hit(box(x, y), r));
+      if (at && clash(at.x, at.y)) at = b.live > 0 && !b.stop ? this.#dodge(b, at, shown, taken, box, H) : null; // 兩個人同時講話才挪位子；講完的、被打斷的直接讓
+      if (!at) { b.el.style.visibility = 'hidden'; if (shown.length && (b.live <= 0 || b.stop)) b.left = 0; continue; }
       n++;
-      taken.push({ x: at.x - 5, y: at.y - 5, w: b.w + 10, h: b.h + TAIL + 8 });
+      if (b.x != null && clash(b.x + (at.x - b.x) * Math.min(1, dt * 16), b.y + (at.y - b.y) * Math.min(1, dt * 16))) b.x = null; // 滑過去的路上會疊到：直接跳到新位子
       const k = b.x == null ? 1 : Math.min(1, dt * 16);
       b.x = b.x == null ? at.x : b.x + (at.x - b.x) * k; b.y = k === 1 ? at.y : b.y + (at.y - b.y) * k;
       b.el.style.transform = `translate3d(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px,0)`;
       b.el.style.visibility = '';
+      shown.push(box(b.x, b.y)); taken.push(box(at.x, at.y), { x: b.x - 5, y: b.y - 5, w: b.w + 10, h: b.h + TAIL + 8 });
       b.tail.style.transform = `translate(${at.tx.toFixed(1)}px,${at.ty.toFixed(1)}px) rotate(${at.r.toFixed(2)}rad)`;
     }
+  }
+
+  // 兩個人同時講話、原本的位子被占了：貼著別人的框上緣或下緣找最近的空位；先找不蓋臉的，再找不蓋按鍵的
+  #dodge(b, at, shown, taken, box, H) {
+    const ys = shown.flatMap((r) => [r.y - b.h - TAIL - 4, r.y + r.h + TAIL + 4]).filter((y) => y >= (at.x < 125 ? 86 : PAD) && y + b.h < H * 0.72).sort((p, q) => Math.abs(p - at.y) - Math.abs(q - at.y));
+    for (const no of [[...taken, ...shown], [...this.blocks, ...shown]]) for (const y of ys) {
+      if (no.some((r) => hit(box(at.x, y), r))) continue;
+      return at.ty > 0 && at.ty < b.h ? { ...at, y } : { ...at, y, ty: y > b.p.y ? 0 : b.h, r: y > b.p.y ? Math.PI : 0 };
+    }
+    return null;
   }
 
   // 頭上：正上方放不下就往旁邊讓，尾巴一直指著他

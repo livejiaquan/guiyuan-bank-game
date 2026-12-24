@@ -211,6 +211,8 @@ node tools/build-motion-stage.mjs        # 動作展示頁包成一個 html（di
 
 動作和道具：`stagecraft.js` 演 `fx`／`prop`（鈔票、掉東西、襄理奉上、眼淚、撕貼、遞收、噴口水、臉紅冒煙），模型在 `gear.js`，身體動作在 `src/characters/stage-moves.js`。散落物交給 projectiles，可以撿、可以丟，手機最多 22 件、電腦 44 件，超過收最舊的。`camera.js` 的 `insert()` 先拍清楚動作再推回臉。談崩時手上的道具留給 `rage.js` 拿來打（狗不算）。客人的小動作和看熱鬧在 `src/game/habits.js`，跟著 `rage.js` 延後載入。檢查 `node tools/stage-test.mjs`。
 
+對話框（`src/talk/bubbles.js`）：同一個人只有一個框；正在講的人先挑位子，後面的框不能疊上去，講完或被打斷的直接收掉，兩個人真的同時在講才挪到旁邊。檢查 `node tools/bubble-test.mjs [vite 網址]`，手機直式每一格量有沒有疊到。
+
 檢查：`node tools/scene-logic.mjs` 不開瀏覽器，1 秒走完全部劇本的每一條路；`node tools/scene-test.mjs [網址]` 先跑它，再在真的畫面演 8 段、試各種中斷（`ONLY=show`、`ONLY=break` 可以分開並行）。拍照錄影用 `tools/shoot-scene.mjs`。
 
 ## 奧客發作（src/game/rage.js，延後載入）
