@@ -4,6 +4,7 @@
 //   C 閒聊：A 講完 3 秒內不准插，而且要安靜一陣子才輪得到
 // 做法參考 Valve 的 response system（條件挑句、講過不重複）和一般 bark 系統（優先順序、冷卻、逾時放棄）。
 // 時間用遊戲的時間算，不看音檔真的播完沒，測試快轉時才會一樣。
+import { speakable } from '../audio/voice.js';
 const COOL = { peipei: 45, guard: 18, boss: 20, crowd: 5 }; // 同一種人兩句之間至少隔幾秒（A 級和回應你的不受限）
 export const LATE = 0.35; // 音檔要抓一下：對話框和動作最多等這麼久
 const TTL = { A: 10, B: 4, C: 2.5 }, C_GAP = 14;
@@ -125,6 +126,8 @@ export class Director {
     o.state = 'said'; o.t0 = this.now; o.mood ??= this.#mood(o);
     const p = o.person;
     if (p) o.at = p.getHeadPosition?.(this.s.tmp.clone());
+    // 「……」：只出對話框和動作，不佔住說話的位置（對手戲的停頓照舊等它）
+    if (!o.key && !o.flow && !speakable(o.text)) { o.acted = true; this.v.subtitle?.(o.name, o.text, 1.6, o); p?.speak?.({ mood: o.mood, seconds: 1.6, text: o.text, target: o.target ?? this.s.camera.position, first: o.act }); return; }
     this.cur = o; this.stats.said++;
     this.pack?.censor(o, this.v);
     // 音檔要抓一下才有聲音：真的出聲那一刻重新算長度，框、動作、聲音才會一起結束

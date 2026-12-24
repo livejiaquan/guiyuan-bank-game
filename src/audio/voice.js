@@ -7,6 +7,7 @@ import { voiceIdByName, textKey, VOICE_ALT } from './voice-id.js';
 const BASE = import.meta.env.BASE_URL + 'voices/';
 
 // 沒有音檔時抓這句要幾秒：括號裡的（小聲）（叮咚）不唸，只有括號的（肚子叫）照看字的時間；結尾被叮咚蓋掉的多留一聲鈴
+export const speakable = (t = '') => /[\p{L}\p{N}]/u.test(t.replace(/（[^）]*）/g, '')); // 「……」這種沒有字可以唸
 export const aloud = (t) => t.replace(/（[^）]*）/g, '').trim();
 export const guessSeconds = (t) => Math.max(1.2, (aloud(t) || t).length * 0.2) + (/（叮咚）$/.test(t) ? 0.8 : 0);
 
@@ -153,7 +154,7 @@ export class VoicePlayer {
     const done = () => { if (this.current === cur) { person?.setMouth?.(0); this.current = null; } };
     this.#ring(mutes);
     text = aloud(text);
-    if (!window.speechSynthesis || !text) { setTimeout(done, seconds * 1000); return; }
+    if (!window.speechSynthesis || !speakable(text)) { setTimeout(done, seconds * 1000); return; }
     const u = new SpeechSynthesisUtterance(text);
     const v = speechSynthesis.getVoices().find((x) => /zh[-_]TW/i.test(x.lang));
     if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'zh-TW';

@@ -451,6 +451,12 @@ for (const [id, part] of Object.entries(CHASE_LINES)) for (const [text] of Array
 const { BAIL_LINES } = await import(pathToFileURL(path.join(GAME, 'bail-lines.js')));
 for (const [id, part] of Object.entries(BAIL_LINES)) for (const [text] of Object.values(part).flat()) add(text, id === 'self' ? ['self'] : CHASE_WHO[id], 'bail-lines.js', id === 'self' ? 2 : PRI[CHASE_WHO[id][0]] ?? 5);
 
+// 其他檔案裡直接寫死的：voice.say({ name: '某人', text: '…' })，還有奧客告狀時襄理出來講的（rage.js 的 #boss）
+for (const f of fs.readdirSync(GAME, { recursive: true }).filter((x) => x.endsWith('.js') && !FILES.includes(x))) {
+  const src = fs.readFileSync(path.join(GAME, f), 'utf8');
+  for (const [, name, text] of src.matchAll(/voice\.say\(\{ name: '([^']+)', text: '([^']+)'/g)) if (voiceIdByName(name)) add(text, [voiceIdByName(name)], path.basename(f), 2);
+  for (const [, text] of src.matchAll(/#boss\('[^']*', '([^']+)'/g)) add(text, ['boss'], path.basename(f), 2);
+}
 // 奧客鬧起來的（game/rage-lines.js）：罵的用 _mad 的聲音，跟 rage.js 的 CALM 同一份名單；你先開口的那幾句還沒錄的才收
 const { RAGE, STAFF_SAY, GREET } = await import(pathToFileURL(path.join(GAME, 'rage-lines.js')));
 for (const [k, L] of Object.entries(RAGE)) for (const t of L) add(t, /^(sneak|won|scared|beaten|victim)$/.test(k) ? CUSTOMER : CUSTOMER.map((v) => `${v}_mad`), 'rage-lines.js', 3);
@@ -471,6 +477,8 @@ for (const { e, voice } of castings(events)) {
   // 帶金額的開場白每個金額一句，數量多，排最後
   add(open, [voice], 'events.js', e.amount && open?.includes(e.amount) ? 7 : 6);
   add(ask, [voice], 'events.js', 6);
+  // 用廣播嗆這位客人：挑哪一句跟號碼有關，號碼全部跑過
+  for (let n = LINES_JSON.announce.from; n <= LINES_JSON.announce.to; n++) add(ev_.roastLineFor(e, n, ev_.accountInfoFor(e, n), voice), ['announcer'], 'events.js', 2);
 }
 
 // ---------- 輸出 ----------
@@ -487,6 +495,12 @@ for (const it of list) for (const v of it.voices) {
   const k = textKey(v, it.text);
   if (seen.has(k)) throw new Error(`雜湊撞號：${k}（${seen.get(k)} / ${v}|${it.text}）`);
   seen.set(k, `${v}|${it.text}`);
+}
+// --check：不寫檔，把結果印成 JSON（tools/voice-coverage.mjs 用）
+if (process.argv.includes('--check')) {
+  const at = (n) => { const s = fs.readFileSync(path.join(GAME, n.file), 'utf8'); return { file: n.file, line: s.slice(0, n.start).split('\n').length, code: s.slice(n.start, n.end).replace(/\s+/g, ' ').slice(0, 160) }; };
+  process.stdout.write(JSON.stringify({ list, unresolved: [...notes.unresolved.values()].map(at), dynamic: [...notes.dynamic.values()].map(at) }));
+  await new Promise((r) => process.stdout.write('', r)); process.exit(0);
 }
 fs.writeFileSync(path.join(ROOT, 'src', 'data', 'spoken.json'), JSON.stringify(list, null, 0).replace(/\},\{/g, '},\n{') + '\n');
 

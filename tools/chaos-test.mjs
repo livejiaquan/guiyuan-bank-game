@@ -5,6 +5,7 @@
 //   --part=1/2          整套切兩半，兩個終端機平行跑
 //   --jobs=2            同時開幾頁；--cap=120 單一劇本最多跑幾秒真實時間
 //   --list 列出劇本；--trace 印出機器人每個動作；--shot=資料夾 出問題當下存截圖；--json=檔案 存完整結果
+//   --voices  記下每一句要講的話，列出沒有錄音、會落到瀏覽器代唸的（iPhone 上等於沒聲音）
 //   --selftest          故意把遊戲弄壞（SABOTAGE），確認每一種檢查真的抓得到（也可以加 --part）
 // 怎麼重現：同一個 --only 和 --seed 會走一樣的路。做法是把時間、計時器、亂數、聲音全部換成跟著遊戲時間走的版本：
 //   setTimeout 跟著遊戲秒數倒數（不然快轉時「5 秒後移除」會變成好幾分鐘後）、每一格重新設定亂數種子、
@@ -553,6 +554,18 @@ async function open(seed, { trace = opt.trace, shot = opt.shot } = {}) {
     window.__resize = (i) => { const [w, h] = sizes[i]; for (const [k, v] of [['innerWidth', w], ['innerHeight', h]]) Object.defineProperty(window, k, { value: v, configurable: true, writable: true }); dispatchEvent(new Event('resize')); dispatchEvent(new Event('orientationchange')); };
   }, [seed, trace, shot]);
   await page.evaluate(INSIDE);
+  if (opt.voices) await page.evaluate(() => {
+    // 兩個地方都記：交給總管排隊的（可能被擠掉、沒真的講出來）和真的出聲的（罵人的話這時候才加上去）
+    const s = window.__game.shift, V = Object.getPrototypeOf(s.voice), D = Object.getPrototypeOf(s.voice.director), L = window.__said = { all: {}, miss: {} };
+    const note = (v, o) => {
+      const text = o.text ?? ''; if (!o.group && !/[\p{L}\p{N}]/u.test((o.key ? v.manifest[o.key]?.text ?? text : text).replace(/（[^）]*）/g, ''))) return; // 只有停頓或動作
+      const key = o.key && v.manifest[o.key] ? o.key : o.key ? null : o.group ? v.pickKey(o.group, o.speaker, o.index)?.key : v.keyForText(text, o), who = (o.name ?? '').replace(/A\d+/g, 'An');
+      const id = `${who}｜${o.speaker || o.person?.voiceId || '?'}｜${o.key ?? o.group ?? ''}｜${text}`; L.all[id] = (L.all[id] ?? 0) + 1; if (!key || !v.manifest[key]) L.miss[id] = (L.miss[id] ?? 0) + 1;
+    };
+    const add = D.add, play = V.play;
+    D.add = function (o) { const v = this.v; note(v, o); return add.call(this, o); };
+    V.play = function (o) { note(this, o); return play.call(this, o); };
+  });
   return page;
 }
 const limit = (p, ms) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('HANG')), ms); })]).finally(() => clearTimeout(t)); };
@@ -608,6 +621,7 @@ await pool(seeds.flatMap((seed) => names.map((name) => async () => {
   for (const m of new Set(page?.jsErrors ?? [])) r.bad.push({ level: 3, key: `js:${m.slice(0, 100)}`, n: page.jsErrors.filter((x) => x === m).length, t: 0, at: '', text: `沒接住的 JS 錯誤：${m}`, recent: [], scene: {} });
   if (opt.shot) { mkdirSync(opt.shot, { recursive: true }); for (const b of r.bad) if (b.img) { b.file = `${opt.shot}/${name}-${seed}-${b.key.replace(/[^\w]+/g, '_').slice(0, 40)}.jpg`; writeFileSync(b.file, Buffer.from(b.img.split(',')[1], 'base64')); } }
   for (const b of r.bad) delete b.img;
+  if (opt.voices && page) r.said = await page.evaluate(() => window.__said).catch(() => null);
   r.seed = seed; results.push(r); await page?.context().close().catch(() => {});
   const idle = Object.entries(r.did).filter(([, n]) => !n).map(([k]) => k);
   console.log(`${r.bad.length ? '✗' : r.stop ? '？' : '✓'} ${name} 種子 ${seed}　遊戲 ${r.game} 秒／真實 ${r.sec} 秒，${r.ending ? `結局 ${r.ending}` : `停在 ${r.at ?? '?'}`}　做了：${Object.entries(r.did).filter(([, n]) => n).map(([k, n]) => (n > 1 ? `${k}×${n}` : k)).join('、') || '無'}${idle.length ? `　沒做到：${idle.join('、')}` : ''}${r.stop ? `　（沒跑完：${r.stop}）` : ''}`);
@@ -619,4 +633,11 @@ if (opt.json) writeFileSync(opt.json, JSON.stringify(results, null, 1));
 const all = new Map(); for (const r of results) for (const b of r.bad) { const o = all.get(b.key) ?? { ...b, runs: [] }; o.runs.push(`${r.name}#${r.seed}`); all.set(b.key, o); }
 console.log(`\n${results.length} 局，${results.filter((r) => !r.bad.length && !r.stop).length} 局沒問題，${results.filter((r) => r.stop).length} 局沒跑完，共 ${all.size} 種問題，${((Date.now() - t0) / 1000).toFixed(0)} 秒`);
 for (const o of [...all.values()].sort((a, b) => b.level - a.level || b.runs.length - a.runs.length)) console.log(`[${LEVEL[o.level]}] ${o.key}　${o.runs.length} 局：${o.runs.slice(0, 6).join(' ')}　重現 node tools/chaos-test.mjs --only=${o.runs[0].split('#')[0]} --seed=${o.runs[0].split('#')[1]}`);
-process.exit(all.size ? 1 : 0);
+let miss = 0;
+if (opt.voices) {
+  const said = {}, no = {}; for (const r of results) { for (const k in r.said?.all ?? {}) said[k] = (said[k] ?? 0) + r.said.all[k]; for (const k in r.said?.miss ?? {}) no[k] = (no[k] ?? 0) + r.said.miss[k]; }
+  miss = Object.keys(no).length; const lost = results.filter((r) => !r.said).length;
+  console.log(`\n講到 ${Object.keys(said).length} 種句子（${Object.values(said).reduce((a, b) => a + b, 0)} 次），沒有錄音 ${miss} 種${lost ? `，${lost} 局沒記到` : ''}`);
+  for (const [k, n] of Object.entries(no).sort((a, b) => b[1] - a[1])) console.log(`  沒錄音 ${n}× ${k}`);
+}
+process.exit(all.size || miss ? 1 : 0);

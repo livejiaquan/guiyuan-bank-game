@@ -31,6 +31,15 @@ const REACH = 2.5;
 // ---------- 節奏：亂玩多久會被襄理請回家（襄理階梯）----------
 // 今天的事會累積成火氣：客訴一件 1 分，別的紀錄可以帶 boss: 1~3。到了門檻他就走出來，一次只升一級：
 // 1 走到背後唸一句 → 2 站在背後盯你辦完一位 → 3「下班來我辦公室一趟」→ 4「東西收一收，先回家」（這一班提前結束）。
+// 襄理走到你背後講的話：客訴的種類 → 第一、二、三次
+const BOSS_LINES = {
+  throw: ['剛剛有客人來講，說你拿東西丟人。你注意一下。', '又是 3 號，又是丟東西。我站這裡看你辦完這一位。', '客人說你拿東西丟他……你，下班來我辦公室一趟。'],
+  wait: ['剛剛有客人來講，說 3 號都沒人理他。你注意一下。', '又是 3 號，又放客人在那邊等。我站這裡看你辦完這一位。', '客人說等了半天沒人理……你，下班來我辦公室一趟。'],
+  refuse: ['剛剛有客人來講，說你不幫他辦。你注意一下。', '又是 3 號，又把客人推掉。我站這裡看你辦完這一位。', '客人說你不幫他辦……你，下班來我辦公室一趟。'],
+  phone: ['剛剛 0800 轉來一通，說 3 號櫃檯有狀況。你注意一下。', '又是 3 號。我站這裡看你辦完這一位。', '你，下班來我辦公室一趟。'],
+  told: ['剛剛那位客人在門口跟我講，說 3 號櫃檯有狀況。你注意一下。', '又是 3 號。我站這裡看你辦完這一位。', '你，下班來我辦公室一趟。'],
+  heard: ['我在裡面都聽到了，說 3 號櫃檯有狀況。你注意一下。', '又是 3 號。我站這裡看你辦完這一位。', '你，下班來我辦公室一趟。'],
+};
 const BOSS_HEAT = [2, 5, 9, 14]; // 火氣累積到幾分升到第 1～4 級
 // 升到第 1、2、3 級之後，至少隔幾秒才會再走出來升下一級（他走出來講話、站著盯的時間不算在內）。
 // 越後面隔越久：前面很快就有人來唸你，最後那一步留比較長的時間。警察那邊的節奏在 police.js 開頭。
@@ -1426,21 +1435,17 @@ export class Shift {
     this.bossWalker.speed = level >= 3 ? 2.0 : 1.5;
     this.boss.setExpression(level >= 3 ? 'angry' : 'forced_smile');
     const behind = this.#behindPlayer();
-    const what = (why?.kind === 'complaint' ? why.text?.split('：').pop() : '') || ''; // 只引用客人講的話，不唸流水帳
-    const via = why?.kind === 'complaint' ? (why.via === '0800' ? '剛剛 0800 轉來一通，' : why.via === '當場' ? '剛剛那位客人在門口跟我講，' : `剛剛${why.via}那邊來消息，`) : '我在裡面都聽到了，';
-    const lines = {
-      1: `${via}說 3 號櫃檯${what ? '「' + what + '」' : '有狀況'}。你注意一下。`,
-      2: `又是 3 號。${what ? '這次是「' + what + '」。' : ''}我站這裡看你辦完這一位。`,
-      3: `${what ? '「' + what + '」……' : ''}你，下班來我辦公室一趟。`,
-      4: '你東西收一收，先回家。剩下的我請珮珮接。',
-    };
+    // 每一句都有錄音：照客訴是哪一種挑一句，不要把客訴的字組進去
+    const text = why?.kind === 'complaint' ? why.text?.split('：').pop() ?? '' : '';
+    const sort = /丟|弄髒|監視器|壓到/.test(text) ? 'throw' : /沒人理|不見人影|皮球/.test(text) ? 'wait' : /退件|推回來|沒講清楚/.test(text) ? 'refuse' : why?.via === '0800' ? 'phone' : why?.via === '當場' && text ? 'told' : 'heard';
+    const line = level === 4 ? '你東西收一收，先回家。剩下的我請珮珮接。' : BOSS_LINES[sort][level - 1];
     this.bossWalker.go([this.branch.anchors.bossDoor, new THREE.Vector3(-2, 0, 2.6), behind], () => {
       this.bossBusy = false;
       if (this.phase === 'ended') return;
       this.bossWalker.yaw = Math.atan2(this.player.pos.x - behind.x, this.player.pos.z - behind.z);
       this.boss.setAction(level >= 3 ? 'angry_point' : 'arms_crossed');
       this.boss.lookAt(this.camera.position);
-      this.voice.say({ name: '林襄理', key: null, text: lines[level], person: this.boss });
+      this.voice.say({ name: '林襄理', text: line, person: this.boss });
       this.ledger.log('boss_talk', ['', '襄理走到背後唸了一句', '襄理站在背後盯著辦完一位', '襄理：「下班來我辦公室一趟」', '襄理：「東西收一收，先回家」'][level]);
       if (level === 4) { this.afterTimers.push({ t: 4.2, fn: () => this.endNow('fired') }); return; }
       this.bossWatch = BOSS_WATCH[level - 1];
