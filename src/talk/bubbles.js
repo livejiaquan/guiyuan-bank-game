@@ -1,0 +1,163 @@
+// 頭頂對話框。一句話只出現在一個地方：
+//   說話的人在畫面裡 → 框在他頭上，跟著他走
+//   在畫面外或背後 → 框貼在畫面邊緣，箭頭指過去，寫名字（廣播的位置算在叫號燈那裡）
+//   窗口那位客人在畫面外、沒有人的聲音（你、手機那頭）、或怎麼排都會擋到按鍵 → 走下方字幕
+// 同時最多 3 個（手機 2 個）：正在講的 > 窗口客人 > 罵你的 > 近的 > 遠的。還在排隊等開口的人頭上是小小的「…」。
+import * as THREE from 'three';
+import { PREF } from './director.js';
+
+const FAR = 9; // 超過幾公尺的路人只剩「…」
+const PAD = 8, TAIL = 11, HOLD = 0.3;
+const SPEAKER = new THREE.Vector3(0, 2.9, -0.3); // 廣播：3 號窗口上面的叫號燈
+const BLOCKS = ['consoleDeck', 'goal', 'taskNo', 'task', 'toasts', 'stick', 'keys', 'hint'];
+const NS = 'http://www.w3.org/2000/svg';
+const v = new THREE.Vector3(), w = new THREE.Vector3();
+const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+export class Bubbles {
+  constructor(shift) {
+    this.s = shift; this.list = []; this.blocks = []; this.blockT = 0;
+    document.getElementById('bubbles')?.remove();
+    this.root = document.createElement('div'); this.root.id = 'bubbles';
+    document.getElementById('hud').prepend(this.root);
+  }
+
+  clear() { for (const b of this.list) b.el.remove(); this.list = []; }
+  get max() { return innerWidth < 741 || innerHeight < 521 ? 2 : 3; }
+
+  show(who, text, sec, line) {
+    const person = line.person ?? null, call = /廣播/.test(who);
+    if (PREF.sub === 'bottom' || (!person && !call)) return this.s.hud.subtitle(who, text, sec);
+    this.list = this.list.filter((b) => { if (b.person !== person || b.call !== call) return true; b.el.remove(); return false; });
+    this.#add({ person, call, who, text, line, mood: line.mood ?? 'neutral', left: Math.max(1.8, sec + 0.9), live: sec, cust: !!line.cust, a: line.tier === 'A', angry: line.hit || /furious|angry/.test(line.mood ?? '') });
+  }
+
+  #add(b) {
+    b.el = document.createElement('div'); b.el.className = `bb ${b.dots ? 'dots' : b.mood}`;
+    b.box = document.createElement('div'); b.box.className = 'bb-in'; b.el.append(b.box);
+    b.name = document.createElement('b'); b.name.textContent = b.who ?? ''; b.name.hidden = true;
+    const t = document.createElement('span'); t.textContent = b.dots ? '…' : b.text;
+    b.box.append(b.name, t);
+    b.tail = document.createElement('i'); b.el.append(b.tail);
+    b.el.style.visibility = 'hidden';
+    this.root.append(b.el);
+    this.#measure(b);
+    b.mode = null; b.want = null; b.wantT = 0;
+    this.list.push(b);
+  }
+
+  #measure(b) {
+    b.w = b.el.offsetWidth; b.h = b.el.offsetHeight;
+    if (b.mood !== 'furious' || b.dots) return;
+    // 大罵：鋸齒框，照框的大小畫一圈尖角
+    b.svg?.remove();
+    const svg = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path'), W = b.w, H = b.h, pts = [];
+    const side = (x0, y0, x1, y1) => { const n = Math.max(3, Math.round(Math.hypot(x1 - x0, y1 - y0) / 17)), nx = Math.sign(y1 - y0), ny = -Math.sign(x1 - x0);
+      for (let i = 0; i < n; i++) { const a = i / n, m = (i + 0.5) / n, k = 7 + (i % 3) * 3; pts.push([x0 + (x1 - x0) * a, y0 + (y1 - y0) * a], [x0 + (x1 - x0) * m + nx * k, y0 + (y1 - y0) * m + ny * k]); } };
+    side(0, 0, W, 0); side(W, 0, W, H); side(W, H, 0, H); side(0, H, 0, 0);
+    p.setAttribute('d', `M${pts.map((q) => q.map((n) => n.toFixed(1)).join(' ')).join('L')}Z`);
+    svg.setAttribute('width', W); svg.setAttribute('height', H); svg.append(p); b.svg = svg; b.box.prepend(svg);
+  }
+
+  // 被打斷：框很快收掉
+  cut(line) { const b = this.list.find((x) => x.line === line); if (b) b.left = Math.min(b.left, 0.35); }
+
+  #blocks() {
+    this.blocks = BLOCKS.map((id) => document.getElementById(id)?.getBoundingClientRect()).filter((r) => r?.width).map((r) => ({ x: r.x - 4, y: r.y - 4, w: r.width + 8, h: r.height + 8 }));
+    const led = document.querySelector('.led')?.getBoundingClientRect();
+    if (led?.width) this.blocks.push({ x: led.x, y: led.y, w: led.width, h: led.height + 6 });
+  }
+
+  // 世界座標 → 螢幕。front：在鏡頭前面
+  #project(p) {
+    const cam = this.s.camera;
+    v.copy(p).applyMatrix4(cam.matrixWorldInverse);
+    const front = v.z < -0.1, side = v.x, up = v.y, d = v.length();
+    w.copy(v).applyMatrix4(cam.projectionMatrix);
+    return { front, side, up, d, x: (w.x * 0.5 + 0.5) * innerWidth, y: (0.5 - w.y * 0.5) * innerHeight };
+  }
+
+  tick(dt) {
+    const s = this.s, d = s.director;
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const b = this.list[i];
+      b.left -= dt; b.live -= dt;
+      if (b.left <= 0 || (b.person && !b.person.group.parent) || (b.dots && b.line.state !== 'wait')) { b.el.remove(); this.list.splice(i, 1); }
+    }
+    if (PREF.sub === 'head') for (const o of d.q) if (o.person && o.wait > 0.3 && o.tier !== 'A' && !this.list.some((b) => b.person === o.person)) this.#add({ person: o.person, line: o, dots: true, left: 9, live: 0, who: '', mood: 'dots' });
+    if (!this.list.length) return;
+    if ((this.blockT -= dt) <= 0) { this.blockT = 0.25; this.#blocks(); }
+
+    const taken = [...this.blocks], W = innerWidth, H = innerHeight;
+    if (!s.isTouch) taken.push({ x: W / 2 - 34, y: H / 2 - 34, w: 68, h: 68 }); // 準星
+    if (s.ring?.visible) { const r = this.#project(s.ring.position); if (r.front) taken.push({ x: r.x - 42, y: r.y - 42, w: 84, h: 84 }); } // 要點的東西
+    const face = s.svc?.arrived ? s.svc.customer.person : null; // 窗口客人的臉也不蓋
+    if (face) { const r = this.#project(face.getHeadPosition(this.face ??= new THREE.Vector3())), k = Math.min(90, 0.2 * H / Math.max(0.5, r.d)); if (r.front) taken.push({ x: r.x - k, y: r.y - k, w: k * 2, h: k * 2.3 }); }
+    for (const b of this.list) {
+      const p = b.person ? b.person.getHeadPosition(b.at ??= new THREE.Vector3()) : SPEAKER;
+      b.p = this.#project(b.person ? p.setY(p.y + 0.2) : p);
+      b.rank = (b.dots ? 50 : 0) - (b.live > 0 ? 20 : 0) - (b.cust ? 10 : 0) - (b.angry ? 5 : 0) + b.p.d;
+    }
+    this.list.sort((a, b) => a.rank - b.rank);
+    let n = 0;
+    for (const b of this.list) {
+      let at = null, mode = 'hide';
+      if (n < this.max) {
+        const on = b.p.front && b.p.x > -10 && b.p.x < W + 10 && b.p.y > 0 && b.p.y < H;
+        const small = !b.dots && !b.a && b.person && b.p.d > FAR;
+        if (small !== !!b.small) { b.small = small; b.el.classList.toggle('tiny', small); b.box.lastChild.textContent = small ? '…' : b.text; if (small) b.svg?.remove(); b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; if (!small) this.#measure(b); }
+        if (on) at = this.#above(b, taken, W, H);
+        else if (!b.dots && !small && !b.cust) at = this.#edge(b, taken, W, H);
+        mode = at ? (on ? 'head' : 'edge') : b.live > 0 && !b.dots && (b.a || b.cust) ? 'bottom' : 'hide';
+      }
+      // 換地方要穩定一下才換，低頭抬頭的時候不會閃來閃去
+      if (mode === 'head' && b.mode === 'edge') b.mode = null;
+      if (b.mode && mode !== b.mode) {
+        if (b.want !== mode) { b.want = mode; b.wantT = 0; }
+        if ((b.wantT += dt) < HOLD) { if (b.mode !== 'bottom') { b.el.style.visibility = at ? '' : 'hidden'; if (!at) continue; } else continue; } else b.mode = null;
+      }
+      if (b.mode === null) {
+        b.mode = mode; b.want = null; b.x = null;
+        if (mode === 'bottom') { s.hud.subtitle(b.who, b.text, b.live); b.sub = true; } else if (b.sub) { s.hud.subTimer = 0.01; b.sub = false; }
+        b.name.hidden = mode !== 'edge' || !b.who;
+        if (mode === 'edge' || b.wide) { b.wide = mode === 'edge'; b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; if (b.mood === 'furious') this.#measure(b); }
+      }
+      if (!at) { b.el.style.visibility = 'hidden'; continue; }
+      n++;
+      taken.push({ x: at.x - 5, y: at.y - 5, w: b.w + 10, h: b.h + TAIL + 8 });
+      const k = b.x == null ? 1 : Math.min(1, dt * 16);
+      b.x = b.x == null ? at.x : b.x + (at.x - b.x) * k; b.y = k === 1 ? at.y : b.y + (at.y - b.y) * k;
+      b.el.style.transform = `translate3d(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px,0)`;
+      b.el.style.visibility = '';
+      b.tail.style.transform = `translate(${at.tx.toFixed(1)}px,${at.ty.toFixed(1)}px) rotate(${at.r.toFixed(2)}rad)`;
+    }
+  }
+
+  // 頭上：正上方放不下就往旁邊讓，尾巴一直指著他
+  #above(b, taken, W, H) {
+    const { x, y } = b.p, base = y - b.h - TAIL;
+    for (const [dx, dy] of [[0, 0], [0.32, 0], [-0.32, 0], [0, -34], [0.55, 26], [-0.55, 26], [0.62, 74], [-0.62, 74], [0, -80]]) {
+      const bx = Math.max(PAD, Math.min(W - b.w - PAD, x - b.w / 2 + dx * (b.w + 40))), by = Math.max(PAD, base + dy);
+      if (by + b.h > H - PAD || Math.abs(bx + b.w / 2 - x) > b.w / 2 + 90) continue;
+      const beside = by + b.h > y - 4, box = { x: bx, y: by, w: b.w, h: b.h + (beside ? 0 : TAIL) };
+      if (beside && bx < x + 34 && bx + b.w > x - 34) continue; // 蓋到自己的臉
+      if (taken.some((r) => hit(box, r))) continue;
+      if (beside) { const right = bx > x; return { x: bx, y: by, tx: right ? 0 : b.w, ty: Math.max(14, Math.min(b.h - 14, y - by + 14)), r: right ? Math.PI / 2 : -Math.PI / 2 }; }
+      return { x: bx, y: by, tx: Math.max(16, Math.min(b.w - 16, x - bx)), ty: b.h, r: 0 };
+    }
+    return null;
+  }
+
+  // 畫面外：貼左右或上緣，箭頭朝外指向他
+  #edge(b, taken, W, H) {
+    const { front, side, x, y } = b.p, top = front && y <= 0 && x > 0 && x < W, right = side >= 0;
+    const ys = top ? [PAD + TAIL] : [0.4, 0.3, 0.5, 0.22, 0.6, 0.17].map((k) => H * k - b.h / 2);
+    if (top) for (let k = 1; k < 7; k++) ys.push(PAD + TAIL + k * 34);
+    for (const by of ys) {
+      const bx = top ? Math.max(PAD, Math.min(W - b.w - PAD, x - b.w / 2)) : right ? W - b.w - PAD - TAIL : PAD + TAIL;
+      if (by < PAD || taken.some((r) => hit({ x: bx, y: by, w: b.w, h: b.h }, r))) continue;
+      return top ? { x: bx, y: by, tx: Math.max(16, Math.min(b.w - 16, x - bx)), ty: 0, r: Math.PI } : { x: bx, y: by, tx: right ? b.w : 0, ty: b.h / 2, r: right ? -Math.PI / 2 : Math.PI / 2 };
+    }
+    return null;
+  }
+}

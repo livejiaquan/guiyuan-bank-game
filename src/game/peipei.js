@@ -24,10 +24,10 @@ const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const HOT = /聲音越來越大|理直氣壯|一臉不耐煩/;
 const SOFT = /眼眶紅紅的|快哭出來/;
 
-// ---------- 說話排隊：不搶別人的話，同一串對話照順序講 ----------
+// ---------- 一串對話：過幾秒開口、誰接話 ----------
 export class Talk {
   constructor(shift) { this.s = shift; this.reset(); }
-  reset() { this.q = []; this.gap = 0; this.log = []; }
+  reset() { this.q = []; this.log = []; }
 
   who(w) {
     const s = this.s;
@@ -43,30 +43,28 @@ export class Talk {
     return null;
   }
 
-  // urgent：立刻講（會打斷別人）。否則等沒人講話再講，等太久就算了。
-  say(who, text, { delay = 0, urgent = false, group = null, ttl = 7, then = null, key = null, display = null } = {}) {
-    this.q.push({ who, text, delay, urgent, group, ttl, then, key, display });
+  // 誰先講、要不要等空檔，由 game/director.js 決定。這裡只管「過幾秒才開口」和「有人接話」。
+  // urgent：不等別人講完。tier：直接指定 A／B／C。then：這句真的講出來了，才會有人接。
+  say(who, text, { delay = 0, urgent = false, group = null, ttl = 7, then = null, key = null, display = null, tier, force, mood, after = null } = {}) {
+    this.q.push({ who, text, delay, urgent, group, ttl, then, key, display, tier, force, mood, after });
   }
 
   tick(dt) {
-    if (this.gap > 0) this.gap -= dt;
     for (let i = 0; i < this.q.length; i++) {
-      const it = this.q[i];
+      const it = this.q[i], prev = it.after?.state;
+      if (prev === 'wait') continue; // 接話的人：等前一句輪到
+      if (prev === 'dropped') { this.q.splice(i--, 1); continue; }
       if (it.delay > 0) { it.delay -= dt; continue; }
-      if (!it.urgent && (this.gap > 0 || this.s.voice.busy || this.s.react.mayhem.catches?.tense)) {
-        it.ttl -= dt;
-        if (it.ttl <= 0) { this.q.splice(i, 1); i--; }
-        continue;
-      }
-      this.q.splice(i, 1); i--;
+      this.q.splice(i--, 1);
       const w = this.who(it.who);
       if (!w) continue;
-      const at = w.person ? w.person.getHeadPosition(new THREE.Vector3()) : null;
-      const o = it.group ? { group: it.group, person: w.person, name: w.name, at } : { text: it.text, key: it.key, display: it.display, person: w.person, name: w.name, at };
-      this.s.voice.say({ ...o, interrupt: true });
+      const p = w.person, o = { person: p, name: w.name, interrupt: it.urgent, ttl: it.ttl, tier: it.tier, force: it.force, mood: it.mood, gone: () => it.who?.dead || (p && !p.group.parent),
+        ...(it.group ? { group: it.group } : { text: it.text, key: it.key, display: it.display }) };
+      this.s.voice.say(o);
+      if (o.state === 'dropped') continue;
       this.log.push({ min: this.s.minutes, name: w.name, text: it.display ?? it.text ?? `[${it.group}]` });
-      this.gap = Math.min(4.5, 0.6 + (it.text?.length ?? 14) * 0.19);
-      if (it.then) for (const n of it.then) this.say(n.who, n.say, { delay: this.gap + (n.delay ?? 0.3), ttl: 9 });
+      const len = Math.min(4.5, 0.6 + (it.text?.length ?? 14) * 0.19);
+      if (it.then) for (const n of it.then) this.say(n.who, n.say, { delay: len + (n.delay ?? 0.3), ttl: 9, after: o, tier: 'B', force: true });
       break; // 一次只開口一句
     }
   }
@@ -171,6 +169,13 @@ const RULES = [
   R('poke', { n: ge(1), mood: 'flat', busy: true }, '我有客人，等一下。'),
 ];
 export const RULE_COUNT = RULES.length;
+// 她什麼時候真的會出聲（其他時候用眼神、搖頭、嘆氣）：
+//   回你的話、正在處理被你推過來的客人：一定講
+//   你做了很誇張的事、她的東西被碰、有用的提醒：等空檔講，同一件事 4 分鐘內不再提
+//   剩下的都是閒聊：大多不講
+const REPLY = /^(poke|tea_join|share_|warned|shove_|dump|takeover|cover$|boss_(out|cover|tattle)|orphan|back_|leave_mid)/;
+const WORTH = /^(throw_hit|hit_me|mic_|hurt|filmed|alarm_false|police_visit|growl|gossip_(10|330|audit)|tea_offer|tea_arrive|callout|complaint)$/;
+const CHAT_ODDS = 0.12;
 
 // 珮珮姐這邊每次出發都講好速度（沒講就 1.35）；怎麼走在 walk.js，跟襄理、客人共用
 class Mover extends Walker {
@@ -194,6 +199,7 @@ export class Peipei {
     this.memories = []; // { key, v, until }
     this.used = new Map(); // 台詞陣列 → 下一句輪到第幾句
     this.heard = {}; // on → 次數
+    this.told = new Map(); // on → 幾秒之後才能再提
     this.state = 'phone'; this.t = 0; this.dur = rnd(6, 10);
     this.cust = null; // 2 號窗口現在的客人
     this.line2 = []; // 2 號排隊的人（被你請過來的）
@@ -264,17 +270,50 @@ export class Peipei {
     const facts = { n: this.heard[on] ?? 0, mood: this.mood, boss: this.bossOut, busy: this.busy, joined: this.joined, ...extra };
     const r = this.#match(on, facts);
     if (!r) return null;
+    const reply = REPLY.test(on), now = this.s.director?.now ?? 0;
+    if (!reply && (WORTH.test(on) ? now < (this.told.get(on) ?? -1) : Math.random() > CHAT_ODDS)) {
+      // 不出聲：該告的狀、該推的客人照樣，只是用表情帶過
+      if (r.act === 'tattle') this.#tattle();
+      if (r.act === 'dump') this.payback = true;
+      this.#glance(on, delay);
+      return r;
+    }
+    this.told.set(on, now + 240);
+    const lead = { tier: r.to ? undefined : reply ? (urgent ? 'A' : 'B') : WORTH.test(on) ? 'B' : 'C', force: reply };
     if (r.once) r.dead = true;
     const fix = (w) => (w === 'ref' ? ref : w);
     const line = (arr) => { const i = this.used.get(arr) ?? Math.floor(Math.random() * arr.length); this.used.set(arr, (i + 1) % arr.length); return arr[i]; };
     const then = (r.then ?? []).map((n) => ({ who: fix(n.who), say: Array.isArray(n.say) ? line(n.say) : n.say, delay: n.delay })).filter((n) => n.who);
     const who = r.to ? fix(r.to) : 'peipei';
     if (!who) return r;
-    if (r.fb) this.s.talk.say(who, null, { group: r.fb, delay, urgent, then });
-    else this.s.talk.say(who, line(r.say), { delay, urgent, then });
+    if (r.fb) this.s.talk.say(who, null, { group: r.fb, delay, urgent, then, ...lead });
+    else this.s.talk.say(who, line(r.say), { delay, urgent, then, ...lead });
     if (r.act === 'tattle') this.#tattle();
     if (r.act === 'dump') this.payback = true;
     return r;
+  }
+
+  // 不講話的反應：看你一眼、搖頭；很扯的事就把椅子轉過來瞪你；聊天類的只是抬頭看一下
+  #glance(on, delay = 0) {
+    if (!this.present || this.flinch > 0) return;
+    const big = WORTH.test(on), bad = big || /^(boss_talk|cracker|microwave)$/.test(on);
+    if (!bad && Math.random() < 0.6) return;
+    this.after(Math.min(delay, 1.6), () => {
+      if (!this.present) return;
+      const p = this.p, was = this.mv.yaw;
+      p.lookAt?.(this.s.camera.position);
+      if (bad) for (let i = 0; i < 4; i++) this.after(0.25 + i * 0.28, () => p.nudge?.('head', 0, i % 2 ? 3.2 : -3.2, 0)); // 搖頭
+      if (big && this.state === 'phone') { // 椅子轉過來
+        const at = this.s.camera.position;
+        this.mv.yaw = Math.atan2(at.x - p.group.position.x, at.z - p.group.position.z);
+        p.setAction('arms_crossed'); p.setExpression(this.mood === 'warm' ? 'smug' : 'angry');
+        this.hold = Math.max(this.hold, 3);
+      }
+      this.after(2.6, () => {
+        p.lookAt?.(null);
+        if (big && this.state === 'phone' && p.action === 'arms_crossed') { this.mv.yaw = was; p.setAction('phone'); p.setExpression('bored'); }
+      });
+    });
   }
 
   #tattle() {
@@ -677,7 +716,7 @@ export class Peipei {
       case 'phone': case 'line': case 'snack': case 'makeup':
         if (this.state === 'phone') {
           this.bark -= dt;
-          if (this.bark <= 0 && !s.voice.busy && this.flinch <= 0 && !this.offer) { this.bark = rnd(26, 40); this.say('idle', {}); s.audio.play('phone_buzz', { at: { x: X2, y: 1.2, z: 1 }, volume: 0.5 }); }
+          if (this.bark <= 0 && !s.voice.busy && this.flinch <= 0 && !this.offer) { this.bark = rnd(60, 90); this.say('idle', {}); s.audio.play('phone_buzz', { at: { x: X2, y: 1.2, z: 1 }, volume: 0.5 }); }
         }
         if (this.t >= this.dur && this.flinch <= 0 && this.hold <= 0 && !this.offer) this.#next();
         break;

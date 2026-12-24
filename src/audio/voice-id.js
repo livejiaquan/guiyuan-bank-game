@@ -19,7 +19,7 @@ export function voiceIdByName(name = '') {
 }
 
 // 這個聲音沒錄到時，退而求其次用誰的（同一個人聲、只差語速音高）
-export const VOICE_ALT = { grandma: 'f', young: 'm', scammer: 'm' };
+export const VOICE_ALT = { grandma: 'f', young: 'm', scammer: 'm', m_mad: 'm', f_mad: 'f' }; // _mad：同一個人在罵人
 
 // FNV-1a 32 位元（逐個 UTF-16 code unit）→ 36 進位。Python 那邊是 gen_voices.py 的 text_key()。
 export function textKey(voiceId, text) {

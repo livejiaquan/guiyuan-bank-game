@@ -131,6 +131,17 @@ def trim_tail(path: pathlib.Path):
         tmp.unlink(missing_ok=True)
 
 
+def punch(path: pathlib.Path):
+    """罵人的聲音：壓縮、推中高頻、加大聲，聽起來像用力講。"""
+    out = path.with_suffix(".loud.mp3")
+    af = "highpass=f=110,acompressor=threshold=-24dB:ratio=6:attack=4:release=90:makeup=8dB,equalizer=f=2600:t=q:w=1:g=4,alimiter=limit=0.93"
+    try:
+        subprocess.run([FFMPEG, "-hide_banner", "-loglevel", "error", "-y", "-i", str(path), "-af", af, "-ar", "24000", "-ac", "1", "-b:a", "48k", "-write_xing", "0", "-id3v2_version", "0", str(out)], check=True, capture_output=True)
+        out.replace(path)
+    finally:
+        out.unlink(missing_ok=True)
+
+
 class Run:
     def __init__(self, args):
         self.args = args
@@ -178,13 +189,16 @@ class Run:
 
     async def make(self, key, text, v, lean, trimmed):
         """錄一句（只試一次）。失敗回傳 False，要不要再試由呼叫的人決定。"""
-        path = OUT / f"{key}.mp3"
+        path, part = OUT / f"{key}.mp3", OUT / f"{key}.tmp.mp3"  # 先寫暫存檔，完整了才改名：失敗或中途停掉不會留下空檔、半截檔
         try:
-            await asyncio.wait_for(edge_tts.Communicate(text, v["voice"], rate=v["rate"], pitch=v["pitch"]).save(str(path)), timeout=30)
-            if path.stat().st_size <= 1500:
+            await asyncio.wait_for(edge_tts.Communicate(text, v["voice"], rate=v["rate"], pitch=v["pitch"]).save(str(part)), timeout=30)
+            if part.stat().st_size <= 1500:
                 raise RuntimeError("empty audio")
+            if v.get("punch") and FFMPEG:
+                await asyncio.to_thread(punch, part)
+            part.replace(path)
         except Exception:  # 服務端斷線或限流
-            path.unlink(missing_ok=True)
+            part.unlink(missing_ok=True)
             return False
         if trimmed:
             await asyncio.to_thread(trim_tail, path)

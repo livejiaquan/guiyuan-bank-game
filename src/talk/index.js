@@ -1,0 +1,37 @@
+// 說話的外觀和口氣：頭頂對話框、髒話、消音。跟標題畫面分開載，按「打卡上櫃」之前會載好。
+import './bubbles.css';
+import { Bubbles } from './bubbles.js';
+import { swearFor, censorText, BELL } from './swears.js';
+import { Director, PREF } from './director.js';
+
+export { PREF, setPref } from './director.js';
+// 開始上班：接上總管和對話框
+export function startTalk(shift) { const d = new Director(shift); d.pack = new TalkPack(shift); return d; }
+
+export class TalkPack {
+  constructor(shift) { this.s = shift; this.view = new Bubbles(shift); }
+  clear() { this.view.clear(); }
+  show(who, text, sec, line) { this.view.show(who, text, sec, line); }
+  cut(line) { this.view.cut(line); }
+  tick(dt) { this.view.tick(dt); }
+
+  // 換成罵人的版本（有人物、有年紀、有口氣；弱勢的人和警察、襄理、警衛、珮珮姐不會走到這裡）
+  spice(o, heard) {
+    if (Math.random() > (o.chance ?? 0.75)) return;
+    const c = this.s.crowd.list.find((x) => x.person === o.person);
+    if (!c || c.event?.protected || c.voice === 'grandma' || this.s.react.isFragileCust(c)) return;
+    const l = swearFor(c, o.by ? 'by' : null, o.spice, heard);
+    if (!l) return;
+    Object.assign(o, { text: l.say, display: l.show, key: null, group: null, speaker: l.voice, mood: o.spice > 1 ? 'furious' : 'angry' });
+  }
+
+  // 要蓋掉哪幾段。manifest 的 cut 是錄音時記下來的髒話時間；舊台詞沒記，照字數估
+  censor(o, voice) {
+    const r = censorText(o.display ?? o.text, PREF.swear === 'bleep');
+    if (!r) return;
+    o.display = r.display;
+    const key = o.key ?? voice.keyForText(o.text, o), m = voice.manifest[key], sec = m?.seconds ?? Math.max(1.2, o.text.length * 0.2);
+    o.mutes = [...(r.words.length ? m?.cut ?? r.words.map(([a, b]) => [a * sec - 0.12, b * sec + 0.12]) : []), ...(BELL.test(r.display) ? [[Math.max(0.2, sec - 0.28), sec + 1]] : [])]
+      .map(([a, b]) => [Math.max(0, a), b]);
+  }
+}

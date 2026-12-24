@@ -10,7 +10,9 @@
     "grandma": { "voice": "zh-TW-HsiaoChenNeural", "rate": "-22%", "pitch": "-14Hz" },
     "young": { "voice": "zh-TW-YunJheNeural", "rate": "+18%", "pitch": "+12Hz" },
     "scammer": { "voice": "zh-TW-YunJheNeural", "rate": "+22%", "pitch": "-4Hz" },
-    "self": { "voice": "zh-TW-HsiaoYuNeural", "rate": "+5%", "pitch": "+0Hz" }
+    "self": { "voice": "zh-TW-HsiaoYuNeural", "rate": "+5%", "pitch": "+0Hz" },
+    "m_mad": { "voice": "zh-TW-YunJheNeural", "rate": "+34%", "pitch": "-8Hz", "punch": true },
+    "f_mad": { "voice": "zh-TW-HsiaoChenNeural", "rate": "+30%", "pitch": "+14Hz", "punch": true }
   },
   "lines": {
     "coworker_nag": { "who": "coworker", "items": [

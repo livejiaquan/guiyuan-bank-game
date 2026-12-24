@@ -359,7 +359,7 @@ const objProps = (objExpr, ctx) => {
   for (const p of objExpr.properties) {
     if (p.type === 'Property') { const k = keyOf(p); for (const v of variants) v.props.set(k, p.value); continue; }
     const spreads = ev(p.argument, ctx).filter((r) => r.node.type === 'ObjectExpression');
-    if (!spreads.length) return [];
+    if (!spreads.length) continue; // 展不開的是口氣、優先順序這類附加選項，不影響這句話本身
     variants = variants.flatMap((v) => spreads.flatMap((sp) => objProps(sp.node, sp.ctx).map((o) => ({ props: new Map([...v.props, ...o.props]), ctx: o.ctx }))));
   }
   return variants;
@@ -440,6 +440,10 @@ for (const d of ERRANDS) for (const pair of [d.line, d.done]) if (pair) { const 
 // 防身用品那一包：第一格是聲音（cust = 客人，男女各一份），後面是台詞
 const { WEAPON_LINES } = await import(pathToFileURL(path.join(GAME, 'mayhem', 'weapon-lines.js')));
 for (const [id, ...texts] of Object.values(WEAPON_LINES)) for (const t of texts) add(t, id === 'cust' ? CUSTOMER : [id], 'weapon-lines.js', PRI[id] ?? 5);
+
+// 罵人的（src/talk/swears.js）：聲音是 m_mad／f_mad，音檔照「唸的字」錄，字幕另外一份
+const { SWEARS, spoken } = await import(pathToFileURL(path.join(ROOT, 'src', 'talk', 'swears.js')));
+for (const l of Object.values(SWEARS).flat()) add(spoken(l), [`${l[0]}_mad`], 'talk/swears.js', 2);
 
 // ---------- 3. 開場白、問用途的回嘴：事件庫每一筆實際跑一次 ----------
 const ev_ = await import(pathToFileURL(path.join(GAME, 'events.js')));

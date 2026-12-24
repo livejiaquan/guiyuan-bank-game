@@ -64,7 +64,7 @@ export class Police {
 
   // ---------- 小工具 ----------
   #head(p) { return p.getHeadPosition(new THREE.Vector3()); }
-  #say(person, name, text, interrupt = true) { return this.s.voice.say({ name, text, person, at: person ? this.#head(person) : null, interrupt }); }
+  #say(person, name, text, interrupt = true) { return this.s.voice.say({ name, text, person, interrupt }); }
   #osay(i, text) { const o = this.officers[i]; if (o) { act(o, 'talk', 'idle'); this.#say(o, NAMES[i], text); } }
   #guardSay(text) { this.#say(this.s.guard, '警衛阿龍', text, false); }
   #nearDoor() {

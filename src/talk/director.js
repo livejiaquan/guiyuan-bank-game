@@ -1,0 +1,139 @@
+// 誰能開口：所有台詞（voice.say）都先到這裡排隊，同一時間只有一個人出聲音。
+//   A 正在跟你互動的客人、警察、襄理叫你、叫號廣播：會蓋過 B 和 C，彼此之間排隊
+//   B 針對你剛做的事的反應：等空檔，超過 4 秒就不講了
+//   C 閒聊：A 講完 3 秒內不准插，而且要安靜一陣子才輪得到
+// 做法參考 Valve 的 response system（條件挑句、講過不重複）和一般 bark 系統（優先順序、冷卻、逾時放棄）。
+// 時間用遊戲的時間算，不看音檔真的播完沒，測試快轉時才會一樣。
+const COOL = { peipei: 45, guard: 18, boss: 20, crowd: 5 }; // 同一種人兩句之間至少隔幾秒（A 級和回應你的不受限）
+const TTL = { A: 10, B: 4, C: 2.5 }, C_GAP = 14;
+const ROLES = [[/珮珮/, 'peipei'], [/襄理/, 'boss'], [/阿龍/, 'guard'], [/警員|員警/, 'police'], [/叫號/, 'call'], [/廣播|^你/, 'you']];
+const ACTS = /^(throw|hurt|mic|gate|wp_|reject|obj_|alarm|shove|knockdown|poke|absurd)/; // 事件簿裡「你剛做的事」
+const GROUP_MOOD = [[/slam|leave_angry/, 'furious'], [/angry|rusher|_hit|stamped|money/, 'angry'], [/polite|thanks|snack/, 'polite'], [/sad|urgent/, 'plead'], [/nag|patrol/, 'complain']];
+const FACE_MOOD = { furious: 'furious', angry: 'angry', smug: 'smug', sad: 'plead', crying: 'plead', shocked: 'scared', happy: 'cheerful', forced_smile: 'polite', bored: 'complain' };
+export const roleOf = (name = '') => ROLES.find(([re]) => re.test(name))?.[1] ?? 'crowd';
+
+// 玩家的選擇：sub 頭頂＋下方／只用下方；swear 開／消音
+export const PREF = { sub: 'head', swear: 'on' };
+try { Object.assign(PREF, JSON.parse(localStorage.getItem('guiyuan.talk') || '{}')); } catch { /* 沒存過 */ }
+export function setPref(k, v) { PREF[k] = v; try { localStorage.setItem('guiyuan.talk', JSON.stringify(PREF)); } catch { /* 無痕模式 */ } }
+
+export class Director {
+  constructor(shift) {
+    this.s = shift; this.v = shift.voice; this.v.stop(); this.v.director = this;
+    this.pack = null; // 對話框、髒話、消音（index.js）
+    shift.ledger.on((e) => { if (ACTS.test(e.kind)) this.acted = this.now; });
+    this.reset();
+  }
+
+  reset() {
+    if (this.cur) this.#end(true);
+    this.q = []; this.now = 0; this.seq = 0; this.end = -9; this.lastA = -9; this.nextC = 0; this.acted = -99;
+    this.heard = new Set(); this.cool = {};
+    this.stats = { said: 0, cut: 0, repeat: 0, expired: { A: 0, B: 0, C: 0 }, lost: [] };
+    this.pack?.clear();
+  }
+
+  get pref() { return PREF; }
+  get busy() { return !!this.cur; }
+
+  add(o) {
+    const s = this.s, role = o.role = roleOf(o.name), c = s.svc?.arrived ? s.svc.customer : null;
+    o.cust = !!c && o.person === c.person;
+    if (/^call2_/.test(o.key ?? '')) o.tier = 'B'; // 2 號叫號：燈和叮咚都有了，擠不進去就不唸
+    o.tier ??= o.cust || role === 'police' || role === 'call' || role === 'you' || (s.phase !== 'shift' && role !== 'crowd') || (role === 'boss' && o.interrupt !== false) ? 'A'
+      : o.interrupt === false && this.now - this.acted > 8 ? 'C' : 'B';
+    o.must = o.tier === 'A' && (role === 'police' || role === 'boss' || role === 'call'); // 流程和重大事件：不能被擠掉
+    o.state = 'wait'; o.wait = 0; o.seq = this.seq++;
+    if (!o.key && o.group && !(o = this.#fresh(o))) return null;
+    if (role !== 'call' && role !== 'police' && !o.flow && o.text && this.heard.has(o.text) && !o.spice) { this.stats.repeat++; o.state = 'dropped'; return o; }
+    if (o.person) this.q = this.q.filter((x) => x.person !== o.person || x.tier < o.tier || role === 'police' || this.#drop(x)); // 同一個人改口：只講最新的
+    this.q.push(o);
+    this.#pump();
+    return o;
+  }
+
+  // 群組台詞：挑一句今天還沒講過的；都講過了就不講
+  #fresh(o) {
+    const n = this.v.count(o.group), at = Math.floor(Math.random() * n);
+    for (let i = 0; i < n; i++) {
+      const p = this.v.pickKey(o.group, o.speaker, o.index ?? (at + i) % n);
+      if (p && !this.heard.has(p.text)) { o.key = p.key; o.text = p.text; return o; }
+    }
+    if (o.spice) return o;
+    this.stats.repeat++; o.state = 'dropped';
+    return null;
+  }
+
+  // 話還在排隊、人已經走了或倒了
+  #gone(o) { return o.gone?.() || (o.person && !o.cut && this.s.crowd.list.some((c) => c.dead && c.person === o.person)); }
+
+  #drop(o) { o.state = 'dropped'; return false; }
+
+  #can(o) {
+    const { cur, now } = this;
+    if (this.#gone(o)) return false;
+    if (o.tier === 'A' && cur && cur.tier !== 'A' && !o.cut && cur.left < 1.5) return false; // 快講完了，讓他講完
+    if (o.tier === 'A') return !cur || cur.tier !== 'A' || (o.cut && (cur.person === o.person || now - cur.t0 > 0.8)) || (o.must && !cur.must && o.wait > 2.5);
+    if (cur || this.s.react?.mayhem.catches?.tense) return false; // 對丟的時候大家都屏住氣
+    if (!o.hit && !o.force && now < (this.cool[o.role] ?? 0)) return false;
+    if (o.tier === 'B') return now - this.end >= 0.5;
+    return now - this.lastA >= 3 && now - this.end >= 2.5 && now >= this.nextC;
+  }
+
+  #pump() {
+    if (!this.q.length) return;
+    this.q.sort((a, b) => (a.tier < b.tier ? -1 : a.tier > b.tier ? 1 : (b.must || b.hit ? 1 : 0) - (a.must || a.hit ? 1 : 0) || a.seq - b.seq));
+    const i = this.q.findIndex((o) => this.#can(o));
+    if (i >= 0) this.#start(this.q.splice(i, 1)[0]);
+  }
+
+  #start(o) {
+    if (this.cur) { this.stats.cut++; this.#end(true); }
+    if (o.spice) this.pack?.spice(o, this.heard);
+    if (!o.text && !o.key) { o.state = 'dropped'; return; }
+    if (o.role !== 'call' && o.role !== 'police' && !o.flow && this.heard.has(o.text)) { this.stats.repeat++; o.state = 'dropped'; return; }
+    if (o.role !== 'call') this.heard.add(o.text);
+    o.state = 'said'; o.t0 = this.now; o.mood ??= this.#mood(o);
+    const p = o.person;
+    if (p) o.at = p.getHeadPosition(this.s.tmp.clone());
+    this.cur = o; this.stats.said++;
+    this.pack?.censor(o, this.v);
+    o.left = o.seconds = this.v.play(o);
+    p?.speak?.({ mood: o.mood, seconds: o.seconds, text: o.display ?? o.text, target: o.target ?? this.s.camera.position });
+    if (o.tier === 'C') this.nextC = this.now + o.seconds + C_GAP;
+    if (COOL[o.role]) this.cool[o.role] = this.now + COOL[o.role];
+  }
+
+  #end(cut) {
+    const o = this.cur; this.cur = null;
+    this.end = this.now; if (o.tier === 'A') this.lastA = this.now;
+    if (cut) { this.v.stop(); this.pack?.cut(o); }
+    o.person?.hush?.();
+  }
+
+  #mood(o) {
+    const t = o.text ?? '';
+    if (/^（小聲|^（裝沒/.test(t)) return 'whisper';
+    if (o.group) for (const [re, m] of GROUP_MOOD) if (re.test(o.group)) return m;
+    if (o.role === 'police' || o.role === 'call' || o.role === 'you') return 'neutral';
+    const f = FACE_MOOD[o.person?._expression];
+    if (/！[！？]?$/.test(t) && (f === 'furious' || f === 'angry')) return f;
+    return f ?? (o.role === 'peipei' || o.role === 'boss' ? 'complain' : 'neutral');
+  }
+
+  tick(dt) {
+    this.now += dt;
+    const c = this.cur;
+    if (c && (c.left -= dt) <= 0) this.#end(false);
+    if (this.q.length) {
+      this.q = this.q.filter((o) => {
+        if (this.#gone(o)) return this.#drop(o);
+        if ((o.wait += dt) <= (o.must || o.flow ? 20 : o.cust ? 16 : o.ttl ? Math.min(o.ttl, TTL[o.tier]) : TTL[o.tier])) return true;
+        this.stats.expired[o.tier]++; if (o.tier === 'A') this.stats.lost.push(`${o.name}：${o.text}`);
+        return this.#drop(o);
+      });
+      this.#pump();
+    }
+    this.pack?.tick(dt);
+  }
+}

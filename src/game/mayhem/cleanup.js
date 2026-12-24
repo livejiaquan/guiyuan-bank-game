@@ -121,7 +121,7 @@ export class Aftermath {
   }
 
   #later(t, fn) { this.timers.push({ t, fn }); }
-  #say(person, name, text, speaker, interrupt = true) { if (!person?.group?.parent) return; this.s.voice.say({ name, text, person, speaker, at: person.getHeadPosition(new THREE.Vector3()), interrupt }); }
+  #say(person, name, text, speaker, interrupt = true, o) { if (!person?.group?.parent) return; this.s.voice.say({ name, text, person, speaker, interrupt, ...o }); }
   #name(c) { return c.abName ?? this.m.react.nameOf?.(c) ?? `A${c.number}`; }
   // 同一種事記到第三筆以後種類加 _more：事件簿照記，日報「今天幹的好事」只把前兩筆排在最上面，才不會整排都是同一件事
   #log(kind, text, extra) { const n = this.logN[kind] = (this.logN[kind] ?? 0) + 1; this.s.ledger.log(n > 2 && REPEATS.has(kind) ? kind + '_more' : kind, text, extra); }
@@ -207,7 +207,7 @@ export class Aftermath {
     m.sound.vocal('yelp', info.female, h.at, { pitch: info.pitch });
     p.setExpression('shocked');
     m.bodies.react(p, { zone: h.zone, power: 0.8, dir: h.dir, type: h.zone === 'legs' ? 'hop' : 'stagger', info: { ...info, quiet: true } });
-    if (Math.random() < 0.6) this.#later(0.5, () => { if (!c.dead) this.#say(p, this.#name(c), pick(lines('wounded')), c.voice); });
+    if (Math.random() < 0.6) this.#later(0.5, () => { if (!c.dead) this.#say(p, this.#name(c), pick(lines('wounded')), c.voice, true, { hit: true, spice: 3, chance: 0.6, mood: 'scared', gone: () => c.dead }); });
     this.#later(1.0, () => { if (!c.dead) this.#flee(c); });
     this.#panic(h.at, { loud: false, victim: c });
     this.#report();
@@ -229,7 +229,7 @@ export class Aftermath {
     if (m.bodies.busy(p) && c.whips % 2 === 0) { p.hit?.(h.dir, 0.4); return; }
     m.bodies.react(p, { zone: h.zone, power: 0.7, dir: h.dir, type: c.whips % 2 ? 'hop' : 'spin', info: { ...info, quiet: true } });
     p.setExpression('shocked');
-    if (c.whips === 1 || Math.random() < 0.25) this.#later(0.5, () => { if (!c.dead) this.#say(p, who, pick(lines('whipped')), c.voice); });
+    if (c.whips === 1 || Math.random() < 0.25) this.#later(0.5, () => { if (!c.dead) this.#say(p, who, pick(lines('whipped')), c.voice, true, { hit: true, spice: 2, chance: 0.5, mood: 'scared', gone: () => c.dead }); });
     // 排隊站好
     const mark = c.whipAt;
     this.#later(1.4, () => {
@@ -248,7 +248,7 @@ export class Aftermath {
     if (!classic) m.sound.vocal('yelp', info.female, h.at, { pitch: info.pitch });
     if (this.count.ended === 1 || h.fling || h.zone === 'head') { s.slowmo = Math.max(s.slowmo, h.fling ? 0.5 : 0.36); s.audio.play?.('slowmo_in', { volume: 0.5 }); } // 慢動作倒地
     m.shake(0.2, 0.03, h.at); m.punch(h.fling ? 3 : 1.6);
-    s.voice.say({ name: who, text: pick(lines('last')), person: p, speaker: c.voice, at: h.at.clone(), interrupt: true }); // 臨終還在抱怨業務
+    s.voice.say({ name: who, text: pick(lines('last')), person: p, speaker: c.voice, interrupt: true, tier: 'A', cut: true, mood: 'scared' }); // 臨終還在抱怨業務
     // 那筆業務結掉：窗口空出來，可以叫下一號（不算辦完）
     c.goTo = () => {}; // 之後誰再叫他走都不會動
     if (s.svc?.customer === c) s.react.k.endService({});

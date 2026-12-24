@@ -197,7 +197,7 @@ class Absurd {
 
   // ---------- 事件共用的小工具 ----------
   // 說一句。who：'peipei'｜'guard'｜'boss'｜Customer｜{ person, name }；key 是 lines.js 的鍵
-  say(who, key, { urgent = true, delay = 0 } = {}) { if (who?.dead) return; this.s.talk.say(who, T(key), { urgent, delay, ttl: 9 }); }
+  say(who, key, { urgent = true, delay = 0 } = {}) { if (who?.dead) return; this.s.talk.say(who, T(key), { urgent, delay, ttl: 9, tier: urgent && who !== 'peipei' ? 'A' : 'B' }); }
   // 記進事件簿（日報會列出來）。公文語氣。
   log(kind, text, extra = {}) { return this.s.ledger.log(`absurd_${kind}`, text, extra); }
   later(sec, fn) { return this.stage.later(sec, fn); }

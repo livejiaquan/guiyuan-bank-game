@@ -1,0 +1,36 @@
+/* 頭頂對話框：白底小圓角、附小尾巴，依口氣變樣子。位置由 bubbles.js 每格算 */
+#bubbles { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; contain: strict; }
+.bb { position: absolute; left: 0; top: 0; width: max-content; max-width: min(66vw, 290px); will-change: transform; }
+.bb-in {
+  position: relative; background: #fff; color: var(--pen); border: 2px solid var(--pen); border-radius: 10px;
+  font: 800 17px/1.38 var(--font); padding: 6px 11px 7px; box-shadow: 0 4px 10px rgba(0,0,0,.28);
+  animation: bbIn .14s ease-out;
+}
+.bb span { position: relative; overflow-wrap: anywhere; text-wrap: balance; }
+.bb b { position: relative; display: block; font: 800 12.5px/1.3 var(--font); color: var(--form-line); }
+.bb b[hidden] { display: none; }
+/* 尾巴：兩個疊起來的三角形，原點在框的邊上 */
+.bb > i { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.bb > i::before, .bb > i::after { content: ""; position: absolute; border: solid transparent; border-bottom: 0; }
+.bb > i::before { left: -9px; top: -2px; border-width: 13px 9px 0; border-top-color: var(--pen); }
+.bb > i::after { left: -6px; top: -3px; border-width: 10px 6px 0; border-top-color: #fff; }
+@keyframes bbIn { from { transform: scale(.7); opacity: 0; } }
+
+.bb.angry .bb-in { border-color: var(--stamp); }
+.bb.angry > i::before { border-top-color: var(--stamp); }
+/* 大罵：鋸齒邊、字大、震一下 */
+.bb.furious .bb-in { background: none; border: 0; box-shadow: none; color: #7d0f08; font-size: 21px; line-height: 1.3; font-weight: 900; padding: 9px 14px; animation: bbShake .42s linear; }
+.bb.furious svg { position: absolute; left: 0; top: 0; overflow: visible; filter: drop-shadow(0 4px 6px rgba(0,0,0,.3)); }
+.bb.furious path { fill: #fff; stroke: var(--stamp); stroke-width: 3; stroke-linejoin: miter; }
+.bb.furious > i { margin-top: 2px; }
+.bb.furious > i::before { border-top-color: var(--stamp); }
+@keyframes bbShake { 0% { transform: scale(.8); } 15%, 55% { transform: translateX(-5px) rotate(-1.2deg); } 35%, 75% { transform: translateX(5px) rotate(1.2deg); } }
+.bb.scared .bb-in { border-style: dashed; }
+/* 悄悄話：小一點、灰一點 */
+.bb.whisper .bb-in { background: #e9e9e6; color: #55534c; border-color: #8f8c82; font-size: 15px; font-weight: 700; }
+.bb.whisper > i::before { border-top-color: #8f8c82; }
+.bb.whisper > i::after { border-top-color: #e9e9e6; }
+.bb.dots .bb-in, .bb.tiny .bb-in { background: #fff; color: #77736a; border: 1.5px solid #a9a59a; border-radius: 9px; box-shadow: none; font-size: 15px; line-height: .9; padding: 1px 8px 7px; animation: none; }
+.bb.dots > i::before, .bb.tiny > i::before { border-top-color: #a9a59a; }
+@media (max-width: 740px) { .bb { max-width: 64vw; } .bb-in { font-size: 17.5px; } }
+@media (prefers-reduced-motion: reduce) { .bb .bb-in { animation: none; } }

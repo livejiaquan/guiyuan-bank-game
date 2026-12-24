@@ -37,9 +37,9 @@ const player = new Player(camera, canvas, branch.colliders);
 const projectiles = new Projectiles(scene);
 const money = new MoneyRain(scene);
 let crowd = null, shift = null;
-let state = 'menu';
+let state = 'menu', talk = null; // talk：誰能開口、對話框、髒話（src/talk/），不佔首屏
 
-const ready = Promise.all([deck.load(import.meta.env.BASE_URL + 'data/events.json'), voice.load()]);
+const ready = Promise.all([deck.load(import.meta.env.BASE_URL + 'data/events.json'), voice.load(), import('./talk/index.js').then((m) => { talk = m; })]);
 
 // 標題畫面背景：慢慢掃過大廳
 const menuCam = { t: 0 };
@@ -77,7 +77,7 @@ function startShift() {
   crowd?.list.forEach((c) => crowd.remove(c));
   crowd = new Crowd(scene, branch, deck);
   if (shift) { for (const p of [shift.coworker, shift.boss, shift.guard]) scene.remove(p.group); }
-  shift = new Shift({ scene, camera, branch, player, crowd, deck, audio, voice, hud, projectiles, money });
+  shift = new Shift({ startTalk: talk.startTalk, scene, camera, branch, player, crowd, deck, audio, voice, hud, projectiles, money });
   shift.onStaticChange = refreshShadows;
   refreshShadows();
   shift.onEnd = onEnd;
@@ -122,13 +122,18 @@ document.getElementById('howto').onclick = () => {
   hud.panel(hud.howtoHtml() + '<div class="row"><button class="ghost" id="closePanel">返回</button></div>');
   document.getElementById('closePanel').onclick = () => hud.view('menu');
 };
-document.getElementById('settingsBtn').onclick = () => {
+document.getElementById('settingsBtn').onclick = async () => {
+  await ready;
   hud.view('ending');
-  hud.panel(`<h1>聲音</h1>
+  const seg = (k, label, opts) => `<label>${label}<select data-pref="${k}">${opts.map(([v, t]) => `<option value="${v}"${talk.PREF[k] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+  hud.panel(`<h1>聲音與字幕</h1>
     <label>環境與音效<input type="range" id="vSfx" min="0" max="100" value="90"></label>
     <label>語音<input type="range" id="vVoice" min="0" max="100" value="100"></label>
+    ${seg('sub', '字幕', [['head', '頭頂＋下方'], ['bottom', '只用下方']])}
+    ${seg('swear', '髒話', [['on', '開'], ['bleep', '消音（叮咚）']])}
     <p class="fine">語音為 AI 合成（Edge 神經語音，原型暫代）。</p>
     <div class="row"><button class="ghost" id="closePanel">返回</button></div>`);
+  document.querySelectorAll('[data-pref]').forEach((el) => { el.onchange = () => talk.setPref(el.dataset.pref, el.value); });
   const upd = () => audio.setVolumes({ sfx: vSfx.value / 100, voice: vVoice.value / 100 });
   const [vSfx, vVoice] = ['vSfx', 'vVoice'].map((id) => document.getElementById(id));
   [vSfx, vVoice].forEach((el) => { el.oninput = upd; });
