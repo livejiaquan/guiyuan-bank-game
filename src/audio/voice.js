@@ -3,12 +3,12 @@
 import LINES from '../data/lines.json';
 import { grab } from '../load.js';
 import { marks, speech } from '../talk/timing.js';
-import { voiceIdByName, textKey, VOICE_ALT } from './voice-id.js';
+import { voiceIdByName, textKey, VOICE_ALT, speakable } from './voice-id.js';
 
 const BASE = import.meta.env.BASE_URL + 'voices/';
 
 // 沒有音檔時抓這句要幾秒：括號裡的（小聲）（叮咚）不唸，只有括號的（肚子叫）照看字的時間；結尾被叮咚蓋掉的多留一聲鈴
-export const speakable = (t = '') => /[\p{L}\p{N}]/u.test(t.replace(/（[^）]*）/g, '')); // 「……」這種沒有字可以唸
+export { speakable };
 export const aloud = (t) => t.replace(/（[^）]*）/g, '').trim();
 export const guessSeconds = (t) => Math.max(1.2, (aloud(t) || t).length * 0.2) + (/（叮咚）$/.test(t) ? 0.8 : 0);
 

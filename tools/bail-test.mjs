@@ -46,7 +46,7 @@ const G = {
   async clean(run) {
     const r = await run(async () => { const s = await T.fresh(), A = s.react.mayhem.weapons.after; const n = T.kill(3); await T.jail(); const m0 = s.minutes, lvl = s.bossHeat, B = s.bail, hurt = () => B.hurt?.dead; const sec = 0.7 + await T.home(); const o = { n, sec, jump: +(s.minutes - m0).toFixed(1), hurt: hurt(), dirt: T.dirt(), note: !!s.note, call: s.svc, boss: [lvl, s.bossHeat], led: s.ledger.timeline.filter((e) => /police_bail|police_arrest/.test(e.kind)).map((e) => `${e.kind}:${e.text}`) };
       const g = window.__game, goal = () => document.getElementById('goalText').textContent; await T.go(0.3); o.goal = goal(); g.player.onAction('quick:call'); o.torn = !s.note && !s.svc; await T.go(0.3); g.player.onAction('quick:call'); await T.go(1); o.called = !!s.svc; o.next = s.phase; return o; });
-    check('放倒三位被抓：過場 12～20 秒、時鐘往後跳 20 分鐘', r.n === 3 && r.sec >= 12 && r.sec <= 20 && r.jump >= 19.5 && r.jump <= 20.5, r);
+    check('放倒三位被抓：過場 12～26 秒（每句話講完才換鏡頭）、時鐘往後跳 20 分鐘', r.n === 3 && r.sec >= 12 && r.sec <= 26 && r.jump >= 19.5 && r.jump <= 20.5, r);
     check('旁邊坐的是被你放倒的那位', r.hurt === true, r.hurt); check('回來之後全部乾淨', clean(r), r.dirt);
     check('事件簿記「由襄理具保領回」，襄理火氣上升', r.led.some((x) => /police_bail:.*由襄理具保領回/.test(x)) && r.boss[1] > r.boss[0], [r.led, r.boss]);
     check('先撕「本櫃暫停」，再按一次才叫號', /撕掉/.test(r.goal) && r.torn && r.called, r);
