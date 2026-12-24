@@ -137,6 +137,8 @@ RECIPE['amb_crowd_angry'] = dict(vary=0, kbps=40, sr=24000, loop=9.0, cross=0.8,
 RECIPE['microwave_hum'] = dict(vary=0, kbps=48, sr=22050, loop=3.0, cross=0.4, takes=[[('mostly fan noise', 12.6, 3.6, dict(fin=0, fout=0, dn=0, lp=1600, snap=False)), (lambda: sy.mains(3.6), 0.6, 0)]])
 RECIPE['coin_counter'] = dict(vary=0, kbps=64, loop=2.4, cross=0.2, takes=[[(FORTUNE, 26.0, 2.8, dict(gain=0.6, fin=0, fout=0, snap=False)), (lambda: sy.motor(2.8), 0.18, 0)] + [(*CLINK[i % 4][:2], 0.3, dict(at=0.07 * i, gain=0.5 + 0.12 * (i * 5 % 4), rate=0.95 + 0.09 * (i * 7 % 6), hp=700, fout=0.12)) for i in range(38)]])
 RECIPE['garbage_truck'] = dict(vary=0, kbps=56, sr=32000, takes=[[(lambda: sy.elise(5.9), 1, 0), ('G14-22', 13.74, 5.9, dict(gain=0.5, fin=0.3, fout=0.5, snap=False))]])
+# 警車開走（車內聽到的引擎加速）
+RECIPE['car_pull_away'] = dict(vary=0, kbps=56, sr=32000, takes=[[('VEHCar_Large car interior', 22.4, 3.6, dict(dn=0, hp=35, fin=0.15, fout=0.9, snap=False))]])
 
 # 本來就是電子音的：重做成真的蜂鳴片、喇叭
 SYNTH |= {'dingdong', 'queue_chime', 'number_beep', 'count_done_beep', 'atm_key', 'supervisor_beep', 'complaint_alarm', 'phone_notify', 'phone_dial', 'atm_card_out'}

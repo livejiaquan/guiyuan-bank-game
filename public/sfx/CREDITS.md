@@ -203,6 +203,7 @@
 | coin_counter | coin_counter_1.mp3 | Wikimedia Commons（ezwa） | Shaking_coins_in_palm.ogg | https://commons.wikimedia.org/wiki/File:Shaking_coins_in_palm.ogg | 公有領域 |
 | coin_counter | coin_counter_1.mp3 | SSE_Library_MACHINES | AMUSEMENT/MACHAmus_Wheel of fortune spins and stops; 2 takes_CS_USC.mp3 | https://archive.org/download/SSE_Library_MACHINES/AMUSEMENT/MACHAmus_Wheel%20of%20fortune%20spins%20and%20stops%3B%202%20takes_CS_USC.mp3 | CC0 1.0 |
 | garbage_truck | garbage_truck_1.mp3 | GOLD_TAPE_14_Trucks | G14-22-Fire Truck Idle.mp3 | https://archive.org/download/GOLD_TAPE_14_Trucks/G14-22-Fire%20Truck%20Idle.mp3 | CC0 1.0 |
+| car_pull_away | car_pull_away_1.mp3 | SSE_Library_VEHICLES | CAR/VEHCar_Large car interior start & drive; speeds_CS_USC.mp3 | https://archive.org/download/SSE_Library_VEHICLES/CAR/VEHCar_Large%20car%20interior%20start%20%26%20drive%3B%20speeds_CS_USC.mp3 | CC0 1.0 |
 | queue_chime | queue_chime_1.mp3 | 自製 | 程式合成 | tools/sfx/ | 本專案 |
 | count_done_beep | count_done_beep_1.mp3 | 自製 | 程式合成 | tools/sfx/ | 本專案 |
 | atm_key | atm_key_1.mp3 | 自製 | 程式合成 | tools/sfx/ | 本專案 |

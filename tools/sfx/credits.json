@@ -526,6 +526,11 @@
    "GOLD_TAPE_14_Trucks__G14-22-Fire Truck Idle.mp3"
   ]
  },
+ "car_pull_away": {
+  "car_pull_away_1": [
+   "SSE_Library_VEHICLES__CAR__VEHCar_Large car interior start & drive; speeds_CS_USC.mp3"
+  ]
+ },
  "queue_chime": {
   "queue_chime_1": []
  },

@@ -19,7 +19,7 @@ import { grab } from '../load.js';
 
 // 上班中第一次用到才需要的分塊：標題畫面閒著的時候先抓好，用到時就不用等、斷網也照演。一個一個來，不跟畫面搶
 export async function warm() {
-  for (const get of [() => import('./mayhem/mayhem.js'), () => import('./pacing.js'), () => import('./greet.js'), () => import('./rage.js'), () => import('./absurd/index.js'), () => import('./chase.js'), () => import('../scene-play/index.js')]) await grab(get);
+  for (const get of [() => import('./mayhem/mayhem.js'), () => import('./pacing.js'), () => import('./greet.js'), () => import('./rage.js'), () => import('./absurd/index.js'), () => import('./chase.js'), () => import('./bail.js'), () => import('../scene-play/index.js')]) await grab(get);
 }
 import { makeCoinBag, makeOrangeBag, makeSeal, makeInkPad } from './props.js';
 
@@ -106,6 +106,7 @@ export class Shift {
   // 手機：直接點畫面上的東西。回傳 true 表示點到了可以操作的東西
   tapAt(nx, ny, cx, cy) {
     if (this.phase === 'ended' || !this.player.enabled) return false;
+    if (this.bail) { this.bail.tap(); return true; }
     this.#hover({ x: nx, y: ny });
     if (!this.hover && this.errand && this.#rayHitsErrand({ x: nx, y: ny })) {
       // 點到遠處的外場任務：自動走過去，到了再處理
@@ -219,7 +220,7 @@ export class Shift {
       this.pace = p.start(this);
       this.absurd = m.start(this, {
         pick: (kind, mesh, name) => this.#pick(kind, mesh, name), drop: () => this.#drop(), clearHeld: () => this.#clearHeld(),
-        advance: () => this.#advance(), endService: (o) => this.#endService(o), monitor: (lines) => this.#monitor(lines), callNext: () => this.#callNext(),
+        advance: () => this.#advance(), endService: (o) => this.#endService(o), monitor: (lines) => this.#monitor(lines), callNext: () => { this.note?.(); this.#callNext(); },
       });
     });
   }
@@ -267,6 +268,7 @@ export class Shift {
 
   // ---------- 每幀 ----------
   update(rawDt, t) {
+    if (this.bail) return this.bail.tick(rawDt, t); // 保釋過場（bail.js）：分行先停住
     if (this.pendingSnap && this.pendingSnap.t > 0) this.pendingSnap.t -= rawDt;
     if (this.afterTimers?.length) {
       for (let i = this.afterTimers.length - 1; i >= 0; i--) {
@@ -356,7 +358,7 @@ export class Shift {
 
   // ---------- 叫號與服務 ----------
   #callNext() {
-    if (this.phase === 'audit') return;
+    if (this.phase === 'audit' || this.note?.()) return; // note：位子上貼著「本櫃暫停」，先撕掉（bail.js）
     if (this.react.onCallPress()) { this.audio.play('number_beep'); this.player.playHands('press'); return; }
     const c = this.crowd.callNext();
     this.audio.play('dingdong');
@@ -508,7 +510,7 @@ export class Shift {
   // 對手戲的入口（src/scene-play/，延後載入）：演完回傳 outcome。person 不給就自己帶一個人走到窗口
   async playScene(id, opts) {
     const m = await grab(() => import('../scene-play/index.js'), { tries: 4 }); // 抓不到就跳過這段（pacing.js 會接住）
-    return m.playScene(this, { callNext: () => this.#callNext(), endService: (o) => this.#endService(o), bossReturn: (ms) => this.#bossReturn(ms), newStaff: (look) => this.#newStaff(look), dropStaff: () => this.dropStaff() }, id, opts);
+    return m.playScene(this, { callNext: () => { this.note?.(); this.#callNext(); }, endService: (o) => this.#endService(o), bossReturn: (ms) => this.#bossReturn(ms), newStaff: (look) => this.#newStaff(look), dropStaff: () => this.dropStaff() }, id, opts);
   }
 
   // 節目排好就先把劇本抓下來，開演的時候不用等網路
@@ -662,6 +664,7 @@ export class Shift {
   #onAction(a) {
     if (this.phase === 'ended') return;
     if (a === 'pause' || a === 'unlocked') { this.onPause?.(); return; }
+    if (this.bail) return a === 'useRelease' || this.bail.tap();
     if (this.sceneplay?.blocks(a)) return;
     if (this.react.mayhem.act?.(a)) return; // 手上拿著防身用品：F／紅色大鍵是用它；東西正飛回來的時候一樣是接（mayhem/weapons.js）
     if (a === 'throw') return this.react.mayhem.catches?.parry() || this.#throw(); // 有人正把東西丟回來：這一下是接（mayhem/catch.js）
@@ -739,7 +742,7 @@ export class Shift {
       case 'shove_sign': return '請客人去 2 號櫃檯';
       case 'pause_sign': case 'microwave': case 'lunch_bento': case 'snack_drawer': case 'tea_cup': case 'lunch_bill': return this.lunch.label(h.id) ?? h.label;
       case 'dm_rack': return this.svc?.arrived ? '💳 硬塞信用卡／基金 DM（衝業績）' : '💳 拿協銷傳單（可丟人）';
-      case 'call': return '叫號';
+      case 'call': return this.note ? '撕掉紙條' : '叫號';
       case 'gate_switch': return this.branch.anchors.gate.state.open > 0.5 ? '拉下鐵捲門' : '升起鐵捲門';
       case 'coin': return this.coin?.follow ? '抓珮珮姐討回 100 元！' : '撿起 1 元';
       case 'errand': return '處理外場狀況';
@@ -1608,6 +1611,7 @@ export class Shift {
 
   // 給別的系統直接收班：endNow('arrested')、endNow('fired')
   endNow(key) { this.#end(key); }
+  clearErrand() { this.#clearErrand(); }
 
   // ---------- 內部記帳（不顯示） ----------
   // 只留襄理火氣、帳務正確度、良心、協銷業績。san／fun／complaint_risk 已經不存在，傳進來會被忽略。
@@ -1732,7 +1736,7 @@ export class Shift {
     }
     if (this.phase === 'ended') { this.hud.goal(null); this.#mark(null); return; }
     if (!svc) {
-      if (this.crowd.waiting.length) { goal = this.s.served === 0 ? '點紅色按鈕，叫第一位客人' : '點紅色按鈕叫下一號'; mark = at(a.callButton); }
+      if (this.crowd.waiting.length) { goal = this.note ? '撕掉「本櫃暫停」再叫號' : this.s.served === 0 ? '點紅色按鈕，叫第一位客人' : '點紅色按鈕叫下一號'; mark = at(a.callButton); }
       else { goal = '大廳暫時沒人，喘口氣'; icon = '☕'; kind = 'wait'; }
       // 手機直式視野窄：看叫號鈕時視線抬高一點，按鈕落在左下，上半還看得到大廳
       tgt = { pos: desk, look: this.isTouch ? at(a.callButton).add(new THREE.Vector3(0.03, 0.12, -0.15)) : at(a.callButton) };
