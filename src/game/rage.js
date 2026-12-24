@@ -18,7 +18,7 @@ const STUN = 1.2;       // 一次最多站不穩幾秒
 const FED_UP = [26, 38]; // 闖進來鬧幾秒沒人處理，阿龍或襄理就會出面
 const TOO_LONG = 65;    // 再怎樣也不會鬧超過這麼久
 // 每種人鬧到哪裡：[衝進來, 留在外面叫囂錄影告狀]，剩下的撂一句話就走。再被你丟（第三下起）誰都會衝進來
-const ODDS = { bomb: [0.86, 0.08], sly: [0.6, 0.3], victim: [0.7, 0.2], leader: [0.75, 0.15], flop: [0.82, 0.08], runner: [0.64, 0.1] };
+const ODDS = { bomb: [0.82, 0.06], sly: [0.57, 0.27], victim: [0.67, 0.16], leader: [0.71, 0.12], flop: [0.78, 0.05], runner: [0.6, 0.06] };
 const DOOR = V(0.4, -12.3), GUARD_HOME = V(3.3, -12.7);
 // 個性。bomb 一上來就爆、sly 陰的、victim 裝可憐、leader 吆喝大家、flop 賴著躺、runner 打了就跑
 const CALM = new Set(['sneak', 'won', 'scared', 'beaten', 'victim']); // 不是用罵的
@@ -89,7 +89,7 @@ export class Rage {
   #daze(r) {
     const s = this.s;
     if (r.swing) { if (r.swing.kind === 'grab') { s.player.stunT = 0; s.player.free?.(); } r.swing = null; r.acts.stop(); }
-    r.daze = 1.2; r.c.path = []; r.close = 0; this.cd = Math.max(this.cd, 1.8); if (this.turn === r) this.turn = null;
+    this.ran = 6; r.daze = 1.2; r.c.path = []; r.close = 0; this.cd = Math.max(this.cd, 1.8); if (this.turn === r) this.turn = null;
   }
   // 對手戲談崩（outcome 開頭 war_）：馬上動手
   war(c, name) { if (!c.rage && !this.can(c)) return void this.s.crowd.leave(c, { angry: true }); if (name) c.label ??= name; const r = c.rage ?? this.#start(c, 3); r.cap = 'war'; this.#to(r, 3); this.#loose(r); r.next = 0.3; }
@@ -318,7 +318,7 @@ export class Rage {
     for (const o of this.list) { if (o === r || !o.close || o.mode !== 'war') continue; const g = flat(o.c.pos, c.pos); if (g < 0.72) { const k = (0.72 - g) / 2 / (g || 1), x = (c.pos.x - o.c.pos.x || 0.1) * k, z = (c.pos.z - o.c.pos.z) * k; this.#place(c, c.pos.x + x, c.pos.z + z); this.#place(o.c, o.c.pos.x - x, o.c.pos.z - z); } }
     c.face(Math.atan2(P.x - c.pos.x, P.z - c.pos.z)); r.lost = 0;
     if (!r.close) { r.close = this.time; if (s.isTouch && !s.player.moving) s.player.guide(1.6); if (r.type !== 'sly' || r.hits > 2) this.#to(r, 4); if (r.next < 0.9) r.next = r.landed ? 0.7 : 1.5; p.setAction(pick(['angry_point', 'scold', 'angry_point'])); if (r.hush <= 0) { r.hush = 3; this.#yell(r, 'face', { spice: r.landed ? 2 : 0 }); } }
-    if (this.ran > 0 && this.sore > 1.1 && this.cd < 1) this.cd = 1; // 你有在躲，而且已經挨過幾下：先只追著罵
+    if (this.ran > 0 && this.sore > 1.1 && this.cd < 1) this.cd = 1; // 你有在躲、有還手，而且已經挨過幾下：先只追著罵
     // 輪流：輪到的往前擠一步再動手，其他的退半步罵
     if (!this.turn || !this.turn.close || this.turn.mode !== 'war') this.turn = this.list.filter((o) => o.close && o.mode === 'war').sort((x, y) => (x.turnAt ?? 0) - (y.turnAt ?? 0))[0];
     if (this.turn !== r || r.next > 0 || this.cd > 0 || d > 1.2 || this.list.some((o) => o !== r && o.swing)) return;
