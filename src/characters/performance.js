@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { SHIN, SHOULDER_X, SHOULDER_Y, THIGH } from './model.js';
 import { rest } from './motion.js';
+import './moves.js';
 
 const TAU = Math.PI * 2;
 // 演技自己的亂數：不動到遊戲的 Math.random 順序（測試固定亂數時，客人和事件才會跟沒有演技時一樣）

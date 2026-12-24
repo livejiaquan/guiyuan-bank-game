@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createPerson } from '../src/characters/person.js';
 import { EXPRESSIONS } from '../src/characters/faces.js';
 import { ACTIONS, actionExpressions } from '../src/characters/motion.js';
+import '../src/characters/moves.js';
 import * as props from '../src/game/props.js';
 import { keyboardTexture } from '../src/scene/textures.js';
 

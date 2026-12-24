@@ -706,6 +706,7 @@ class Person {
       next.lx = -0.110; next.ly = 0.150; next.lz = 0.200;
     }
     locomote(next, this._walk, this._look);
+    if (acting && !this._acted) this._acted = this._cut = true; // 剛載好：從站著慢慢接過去
     if (acting) acting.perform(this, next, dt, t ?? this._clock);
     else if (this._clock > 1) loadActing();
     // 上一格的樣子留著算速度；換動作的那一格把差距記下來，之後慢慢收掉
