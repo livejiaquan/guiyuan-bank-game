@@ -133,6 +133,9 @@ node tools/chill-test.mjs                # 「襄理今天請假」：亂玩 3 �
 node tools/weapons-test.mjs              # 防身用品：拿用收、弱勢打不死、警衛收屍、員警到場、亂玩能撐多久（約一分鐘）
 node tools/catch-test.mjs                # 客人接住你丟的東西丟回來（約一分鐘）；跟武器接在一起的部分在 weapons-test 的 catch
 node tools/coin-test.mjs                # 會跑的 1 元
+node tools/cross-test.mjs               # 奧客發作和警察追捕碰在一起：警察優先、奧客放手看戲、喘息時間（約半分鐘）
+node tools/police-stuck.mjs              # 放倒 1、5、10、全部客人，員警都不會卡住
+node tools/shoot-v5.mjs docs/v5          # 五段對手戲從頭演到 war_／win_／back_，手機直式影片（DRY=1 只檢查不拍）
 node tools/absurd-test.mjs              # 八個荒唐事件（ONLY=goat,coins 只跑幾個）
 node tools/combo-test.mjs               # 武器 × 荒唐事件 × 對打接在一起的部分（ONLY=robber,rally 只跑幾個）
 node tools/talk-report.mjs               # 一班講幾句、被打斷、重複、插嘴、珮珮姐佔幾成（正常和亂玩各 3 局，約 40 秒）
@@ -162,6 +165,17 @@ node tools/build-motion-stage.mjs        # 動作展示頁包成一個 html（di
 - 排程表 `src/data/scene-plan.json` 由劇本產生，劇本改了要重跑 `node tools/build-scene-plan.mjs`。
 - 網址有 `?absurd=` 時總管整個放行，事件照原本的方式觸發，也不排對手戲。
 - 量測：`node tools/pacing-report.mjs [url]`（只看遊戲狀態，改版前後可以直接比）；測試：`node tools/pacing-test.mjs [url] [rules,story,shift]`。
+
+## 奧客和警察碰在一起（rage.js 的 law、#yield、#watching）
+
+警察優先。規則只寫在 `rage.js`，警察那邊不用知道奧客在幹嘛。
+
+- 有人在追你、員警還沒進門：不再有新的人衝進櫃檯；已經在追你的繼續。
+- 員警進了門、在問你話、正在銬你：動手的立刻放手（領帶放掉、從檯面下來），員警喝退他一句，他退開兩步錄影。打了就跑的直接跑，躺地上的繼續躺。
+- 對手戲 `war_` 收場時警察在場：不動手，退開看。
+- 襄理送贈品送到一半警察來了：不算他贏。警察追你的時候襄理不會再跑出來。
+- 警察的事結束，看戲的人撂一句就走，不會接著打你。帶人回來算帳的（`back_`）等警察走了才來。
+- 節奏總管：追捕、員警撤了但還會再來、奧客在鬧，都算同一段大事，全部結束才開始算 20～35 秒喘息。
 
 ## 對手戲（src/scene-play/）
 第一人稱不切畫面，鏡頭推近一位客人，你一句他一句。整包延後載入，劇本在 `src/data/scenes/<id>.json`，格式和編劇規則看 `docs/scenes/README.md`。

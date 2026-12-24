@@ -219,7 +219,7 @@ if (want('catch')) for (const [w, vp] of [['桌機', { width: 1366, height: 768 
   const page = await open('catch-' + w, { vp, touch: w !== '桌機' });
   const r = await page.evaluate(() => {
     const { g, s, P, W, A } = T, C = s.react.mayhem.catches, out = { stages: [] }, calls = [], V = P.pos.constructor;
-    const call = s.police.call.bind(s.police); s.police.inspect = () => false; s.police.call = (k, o) => { calls.push(k + ':' + (o?.text ?? '')); return call(k, o); };
+    const call = s.police.call.bind(s.police); s.police.inspect = s.police.pursue = () => false; s.react.rage.off = true; /* 只看接住這段，追捕和奧客發作另外測 */ s.police.call = (k, o) => { calls.push(k + ':' + (o?.text ?? '')); return call(k, o); };
     const until = (f, sec = 8) => { for (let t = 0; t < sec; t += 1 / 30) { if (f()) return true; g.advance(1 / 30); } return false; };
     const clean = () => { C.clear(); C.force = null; s.projectiles.clear(); C.looseList.length = 0; s.react.informer = null; s.minutes = 14 * 60 + 10; W.debug('equip', 'pistol'); };
     const facing = { kind: 'ticket', v: new V(0, 0, -1) };
