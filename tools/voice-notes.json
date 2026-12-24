@@ -128,7 +128,6 @@
 "您好，請問要辦什麼？":{"emotion": "polite", "intensity": 1, "how": "標準服務語氣，親切，一天講兩百次的熟練"},
 "您慢慢來，不急。":{"emotion": "polite", "intensity": 1, "how": "放軟、放慢，真的讓人安心"},
 "下一位，快一點。":{"emotion": "complain", "intensity": 1, "how": "沒抬頭，平平一句，「快一點」沒溫度"},
-"又是你。號碼牌。":{"emotion": "complain", "intensity": 1, "how": "看一眼就認出來，嘆口氣，三個字伸手討"},
 "搶劫！通通不要動！":{"emotion": "angry", "intensity": 3, "how": "衝進門就扯開嗓子吼，「搶劫」兩字炸開，後半句像背過很多次的台詞", "persona": "robber"},
 "排隊啦。":{"emotion": "complain", "intensity": 1, "how": "頭都沒抬，懶懶丟出一句，「啦」拖一點，像在講插隊的人"},
 "大家都在等欸。":{"emotion": "complain", "intensity": 1, "how": "平平地說，帶一點無奈，像提醒不懂規矩的小孩"},

@@ -32,7 +32,7 @@ async function open() {
   await page.evaluate(() => {
     const g = window.__game, T = window.__t = { get s() { return g.shift; },
       tick: () => new Promise((r) => setTimeout(r, 0)),
-      snap() { const s = T.s, c = g.camera, P = g.player; return { fov: +c.fov.toFixed(2), over: c.userData.fovOverride ?? null, mix: (s.audio.sceneMix ?? [1, 1]).join(), cls: document.body.className, say: !!document.getElementById('sceneSay'), hold: !!s.director.hold, on: P.enabled, eye: +c.position.distanceTo({ x: P.pos.x, y: 1.62, z: P.pos.z }).toFixed(2) < 0.06, scene: s.sceneplay === null || s.sceneplay === undefined, block: !!s.sceneplay?.blocks('quick:call') }; },
+      snap() { const s = T.s, c = g.camera, P = g.player; return { fov: +c.fov.toFixed(2), over: c.userData.fovOverride ?? null, mix: (s.audio.sceneMix ?? [1, 1]).join(), cls: document.body.className.replace(/ ?\b(raging|greeting)\b/g, ''), /* war_ 收場會接著開打 */ say: !!document.getElementById('sceneSay'), hold: !!s.director.hold, on: P.enabled, eye: +c.position.distanceTo({ x: P.pos.x, y: 1.62, z: P.pos.z }).toFixed(2) < 0.06, scene: s.sceneplay === null || s.sceneplay === undefined, block: !!s.sceneplay?.blocks('quick:call') }; },
       // 演一段。picks：每次選第幾個；act：{ when(P, s), run(P, s) } 演到一半做一件事
       async play(id, picks, { fast = true, act = null, sec = 200 } = {}) {
         const s = T.s; let out = null, k = 0, seen = null, lines = [], last = null, over = 0, dur = 0;
@@ -113,7 +113,7 @@ if (!only || only.includes('break')) {
     '拿槍打新進行員': ['stay_hit', `{ when: (P) => P.phase === 'choose', run: (P, s) => { const d = P.p.getHeadPosition().set(-1, 0, 0); s.react.mayhem.weapons.after.hit({ person: P.p, kind: 'trainee' }, { weapon: 'pistol', zone: 'head', dir: d }); P.p.hit(d, 1); } }`],
     '新進行員講到一半走開': ['wait_ignored', `{ when: (P) => P.phase === 'choose', run: (P, s, g) => { g.player.keys.d = true; } }`],
     '新進行員在場時重新開始一班': ['gone', `{ when: (P) => P.phase === 'choose', run: (P, s, g) => g.startShift() }`],
-    '新進行員演完離場': ['stay_shift', 'null'],
+    '新進行員演完離場': ['back_golf', 'null'],
   };
   for (const [name, [want, act]] of Object.entries(NEW)) jobs.push(async () => {
     const page = await open(), x = await page.evaluate(([act]) => window.__t.play('yu_3', [1, 1, 1], { act: (0, eval)(`(${act})`) }), [act]);
