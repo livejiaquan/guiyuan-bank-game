@@ -1,11 +1,8 @@
-# 警察線新台詞：錄音清單
+# 警察追捕台詞：錄音清單
 
-還沒錄，等使用者同意。76 個音檔，估 NT$3.9（gemini_tts.py 的保守牌價）。客人的句子男女各錄一份。
+全部錄好了，76 個音檔，語音是 AI 合成（Gemini TTS），音檔在 `public/voices/<key>.mp3`。客人的句子男女各錄一份。
 
 來源是 `src/game/chase-lines.js` 和 `tools/voice-notes.json`，改台詞或演法改那兩個檔，再跑 `node tools/extract_lines.mjs && node tools/voice-direction.mjs`。
-
-- 估價：`python3 tools/gen_voices.py --provider gemini --keys docs/police/voice-keys.txt --dry-run`
-- 開錄（同意後）：拿掉 `--dry-run`，加 `--cap-ntd <上限>`
 
 | key | 角色 | text | how |
 |---|---|---|---|

@@ -1,4 +1,4 @@
-# 警察線：改前改後
+# 警察追捕：改前改後
 
 員警每一格狀態都有最長時間和下一步（表在 `src/game/chase.js` 開頭的 `STATES`），不會再有人站著等一件不會發生的事。
 參考：GTA III～SA（碰到才算抓到、你惹的事決定來多少人）、RDR2（可以舉手投降、躲過之後還會再來）、POSTAL 2（路人各有反應）。
@@ -59,7 +59,7 @@
 `node tools/police-stuck.mjs <網址> out.json`（`ONLY=`、`MODE=normal|chill`、`PAR=`）；`node tools/shoot-police.mjs <網址> <資料夾> warn,chase,gun,hide`。
 
 ## 台詞
-`src/game/chase-lines.js`，每句附演法；錄音清單在 `voice-lines.md`（76 個音檔，還沒錄），目前用內建語音。
+`src/game/chase-lines.js`，每句附演法；錄音清單在 `voice-lines.md`（76 個音檔，都錄好了）。
 
 ## 還沒驗證
 - 沒在真的手機上玩過；fps 是電腦內顯開手機尺寸量的（平常 58.8、追捕 59.4、帶走 60.2）。滿地是人時的 fps 沒量。

@@ -131,24 +131,24 @@ node tools/check-scenes.mjs --docs   # 檢查，並重新產生這裡的 .md 和
 | `trainer_met` | [trainer](trainer.md)（每種收場都設，含被打和你走掉） | [x_pitch](x_pitch.md) |
 | `yu_2_done` | [yu_2](yu_2.md)（每種收場都設，含被打和你走掉） | [yu_3](yu_3.md) |
 | `yu_met` | [yu_1](yu_1.md)（每種收場都設，含被打和你走掉） | [yu_2](yu_2.md) |
-| `check_grudge` | [taiwan_check](taiwan_check.md)（`battle`、`penalty`、`gift`、`bosspay`、`invoice`、`choke`、`reject`、`hit`、`leave`） | 還沒有人用 |
-| `hao_guard` | [hao_3](hao_3.md)（`callma`、`hired`） | 還沒有人用 |
-| `hao_hero` | [mule_3](mule_3.md)（`chase`、`brawl`） | 還沒有人用 |
-| `haoma_payroll` | [hao_2](hao_2.md)（`war`、`five`、`dock`） | 還沒有人用 |
-| `know_118_friend` | [know_who_i_am](know_who_i_am.md)（`shame`） | 還沒有人用 |
-| `know_grudge` | [know_who_i_am](know_who_i_am.md)（`sorry`、`tie`、`water`、`back`、`hit`、`leave`） | 還沒有人用 |
-| `lin_clue` | [lin_1](lin_1.md)（`num`） | 還沒有人用 |
-| `lin_done` | [lin_4](lin_4.md)（`wrong`、`chorus`、`sell`、`leave`） | 還沒有人用 |
-| `lin_song` | [lin_3](lin_3.md)（`creative`、`yes`） | 還沒有人用 |
-| `mama_soft` | [mama_boy](mama_boy.md)（`proud`） | 還沒有人用 |
-| `memo_dad` | [last_one](last_one.md)（`win`） | 還沒有人用 |
-| `mule_named` | [mule_1](mule_1.md)（`name`） | 還沒有人用 |
-| `mule_trust` | [mule_1](mule_1.md)（`door`、`learn`、`think`）、[mule_2](mule_2.md)（`eat`） | 還沒有人用 |
-| `payroll_won` | [pay_4](pay_4.md)（`cookie`、`stamp`、`chase`） | 還沒有人用 |
-| `peipei_coin` | [peipei_lunch](peipei_lunch.md)（`found`、`song`） | 還沒有人用 |
-| `reels_grudge` | [wanghong](wanghong.md)（`egg`、`viral`、`bosscam`、`live`、`change`、`loud`、`light`、`hit`、`leave`） | 還沒有人用 |
-| `yu_colleague` | [yu_3](yu_3.md)（`calc`、`scream`、`mum`） | 還沒有人用 |
-| `yu_job` | [yu_2](yu_2.md)（`boss`、`thirty`） | 還沒有人用 |
+| `check_grudge` | [taiwan_check](taiwan_check.md)（`battle`、`penalty`、`gift`、`bosspay`、`invoice`、`choke`、`reject`、`hit`、`leave`） | 目前沒有劇本用到 |
+| `hao_guard` | [hao_3](hao_3.md)（`callma`、`hired`） | 目前沒有劇本用到 |
+| `hao_hero` | [mule_3](mule_3.md)（`chase`、`brawl`） | 目前沒有劇本用到 |
+| `haoma_payroll` | [hao_2](hao_2.md)（`war`、`five`、`dock`） | 目前沒有劇本用到 |
+| `know_118_friend` | [know_who_i_am](know_who_i_am.md)（`shame`） | 目前沒有劇本用到 |
+| `know_grudge` | [know_who_i_am](know_who_i_am.md)（`sorry`、`tie`、`water`、`back`、`hit`、`leave`） | 目前沒有劇本用到 |
+| `lin_clue` | [lin_1](lin_1.md)（`num`） | 目前沒有劇本用到 |
+| `lin_done` | [lin_4](lin_4.md)（`wrong`、`chorus`、`sell`、`leave`） | 目前沒有劇本用到 |
+| `lin_song` | [lin_3](lin_3.md)（`creative`、`yes`） | 目前沒有劇本用到 |
+| `mama_soft` | [mama_boy](mama_boy.md)（`proud`） | 目前沒有劇本用到 |
+| `memo_dad` | [last_one](last_one.md)（`win`） | 目前沒有劇本用到 |
+| `mule_named` | [mule_1](mule_1.md)（`name`） | 目前沒有劇本用到 |
+| `mule_trust` | [mule_1](mule_1.md)（`door`、`learn`、`think`）、[mule_2](mule_2.md)（`eat`） | 目前沒有劇本用到 |
+| `payroll_won` | [pay_4](pay_4.md)（`cookie`、`stamp`、`chase`） | 目前沒有劇本用到 |
+| `peipei_coin` | [peipei_lunch](peipei_lunch.md)（`found`、`song`） | 目前沒有劇本用到 |
+| `reels_grudge` | [wanghong](wanghong.md)（`egg`、`viral`、`bosscam`、`live`、`change`、`loud`、`light`、`hit`、`leave`） | 目前沒有劇本用到 |
+| `yu_colleague` | [yu_3](yu_3.md)（`calc`、`scream`、`mum`） | 目前沒有劇本用到 |
+| `yu_job` | [yu_2](yu_2.md)（`boss`、`thirty`） | 目前沒有劇本用到 |
 <!-- 自動 -->
 
 不講話通常會走到 `mum` 這個節點，每一段都有自己的沉默收場。

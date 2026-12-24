@@ -60,7 +60,7 @@
 
 ```bash
 npx vite --port 5460 --strictPort --host 127.0.0.1      # 另一個終端機；一定要用開發伺服器，不能用打包後的
-export CHROME=/tmp/claude-1000/guiyuan-lock/chrome-gpu  # 用內顯
+export CHROME=/usr/bin/chromium-browser                 # 瀏覽器的位置
 node tools/chaos-test.mjs --list                        # 有哪些劇本
 node tools/chaos-test.mjs --only=guard-kill --seed=1    # 重現單一問題，會多印當時的狀態和前幾步
 node tools/chaos-test.mjs --only=guard-kill --trace     # 印出機器人每個動作

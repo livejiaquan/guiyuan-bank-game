@@ -1,6 +1,6 @@
-# 保釋過場新台詞：錄音清單
+# 保釋過場台詞：錄音清單
 
-還沒錄，等使用者同意。23 句、28 個音檔（客人的句子男女各錄一份）。
+全部錄好了，語音是 AI 合成（Gemini TTS），音檔在 `public/voices/<key>.mp3`。23 句、28 個音檔（客人的句子男女各錄一份）。
 
 來源是 `src/game/bail-lines.js`。改台詞後跑 `node tools/extract_lines.mjs && node tools/voice-direction.mjs && node tools/bail-lines-doc.mjs`。
 
