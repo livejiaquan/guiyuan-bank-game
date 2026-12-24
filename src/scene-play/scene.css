@@ -8,22 +8,28 @@ body.in-scene :is(.deck-keys, #goal, #keys, #ghost, #edge, #hint, #task, #cross)
 body.in-scene .deck-keys * { pointer-events: none; }
 body.in-scene.touch #subtitle { bottom: 145px; } /* 看不到臉的人講話：字幕放在選項上面 */
 
-#sceneSay { position: absolute; left: 0; top: 0; z-index: 4; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; transition: opacity .25s linear; pointer-events: none; }
+#sceneSay { position: absolute; left: 0; top: 0; z-index: 4; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; pointer-events: none; }
 #sceneSay .say {
   position: relative; display: flex; align-items: center; gap: 9px; min-height: 48px; max-width: min(74vw, 320px); padding: 9px 18px 10px; pointer-events: auto; cursor: pointer; text-align: left;
   font: 800 18px/1.35 var(--font); color: #10382b; background: #eefaf3; border: 2.5px solid var(--form-line); border-radius: 16px 16px 16px 5px; box-shadow: 0 4px 12px rgba(0,0,0,.32);
-  animation: sayIn .22s cubic-bezier(.2,1.5,.5,1) backwards; transition: opacity .18s, transform .18s; touch-action: none; -webkit-tap-highlight-color: transparent;
+  animation: sayIn .18s ease-out; transition: transform .18s; touch-action: none; -webkit-tap-highlight-color: transparent;
 }
 #sceneSay kbd { flex: none; font: 900 14px/1 var(--mono); color: #fff; background: var(--form-line); border-radius: 4px; padding: 4px 7px; }
 #sceneSay .say:is(:hover, .cur) { background: #fff; transform: translateX(6px) scale(1.04); }
-#sceneSay .say.gone { opacity: 0; transform: scale(.9); pointer-events: none; }
+#sceneSay .say.gone { visibility: hidden; pointer-events: none; }
+#sceneSay .say:not(.mine)::before { content: ""; position: absolute; inset: -5px; } /* 兩顆中間的縫也按得到，不會漏到後面的人身上 */
+/* 最後 5 秒：底下一條紅線縮短 */
+#sceneSay.last .say:not(.mine) { border-color: #b3261c; }
+#sceneSay.last .say:not(.mine)::after { content: ""; position: absolute; left: 12px; bottom: 3px; height: 4px; border-radius: 2px; width: calc((100% - 24px) * var(--left, 1)); background: #d7141a; }
+#sceneSay.last::before { content: "再不選，就當你沒講話"; position: absolute; right: 2px; top: -27px; white-space: nowrap; font: 800 14px/1.2 var(--font); color: #fff; background: #b3261c; border-radius: 4px; padding: 3px 8px; }
+/* 有話可以選：武器、警衛那幾顆讓開，不要蓋到選項 */
+body.touch:has(#sceneSay.open:not(.talking)) :is(#wpSwitch, #wpGuard) { visibility: hidden !important; }
 #sceneSay .say.mine { pointer-events: none; background: #fff; opacity: 1; }
 /* 講出口了：變成一般的對話框，尾巴朝下（從你這邊講出來） */
-#sceneSay.talking { transition: none; }
 #sceneSay .talk { display: block; animation: sayOut .2s ease-out; border-radius: 14px; }
 #sceneSay .talk i { font-style: normal; opacity: 0; }
 #sceneSay .talk::after { content: ""; position: absolute; left: 50%; bottom: -13px; margin-left: -9px; border: solid transparent; border-width: 13px 9px 0; border-top-color: var(--form-line); }
-@keyframes sayIn { from { opacity: 0; transform: translateY(14px) scale(.8); } }
+@keyframes sayIn { from { transform: translateY(8px) scale(.94); } } /* 一出來就是實心的 */
 @keyframes sayOut { from { transform: scale(.94); } }
 
 /* 手機：靠右下、拇指的弧度裡，在「丟」的上面。不蓋到臉 */

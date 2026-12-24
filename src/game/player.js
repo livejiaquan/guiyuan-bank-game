@@ -1,6 +1,7 @@
 // 第一人稱玩家：鍵鼠／觸控輸入、走動與碰撞、自動走到目標、手部 view model。
 import * as THREE from 'three';
 import { TELLER, LOBBY, STAFF_PASS } from '../scene/branch.js';
+import { Touch } from './touch.js';
 
 const EYE = 1.62;
 const RADIUS = 0.28;
@@ -17,6 +18,7 @@ export class Player {
     this.autoTarget = null; // {pos:Vector3, look:Vector3}
     this.autoHeld = false;
     this.guideT = 0; // >0：暫時自動轉頭／走到目標（手機換步驟時用）
+    this.holdable = null; // (ndcX, ndcY) => 手指底下是不是要按著不放的東西
     this.onTap = null; // (ndcX, ndcY, clientX, clientY) => 是否點到東西
     this.enabled = false;
     this.bob = 0;
@@ -120,60 +122,20 @@ export class Player {
     dom.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('mousemove', (e) => {
       if (!this.enabled || document.pointerLockElement !== dom) return;
+      if (Math.hypot(e.movementX, e.movementY) > 2) this.mine();
       this.look(e.movementX * 0.0022, e.movementY * 0.0022);
     });
     document.addEventListener('pointerlockchange', () => {
       if (document.pointerLockElement !== dom && this.enabled && !this.isTouch) this.onAction?.('unlocked');
     });
-    // 觸控：左邊搖桿、右半邊滑動轉頭
-    const stick = document.getElementById('stick');
-    const knob = stick.querySelector('i');
-    let stickId = null, lookId = null, lx = 0, ly = 0;
-    const setStick = (x, y) => {
-      const r = stick.getBoundingClientRect();
-      let dx = (x - (r.left + r.width / 2)) / (r.width / 2), dy = (y - (r.top + r.height / 2)) / (r.height / 2);
-      const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
-      this.stick.x = dx; this.stick.y = dy;
-      knob.style.transform = `translate(${dx * 38}px, ${dy * 38}px)`;
-    };
-    stick.addEventListener('pointerdown', (e) => { stickId = e.pointerId; stick.setPointerCapture(e.pointerId); setStick(e.clientX, e.clientY); });
-    stick.addEventListener('pointermove', (e) => { if (e.pointerId === stickId) setStick(e.clientX, e.clientY); });
-    const endStick = (e) => { if (e.pointerId === stickId) { stickId = null; this.stick.x = this.stick.y = 0; knob.style.transform = ''; } };
-    stick.addEventListener('pointerup', endStick); stick.addEventListener('pointercancel', endStick);
-    let pressId = null;
-    dom.addEventListener('pointerdown', (e) => {
-      if (!this.isTouch || !this.enabled) return;
-      // 先看手指底下有沒有可以點的東西；有就操作，沒有就當成拖曳轉頭
-      const r = dom.getBoundingClientRect();
-      const nx = ((e.clientX - r.left) / r.width) * 2 - 1, ny = -((e.clientY - r.top) / r.height) * 2 + 1;
-      if (this.onTap?.(nx, ny, e.clientX, e.clientY)) { pressId = e.pointerId; return; }
-      lookId = e.pointerId; lx = e.clientX; ly = e.clientY; this.guideT = 0;
-    });
-    addEventListener('pointerup', (e) => { if (e.pointerId === pressId) { pressId = null; this.onAction?.('useRelease'); } });
-    addEventListener('pointercancel', (e) => { if (e.pointerId === pressId) { pressId = null; this.onAction?.('useRelease'); } });
-    addEventListener('pointermove', (e) => {
-      if (e.pointerId !== lookId) return;
-      this.look((e.clientX - lx) * 0.005, (e.clientY - ly) * 0.005);
-      lx = e.clientX; ly = e.clientY;
-    });
-    addEventListener('pointerup', (e) => { if (e.pointerId === lookId) lookId = null; });
-    const hold = (id, down, up) => {
-      const b = document.getElementById(id);
-      if (!b) return;
-      b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); down(); });
-      b.addEventListener('pointerup', () => up?.());
-      b.addEventListener('pointerleave', () => up?.());
-      b.addEventListener('pointercancel', () => up?.()); // iOS 被系統手勢打斷時也要放開
-    };
-    hold('tThrow', () => this.onAction?.('throw'));
-    hold('kCall', () => this.onAction?.('quick:call'));
-    hold('kMic', () => this.onAction?.('quick:mic'));
-    hold('kPause', () => this.onAction?.('quick:pause'));
-    hold('kDrawer', () => this.onAction?.('quick:drawer'));
-    hold('kShove', () => this.onAction?.('quick:shove'));
+    this.touch = new Touch(this, dom); // 手指：搖桿、滑動轉頭、點東西（touch.js）
   }
 
-  guide(sec) { this.guideT = sec; }
+  // 自動轉頭帶路。剛打中人的那幾秒先不帶（gaze），讓玩家看完他怎麼倒，時間到再帶
+  guide(sec) { if (this.gazeT > 0) this.guideLater = sec; else this.guideT = sec; }
+  gaze(sec) { this.gazeT = Math.max(this.gazeT ?? 0, sec); if (this.guideT > 0) { this.guideLater = this.guideT; this.guideT = 0; } }
+  // 玩家自己在轉視角：這一秒不搶。正在帶他看東西的（短的）直接取消；正在走去哪裡的照走，只是不轉他的頭
+  mine() { if (this.guideT < 5) this.guideT = 0; this.gazeT = Math.max(this.gazeT ?? 0, 1); }
 
   // 鏡頭小晃（被東西丟到之類）
   shake(sec = 0.35, amp = 0.05) { this.shakeT = sec; this.shakeAmp = amp * (this.calm?.() ? 0.2 : 1); }
@@ -227,6 +189,8 @@ export class Player {
       if (k.d || k.arrowright) mx += 1;
       mx += this.stick.x; mz += this.stick.y;
     }
+    if (this.touch.sliding) this.mine();
+    if (this.gazeT > 0 && (this.gazeT -= dt) <= 0 && this.guideLater) { this.guideT = this.guideLater; this.guideLater = 0; }
     if (this.guideT > 0) this.guideT -= dt;
     if (Math.hypot(this.stick.x, this.stick.y) > 0.2) this.guideT = 0;
     const auto = this.enabled && (this.keys.q || this.autoHeld || this.guideT > 0) && this.autoTarget;
@@ -235,14 +199,18 @@ export class Player {
     if (auto) {
       const tp = this.autoTarget.pos;
       const dx = tp.x - this.pos.x, dz = tp.z - this.pos.z, d = Math.hypot(dx, dz);
-      if (d > 0.08) { vx = (dx / d) * speed * Math.min(1, d * 2); vz = (dz / d) * speed * Math.min(1, d * 2); }
-      if (this.autoTarget.look) {
+      if (d > (tp.via ? 0.01 : 0.08)) { const v = Math.min(speed * (tp.via ? 1 : Math.min(1, d * 2)), d / Math.max(dt, 1e-3)); vx = (dx / d) * v; vz = (dz / d) * v; } // 轉角不用減速，也不要走過頭
+      if (this.autoTarget.look && (this.keys.q || !(this.gazeT > 0))) {
         const l = this.autoTarget.look;
         const wantYaw = Math.atan2(-(l.x - this.pos.x), -(l.z - this.pos.z));
         let dy = wantYaw - this.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-        this.yaw += dy * Math.min(1, dt * 6);
         const horiz = Math.hypot(l.x - this.pos.x, l.z - this.pos.z);
-        const wantPitch = Math.atan2(l.y - EYE, Math.max(0.3, horiz));
+        let wantPitch = Math.atan2(l.y - EYE, Math.max(0.3, horiz));
+        if (this.autoTarget.face && d < 0.3) { // 手機：不用轉到正中間，看得到、點得到就好，把他的臉留在畫面裡
+          const f = this.autoTarget.face, fy = Math.atan2(-(f.x - this.pos.x), -(f.z - this.pos.z)), fp = Math.atan2(f.y - EYE, Math.hypot(f.x - this.pos.x, f.z - this.pos.z)), C = THREE.MathUtils.clamp;
+          dy += C(Math.atan2(Math.sin(fy - wantYaw), Math.cos(fy - wantYaw)), -0.2, 0.2); wantPitch += C(fp - wantPitch, 0, 0.2);
+        }
+        this.yaw += dy * Math.min(1, dt * 6);
         this.pitch += (wantPitch - this.pitch) * Math.min(1, dt * 5);
         // 手機的短暫自動轉頭：轉到位、也不用走了就停，不要一直鎖住視角
         if (this.guideT > 0 && d < 0.1 && Math.abs(dy) < 0.03 && Math.abs(wantPitch - this.pitch) < 0.03) this.guideT = 0;
@@ -253,7 +221,8 @@ export class Player {
         mx /= Math.max(1, len); mz /= Math.max(1, len);
         const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
         vx = (mx * c + mz * s) * speed; vz = (mz * c - mx * s) * speed;
-      }
+      } else if (this.watch && this.enabled && !(this.gazeT > 0)) [vx, vz] = this.#watch(dt, speed);
+      else this.watchK = 0;
     }
     this.moving = Math.hypot(vx, vz) > 0.1;
     if (this.stunT > 0) { this.stunT -= dt; vx = vx * 0.35 + this.kx; vz = vz * 0.35 + this.kz; const f = Math.exp(-6 * dt); this.kx *= f; this.kz *= f; }
@@ -271,6 +240,21 @@ export class Player {
       if (k < 0.01 && y.t > y.hold) this.yk = null;
     }
     this.#animateHands(dt, t);
+  }
+
+  // 鏡頭輕輕帶到他臉上（eyes.js）：慢慢起步、最快每秒 130 度；已經在畫面中間附近就不動
+  #watch(dt, speed) {
+    const w = this.watch, D = w.desk, tall = this.camera.aspect < 1, x = w.at.x - this.pos.x, z = w.at.z - this.pos.z;
+    let dy = Math.atan2(-x, -z) - this.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    const dp = Math.atan2(w.at.y - EYE, Math.max(0.3, Math.hypot(x, z))) - (tall ? 0.14 : 0.04) - this.pitch; // 臉放中間偏上：下面留給選項
+    this.watchK = Math.min(1, (this.watchK ?? 0) + dt / 0.45);
+    if (tall || Math.abs(dy) > 0.16 || Math.abs(dp) > 0.16 || this.watchOn) {
+      this.watchOn = Math.abs(dy) > 0.04 || Math.abs(dp) > 0.04; // 電腦：開始帶就帶到位，免得停在邊邊
+      const k = 1 - Math.exp(-dt * 5 * this.watchK), C = THREE.MathUtils.clamp;
+      this.yaw += C(dy * k, -2.3 * dt, 2.3 * dt); this.pitch += C(dp * k, -1.6 * dt, 1.6 * dt);
+    }
+    const gx = D ? D.x - this.pos.x : 0, gz = D ? D.z - this.pos.z : 0, far = Math.hypot(gx, gz);
+    return far > 0.12 ? [gx / far * speed * Math.min(0.7, far * 2), gz / far * speed * Math.min(0.7, far * 2)] : [0, 0];
   }
 
   #animateHands(dt, t) {

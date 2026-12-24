@@ -1,0 +1,52 @@
+// 準星（或手指）底下是哪一個東西。
+// 手指比滑鼠粗：沒點準就往旁邊找一圈；疊在一起的時候，現在這一步要的那個優先（印章被麥克風的桿子擋住也點得到印章）。
+import * as THREE from 'three';
+
+const REACH = 2.5, REACH_MAN = 2.9;
+const FAT = [9, 18, 27];       // 手指：往外找幾圈（px）。27px 大約是半個指腹
+const EASY = 2;                // 不是這一步要的，只幫忙找到第幾圈
+const STRICT = /^(call|mic|shove_sign|pause_sign|gate_switch|alarm_btn|back_door|boss_bell|dm_rack|wp:.*)$/; // 點錯會出事的：要真的點在上面
+const v = new THREE.Vector3(), oc = new THREE.Vector3(), nd = new THREE.Vector2();
+
+export const idOf = (o) => { for (let q = o; q; q = q.parent) if (q.userData?.interact) return q.userData.interact.id; let id = null; o?.traverse?.((q) => { id ??= q.userData.interact?.id ?? null; }); return id; };
+const shown = (o) => { for (let q = o; q; q = q.parent) if (q.visible === false) return false; return true; }; // 拿在手上而藏起來的（印章）不能再點到
+
+function sphere(ray, c, r) {
+  oc.copy(ray.origin).sub(c);
+  const b = oc.dot(ray.direction), h = b * b - oc.lengthSq() + r * r;
+  if (h < 0) return null;
+  const t = -b - Math.sqrt(h);
+  return t > 0 ? t : null;
+}
+
+// 從畫面上這一點射出去，最近的是誰。only：只找這個 id
+function probe(s, L, x, y, only) {
+  s.ray.setFromCamera(nd.set(x, y), s.camera); s.ray.far = REACH;
+  let best = null;
+  for (const h of s.ray.intersectObjects(only ? L.objs.filter((o) => idOf(o) === only) : L.objs, true)) {
+    let o = h.object; while (o && !o.userData.interact) o = o.parent;
+    if (!o || !shown(o) || (only && o.userData.interact.id !== only)) continue;
+    best = { id: o.userData.interact.id, label: o.userData.interact.label, obj: o, dist: h.distance }; break;
+  }
+  for (const [id, p] of L.men) {
+    if (only && only !== id) continue;
+    const head = sphere(s.ray.ray, p.getHeadPosition(v), 0.34), body = sphere(s.ray.ray, v.copy(p.group.position).setY(1.0), 0.38);
+    const dist = Math.min(head ?? 99, body ?? 99);
+    if (dist < REACH_MAN && (!best || dist < best.dist)) best = { id, obj: p, dist, head: head !== null };
+  }
+  return best;
+}
+
+// want：現在這一步要點的東西（shift.want）。fat：手指點的
+export function pickAt(s, x = 0, y = 0, fat = false) {
+  s.camera.updateMatrixWorld();
+  const L = { objs: [...s.branch.interact, ...s.dynamic, ...(s.errand?.hits ?? []), ...(s.react.mayhem.loose?.() ?? [])], men: [['coworker', s.coworker]] };
+  if (s.svc?.customer.state === 'at_window') L.men.unshift(['customer', s.svc.customer.person]);
+  if (!s.bossAway) L.men.push(['boss', s.boss]);
+  if (s.errand?.npc) L.men.push(['errand', s.errand.npc.person]);
+  const hit = probe(s, L, x, y), want = s.want;
+  if (hit?.id === want && want) return hit;
+  const ring = (n, fn) => { for (let i = 0; i < n; i++) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + i * 0.4, r = fn(x + Math.cos(a) * FAT[i] * 2 / innerWidth, y + Math.sin(a) * FAT[i] * 2 / innerHeight); if (r) return r; } return null; };
+  if (want) { const w = probe(s, L, x, y, want) ?? (fat ? ring(3, (a, b) => probe(s, L, a, b, want)) : null); if (w) return w; }
+  return hit ?? (fat ? ring(EASY, (a, b) => { const h = probe(s, L, a, b); return h && !STRICT.test(h.id) ? h : null; }) : null);
+}

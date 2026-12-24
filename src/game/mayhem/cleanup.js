@@ -287,7 +287,7 @@ export class Aftermath {
     this.#panic(h.at, { loud: !!WEAPONS[h.weapon].loud, victim: c });
     this.#report();
     this.#bossLooks();
-    if (!this.guardHint) { this.guardHint = true; this.#later(2.2, () => s.hud.toast(s.player.isTouch ? '點地上的人（或右邊綠色按鈕）叫警衛處理；按住可以拖走' : '看著地上的人按 E（或按 G）叫警衛處理；按住 E 可以拖走', '', 5200)); }
+    if (!this.guardHint) { this.guardHint = true; this.#later(2.2, () => s.hud.toast(s.player.isTouch ? '點地上的人（或按綠色的「叫警衛」）叫警衛處理；按住可以拖走' : '看著地上的人按 E（或按 G）叫警衛處理；按住 E 可以拖走', '', 5200)); }
   }
 
   // 落地之後：號碼牌蓋在臉上，可以點
@@ -513,12 +513,17 @@ export class Aftermath {
   get expecting() { return this.cops.state !== 'idle'; }
   goal() {
     const cg = this.s.police.chase?.goal(); if (cg) return cg;
-    const k = this.cops, n = this.visible();
-    if (k.state === 'coming' && k.eta - this.clock <= POLICE_WARN) {
-      return { goal: n ? `警察快到了，還有 ${n} 具沒處理` : '警察快到了，地上是乾淨的', icon: '🚨', kind: 'alert', onTap: n ? () => this.callGuard(true) : null };
-    }
-    if (k.state === 'onsite' && this.s.police.present) return { goal: n ? `員警在看了，還有 ${n} 具沒處理` : '員警在巡，裝沒事', icon: '🚨', kind: 'alert', onTap: null };
-    return null;
+    const s = this.s, k = this.cops, here = s.police.present, n = this.visible();
+    if (k.state !== 'onsite' && !(k.state === 'coming' && k.eta - this.clock <= POLICE_WARN)) return null;
+    // 還沒叫警衛的：帶你走到最近那一位旁邊。警衛已經在搬、地上乾淨：不要一直佔著，讓你繼續辦客人
+    const P = s.player.pos, d = (c) => Math.hypot(c.p.group.position.x - P.x, c.p.group.position.z - P.z);
+    const todo = this.corpses.filter((c) => (c.state === 'floor' || c.state === 'fall') && !c.hidden && !c.wanted).sort((a, b) => d(a) - d(b))[0];
+    const on = here || k.state === 'onsite' ? '員警在看了' : '警察快到了';
+    if (todo) { const at = todo.p.group.position; return { goal: `${on}，還有 ${n} 具沒處理`, icon: '🚨', kind: 'alert', mark: at.clone().setY(0.45), tgt: { pos: at, look: at.clone().setY(0.3), near: 1.3 }, onTap: () => this.callGuard(true) }; }
+    if (s.svc) return null;
+    if (n) return { goal: `${on}，警衛在搬了`, icon: '🚨', kind: 'alert', onTap: null };
+    if (here) return { goal: '員警在巡，裝沒事', icon: '🚨', kind: 'alert', onTap: null };
+    return k.state === 'coming' && k.eta - this.clock < 12 && !s.crowd.waiting.length ? { goal: '警察快到了，地上是乾淨的', icon: '🚨', kind: 'alert', onTap: null } : null;
   }
   facts() { const c = this.count, used = this.w.shots ?? 0; return c.ended || used ? { ...c, shots: used, left: this.visible() } : null; }
 

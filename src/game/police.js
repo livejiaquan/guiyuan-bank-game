@@ -548,6 +548,14 @@ export class Police {
 
   // ---------- 桌上話機 ----------
   // 回傳 true 表示這通電話是打給派出所（阻詐護鈔、或有人在櫃檯咆哮）
+  // 這位客人已經請派出所來了：'coming' 在路上、'here' 人到了正在講
+  helping(svc) {
+    if (!svc?.policeAsked) return null;
+    if (this.holdSvc === svc && this.job && /assist|rowdy/.test(this.job.type)) return 'here';
+    return this.calls.some((c) => c.svc === svc) ? 'coming' : null;
+  }
+  canCall(svc) { return !svc.policeAsked && !this.holding && !this.job && !this.calls.some((c) => c.type !== 'report'); }
+
   phone(svc) {
     const s = this.s;
     if (s.phase !== 'shift' || !svc?.arrived || svc.policeAsked || this.holding) return false;

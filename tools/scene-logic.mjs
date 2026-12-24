@@ -22,7 +22,7 @@ class Person {
 const parts = {
   Rig: class { constructor(s, p) { this.who = p; } shot(c, vol, other) { this.who = other ?? this.who; } tick() {} release() {} back() { return true; } drop() {} },
   Mix: class { constructor(s) { this.s = s; s.mix = 1; } line() {} tick() {} dispose() { this.s.mix = 0; } },
-  Choices: class { constructor() { this.open = false; } show() { this.open = true; } fade() {} chosen() { this.open = false; } clear() { this.open = false; } tick() {} dispose() {} speak() {} started() {} },
+  Choices: class { constructor() { this.open = false; } show() { this.open = true; } left() {} chosen() { this.open = false; } clear() { this.open = false; } tick() {} dispose() {} speak() {} started() {} },
 };
 function world() {
   const said = [], s = {
@@ -41,6 +41,7 @@ function world() {
     leave(c) { c.state = 'leaving'; this.remove(c); }, requeue(c) { c.state = 'waiting'; c.back = true; },
   };
   for (const v of ['f', 'm']) { const c = s.crowd.make({ arch: 'uncle', look: { female: v === 'f' } }, 'waiting'); c.pos.set(v === 'f' ? 1.5 : -1.5, 0, -6); }
+  s.audio = { play() {} };
   s.voice = { stop() {}, late() {}, play(o) { said.push(o); return 0.3; }, say(o) { return this.director.add(o); }, count: () => 0 };
   s.director = new Director(s);
   const k = { parts, newStaff() { const w = s.trainee = { person: new Person(), path: [], go: (p, cb) => go(w, p, () => { w.person.group.position.copy(p.at(-1)); cb(); }) }; return w; }, dropStaff() { s.trainee = null; }, callNext() { const c = s.crowd.list.find((x) => x.number === -1); s.svc = { customer: c, arrived: true }; c.state = 'called'; }, endService({ stay } = {}) { const c = s.svc?.customer; s.svc = null; if (c && !stay) s.crowd.leave(c); }, bossReturn() { s.bossState = 'office'; } };
@@ -56,7 +57,7 @@ function play(d, plan, { act = null, cut = false } = {}) {
   const { s, k, said } = world(); let out = null, n = 0, seen = -1, acted = false;
   const staff = d.with ? callStaff(s, k, d, true) : d.cast.npc.staff ? callTrainee(s, k, d, true) : null; if ((d.with || d.cast.npc?.staff) && !staff) return { out: '同事沒來' };
   const P = s.sceneplay = new ScenePlay(s, k, d, staff, (o) => { out = o; });
-  for (let i = 0; i < 4000 && out === null; i++) {
+  for (let i = 0; i < 12000 && out === null; i++) {
     s.step(); if (out !== null) break;
     if (act && !acted && P.phase === 'choose') { acted = true; act(P, s); continue; }
     if (cut && P.phase === 'line' && P.choices?.open && !acted) { acted = true; P.pick(0); }

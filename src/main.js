@@ -39,6 +39,7 @@ const audio = new GameAudio();
 const voice = new VoicePlayer(audio);
 const deck = new EventDeck();
 const player = new Player(camera, canvas, branch.colliders);
+player.touch.button('goal', () => hud.goalTap?.()); // 便利貼：點了自動走過去
 const projectiles = new Projectiles(scene);
 const money = new MoneyRain(scene);
 let crowd = null, shift = null, Shift = null;

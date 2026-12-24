@@ -203,7 +203,7 @@ export class Hud {
     const box = $('task');
     if (!svc) { box.classList.add('hidden'); return; }
     box.classList.remove('hidden');
-    delete $('taskSteps').dataset.audit;
+    if ($('taskSteps').dataset.audit) { delete $('taskSteps').dataset.audit; document.querySelector('#kCall span').textContent = '叫號'; }
     const e = svc.event;
     $('taskNo').textContent = 'A' + svc.customer.number;
     $('taskWho').textContent = bizOf(e);
@@ -233,7 +233,6 @@ export class Hud {
   goal(text, icon = '', kind = '', onTap = null) {
     const g = $('goal');
     this.goalTap = onTap;
-    if (!g.dataset.wired) { g.dataset.wired = 1; g.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.goalTap?.(); }); }
     if (!text) { g.classList.add('hidden'); this.goalText = null; return; }
     const key = text + kind + (onTap ? 't' : '');
     if (this.goalText === key) return;
@@ -278,7 +277,8 @@ export class Hud {
     const steps = $('taskSteps');
     if (!steps.dataset.audit) { // 每一格都會進來，內容只放一次
       steps.dataset.audit = 1; steps.classList.remove('more'); steps.scrollLeft = 0;
-      steps.innerHTML = `<span class="step now">找出差額</span><span class="step">地板、櫃檯下、垃圾桶</span>`;
+      steps.innerHTML = `<span class="step now">找出差額</span><span class="step">不找了：按${document.body.classList.contains('touch') ? '「不找了」' : ' 1'}</span>`;
+      document.querySelector('#kCall span').textContent = '不找了';
     }
     const b = $('taskBadge'); b.className = 'safe'; b.textContent = where ? where : '';
   }

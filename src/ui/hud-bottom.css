@@ -146,3 +146,6 @@ body.touch #keys { display: none; }
 @media (max-width: 740px) and (max-height: 700px) {
   #subText { -webkit-line-clamp: 3; }
 }
+/* 手機：現在該按「叫號」 */
+body.touch #kCall.next { outline: 3px solid #ffd21f; outline-offset: 1px; animation: callNext 1.2s ease-in-out infinite; }
+@keyframes callNext { 50% { outline-color: rgba(255, 210, 31, .25); } }

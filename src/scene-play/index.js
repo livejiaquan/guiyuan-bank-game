@@ -31,6 +31,7 @@ export async function playScene(shift, kit, id, { person = null, place = false }
   // with：對手是同事。請假、正在忙、或午休那段你不在茶水間，就先不演
   let staff = null;
   if (def.with) { staff = callStaff(shift, kit, def, place); if (!staff) return 'busy'; }
+  if (!def.with && !place && shift.away) return 'busy'; // 客人在 3 號窗口演：你人要在
   if (def.cast.npc?.staff) { staff = callTrainee(shift, kit, def, place); if (!staff) return 'busy'; } // 新進行員：站在櫃檯裡你旁邊
   return new Promise((done) => { shift.sceneplay = new ScenePlay(shift, kit, def, staff ?? person, done); shift.sceneplay.voices = voices; voices.node(def.start); });
 }

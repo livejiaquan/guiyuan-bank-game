@@ -270,7 +270,7 @@ export function buildBranch(scene) {
   calc.castShadow = true; desk.add(calc);
 
   // 鵝頸廣播麥克風（含金屬防震底座、ON-AIR 紅燈、彎曲鵝頸與防風海綿頭）
-  const mic = new THREE.Group(); mic.position.set(X - 0.42, top + 0.005, 0.49); desk.add(mic);
+  const mic = new THREE.Group(); mic.position.set(X - 0.71, top + 0.005, 0.08); mic.rotation.y = 0.62; desk.add(mic); // 印章後面、點鈔機旁邊：以前在印章前面，桿子擋住核准章
   const micBase = new THREE.Mesh(new RoundedBoxGeometry(0.125, 0.032, 0.145, 2, 0.01), std(0x1b1f24, 0.38, 0.3)); micBase.position.y = 0.016; micBase.castShadow = true; mic.add(micBase);
   const micBtn = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.01, 0.032), std(0xff2a2a, 0.3, 0, { emissive: 0x770000 })); micBtn.position.set(0, 0.035, 0.036); mic.add(micBtn);
   const micStem = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.23, 10), M.steel); micStem.position.set(0, 0.135, -0.028); micStem.rotation.x = -0.32; mic.add(micStem);
@@ -354,7 +354,7 @@ export function buildBranch(scene) {
   const pause = mk(new THREE.BoxGeometry(0.30, 0.135, 0.028), new THREE.MeshStandardMaterial({ map: pauseTex, roughness: 0.45 }), 1.0, top + 0.068, 0.09, 'pause_sign', '「暫停受理」牌', { ry: 0.25 });
   anchors.pauseSign = pause;
   anchors.pauseHome = { pos: pause.position.clone(), ry: 0.25 };
-  anchors.pauseOut = { pos: new THREE.Vector3(X + 0.02, top + 0.068, -0.3), ry: 0 };
+  anchors.pauseOut = { pos: new THREE.Vector3(X - 0.44, top + 0.068, -0.3), ry: 0.12 }; // 偏左：立在正中間會擋住窗口的人和你的選項
 
   // 現金抽屜（含鑰匙孔與金屬把手）
   const drawer = mk(new THREE.BoxGeometry(0.52, 0.13, 0.045), M.darkSteel, 0.15, COUNTER_TOP - 0.11, 0.61, 'drawer', '拉開出納現金抽屜');
