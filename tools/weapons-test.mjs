@@ -290,6 +290,7 @@ if (want('cart')) jobs.push((async () => {
     out.hidden = b.hidden && b.state === 'floor'; out.afterHide = A.pending();
     // 其他的叫警衛：按一次全部排進去
     dispatchEvent(new KeyboardEvent('keydown', { key: 'g' }));
+    A.debug('eta', 300); // 這組只看警衛：放倒 5 位員警十幾秒就到，站著不動會被帶走，保釋會把現場清空（員警到場在第 4 組測）
     let t = 0; while (t < 120 && (A.job || A.pending())) { g.advance(0.5); t += 0.5; }
     out.sec = t; out.left = A.pending(); out.kept = A.count.kept; out.jobs = A.jobLog ?? []; out.wet = A.wet.length; out.stillHidden = A.corpses.length === 1 && A.corpses[0].hidden;
     out.guardHome = Math.hypot(s.guard.group.position.x - 3.3, s.guard.group.position.z + 12.7) < 0.5 && !s.react.guardBusy;
