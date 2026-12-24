@@ -104,7 +104,7 @@ export class VoicePlayer {
     const seconds = this.manifest[key]?.seconds ?? guessSeconds(text);
     this.subtitle?.(name, o.display ?? text, seconds, o);
     const turn = this.turn = {}; // 音檔還在抓的時候換人講了：這句就不播
-    const tts = () => { if (this.turn === turn) this.#fallback(mutes ? o.display.replace(/（叮咚）$/, '').replace(/（叮咚）/g, '，') : text, person, seconds, mutes); };
+    const tts = () => { if (this.turn === turn) this.#fallback(mutes ? o.display.replace(/（叮咚）$/, '').replace(/（叮咚）/g, '，') : text, person, seconds, mutes, o.started); };
     if (this.audio.ctx && this.manifest[key]) this.buffer(key).then((buf) => { if (this.turn === turn) this.#playBuffer(buf, person, at, mutes, o.started); }).catch(tts);
     else tts();
     return seconds;
@@ -136,16 +136,17 @@ export class VoicePlayer {
     this.current = cur;
     src.onended = () => { if (this.current === cur) { person?.setMouth?.(0); this.current = null; } };
     src.start();
+    started?.(); // 總管：動作和對話框從這一刻開始
     person?.hear?.(buf); // 手勢的重音對準這段錄音
-    started?.();
   }
 
   // 蓋住髒話的叫號聲
   #ring(mutes = []) { for (const [a] of mutes) this.bells.push(setTimeout(() => this.audio.play('dingdong', { volume: 0.8 }), a * 1000)); }
 
-  #fallback(text, person, seconds, mutes) {
+  #fallback(text, person, seconds, mutes, started) {
     const cur = { person, fake: true, t: 0, seconds };
     this.current = cur;
+    started?.();
     const done = () => { if (this.current === cur) { person?.setMouth?.(0); this.current = null; } };
     this.#ring(mutes);
     text = aloud(text);

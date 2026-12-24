@@ -4,7 +4,7 @@
 //   窗口那位客人在畫面外、沒有人的聲音（你、手機那頭）、或怎麼排都會擋到按鍵 → 走下方字幕
 // 同時最多 3 個（手機 2 個）：正在講的 > 窗口客人 > 罵你的 > 近的 > 遠的。還在排隊等開口的人頭上是小小的「…」。
 import * as THREE from 'three';
-import { PREF } from './director.js';
+import { LATE, PREF } from './director.js';
 
 const FAR = 9; // 超過幾公尺的路人只剩「…」
 const PAD = 8, TAIL = 11, HOLD = 0.3;
@@ -104,6 +104,7 @@ export class Bubbles {
     this.list.sort((a, b) => a.rank - b.rank);
     let n = 0;
     for (const b of this.list) {
+      if (!b.dots && !b.line.sounding && d.now - b.line.t0 < LATE) continue; // 還沒出聲：等一下聲音
       let at = null, mode = 'hide';
       if (n < this.max) {
         const on = b.p.front && b.p.x > -10 && b.p.x < W + 10 && b.p.y > 0 && b.p.y < H;
