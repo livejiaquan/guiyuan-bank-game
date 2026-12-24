@@ -1012,8 +1012,8 @@ export class Reactions {
   caught(c, flaw) {
     const name = this.#name(c);
     c.person.setExpression('shocked');
-    this.ledger.log('reject', flaw === 'supermarket' ? `${name} 拿超市會員卡當證件，被你退件` : `${name} 的憑條金額有塗改，被你退件`, { who: name });
-    this.#say(c.person, name, this.daily?.caught(c, flaw) ?? pickOne(CAUGHT[flaw] ?? CAUGHT.scribble));
+    this.ledger.log('reject', flaw === 'supermarket' ? `${name} 拿超市會員卡當證件，被你退件` : flaw === 'typo' ? `${name} 的單子寫錯一個字，被你看出來，請他重寫` : `${name} 的憑條金額有塗改，被你退件`, { who: name });
+    this.#say(c.person, name, this.daily?.caught(c, flaw) ?? flaw === 'typo' ? '就寫錯一個字而已……好啦我重寫。' : pickOne(CAUGHT[flaw] ?? CAUGHT.scribble));
     act(c.person, 'sigh', 'shrug');
   }
 

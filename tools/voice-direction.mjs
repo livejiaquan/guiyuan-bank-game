@@ -14,7 +14,7 @@ import { BAIL_LINES } from '../src/game/bail-lines.js';
 import { openingLineFor, askReplyFor } from '../src/game/events.js';
 
 const read = (p) => JSON.parse(fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8'));
-const LINES = read('src/data/lines.json'), SPOKEN = read('src/data/spoken.json'), MANIFEST = read('public/voices/manifest.json'), EVENTS = read('public/data/events.json').events;
+const LINES = read('src/data/lines.json'), SPOKEN = read('src/data/spoken.json'), MANIFEST = read('public/voices/manifest.json'), { dressAll } = await import('../src/game/casebook.js'), { warmUp } = await import('../src/game/daily-people.js'), EVENTS = dressAll(warmUp(read('public/data/events.json').events));
 
 const NOTES = read('tools/voice-notes.json'), personas = NOTES.personas;
 const HOW = {
@@ -41,7 +41,7 @@ const table = new Map(); // 台詞 → [{ path, arch }]
   if (typeof v === 'string') { if (!table.has(v)) table.set(v, []); table.get(v).push({ path, arch: path.match(new RegExp(`\\.(${ARCH})(?=\\.|$)(?!\\.by)`))?.[1] }); }
   else if (v && typeof v === 'object') for (const k in v) if (!['log', 'text', 'police', 'via', 'v', 'id'].includes(k) && !(k === 'face' && typeof v[k] === 'string')) walk(v[k], path ? `${path}.${k}` : k);
 })({ HIT: T.HIT, HURT: T.HURT, ROAST: T.ROAST, REJECT: T.REJECT, CAUGHT: T.CAUGHT, CATCH: T.CATCH, DM: T.DM, STAFF: T.STAFF, ARRIVAL: T.ARRIVAL, LINES: T.LINES }, '');
-const EMO = { 聲音越來越大: ['angry', 2], 小聲但很急: ['whisper', 2], 一臉不耐煩: ['complain', 2], 裝沒事: ['neutral', 1], 笑得很客氣但很堅持: ['polite', 2], 快哭出來: ['plead', 3], 眼眶紅紅的: ['plead', 2], 理直氣壯: ['smug', 2] };
+const EMO = { 開心: ['cheerful', 1], 平常: ['neutral', 1], 客氣: ['polite', 1], 有點緊張: ['whisper', 1], 聲音越來越大: ['angry', 2], 小聲但很急: ['whisper', 2], 一臉不耐煩: ['complain', 2], 裝沒事: ['neutral', 1], 笑得很客氣但很堅持: ['polite', 2], 快哭出來: ['plead', 3], 眼眶紅紅的: ['plead', 2], 理直氣壯: ['smug', 2] };
 const events = new Map(); // 開場白、問用途的回答 → 講這句的客人
 for (const e of EVENTS) for (const t of [openingLineFor(e), askReplyFor(e)]) if (t) { if (!events.has(t)) events.set(t, []); events.get(t).push(e); }
 

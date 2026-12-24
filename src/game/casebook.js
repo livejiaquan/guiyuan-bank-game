@@ -1,0 +1,121 @@
+// 案件簿：一位客人一份資料。他講的話決定單子、金額、餘額、步驟、你問他的時候怎麼答、是什麼脾氣。
+// 事件庫的人物、脾氣、金額原本是隨機配的（說刷本子、單子卻是外匯 12 萬），載入時在這裡重新配成同一件事；檔案本身不動。
+// 做法參考 Papers, Please：同一個人的每一份文件講的是同一件事，對不起來的時候就是真的有問題。
+// 金額的規則：領錢、匯款的，戶頭裡一定比單子多；開戶、掛失、刷本子的不寫金額；餘額只剩幾百塊的只來吵手續費。
+// TODO(待真櫃員校對)：各業務的名稱和步驟順序是遊戲化簡化版。
+import { openingLineFor, askReplyFor } from './events.js';
+
+const LOUD = '聲音越來越大', SURE = '理直氣壯', BORED = '一臉不耐煩', RUSH = '小聲但很急', FIRM = '笑得很客氣但很堅持', COOL = '裝沒事', TEAR = '眼眶紅紅的', CRY = '快哭出來';
+const HOT = [LOUD, SURE, BORED];
+export const isHot = (emo) => HOT.includes(emo);
+
+const WHY = '問那麼多幹嘛？錢是我的又不是你的，金管會規定？金管會幾號你叫他跟我講！', BILLS = '繳卡費跟房租啦，確認完了沒？手腳快一點好不好！', HOME = '買東西給家裡用的啦，沒問題就快點幫我蓋章！';
+const RENO = '唉唷就跟你說買裝潢材料了嘛，群組助理叫我絕對不能講投資兩個字……啊不是啦！', LOVE = '對方是聯合國駐軍工程師啦，他說匯完這筆就會飛來台灣娶我了！';
+
+// key 同一班只會來一次　type 同一類的不連著來、一班有上限　money 單子上的金額（沒寫＝用事件的；'' ＝不寫）
+// moods 講這句話的人可能的脾氣（事件配的不在裡面就換掉）　soft 需要保護的人講同一句的脾氣　calm 他自己說了不急：不會等一下又來催
+// roast 用廣播講他的時候唸哪一句（events.js 的 ROASTS）　broke 餘額只剩幾百塊
+const CASES = [
+  // 奧客
+  [/趕高鐵/, { key: 'train', biz: '繳費', money: ['3,480', '2,160', '5,200'], steps: 'ask computer stamp', ask: BILLS, moods: [SURE, BORED], roast: 0 }],
+  [/三點半鐵門/, { key: 'close', biz: '提款', money: ['20,000', '35,000'], steps: 'id count stamp give', moods: HOT, roast: 1 }],
+  [/抽號碼牌等超久/, { key: 'slow', biz: '匯款', money: ['8,500', '12,600'], steps: 'ask computer stamp', ask: HOME, moods: HOT, roast: 0 }],
+  [/不用帶證件/, { key: 'noid', type: 'id', biz: '提款', money: ['15,000', '30,000'], steps: 'computer stamp', moods: [LOUD, SURE], soft: [FIRM], roast: 2 }],
+  [/三十塊手續費/, { key: 'fee30', type: 'fee', biz: '手續費', money: '', steps: 'id computer stamp', moods: HOT, broke: true }],
+  [/高爾夫/, { key: 'fee15', type: 'fee', biz: '跨行匯款', money: '', steps: 'id computer stamp', moods: [SURE, BORED], broke: true }],
+  [/美金匯率/, { key: 'rate', biz: '換美金', money: ['30,000', '60,000'], steps: 'id computer count give', moods: HOT }],
+  [/豬公零錢/, { key: 'pig', type: 'coin', biz: '硬幣存款', money: ['8,640', '5,370'], steps: 'count drawer give', moods: [FIRM, COOL] }],
+  [/全新百元鈔/, { key: 'fresh', type: 'coin', biz: '換新鈔', money: ['3 萬', '5 萬', '8 萬', '12 萬', '30 萬'], steps: 'count drawer give', moods: [SURE, BORED] }],
+  [/多一張一千塊/, { key: 'extra', type: 'coin', biz: '存款', money: ['99,000', '46,000'], steps: 'count stamp give', moods: [LOUD, SURE] }],
+  [/為什麼要雙證件/, { key: 'twoid', type: 'id', biz: '變更資料', money: '', steps: 'id stamp computer', moods: HOT, roast: 2 }],
+  [/民國八十年/, { key: 'seal', type: 'id', biz: '變更印鑑', money: '', steps: 'id stamp computer', moods: [LOUD, BORED] }],
+  [/錯三次/, { key: 'pin', type: 'id', biz: '提款卡解鎖', money: '', steps: 'id computer stamp', moods: [LOUD, SURE] }],
+  // 該不該辦看他講的話（verdict.js）
+  [/借他收/, { key: 'lend', type: 'acct', biz: '開戶', money: '', steps: 'id computer stamp', moods: [SURE, BORED], soft: [COOL], fresh: true }],
+  [/變警示/, { key: 'frozen', type: 'acct', biz: '帳戶查詢', money: '', steps: 'id computer stamp', moods: [LOUD, RUSH, CRY], tag: '!警示帳戶' }],
+  [/兄弟姊妹簽名/, { key: 'will', type: 'estate', biz: '繼承', money: '', steps: 'id computer stamp', moods: [TEAR, CRY] }],
+  [/除戶謄本/, { key: 'will2', type: 'estate', biz: '繼承', money: '', steps: 'id computer stamp', moods: [LOUD, BORED], soft: [TEAR] }],
+  // 好講話的
+  [/買菜穿拖鞋/, { key: 'slipper', biz: '存款', steps: 'id count stamp give', moods: [FIRM, COOL], calm: true, rich: true }],
+  [/單子我有先寫好/, { key: 'ready', biz: '匯款', money: ['6,300', '9,800', '15,000'], steps: 'id computer stamp', moods: [FIRM, COOL], calm: true }],
+  [/先喝口水/, { key: 'water', biz: '存摺', money: '', steps: 'passbook give', moods: [FIRM, COOL], calm: true }],
+  [/兩分鐘就好/, { key: 'small', biz: '繳費', money: ['860', '1,240'], steps: 'computer stamp give', moods: [FIRM, COOL, RUSH] }],
+  [/輪流去吃飯/, { key: 'lunch', biz: '提款', money: ['2,000', '5,000'], steps: 'id count give', moods: [FIRM, COOL], calm: true }],
+  [/皺掉了/, { key: 'crumple', biz: '存款', money: ['3,000', '7,500'], steps: 'id stamp give', moods: [COOL, FIRM, RUSH] }],
+  [/老人年金/, { key: 'pension', biz: '存摺', money: '', steps: 'passbook give', moods: [COOL, FIRM], calm: true }],
+  [/阿嬤不急/, { key: 'eaten', biz: '提款', money: ['3,000', '2,000'], steps: 'id count give', moods: [COOL, FIRM], calm: true }],
+  // 台詞裡有金額的，只用兩種聲音都錄過的那幾個（gma：阿嬤錄過的）
+  // 正在被騙的：講的話是對方教的，破綻是他自己講出來的。不笑他
+  [/裝潢啦|買車……/, { key: 'reno', biz: '提款', money: ['3 萬', '5 萬', '12 萬', '49 萬', '50 萬', '55 萬', '160 萬'], gma: ['3 萬'], ask: RENO, moods: [BORED, COOL, RUSH, TEAR] }],
+  [/還我朋友/, { key: 'friend', biz: '匯款', money: ['3 萬', '30 萬', '49 萬', '100 萬'], ask: WHY, moods: [BORED, FIRM, COOL, RUSH] }],
+  [/喂老師/, { key: 'teacher', biz: '匯款', money: ['55 萬', '200 萬'], ask: '老師說你會問，叫我說是買房子。……啊，這句他說不能講。', moods: [RUSH, COOL, BORED] }],
+  [/定存解掉/, { key: 'fund', biz: '定存解約', money: ['12 萬', '30 萬', '49 萬', '55 萬', '70 萬'], gma: ['200 萬'], ask: '群組裡大家都賺到了，只有我還沒有。你不要擋我啦。', moods: [RUSH, SURE, FIRM] }],
+  [/獲利稅金/, { key: 'tax', biz: '匯款', money: ['16 萬', '20 萬', '160 萬'], ask: '他說這次繳完就真的能領了。上次也是這樣說……可是這次他有發誓。', moods: [RUSH, FIRM, TEAR] }],
+  [/包裹卡/, { key: 'parcel', biz: '匯款', money: ['12 萬', '16 萬', '100 萬', '160 萬'], ask: '海關自己加我好友的，大頭貼就是一艘船，還會有錯嗎？', moods: [RUSH, CRY, COOL] }],
+  [/未婚夫/, { key: 'love', biz: '匯款', money: ['30 萬'], ask: LOVE, moods: [FIRM, RUSH, TEAR] }],
+  [/不能跟銀行行員講/, { key: 'hush', biz: '匯款', money: ['5 萬', '16 萬', '30 萬', '49 萬', '55 萬', '160 萬'], gma: ['20 萬', '55 萬'], ask: '檢察官說偵查不公開，叫我不能告訴你。……我是不是告訴你了？', moods: [RUSH, CRY, COOL] }],
+];
+export const CASE = Object.fromEntries(CASES.map(([, c]) => [c.key, c]));
+
+const pick = (arr, key) => { let h = 2166136261; for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619); return arr[(h >>> 0) % arr.length]; };
+export const dollars = (t) => { const m = /([\d,.]+)\s*(萬)?/.exec(t ?? ''); return m ? parseFloat(m[1].replace(/,/g, '')) * (m[2] ? 10000 : 1) : 0; };
+const comma = (n) => Math.round(n).toLocaleString('en-US');
+
+// 戶頭：領錢、匯款一定夠；零頭看人，同一個人每次看都一樣
+function account(c, amount, e) {
+  const n = dollars(amount), k = `${e.id}:bal`;
+  if (c.fresh) return { balance: '－（還沒有開戶）', tag: '往來等級：新客戶', vip: false, brokeBully: false };
+  if (c.broke) { const bal = pick(['NT$ 368', 'NT$ 142', 'NT$ 87', 'NT$ 520'], k); return { balance: `${bal}（含活存息 $1）`, tag: '往來等級：一般戶', vip: false, brokeBully: true, rawBal: bal }; }
+  if (c.rich || e.who === '真・大戶') return { balance: `NT$ ${pick(['84,260,000', '128,500,000', '56,900,000'], k)}`, tag: '往來等級：VIP', vip: true, brokeBully: false };
+  const room = pick([1.35, 1.8, 2.6, 4.2], k), base = pick([18640, 42950, 61200, 91230, 186450], `${k}2`);
+  return { balance: `NT$ ${comma(Math.max(base, n * room + (base % 7919)))}`, tag: c.tag ?? (e.cat === '關懷提問與阻詐' ? '!警示：近期異常大額提匯' : e.arch === 'grandma' ? '往來等級：定存戶' : '往來等級：一般戶'), vip: false, brokeBully: false };
+}
+
+// 需要保護的人（長輩、移工、帶小孩的……）不會來罵人：原本配到罵人的話就換成好講話的
+const KIND = ['辛苦你們了今天人這麼多，單子我有先寫好，你看哪裡要補章跟我說。', '不好意思，我這個不急，你先喝口水，等一下再幫我看就好。', '我的事情很小，兩分鐘就好，不會耽誤後面的人。', '今天人好多喔，你們有輪流去吃飯嗎？我這個簡單，慢慢來。', '我號碼牌捏到都皺掉了，你看得懂嗎？麻煩你了喔。'];
+const caseOf = (open) => CASES.find(([re]) => re.test(open ?? ''))?.[1];
+
+export function dress(e) {
+  if (e.cas || e.visitor || e.arch === 'rusher' && !e.cat) return e;
+  if (PLAIN.has(e.kind) && e.open) { // 日常的客人自己有台詞：只補戶頭
+    const biz = e.biz ?? '', c = { fresh: /開戶/.test(biz), rich: e.who === '真・大戶' };
+    return { ...e, cas: e.id, type: c.fresh ? 'acct' : undefined, acct: account(c, e.amount, e) };
+  }
+  let open = openingLineFor(e), c = caseOf(open);
+  const moods = () => (e.protected ? c.soft ?? c.moods.filter((m) => !isHot(m)) : c.moods);
+  if (c && e.protected && !moods().length) { open = pick(e.arch === 'rusher' ? KIND.slice(2, 3) : KIND, e.id); c = caseOf(open); }
+  if (!c) return e;
+  const l = moods(), emo = e.kind || l.includes(e.emo) ? e.emo : pick(l, `${e.id}:emo`);
+  const sums = (e.arch === 'grandma' && c.gma) || c.money, money = sums === undefined ? e.amount : sums && pick(sums, `${e.id}:amt`);
+  if (/\d 萬/.test(open)) open = openingLineFor({ ...e, open: undefined, amount: money });
+  return { ...e, open, emo, cas: c.key, type: c.type ?? (e.cat === '關懷提問與阻詐' ? 'care' : undefined), biz: c.biz, amount: money, steps: c.steps ? c.steps.split(' ') : e.steps, ask: c.ask ?? askReplyFor(e), calm: !!c.calm, roast: c.roast, acct: account(c, money, e), ...(c.key === 'love' && { look: { ...e.look, female: true } }) };
+}
+const PLAIN = new Set(['normal', 'angel', 'invest']);
+export const dressAll = (events) => events.map(dress);
+
+// ---------- 單子上寫什麼（畫在 paper.js）----------
+export const NAME = '林大明'; // 證件、存摺上印的（characters/atlas.js 那張圖）
+const WRONG = ['林太明', '林大朋', '休大明', '林大明明'];
+const DIGIT = '零壹貳參肆伍陸柒捌玖', UNIT = ['', '拾', '佰', '仟'];
+// 28400 → 貳萬捌仟肆佰圓整
+export function words(n) {
+  if (!n) return '零圓整';
+  const four = (v) => { let out = '', gap = false; for (let i = 3; i >= 0; i--) { const d = Math.floor(v / 10 ** i) % 10; if (d) { out += (gap && out ? '零' : '') + DIGIT[d] + UNIT[i]; gap = false; } else gap = true; } return out; };
+  const parts = [[1e8, '億'], [1e4, '萬'], [1, '']]; let out = '', rest = Math.round(n), prev = 0;
+  for (const [base, u] of parts) { const v = Math.floor(rest / base); rest %= base; if (v) { out += (prev && v < 1000 ? '零' : '') + four(v) + u; prev = 1; } }
+  return `${out}圓整`;
+}
+const swap = (n) => { const s = String(n), i = [...s].findIndex((ch, k) => k + 1 < s.length && ch !== s[k + 1] && (k || s[k + 1] !== '0')); return i < 0 ? n * 10 : +(s.slice(0, i) + s[i + 1] + s[i] + s.slice(i + 2)); }; // 28400 → 82400
+
+// 這位的單子寫什麼。wrong：寫錯一個字的那種
+export function paperOf({ biz, amount, wrong = false, scribble = false }) {
+  const n = dollars(amount), slip = wrong && n >= 100 && Math.random() < 0.4;
+  const name = wrong && !slip ? WRONG[Math.floor(Math.random() * WRONG.length)] : NAME, sum = slip ? swap(n) : n;
+  return { biz, name, sum, was: scribble && words(sum).replace('圓整', ''), wrong: wrong && (slip ? `單子寫 ${sum.toLocaleString('en-US')}，螢幕是 ${n.toLocaleString('en-US')}` : `單子寫「${name}」，證件是「${NAME}」`), label: `${name}${sum ? '・' + sum.toLocaleString('en-US') : ''}` };
+}
+
+// 對手戲演完，人還在窗口：他演的那件事已經講完了，單子上不要冒出別的金額和開場白
+export const plain = (e) => ({ ...e, scene: true, open: undefined, ask: undefined, steps: ['id', 'computer', 'stamp'], roast: undefined, cas: undefined, type: undefined, biz: '臨櫃業務', amount: '', calm: false, acct: { balance: 'NT$ 1,268,400', tag: '往來等級：一般戶', vip: false, brokeBully: false } });
+
+// 同一班同一類最多幾位（開戶的已經含第一次開戶的學生）
+export const LIMIT = { acct: 2, id: 2, fee: 1, coin: 2, estate: 1, care: 4 };

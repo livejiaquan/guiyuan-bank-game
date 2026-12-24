@@ -1,5 +1,6 @@
 // HTML 疊層：時鐘、號碼單、字幕、提示、面板、開場群組訊息、下班日報。沒有量表、沒有分數。
 import { FONT } from '../scene/textures.js';
+import { TODAY } from '../game/today.js';
 import { STEP_DEFS, bizOf, amountOf } from '../game/events.js';
 import { fmtClock } from '../game/ledger.js';
 
@@ -172,7 +173,7 @@ export function memoText(f) {
 }
 
 // 日報上蓋的日期章（民國年）
-const rocDate = (d = new Date()) => `${d.getFullYear() - 1911}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+const rocDate = () => TODAY.roc.replaceAll('/', '.'); // 遊戲裡的今天，不是玩家電腦上的日期
 const SERIF = '"Songti TC","Noto Serif TC","Noto Serif CJK TC","PMingLiU",serif';
 
 export class Hud {

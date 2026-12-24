@@ -15,7 +15,7 @@ if (LOW) setAtlasScale(0.75); // 省電模式：人物貼圖 2048 → 1536，顯
 // 這樣大廳裡才有一個會把東西接住丟回來的人。
 const DELIVERY_CATS = ['硬幣換鈔與現金', '存提匯款與票據', '奧客台詞與排隊', '證件印章與密碼'];
 export function recastDelivery(event, force = false) {
-  if (!event || event.protected || event.visitor || event.kind || event.back) return event; // back：回來的是同一個人
+  if (!event || event.protected || event.visitor || event.kind || event.back || event.cas === 'slipper') return event; // back：回來的是同一個人；slipper：他說自己剛買菜穿拖鞋
   if (!force && (!['student', 'uncle', 'office'].includes(event.arch) || !DELIVERY_CATS.includes(event.cat) || /眼眶|快哭/.test(event.emo ?? '') || Math.random() > 0.14)) return event;
   return { ...event, arch: 'delivery', who: '外送員' };
 }
@@ -97,7 +97,8 @@ export class Customer {
       for (const name of this.goods) this.person.carry(name, hold);
       if (!hold && this.goods.length) this.person.nudge('armL', -5, 0, 0);
     }
-    if (this.path.length) this.#walk(dt, g);
+    if (this.path.length && this.#behind(dt, g)) { this.v = 0; if (this.person.action === 'walk') this.person.setAction('idle'); }
+    else if (this.path.length) { if (this.heldT > 0 && this.person.action === 'idle') this.person.setAction('walk'); this.#walk(dt, g); }
     else {
       this.v = 0;
       this.#wait(dt, g);
@@ -107,6 +108,14 @@ export class Customer {
       g.rotation.y += turn(g.rotation.y, this.targetYaw) * Math.min(1, dt * 9);
     }
     this.person.update(dt, t);
+  }
+
+  // 被叫到了、前一位還沒離開窗口：停在他後面一步等，不要疊上去。最多等 5 秒（他可能倒在那裡了）
+  #behind(dt, g) {
+    if (this.state !== 'called' || !this.crowd || (this.heldT ?? 0) > 5) return false;
+    const w = this.crowd.branch.anchors.custSpot, d = Math.hypot(g.position.x - w.x, g.position.z - w.z);
+    if (d > 2.1 || d < 0.9 || !this.crowd.list.some((o) => o !== this && !o.dead && /^(leaving|leaving_out|at_window)$/.test(o.state) && Math.hypot(o.pos.x - w.x, o.pos.z - w.z) < 0.8)) return false;
+    this.heldT = (this.heldT ?? 0) + dt; return true;
   }
 
   // 沿著路線走（走法在 walk.js，跟行員共用）：客人另外會閃人、閃家具，太擠就側身
@@ -214,6 +223,7 @@ export class Crowd {
     this.nextNumber = 101;
     this.calledNumber = 100;
     this.colliders = branch.colliders.filter((c) => c.maxZ < -0.6); // 大廳裡的障礙物
+    for (const q of branch.anchors.seats) q.taken = null; // 椅子整個網頁共用一份：上一班坐著的人不要繼續佔著，不然新客人都站著等
     // 櫃檯：客人的上半身進不去（彎腰、被打到往前倒的時候頭不會穿進檯面）。位置從分行的碰撞框裡找
     const counter = branch.colliders.find((c) => c.minZ > -0.8 && c.minZ < -0.4 && c.maxZ > 0.4 && c.maxX - c.minX > 8);
     this.counter = counter ? { x: 0, z: 1, d: counter.minZ, top: COUNTER_TOP + 0.06 } : null;
@@ -352,10 +362,11 @@ export class Crowd {
     const c = q[0];
     if (!c) return null;
     this.calledNumber = c.number;
-    c.state = 'called';
+    c.state = 'called'; c.heldT = 0;
     if (c.seat) { c.seat.taken = null; c.seat = null; }
+    c.wasSpeed = c.speed; const far = Math.hypot(c.pos.x, c.pos.z); if (c.event?.arch !== 'rusher') c.speed = THREE.MathUtils.clamp(far / 4.6, c.speed, c.person.gait === 'elder' ? 1.35 : 2.05); // 從座位到窗口大約五秒，不讓你乾等
     c.goTo(this.pathToWindow(c.pos, this.branch.anchors.custSpot), () => {
-      c.state = 'at_window';
+      c.state = 'at_window'; c.speed = c.wasSpeed ?? c.speed;
       c.face(0);
       c.onAtWindow?.(c);
     }, { run: c.event?.arch === 'rusher' });

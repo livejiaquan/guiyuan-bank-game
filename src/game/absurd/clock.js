@@ -1,6 +1,7 @@
 // 15:29 永遠關不了門：襄理業績沒到，拿掃把把牆上的鐘往回撥。全分行都照那個鐘上班。
 // 玩家可以：把鐘撥回來、跟著撥得更早、拿東西把鐘打下來（鐘壞了，就當作下班）。放著不管：撥到大家都看得出天色不對為止。
 // 整局最多多出 6 分鐘（約 40 秒）。
+import { TODAY } from '../today.js';
 import * as THREE from 'three';
 import { V, mat, mesh } from './util.js';
 
@@ -58,7 +59,7 @@ export class Clock {
     const a = this.a, s = this.s, w = s.bossWalker;
     this.t += dt; this.#fall(dt); this.#tickNotice(dt);
     if (this.spin > 0) { // 數字亂跳一下
-      this.spin -= dt; const r = () => Math.floor(Math.random() * 10); if (this.spin > 0) s.branch.leds.clock.draw(`115/12/21 15:${r() % 6}${r()}`); else { const m = Math.min(s.minutes, CLOSE); s.branch.leds.clock.draw(`115/12/21 ${Math.floor(m / 60)}:${String(Math.floor(m % 60)).padStart(2, '0')}`); }
+      this.spin -= dt; const r = () => Math.floor(Math.random() * 10); if (this.spin > 0) s.branch.leds.clock.draw(`${TODAY.roc} 15:${r() % 6}${r()}`); else { const m = Math.min(s.minutes, CLOSE); s.branch.leds.clock.draw(`${TODAY.roc} ${Math.floor(m / 60)}:${String(Math.floor(m % 60)).padStart(2, '0')}`); }
     }
     if (this.over) return;
     this.#hit();

@@ -59,14 +59,15 @@ export class EventDeck {
   }
 
   // 新的一班（crowd.js 開班時叫）：比例和「連續幾個在生氣」重新算
-  newShift() { this.got = { normal: 0, angel: 0, invest: 0 }; this.today = new Set(); this.angry = 0; }
+  newShift() { this.got = { normal: 0, angel: 0, invest: 0 }; this.today = new Set(); this.angry = 0; this.types = {}; this.lastType = null; this.careNext = false; }
 
   async load(url) {
-    const [r, daily] = await Promise.all([fetch(url), grab(() => import('./daily-people.js'), { tries: 6 }).catch(() => null)]);
+    const [r, daily, book, paper] = await Promise.all([fetch(url), grab(() => import('./daily-people.js'), { tries: 6 }).catch(() => null), grab(() => import('./casebook.js'), { tries: 6 }).catch(() => null), grab(() => import('./paper.js'), { tries: 6 }).catch(() => null)]);
     if (!r.ok) throw new Error(`事件庫 ${r.status}`);
-    const events = (await r.json()).events, all = daily ? daily.warmUp(events) : events;
+    const dress = book?.dressAll ?? ((l) => l), events = (await r.json()).events, all = dress(daily ? daily.warmUp(events) : events);
+    this.book = book; this.paper = paper;
     this.events = all.filter((e) => !e.kind); // 只留難搞的和關懷提問：對手戲、測試從這裡挑人，不會挑到好人
-    this.people = daily ? [...daily.PEOPLE, ...all.filter((e) => e.kind)] : []; // 抓不到就照以前的樣子開門
+    this.people = daily ? [...dress(daily.PEOPLE), ...all.filter((e) => e.kind)] : []; // 抓不到就照以前的樣子開門
   }
 
   stepsFor(ev) {
@@ -76,20 +77,26 @@ export class EventDeck {
   // 抽一位客人。at 是這一班過了多少（0～1），越後面奧客越多；late 是最後那一段；book：只從事件庫抽（換掉已經長好樣子的人用）
   // spare：等一下有固定要來的人也在生氣（15:29 衝刺哥），先幫他留位子
   draw({ late = false, at = 0, cat = null, book = false, spare = 0 } = {}) {
-    if (cat || book || !this.people.length) return this.#fromBook({ late, cat });
+    if (cat || book || !this.people.length) return this.#came(this.#fromBook({ late, cat }));
     const calm = this.angry >= 2 - spare; // 前面兩位都在生氣：這一位不要再生氣
-    const r = Math.random(), care = late ? 0 : CARE;
+    let r = Math.random(); const care = late ? 0 : CARE;
+    if (r < care && this.lastType === 'care') { this.careNext = true; r = care + Math.random() * (1 - care); } // 被騙的不連著來兩位：這一位先換別人，下一位再補
+    else if (this.careNext && !late) { this.careNext = false; r = 0; }
     const e = r < care ? this.#fromBook({ care: true, calm }) : r < care + HARD[0] + (HARD[1] - HARD[0]) * at ? this.#fromBook({ late, calm, care: false }) : this.#nice();
     this.angry = HOT.test(e.emo ?? '') ? this.angry + 1 : 0;
-    return e;
+    return this.#came(e);
   }
+
+  // 同一件事一班只來一次、同一類的不連著來也不超過上限（casebook.js 的 LIMIT）
+  #came(e) { if (e.cas) this.today.add(e.cas); this.lastType = e.type ?? null; if (e.type) this.types[e.type] = (this.types[e.type] ?? 0) + 1; return e; }
+  #again(e) { return this.today.has(e.cas) || !!e.type && (e.type === this.lastType || (this.types[e.type] ?? 0) >= (this.book?.LIMIT[e.type] ?? 99)); }
 
   // 開門叫的第一位當教學：三個步驟以內、要看證件、不是需要保護的人（shift.js 用）。原本那位合用就不換
   first(now) {
     const ok = (e) => { const st = this.stepsFor(e); return !e.protected && st.length <= 3 && st.includes('id'); };
     if (now && ok(now)) return now;
     const pool = this.people.filter((e) => e.kind === 'normal' && e.done && ok(e) && !this.today.has(e.core));
-    return pool.length && !now ? this.#take(this.#fresh(pool)) : null;
+    return pool.length && !now ? this.#came(this.#take(this.#fresh(pool))) : null;
   }
 
   // 日常的客人：看哪一種還欠最多。同一個人一班只來一次
@@ -98,9 +105,10 @@ export class EventDeck {
     const owe = kinds.map((k) => Math.max(0.15, MIX[k] / 70 * nice - this.got[k]));
     let r = Math.random() * owe.reduce((a, b) => a + b, 0);
     const kind = kinds[owe.findIndex((x) => (r -= x) < 0)] ?? 'normal';
-    let pool = this.people.filter((e) => e.kind === kind && !this.today.has(e.core));
-    if (!pool.length) pool = this.people.filter((e) => e.kind === 'normal' && !this.today.has(e.core));
-    if (!pool.length) pool = this.people;
+    const ok = (e) => !this.today.has(e.core) && !this.#again(e);
+    let pool = this.people.filter((e) => e.kind === kind && ok(e));
+    if (!pool.length) pool = this.people.filter((e) => e.kind === 'normal' && ok(e));
+    if (!pool.length) return this.#fromBook({ care: false, calm: true }); // 認識的人今天都來過了：換沒來過的
     return this.#take(this.#fresh(pool));
   }
   #fresh(pool) { const least = Math.min(...pool.map((e) => this.times[e.core] ?? 0)); return oneOf(pool.filter((e) => (this.times[e.core] ?? 0) === least)); }
@@ -108,7 +116,8 @@ export class EventDeck {
 
   // 事件庫的一千筆。care：true 只要關懷提問、false 不要、null 都可以；calm：不要在生氣的
   #fromBook({ late = false, cat = null, care = null, calm = false }) {
-    let pool = this.events.filter((e) => !this.usedCores.has(e.core));
+    let pool = this.events.filter((e) => !this.usedCores.has(e.core) && !this.#again(e));
+    if (pool.length < 40) pool = this.events.filter((e) => !this.#again(e)); // 題目用得差不多了：可以再用，但是同一班還是不重複
     const narrow = (f) => { const l = pool.filter(f); if (l.length) pool = l; };
     if (cat) pool = pool.filter((e) => e.cat === cat);
     if (care !== null) narrow((e) => isCare(e) === care);
@@ -142,7 +151,7 @@ export function bizOf(e) {
 }
 
 // 掛失、開戶、繼承、刷摺沒有「這一筆多少錢」：單子和螢幕上不寫金額
-export const amountOf = (e) => (e?.amount && !/^(開戶與|證件印章|繼承與)/.test(e.cat ?? '') && !/開戶|帳戶|掛失|變更|繼承|存摺|理財/.test(bizOf(e)) ? e.amount : '');
+export const amountOf = (e) => (e?.cas ? e.amount : e?.amount && !/^(開戶與|證件印章|繼承與)/.test(e.cat ?? '') && !/開戶|帳戶|掛失|變更|繼承|存摺|理財/.test(bizOf(e)) ? e.amount : '');
 
 const pickHash = (arr, seedStr = '') => {
   let h = 2166136261;
@@ -169,6 +178,7 @@ function pickFor(e, voice, arr, k, more = []) {
 
 // 螢幕上只有核心系統真的會有的欄位（餘額、往來等級、警示註記），不寫這個人是什麼個性
 export function accountInfoFor(e, seed = 0) {
+  if (e?.acct) return e.acct; // 案件簿配好的
   const who = e?.who ?? '', emo = e?.emo ?? '', cat = e?.cat ?? '';
   const key = `${e?.id ?? ''}:${seed}`;
   if (who === '真・大戶' || (who === '穿拖鞋的大哥' && !/聲音越來越大|理直氣壯/.test(emo))) {
@@ -195,7 +205,7 @@ export function accountInfoFor(e, seed = 0) {
 
 // 客人一走到窗口直接講的第一人稱台詞（直白、台灣臨櫃味）
 export function openingLineFor(e) {
-  if (!e) return null;
+  if (!e || e.scene) return null; // scene：對手戲的客人，台詞在劇本裡
   if (e.open) return e.open; // 日常的客人、荒唐事件的客人自己帶開場白
   if (e.id === 'R1529') return '等一下鐵門不要拉！我存錢、開戶順便換日幣，兩分鐘就好！';
   const t = e.title ?? '', cat = e.cat ?? '', amt = e.amount || '這筆錢', who = e.who ?? '';
@@ -206,7 +216,7 @@ export function openingLineFor(e) {
     if (/警示/.test(t)) return '為什麼我帳戶變警示凍結不能領薪水？我只是把提款卡寄給網友抽獎而已啊！';
     if (/^(健保卡可以嗎|身分證被扣在別家)$/.test(t)) return '上次 3 號櫃檯那個男的明明說不用帶證件就可以辦，你們規定每天改喔！';
   }
-  if (cat !== '繼承與家庭' && (who === '真・大戶' || (who === '穿拖鞋的大哥' && !/聲音越來越大|理直氣壯/.test(e.emo ?? '')))) {
+  if (!/^(繼承與家庭|關懷提問與阻詐)$/.test(cat) && (who === '真・大戶' || (who === '穿拖鞋的大哥' && !/聲音越來越大|理直氣壯/.test(e.emo ?? '')))) {
     return pickHash([
       `拍謝拍謝剛去買菜穿拖鞋，幫我辦一下${amt}，慢慢來我不趕時間～`,
       '辛苦你們了今天人這麼多，單子我有先寫好，你看哪裡要補章跟我說。',
@@ -229,10 +239,10 @@ export function openingLineFor(e) {
     if (/買車/.test(t)) return `我要領 ${amt} 買車……沒有啦改裝潢房子！你趕快給我就對了！`;
     if (/朋友/.test(t)) return `幫我匯 ${amt} 還我朋友！他叫什麼名字你不用管，帳號打進去就對了。`;
     if (/電話/.test(t)) return `（摀著手機）喂老師你等一下……小姐你就照單子幫我匯 ${amt}，不要多問！`;
+    if (/感情/.test(t)) return `我要匯 ${amt} 給我國外未婚夫買機票來台灣，我們雖然沒見過面但是真愛！`;
     if (/定存|投資/.test(t)) return `幫我把 ${amt} 定存解掉！飆股群組老師帶單穩賺不賠，晚一分鐘少賺十萬！`;
     if (/稅金|出金/.test(t)) return `我要匯 ${amt} 繳海外獲利稅金，客服說繳完這筆馬上就能領五百萬出來！`;
     if (/海關/.test(t)) return `包裹卡在海關啦，不馬上匯 ${amt} 去這個私人帳戶會被沒收！`;
-    if (/感情|海外/.test(t)) return `我要匯 ${amt} 給我國外未婚夫買機票來台灣，我們雖然沒見過面但是真愛！`;
     return `這筆 ${amt} 很急著要匯出去，對方說不能跟銀行行員講太多！`;
   }
   if (cat === '硬幣換鈔與現金') {
@@ -279,7 +289,8 @@ export function openingLineFor(e) {
 // 點客人「問清楚用途」時的直白回嘴
 export function askReplyFor(e, voice) {
   if (!e) return '快點幫我辦啦！';
-  if (e.ask ?? e.mid) return e.ask ?? e.mid;
+  const own = e.ask ?? e.mid; // 案件簿（casebook.js）配好的，跟他開頭講的是同一件事
+  if (own) return typeof own === 'object' ? own[voice] ?? own.f : own;
   if (e.cat === '關懷提問與阻詐') {
     return pickFor(e, voice, [
       '唉唷就跟你說買裝潢材料了嘛，群組助理叫我絕對不能講投資兩個字……啊不是啦！',
@@ -294,15 +305,18 @@ export function askReplyFor(e, voice) {
   ], e.id);
 }
 
+const ROASTS = [
+  '全行廣播：請大廳排隊的十幾位來賓注意，3號櫃檯這位先生說他的時間最寶貴，問大家能不能讓他插隊～',
+  '全行廣播：3號窗口這位客人表示本行三點半就下班很涼，歡迎他明天起留下來陪我們抓帳到晚上九點～',
+  '全行廣播：3號櫃檯這位貴賓沒帶身分證但強調「我就是本人」，請大廳有認識他的人幫忙指認一下～',
+];
 // 公開廣播處刑奧客的直白台詞
 // 廣播詞每一句都有錄音，所以不唸號碼（燈號和對話框上有）
 export function roastLineFor(e, num, acct, voice) {
   if (acct?.brokeBully) {
     return `全行廣播：3號櫃檯這位帳戶餘額 ${acct.rawBal.replace('NT$ ', '')} 元的貴賓，說他跟總經理很熟要求免手續費十五元，請總經理下樓認親～`;
   }
-  return pickFor(e, voice, [
-    '全行廣播：請大廳排隊的十幾位來賓注意，3號櫃檯這位先生說他的時間最寶貴，問大家能不能讓他插隊～',
-    '全行廣播：3號窗口這位客人表示本行三點半就下班很涼，歡迎他明天起留下來陪我們抓帳到晚上九點～',
-    '全行廣播：3號櫃檯這位貴賓沒帶身分證但強調「我就是本人」，請大廳有認識他的人幫忙指認一下～',
-  ], `${e?.id ?? ''}:${num}`);
+  const i = e?.roast ?? (voice === 'm' ? 0 : 1); // 沒帶身分證那句只講真的在吵證件的人
+  if (e?.cas) return ROASTS[i === 0 && voice !== 'm' ? 1 : i];
+  return pickFor(e, voice, ROASTS, `${e?.id ?? ''}:${num}`);
 }

@@ -235,7 +235,7 @@ const motions = {
 // 延後載入的動作自己報到，坐著也能做（sit_ 開頭）
 export function addMotions(more) { Object.assign(motions, more); for (const k in more) supported.add(k).add('sit_' + k); }
 
-const SEATED = ['scroll', 'ticket', 'peek', 'rummage', 'check_watch', 'phone', 'sigh', 'talk', 'arms_crossed', 'desk_type'];
+const SEATED = ['scroll', 'ticket', 'peek', 'rummage', 'check_watch', 'phone', 'sigh', 'talk', 'arms_crossed', 'desk_type', 'eat', 'drink', 'idle'];
 // Keep the public action list aligned with callers' existing labels.
 export const ACTIONS = Object.freeze([...('idle walk run scroll ticket peek rummage angry_point scold slam_counter phone arms_crossed wave cheer stunned flattened hit_react nose_pick clap beg shrug dance faint check_watch tap_counter sigh lean_in hands_hips write eat drink talk sit_type bow pick_up cower film hands_up salute point_down whisper catch_reach catch_hold windup throw_fwd aim_gun aim_warn aim_hide climb rage_sweep rage_perch rage_vault rage_grab rage_shove rage_strike rage_lie rage_kick hand_cup pull_cord').split(' '), ...SEATED.map(name => 'sit_' + name)]);
 

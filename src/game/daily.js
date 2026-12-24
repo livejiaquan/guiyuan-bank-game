@@ -229,7 +229,7 @@ export class Daily {
 
   // 有人在鬧：幫你講一句話。他不會因此變好，只是被打岔一下
   #word() {
-    const s = this.s, R = this.r.rage, x = R?.list.find((q) => q.lvl >= 1 && ['stew', 'out'].includes(q.mode) && q.c.pos.z < 0.6 && this.#here(q.c)); if (!x || s.director.cur?.tier === 'A') return false;
+    const s = this.s, R = this.r.rage, x = R?.list.find((q) => q.lvl >= 1 && ['stew', 'out'].includes(q.mode) && q.c.pos.z < 0.6 && this.#here(q.c)); if (!x || s.director.cur?.tier === 'A' && s.director.cur.left > 2.5) return false; // 他快罵完了就接得上
     const c = this.#angel((o) => flat(o.pos, x.c.pos) < 11), t = c && this.#line(NICE.word, c); if (!t) return false;
     const n = this.#who(c), j = this.#start(c, 'angel_word', `${n} 看不下去，幫你跟 ${this.#who(x.c)} 講了一句：「${t}」`);
     c.person.lookAt(x.c.person.getHeadPosition(new THREE.Vector3())); c.person.setAction(c.person.action.startsWith('sit') ? 'sit' : 'talk'); this.#say(c, t, { tier: 'A', mood: 'polite', target: x.c.person });

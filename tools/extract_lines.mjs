@@ -19,7 +19,7 @@ import { castings } from './castings.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GAME = path.join(ROOT, 'src', 'game');
-const FILES = ['peipei.js', 'lunch.js', 'reactions.js', 'reaction-tables.js', 'police.js', 'errands.js', 'shift.js', 'events.js'];
+const FILES = ['peipei.js', 'lunch.js', 'reactions.js', 'reaction-tables.js', 'police.js', 'errands.js', 'shift.js', 'events.js', 'verdict.js'];
 const VERBOSE = process.argv.includes('--verbose');
 const LINES_JSON = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'data', 'lines.json'), 'utf8'));
 
@@ -471,6 +471,10 @@ const { PEOPLE, NICE, BOSS_GIFT } = await import(pathToFileURL(path.join(GAME, '
 for (const e of PEOPLE) for (const t of [e.open, e.mid, e.done, e.wait, ...e.hit, e.dm]) if (t) add(t, [e.arch === 'grandma' ? 'grandma' : e.look.female ? 'f' : 'm'], 'daily-people.js', 3);
 { const V = { m: 'm', f: 'f', g: 'grandma' }, walk = (o, mad) => { for (const [k, v] of Object.entries(o)) if (Array.isArray(v)) for (const t of v) add(t, [mad ? `${V[k]}_mad` : V[k]], 'daily-people.js', 3); else walk(v, mad || /^(hothead|stand|butt)$/.test(k)); }; walk(NICE, false); }
 for (const t of BOSS_GIFT) add(t, ['boss'], 'daily-people.js');
+// 不能辦的退件之後他怎麼說、辦完走的時候怎麼說（game/verdict.js）
+const { VERDICTS, FAREWELL } = await import(pathToFileURL(path.join(GAME, 'verdict.js')));
+for (const v of Object.values(VERDICTS)) for (const o of [v.say, v.again]) for (const [k, l] of Object.entries(o ?? {})) for (const t of [l].flat()) add(t, [k], 'verdict.js', 3);
+for (const [k, l] of Object.entries(FAREWELL)) for (const t of l) if (t !== FAREWELL.hot[0]) add(t, k === 'care' ? ['m', 'f', 'grandma'] : ['m', 'f'], 'verdict.js', 3); // 第一句是 lines.json 的 cust_thanks
 const { HELP } = await import(pathToFileURL(path.join(GAME, 'peipei-help.js')));
 for (const [k, L] of Object.entries(HELP)) {
   if (/^(shoo|boss)$/.test(k)) for (const [a, b] of L) { add(a, ['coworker'], 'peipei-help.js'); add(b, k === 'boss' ? ['boss'] : CUSTOMER, 'peipei-help.js'); }
@@ -485,7 +489,8 @@ for (const l of Object.values(SWEARS).flat()) add(spoken(l), [`${l[0]}_mad`], 't
 
 // ---------- 3. 開場白、問用途的回嘴：事件庫每一筆實際跑一次 ----------
 const ev_ = await import(pathToFileURL(path.join(GAME, 'events.js')));
-const events = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'events.json'), 'utf8')).events;
+const { dressAll } = await import(pathToFileURL(path.join(GAME, 'casebook.js'))), { warmUp } = await import(pathToFileURL(path.join(GAME, 'daily-people.js'))); // 遊戲載入時配好的樣子
+const events = dressAll(warmUp(JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'events.json'), 'utf8')).events));
 for (const { e, voice } of castings(events)) {
   const open = ev_.openingLineFor(e), ask = ev_.askReplyFor(e, voice);
   // 帶金額的開場白每個金額一句，數量多，排最後

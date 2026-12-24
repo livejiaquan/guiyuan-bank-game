@@ -259,12 +259,13 @@ export class Lunch {
     const kind = kindOf(c);
     const it = { c, kind, t: 0, stage: 0, bill: null, hit: null };
     this.intruder = it;
+    s.hud.toast(`你沒有叫號，是 A${c.number} 自己走過來的`);
     c.goTo(s.crowd.pathToWindow(c.pos, a.custSpot), () => {
       if (this.intruder !== it) return;
       c.state = 'waiting'; // 站在窗口前：你按叫號，叫到的就是他
       c.face(0); it.stage = 1; it.t = 0;
       c.person.lookAt(s.camera.position);
-      s.talk.say(c, pickOne(L.intrude[kind]), { urgent: !s.voice.busy, ttl: 5 });
+      s.talk.say(c, kind === 'hot' && !this.intruded ? L.intrude.hot[3] : pickOne(L.intrude[kind]), { urgent: !s.voice.busy, ttl: 5 }); this.intruded = true; // 第一個先講到牌子：他看到了，還是要辦
       if (kind === 'kind') {
         // 體貼的人：講完就退到旁邊等
         s.ledger.log('pause_wait', `A${c.number} 看到牌子，說不急、要你先吃`);

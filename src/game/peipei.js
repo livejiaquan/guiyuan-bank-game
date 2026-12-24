@@ -197,6 +197,8 @@ export const RULE_COUNT = RULES.length;
 const REPLY = /^(poke|tea_join|share_|warned|shove_|dump|takeover|cover$|boss_(out|cover|tattle)|orphan|back_|leave_mid)/;
 const WORTH = /^(throw_hit|hit_me|mic_|hurt|filmed|alarm_false|police_visit|growl|gossip_(10|330|audit)|tea_offer|tea_arrive|callout|complaint)$/;
 const CHAT_ODDS = 0.12;
+const STOOL = { y: 0.59, z: 1.25 }; // 圓凳的椅面高度和前後位置（scene/branch.js 的櫃員椅）
+const SITTING = new Set(['scroll', 'ticket', 'peek', 'rummage', 'check_watch', 'phone', 'sigh', 'talk', 'arms_crossed', 'desk_type', 'type', 'eat', 'drink', 'idle']);
 const CHAT_MAX = 2; // 沒人問她、她自己要講的評論，一班最多幾句（幫忙的不算，peipei-help.js）
 
 // 珮珮姐這邊每次出發都講好速度（沒講就 1.35）；怎麼走在 walk.js，跟襄理、客人共用
@@ -211,8 +213,22 @@ export class Peipei {
     this.k = kit; // { handOff }：把 3 號正在辦的客人交出來
     this.p = shift.coworker;
     this.mv = new Mover(this.p);
+    this.#stool();
     for (const r of RULES) r.dead = false;
   }
+
+  // 她的位子有一張圓凳（場景裡固定的）。人在位子上：坐得下的動作就坐著做，要站起來的就往前站一步，不會站在凳子裡面
+  #stool() {
+    const p = this.p, raw = p.setAction.bind(p);
+    p.setAction = (a, ...more) => {
+      const sit = this.home && (a === 'sit_type' || SITTING.has(a.replace(/^sit_/, '')));
+      this.sitting = sit; p.sitHeight = sit ? STOOL.y : 0;
+      return raw(sit && !a.startsWith('sit_') ? `sit_${a}` : a, ...more);
+    };
+  }
+  // 人在自己的位子那一塊、沒有在走路、也沒有被對手戲借走
+  get home() { const g = this.p.group.position; return this.p.group.visible && !this.p._fall && !this.mv.path.length && !/^(scene|toilet|gone)$/.test(this.state) && Math.abs(g.x - SEAT.x) < 0.2 && g.z > 0.7 && g.z < 1.5; }
+  #settle(dt) { if (!this.home) { if (this.sitting) this.p.setAction('idle'); return; } const g = this.p.group.position, z = this.sitting ? STOOL.z : STOOL.z - 0.42; g.z += (z - g.z) * Math.min(1, dt * 6); }
 
   // start() 裡 ledger.reset() 之後呼叫（ledger.reset 會清掉訂閱）
   reset() {
@@ -337,7 +353,7 @@ export class Peipei {
       }
       this.after(2.6, () => {
         p.lookAt?.(null);
-        if (big && this.state === 'phone' && p.action === 'arms_crossed') { this.mv.yaw = was; p.setAction('phone'); p.setExpression('bored'); }
+        if (big && this.state === 'phone' && p.action.endsWith('arms_crossed')) { this.mv.yaw = was; p.setAction('phone'); p.setExpression('bored'); }
       });
     });
   }
@@ -735,7 +751,7 @@ export class Peipei {
       this.p.group.visible = true; this.mv.path = []; this.p.group.position.copy(SEAT); this.mv.yaw = SIDE_YAW;
       this.#enter('closed', 1e9); this.p.setAction('phone');
     }
-    this.mv.tick(dt);
+    this.mv.tick(dt); this.#settle(dt);
     { const d = this.delivery; if (d) { d.mv.tick(dt); d.person.update(dt, t); } }
     for (let i = this.timers.length - 1; i >= 0; i--) { const tm = this.timers[i]; tm.t -= dt; if (tm.t <= 0) { this.timers.splice(i, 1); try { tm.fn(); } catch (e) { console.error(e); } } }
     if (this.flinch > 0) this.flinch -= dt;
