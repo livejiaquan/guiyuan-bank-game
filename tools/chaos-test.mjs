@@ -129,7 +129,10 @@ const INSIDE = () => {
       if (st === 'play' && s.phase !== 'ended') {
         const ch = pol.chase, inScene = !!s.sceneplay || !!ch?.act || !!ch?.hidden /* 被帶走、躲起來的鏡頭是演出 */, ride = !!s.absurd?.rocket?.riding;
         const caught = !!(ch?.act || (ch?.locked && !ch.locked.out) || ch?.hands || P.shotDown); /* 被壓制、上銬、舉手、跪下：本來就不能動 */
-        if (this.held('caught', caught) > 28) this.fail(3, 'cop:caught', '被抓到 28 秒還沒帶走或放出來');
+        // 跪在地上還在跟員警對打，跟被壓住帶走，是兩段分開算：一直開槍的人可以在地上撐將近 20 秒，之後才開始上銬
+        const down = P.shotDown && !ch?.act;
+        if (this.held('down', down) > 45) this.fail(3, 'cop:caught', '中槍跪在地上 45 秒，員警還沒過來抓');
+        if (this.held('caught', caught && !down) > 28) this.fail(3, 'cop:caught', '被抓到 28 秒還沒帶走或放出來');
         if (this.held('enabled', !P.enabled && !caught) > 1) this.fail(3, 'player:disabled', '玩家的操作被關掉超過 1 秒，沒有還回來');
         if (![P.pos.x, P.pos.y, P.pos.z, P.yaw, P.pitch, cam.position.x, cam.position.y, cam.position.z].every(Number.isFinite)) this.fail(3, 'player:nan', '玩家或鏡頭的位置變成 NaN');
         const calm = !inScene && !ride;
@@ -234,10 +237,11 @@ const INSIDE = () => {
     desk() { this.P.pos.set(0, 0, 1.05); },
     // 一步一步走：按住 W、一直轉向下一個點，會被櫃檯、家具、紅龍擋住（跟真的玩家一樣）。to 可以是會動的目標；走 6 秒沒前進就是被夾住
     async walk(to, near = 0.3, sec = 45) {
-      const P = this.P, nav = this.nav ??= await import('/src/scene/nav.js'), { STAFF_PASS } = this.br ??= await import('/src/scene/branch.js');
+      const P = this.P, nav = this.nav ??= await import('/src/scene/nav.js'), { STAFF_PASS, LOBBY } = this.br ??= await import('/src/scene/branch.js');
       const end = this.t + sec; let last = P.pos.clone(), still = 0, there = false; this.key('w', false);
       while (this.t < end && this.playing() && !this.s.sceneplay?.on) {
         const q = typeof to === 'function' ? to() : to; if (!q) break;
+        if (q.z < LOBBY.minZ - 0.5 || Math.abs(q.x) > LOBBY.maxX + 0.5) break; // 他跑到街上了：玩家本來就出不了大廳
         if (!q.via && Math.hypot(q.x - P.pos.x, q.z - P.pos.z) < near) { there = true; break; }
         const n = nav.routeTo(g.branch.colliders, STAFF_PASS, P.pos, new V(q.x, 0, q.z)); P.yaw = Math.atan2(-(n.x - P.pos.x), -(n.z - P.pos.z)); P.pitch = 0;
         await this.run(DT);

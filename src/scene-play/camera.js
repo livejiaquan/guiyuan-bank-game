@@ -103,7 +103,10 @@ export class Rig {
       }
       if (ok) return L;
     }
-    return 0;
+    // 他自己湊到你臉上（站在櫃檯裡你旁邊的同事會）：往後讓到看得清楚為止
+    this.p.getHeadPosition(h); let L = 0; const x = h.x - this.cam.position.x, y = h.y - this.cam.position.y, z = h.z - this.cam.position.z;
+    while (L > -0.5 && Math.hypot(x - dx * L, y, z - dz * L) < 0.68) L -= 0.04;
+    return L;
   }
 
   #put(pos) {

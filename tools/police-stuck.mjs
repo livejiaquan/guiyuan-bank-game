@@ -108,7 +108,8 @@ const RUN = async (cs) => {
 const gpu = !!process.env.CHROME;
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: gpu ? [] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const rows = [];
-const verdict = (r) => r.error ? '錯誤 ' + r.error : r.back ? '保釋回來：' + r.back : r.froze > 5 ? '保釋後時鐘停住' : r.bail && r.phase === 'ended' && r.result === '保釋' ? '保釋後沒惹事又被帶走' : r.dist > 1.3 ? '隔空抓人' : r.wait > 60 ? '太久沒人來' : r.enter === null ? '員警沒來' : !['ended', 'audit'].includes(r.phase) ? '整班卡住' : r.officers && r.phase !== 'ended' ? '員警留在場內' : r.still > 20 ? '員警罰站' : r.sec > 112 || r.chaseSec > 91 ? '拖太久' : '正常';
+// 等多久才算太久：只倒一位時，派出所本來就排 55～72 秒才到（cleanup.js 的 policeEta），加上走進門的時間
+const verdict = (r) => r.error ? '錯誤 ' + r.error : r.back ? '保釋回來：' + r.back : r.froze > 5 ? '保釋後時鐘停住' : r.bail && r.phase === 'ended' && r.result === '保釋' ? '保釋後沒惹事又被帶走' : r.dist > 1.3 ? '隔空抓人' : r.wait > 78 ? '太久沒人來' : r.enter === null ? '員警沒來' : !['ended', 'audit'].includes(r.phase) ? '整班卡住' : r.officers && r.phase !== 'ended' ? '員警留在場內' : r.still > 20 ? '員警罰站' : r.sec > 112 || r.chaseSec > 91 ? '拖太久' : '正常';
 const worker = async () => {
   for (;;) {
     const cs = jobs.shift(); if (!cs) return;
