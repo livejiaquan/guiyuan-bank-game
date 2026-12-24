@@ -4,13 +4,47 @@ S={}
 H=lambda p,a,b,g=0,at=0,**k:L(p,a,b,g,at,snap=True,**k)
 crack='WEAPWhip_Whip crack'
 # ---- 武器 ----
-S['wp_shot']=dict(db=7,drive=9,room=9,max=.85,fo=.3,v=[
- [L('GUNPis_Big optical gun shot_',.045,1.1,0,dec=4),L(crack,.035,.12,-3,hp=1500,dec=30),L('GUNShotg_Gun',.02,.3,-5,lp=180,dec=9)],
- [L('GUNPis_Classic',2.155,3.2,0,dec=3),L(crack,.035,.12,-3,hp=1500,dec=30),L('GUNShotg_Gun',.02,.3,-5,lp=180,dec=9)],
- [L('GUNPis_big',4.135,5.4,0,dec=3.5),L(crack,.035,.12,-4,hp=1500,dec=30),L('GUNShotg_Gun',.02,.3,-5,lp=180,dec=9)]])
-S['wp_boom']=dict(db=7,drive=9,room=9,max=1.45,fo=.12,v=[
- [L('GUNShotg_Shotgun',.01,1.7,0,dec=3.2),L('GUNShotg_Classic',2.2,2.9,-3,dec=5),L(crack,.035,.12,-5,hp=1200,dec=30),L('GUNMech_Loading',6.09,6.33,-7,at=.72),L('GUNMech_Loading',8.1,8.33,-7,at=1.0)],
- [L('GUNShotg_Gun',.015,1.6,0,dec=3),L('G35-03',9.31,10.2,-3,dec=4),L(crack,.035,.12,-5,hp=1200,dec=30),L('GUNMech_Loading',6.09,6.33,-7,at=.72),L('GUNMech_Loading',8.1,8.33,-7,at=1.0)]])
+# 槍聲分三層，遊戲裡再疊（src/audio/samples/kit.js）：近的爆聲（這裡，短、乾）＋機件聲＋大廳回音。dry＝不會被開槍時的壓低影響
+SHARP='R12-23'; BO='GUNPis_Big optical gun shot'; THUMP='GUNShotg_Gun'; EXT='GUNPis_Exterior pistol shots_'; GR='GUNRif_Rifle shots with good'; MD='GUNPis_Exterior pistol shots; medium'
+# 尖的那一下（鞭梢音爆＋銳利的槍聲，只留高頻、很快收掉）→ 身體 → 胸口的一悶
+def gun(body,a,rate=1,dec=15,tick=0,low=-9): return [L(crack,.035,.09,-1+tick,hp=2200,dec=60,rate=rate),H(SHARP,.6,.8,-2,hp=2000,dec=32,rate=1.1*rate),H(body,a,a+.6,-2,rate=rate,dec=dec,hp=110),L(THUMP,.02,.3,low,lp=170,dec=16,rate=rate)]
+S['wp_shot']=dict(roll=.4,db=5.5,drive=5,room=9,max=.4,fo=.2,phone=-12,vary=.03,dry=1,v=[
+ gun(BO+'_',.045),gun(BO+';',.02,1.05),gun(EXT,3.36,1.12,14),gun('GUNRif_Big optical',4.08,1.12,16),gun(EXT,11.32,1.2,13,1)])
+# 霰彈槍：身體更長更低，中低頻（80～400 Hz）加厚；拉一下另外是 wp_pump
+def blast(body,a,rate=1,dec=6.5): return [L(crack,.035,.12,-4,hp=1500,dec=40,rate=.8),H(SHARP,.6,.85,-3,hp=1400,dec=22,rate=.85),H(body,a,a+1,-1,rate=rate,dec=dec),H('R11-48',.22,1.0,-3,hp=500,dec=8,rate=.95),L(THUMP,.012,.8,-4,lp=320,dec=7,rate=.9*rate)]
+S['wp_boom']=dict(roll=.35,db=7.5,drive=7,room=10,max=.75,fo=.35,phone=-7,vary=.03,dry=1,v=[
+ blast('GUNShotg_Shotgun',.005),blast('G35-11',11.9,1.05),blast('G35-11',35.05,.95),blast('GUNShotg_Classic',6.5,.92)])
+# 大廳回音：有回音的地方錄的真槍聲，切掉前面直接的爆聲，左右耳各用一發不同的（聽起來才會寬）
+S['wp_tail']=dict(lv=-19,sr=32000,br=56,dry=1,vary=.03,hall=dict(fi=.015,fo=.6,lp=5200,hp=170,dec=.6),v=[dict(sec=1.3,tail=[(EXT,.42,0),(EXT,3.8,0)]),dict(sec=1.3,tail=[(EXT,7.72,0),(EXT,11.78,0)]),dict(sec=1.3,tail=[(MD,.4,0),(MD,3.1,0)]),dict(sec=1.3,tail=[(MD,5.98,0),(MD,9.0,0)])])
+S['wp_tail_big']=dict(lv=-17,sr=32000,br=56,dry=1,vary=.03,hall=dict(fi=.015,fo=.9,lp=4200,hp=90),v=[dict(sec=1.9,tail=[(GR,.4,0),(GR,4.6,0)]),dict(sec=1.9,tail=[(GR,9.0,0),(GR,13.15,0)]),dict(sec=1.9,tail=[(GR,17.3,0),(GR,20.85,0)]),dict(sec=1.9,tail=[(GR,4.6,0),(GR,17.3,0)])])
+# ---- 換彈、拿槍收槍 ----
+CO='R15-81'; NUT='R21-39'; PALM='Shaking_coins'; CHUTE='COMTelph_Coin'; MEC='GUNMech_Slide'; WIN='GUNMech_Winchester'; CLIP='GUNMech_Loading a clip'; COLT='GUNMech_38'; LEA='R12-62'; WBOX='Coins_dropped_in'; ONE='Coin_dropped_on'; ENG='English_coins'; HOLLOW='R22-35'; SOFA='R28-56'
+S['wp_mech']=dict(lv=-15,max=.16,fo=.06,dry=1,vary=.05,v=[[H(MEC,7.15,7.36,rate=1.25,hp=700,dec=12)],[H(MEC,5.23,5.44,rate=1.2,hp=700,dec=12)],[H(MEC,1.86,2.06,rate=1.15,hp=700,dec=12)],[H('R12-26',3.7,3.92,rate=1.2,hp=700,dec=12)]])
+S['wp_draw']=dict(lv=-19,max=.42,fo=.12,vary=.04,v=[[H(LEA,2.42,2.8,0),H('R12-26',7.55,7.75,-7,at=.16,hp=900)],[H(LEA,2.97,3.35,0,rate=1.1),H('R12-26',8.94,9.14,-6,at=.15,hp=900)],[H('R26-20',8.61,9.05,0,rate=1.15),H('R12-26',9.33,9.52,-6,at=.17,hp=900)],[H(LEA,2.42,2.8,0,rate=1.18),H('R12-26',3.7,3.9,-7,at=.15,hp=900,rate=1.1)]])
+S['wp_holster']=dict(lv=-20,max=.5,fo=.15,vary=.04,v=[[H('R10-12',3.0,3.4,0),H(SOFA,6.44,6.8,-4,at=.2),H(COLT,16.55,16.64,-13,at=.27)],[H(LEA,2.42,2.8,-1,rate=.88),H(SOFA,9.32,9.7,-3,at=.2),H(COLT,16.55,16.64,-13,at=.26,rate=.9)],[H('R10-12',5.43,5.8,0),H(SOFA,7.74,8.1,-3,at=.19),H(COLT,16.55,16.64,-13,at=.25,rate=1.1)],[H(LEA,2.97,3.35,-1,rate=.9),H(SOFA,10.64,11.0,-3,at=.21),H(COLT,16.55,16.64,-13,at=.28)]])
+S['wp_dry']=dict(lv=-17,max=.13,fo=.05,vary=.04,v=[[H(COLT,1.84,1.99)],[H(COLT,5.94,6.04)],[H(COLT,9.94,10.05)],[H(COLT,14.11,14.22)]])
+# 退出來：卡榫一聲、金屬滑出去、剩下的硬幣在紙捲裡晃
+S['wp_mag_out']=dict(lv=-18,max=.45,fo=.12,vary=.04,v=[[H(COLT,5.94,6.04,-3),H(CLIP,1.34,1.6,-1,at=.07),H(PALM,.33,.6,-8,at=.12)],[H(COLT,9.94,10.05,-3),H('R12-26',14.1,14.35,-2,at=.06),H(PALM,1.09,1.36,-8,at=.13)],[H(COLT,14.11,14.22,-3),H(CLIP,1.34,1.6,-1,at=.06,rate=1.12),H(PALM,1.85,2.1,-8,at=.11)],[H(COLT,1.84,1.99,-3),H('R12-26',2.31,2.55,-2,at=.07),H(PALM,2.55,2.85,-8,at=.13)]])
+# 塞進去：一捲硬幣嘩啦滑下去（投幣口的真錄音），再喀一聲卡住。硬幣要先聽到、聽得最清楚
+def mag(c,d,p,clip=4.57,r=1,src=CHUTE): return [H(src,c,c+d,1,rate=r,hp=350),H(PALM,p,p+.35,-4,at=.08,hp=900),H(CLIP,clip,clip+.3,-3,at=.36,rate=1.05*r)]
+S['wp_mag_in']=dict(lv=-14,max=.72,fo=.15,vary=.03,v=[mag(20.25,.42,.33,src=ENG),mag(43.0,.42,1.09,5.65,src=ENG),mag(10.0,.42,1.85,4.57,1.05,ENG),mag(18.5,.42,2.55,5.65,.96,ENG)])
+S['wp_slide']=dict(lv=-15,max=.55,fo=.12,vary=.03,v=[[H(MEC,7.15,7.36,-2),H(MEC,7.44,7.7,0,at=.2)],[H(MEC,5.23,5.44,-2),H(MEC,5.48,5.74,0,at=.19)],[H('R12-26',3.7,3.92,-2),H('R12-26',4.07,4.3,0,at=.2)],[H('R12-25',.24,.8)]])
+# 退出來的硬幣掉在地磚上：叮、叮叮、轉兩圈
+def drop(src,a,r=1,gaps=(.17,.29,.37,.42)): return [H(src,a,a+.28,0,rate=r,hp=900,dec=7)]+[H(src,a,a+.16,-6-4*i,at=t,rate=r*(1.02+.025*i),hp=1100,dec=14) for i,t in enumerate(gaps)]
+S['wp_shell']=dict(lv=-21,max=.62,fo=.12,vary=.06,v=[drop(CO,.33),drop(WBOX,1.9,1.15,(.15,.26,.33)),drop(CO,3.78,1,(.19,.32,.41,.47)),drop(WBOX,3.12,1.2,(.14,.24,.31,.35)),drop(CO,.33,.9,(.2,.35,.45))])
+# 霰彈槍拉一下：後拉、前推，兩聲都要沉
+def pump(a,b,g=.19,r=.94): return [H(a[0],a[1],a[2],0,rate=r),H(HOLLOW,4.21,4.33,-18,rate=.8),H(b[0],b[1],b[2],0,at=g,rate=r*.95),H(HOLLOW,12.19,12.5,-15,at=g,rate=.75)]
+S['wp_pump']=dict(lv=-12,max=.62,fo=.15,vary=.03,v=[pump((WIN,6.86,7.1),(WIN,15.58,15.76)),pump((WIN,15.1,15.42),(WIN,7.45,7.74),.21),pump(('GUNMech_Loading s',6.09,6.33),('GUNMech_Loading s',8.1,8.33),.18,.95),pump((WIN,18.36,18.62),(WIN,6.86,7.1),.2)])
+# 桂圓乾塞進霰彈槍：乾殼「喀啦」裂一下，再咚地滾進槍管
+def longan(a,b,t=(4.21,4.33),r=1): return [H(NUT,a,b,0,rate=r),H(HOLLOW,t[0],t[1],-2,at=.15,rate=.9*r),H(SOFA,6.44,6.7,-8,at=.16)]
+S['wp_longan']=dict(lv=-15,max=.45,fo=.12,vary=.05,v=[longan(5.15,5.34),longan(6.26,6.54,(12.19,12.5)),longan(4.97,5.08,(4.21,4.33),.92),longan(5.94,6.06,(12.19,12.5),1.08)])
+# 子彈打到東西：木頭裂、金屬噹＋跳彈、玻璃喀嚓、布悶悶一聲、牆和地磚崩一角
+HARDW='WEAPArro_Arrow being shot'; SPL='G26-12a'; RICO='BLLTRico_Rifle'; GB='GLASBrk'; GC='GLASCrsh_Small'; TI='R27-17'
+S['wp_hit_wood']=dict(roll=.35,lv=-9,max=.55,fo=.15,phone=-10,dry=1,vary=.05,v=[[H('R12-47',a,a+.2,0,rate=.9),H(HARDW,b,b+.35,-4,dec=7),H(SPL,c,c+.5,0,at=.01,hp=700,dec=5)] for a,b,c in ((4.05,.17,2.85),(8.93,2.49,10.15),(6.32,7.91,.14),(4.05,10.0,3.0))])
+S['wp_hit_metal']=dict(roll=.35,lv=-10,max=.8,fo=.25,dry=1,vary=.05,v=[[H(m,a,a+.6,0,rate=1.15,dec=3.5),H(RICO,b,b+.8,-3,at=.012,dec=2.5)] for m,a,b in (('R15-07',12.87,.18),('R15-07',20.96,3.61),('R15-05',.73,7.27),('R15-07',17.6,5.19))])
+S['wp_hit_glass']=dict(roll=.35,lv=-10,max=.75,fo=.25,dry=1,vary=.05,v=[[H('R28-32',t,t+.25,-3),H(g,a,a+.75,0,at=.004,dec=3)] for t,g,a in ((34.9,GB,32.52),(21.6,GB,34.71),(2.73,GB,8.96),(32.66,GC,.11))])
+S['wp_hit_cloth']=dict(roll=.35,lv=-10,max=.35,fo=.14,phone=-8,dry=1,vary=.06,v=[[H(SOFA,a,a+.35,0,dec=6),H('R15-20',b,b+.3,-3,dec=8),H('R18-13',c,c+.2,-9,at=.02,hp=900,dec=12)] for a,b,c in ((6.44,3.04,14.39),(9.32,5.66,18.74),(7.74,9.46,22.84),(10.64,6.83,14.39))])
+S['wp_hit_hard']=dict(roll=.35,lv=-9,max=.5,fo=.2,phone=-10,dry=1,vary=.06,v=[[H(TI,a,a+.3,0,dec=6),H('R28-55',b,b+.3,-2,dec=9),H(SPL,c,c+.45,-4,at=.02,hp=2200,dec=5)] for a,b,c in ((3.29,2.69,10.15),(6.71,12.11,2.85),(9.99,3.41,.14),(12.75,.52,10.2))])
 S['wp_whip']=dict(tr=-20,max=.5,fo=.15,v=[
  [L('WEAPWhip_Whip whoosh',a-.085,a+.02,-8,hp=300,fo=.01),L(crack,.036,.6,0,at=.075,dec=5)] if i<1 else
  [L('WEAPWhip_Whip whoosh',a-.085,a+.12,-5,hp=200),L(crack,.036,.45,0,at=.07,rate=[1,1,1.09,.93][i],dec=6)]

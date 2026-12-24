@@ -106,7 +106,7 @@ def main():
     levels = json.load(open(HERE + '/synth-levels.json')); os.makedirs(OUT, exist_ok=True)
     credit_file = HERE + '/credits.json'; credits = json.load(open(credit_file)) if os.path.exists(credit_file) else {}
     todo = [n for n in RECIPE if not only or n in only]
-    with ProcessPoolExecutor(5) as pool:
+    with ProcessPoolExecutor(int(os.environ.get('SFX_JOBS', 2))) as pool:
         for name, files in pool.map(make, todo, [folder] * len(todo), [levels.get(n) for n in todo]): credits[name] = files
     dropped = set(credits) - set(RECIPE)
     credits = {k: credits[k] for k in RECIPE if k in credits}

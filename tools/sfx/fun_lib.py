@@ -15,6 +15,7 @@ def raw(p):
     if f not in _c:
         _c[f]=load(f)
     return _c[f]
+def side(y): return y if y.ndim==1 else y.mean(1)  # 立體聲（回音）量響度時先併成單聲道
 def env(x,w=0.005):
     n=int(SR*w); k=len(x)//n
     return np.sqrt((x[:k*n].reshape(k,n)**2).mean(1)+1e-12)

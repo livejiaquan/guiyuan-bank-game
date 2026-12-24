@@ -1,3 +1,4 @@
+import { attachKit } from './kit.js'
 // 錄音載入器：按「開始上班」之後才在背景抓 public/sfx/*.mp3。
 // 抓到一個就用一個；還沒到、抓不到、解不開的，sfx.js 會自己用合成音，不會沒聲音。
 import { BANK } from './bank.js'
@@ -28,7 +29,8 @@ function onset(buffer) {
 }
 
 // bank：Map 音效名 → { clips: [{ buffer, offset }], gain, vary, last }；每多一個檔就叫一次 onClip(name)
-export async function loadSamples(ctx, bank, onClip) {
+export async function loadSamples(ctx, bank, onClip, audio, buses) {
+  if (audio) attachKit(audio, ctx, buses, bank) // 槍聲分層、開槍時壓低別的聲音
   const base = import.meta.env.BASE_URL + 'sfx/'
   const report = { loaded: 0, failed: [] }
   const names = order()
@@ -41,13 +43,13 @@ export async function loadSamples(ctx, bank, onClip) {
     const response = await fetch(`${base}${file}.mp3`)
     if (!response.ok) throw new Error(`${response.status} ${file}`)
     const buffer = await ctx.decodeAudioData(await response.arrayBuffer())
-    const { gain = 1, vary = 0, loop = false } = SAMPLES[name]
+    const { gain = 1, vary = 0, loop = false, dry, roll } = SAMPLES[name]
     const clip = { buffer, offset: loop ? 0 : onset(buffer) }
     if (typeof loop === 'number') {
       clip.loopStart = LOOP_START
       clip.loopEnd = Math.min(buffer.duration, LOOP_START + loop)
     }
-    const entry = bank.get(name) ?? { clips: [], gain, vary, last: -1 }
+    const entry = bank.get(name) ?? { clips: [], gain, vary, dry, roll, last: -1 }
     entry.clips.push(clip)
     bank.set(name, entry)
     report.loaded++

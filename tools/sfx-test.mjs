@@ -3,6 +3,8 @@
 import fs from 'node:fs';
 import { chromium } from 'playwright-core';
 import { SOUND_NAMES } from '../src/audio/sfx-synthesis.js';
+import { STAND_IN } from '../src/audio/sfx.js';
+import '../src/audio/stand-in.js';
 import { BANK } from '../src/audio/samples/bank.js';
 import { FUN } from '../src/audio/samples/fun.js';
 
@@ -11,7 +13,10 @@ const SAMPLES = { ...BANK, ...FUN };
 const problems = [];
 const files = Object.entries(SAMPLES).flatMap(([name, s]) => s.files.map((file) => ({ name, file, loop: s.loop, gain: s.gain ?? 1 })));
 const NEW = ['wilhelm']; // 只有錄音、沒有合成音；載不到時 cleanup.js 會改喊一般的慘叫
-for (const name of Object.keys(SAMPLES)) if (!SOUND_NAMES.includes(name) && !NEW.includes(name)) problems.push(`${name}：遊戲裡沒有這個音效名（沒有合成音可以退回）`);
+const LAYER = ['wp_tail', 'wp_tail_big', 'wp_mech']; // 槍聲的回音和機件層（samples/kit.js），載不到就只剩爆聲
+const SUB = Object.keys(STAND_IN); // 沒有自己的合成音，載不到時由別的音效代打：有網路、斷網都要有聲音
+for (const [name, by] of Object.entries(STAND_IN)) if (!SOUND_NAMES.includes(by)) problems.push(`${name}：代打的 ${by} 沒有合成音`);
+for (const name of Object.keys(SAMPLES)) if (![...SOUND_NAMES, ...NEW, ...LAYER, ...SUB].includes(name)) problems.push(`${name}：遊戲裡沒有這個音效名（沒有合成音可以退回）`);
 for (const name of Object.keys(BANK)) if (FUN[name]) problems.push(`${name}：bank.js 和 fun.js 都有`);
 const credits = ['CREDITS.md'].map((f) => new URL(`../public/sfx/${f}`, import.meta.url)).filter((u) => fs.existsSync(u)).map((u) => fs.readFileSync(u, 'utf8')).join('\n');
 for (const { file } of files) if (!credits.includes(file)) problems.push(`${file}：CREDITS.md 沒有記`);
@@ -63,15 +68,15 @@ try {
     if (!s.loop && s.onset > 20) problems.push(`${s.file}：起音太慢 ${s.onset.toFixed(0)} ms`);
     if (typeof s.loop === 'number' && s.sec < s.loop + 0.1) problems.push(`${s.file}：比標示的一圈 ${s.loop} 秒短（${s.sec.toFixed(2)}）`);
   }
-  const silent = await playAll(on.page, [...SOUND_NAMES, ...NEW]);
+  const silent = await playAll(on.page, [...SOUND_NAMES, ...NEW, ...LAYER, ...SUB]);
   if (silent.length) problems.push(`有網路時沒聲音：${silent.join('、')}`);
 
   const offline = await off.page.evaluate(async () => { const a = window.__game.audio; await a.unlock(); await a.lateReady; const r = await a.samplesReady; return r && { loaded: r.loaded, failed: r.failed.length }; });
   if (offline?.loaded) problems.push(`斷網測試沒擋住：載到 ${offline.loaded} 個`);
-  const offSilent = await playAll(off.page, SOUND_NAMES);
+  const offSilent = await playAll(off.page, [...SOUND_NAMES, ...SUB]);
   if (offSilent.length) problems.push(`斷網時沒聲音：${offSilent.join('、')}`);
   for (const [k, v] of [['有網路', on], ['斷網', off]]) if (v.errors.length) problems.push(`${k}時頁面錯誤：${v.errors.join('；')}`);
-  console.log(`錄音 ${Object.keys(SAMPLES).length} 個音效、${files.length} 個檔、${(bytes / 1024).toFixed(0)} KB，背景載完 ${report.ms} ms；斷網時 ${SOUND_NAMES.length - offSilent.length}/${SOUND_NAMES.length} 個用合成音有出聲`);
+  console.log(`錄音 ${Object.keys(SAMPLES).length} 個音效、${files.length} 個檔、${(bytes / 1024).toFixed(0)} KB，背景載完 ${report.ms} ms；斷網時 ${SOUND_NAMES.length + SUB.length - offSilent.length}/${SOUND_NAMES.length + SUB.length} 個用合成音有出聲`);
 } finally { await browser.close(); }
 if (problems.length) { console.error('✗ 有問題：\n' + problems.map((p) => '- ' + p).join('\n')); process.exit(1); }
 console.log('✓ 全部通過');

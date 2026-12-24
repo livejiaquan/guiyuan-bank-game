@@ -2,50 +2,741 @@
 "wp_shot": [
 {
 "f": "wp_shot_1",
-"sec": 0.85,
-"pk": -3.7,
-"on": 2,
-"half": 7,
+"sec": 0.33,
+"pk": -2.0,
+"on": 1,
+"half": 4,
 "short": 0,
-"kb": 10.7
+"kb": 4.6
 },
 {
 "f": "wp_shot_2",
-"sec": 0.78,
-"pk": -3.1,
-"on": 2,
+"sec": 0.31,
+"pk": -2.1,
+"on": 1,
 "half": 4,
 "short": 0,
-"kb": 9.8
+"kb": 4.3
 },
 {
 "f": "wp_shot_3",
-"sec": 0.85,
-"pk": -3.7,
-"on": 0,
-"half": 1,
+"sec": 0.32,
+"pk": -1.7,
+"on": 1,
+"half": 4,
 "short": 0,
-"kb": 10.7
+"kb": 4.6
+},
+{
+"f": "wp_shot_4",
+"sec": 0.27,
+"pk": -1.8,
+"on": 2,
+"half": 4,
+"short": 0,
+"kb": 4.0
+},
+{
+"f": "wp_shot_5",
+"sec": 0.33,
+"pk": -1.5,
+"on": 2,
+"half": 3,
+"short": 0,
+"kb": 4.6
 }
 ],
 "wp_boom": [
 {
 "f": "wp_boom_1",
-"sec": 1.22,
-"pk": -1.7,
-"on": 1,
-"half": 2,
+"sec": 0.69,
+"pk": -2.0,
+"on": 2,
+"half": 4,
 "short": 0,
-"kb": 15.0
+"kb": 8.9
 },
 {
 "f": "wp_boom_2",
-"sec": 1.21,
-"pk": -2.1,
+"sec": 0.66,
+"pk": -1.5,
+"on": 1,
+"half": 5,
+"short": 0,
+"kb": 8.6
+},
+{
+"f": "wp_boom_3",
+"sec": 0.69,
+"pk": -1.5,
 "on": 2,
+"half": 4,
+"short": 0,
+"kb": 8.9
+},
+{
+"f": "wp_boom_4",
+"sec": 0.65,
+"pk": -1.7,
+"on": 2,
+"half": 5,
+"short": 0,
+"kb": 8.3
+}
+],
+"wp_tail": [
+{
+"f": "wp_tail_1",
+"sec": 1.3,
+"pk": -6.5,
+"on": 0,
+"half": 0,
+"short": 0,
+"kb": 9.6
+},
+{
+"f": "wp_tail_2",
+"sec": 1.3,
+"pk": -8.3,
+"on": 0,
+"half": 0,
+"short": 0,
+"kb": 9.6
+},
+{
+"f": "wp_tail_3",
+"sec": 1.3,
+"pk": -7.1,
+"on": 0,
+"half": 0,
+"short": 0,
+"kb": 9.6
+},
+{
+"f": "wp_tail_4",
+"sec": 1.3,
+"pk": -6.9,
+"on": 0,
+"half": 0,
+"short": 0,
+"kb": 9.6
+}
+],
+"wp_tail_big": [
+{
+"f": "wp_tail_big_1",
+"sec": 1.9,
+"pk": -6.7,
+"on": 0,
+"half": 0,
+"short": 0,
+"kb": 13.5
+},
+{
+"f": "wp_tail_big_2",
+"sec": 1.9,
+"pk": -6.1,
+"on": 0,
+"half": 0,
+"short": 0,
+"kb": 13.5
+},
+{
+"f": "wp_tail_big_3",
+"sec": 1.9,
+"pk": -6.0,
+"on": 0,
+"half": 0,
+"short": 0,
+"kb": 13.5
+},
+{
+"f": "wp_tail_big_4",
+"sec": 1.9,
+"pk": -5.7,
+"on": 0,
+"half": 0,
+"short": 0,
+"kb": 13.5
+}
+],
+"wp_mech": [
+{
+"f": "wp_mech_1",
+"sec": 0.15,
+"pk": -2.4,
+"on": 1,
+"half": 8,
+"short": 0,
+"kb": 2.4
+},
+{
+"f": "wp_mech_2",
+"sec": 0.14,
+"pk": -2.5,
+"on": 4,
+"half": 5,
+"short": 0,
+"kb": 2.4
+},
+{
+"f": "wp_mech_3",
+"sec": 0.09,
+"pk": -2.7,
+"on": 1,
+"half": 8,
+"short": 0,
+"kb": 1.8
+},
+{
+"f": "wp_mech_4",
+"sec": 0.16,
+"pk": -3.4,
+"on": 1,
+"half": 11,
+"short": 0,
+"kb": 2.4
+}
+],
+"wp_draw": [
+{
+"f": "wp_draw_1",
+"sec": 0.37,
+"pk": -4.9,
+"on": 3,
+"half": 6,
+"short": 0,
+"kb": 4.9
+},
+{
+"f": "wp_draw_2",
+"sec": 0.3,
+"pk": -6.2,
+"on": 4,
+"half": 11,
+"short": 0,
+"kb": 4.3
+},
+{
+"f": "wp_draw_3",
+"sec": 0.34,
+"pk": -7.3,
+"on": 1,
+"half": 6,
+"short": 0,
+"kb": 4.6
+},
+{
+"f": "wp_draw_4",
+"sec": 0.31,
+"pk": -4.2,
+"on": 3,
+"half": 6,
+"short": 0,
+"kb": 4.3
+}
+],
+"wp_holster": [
+{
+"f": "wp_holster_1",
+"sec": 0.5,
+"pk": -9.3,
+"on": 4,
+"half": 4,
+"short": 0,
+"kb": 6.7
+},
+{
+"f": "wp_holster_2",
+"sec": 0.5,
+"pk": -11.7,
+"on": 3,
+"half": 7,
+"short": 0,
+"kb": 6.7
+},
+{
+"f": "wp_holster_3",
+"sec": 0.5,
+"pk": -8.3,
+"on": 4,
+"half": 11,
+"short": 0,
+"kb": 6.7
+},
+{
+"f": "wp_holster_4",
+"sec": 0.5,
+"pk": -8.9,
+"on": 5,
+"half": 14,
+"short": 0,
+"kb": 6.7
+}
+],
+"wp_dry": [
+{
+"f": "wp_dry_1",
+"sec": 0.11,
+"pk": -5.6,
+"on": 4,
+"half": 4,
+"short": 0,
+"kb": 2.1
+},
+{
+"f": "wp_dry_2",
+"sec": 0.04,
+"pk": -2.2,
+"on": 2,
+"half": 3,
+"short": 0,
+"kb": 1.2
+},
+{
+"f": "wp_dry_3",
+"sec": 0.06,
+"pk": -2.3,
+"on": 2,
+"half": 3,
+"short": 0,
+"kb": 1.5
+},
+{
+"f": "wp_dry_4",
+"sec": 0.07,
+"pk": -2.0,
+"on": 1,
+"half": 3,
+"short": 0,
+"kb": 1.5
+}
+],
+"wp_mag_out": [
+{
+"f": "wp_mag_out_1",
+"sec": 0.27,
+"pk": -3.1,
+"on": 1,
 "half": 2,
 "short": 0,
-"kb": 15.0
+"kb": 4.0
+},
+{
+"f": "wp_mag_out_2",
+"sec": 0.3,
+"pk": -9.4,
+"on": 1,
+"half": 3,
+"short": 0,
+"kb": 4.3
+},
+{
+"f": "wp_mag_out_3",
+"sec": 0.33,
+"pk": -3.8,
+"on": 1,
+"half": 2,
+"short": 0,
+"kb": 4.6
+},
+{
+"f": "wp_mag_out_4",
+"sec": 0.38,
+"pk": -8.4,
+"on": 3,
+"half": 4,
+"short": 0,
+"kb": 5.2
+}
+],
+"wp_mag_in": [
+{
+"f": "wp_mag_in_1",
+"sec": 0.63,
+"pk": -3.5,
+"on": 3,
+"half": 104,
+"short": 0,
+"kb": 8.3
+},
+{
+"f": "wp_mag_in_2",
+"sec": 0.51,
+"pk": -1.9,
+"on": 0,
+"half": 1,
+"short": 0,
+"kb": 6.7
+},
+{
+"f": "wp_mag_in_3",
+"sec": 0.62,
+"pk": -2.0,
+"on": 1,
+"half": 1,
+"short": 0,
+"kb": 8.0
+},
+{
+"f": "wp_mag_in_4",
+"sec": 0.52,
+"pk": -2.5,
+"on": 3,
+"half": 3,
+"short": 0,
+"kb": 6.7
+}
+],
+"wp_slide": [
+{
+"f": "wp_slide_1",
+"sec": 0.38,
+"pk": -4.1,
+"on": 2,
+"half": 11,
+"short": 0,
+"kb": 5.2
+},
+{
+"f": "wp_slide_2",
+"sec": 0.37,
+"pk": -4.4,
+"on": 5,
+"half": 8,
+"short": 0,
+"kb": 5.2
+},
+{
+"f": "wp_slide_3",
+"sec": 0.38,
+"pk": -4.8,
+"on": 5,
+"half": 44,
+"short": 0,
+"kb": 5.2
+},
+{
+"f": "wp_slide_4",
+"sec": 0.53,
+"pk": -5.4,
+"on": 1,
+"half": 6,
+"short": 0,
+"kb": 7.0
+}
+],
+"wp_shell": [
+{
+"f": "wp_shell_1",
+"sec": 0.52,
+"pk": -4.3,
+"on": 3,
+"half": 4,
+"short": 0,
+"kb": 6.7
+},
+{
+"f": "wp_shell_2",
+"sec": 0.39,
+"pk": -4.6,
+"on": 1,
+"half": 1,
+"short": 0,
+"kb": 5.2
+},
+{
+"f": "wp_shell_3",
+"sec": 0.47,
+"pk": -2.2,
+"on": 1,
+"half": 2,
+"short": 0,
+"kb": 6.4
+},
+{
+"f": "wp_shell_4",
+"sec": 0.43,
+"pk": -4.8,
+"on": 4,
+"half": 6,
+"short": 0,
+"kb": 5.8
+},
+{
+"f": "wp_shell_5",
+"sec": 0.56,
+"pk": -4.4,
+"on": 3,
+"half": 4,
+"short": 0,
+"kb": 7.3
+}
+],
+"wp_pump": [
+{
+"f": "wp_pump_1",
+"sec": 0.57,
+"pk": -2.0,
+"on": 1,
+"half": 5,
+"short": 0,
+"kb": 7.3
+},
+{
+"f": "wp_pump_2",
+"sec": 0.59,
+"pk": -2.3,
+"on": 4,
+"half": 5,
+"short": 0,
+"kb": 7.7
+},
+{
+"f": "wp_pump_3",
+"sec": 0.56,
+"pk": -2.2,
+"on": 1,
+"half": 8,
+"short": 0,
+"kb": 7.3
+},
+{
+"f": "wp_pump_4",
+"sec": 0.58,
+"pk": -1.8,
+"on": 1,
+"half": 6,
+"short": 0,
+"kb": 7.7
+}
+],
+"wp_longan": [
+{
+"f": "wp_longan_1",
+"sec": 0.42,
+"pk": -6.4,
+"on": 2,
+"half": 7,
+"short": 0,
+"kb": 5.5
+},
+{
+"f": "wp_longan_2",
+"sec": 0.45,
+"pk": -6.0,
+"on": 1,
+"half": 11,
+"short": 0,
+"kb": 6.1
+},
+{
+"f": "wp_longan_3",
+"sec": 0.42,
+"pk": -2.2,
+"on": 1,
+"half": 5,
+"short": 0,
+"kb": 5.5
+},
+{
+"f": "wp_longan_4",
+"sec": 0.45,
+"pk": -4.3,
+"on": 1,
+"half": 1,
+"short": 0,
+"kb": 6.1
+}
+],
+"wp_hit_wood": [
+{
+"f": "wp_hit_wood_1",
+"sec": 0.39,
+"pk": -1.6,
+"on": 1,
+"half": 5,
+"short": 0,
+"kb": 5.2
+},
+{
+"f": "wp_hit_wood_2",
+"sec": 0.36,
+"pk": -1.8,
+"on": 1,
+"half": 2,
+"short": 0,
+"kb": 4.9
+},
+{
+"f": "wp_hit_wood_3",
+"sec": 0.46,
+"pk": -1.9,
+"on": 4,
+"half": 7,
+"short": 0,
+"kb": 6.1
+},
+{
+"f": "wp_hit_wood_4",
+"sec": 0.46,
+"pk": -1.9,
+"on": 1,
+"half": 2,
+"short": 0,
+"kb": 6.1
+}
+],
+"wp_hit_metal": [
+{
+"f": "wp_hit_metal_1",
+"sec": 0.79,
+"pk": -5.0,
+"on": 0,
+"half": 1,
+"short": 0,
+"kb": 10.1
+},
+{
+"f": "wp_hit_metal_2",
+"sec": 0.8,
+"pk": -2.2,
+"on": 1,
+"half": 6,
+"short": 0,
+"kb": 10.1
+},
+{
+"f": "wp_hit_metal_3",
+"sec": 0.47,
+"pk": -5.7,
+"on": 1,
+"half": 2,
+"short": 0,
+"kb": 6.1
+},
+{
+"f": "wp_hit_metal_4",
+"sec": 0.8,
+"pk": -3.8,
+"on": 4,
+"half": 5,
+"short": 0,
+"kb": 10.1
+}
+],
+"wp_hit_glass": [
+{
+"f": "wp_hit_glass_1",
+"sec": 0.31,
+"pk": -2.1,
+"on": 4,
+"half": 5,
+"short": 0,
+"kb": 4.3
+},
+{
+"f": "wp_hit_glass_2",
+"sec": 0.42,
+"pk": -4.3,
+"on": 1,
+"half": 14,
+"short": 0,
+"kb": 5.5
+},
+{
+"f": "wp_hit_glass_3",
+"sec": 0.42,
+"pk": -2.0,
+"on": 1,
+"half": 3,
+"short": 0,
+"kb": 5.8
+},
+{
+"f": "wp_hit_glass_4",
+"sec": 0.74,
+"pk": -1.8,
+"on": 1,
+"half": 2,
+"short": 0,
+"kb": 9.5
+}
+],
+"wp_hit_cloth": [
+{
+"f": "wp_hit_cloth_1",
+"sec": 0.34,
+"pk": -2.0,
+"on": 0,
+"half": 1,
+"short": 0,
+"kb": 4.9
+},
+{
+"f": "wp_hit_cloth_2",
+"sec": 0.34,
+"pk": -2.2,
+"on": 1,
+"half": 3,
+"short": 0,
+"kb": 4.9
+},
+{
+"f": "wp_hit_cloth_3",
+"sec": 0.35,
+"pk": -2.1,
+"on": 1,
+"half": 1,
+"short": 0,
+"kb": 4.9
+},
+{
+"f": "wp_hit_cloth_4",
+"sec": 0.35,
+"pk": -2.2,
+"on": 1,
+"half": 1,
+"short": 0,
+"kb": 4.9
+}
+],
+"wp_hit_hard": [
+{
+"f": "wp_hit_hard_1",
+"sec": 0.32,
+"pk": -2.1,
+"on": 1,
+"half": 5,
+"short": 0,
+"kb": 4.6
+},
+{
+"f": "wp_hit_hard_2",
+"sec": 0.39,
+"pk": -1.9,
+"on": 0,
+"half": 1,
+"short": 0,
+"kb": 5.2
+},
+{
+"f": "wp_hit_hard_3",
+"sec": 0.42,
+"pk": -1.9,
+"on": 0,
+"half": 2,
+"short": 0,
+"kb": 5.5
+},
+{
+"f": "wp_hit_hard_4",
+"sec": 0.28,
+"pk": -2.0,
+"on": 1,
+"half": 1,
+"short": 0,
+"kb": 4.0
 }
 ],
 "wp_whip": [
