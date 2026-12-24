@@ -37,8 +37,14 @@ export class Rig {
     if (vol === 'shout' && !this.calm) { this.kick = 1; this.shake = 0.5; }
   }
 
+  // 奧客的大動作（game/rage-acts.js）：震一下、被揪著往前扯、探出櫃檯往下看
+  jolt(sec, amp) { if (!this.calm) this.shake = Math.max(this.shake, Math.min(0.9, sec * 1.5 + amp * 4)); }
+  yank(sec) { this.pull = this.calm ? 0 : sec; }
+  peek(on) { this.over = on; }
+
   tick(dt, quiet) {
     const { P, cam } = this;
+    this.pull = Math.max(0, (this.pull ?? 0) - dt); this.rise = damp(this.rise ?? 0, this.over ? 1 : 0, 3, dt);
     this.k = Math.min(1, this.k + dt / 0.85);
     const ease = smooth(this.k), slow = this.calm ? 2.2 : 4.2;
     // 你自己轉頭轉了多少
@@ -53,10 +59,11 @@ export class Rig {
     this.face.lerp(h, 1 - Math.exp(-(this.turning ? 60 : 7) * dt)); this.turning = 0;
     const want = Math.max(0, (this.want + 0.10 * quiet) * (this.calm ? 0.6 : 1) - 0.12 * this.kick) * ease;
     d.copy(this.face).sub(cam.position); const far = Math.hypot(d.x, d.z) || 1;
-    const lean = this.#room(want, d.x / far, d.z / far);
-    this.lean = damp(this.lean, lean, lean < this.lean ? 11 : slow, dt); // 他湊過來就退快一點
+    const lean = this.pull > 0 ? 0.5 : this.over ? 0.62 : this.#room(want, d.x / far, d.z / far);
+    this.lean = damp(this.lean, lean, lean < this.lean || this.pull > 0 ? 11 : slow, dt); // 他湊過來就退快一點
     const L = this.lean;
     this.off.set(d.x / far * L, (this.face.y - cam.position.y) * Math.min(1, L) * 0.35, d.z / far * L);
+    this.off.y += this.rise * 0.34;
     eye.copy(cam.position).add(this.off);
     // 視野：臉佔畫面的比例 → 幾度
     const dist = Math.max(0.4, eye.distanceTo(this.face)), size = this.size * (1 + (this.calm ? 0 : 0.14 * quiet) - 0.12 * this.kick);

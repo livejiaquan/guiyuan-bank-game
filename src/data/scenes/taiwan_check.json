@@ -4,12 +4,21 @@
   "arc": null,
   "needs": [],
   "weight": 1,
+  "start": "open",
   "cast": {
-    "npc": {"name": "台灣價值糾察隊", "look": {"arch": "uncle", "outfit": "印著台灣的帽子、哨子", "prop": "檢查表"}, "voice": "Alnilam", "persona": "四十五歲男性。聲音硬、正、像教官，標準國語，每句都像在開單。心虛時清喉嚨，語速變快。"},
-    "crowd": {"name": "愛台灣的外國人", "look": {"arch": "student", "outfit": "台灣國旗色背心、夾腳拖、斗笠", "prop": "悠遊卡"}, "voice": "Puck", "persona": "三十歲出頭的外國男性，在台灣住了很久。國語非常流利，熱情到爆，音量大，偶爾英文脫口而出。口音自然就好，不要模仿或誇大，笑點是他太愛台灣，不是口音。"}
+    "npc": {"name": "台灣價值糾察隊", "look": {"arch":"uncle","outfit":"印著台灣的帽子、哨子","prop":"檢查表"}, "voice": "Alnilam", "persona": "四十五歲男性。聲音硬、正、像教官，標準國語，每句都像在開單。心虛時清喉嚨，語速變快。"},
+    "crowd": {"name": "愛台灣的外國人", "look": {"arch":"student","outfit":"台灣國旗色背心、夾腳拖、斗笠","prop":"悠遊卡"}, "voice": "Puck", "persona": "三十歲出頭的外國男性，在台灣住了很久。國語非常流利，熱情到爆，音量大，偶爾英文脫口而出。口音自然就好，不要模仿或誇大，笑點是他太愛台灣，不是口音。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，請抽號", "who": "you", "say": "您好，請先抽號碼牌。", "how": "笑容標準，指向抽號機", "tone": "polite", "to": "ticket"},
+        {"label": "哨子收起來", "who": "you", "say": "哨子收起來。這裡不是操場。", "how": "手指在耳朵裡轉一轉", "tone": "snarky", "to": "whistle"},
+        {"label": "有事快說", "who": "you", "say": "有事快說。後面在等。", "how": "眼睛盯著螢幕，敲鍵盤", "tone": "deadpan", "to": "a"}
+      ],
+      "silence": "silent"
+    },
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "等一下！先檢查你的台灣價值！", "how": "哨子一吹，板夾立起來", "mood": "angry", "vol": "loud", "cam": "push"},
@@ -19,7 +28,29 @@
         {"label": "無糖", "who": "you", "say": "無糖。", "how": "兩個字，坦蕩蕩", "tone": "blunt", "to": "sugar"},
         {"label": "您先抽號", "who": "you", "say": "先生，台灣價值，也要先抽號。", "how": "笑容標準，指向抽號機", "tone": "polite", "to": "ticket"}
       ],
-      "silence": "silent"
+      "silence": "fine"
+    },
+    "whistle": {
+      "lines": [
+        {"id": "whistle_1", "who": "npc", "text": "嗶——！你敢叫我收哨子！", "how": "哨子吹到臉紅，整個人壓到櫃檯上", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge"},
+        {"id": "whistle_2", "who": "npc", "text": "不尊重哨子！扣五十！", "how": "板夾往桌上一插，開始寫", "mood": "angry", "vol": "loud", "cam": "push", "act": "jab"}
+      ],
+      "choices": [
+        {"label": "您是哪個單位", "who": "you", "say": "請問您是哪個單位的？", "how": "拿起筆，準備登記", "tone": "blunt", "to": "unit"},
+        {"label": "借我吹一下", "who": "you", "say": "借我吹一下。嗶。出去。", "how": "用手指在嘴邊比一比，指向大門", "tone": "snarky", "to": "choke"}
+      ],
+      "silence": "fine"
+    },
+    "unit": {
+      "lines": [
+        {"id": "unit_1", "who": "npc", "text": "民間單位。隊長我，隊員也我。", "how": "指著胸口自己印的徽章，非常驕傲", "mood": "smug", "vol": "normal", "cam": "close"},
+        {"id": "unit_2", "who": "npc", "text": "這個月，我開了一百二十張罰單！", "how": "板夾翻給你看，厚厚一疊", "mood": "smug", "vol": "loud", "cam": "push", "act": "thumb"}
+      ],
+      "choices": [
+        {"label": "有人付嗎", "who": "you", "say": "有人笨到真的付嗎？", "how": "探頭看那疊單子", "tone": "snarky", "to": "fine"},
+        {"label": "您手機殼好特別", "who": "you", "say": "隊長，您的手機殼在哪裡買的？", "how": "視線落在他手上，很客氣", "tone": "deadpan", "to": "phone"}
+      ],
+      "silence": "bosspay"
     },
     "sugar": {
       "lines": [
@@ -30,18 +61,18 @@
         {"label": "不要香菜", "who": "you", "say": "老闆，不要香菜。", "how": "面不改色，火上加油", "tone": "snarky", "to": "cilantro"},
         {"label": "您手機殼好特別", "who": "you", "say": "您的手機殼，在哪裡買的？", "how": "視線落在他手上，很客氣", "tone": "blunt", "to": "phone"}
       ],
-      "silence": "mum"
+      "silence": "fine"
     },
     "ticket": {
       "lines": [
         {"id": "ticket_1", "who": "npc", "text": "很好！守秩序！加十分！", "how": "意外滿意，打勾，真的去抽了一張", "mood": "smug", "vol": "loud"},
-        {"id": "ticket_2", "who": "npc", "text": "但是你剛剛，沒有說「不好意思」。扣三十。", "how": "折回來，補刀", "mood": "neutral", "vol": "normal", "cam": "close"}
+        {"id": "ticket_2", "who": "npc", "text": "但是你剛剛，沒有說「不好意思」。扣三十。", "how": "折回來，補刀", "mood": "angry", "vol": "normal", "cam": "close"}
       ],
       "choices": [
-        {"label": "不好意思喔", "who": "you", "say": "不好意思，真的很不好意思。", "how": "鞠躬兩次，加倍奉還", "tone": "warm", "to": "cilantro"},
+        {"label": "不好意思喔", "who": "you", "say": "不好意思，真的很不好意思。", "how": "鞠躬兩次，加倍奉還", "tone": "warm", "to": "fine"},
         {"label": "您手機殼好特別", "who": "you", "say": "您手機殼，在哪裡買的？", "how": "視線落在他手上，很客氣", "tone": "blunt", "to": "phone"}
       ],
-      "silence": "mum"
+      "silence": "fine"
     },
     "silent": {
       "lines": [
@@ -49,22 +80,44 @@
         {"id": "silent_2", "who": "npc", "text": "但是沒有問我「食飽未」！扣五十！", "how": "突然想起來，哨子又響", "mood": "angry", "vol": "loud"}
       ],
       "choices": [
-        {"label": "食飽未", "who": "you", "say": "歹勢，食飽未？", "how": "認命，補上去，很真心", "tone": "warm", "to": "cilantro"},
+        {"label": "食飽未", "who": "you", "say": "歹勢，食飽未？", "how": "認命，補上去，很真心", "tone": "warm", "to": "fine"},
         {"label": "您手機殼好特別", "who": "you", "say": "您手機殼，在哪裡買的？", "how": "視線落在他手上，很客氣", "tone": "blunt", "to": "phone"}
       ],
-      "silence": "mum"
+      "silence": "bosspay"
+    },
+    "fine": {
+      "lines": [
+        {"id": "fine_1", "who": "npc", "text": "總分不及格！罰三百，付現！", "how": "唰一聲撕下罰單，貼在你的玻璃上", "mood": "smug", "vol": "loud", "cam": "push"},
+        {"id": "fine_2", "who": "npc", "text": "不付，我就讓全網認識你。", "how": "靠過來，手機對著你的名牌", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}
+      ],
+      "choices": [
+        {"label": "這章誰蓋的", "who": "you", "say": "罰單上這個章，誰蓋的？", "how": "把罰單對著燈光看", "tone": "blunt", "to": "stamp"},
+        {"label": "發票要不要", "who": "you", "say": "我沒有三百。發票要不要？沒中的。", "how": "從抽屜撈出一把，推過去", "tone": "snarky", "to": "invoice"}
+      ],
+      "silence": "bosspay"
+    },
+    "stamp": {
+      "lines": [
+        {"id": "stamp_1", "who": "npc", "text": "我自己刻的。夜市，八十塊。", "how": "完全不覺得哪裡有問題", "mood": "smug", "vol": "normal"},
+        {"id": "stamp_2", "who": "npc", "text": "有章就是公文！你懂不懂！", "how": "拿出那顆章，狠狠蓋在櫃檯上", "mood": "furious", "vol": "shout", "cam": "push", "act": "slam"}
+      ],
+      "choices": [
+        {"label": "章借我，蓋你額頭", "who": "you", "say": "章借我。我蓋你額頭上。", "how": "手伸出去，真的在瞄準", "tone": "snarky", "to": "choke"},
+        {"label": "格式不對，退件", "who": "you", "say": "格式不對。退件，重寫三份。", "how": "用兩根手指把罰單推回去", "tone": "deadpan", "to": "reject"}
+      ],
+      "silence": "bosspay"
     },
     "cilantro": {
       "lines": [
         {"id": "cilantro_1", "who": "crowd", "text": "我愛香菜！我可以幫他加分嗎！", "how": "從後面高舉斗笠，衝過來", "mood": "cheerful", "vol": "shout", "cam": "two"},
-        {"id": "cilantro_2", "who": "npc", "text": "……你誰？", "how": "被氣勢壓倒，退半步", "mood": "scared", "vol": "normal", "cam": "two"},
+        {"id": "cilantro_r2", "who": "npc", "text": "滾後面去！這裡沒你的事！", "how": "手肘把人家頂開，看都不看", "mood": "furious", "vol": "shout", "cam": "two", "act": "jab"},
         {"id": "cilantro_3", "who": "crowd", "text": "我一百分！你考我！大腸麵線！", "how": "挑戰，袖子已經捲起來", "mood": "cheerful", "vol": "loud", "cam": "two"}
       ],
       "choices": [
         {"label": "你們兩位比一場", "who": "you", "say": "太好了。兩位要不要，比一場？", "how": "把椅子拉開，讓出場地", "tone": "snarky", "to": "battle"},
         {"label": "先看手機殼", "who": "you", "say": "比之前，先看一下兩位的手機殼。", "how": "伸手要檢查，學他的口氣", "tone": "blunt", "to": "phone"}
       ],
-      "silence": "mum"
+      "silence": "fine"
     },
     "phone": {
       "lines": [
@@ -74,61 +127,98 @@
       ],
       "choices": [
         {"label": "我幫您扣幾分", "who": "you", "say": "那這個，要扣幾分？", "how": "拿起他的板夾，筆已經準備好", "tone": "snarky", "to": "penalty"},
-        {"label": "您說是贈品吧", "who": "you", "say": "應該是……贈品吧？", "how": "給他一條路走，聲音很輕", "tone": "warm", "to": "gift"}
+        {"label": "您說是贈品吧", "who": "you", "say": "應該是……贈品吧？", "how": "給他一條路走，聲音很輕", "tone": "warm", "to": "gift"},
+        {"label": "大家幫隊長檢查", "who": "you", "say": "來，大家一起幫隊長檢查。", "how": "站起來對大廳招手", "tone": "polite", "to": "shame"}
       ],
-      "silence": "mum"
+      "silence": "bosspay"
     },
     "battle": {
       "lines": [
         {"id": "battle_1", "who": "npc", "text": "颱風天！去哪裡！", "how": "出題，像槍戰", "mood": "neutral", "vol": "shout", "cam": "push"},
         {"id": "battle_2", "who": "crowd", "text": "泛舟！唱歌！買泡麵！", "how": "秒答，三連擊", "mood": "cheerful", "vol": "shout", "cam": "two"},
-        {"id": "battle_3", "who": "npc", "text": "……拜拜！乖乖要放！", "how": "額頭冒汗，搶答鈴拍不到", "mood": "scared", "vol": "shout"},
+        {"id": "battle_3", "who": "npc", "text": "……拜拜！乖乖要放！", "how": "額頭冒汗，搶答鈴拍不到", "mood": "angry", "vol": "shout"},
         {"id": "battle_4", "who": "crowd", "text": "綠色的！不能過期！", "how": "致命一擊，全大廳尖叫", "mood": "cheerful", "vol": "shout", "cam": "two"},
-        {"id": "battle_5", "who": "npc", "text": "……我輸了。你是哪裡人？", "how": "跪在地上，仰頭，真心想知道", "mood": "plead", "vol": "normal", "cam": "close"}
+        {"id": "battle_r5", "who": "npc", "text": "作弊！你們串通好的！", "how": "把整個櫃檯的東西掃到地上", "mood": "furious", "vol": "shout", "cam": "push", "act": "sweep"},
+        {"id": "battle_6", "who": "you", "text": "你是輸不起，不是愛台灣。", "how": "小聲補一刀，每個字都很清楚", "mood": "neutral", "vol": "low"},
+        {"id": "battle_7", "who": "npc", "text": "我先把你開除國籍！", "how": "板夾當武器舉起來，衝", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge"}
       ],
-      "end": {"outcome": "wait_ticket", "log": "來賓於大廳舉辦台灣價值競賽，由一位外籍民眾獲勝。獎品為號碼牌一張。"}
+      "end": {"outcome": "war_cheat", "log": "台灣價值競賽由另一位來賓獲勝。落敗方不服，擬當場註銷行員國籍，惟查無此權限。", "set": ["check_grudge"]}
     },
     "penalty": {
       "lines": [
-        {"id": "penalty_1", "who": "npc", "text": "那個……不在評分範圍。", "how": "往後退，板夾搶不回來", "mood": "scared", "vol": "normal", "cam": "close"},
-        {"id": "penalty_2", "who": "crowd", "text": "扣一百！帽子也看一下！", "how": "興奮，伸手去翻他帽子的標籤", "mood": "cheerful", "vol": "loud", "cam": "two"},
-        {"id": "penalty_3", "who": "npc", "text": "帽子不行！鞋子也不行！", "how": "抱住全身，不知道該遮哪裡", "mood": "scared", "vol": "shout"},
-        {"id": "penalty_4", "who": "npc", "text": "我什麼都沒有穿……我是說，我回家換！", "how": "語無倫次，光著腳跑出去", "mood": "scared", "vol": "shout", "cam": "wide"}
+        {"id": "penalty_r1", "who": "npc", "text": "你栽贓！你偷換我手機殼！", "how": "惱羞到破音，手機藏到背後", "mood": "furious", "vol": "shout", "cam": "push"},
+        {"id": "penalty_r2", "who": "crowd", "text": "沒有喔，我有錄影！", "how": "舉高手機，笑得很燦爛", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "penalty_r3", "who": "npc", "text": "……看到的，通通扣一百。", "how": "瞇起眼睛，慢慢把帽子轉到後面", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "penalty_r4", "who": "npc", "text": "從你開始扣！", "how": "一腳跨上櫃檯", "mood": "furious", "vol": "shout", "cam": "push", "act": "climb"}
       ],
-      "end": {"outcome": "left_ran", "log": "來賓於自我檢查後表示需返家更衣。遺留鞋子一雙，產地不便透露。"}
+      "end": {"outcome": "war_case", "log": "來賓指控行員偷換其手機殼，並攀登櫃檯進行扣分作業。", "set": ["check_grudge"]}
     },
     "gift": {
       "lines": [
-        {"id": "gift_1", "who": "npc", "text": "對！贈品！人家硬塞的！", "how": "抓住浮木，連連點頭", "mood": "scared", "vol": "normal"},
+        {"id": "gift_1", "who": "npc", "text": "對！贈品！人家硬塞的！", "how": "抓住浮木，連連點頭", "mood": "angry", "vol": "normal"},
         {"id": "gift_2", "who": "crowd", "text": "你剛剛說四十九塊。", "how": "記性很好，一臉誠懇", "mood": "neutral", "vol": "normal", "cam": "two"},
-        {"id": "gift_3", "who": "npc", "text": "……運費。", "how": "停三秒，硬拗", "mood": "scared", "vol": "normal"},
-        {"id": "gift_4", "who": "crowd", "text": "沒關係，我的斗笠也是。我愛它。", "how": "拍拍他的肩膀，非常溫暖", "mood": "polite", "vol": "normal", "cam": "two"},
-        {"id": "gift_5", "who": "npc", "text": "不要安慰我！", "how": "更受傷，抱著板夾蹲下去", "mood": "angry", "vol": "shout", "cam": "two"}
+        {"id": "gift_3", "who": "npc", "text": "……運費。", "how": "停三秒，硬拗", "mood": "angry", "vol": "normal"},
+        {"id": "gift_r4", "who": "you", "text": "運費四十九。罰三百。", "how": "學他撕罰單的動作，貼回他板夾上", "mood": "neutral", "vol": "normal"},
+        {"id": "gift_r5", "who": "npc", "text": "你罰我？我叫巡守隊來！", "how": "哨子對著大門狂吹", "mood": "furious", "vol": "shout", "cam": "wide", "act": "call_crowd"},
+        {"id": "gift_6", "who": "npc", "text": "你的名牌，我抄好了。", "how": "倒退著走，手機一直拍你", "mood": "smug", "vol": "low", "cam": "close", "act": "film"}
       ],
-      "end": {"outcome": "wait_ticket", "log": "來賓之手機殼經確認為贈品，運費四十九元。"}
+      "end": {"outcome": "back_patrol", "log": "來賓遭反向開罰，離去前表示將動員巡守隊。查該隊僅一人，惟其有表哥。", "set": ["check_grudge"]}
     },
-    "mum": {
+    "bosspay": {
       "lines": [
-        {"id": "mum_1", "who": "npc", "text": "……你在扣我分數，對不對。", "how": "被看得發毛，板夾慢慢擋在胸前", "mood": "scared", "vol": "normal", "cam": "close"},
-        {"id": "mum_2", "who": "npc", "text": "我先自首。我手搖飲，都喝半糖。", "how": "壓低聲音，額頭出汗", "mood": "neutral", "vol": "normal"},
-        {"id": "mum_3", "who": "crowd", "text": "半糖！你對得起台灣嗎！", "how": "從後面怒吼，斗笠都歪了", "mood": "angry", "vol": "shout", "cam": "two"},
-        {"id": "mum_4", "who": "npc", "text": "對不起！我改！全糖！", "how": "雙手投降，哨子含在嘴裡一直響", "mood": "scared", "vol": "shout", "cam": "wide", "act": "hands_up"}
+        {"id": "bosspay_1", "who": "boss", "text": "隊長！三百我付！收據開本行！", "how": "舉著三張百元鈔衝出來", "mood": "scared", "vol": "loud", "cam": "two"},
+        {"id": "bosspay_2", "who": "npc", "text": "一個人三百。你們有五個。", "how": "慢條斯理數人頭，連警衛都算進去", "mood": "smug", "vol": "normal", "cam": "close"},
+        {"id": "bosspay_3", "who": "boss", "text": "……桂圓，你先墊。", "how": "手伸到你面前，不敢看你", "mood": "scared", "vol": "low", "cam": "two"},
+        {"id": "bosspay_4", "who": "npc", "text": "謝謝配合。下禮拜再抽查。", "how": "沾口水數完鈔票，把一張塞進帽子", "mood": "smug", "vol": "low", "cam": "close"}
       ],
-      "end": {"outcome": "wait_ticket", "log": "來賓主動坦承飲用半糖，經外籍民眾糾正後表示悔改。"}
+      "end": {"outcome": "win_fine", "log": "本行繳納台灣價值罰鍰一千五百元，由行員代墊。因查無會計科目，暫列文康費。", "set": ["check_grudge"]}
+    },
+    "invoice": {
+      "lines": [
+        {"id": "invoice_1", "who": "npc", "text": "你在打發我？", "how": "盯著那疊發票，太陽穴在跳", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "invoice_2", "who": "you", "text": "對。打，發，票。", "how": "三個字，慢慢講", "mood": "neutral", "vol": "normal"},
+        {"id": "invoice_3", "who": "npc", "text": "扣一百！扣兩百！扣到死！", "how": "發票整把砸過來，板夾也飛過來", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you"}
+      ],
+      "end": {"outcome": "war_invoice", "log": "來賓退還統一發票四十張，投遞方式為投擲。", "set": ["check_grudge"]}
+    },
+    "choke": {
+      "lines": [
+        {"id": "choke_1", "who": "npc", "text": "這哨子，我吹了二十年。", "how": "哨子塞到你耳朵旁邊，慢慢吸一口氣", "mood": "furious", "vol": "low", "cam": "close", "act": "lean_in"},
+        {"id": "choke_2", "who": "you", "text": "難怪沒人跟你出門。", "how": "一隻手塞住耳朵，還是把話講完", "mood": "neutral", "vol": "normal"},
+        {"id": "choke_3", "who": "npc", "text": "嗶——！妨礙公務！", "how": "吹著哨子直接撲上來", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge"}
+      ],
+      "end": {"outcome": "war_whistle", "log": "來賓認定行員妨礙其民間公務，並以肢體執行。", "set": ["check_grudge"]}
+    },
+    "reject": {
+      "lines": [
+        {"id": "reject_1", "who": "npc", "text": "你敢退我的罰單！", "how": "把罰單撕成兩半，又發現自己沒有備份", "mood": "furious", "vol": "shout", "cam": "push", "act": "slam"},
+        {"id": "reject_2", "who": "npc", "text": "名牌拍到了。明天全隊來。", "how": "忽然笑了，手機收進胸前口袋", "mood": "smug", "vol": "low", "cam": "close", "act": "film"}
+      ],
+      "end": {"outcome": "back_reject", "log": "罰單因格式不符退件。來賓表示將補件，並攜帶人員。", "set": ["check_grudge"]}
+    },
+    "shame": {
+      "lines": [
+        {"id": "penalty_2", "who": "crowd", "text": "扣一百！帽子也看一下！", "how": "興奮，伸手去翻他帽子的標籤", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "penalty_3", "who": "npc", "text": "帽子不行！鞋子也不行！", "how": "抱住全身，不知道該遮哪裡", "mood": "angry", "vol": "shout"},
+        {"id": "shame_3", "who": "you", "text": "隊長，總分零。罰三百。", "how": "撕一張他的罰單，貼在他板夾上", "mood": "neutral", "vol": "low"},
+        {"id": "shame_4", "who": "crowd", "text": "收據要不要打統編！", "how": "全大廳笑翻，有人真的在鼓掌", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "shame_5", "who": "npc", "text": "不准拍！你們全部都有案底了！", "how": "一手抓帽子一手抓鞋子，倒退著走出去", "mood": "furious", "vol": "shout", "cam": "wide"}
+      ],
+      "end": {"outcome": "left_shamed", "log": "來賓經民眾複查，總分為零。遺留鞋子一雙，產地不便透露。"}
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "暴力！扣一百！", "how": "摀著頭，還在寫分數", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
-      {"id": "hit_2", "who": "npc", "text": "……不過丟得很準。棒球很好。加二十。", "how": "揉一揉，補上，公平公正", "mood": "neutral", "vol": "normal"}
-    ],
-    "end": {"outcome": "stay_hit", "log": "來賓遭物品擊中，總分負八十，棒球項目單獨加分。"}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "暴力！扣一百！", "how": "摀著頭，還在寫分數", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
+        {"id": "hit_r2", "who": "npc", "text": "我用拳頭扣你！", "how": "哨子一咬，低頭衝過來", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge"}
+      ],
+      "end": {"outcome": "war_hit", "log": "來賓遭物品擊中，總分負一百，餘額擬以肢體扣抵。", "set": ["check_grudge"]}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "沒有說「先走囉」！扣十分！", "how": "對背影吹哨子", "mood": "angry", "vol": "loud", "cam": "wide"},
-      {"id": "leave_2", "who": "npc", "text": "……沒有人的時候，我要檢查誰？", "how": "轉一圈，慢慢看向自己的手機殼", "mood": "scared", "vol": "normal"}
-    ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員離席，來賓因未獲道別而扣十分。"}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "沒有說「先走囉」！扣十分！", "how": "對背影吹哨子", "mood": "angry", "vol": "loud", "cam": "wide"},
+        {"id": "leave_r2", "who": "npc", "text": "罰單還沒簽！給我站住！", "how": "一邊吹哨子，一邊繞過櫃檯追人", "mood": "furious", "vol": "shout", "cam": "wide", "act": "charge"}
+      ],
+      "end": {"outcome": "war_leave", "log": "承辦行員離席未道別，來賓越過櫃檯追討十分。", "set": ["check_grudge"]}
+    }
 }

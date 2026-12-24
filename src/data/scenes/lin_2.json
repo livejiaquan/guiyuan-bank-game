@@ -5,15 +5,13 @@
   "needs": ["lin_met"],
   "weight": 3,
   "with": "boss",
+  "start": "a",
   "cast": {
     "phone": {"name": "歌唱節目的製作人", "voice": "Achernar", "persona": "三十多歲女性，只從電話裡出現，有電話音質。聲音柔、快、熱情，標準國語，講話像在錄外景，非常有耐心地追著人跑。"}
   },
-  "start": "a",
   "nodes": {
     "a": {
       "lines": [
-        {"id": "a_1", "who": "peipei", "text": "欸，我查到了。三十七號，是討債公司。", "how": "椅子滑過來，氣音，消息來源是她自己", "mood": "whisper", "vol": "whisper", "cam": "two", "act": "cup"},
-        {"id": "a_2", "who": "peipei", "text": "一天打八通，很有禮貌。有禮貌的最可怕。", "how": "扳手指算給你聽，氣音，真的在擔心他", "mood": "scared", "vol": "whisper"},
         {"id": "a_3", "who": "phone", "text": "您好，又是我！請問林先生考慮好了嗎？", "how": "鈴響一聲就被接起來，她一樣熱情", "mood": "cheerful", "vol": "normal"}
       ],
       "choices": [
@@ -63,18 +61,20 @@
         {"id": "installment_2", "who": "you", "text": "副歌？", "how": "筆掉到地上", "mood": "neutral", "vol": "normal"},
         {"id": "installment_3", "who": "phone", "text": "對啊！他報名「明星麥克風」，初選三千人，他第三！", "how": "終於講出來，藏不住的興奮", "mood": "cheerful", "vol": "normal"},
         {"id": "installment_4", "who": "peipei", "text": "蛤！襄理？", "how": "整個人站起來，蛋捲灑一地", "mood": "cheerful", "vol": "loud", "cam": "two"},
-        {"id": "installment_5", "who": "boss", "text": "桂圓！不准接電話！", "how": "從金庫衝出來，手上拿著麥克風", "mood": "scared", "vol": "shout", "cam": "wide"}
+        {"id": "installment_5", "who": "boss", "text": "桂圓！不准接電話！", "how": "從金庫衝出來，手上拿著麥克風", "mood": "scared", "vol": "shout", "cam": "wide"},
+        {"id": "installment_6", "who": "boss", "text": "講出去，我調你去離島。", "how": "掛掉電話，湊到你面前，每個字都很清楚", "mood": "furious", "vol": "low", "cam": "close"}
       ],
-      "end": {"outcome": "stay_shift", "log": "經查三十七號為歌唱比賽編號。襄理初選成績第三，全行同仁均感意外。", "set": ["lin_2_done"], "later": {"after": 260, "scene": "lin_3"}}
+      "end": {"outcome": "win_island", "log": "經查三十七號為歌唱比賽編號。承辦行員獲告知離島分行現有職缺。", "set": ["lin_2_done"], "later": {"after":260,"scene":"lin_3"}}
     },
     "song": {
       "lines": [
         {"id": "song_1", "who": "phone", "text": "決賽的三分鐘啊！他還沒選歌！", "how": "理所當然，有點急", "mood": "cheerful", "vol": "normal"},
         {"id": "song_2", "who": "phone", "text": "上次他在電話裡唱到一半，說有人要對帳，就掛了。", "how": "很惋惜", "mood": "neutral", "vol": "normal"},
         {"id": "song_3", "who": "peipei", "text": "難怪金庫會打呼，又會唱歌。", "how": "全部連起來了，恍然大悟", "mood": "smug", "vol": "normal", "cam": "two"},
-        {"id": "song_4", "who": "boss", "text": "……你們，都聽到了？", "how": "站在後面，不知道多久了，領帶都忘了拉", "mood": "scared", "vol": "low", "cam": "close"}
+        {"id": "song_4", "who": "boss", "text": "……你們，都聽到了？", "how": "站在後面，不知道多久了，領帶都忘了拉", "mood": "scared", "vol": "low", "cam": "close"},
+        {"id": "song_5", "who": "boss", "text": "今天，全部留下來。你對帳，我練唱。", "how": "門關上之前，補這一句", "mood": "furious", "vol": "low", "cam": "close"}
       ],
-      "end": {"outcome": "stay_shift", "log": "襄理於金庫練唱多時，今日起全行知悉。", "set": ["lin_2_done"], "later": {"after": 260, "scene": "lin_3"}}
+      "end": {"outcome": "win_practice", "log": "襄理於金庫練唱多時，今日起全行知悉。練唱期間之帳務，由承辦行員代為處理。", "set": ["lin_2_done"], "later": {"after":260,"scene":"lin_3"}}
     },
     "sick": {
       "lines": [
@@ -83,7 +83,7 @@
         {"id": "sick_3", "who": "phone", "text": "欸？你聲音好了！恭喜！", "how": "完全相信奇蹟", "mood": "cheerful", "vol": "normal"},
         {"id": "sick_4", "who": "boss", "text": "誰，准你，當我的。", "how": "從你背後慢慢靠近，一個字一個字，手上還有歌詞本", "mood": "furious", "vol": "whisper", "cam": "close"}
       ],
-      "end": {"outcome": "stay_shift", "log": "承辦行員冒充襄理獲認可，枇杷膏一箱將於近日送達。", "set": ["lin_2_done"], "later": {"after": 260, "scene": "lin_3"}}
+      "end": {"outcome": "stay_shift", "log": "承辦行員冒充襄理獲認可，枇杷膏一箱將於近日送達。", "set": ["lin_2_done"], "later": {"after":260,"scene":"lin_3"}}
     },
     "mum": {
       "lines": [
@@ -93,21 +93,21 @@
         {"id": "mum_4", "who": "you", "text": "所以金庫裡那個，是他喔？", "how": "慢慢轉頭，看向那扇厚門", "mood": "neutral", "vol": "low"},
         {"id": "mum_5", "who": "boss", "text": "我什麼都沒有唱。", "how": "從門縫傳來，還帶著伴唱機的回音", "mood": "scared", "vol": "whisper", "cam": "wide"}
       ],
-      "end": {"outcome": "stay_shift", "log": "金庫不明歌聲之來源，經本行內部查證完畢。", "set": ["lin_2_done"], "later": {"after": 260, "scene": "lin_3"}}
+      "end": {"outcome": "stay_shift", "log": "金庫不明歌聲之來源，經本行內部查證完畢。", "set": ["lin_2_done"], "later": {"after":260,"scene":"lin_3"}}
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "peipei", "text": "欸！你丟我幹嘛，我在幫你查案！", "how": "揉著手臂，非常不服", "mood": "complain", "vol": "loud", "cam": "push"},
-      {"id": "hit_2", "who": "phone", "text": "好有節奏感喔！是鼓嗎？", "how": "隔著電話聽到，很欣賞", "mood": "cheerful", "vol": "normal"}
-    ],
-    "end": {"outcome": "stay_hit", "log": "承辦行員與同仁發生碰撞，聲響獲來電者肯定。", "set": ["lin_2_done"], "later": {"after": 260, "scene": "lin_3"}}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "peipei", "text": "欸！你丟我幹嘛，我在幫你查案！", "how": "揉著手臂，非常不服", "mood": "complain", "vol": "loud", "cam": "push"},
+        {"id": "hit_2", "who": "phone", "text": "好有節奏感喔！是鼓嗎？", "how": "隔著電話聽到，很欣賞", "mood": "cheerful", "vol": "normal"}
+      ],
+      "end": {"outcome": "stay_hit", "log": "承辦行員與同仁發生碰撞，聲響獲來電者肯定。", "set": ["lin_2_done"], "later": {"after":260,"scene":"lin_3"}}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "peipei", "text": "喂？她走了，你跟我講。", "how": "把話筒接過去，拿出小本子，興致勃勃", "mood": "polite", "vol": "normal", "cam": "wide"},
-      {"id": "leave_2", "who": "phone", "text": "好啊！您喜歡唱歌嗎？", "how": "熱情轉移，毫無障礙", "mood": "cheerful", "vol": "normal"}
-    ],
-    "end": {"outcome": "stay_ignored", "log": "承辦行員離席。資深行員接手通話，並順利推銷蛋捲兩箱。", "set": ["lin_2_done"], "later": {"after": 260, "scene": "lin_3"}}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "peipei", "text": "喂？她走了，你跟我講。", "how": "把話筒接過去，拿出小本子，興致勃勃", "mood": "polite", "vol": "normal", "cam": "wide"},
+        {"id": "leave_2", "who": "phone", "text": "好啊！您喜歡唱歌嗎？", "how": "熱情轉移，毫無障礙", "mood": "cheerful", "vol": "normal"}
+      ],
+      "end": {"outcome": "stay_ignored", "log": "承辦行員離席。資深行員接手通話，並順利推銷蛋捲兩箱。", "set": ["lin_2_done"], "later": {"after":260,"scene":"lin_3"}}
+    }
 }

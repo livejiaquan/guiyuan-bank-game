@@ -329,6 +329,13 @@ export class Breakables {
     }
   }
 
+  // 有人把檯面上的東西掃掉、拍桌震起來（rage-acts.js）：box 裡最多 n 件飛出去，回傳動了幾件
+  sweep({ x0, x1, z0, z1 }, dir, speed, n = 4) {
+    const L = this.items.filter((it) => it.state === 'home' && !it.floor && it.pos.y > 0.9 && it.pos.x > x0 && it.pos.x < x1 && it.pos.z > z0 && it.pos.z < z1).sort((a, b) => a.mass - b.mass).slice(0, n);
+    for (const it of L) this.#knock(it, dir.clone(), speed / (0.7 + it.mass * 0.6));
+    return L.length;
+  }
+
   // 玩家用走的頂到帶子（兩根站著的柱子中間那一段；柱子旁邊那一小段是上面「撞到柱子」在管）。
   // 碰到的那一下：兩端的柱子晃一下、帶子繃一聲。一直往裡頂：越晃越大，頂超過半秒多就把近的那根扯倒，
   // 隔壁照原本的規則被帶子拖倒。斜斜擦過去只算一點點，貼著帶子平行走不算。

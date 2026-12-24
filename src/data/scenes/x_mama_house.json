@@ -2,15 +2,21 @@
   "id": "x_mama_house",
   "title": "要看得到媽媽的窗戶",
   "arc": null,
-  "needs": ["mama_met", "realtor_met"],
+  "needs": ["mama_met","realtor_met"],
   "weight": 2,
+  "start": "open",
   "cast": {
-    "npc": {"name": "媽寶的媽", "look": {"arch": "auntie", "outfit": "花襯衫、防曬袖套、大包包", "prop": "兒童水壺"}, "voice": "Vindemiatrix", "persona": "六十多歲女性。聲音軟、碎、停不下來，國語帶自然台灣腔。對兒子的事什麼都大驚小怪，對別人的事什麼都直接問。是真的愛他，也真的不知道怎麼停。"},
-    "crowd": {"name": "職業病房仲", "look": {"arch": "rusher", "outfit": "合身西裝、尖頭鞋、名牌", "prop": "一疊傳單"}, "voice": "Achird", "persona": "三十三歲男性。聲音亮、油、快，標準國語，沒有句點，什麼缺點都能講成優點，講到成交會自己興奮。"},
+    "npc": {"name": "媽寶的媽", "look": {"arch":"auntie","outfit":"花襯衫、防曬袖套、大包包","prop":"兒童水壺"}, "voice": "Vindemiatrix", "persona": "六十多歲女性。聲音軟、碎、停不下來，國語帶自然台灣腔。對兒子的事什麼都大驚小怪，對別人的事什麼都直接問。是真的愛他，也真的不知道怎麼停。"},
+    "crowd": {"name": "職業病房仲", "look": {"arch":"rusher","outfit":"合身西裝、尖頭鞋、名牌","prop":"一疊傳單"}, "voice": "Achird", "persona": "三十三歲男性。聲音亮、油、快，標準國語，沒有句點，什麼缺點都能講成優點，講到成交會自己興奮。"},
     "phone": {"name": "四十二歲的小朋友", "voice": "Enceladus", "persona": "四十二歲男性，媽寶的媽的兒子。聲音低、穩、成熟，標準國語，語速慢。完全是正常的大人，早就習慣媽媽這樣，無奈裡有疼惜，從不對她大聲。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [
+        {"id": "open_1", "who": "you", "text": "您好。今天，又要幫兒子辦什麼？", "how": "認出兒童水壺，笑容還撐得住", "mood": "polite", "vol": "normal"}
+      ],
+      "to": "a"
+    },
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "小姐，我要買房子，給我兒子結婚用。", "how": "兒童水壺放上櫃檯，語氣像在買文具", "mood": "neutral", "vol": "normal", "cam": "push"},
@@ -121,17 +127,17 @@
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "你打我！以後怎麼做一家人！", "how": "尖叫，摸著頭，想得很遠", "mood": "scared", "vol": "shout", "cam": "push", "act": "guard"},
-      {"id": "hit_2", "who": "crowd", "text": "吵架，是磨合期。很正常。", "how": "馬上安撫，不肯讓案子跑掉", "mood": "smug", "vol": "normal", "cam": "two"}
-    ],
-    "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，仍將承辦行員保留於候選名單。"}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "你打我！以後怎麼做一家人！", "how": "尖叫，摸著頭，想得很遠", "mood": "scared", "vol": "shout", "cam": "push", "act": "guard"},
+        {"id": "hit_2", "who": "crowd", "text": "吵架，是磨合期。很正常。", "how": "馬上安撫，不肯讓案子跑掉", "mood": "smug", "vol": "normal", "cam": "two"}
+      ],
+      "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，仍將承辦行員保留於候選名單。"}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "害羞了。", "how": "看著你逃走，對房仲點頭", "mood": "smug", "vol": "normal", "cam": "two"},
-      {"id": "leave_2", "who": "crowd", "text": "那廚房，先做開放式的。", "how": "也點頭，畫進平面圖", "mood": "smug", "vol": "normal", "cam": "two"}
-    ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員離席期間，來賓與房仲已完成其廚房設計。"}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "害羞了。", "how": "看著你逃走，對房仲點頭", "mood": "smug", "vol": "normal", "cam": "two"},
+        {"id": "leave_2", "who": "crowd", "text": "那廚房，先做開放式的。", "how": "也點頭，畫進平面圖", "mood": "smug", "vol": "normal", "cam": "two"}
+      ],
+      "end": {"outcome": "wait_ignored", "log": "承辦行員離席期間，來賓與房仲已完成其廚房設計。"}
+    }
 }

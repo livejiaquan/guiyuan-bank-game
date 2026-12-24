@@ -4,46 +4,54 @@
   "arc": null,
   "needs": [],
   "weight": 1,
+  "start": "open",
   "cast": {
-    "npc": {"name": "寶寶有喜歡", "look": {"arch": "auntie", "outfit": "寬鬆洋裝、媽媽包", "prop": "空的媽媽包"}, "voice": "Callirrhoe", "persona": "三十歲女性。聲音甜膩、撒嬌，拖長音，被拒絕時笑著酸人，全程用「寶寶」當主詞。"},
+    "npc": {"name": "寶寶有喜歡", "look": {"arch":"auntie","outfit":"寬鬆洋裝、媽媽包","prop":"空的媽媽包"}, "voice": "Callirrhoe", "persona": "三十歲女性。聲音甜膩、撒嬌，拖長音，被拒絕時笑著酸人，全程用「寶寶」當主詞。"},
     "crowd": {"name": "排隊的阿姨", "voice": "Vindemiatrix", "persona": "五十多歲女性，等候區的客人。國語帶自然台灣腔，嗓門亮，愛接話，看熱鬧不嫌事大。"}
   },
-  "start": "a",
   "nodes": {
-    "a": {
-      "lines": [
-        {"id": "a_1", "who": "npc", "text": "你好，轉帳手續費十五塊，可以算便宜一點嗎？", "how": "甜膩，聲音拉長，頭歪一邊", "mood": "plead", "vol": "normal", "cam": "push"},
-        {"id": "a_2", "who": "npc", "text": "姊姊人好好喔，十四塊就好。", "how": "先稱讚再砍價，笑出兩個酒窩", "mood": "cheerful", "vol": "normal"},
-        {"id": "a_3", "who": "npc", "text": "寶寶有喜歡。", "how": "眨眼睛，手摸著一個空空的媽媽包", "mood": "plead", "vol": "low", "cam": "close"}
-      ],
+    "open": {
+      "lines": [],
       "choices": [
-        {"label": "寶寶在哪裡", "who": "you", "say": "請問，寶寶在哪裡？", "how": "往她懷裡看，再往地上看", "tone": "blunt", "to": "where"},
-        {"label": "手續費不能殺", "who": "you", "say": "不好意思，手續費，沒有在殺價的。", "how": "笑容標準，講得很慢", "tone": "polite", "to": "haggle"}
+        {"label": "您好，辦什麼", "who": "you", "say": "您好，請問要辦什麼？", "how": "微笑，眼睛餘光看到糖果盆在移動", "tone": "polite", "to": "a"},
+        {"label": "十五塊，先講好", "who": "you", "say": "轉帳十五塊。先講好。", "how": "手指點點牌子", "tone": "blunt", "to": "haggle2"},
+        {"label": "那三支是我的筆", "who": "you", "say": "您手上那三支，是我們的筆。", "how": "手心朝上，等她還", "tone": "snarky", "to": "pens"}
       ],
       "silence": "cry"
     },
-    "where": {
+    "a": {
       "lines": [
-        {"id": "where_1", "who": "npc", "text": "還沒生啊。", "how": "理所當然，好像你問了怪問題", "mood": "neutral", "vol": "normal"},
-        {"id": "where_2", "who": "crowd", "text": "喔恭喜啊，幾個月了？", "how": "熱心湊過來，要摸肚子", "mood": "neutral", "vol": "normal", "cam": "two"},
-        {"id": "where_3", "who": "npc", "text": "……我還沒結婚。", "how": "往後閃，笑容沒變", "mood": "scared", "vol": "normal", "cam": "two"}
+        {"id": "a_1", "who": "npc", "text": "你好，轉帳手續費十五塊，可以算便宜一點嗎？", "how": "甜膩，聲音拉長，頭歪一邊", "mood": "plead", "vol": "normal", "cam": "push"},
+        {"id": "a_2", "who": "npc", "text": "姊姊人好好喔，十四塊就好。", "how": "先稱讚再砍價，笑出兩個酒窩", "mood": "cheerful", "vol": "normal"}
       ],
       "choices": [
-        {"label": "那是誰喜歡", "who": "you", "say": "那是，誰有喜歡？", "how": "停一下，很有禮貌地釐清", "tone": "deadpan", "to": "who"},
-        {"label": "先辦轉帳吧", "who": "you", "say": "那我們，先辦轉帳。十五塊。", "how": "把話題推回正軌", "tone": "polite", "to": "pay"}
+        {"label": "寶寶在哪裡", "who": "you", "say": "請問，寶寶在哪裡？", "how": "往她懷裡看，再往地上看", "tone": "blunt", "to": "where2"},
+        {"label": "手續費不能殺", "who": "you", "say": "不好意思，手續費，沒有在殺價的。", "how": "笑容標準，講得很慢", "tone": "polite", "to": "haggle2"}
       ],
-      "silence": "mum"
+      "silence": "cut"
     },
-    "haggle": {
+    "where2": {
       "lines": [
-        {"id": "haggle_1", "who": "npc", "text": "那送的呢？有沒有送？寶寶在哭了耶。", "how": "眼眶說濕就濕，低頭哄空氣", "mood": "plead", "vol": "normal", "cam": "close"},
-        {"id": "haggle_2", "who": "crowd", "text": "有喔？我怎麼沒聽到？", "how": "認真側耳，全大廳跟著聽", "mood": "scared", "vol": "normal", "cam": "two"}
+        {"id": "where_1", "who": "npc", "text": "還沒生啊。", "how": "理所當然，好像你問了怪問題", "mood": "smug", "vol": "normal"},
+        {"id": "where_2", "who": "crowd", "text": "喔恭喜啊，幾個月了？", "how": "熱心湊過來，要摸肚子", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "where2_3", "who": "npc", "text": "六個月。所以我先辦，你們讓開。", "how": "肚子一挺，包包塞在衣服裡，把阿姨擠到旁邊", "mood": "smug", "vol": "loud", "cam": "two"}
       ],
       "choices": [
-        {"label": "送您一張衛生紙", "who": "you", "say": "送您一張衛生紙，給寶寶擦眼淚。", "how": "抽一張，雙手奉上", "tone": "snarky", "to": "freebie"},
-        {"label": "寶寶在哪裡", "who": "you", "say": "請問，在哭的是哪一位？", "how": "左右張望，態度很誠懇", "tone": "blunt", "to": "who"}
+        {"label": "上個月也六個月", "who": "you", "say": "您上個月，也是六個月。", "how": "翻登記簿，指給她看", "tone": "snarky", "to": "who"},
+        {"label": "恭喜，一樣抽號", "who": "you", "say": "恭喜。一樣要抽號。", "how": "號碼牌遞過去，笑容沒變", "tone": "deadpan", "to": "haggle2"}
       ],
-      "silence": "mum"
+      "silence": "cut"
+    },
+    "haggle2": {
+      "lines": [
+        {"id": "haggle2_1", "who": "npc", "text": "十五塊也要收？你們很缺喔？", "how": "甜甜的聲音，每個字都帶刺", "mood": "smug", "vol": "normal"},
+        {"id": "haggle2_2", "who": "npc", "text": "不然送我東西。寶寶要糖果。", "how": "已經整盆抱過去了", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}
+      ],
+      "choices": [
+        {"label": "衛生紙，擦眼淚", "who": "you", "say": "送您一張衛生紙，給寶寶擦眼淚。", "how": "抽一張，用兩根手指遞", "tone": "snarky", "to": "freebie"},
+        {"label": "一人一顆", "who": "you", "say": "糖果一人一顆。您拿了一盆。", "how": "伸手拉住盆子的另一邊", "tone": "blunt", "to": "pens"}
+      ],
+      "silence": "cut"
     },
     "cry": {
       "lines": [
@@ -54,69 +62,120 @@
         {"label": "哭得好像", "who": "you", "say": "哭得很像。請問，是哪一位在哭？", "how": "鼓勵，也是真的想知道", "tone": "deadpan", "to": "who"},
         {"label": "給他一張衛生紙", "who": "you", "say": "來，衛生紙。寶寶不哭。", "how": "累到願意配合，抽一張給她", "tone": "warm", "to": "freebie"}
       ],
-      "silence": "mum"
+      "silence": "cut"
+    },
+    "pens": {
+      "lines": [
+        {"id": "pens_1", "who": "npc", "text": "寶寶有喜歡，就是寶寶的。", "how": "眨眨眼，手沒停", "mood": "smug", "vol": "normal", "cam": "close"},
+        {"id": "pens_2", "who": "npc", "text": "姊姊人好好～～都送我吧！", "how": "手臂一掃，筆、糖果、便條紙全部進了媽媽包", "mood": "cheerful", "vol": "loud", "cam": "wide", "act": "sweep"}
+      ],
+      "choices": [
+        {"label": "包包打開", "who": "you", "say": "包包打開。", "how": "站起來，手壓在她的包包上", "tone": "blunt", "to": "bag"},
+        {"label": "那是我的便當", "who": "you", "say": "那個是我的便當。", "how": "看著便當盒消失在包包裡", "tone": "deadpan", "to": "lunch"}
+      ],
+      "silence": "lunch"
+    },
+    "lunch": {
+      "lines": [
+        {"id": "lunch_1", "who": "npc", "text": "寶寶餓了嘛。", "how": "打開看一眼，先夾走滷蛋", "mood": "smug", "vol": "normal"},
+        {"id": "lunch_2", "who": "you", "text": "我今天，只有這一餐。", "how": "聲音很輕，看著那顆蛋", "mood": "neutral", "vol": "low"},
+        {"id": "lunch_3", "who": "npc", "text": "那你今天，喝水就好啦。", "how": "邊嚼邊講，笑得很甜", "mood": "smug", "vol": "low", "cam": "close"},
+        {"id": "lunch_4", "who": "boss", "text": "桂圓！便當而已！笑一個！", "how": "遠遠比一個大拇指", "mood": "cheerful", "vol": "loud", "cam": "two"}
+      ],
+      "end": {"outcome": "win_lunch", "log": "來賓取走承辦行員便當一個。襄理認定屬顧客關係維護。"}
+    },
+    "bag": {
+      "lines": [
+        {"id": "bag_1", "who": "npc", "text": "搶劫啊！銀行搶孕婦！", "how": "抱緊包包尖叫，聲音完全不甜了", "mood": "furious", "vol": "shout", "cam": "push", "act": "clutch"},
+        {"id": "bag_2", "who": "crowd", "text": "糖果、筆筒、滑鼠……滑鼠？", "how": "探頭往包包裡數", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "bag_3", "who": "npc", "text": "你再碰一下，我就躺下去。", "how": "瞇著眼，一字一字", "mood": "furious", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "滑鼠還我", "who": "you", "say": "滑鼠還我。線還連著。", "how": "拉線，把她整個人拉近一步", "tone": "snarky", "to": "lie"},
+        {"label": "滑鼠線露出來了", "who": "you", "say": "小心。滑鼠線，從寶寶那邊露出來了。", "how": "指著她衣服底下滾出來的東西", "tone": "deadpan", "to": "shame"},
+        {"label": "請警察來抱您", "who": "you", "say": "您躺。我請警察來抱。", "how": "話筒已經拿起來", "tone": "blunt", "to": "back"}
+      ],
+      "silence": "lie"
+    },
+    "lie": {
+      "lines": [
+        {"id": "future_2", "who": "crowd", "text": "你從頭到尾都沒有寶寶！", "how": "全大廳忍很久了，一起站起來", "mood": "angry", "vol": "shout", "cam": "two"},
+        {"id": "lie_2", "who": "npc", "text": "打孕婦！她打孕婦！", "how": "往地上一躺，還先鋪了傳單", "mood": "plead", "vol": "shout", "cam": "wide", "act": "lie_down"},
+        {"id": "lie_3", "who": "boss", "text": "有人在拍！糖果全部給她！", "how": "用身體擋鏡頭，整箱糖果往外搬", "mood": "scared", "vol": "loud", "cam": "two"},
+        {"id": "lie_4", "who": "npc", "text": "……還有那個滑鼠。", "how": "眼淚沒有半滴，睜開一隻眼", "mood": "smug", "vol": "low", "cam": "close"}
+      ],
+      "end": {"outcome": "win_lie", "log": "來賓於大廳平躺四分鐘，獲糖果一箱、滑鼠一只。孕期資料與上月相同。"}
     },
     "who": {
       "lines": [
-        {"id": "who_1", "who": "npc", "text": "是，未來的寶寶。", "how": "想了一下，自己覺得很合理", "mood": "scared", "vol": "normal"},
+        {"id": "who_1", "who": "npc", "text": "是，未來的寶寶。", "how": "想了一下，自己覺得很合理", "mood": "smug", "vol": "normal"},
         {"id": "who_2", "who": "npc", "text": "他托夢跟我講，手續費太貴。", "how": "越編越順，點頭", "mood": "smug", "vol": "normal"}
       ],
       "choices": [
-        {"label": "那收未來的錢", "who": "you", "say": "好，那這十五塊，未來再退您。", "how": "順著她的時間線走", "tone": "snarky", "to": "future"},
-        {"label": "十五塊，謝謝", "who": "you", "say": "十五塊，謝謝。", "how": "不想再聽了，手掌打開", "tone": "blunt", "to": "pay"}
+        {"label": "那收未來的錢", "who": "you", "say": "好，那這十五塊，未來再退您。", "how": "順著她的時間線走", "tone": "snarky", "to": "war"},
+        {"label": "十五塊，謝謝", "who": "you", "say": "十五塊，謝謝。", "how": "不想再聽了，手掌打開", "tone": "blunt", "to": "back"}
       ],
-      "silence": "mum"
+      "silence": "cut"
     },
     "freebie": {
       "lines": [
-        {"id": "freebie_1", "who": "npc", "text": "一張喔？寶寶是雙胞胎欸。", "how": "接過去，手沒有收回來", "mood": "cheerful", "vol": "normal", "cam": "close"},
+        {"id": "freebie_1", "who": "npc", "text": "一張喔？寶寶是雙胞胎欸。", "how": "接過去，手沒有收回來", "mood": "angry", "vol": "normal", "cam": "close"},
         {"id": "freebie_2", "who": "crowd", "text": "剛剛不是說還沒生？", "how": "在算，手指比著", "mood": "complain", "vol": "normal", "cam": "two"}
       ],
       "choices": [
-        {"label": "雙胞胎要三十", "who": "you", "say": "雙胞胎的話，手續費就是三十喔。", "how": "按計算機，喀喀兩聲", "tone": "snarky", "to": "future"},
-        {"label": "十五塊，謝謝", "who": "you", "say": "十五塊，謝謝。", "how": "不想再聽了，手掌打開", "tone": "blunt", "to": "pay"}
+        {"label": "雙胞胎要三十", "who": "you", "say": "雙胞胎的話，手續費就是三十喔。", "how": "按計算機，喀喀兩聲", "tone": "snarky", "to": "war"},
+        {"label": "十五塊，謝謝", "who": "you", "say": "十五塊，謝謝。", "how": "不想再聽了，手掌打開", "tone": "blunt", "to": "back"}
       ],
-      "silence": "mum"
+      "silence": "cut"
     },
-    "pay": {
+    "cut": {
       "lines": [
-        {"id": "pay_1", "who": "npc", "text": "好啦，十五塊就十五塊。", "how": "把紙鈔攤在櫃檯上，還是有氣", "mood": "complain", "vol": "normal"},
-        {"id": "pay_2", "who": "npc", "text": "那，你們袋子可以給我一個嗎？面紙呢？筆呢？", "how": "一樣一樣拿，手沒停過", "mood": "plead", "vol": "normal", "cam": "close"},
-        {"id": "pay_3", "who": "you", "text": "那支筆有綁線！", "how": "終於爆炸，筆筒被整個拖出窗口", "mood": "furious", "vol": "shout", "cam": "push"},
-        {"id": "pay_4", "who": "npc", "text": "寶寶有喜歡！寶寶有喜歡啦！", "how": "拔河，越拉越遠，線繃得很緊", "mood": "scared", "vol": "shout", "cam": "wide"}
+        {"id": "cut_1", "who": "npc", "text": "不講話，就是免費囉！", "how": "拍手，自己幫你宣布", "mood": "smug", "vol": "loud", "cam": "push"},
+        {"id": "cut_2", "who": "boss", "text": "桂圓，她真的有懷孕嗎？", "how": "躲在螢幕後面問", "mood": "scared", "vol": "low", "cam": "two"},
+        {"id": "cut_3", "who": "you", "text": "沒有。她肚子裡是我們的糖果。", "how": "盯著她衣服底下的形狀", "mood": "neutral", "vol": "low"},
+        {"id": "cut_4", "who": "boss", "text": "……那你去講。算了，免收。", "how": "看她一眼，馬上縮回去", "mood": "scared", "vol": "low", "cam": "two"},
+        {"id": "cut_5", "who": "npc", "text": "謝謝襄理～～明天見喔！", "how": "臨走再抓一把筆", "mood": "smug", "vol": "normal", "cam": "close"}
       ],
-      "end": {"outcome": "left_loud", "log": "來賓繳納手續費十五元，並攜走原子筆一支、筆座一個、線一條。"}
+      "end": {"outcome": "win_free", "log": "手續費十五元經襄理核准免收。來賓預約明日再次懷孕。"}
     },
-    "future": {
+    "war": {
       "lines": [
-        {"id": "future_1", "who": "npc", "text": "……這樣，寶寶會不喜歡。", "how": "笑容第一次掉下來", "mood": "scared", "vol": "normal", "cam": "close"},
-        {"id": "future_2", "who": "crowd", "text": "你從頭到尾都沒有寶寶！", "how": "全大廳忍很久了，一起站起來", "mood": "angry", "vol": "shout", "cam": "two"},
-        {"id": "future_3", "who": "npc", "text": "你們不懂啦！寶寶就是一種態度！", "how": "吼回去，甜味全部不見", "mood": "angry", "vol": "shout", "cam": "two"},
-        {"id": "future_4", "who": "npc", "text": "……那集點可以嗎？", "how": "轉回來，零秒恢復，把集點卡放上來", "mood": "plead", "vol": "normal", "cam": "close"}
+        {"id": "war_1", "who": "npc", "text": "你詛咒我寶寶？", "how": "笑容整個垮掉，聲音沉下來", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "war_2", "who": "you", "text": "您還沒懷。我咒不到。", "how": "攤手，語氣很平", "mood": "neutral", "vol": "normal"},
+        {"id": "war_3", "who": "npc", "text": "我叫你算便宜一點！", "how": "媽媽包整個甩過來，筆灑了一地", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you"}
       ],
-      "end": {"outcome": "stay_loud", "log": "來賓說明「寶寶」係一種態度。本行無集點活動，已照收十五元。"}
+      "end": {"outcome": "war_bag", "log": "來賓以媽媽包議價，力道約三公斤。包內物品均為本行財產。"}
     },
-    "mum": {
+    "back": {
       "lines": [
-        {"id": "mum_1", "who": "npc", "text": "你不講話，就是在考慮！", "how": "見縫插針，殺價本能", "mood": "smug", "vol": "normal", "cam": "close"},
-        {"id": "mum_2", "who": "npc", "text": "十塊！十二！……十三！寶寶真的沒辦法了！", "how": "自己跟自己喊價，越喊越高", "mood": "plead", "vol": "normal"},
-        {"id": "mum_3", "who": "npc", "text": "好啦十五！最後一口價！", "how": "拍板，把十五塊用力放在桌上，像贏了一樣", "mood": "complain", "vol": "loud"}
+        {"id": "back_1", "who": "npc", "text": "十五塊！一塊一塊撿！", "how": "十五個一元硬幣往你臉上灑", "mood": "furious", "vol": "shout", "cam": "wide", "act": "throw_at_you"},
+        {"id": "back_2", "who": "npc", "text": "媽媽社團八萬人。你等著紅。", "how": "拍下你撿錢的樣子，笑著倒退走", "mood": "smug", "vol": "low", "cam": "close", "act": "film"}
       ],
-      "end": {"outcome": "stay_served", "log": "來賓經自行議價五回合，以十五元成交。"}
+      "end": {"outcome": "back_moms", "log": "手續費十五元已收訖，現金散布於半徑三公尺內。來賓表示將邀集社團成員到行。"}
+    },
+    "shame": {
+      "lines": [
+        {"id": "shame_1", "who": "crowd", "text": "恭喜！生了一個筆筒！", "how": "撿起來高高舉給全大廳看", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "shame_2", "who": "npc", "text": "……還我。", "how": "牙齒咬著，肚子已經扁了", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "shame_3", "who": "guard", "text": "還有一個！是我的滑鼠！", "how": "大廳笑成一團，有人唱起生日快樂歌", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "shame_4", "who": "npc", "text": "笑什麼！我下個月再懷給你們看！", "how": "糖果邊走邊掉，撿都不撿", "mood": "furious", "vol": "shout", "cam": "wide", "act": "sweep"}
+      ],
+      "end": {"outcome": "left_shamed", "log": "來賓於大廳產下筆筒一個、滑鼠一只，均平安。來賓預告下月再次懷孕。"}
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "噢！你丟到寶寶了！", "how": "護住空氣，尖叫", "mood": "furious", "vol": "shout", "cam": "push", "act": "guard"},
-      {"id": "hit_2", "who": "crowd", "text": "……在哪裡？在哪裡？", "how": "慌張地在地上找", "mood": "scared", "vol": "normal", "cam": "two"}
-    ],
-    "end": {"outcome": "left_hit", "log": "來賓表示其寶寶遭物品擊中，大廳民眾協尋未果。"}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "噢！你丟到寶寶了！", "how": "護住空氣，尖叫", "mood": "furious", "vol": "shout", "cam": "push", "act": "guard"},
+        {"id": "hit_2", "who": "crowd", "text": "……在哪裡？在哪裡？", "how": "慌張地在地上找", "mood": "scared", "vol": "normal", "cam": "two"},
+        {"id": "hit_3", "who": "npc", "text": "我讓你看清楚在哪裡！", "how": "媽媽包繞頭一圈，整個甩過來", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you"}
+      ],
+      "end": {"outcome": "war_hit", "log": "來賓表示其寶寶遭物品擊中，隨即代替寶寶還擊。"}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "寶寶，姊姊走了，我們自己拿。", "how": "對包包說，手已經伸進窗口", "mood": "plead", "vol": "normal", "cam": "wide"},
-      {"id": "leave_2", "who": "crowd", "text": "那個是她的便當欸。", "how": "出聲制止，太慢了", "mood": "complain", "vol": "normal", "cam": "two"}
-    ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員離席，窗口便當一個，經查寶寶有喜歡。"}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "寶寶，姊姊走了，我們自己拿。", "how": "對包包說，手已經伸進窗口", "mood": "smug", "vol": "normal", "cam": "wide"},
+        {"id": "leave_r2", "who": "npc", "text": "抽屜也有喜歡！", "how": "整個抽屜抽出來倒進包包", "mood": "cheerful", "vol": "loud", "cam": "wide", "act": "sweep"}
+      ],
+      "end": {"outcome": "win_leave", "log": "承辦行員離席兩分鐘，窗口文具清點結果為零。"}
+    }
 }

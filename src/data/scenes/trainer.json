@@ -4,131 +4,150 @@
   "arc": null,
   "needs": [],
   "weight": 1,
+  "start": "open",
   "cast": {
-    "npc": {"name": "健身教練", "look": {"arch": "delivery", "outfit": "緊身背心、毛巾", "prop": "哨子和手搖杯"}, "voice": "Sadachbia", "persona": "三十歲男性。聲音爆亮、有節奏，每句都像在喊口令，熱血到分不清場合，對每個人都是真心鼓勵。"},
-    "crowd": {"name": "領三十萬的阿嬤", "look": {"arch": "grandma", "outfit": "碎花衫、毛背心、菜籃", "prop": "菜籃和存摺"}, "voice": "Gacrux", "persona": "八十歲女性。聲音沙、有力，台語為主，語速不慢，沒耐性，罵人不帶髒字。腦袋比誰都清楚，最討厭被當成老番顛。照真實長輩演，不要裝可愛。"}
+    "npc": {"name": "健身教練", "look": {"arch":"delivery","outfit":"緊身背心、毛巾","prop":"哨子和手搖杯"}, "voice": "Sadachbia", "persona": "三十歲男性。聲音爆亮、有節奏，每句都像在喊口令。用熱血包裝羞辱和推銷，看不起不運動的人。被頂嘴時口令忽然停掉，聲音變低，很有壓迫感。"},
+    "crowd": {"name": "領三十萬的阿嬤", "look": {"arch":"grandma","outfit":"碎花衫、毛背心、菜籃","prop":"菜籃和存摺"}, "voice": "Gacrux", "persona": "八十歲女性。聲音沙、有力，台語為主，語速不慢，沒耐性，罵人不帶髒字。腦袋比誰都清楚，最討厭被當成老番顛。照真實長輩演，不要裝可愛。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，要存多少", "who": "you", "say": "您好，請問要存多少？", "how": "標準笑容，耳朵已經在痛", "tone": "polite", "to": "rep"},
+        {"label": "小聲，這裡是銀行", "who": "you", "say": "小聲一點。這裡不是健身房。", "how": "手指塞住一邊耳朵", "tone": "blunt", "to": "a"},
+        {"label": "廢話少說，號碼牌", "who": "you", "say": "廢話少說。號碼牌，一下就好。", "how": "學他喊口令", "tone": "snarky", "to": "weak"}
+      ],
+      "silence": "hold"
+    },
     "a": {
       "lines": [
-        {"id": "a_1", "who": "npc", "text": "兄弟姊妹！你這個存款餘額，核心很弱喔！", "how": "對著自己的存摺吼，然後對著你吼", "mood": "cheerful", "vol": "shout", "cam": "push", "act": "claps"},
-        {"id": "a_2", "who": "npc", "text": "來！跟我一起！存！吐氣！", "how": "拍手打節奏，胸肌跟著跳", "mood": "cheerful", "vol": "shout"}
+        {"id": "a_1", "who": "npc", "text": "兄弟姊妹！你這個存款餘額，核心很弱喔！", "how": "對著自己的存摺吼，然後對著你吼", "mood": "smug", "vol": "shout", "cam": "push", "act": "claps"},
+        {"id": "a_2", "who": "npc", "text": "來！跟我一起！存！吐氣！", "how": "拍手打節奏，胸肌跟著跳", "mood": "smug", "vol": "shout"}
       ],
       "choices": [
         {"label": "請問要存多少", "who": "you", "say": "先生，今天要存多少？", "how": "音量是他的二十分之一", "tone": "polite", "to": "rep"},
         {"label": "我也很弱", "who": "you", "say": "我的核心，也很弱。", "how": "誠實，趴在桌上講", "tone": "warm", "to": "weak"}
       ],
-      "silence": "hold"
+      "silence": "contract"
     },
     "rep": {
       "lines": [
-        {"id": "rep_1", "who": "npc", "text": "再一千！最後一下！最後一下！", "how": "放一張，做一下深蹲", "mood": "cheerful", "vol": "shout", "cam": "push"},
-        {"id": "rep_2", "who": "crowd", "text": "少年仔，你欲放幾張，做一擺好無？", "gloss": "年輕人，你要放幾張，一次放完好不好？", "how": "菜籃提著，等得不耐煩", "mood": "complain", "vol": "normal", "cam": "two"}
+        {"id": "rep_1", "who": "npc", "text": "再一千！最後一下！最後一下！", "how": "放一張，做一下深蹲", "mood": "smug", "vol": "shout", "cam": "push"},
+        {"id": "rep_2", "who": "crowd", "text": "少年仔，你欲放幾張，做一擺好無？", "gloss": "年輕人，你要放幾張，一次放完好不好？", "how": "菜籃提著，等得不耐煩", "mood": "complain", "vol": "normal", "cam": "two"},
+        {"id": "rep_3", "who": "npc", "text": "阿嬤讓開！你擋到我的組數！", "how": "手肘一橫，占住整個窗口", "mood": "angry", "vol": "loud", "cam": "two", "act": "jab"}
       ],
       "choices": [
         {"label": "剛剛說最後了", "who": "you", "say": "您剛剛，也說最後一下。", "how": "數著鈔票，沒抬頭", "tone": "deadpan", "to": "last"},
         {"label": "阿嬤，您先", "who": "you", "say": "阿嬤，您先辦。他要組間休息。", "how": "探頭繞過他的手臂", "tone": "polite", "to": "ama"}
       ],
-      "silence": "mum"
+      "silence": "contract"
     },
     "weak": {
       "lines": [
-        {"id": "weak_1", "who": "npc", "text": "承認，就是第一組！很棒！", "how": "真心，眼神發燙，跟你擊掌", "mood": "cheerful", "vol": "normal", "cam": "close"},
-        {"id": "weak_2", "who": "npc", "text": "站起來！屁股離開椅子！銀行員也有臀！", "how": "吼得全大廳都站起來了", "mood": "cheerful", "vol": "shout"}
+        {"id": "weak_r1", "who": "npc", "text": "弱的人，沒有資格坐！", "how": "居高臨下，拳頭撐在桌上", "mood": "smug", "vol": "loud", "cam": "push"},
+        {"id": "weak_r2", "who": "npc", "text": "椅子沒收！站著辦！", "how": "把你的椅子整張拖走", "mood": "smug", "vol": "shout", "cam": "wide", "act": "sweep"}
       ],
       "choices": [
         {"label": "我站起來了", "who": "you", "say": "我站起來了。然後呢？", "how": "扶著腰，喀一聲", "tone": "warm", "to": "last"},
         {"label": "阿嬤也站起來了", "who": "you", "say": "連阿嬤都站起來了，您看。", "how": "指後面，替自己脫身", "tone": "snarky", "to": "ama"}
       ],
-      "silence": "mum"
+      "silence": "hold2"
     },
     "hold": {
       "lines": [
-        {"id": "hold_1", "who": "npc", "text": "對！撐住！不要動！三十秒！", "how": "以為你在做棒式", "mood": "cheerful", "vol": "shout", "cam": "push"},
-        {"id": "hold_2", "who": "npc", "text": "你看她！面無表情！這就是意志力！", "how": "向大廳介紹你，感動", "mood": "cheerful", "vol": "shout"}
+        {"id": "hold_1", "who": "npc", "text": "對！撐住！不要動！三十秒！", "how": "以為你在做棒式", "mood": "smug", "vol": "shout", "cam": "push"},
+        {"id": "hold_2", "who": "npc", "text": "你看她！面無表情！這就是意志力！", "how": "向大廳介紹你，感動", "mood": "smug", "vol": "shout"}
       ],
       "choices": [
         {"label": "撐到五點半", "who": "you", "say": "我每天，都撐到五點半。", "how": "嘴唇幾乎沒動", "tone": "deadpan", "to": "last"},
         {"label": "後面阿嬤在等", "who": "you", "say": "後面有一位阿嬤，提很重。", "how": "視線越過他的肩膀", "tone": "polite", "to": "ama"}
       ],
-      "silence": "mum"
+      "silence": "contract"
+    },
+    "hold2": {
+      "lines": [
+        {"id": "hold2_1", "who": "npc", "text": "不敢講話？我最喜歡這種學員。", "how": "蹲下來跟你平視，壓低聲音", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}
+      ],
+      "choices": [
+        {"label": "椅子還我", "who": "you", "say": "椅子還我。這是最後一下。", "how": "站起來，跟他一樣高", "tone": "blunt", "to": "war"},
+        {"label": "我看您的餘額", "who": "you", "say": "那我們來看，您的餘額。", "how": "螢幕慢慢轉過去", "tone": "snarky", "to": "last"}
+      ],
+      "silence": "contract"
     },
     "last": {
       "lines": [
-        {"id": "last_1", "who": "npc", "text": "好！最後一下！……還有最後一下！", "how": "永遠有下一下，汗滴在櫃檯上", "mood": "cheerful", "vol": "shout"},
+        {"id": "last_1", "who": "npc", "text": "好！最後一下！……還有最後一下！", "how": "永遠有下一下，汗滴在櫃檯上", "mood": "smug", "vol": "shout"},
         {"id": "last_2", "who": "npc", "text": "很好。那你要不要，順便買三十六堂課？", "how": "音量突然正常，拿出刷卡機", "mood": "smug", "vol": "low", "cam": "close"}
       ],
       "choices": [
-        {"label": "您自己存款多少", "who": "you", "say": "教練，您的餘額是八十二塊。", "how": "看著螢幕，把數字慢慢念出來", "tone": "blunt", "to": "debt"},
+        {"label": "您自己存款多少", "who": "you", "say": "教練，您的餘額是八十二塊。", "how": "看著螢幕，把數字慢慢念出來", "tone": "blunt", "to": "war"},
         {"label": "三十六堂多少", "who": "you", "say": "三十六堂？那您先辦三十六期定存。", "how": "也拿出申請書，跟他對峙", "tone": "snarky", "to": "counter"}
       ],
-      "silence": "mum"
+      "silence": "contract"
     },
     "ama": {
       "lines": [
-        {"id": "ama_1", "who": "npc", "text": "阿嬤！我幫您提！吐氣！……嗯！", "how": "去提菜籃，提不起來，臉脹紅", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "ama_r1", "who": "npc", "text": "阿嬤！二十斤都提不動？廢！", "how": "搶過菜籃要示範，臉漸漸變紅", "mood": "smug", "vol": "shout", "cam": "two"},
         {"id": "ama_2", "who": "crowd", "text": "彼內底是米，二十斤爾爾。", "gloss": "那裡面是米，二十斤而已。", "how": "一隻手拎起來，換到另一邊", "mood": "smug", "vol": "low", "cam": "two"},
-        {"id": "ama_3", "who": "npc", "text": "……阿嬤，您都怎麼練的？", "how": "看著自己的手，世界觀崩塌", "mood": "scared", "vol": "normal", "cam": "two"}
+        {"id": "ama_r3", "who": "npc", "text": "……這個，有灌水泥？", "how": "籃子只離地三公分，手在抖", "mood": "furious", "vol": "low", "cam": "close"}
       ],
       "choices": [
-        {"label": "阿嬤收學生嗎", "who": "you", "say": "阿嬤，您有沒有收學生？", "how": "幫他報名，很熱心", "tone": "snarky", "to": "coach"},
-        {"label": "教練，您的餘額", "who": "you", "say": "教練，先看您的餘額。八十二塊。", "how": "把他拉回現實，另一個痛", "tone": "blunt", "to": "debt"}
+        {"label": "阿嬤收學生嗎", "who": "you", "say": "阿嬤，您有沒有收學生？", "how": "幫他報名，很熱心", "tone": "snarky", "to": "shame"},
+        {"label": "教練，您的餘額", "who": "you", "say": "教練，先看您的餘額。八十二塊。", "how": "把他拉回現實，另一個痛", "tone": "blunt", "to": "war"}
       ],
-      "silence": "mum"
-    },
-    "debt": {
-      "lines": [
-        {"id": "debt_1", "who": "npc", "text": "……這是，減脂期。", "how": "看著存摺，停很久，找到說法", "mood": "scared", "vol": "low", "cam": "close"},
-        {"id": "debt_2", "who": "crowd", "text": "你是瘦甲賰皮喔。", "gloss": "你是瘦到剩皮了吧。", "how": "探頭看一眼，很直接", "mood": "complain", "vol": "normal", "cam": "two"},
-        {"id": "debt_3", "who": "npc", "text": "我把錢都拿去買乳清了啦！", "how": "崩潰大喊，全大廳都感受到", "mood": "plead", "vol": "shout", "cam": "push", "act": "rage"},
-        {"id": "debt_4", "who": "crowd", "text": "乳清！食卵啦！一粒六箍！", "gloss": "乳清！吃蛋啦！一顆六塊！", "how": "罵下去，從菜籃掏出一盒蛋，重重放下", "mood": "angry", "vol": "shout", "cam": "two"},
-        {"id": "debt_5", "who": "npc", "text": "好！吃蛋！一下！再一下！", "how": "淚流滿面，當場剝殼", "mood": "cheerful", "vol": "shout", "cam": "two", "act": "cheer"}
-      ],
-      "end": {"outcome": "stay_served", "log": "來賓帳戶處於減脂期。另一位來賓提供雞蛋一盒，建議調整支出結構。", "set": ["trainer_met"]}
+      "silence": "contract"
     },
     "counter": {
       "lines": [
         {"id": "counter_1", "who": "npc", "text": "三十六堂，很划算。", "how": "推過來，肌肉繃緊", "mood": "smug", "vol": "normal", "cam": "close"},
         {"id": "counter_2", "who": "you", "text": "三十六期，利息很穩。", "how": "推回去，手指沒有放", "mood": "smug", "vol": "normal"},
-        {"id": "counter_3", "who": "npc", "text": "先付款！最後一天優惠！", "how": "吼", "mood": "cheerful", "vol": "shout", "cam": "push"},
+        {"id": "counter_3", "who": "npc", "text": "先付款！最後一天優惠！", "how": "吼", "mood": "angry", "vol": "shout", "cam": "push"},
         {"id": "counter_4", "who": "you", "text": "先蓋章！今天截止！", "how": "吼回去，兩張紙在窗口對撞", "mood": "cheerful", "vol": "shout", "cam": "push"},
-        {"id": "counter_5", "who": "boss", "text": "好！桂圓！就是這種氣勢！", "how": "衝出來，熱淚盈眶，第一次看到你推銷", "mood": "cheerful", "vol": "shout", "cam": "wide"},
-        {"id": "counter_6", "who": "npc", "text": "……你要不要來我們健身房，當業務？", "how": "喘著氣，敗給你，很欣賞", "mood": "neutral", "vol": "normal", "cam": "close"}
+        {"id": "counter_r5", "who": "npc", "text": "你比我還盧！不買了！", "how": "水壺砸在桌上，輸不起", "mood": "furious", "vol": "shout", "cam": "push", "act": "slam"},
+        {"id": "counter_r6", "who": "npc", "text": "明天我帶全班來。占滿你椅子。", "how": "走之前還做兩下深蹲給你看", "mood": "smug", "vol": "low", "cam": "close", "act": "jab"}
       ],
-      "end": {"outcome": "stay_loud", "log": "承辦行員與來賓互相推銷四分鐘，以定存一件對體驗課一堂達成和解。", "set": ["trainer_met"]}
+      "end": {"outcome": "back_gym", "log": "雙方互相推銷四分鐘未果。來賓表示明日將率學員三十名於等候區進行坐姿訓練。", "set": ["trainer_met"]}
     },
-    "coach": {
+    "contract": {
+      "lines": [
+        {"id": "contract_1", "who": "npc", "text": "默認！三十六堂，成交！", "how": "抓你的手指往平板上一按", "mood": "smug", "vol": "loud", "cam": "push"},
+        {"id": "contract_2", "who": "you", "text": "我沒有要買。", "how": "看著平板上自己的指紋", "mood": "neutral", "vol": "normal"},
+        {"id": "contract_3", "who": "npc", "text": "有喔。違約金，一堂三千。", "how": "平板收回去，笑出一排白牙", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"},
+        {"id": "contract_4", "who": "boss", "text": "桂圓！團報有折！我也買了！", "how": "在門邊舉寶特瓶，一下，兩下", "mood": "cheerful", "vol": "loud", "cam": "two"}
+      ],
+      "end": {"outcome": "win_contract", "log": "承辦行員購入健身課程三十六堂，本人不知情。違約金高於本月薪資。", "set": ["trainer_met"]}
+    },
+    "war": {
+      "lines": [
+        {"id": "war_1", "who": "npc", "text": "你，再講一次。", "how": "口令停了，脖子左右各扭一下", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "war_2", "who": "you", "text": "最後一下了，是不是？", "how": "真心發問", "mood": "neutral", "vol": "normal"},
+        {"id": "war_3", "who": "npc", "text": "接好！二十公斤！", "how": "壺鈴從櫃檯外面甩進來", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you"}
+      ],
+      "end": {"outcome": "war_kettle", "log": "來賓邀請承辦行員徒手接壺鈴一顆，本行地磚碎裂三片。", "set": ["trainer_met"]}
+    },
+    "shame": {
       "lines": [
         {"id": "coach_1", "who": "crowd", "text": "頭一堂，去共我彼包米揹轉去。", "gloss": "第一堂，去幫我把那包米扛回家。", "how": "看看他，勉強答應，指門外", "mood": "neutral", "vol": "normal", "cam": "two"},
-        {"id": "coach_2", "who": "npc", "text": "是！教練！", "how": "立正，衝出去，三秒後慘叫", "mood": "cheerful", "vol": "shout", "cam": "two"},
-        {"id": "coach_3", "who": "npc", "text": "教練！它有五十斤！", "how": "從門外傳來，腳步聲拖很長", "mood": "scared", "vol": "shout", "cam": "wide"},
-        {"id": "coach_4", "who": "crowd", "text": "講啥潲廢話！吐氣！", "gloss": "講什麼廢話！吐氣！", "how": "走到門口，學他的節奏拍手，一下比一下狠", "mood": "complain", "vol": "loud", "cam": "wide"}
+        {"id": "shame_2", "who": "npc", "text": "我一堂一千五！叫我搬米？", "how": "手還抓著籃子，拿不起來也不敢放", "mood": "angry", "vol": "loud", "cam": "push"},
+        {"id": "shame_3", "who": "crowd", "text": "一千五？你連我的米都捾袂起來！", "gloss": "一千五？你連我的米都提不起來！", "how": "單手把籃子拿走，提得輕輕鬆鬆", "mood": "smug", "vol": "loud", "cam": "two"},
+        {"id": "shame_4", "who": "guard", "text": "阿嬤！再一下！最後一下！", "how": "全大廳一起幫阿嬤喊口令，邊喊邊笑", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "shame_5", "who": "npc", "text": "她有偷練！你們都給我記住！", "how": "哨子一摔，扶著腰走出去", "mood": "furious", "vol": "shout", "cam": "wide", "act": "sweep"}
       ],
-      "end": {"outcome": "left_training", "log": "來賓拜另一位來賓為師，第一堂課為搬運白米五十斤，路程一點二公里。", "set": ["trainer_met"]}
-    },
-    "mum": {
-      "lines": [
-        {"id": "mum_1", "who": "npc", "text": "……好了，可以放鬆了。", "how": "等你下來，你沒有動，開始擔心", "mood": "scared", "vol": "normal", "cam": "close"},
-        {"id": "mum_2", "who": "npc", "text": "欸，你不要硬撐。會受傷。", "how": "音量第一次正常，手伸進窗口揮", "mood": "scared", "vol": "low"},
-        {"id": "mum_3", "who": "crowd", "text": "伊是咧上班，毋是咧運動。", "gloss": "她是在上班，不是在運動。", "how": "看不下去，幫你解釋", "mood": "complain", "vol": "normal", "cam": "two"},
-        {"id": "mum_4", "who": "npc", "text": "……上班也太操了吧。", "how": "肅然起敬，默默把鈔票一次放完", "mood": "neutral", "vol": "normal"}
-      ],
-      "end": {"outcome": "stay_served", "log": "來賓目睹承辦行員上班後，表示強度過高，一般人不宜嘗試。", "set": ["trainer_met"]}
+      "end": {"outcome": "left_shamed", "log": "來賓與另一位來賓比試提米，落敗。大廳民眾齊聲為勝方喊完一組。", "set": ["trainer_met"]}
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "好球！再來一下！最後一下！", "how": "用胸肌彈開，興奮", "mood": "cheerful", "vol": "shout", "cam": "push"},
-      {"id": "hit_2", "who": "npc", "text": "換左手！兩邊要平均！", "how": "把東西撿回來塞給你", "mood": "cheerful", "vol": "shout"}
-    ],
-    "end": {"outcome": "stay_hit", "log": "來賓以胸部反彈物品，並協助承辦行員完成三組投擲。", "set": ["trainer_met"]}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "好球！再來一下！最後一下！", "how": "用胸肌彈開，興奮", "mood": "smug", "vol": "shout", "cam": "push"},
+        {"id": "hit_r2", "who": "npc", "text": "換我這一組！", "how": "笑容一收，低頭衝刺", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge"}
+      ],
+      "end": {"outcome": "war_hit", "log": "來賓遭物品擊中，宣布進入下一組，由其主攻。", "set": ["trainer_met"]}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "有氧！很好！記得收操！", "how": "對背影鼓掌", "mood": "cheerful", "vol": "shout", "cam": "wide"},
-      {"id": "leave_2", "who": "crowd", "text": "你恬恬好無？我耳仔咧痛。", "gloss": "你安靜好不好？我耳朵在痛。", "how": "手摀著耳朵，菜籃又換一隻手", "mood": "complain", "vol": "normal", "cam": "two"}
-    ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員離席，經來賓認定為有氧運動。", "set": ["trainer_met"]}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "有氧！很好！記得收操！", "how": "對背影鼓掌", "mood": "smug", "vol": "shout", "cam": "wide"},
+        {"id": "leave_r2", "who": "npc", "text": "我陪你跑！追到你吐！", "how": "原地抬腿兩下，追了出來", "mood": "smug", "vol": "shout", "cam": "push", "act": "charge"}
+      ],
+      "end": {"outcome": "war_leave", "log": "承辦行員離席，經來賓認定為有氧運動，並全程陪跑。", "set": ["trainer_met"]}
+    }
 }

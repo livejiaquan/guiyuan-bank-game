@@ -4,16 +4,24 @@
   "arc": "hao",
   "needs": ["hao_2_done"],
   "weight": 2,
+  "start": "open",
   "cast": {
-    "npc": {"name": "阿豪", "look": {"arch": "delivery", "outfit": "黑色緊身上衣、金項鍊、夾腳拖", "prop": "檳榔盒裡裝喉糖"}, "voice": "Algenib", "persona": "二十歲男性。胸腔出力，聲音粗，國台語混著講，每句都像要打架。一提到媽媽，音量立刻剩三分之一，變成小學生。"}
+    "npc": {"name": "阿豪", "look": {"arch":"delivery","outfit":"黑色緊身上衣、金項鍊、夾腳拖","prop":"檳榔盒裡裝喉糖"}, "voice": "Algenib", "persona": "二十歲男性。胸腔出力，聲音粗，國台語混著講，每句都像要打架。一提到媽媽，音量立刻剩三分之一，變成小學生。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，辦什麼", "who": "you", "say": "您好，請問要辦什麼？", "how": "微笑，手先把桌上的東西收好", "tone": "polite", "to": "a"},
+        {"label": "又來拍我桌子？", "who": "you", "say": "又來拍我桌子？", "how": "用手護住杯子", "tone": "snarky", "to": "again"},
+        {"label": "今天媽媽沒來？", "who": "you", "say": "今天媽媽沒來？", "how": "往他背後看", "tone": "deadpan", "to": "show"}
+      ],
+      "silence": "again"
+    },
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "我來應徵警衛！", "how": "踢正步進來，拍桌，拍完趕快用袖子把桌子擦乾淨", "mood": "furious", "vol": "shout", "cam": "push", "act": "slap"},
-        {"id": "a_2", "who": "npc", "text": "……履歷佇遮，雙手予你。", "gloss": "……履歷在這裡，雙手給您。", "how": "音量收回來，兩手奉上，紙是粉紅色的", "mood": "polite", "vol": "normal", "cam": "close", "act": "offer"},
-        {"id": "a_3", "who": "npc", "text": "阮阿母改過的，無錯字。", "gloss": "我媽改過的，沒有錯字。", "how": "補一句，怕你不相信", "mood": "scared", "vol": "low"}
+        {"id": "a_3", "who": "npc", "text": "阮阿母改過的，無錯字。", "gloss": "我媽改過的，沒有錯字。", "how": "補一句，怕你不相信", "mood": "angry", "vol": "low"}
       ],
       "choices": [
         {"label": "專長：大聲？", "who": "you", "say": "專長這欄，你寫「大聲」。", "how": "低頭看履歷，把那兩個字唸得很平", "tone": "deadpan", "to": "skill"},
@@ -93,33 +101,46 @@
       "lines": [
         {"id": "hired_1", "who": "npc", "text": "水啦！", "how": "跳起來，頭撞到「請小聲」的牌子", "mood": "cheerful", "vol": "shout", "cam": "push", "act": "cheer"},
         {"id": "hired_2", "who": "guard", "text": "第一件事，把那個牌子掛回去。", "how": "很平靜，已經當起前輩", "mood": "neutral", "vol": "normal", "cam": "two"},
-        {"id": "hired_3", "who": "npc", "text": "是！學長！", "how": "雙手捧著牌子，掛歪了，退後三步看", "mood": "polite", "vol": "normal", "cam": "two"},
-        {"id": "hired_4", "who": "guard", "text": "歪的。沒關係，什麼都沒發生。", "how": "拍拍他的肩膀，點頭，很滿意", "mood": "polite", "vol": "low"}
+        {"id": "hired_r3", "who": "npc", "text": "你！識別證咧？無證袂使坐遮！", "gloss": "你！識別證呢？沒有證件不能坐這裡！", "how": "背心一穿，馬上換一張臉", "mood": "smug", "vol": "loud", "cam": "push", "act": "jab"},
+        {"id": "hired_r4", "who": "you", "text": "我坐這裡，三年了。", "how": "手上還拿著他的履歷", "mood": "neutral", "vol": "low"},
+        {"id": "hired_5", "who": "npc", "text": "規定就是規定。去後壁抽號。", "gloss": "規定就是規定。去後面抽號。", "how": "手揹在後面，學襄理走路", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}
       ],
-      "end": {"outcome": "wait_hired", "log": "應徵者獲警衛口頭錄取，惟警衛並無此項權限。「請小聲」告示牌已重新懸掛。", "set": ["hao_guard"]}
+      "end": {"outcome": "win_hired", "log": "應徵者獲錄取後立即執勤，首件勤務為驅離承辦行員。襄理稱讚其積極。", "set": ["hao_guard"]}
     },
     "mum": {
       "lines": [
         {"id": "mum_1", "who": "npc", "text": "報告！我有佇聽！", "gloss": "報告！我有在聽！", "how": "受不了安靜，自己大聲回答沒有人問的問題", "mood": "polite", "vol": "shout", "cam": "push", "act": "salute"},
         {"id": "mum_2", "who": "guard", "text": "她在考你的耐心，我以前也考過。", "how": "湊到他耳邊，像傳祕笈", "mood": "whisper", "vol": "whisper", "cam": "two"},
         {"id": "mum_3", "who": "npc", "text": "愛考偌久？", "gloss": "要考多久？", "how": "用盡全力講悄悄話", "mood": "scared", "vol": "whisper"},
-        {"id": "mum_4", "who": "guard", "text": "我到現在，還沒考完。", "how": "望著大門，很遠，很淡", "mood": "neutral", "vol": "low", "cam": "two"}
+        {"id": "mum_4", "who": "guard", "text": "我到現在，還沒考完。", "how": "望著大門，很遠，很淡", "mood": "neutral", "vol": "low", "cam": "two"},
+        {"id": "mum_5", "who": "npc", "text": "恁爸袂堪得矣啦！", "gloss": "我受不了了啦！", "how": "憋到臉發紫，整個爆開，椅子舉起來", "mood": "furious", "vol": "shout", "cam": "push", "act": "slam"}
       ],
-      "end": {"outcome": "wait_hired", "log": "應徵者通過耐心測驗。警衛表示該測驗已進行十一年。"}
+      "end": {"outcome": "war_exam", "log": "應徵者未通過耐心測驗，於第四十秒舉起測驗用椅。警衛表示該測驗已進行十一年。"}
+    },
+    "again": {
+      "lines": [
+        {"id": "again_1", "who": "npc", "text": "毋是！我來做警衛的！", "gloss": "不是！我是來當警衛的！", "how": "又拍了一下，自己也愣住", "mood": "furious", "vol": "shout", "cam": "push", "act": "slam"},
+        {"id": "a_2", "who": "npc", "text": "……履歷佇遮，雙手予你。", "gloss": "……履歷在這裡，雙手給您。", "how": "音量收回來，兩手奉上，紙是粉紅色的", "mood": "polite", "vol": "normal", "cam": "close", "act": "offer"}
+      ],
+      "choices": [
+        {"label": "專長寫大聲？", "who": "you", "say": "專長這欄，寫「大聲」？", "how": "拿遠一點看，再拿近", "tone": "snarky", "to": "skill"},
+        {"label": "阿龍，來面試", "who": "you", "say": "阿龍大哥，有人要搶你工作。", "how": "往門口喊", "tone": "deadpan", "to": "long"}
+      ],
+      "silence": "mum"
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "幹──", "how": "本能反應，手舉到一半", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
-      {"id": "hit_2", "who": "npc", "text": "……這嘛是考題乎？報告，我無振動。", "gloss": "……這也是考題嗎？報告，我沒有動。", "how": "硬生生收回來，立正，嘴角在抖", "mood": "polite", "vol": "normal"}
-    ],
-    "end": {"outcome": "wait_hit", "log": "應徵者遭物品擊中，仍維持立正，警衛表示肯定。"}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "幹──", "how": "本能反應，手舉到一半", "mood": "furious", "vol": "shout", "cam": "push", "act": "rage"},
+        {"id": "hit_r2", "who": "npc", "text": "搶匪！我掠著矣！頭一个！", "gloss": "搶匪！我抓到了！第一個！", "how": "眼睛發亮，把你當成業績衝過來", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge"}
+      ],
+      "end": {"outcome": "war_hit", "log": "應徵者遭物品擊中，當場認定承辦行員為搶匪，並展開逮捕。"}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "長官慢走！", "how": "對背影敬禮，喊得整棟樓都聽到", "mood": "polite", "vol": "shout", "cam": "wide"},
-      {"id": "leave_2", "who": "guard", "text": "她只是去倒水。", "how": "很慢，嘆一口氣", "mood": "complain", "vol": "normal", "cam": "two"}
-    ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員離席倒水，應徵者以軍禮相送。"}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "長官慢走！", "how": "對背影敬禮，喊得整棟樓都聽到", "mood": "polite", "vol": "shout", "cam": "wide"},
+        {"id": "leave_2", "who": "guard", "text": "她只是去倒水。", "how": "很慢，嘆一口氣", "mood": "complain", "vol": "normal", "cam": "two"}
+      ],
+      "end": {"outcome": "wait_ignored", "log": "承辦行員離席倒水，應徵者以軍禮相送。"}
+    }
 }

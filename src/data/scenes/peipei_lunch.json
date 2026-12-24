@@ -7,14 +7,13 @@
   "slot": "lunch",
   "with": "peipei",
   "todo": ["櫃檯現金短少一元時的實際處理，待真櫃員校對"],
+  "start": "a",
   "cast": {
 
   },
-  "start": "a",
   "nodes": {
     "a": {
       "lines": [
-        {"id": "a_1", "who": "peipei", "text": "欸，那個三色豆，你不吃給我。", "how": "休息室只有微波爐的聲音，筷子已經伸過來了", "mood": "neutral", "vol": "low", "cam": "push"},
         {"id": "a_2", "who": "peipei", "text": "你抽屜那封信，我看到了。沒有封口。", "how": "夾豆子，沒看你，講得像在講天氣", "mood": "complain", "vol": "low", "cam": "close"}
       ],
       "choices": [
@@ -124,17 +123,17 @@
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "peipei", "text": "欸！三色豆是無辜的！", "how": "從頭髮上撿下一顆玉米，看了看，吃掉", "mood": "complain", "vol": "normal", "cam": "push"},
-      {"id": "hit_2", "who": "peipei", "text": "……丟得出來就好。悶著，比較傷。", "how": "抽面紙擦桌子，沒有生氣", "mood": "neutral", "vol": "low"}
-    ],
-    "end": {"outcome": "stay_hit", "log": "休息室發生三色豆飛散事件，資深行員未予追究。"}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "peipei", "text": "欸！三色豆是無辜的！", "how": "從頭髮上撿下一顆玉米，看了看，吃掉", "mood": "complain", "vol": "normal", "cam": "push"},
+        {"id": "hit_2", "who": "peipei", "text": "……丟得出來就好。悶著，比較傷。", "how": "抽面紙擦桌子，沒有生氣", "mood": "neutral", "vol": "low"}
+      ],
+      "end": {"outcome": "stay_hit", "log": "休息室發生三色豆飛散事件，資深行員未予追究。"}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "peipei", "text": "便當我幫你蓋起來喔。", "how": "對著門說，聲音不大", "mood": "neutral", "vol": "low", "cam": "wide"},
-      {"id": "leave_2", "who": "peipei", "text": "……信，我也幫你收回去。", "how": "把抽屜推好，喀，很輕", "mood": "smug", "vol": "low", "cam": "hold"}
-    ],
-    "end": {"outcome": "stay_ignored", "log": "承辦行員提前結束午休。抽屜經資深行員代為關妥。"}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "peipei", "text": "便當我幫你蓋起來喔。", "how": "對著門說，聲音不大", "mood": "neutral", "vol": "low", "cam": "wide"},
+        {"id": "leave_2", "who": "peipei", "text": "……信，我也幫你收回去。", "how": "把抽屜推好，喀，很輕", "mood": "smug", "vol": "low", "cam": "hold"}
+      ],
+      "end": {"outcome": "stay_ignored", "log": "承辦行員提前結束午休。抽屜經資深行員代為關妥。"}
+    }
 }

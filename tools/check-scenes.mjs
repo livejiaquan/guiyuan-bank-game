@@ -1,13 +1,15 @@
 // 檢查對手戲劇本 src/data/scenes/*.json。
 // node tools/check-scenes.mjs [id…]          全部檢查；有錯結束碼 1，「提醒」不算錯
 // node tools/check-scenes.mjs --docs         順便把劇本排成好讀的 docs/scenes/<id>.md
+// node tools/check-scenes.mjs --voice        列出每段沿用幾句錄音、要新錄幾句
 // 秒數是估的：國語一秒約 4.3 字，小聲講慢一點，標點和換人另外加停頓，每次選擇算 2 秒。
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), DIR = path.join(ROOT, 'src/data/scenes'), DOCS = path.join(ROOT, 'docs/scenes');
-const args = process.argv.slice(2), docs = args.includes('--docs'), only = args.filter((a) => !a.startsWith('--'));
+const args = process.argv.slice(2), docs = args.includes('--docs'), only = args.filter((a) => !a.startsWith('--')), RECORDED = 'f70e59a'; // 錄音是照這一版的劇本錄的
 const src = (f) => fs.readFileSync(path.join(ROOT, 'src/characters', f), 'utf8');
 
 const WHO = ['npc', 'you', 'boss', 'peipei', 'guard', 'phone', 'crowd'], VOL = ['whisper', 'low', 'normal', 'loud', 'shout'], CAM = ['hold', 'push', 'close', 'wide', 'two'];
@@ -17,10 +19,21 @@ const perf = src('performance.js'), names = (s, re) => [...s.matchAll(re)].map((
 const block = (s, start) => { const i = s.indexOf(start); if (i < 0) throw new Error(`performance.js 裡找不到「${start}」，檢查工具要跟著改`); return s.slice(i, s.indexOf('\n};', i)); };
 const moods = block(perf, 'const MOODS'), MOOD = names(moods, /^ {2}(\w+): \{ set/gm);
 const ACT = new Set([...names(src('moves.js'), /^ {2}(\w+)\(pose/gm), ...names(moods, /'(\w+)'/g)]);
+for (const a of ['slam', 'sweep', 'climb', 'charge', 'grab_tie', 'throw_at_you', 'spit_word', 'lie_down', 'call_crowd']) ACT.add(a); // 奧客發飆的動作，對手戲引擎認得
 const ARCH = new Set([...names(src('looks.js').slice(src('looks.js').indexOf('const customers')), /^ {2}(\w+): \{/gm)]);
 
-const LIMIT = 28, LONG = 45, LABEL = 10, SEC = [45, 90], PICKS = [2, 4];
-const MOST = 50, LOOSE = new Set(['know_who_i_am', 'mama_boy']); // 單段最多錄幾句；樣稿兩段已核可，不縮
+const LIMIT = 28, LONG = 45, LABEL = 10, SEC = [25, 80], PICKS = [2, 6];
+const MOST = 60, LOOSE = new Set(['know_who_i_am', 'taiwan_check', 'wanghong', 'mama_boy']); // 單段最多錄幾句；樣稿不縮
+// 你先開口：start 沒有台詞、直接 2～3 個選項，或只有一句你講的話。跟同事演的、來電的可以例外，但最多一句就輪到你
+const FIRST_OK = new Set(['yu_3']); // 新進行員坐隔壁，算同事
+// 喘息用的，溫馨收場沒關係，連講幾句也只提醒
+const CALM = new Set(['last_one', 'regular_grandma', 'widow_phone', 'nurse_sleep', 'peipei_lunch', 'x_mama_house', 'memo_2', 'ama_300k']);
+const RUN = 2, SHOUTS = 3, SHORT = 15; // 客人最多連講幾句、怒吼可以幾句、一句盡量幾個字內
+const HOT = new Set(['furious', 'angry', 'smug']), GOAL = { hot: 0.55, win: 0.2, soft: 0.25 };
+const PREFIX = /^(stay|wait|left|win|war|back)_/;
+const lastNpc = (n) => n.lines.filter((l) => !['you', 'guard'].includes(l.who)).at(-1) ?? n.lines.at(-1);
+// 收場算哪一種：hot 還在火大或得意、或直接開打；grump 嘴上碎念；soft 服軟、害羞、溫馨
+const kind = (n) => /^(win|war|back)_/.test(n.end.outcome) || HOT.has(lastNpc(n)?.mood) ? 'hot' : lastNpc(n)?.mood === 'complain' ? 'grump' : 'soft';
 const bare = (t) => t.replace(/<[^>]*>/g, ''), count = (t) => (bare(t).match(/[\p{L}\p{N}]/gu) ?? []).length;
 const same = (t) => (bare(t).replace(/（[^）]*）/g, '').match(/[\p{L}\p{N}]/gu) ?? []).join('');
 // 台文字佔一句的比例太高又沒有 gloss（國語意思），不懂台語的人會漏掉笑點。一看就懂的先拿掉再算
@@ -32,12 +45,16 @@ function seconds(text, vol = 'normal') {
   const n = (re) => (text.match(re) ?? []).length;
   return count(text) / RATE[vol] + n(/[，、：]/g) * 0.22 + n(/[。！？]/g) * 0.35 + n(/……/g) * 0.6 + n(/<(short pause|sigh|laugh|gasp|throat-clearing|breath)>/g) * 0.6 + 0.35;
 }
-const linesSec = (n) => n.lines.reduce((s, l) => s + seconds(l.say ?? l.text, l.vol), 0);
+const linesSec = (n) => (n.lines ?? []).reduce((s, l) => s + seconds(l.say ?? l.text, l.vol), 0);
 
 const files = fs.readdirSync(DIR).filter((f) => f.endsWith('.json')).sort(), ids = new Set(files.map((f) => f.slice(0, -5)));
 const voices = new Map(), keys = new Map(), flagsSet = new Set(), flagsNeed = [];
 let errors = 0, warns = 0, chars = 0;
-const all = [];
+const all = [], tally = { hot: 0, grump: 0, soft: 0, win: 0, war: 0, back: 0, n: 0 }, voice = { keep: 0, redo: 0, fresh: 0, chars: 0, rows: [] }, npcLines = { n: 0, short: 0 };
+// 跟錄音那一版比：字、演法、角色設定都沒變才能沿用；字沒變、只改演法的 id 不換，錄音工具會認出來重錄
+const clips = (s) => new Map([...Object.entries(s.nodes ?? {}), ['hit', s.hit], ['leave', s.leave]].flatMap(([at, n]) => [...(n?.lines ?? []).map((l) => [`${l.id}`, l]), ...(n?.choices ?? []).map((c, i) => [`${at}_c${i + 1}`, c])])
+  .map(([k, l]) => [k, { text: l.say ?? l.text, same: JSON.stringify([l.who, l.say ?? l.text, s.cast?.[l.who]?.name]), sig: JSON.stringify([l.who, l.say ?? l.text, l.how, l.vol ?? 'normal', !!l.gloss, s.cast?.[l.who]?.persona, s.cast?.[l.who]?.voice, s.cast?.[l.who]?.name]) }]));
+function recorded(id) { try { return clips(JSON.parse(execFileSync('git', ['show', `${RECORDED}:src/data/scenes/${id}.json`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1e8, stdio: ['ignore', 'pipe', 'ignore'] }))); } catch { return null; } }
 for (const f of files) {
   const id = f.slice(0, -5), bad = [], warn = [];
   let s;
@@ -67,15 +84,15 @@ for (const f of files) {
   };
   const checkEnd = (e, at) => {
     need(e, ['outcome', 'log'], `${at}.end`);
-    if (e?.outcome && !/^(stay|wait|left)_/.test(e.outcome)) bad.push(`${at}.end.outcome「${e.outcome}」要用 stay_／wait_／left_ 開頭`);
+    if (e?.outcome && !PREFIX.test(e.outcome)) bad.push(`${at}.end.outcome「${e.outcome}」要用 stay_／wait_／left_／win_／war_／back_ 開頭`);
     if (e?.later) { need(e.later, ['after', 'scene'], `${at}.end.later`); if (!ids.has(e.later.scene)) later.add(e.later.scene); }
     setFlags(e?.set, `${at}.end`);
   };
   const later = new Set(), long = [], total = [...Object.values(nodes), s.hit, s.leave].reduce((n, x) => n + (x?.lines?.length ?? 0) + (x?.choices?.length ?? 0), 0);
   chars += [...Object.values(nodes), s.hit, s.leave].reduce((n, x) => n + [...(x?.lines ?? []), ...(x?.choices ?? [])].reduce((m, l) => m + count(l.say ?? l.text), 0), 0);
   for (const [at, n] of [...Object.entries(nodes), ['hit', s.hit], ['leave', s.leave]]) {
-    if (!n?.lines?.length) { bad.push(`${at} 沒有台詞`); continue; }
-    for (const l of n.lines) {
+    if (!n?.lines?.length && !(at === s.start && n?.choices)) { bad.push(`${at} 沒有台詞`); continue; }
+    for (const l of n.lines ?? []) {
       const w = `${at}/${l.id}`;
       need(l, ['id', 'who', 'text', 'how', 'mood', 'vol'], w);
       key(`sc_${id}_${l.id}`);
@@ -92,7 +109,8 @@ for (const f of files) {
       checkText(l.text, w, long); if (l.say) checkText(l.say, `${w}.say`, []);
     }
     if (at === 'hit' || at === 'leave') { checkEnd(n.end, at); continue; }
-    if (!!n.choices === !!n.end) bad.push(`${at} 要嘛有 choices，要嘛有 end`);
+    if (!!n.choices + !!n.end + !!n.to !== 1) bad.push(`${at} 要有 choices、to、end 其中一個`);
+    if (n.to && !nodes[n.to]) bad.push(`${at} 指到不存在的 ${n.to}`);
     if (n.end) checkEnd(n.end, at);
     if (!n.choices) continue;
     if (n.choices.length < 2 || n.choices.length > 3) bad.push(`${at} 有 ${n.choices.length} 個選項，要 2～3 個`);
@@ -109,6 +127,34 @@ for (const f of files) {
     });
     for (const t of [...to, n.silence]) if (t && !nodes[t]) bad.push(`${at} 指到不存在的 ${t}`);
   }
+  // 誰先開口、一次講多長
+  const opener = nodes[s.start], who1 = opener?.lines ?? [], mate = s.with || s.cast?.phone || FIRST_OK.has(id);
+  if (s.weight === 0) ; // 引擎測試用的不管
+  else if (who1.length > 1) bad.push(`${s.start} 一開場就 ${who1.length} 句，最多一句就要輪到你`);
+  else if (who1.length && who1[0].who !== 'you' && !mate) bad.push(`${s.start} 是別人先開口，要你先講`);
+  if (opener && !who1.length && !(opener.choices?.length >= 2)) bad.push(`${s.start} 沒有台詞的話要有 2～3 個開場選項`);
+  const talky = [];
+  for (const [at, n] of [...Object.entries(nodes), ['hit', s.hit], ['leave', s.leave]]) {
+    let run = [];
+    for (const l of [...(n?.lines ?? []), null]) {
+      if (l && run.length && l.who === run[0].who) { run.push(l); continue; }
+      if (run.length && run[0].who !== 'you' && run.length > (run.every((x) => x.vol === 'shout' && count(x.text) <= SHORT) ? SHOUTS : RUN)) talky.push(`${at} 連講 ${run.length} 句`);
+      run = l ? [l] : [];
+    }
+    if (id !== 'demo_ticket') for (const l of n?.lines ?? []) if (l.who === 'npc') { npcLines.n++; if (count(l.text) <= SHORT) npcLines.short++; }
+  }
+  if (talky.length) (CALM.has(id) || s.weight === 0 ? warn : bad).push(`一次講太多：${talky.join('、')}`);
+  const mine = { hot: 0, n: 0 };
+  if (s.weight !== 0) for (const n of Object.values(nodes)) if (n.end) { const k = kind(n), p = n.end.outcome?.split('_')[0]; tally.n++; tally[k]++; mine.n++; if (k === 'hot') mine.hot++; if (p in tally) tally[p]++; }
+  if (s.weight !== 0 && !CALM.has(id) && mine.hot / mine.n < GOAL.hot) warn.push(`${mine.n} 種收場只有 ${mine.hot} 種還在火大或得意`);
+  if (s.weight !== 0) {
+    const was = recorded(id), row = { id, keep: 0, redo: 0, fresh: 0, chars: 0 };
+    for (const [k, c] of clips(s)) {
+      const o = was?.get(k);
+      if (o?.sig === c.sig) row.keep++; else { row[o?.same === c.same ? 'redo' : 'fresh']++; row.chars += count(c.text); if (o && o.same !== c.same) bad.push(`${k} 改過了但 id 沒換，會放到舊的錄音`); }
+    }
+    voice.keep += row.keep; voice.redo += row.redo; voice.fresh += row.fresh; voice.chars += row.chars; voice.rows.push(row);
+  }
   const spoke = new Set([...Object.values(nodes), s.hit, s.leave].flatMap((n) => (n?.lines ?? []).map((l) => l.who)));
   for (const w of Object.keys(s.cast ?? {})) if (!spoke.has(w)) bad.push(`cast.${w} 從頭到尾沒講過話`);
   // 從頭走過每一條路
@@ -119,6 +165,7 @@ for (const f of files) {
     if (seen.includes(at)) { loop = true; bad.push(`會繞圈：${[...seen, at].join(' → ')}`); return; }
     const t = sec + (n.lines ? linesSec(n) : 0), way = [...seen, at];
     if (n.end) { paths.push({ way, sec: t, picks }); return; }
+    if (n.to) walk(n.to, way, t, picks);
     for (const c of n.choices ?? []) walk(c.to, way, t + 2 + seconds(c.say ?? ''), picks + 1);
     if (n.silence) walk(n.silence, way, t + 2, picks + 1);
   };
@@ -146,6 +193,13 @@ for (const f of files) {
   errors += bad.length; warns += warn.length;
 }
 for (const [id, n] of flagsNeed) if (!flagsSet.has(n.replace(/^!/, ''))) { console.log(`✗ ${id} 需要旗標 ${n}，但沒有任何劇本會設`); errors++; }
+const pc = (a) => `${a}/${tally.n}（${(a / tally.n * 100).toFixed(0)}%）`;
+const mark = (ok) => ok ? '✓' : '✗';
+console.log(`\n收場 ${tally.n} 種：${mark(tally.hot / tally.n >= GOAL.hot)} 火大、得意或開打 ${pc(tally.hot)}，目標 ≥55%；${mark(tally.win / tally.n >= GOAL.win)} 他贏了 win_ ${pc(tally.win)}，目標 ≥20%；${mark(tally.soft / tally.n <= GOAL.soft)} 服軟或溫馨 ${pc(tally.soft)}，目標 ≤25%；war_ ${tally.war}、back_ ${tally.back}、碎念 ${tally.grump}`);
+if (!only.length && (tally.hot / tally.n < GOAL.hot || tally.win / tally.n < GOAL.win || tally.soft / tally.n > GOAL.soft)) errors++;
+console.log(`客人的話 ${SHORT} 字以內的 ${npcLines.short}/${npcLines.n}（${(npcLines.short / npcLines.n * 100).toFixed(0)}%）`);
+if (args.includes('--voice')) for (const r of voice.rows) console.log(`  ${r.id} 沿用 ${r.keep}、字沒變但演法改了要重錄 ${r.redo}、新錄 ${r.fresh}（${r.chars} 字）`);
+console.log(`錄音：沿用 ${voice.keep} 句；字沒變但角色設定或演法改了，要重錄 ${voice.redo} 句；新錄 ${voice.fresh} 句；重錄加新錄 ${voice.chars} 字`);
 console.log(`\n${files.length} 段，${keys.size} 個語音 key（要唸 ${chars} 字），${errors} 個錯，${warns} 個提醒`);
 
 if (docs) {
@@ -154,11 +208,11 @@ if (docs) {
   const T = { polite: '客氣', warm: '真心', deadpan: '面無表情', snarky: '嗆', blunt: '直接' };
   for (const s of all) {
     const name = (w) => s.cast[w]?.name ?? { you: YOU, guard: '警衛阿龍', peipei: '珮珮姐', boss: '林襄理' }[w] ?? w;
-    const say = (n) => n.lines.map((l) => `- **${name(l.who)}**${V[l.vol] ? `（${V[l.vol]}）` : ''}：${l.text}${l.gloss ? `（${l.gloss}）` : ''}  \n  <sub>${l.how}</sub>`).join('\n');
+    const say = (n) => (n.lines ?? []).map((l) => `- **${name(l.who)}**${V[l.vol] ? `（${V[l.vol]}）` : ''}：${l.text}${l.gloss ? `（${l.gloss}）` : ''}  \n  <sub>${l.how}</sub>`).join('\n');
     const end = (e) => `\n\n> 收場 \`${e.outcome}\`　事件簿：${e.log}${e.set ? `　記住：${e.set.join('、')}` : ''}${e.later ? `　之後：${e.later.scene}` : ''}`;
     const out = [`# ${s.title}`, `\`${s.id}\`　由 \`node tools/check-scenes.mjs --docs\` 產生，要改請改 JSON。`,
       Object.values(s.cast).map((c) => `- **${c.name}**（${c.voice}${c.look ? `；${c.look.outfit}，${c.look.prop}` : ''}）：${c.persona}`).join('\n')];
-    for (const [k, n] of Object.entries(s.nodes)) out.push(`## ${k}\n\n${say(n)}${n.choices ? `\n\n${n.choices.map((c, i) => `${i + 1}. **${c.label}**〔${T[c.tone]}〕「${c.say}」→ [${c.to}](#${c.to})`).join('\n')}\n4. 不講話 → [${n.silence}](#${n.silence})`.replace('\n4. ', `\n${n.choices.length + 1}. `) : ''}${n.end ? end(n.end) : ''}`);
+    for (const [k, n] of Object.entries(s.nodes)) out.push(`## ${k}${k === s.start && !n.lines?.length ? '（你先開口）' : ''}\n\n${say(n)}${n.choices ? `${n.lines?.length ? '\n\n' : ''}${n.choices.map((c, i) => `${i + 1}. **${c.label}**〔${T[c.tone]}〕「${c.say}」→ [${c.to}](#${c.to})`).join('\n')}\n4. 不講話 → [${n.silence}](#${n.silence})`.replace('\n4. ', `\n${n.choices.length + 1}. `) : ''}${n.to ? `\n\n→ [${n.to}](#${n.to})` : ''}${n.end ? end(n.end) : ''}`);
     out.push(`## 被丟東西或攻擊\n\n${say(s.hit)}${end(s.hit.end)}`, `## 你走掉\n\n${say(s.leave)}${end(s.leave.end)}`);
     fs.writeFileSync(path.join(DOCS, `${s.id}.md`), out.join('\n\n') + '\n');
   }

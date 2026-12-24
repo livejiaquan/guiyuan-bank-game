@@ -4,12 +4,21 @@
   "arc": null,
   "needs": [],
   "weight": 1,
+  "start": "open",
   "cast": {
-    "npc": {"name": "直銷大姐", "look": {"arch": "auntie", "outfit": "套裝、胸前一排獎章", "prop": "一疊試用包"}, "voice": "Sulafat", "persona": "五十歲女性。聲音甜、黏、親熱，國語帶自然台灣腔，語速中等，一直往前靠。被戳破時笑容不變，語速變快。"},
+    "npc": {"name": "直銷大姐", "look": {"arch":"auntie","outfit":"套裝、胸前一排獎章","prop":"一疊試用包"}, "voice": "Sulafat", "persona": "五十歲女性。聲音甜、黏、親熱，國語帶自然台灣腔，語速中等，一直往前靠。被戳破時笑容不變，語速變快。"},
     "crowd": {"name": "排隊的先生", "voice": "Iapetus", "persona": "四十一歲男性，等候區的客人。聲音疲倦，國語帶一般台灣腔，像三天沒睡好，隨口插話。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，辦什麼", "who": "you", "say": "您好，請問要辦什麼？", "how": "微笑，手已經把錢包收起來", "tone": "polite", "to": "a"},
+        {"label": "不買，謝謝", "who": "you", "say": "不買。謝謝。下一位。", "how": "眼睛沒抬", "tone": "deadpan", "to": "deny"},
+        {"label": "又來賣糖水？", "who": "you", "say": "又來賣那罐糖水？", "how": "用筆敲敲她的罐子", "tone": "snarky", "to": "sea"}
+      ],
+      "silence": "pupil"
+    },
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "妹妹，你在銀行上班，一個月領多少？", "how": "笑咪咪，手已經搭上櫃檯", "mood": "smug", "vol": "normal", "cam": "push"},
@@ -19,18 +28,18 @@
         {"label": "您是直銷嗎", "who": "you", "say": "您是直銷嗎？", "how": "六個字，直接拆招牌", "tone": "blunt", "to": "deny"},
         {"label": "心疼就匯給我", "who": "you", "say": "心疼的話，可以直接匯給我。", "how": "笑得很甜，把匯款單推過去", "tone": "snarky", "to": "pity"}
       ],
-      "silence": "pupil"
+      "silence": "signed"
     },
     "deny": {
       "lines": [
-        {"id": "deny_1", "who": "npc", "text": "我不是直銷喔！我們是，健康事業！", "how": "聲音突然拔高，手一直搖", "mood": "scared", "vol": "loud", "cam": "push", "act": "wag"},
+        {"id": "deny_1", "who": "npc", "text": "我不是直銷喔！我們是，健康事業！", "how": "聲音突然拔高，手一直搖", "mood": "angry", "vol": "loud", "cam": "push", "act": "wag"},
         {"id": "deny_2", "who": "npc", "text": "直銷是一個拉一個。我們是，一個愛一個。", "how": "背過的，講得很溫柔", "mood": "smug", "vol": "normal", "cam": "close"}
       ],
       "choices": [
         {"label": "那您愛幾個了", "who": "you", "say": "那您現在，愛了幾個？", "how": "拿起筆，準備畫組織圖", "tone": "snarky", "to": "tree"},
         {"label": "成分是什麼", "who": "you", "say": "那罐子裡，裝什麼？", "how": "指著她手上那瓶，不抱期望", "tone": "blunt", "to": "sea"}
       ],
-      "silence": "mum"
+      "silence": "signed"
     },
     "pity": {
       "lines": [
@@ -41,7 +50,7 @@
         {"label": "海裡有什麼", "who": "you", "say": "海裡面，有什麼？", "how": "拿起罐子，瞇眼看標籤", "tone": "deadpan", "to": "sea"},
         {"label": "您下面有幾片海", "who": "you", "say": "那您下面，有幾片海？", "how": "很客氣地問她的下線", "tone": "snarky", "to": "tree"}
       ],
-      "silence": "mum"
+      "silence": "signed"
     },
     "pupil": {
       "lines": [
@@ -52,82 +61,101 @@
         {"label": "我手機壞了", "who": "you", "say": "我手機壞了。", "how": "桌上手機同時叮咚一聲，臉不紅", "tone": "deadpan", "to": "market"},
         {"label": "罐子裡是什麼", "who": "you", "say": "您那罐，裡面是什麼？", "how": "指著罐子，把手機蓋起來", "tone": "blunt", "to": "sea"}
       ],
-      "silence": "mum"
+      "silence": "signed"
     },
     "tree": {
       "lines": [
         {"id": "tree_1", "who": "npc", "text": "姐姐下面，八個。", "how": "比手勢，語氣驕傲", "mood": "smug", "vol": "normal"},
         {"id": "tree_2", "who": "crowd", "text": "八個都是誰啊？", "how": "隨口問，直擊要害", "mood": "neutral", "vol": "normal", "cam": "two"},
-        {"id": "tree_3", "who": "npc", "text": "……五個是我妹。她有五支門號。", "how": "語速變快，笑容還在", "mood": "scared", "vol": "low", "cam": "two"}
+        {"id": "tree_r3", "who": "npc", "text": "大叔，你再問，我連你一起愛。", "how": "笑容沒動，聲音低下來", "mood": "furious", "vol": "low", "cam": "two"}
       ],
       "choices": [
-        {"label": "另外三個呢", "who": "you", "say": "那另外三個呢？", "how": "不放過，問得很輕", "tone": "blunt", "to": "works"},
-        {"label": "這是金字塔欸", "who": "you", "say": "我畫出來了。是金字塔欸。", "how": "把紙轉過去給她看", "tone": "snarky", "to": "xmas"}
+        {"label": "另外三個呢", "who": "you", "say": "那另外三個呢？", "how": "不放過，問得很輕", "tone": "blunt", "to": "ama"},
+        {"label": "這是金字塔欸", "who": "you", "say": "我畫出來了。是金字塔欸。", "how": "把紙轉過去給她看", "tone": "snarky", "to": "war"},
+        {"label": "打一支看看", "who": "you", "say": "五支門號，我打一支看看。", "how": "話筒拿起來，慢慢按", "tone": "deadpan", "to": "shame"}
       ],
-      "silence": "mum"
+      "silence": "signed"
     },
     "sea": {
       "lines": [
         {"id": "sea_1", "who": "npc", "text": "紅麴、酵素、納豆，還有宇宙能量。", "how": "唸得像在唸詩", "mood": "smug", "vol": "normal"},
         {"id": "sea_2", "who": "crowd", "text": "宇宙能量，幾毫克？", "how": "靠在椅子上，疲倦地懷疑", "mood": "complain", "vol": "normal", "cam": "two"},
-        {"id": "sea_3", "who": "npc", "text": "滿的。", "how": "停一下，堅定", "mood": "polite", "vol": "normal", "cam": "two"}
+        {"id": "sea_r3", "who": "npc", "text": "你懂什麼！喝了不用看醫生！", "how": "罐子舉高，轉一圈給大家看", "mood": "smug", "vol": "loud", "cam": "push"}
       ],
       "choices": [
-        {"label": "您吃了有效嗎", "who": "you", "say": "您自己吃了，有效嗎？", "how": "看著她，等一句真話", "tone": "blunt", "to": "works"},
+        {"label": "您吃了有效嗎", "who": "you", "say": "您自己吃了，有效嗎？", "how": "看著她，等一句真話", "tone": "blunt", "to": "war"},
         {"label": "我請大家評評理", "who": "you", "say": "來，大家看一下，宇宙能量。", "how": "舉高那罐，問全大廳", "tone": "snarky", "to": "market"}
       ],
-      "silence": "mum"
+      "silence": "signed"
     },
-    "xmas": {
+    "ama": {
       "lines": [
-        {"id": "xmas_1", "who": "npc", "text": "這個不是金字塔。這個叫，聖誕樹。", "how": "把紙轉正，在上面畫一顆星星", "mood": "smug", "vol": "normal", "cam": "close"},
-        {"id": "xmas_2", "who": "peipei", "text": "有喔？我那棵，怎麼都沒有禮物。", "how": "從二號櫃檯飄過來", "mood": "complain", "vol": "normal", "cam": "two"},
-        {"id": "xmas_3", "who": "npc", "text": "珮珮！你是我上線欸！", "how": "認出來，尖叫", "mood": "cheerful", "vol": "shout", "cam": "two"},
-        {"id": "xmas_4", "who": "peipei", "text": "……噓。我早就退了，我改做蛋捲。", "how": "頭低下去，蛋捲箱往桌下踢", "mood": "scared", "vol": "low", "cam": "two"},
-        {"id": "xmas_5", "who": "npc", "text": "蛋捲，有沒有招下線？", "how": "三秒就轉換，名片掏出來了", "mood": "smug", "vol": "normal"}
+        {"id": "ama_1", "who": "npc", "text": "剛剛那個阿嬤，買了我六箱。", "how": "湊過來炫耀，指指門口", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"},
+        {"id": "ama_2", "who": "npc", "text": "定存都解了。好乖。", "how": "數著一疊千元鈔，沾口水", "mood": "smug", "vol": "normal", "cam": "close"}
       ],
-      "end": {"outcome": "stay_served", "log": "來賓與本行資深行員相認，兩人曾屬同一棵聖誕樹。", "set": ["mlm_met"]}
-    },
-    "works": {
-      "lines": [
-        {"id": "works_1", "who": "npc", "text": "有效啊！我吃三年，整個人都變了！", "how": "見證時間，聲音宏亮", "mood": "cheerful", "vol": "loud", "cam": "push", "act": "spread"},
-        {"id": "works_2", "who": "crowd", "text": "變怎樣？", "how": "真的想知道", "mood": "neutral", "vol": "normal", "cam": "two"},
-        {"id": "works_3", "who": "npc", "text": "……變沒錢了。", "say": "<short pause> 變沒錢了。", "how": "笑容定在臉上，誠實從嘴巴掉出來", "mood": "neutral", "vol": "low", "cam": "close"},
-        {"id": "works_4", "who": "npc", "text": "所以今天，是來問貸款的。用健康當抵押，可以嗎？", "how": "馬上接起來，語氣又甜了", "mood": "polite", "vol": "normal"}
+      "choices": [
+        {"label": "錢還給她", "who": "you", "say": "錢還給她。現在。", "how": "站起來，沒有笑", "tone": "blunt", "to": "war"},
+        {"label": "我打一六五", "who": "you", "say": "好。我打一六五。", "how": "話筒夾在肩膀上，眼睛看著她", "tone": "deadpan", "to": "back"}
       ],
-      "end": {"outcome": "stay_served", "log": "來賓欲以健康事業作為擔保品申辦貸款，未獲受理。", "set": ["mlm_met"]}
+      "silence": "signed"
     },
     "market": {
       "lines": [
         {"id": "market_1", "who": "npc", "text": "後面的都來加姐姐的賴！送試用包！", "how": "轉身面向大廳，展場模式全開", "mood": "cheerful", "vol": "shout", "cam": "two", "act": "claps"},
         {"id": "market_2", "who": "guard", "text": "大姐，這裡不能擺攤啦。", "how": "慢慢走過來，很為難", "mood": "complain", "vol": "normal", "cam": "two"},
         {"id": "market_3", "who": "npc", "text": "阿龍啊，你上次那五箱，喝完沒？", "how": "親熱，全大廳都聽見", "mood": "smug", "vol": "normal", "cam": "two"},
-        {"id": "market_4", "who": "guard", "text": "……你小聲一點，我太太不知道。", "how": "整個人縮起來，把她護送到最舒服的位子", "mood": "scared", "vol": "whisper", "cam": "close"}
+        {"id": "market_4", "who": "guard", "text": "……你小聲一點，我太太不知道。", "how": "整個人縮起來，把她護送到最舒服的位子", "mood": "scared", "vol": "whisper", "cam": "close"},
+        {"id": "market_5", "who": "npc", "text": "十箱成交！窗口借我放貨！", "how": "紙箱直接疊在你的鍵盤上", "mood": "smug", "vol": "loud", "cam": "wide"}
       ],
-      "end": {"outcome": "wait_market", "log": "來賓於等候區設點推廣，警衛基於不明原因未予制止。", "set": ["mlm_met"]}
+      "end": {"outcome": "win_market", "log": "來賓於三號窗口設立發貨中心，警衛基於不明原因未予制止。", "set": ["mlm_met"]}
     },
-    "mum": {
+    "signed": {
       "lines": [
-        {"id": "mum_1", "who": "npc", "text": "沉得住氣。你這種人，最適合做我們這行。", "how": "越看越欣賞", "mood": "smug", "vol": "normal", "cam": "close"},
-        {"id": "mum_2", "who": "npc", "text": "好啦，買一罐？……半罐？", "how": "殺自己的價，越殺越低", "mood": "plead", "vol": "normal"},
-        {"id": "mum_3", "who": "npc", "text": "那，跟你要一包面紙，可以嗎？", "how": "最後的底線，很小聲", "mood": "plead", "vol": "low"},
-        {"id": "mum_4", "who": "npc", "text": "謝謝喔！名片我夾在裡面！", "how": "接過面紙又塞回來，已經變成她的名片夾", "mood": "cheerful", "vol": "normal", "cam": "wide", "act": "wave"}
+        {"id": "signed_1", "who": "npc", "text": "名字我幫你填好了。桂圓。", "how": "把一張表格貼到玻璃上", "mood": "smug", "vol": "normal", "cam": "close"},
+        {"id": "signed_2", "who": "you", "text": "我沒有簽。", "how": "看著那個很像自己的簽名", "mood": "neutral", "vol": "normal"},
+        {"id": "signed_3", "who": "npc", "text": "我幫你簽啦。頭期，三萬八。", "how": "印泥還沒乾，吹一吹", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"},
+        {"id": "signed_4", "who": "boss", "text": "桂圓！我也加入了！我是你下線！", "how": "抱著兩箱，笑得很幸福", "mood": "cheerful", "vol": "loud", "cam": "two"}
       ],
-      "end": {"outcome": "wait_ticket", "log": "來賓取用本行面紙一包，五分鐘後全大廳均收到內夾名片之面紙。", "set": ["mlm_met"]}
+      "end": {"outcome": "win_signed", "log": "承辦行員在不知情之情況下取得經銷資格，並擁有下線一名，即本行襄理。", "set": ["mlm_met"]}
+    },
+    "war": {
+      "lines": [
+        {"id": "war_1", "who": "npc", "text": "妹妹，你擋我財路。", "how": "笑容還在，眼睛已經沒在笑", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "war_2", "who": "you", "text": "您擋到大家的路。後面請。", "how": "手往旁邊一擺", "mood": "neutral", "vol": "normal"},
+        {"id": "war_3", "who": "npc", "text": "三千八一罐！你賠！", "how": "罐子一罐接一罐砸過來", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you"}
+      ],
+      "end": {"outcome": "war_can", "log": "來賓以健康食品進行投擲，經現場驗證，外用無效。", "set": ["mlm_met"]}
+    },
+    "back": {
+      "lines": [
+        {"id": "back_1", "who": "npc", "text": "你敢打！我下面八百個人！", "how": "把電話線一把扯掉", "mood": "furious", "vol": "shout", "cam": "wide", "act": "sweep"},
+        {"id": "back_2", "who": "npc", "text": "妹妹，明天他們都來找你喝茶。", "how": "理理頭髮，又變回甜的", "mood": "smug", "vol": "low", "cam": "close", "act": "jab"}
+      ],
+      "end": {"outcome": "back_downline", "log": "來賓就承辦行員撥打反詐騙專線一事表示遺憾，將動員八百名夥伴到行關心。", "set": ["mlm_met"]}
+    },
+    "shame": {
+      "lines": [
+        {"id": "shame_1", "who": "crowd", "text": "她包包在響！五支一起響！", "how": "站起來指，整個大廳都是同一首鈴聲", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "shame_2", "who": "npc", "text": "……我妹把手機放我這。", "how": "用手壓住包包，壓不住", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "shame_3", "who": "you", "text": "您妹妹接了。是您的聲音。", "how": "把話筒轉成擴音", "mood": "neutral", "vol": "normal"},
+        {"id": "shame_4", "who": "guard", "text": "大姐！那我那五箱可以退嗎！", "how": "全大廳大笑，已經有人在排退貨", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "shame_5", "who": "npc", "text": "不賣了！你們都沒有福氣！", "how": "抱著包包往外衝，鈴聲一路響出去", "mood": "furious", "vol": "shout", "cam": "wide", "act": "sweep"}
+      ],
+      "end": {"outcome": "left_shamed", "log": "來賓之下線五名經撥號查證，均為來賓本人。現場受理退貨十四件。", "set": ["mlm_met"]}
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "……沒關係，姐姐有吃，不會痛。", "how": "笑容不變，額頭腫起來", "mood": "smug", "vol": "normal", "cam": "push"},
-      {"id": "hit_2", "who": "npc", "text": "大家看！這就是產品的效果！", "how": "指著包，對大廳做見證", "mood": "cheerful", "vol": "shout", "cam": "two"}
-    ],
-    "end": {"outcome": "stay_hit", "log": "來賓遭物品擊中後，現場進行產品見證，成交兩罐。", "set": ["mlm_met"]}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "……沒關係，姐姐有吃，不會痛。", "how": "笑容不變，額頭腫起來", "mood": "smug", "vol": "normal", "cam": "push"},
+        {"id": "hit_r2", "who": "npc", "text": "換你試試，有沒有效！", "how": "舉著罐子衝過來要灌你", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge"}
+      ],
+      "end": {"outcome": "war_hit", "log": "來賓遭物品擊中，隨即對承辦行員進行產品試用。", "set": ["mlm_met"]}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "妹妹！你的檔案我先幫你建好！", "how": "對背影喊，手指飛快打字", "mood": "cheerful", "vol": "loud", "cam": "wide"},
-      {"id": "leave_2", "who": "npc", "text": "……第九個。", "how": "滿意地畫上一條線", "mood": "smug", "vol": "normal"}
-    ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員離席期間，遭來賓登錄為下線。", "set": ["mlm_met"]}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "妹妹！你的檔案我先幫你建好！", "how": "對背影喊，手指飛快打字", "mood": "smug", "vol": "loud", "cam": "wide"},
+        {"id": "leave_2", "who": "npc", "text": "……第九個。", "how": "滿意地畫上一條線", "mood": "smug", "vol": "normal"}
+      ],
+      "end": {"outcome": "win_leave", "log": "承辦行員離席期間，遭來賓登錄為下線，並扣款成功。", "set": ["mlm_met"]}
+    }
 }

@@ -4,12 +4,21 @@
   "arc": "payroll",
   "needs": ["pay_2_done"],
   "weight": 3,
+  "start": "open",
   "cast": {
-    "npc": {"name": "科技業工程師", "look": {"arch": "office", "outfit": "識別證、素色襯衫、黑眼圈", "prop": "筆電"}, "voice": "Iapetus", "persona": "三十四歲男性。聲音低平、疲倦，標準國語夾專業英文，句子短。沒有力氣生氣，把所有事情都當成產線異常在處理。"},
-    "phone": {"name": "慣老闆", "look": {"arch": "rich", "outfit": "訂做西裝、袖扣", "prop": "保溫杯"}, "voice": "Schedar", "persona": "五十五歲男性。聲音滑、厚、假溫暖，標準國語，語速慢，句句像在演講。一談到錢就換話題；被逼急了，溫暖會一層一層掉光，最後聲音變尖。"}
+    "npc": {"name": "科技業工程師", "look": {"arch":"office","outfit":"識別證、素色襯衫、黑眼圈","prop":"筆電"}, "voice": "Iapetus", "persona": "三十四歲男性。聲音低平、疲倦，標準國語夾專業英文，句子短。沒有力氣生氣，把所有事情都當成產線異常在處理。"},
+    "phone": {"name": "慣老闆", "look": {"arch":"rich","outfit":"訂做西裝、袖扣","prop":"保溫杯"}, "voice": "Schedar", "persona": "五十五歲男性。聲音滑、厚、假溫暖，標準國語，語速慢，句句像在演講。一談到錢就換話題；被逼急了，溫暖會一層一層掉光，最後聲音變尖。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，辦什麼", "who": "you", "say": "您好，請問要辦什麼？", "how": "標準笑容，已經猜到了", "tone": "polite", "to": "a"},
+        {"label": "第七個了，還沒進", "who": "you", "say": "您是第七個。還是沒進來。", "how": "在便條紙上，畫第七個叉", "tone": "deadpan", "to": "fail"},
+        {"label": "他又沒付錢喔", "who": "you", "say": "他又沒付錢喔？您也是？", "how": "看到同一個公司的識別證", "tone": "snarky", "to": "same"}
+      ],
+      "silence": "log"
+    },
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "請問薪水進來了沒？我是第七個來問的。", "how": "筆電夾在腋下，黑眼圈比上次更深", "mood": "complain", "vol": "normal", "cam": "push"},
@@ -84,36 +93,42 @@
         {"id": "wave_1", "who": "phone", "text": "年輕人很幽默。要不要來我公司？", "how": "不知道自己在跟銀行講話", "mood": "smug", "vol": "normal"},
         {"id": "wave_2", "who": "npc", "text": "我！就！在！你！公！司！", "how": "七個月第一次大聲，整棟樓都安靜了", "mood": "furious", "vol": "shout"},
         {"id": "wave_3", "who": "phone", "text": "……喂？浪很大，聽不到喔。", "how": "自己用嘴巴做海浪聲，掛斷", "mood": "scared", "vol": "low"},
-        {"id": "wave_4", "who": "npc", "text": "好舒服。這就是，volume up 嗎？", "how": "摸著喉嚨，有點恍惚", "mood": "neutral", "vol": "normal", "cam": "close"}
+        {"id": "wave_4", "who": "npc", "text": "好舒服。這就是，volume up 嗎？", "how": "摸著喉嚨，有點恍惚", "mood": "neutral", "vol": "normal", "cam": "close"},
+        {"id": "wave_5", "who": "phone", "text": "吼一聲，扣五千。剛好，扣到零。", "how": "海浪聲忽然停了，原來是用手機放的", "mood": "smug", "vol": "low", "cam": "close"}
       ],
-      "end": {"outcome": "left_plan", "log": "來賓於電話中情緒表達一次，事後表示舒暢。薪資仍未入帳。", "set": ["pay_3_done"], "later": {"after": 180, "scene": "pay_4"}}
+      "end": {"outcome": "win_zero", "log": "來賓於電話中情緒表達一次，事後表示舒暢。其雇主依分貝扣薪，帳面結清為零元。", "set": ["pay_3_done"], "later": {"after":180,"scene":"pay_4"}}
     },
     "bluff": {
       "lines": [
         {"id": "bluff_1", "who": "phone", "text": "……那是，海邊的銀行。", "how": "停三秒，硬拗", "mood": "scared", "vol": "normal"},
+        {"id": "bluff_r2", "who": "you", "text": "海邊，沒有自動門的聲音。", "how": "往大門口看過去", "mood": "neutral", "vol": "low"},
         {"id": "bluff_2", "who": "guard", "text": "老闆，你站在我們門口，會擋到自動門喔。", "how": "對著門外說，很有禮貌", "mood": "neutral", "vol": "normal", "cam": "wide"},
         {"id": "bluff_3", "who": "phone", "text": "你認錯人了！", "how": "電話裡和門外同時傳來，兩聲道", "mood": "scared", "vol": "shout"},
-        {"id": "bluff_4", "who": "npc", "text": "Root cause 找到了。", "how": "闔上筆電，朝門口走過去", "mood": "neutral", "vol": "normal", "cam": "two"}
+        {"id": "bluff_4", "who": "npc", "text": "Root cause 找到了。", "how": "闔上筆電，朝門口走過去", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "bluff_6", "who": "phone", "text": "找到又怎樣！我就是沒帶錢！", "how": "隔著玻璃門對裡面喊，還把口袋翻出來", "mood": "smug", "vol": "shout"}
       ],
-      "end": {"outcome": "left_chase", "log": "來賓之雇主原稱身處海邊，經警衛發現位於本行自動門前。", "set": ["pay_3_done"], "later": {"after": 180, "scene": "pay_4"}}
+      "end": {"outcome": "left_chase", "log": "來賓之雇主原稱身處海邊，經警衛發現位於本行自動門前，並當場展示空口袋。", "set": ["pay_3_done"], "later": {"after":180,"scene":"pay_4"}}
     },
     "meeting": {
       "lines": [
         {"id": "meeting_1", "who": "npc", "text": "好。主旨：薪水。地點：這裡。", "how": "發出會議通知，手指很快", "mood": "neutral", "vol": "normal"},
         {"id": "meeting_2", "who": "npc", "text": "全員接受。出席率百分之百，史上第一次。", "how": "看著螢幕，眼眶不知道是累還是感動", "mood": "neutral", "vol": "normal", "cam": "close"},
+        {"id": "meeting_r3", "who": "you", "text": "記得，不要邀到老闆。", "how": "看著參加名單，好像多了一個人", "mood": "neutral", "vol": "low"},
         {"id": "meeting_3", "who": "peipei", "text": "欸，那要不要訂雞排？", "how": "完全抓到重點，拿出團購單", "mood": "cheerful", "vol": "normal", "cam": "two"},
-        {"id": "meeting_4", "who": "npc", "text": "……可以報公帳嗎？", "how": "停一下，竟然笑了", "mood": "neutral", "vol": "normal"}
+        {"id": "meeting_4", "who": "npc", "text": "……可以報公帳嗎？", "how": "停一下，竟然笑了", "mood": "neutral", "vol": "normal"},
+        {"id": "meeting_6", "who": "phone", "text": "年輕人，開會那一小時，不給薪喔。", "how": "不知道什麼時候也加入了會議", "mood": "smug", "vol": "normal"}
       ],
-      "end": {"outcome": "left_plan", "log": "來賓借用本行大廳召開跨部門會議，資深行員協助統計雞排數量。", "set": ["pay_3_done"], "later": {"after": 180, "scene": "pay_4"}}
+      "end": {"outcome": "left_plan", "log": "來賓借用本行大廳召開跨部門會議。其雇主未受邀請自行上線，並宣布會議時間不計薪。", "set": ["pay_3_done"], "later": {"after":180,"scene":"pay_4"}}
     },
     "call2": {
       "lines": [
         {"id": "call2_1", "who": "phone", "text": "您撥的電話，現在，正在忙。", "how": "用自己的聲音假裝語音，很厚，很溫暖", "mood": "smug", "vol": "normal"},
         {"id": "call2_2", "who": "npc", "text": "老闆，語音不會說「您撥的電話，乖」。", "how": "非常確定", "mood": "neutral", "vol": "normal", "cam": "close"},
         {"id": "call2_3", "who": "phone", "text": "……乖。嘟。", "how": "自己配音，嘟完才掛", "mood": "smug", "vol": "normal"},
-        {"id": "call2_4", "who": "npc", "text": "結案。下一步，escalate。", "how": "把筆電闔上，站起來，眼裡有光", "mood": "neutral", "vol": "normal"}
+        {"id": "call2_4", "who": "npc", "text": "結案。下一步，escalate。", "how": "把筆電闔上，站起來，眼裡有光", "mood": "neutral", "vol": "normal"},
+        {"id": "call2_5", "who": "phone", "text": "要升級，請先付月費。……乖。嘟。", "how": "還在裝語音，忍不住得意", "mood": "smug", "vol": "low", "cam": "close"}
       ],
-      "end": {"outcome": "left_plan", "log": "來賓之雇主以真人模擬語音信箱。來賓判定需升級處理。", "set": ["pay_3_done"], "later": {"after": 180, "scene": "pay_4"}}
+      "end": {"outcome": "left_plan", "log": "來賓之雇主以真人模擬語音信箱，並向員工收取月費。來賓判定需升級處理。", "set": ["pay_3_done"], "later": {"after":180,"scene":"pay_4"}}
     },
     "mum": {
       "lines": [
@@ -123,21 +138,21 @@
         {"id": "mum_4", "who": "npc", "text": "……他在我手機，裝了定位。", "how": "慢慢低頭，看著那支手機", "mood": "scared", "vol": "low", "cam": "close"},
         {"id": "mum_5", "who": "npc", "text": "那你看清楚！我現在要去找你！", "how": "對著手機大吼，七個月來第一次", "mood": "furious", "vol": "shout", "cam": "push"}
       ],
-      "end": {"outcome": "left_chase", "log": "來賓發現遭雇主定位，隨即利用同一功能反向前往。", "set": ["pay_3_done"], "later": {"after": 180, "scene": "pay_4"}}
+      "end": {"outcome": "left_chase", "log": "來賓發現遭雇主定位，隨即利用同一功能反向前往。", "set": ["pay_3_done"], "later": {"after":180,"scene":"pay_4"}}
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "Sensor 正常，會痛。", "how": "按一下額頭，做紀錄", "mood": "neutral", "vol": "normal", "cam": "push"},
-      {"id": "hit_2", "who": "npc", "text": "謝謝，我以為我已經沒感覺了。", "how": "誠懇，揉揉眼睛", "mood": "complain", "vol": "normal"}
-    ],
-    "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，據其表示有助於確認感測功能。", "set": ["pay_3_done"], "later": {"after": 180, "scene": "pay_4"}}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "Sensor 正常，會痛。", "how": "按一下額頭，做紀錄", "mood": "neutral", "vol": "normal", "cam": "push"},
+        {"id": "hit_2", "who": "npc", "text": "謝謝，我以為我已經沒感覺了。", "how": "誠懇，揉揉眼睛", "mood": "complain", "vol": "normal"}
+      ],
+      "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，據其表示有助於確認感測功能。", "set": ["pay_3_done"], "later": {"after":180,"scene":"pay_4"}}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "行員離線。我等 timeout。", "how": "坐下，打開倒數計時", "mood": "neutral", "vol": "normal", "cam": "wide"},
-      {"id": "leave_2", "who": "npc", "text": "……椅子好舒服。", "how": "三秒後睡著，筆電還亮著", "mood": "neutral", "vol": "low"}
-    ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員離席，來賓於窗口前完成本月首次睡眠。", "set": ["pay_3_done"], "later": {"after": 180, "scene": "pay_4"}}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "行員離線。我等 timeout。", "how": "坐下，打開倒數計時", "mood": "neutral", "vol": "normal", "cam": "wide"},
+        {"id": "leave_2", "who": "npc", "text": "……椅子好舒服。", "how": "三秒後睡著，筆電還亮著", "mood": "neutral", "vol": "low"}
+      ],
+      "end": {"outcome": "wait_ignored", "log": "承辦行員離席，來賓於窗口前完成本月首次睡眠。", "set": ["pay_3_done"], "later": {"after":180,"scene":"pay_4"}}
+    }
 }

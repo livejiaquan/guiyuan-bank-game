@@ -2,17 +2,25 @@
   "id": "x_sugar",
   "title": "他給我喝這個",
   "arc": null,
-  "needs": ["taipei_met", "tainan_met"],
+  "needs": ["taipei_met","tainan_met"],
   "weight": 2,
+  "start": "open",
   "cast": {
-    "npc": {"name": "天龍人", "look": {"arch": "rich", "outfit": "風衣、絲巾、隨身酒精", "prop": "酒精噴瓶"}, "voice": "Erinome", "persona": "四十歲女性。聲音細、輕、有教養，標準國語，咬字講究，對捷運藍線以外的世界真心感到驚訝，沒有惡意。"},
-    "crowd": {"name": "全糖台南人", "look": {"arch": "uncle", "outfit": "花襯衫、涼鞋", "prop": "一罐砂糖"}, "voice": "Umbriel", "persona": "四十歲男性。聲音鬆、慢、誠懇，國語帶自然的南部腔，句尾「捏、啦」輕輕拖。不是找麻煩，是真的替人難過。"}
+    "npc": {"name": "天龍人", "look": {"arch":"rich","outfit":"風衣、絲巾、隨身酒精","prop":"酒精噴瓶"}, "voice": "Erinome", "persona": "四十歲女性。聲音細、輕、有教養，標準國語，咬字講究。用最客氣的語氣講最傷人的話，把行員當傭人使喚。真的生氣時聲音不會變大，會變冷，最後才破音。"},
+    "crowd": {"name": "全糖台南人", "look": {"arch":"uncle","outfit":"花襯衫、涼鞋","prop":"一罐砂糖"}, "voice": "Umbriel", "persona": "四十歲男性。聲音鬆、慢、黏，國語帶自然的南部腔，句尾「捏、啦」輕輕拖。笑笑的，專門用「為你好」逼人，做了壞事也一臉無辜。被拒絕時聲音反而更輕，更讓人發毛。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，又過橋了", "who": "you", "say": "您好。今天又過橋了？", "how": "標準笑容，認得那瓶酒精", "tone": "polite", "to": "a"},
+        {"label": "那杯糖水收起來", "who": "you", "say": "那杯糖水，收起來。", "how": "手指著他的杯子", "tone": "blunt", "to": "warn"}
+      ],
+      "silence": "sip"
+    },
     "a": {
       "lines": [
-        {"id": "a_1", "who": "npc", "text": "小姐，不好意思，我又過橋了。這次有打預防針。", "how": "酒精先噴一圈，才敢站到窗口", "mood": "scared", "vol": "normal", "cam": "push"},
+        {"id": "a_1", "who": "npc", "text": "小姐，不好意思，我又過橋了。這次有打預防針。", "how": "酒精先噴一圈，才敢站到窗口", "mood": "complain", "vol": "normal", "cam": "push"},
         {"id": "a_2", "who": "crowd", "text": "小姐，你要喝水嗎？我幫你處理過了捏。", "how": "從隔壁窗口，笑咪咪遞上紙杯", "mood": "polite", "vol": "normal", "cam": "two"},
         {"id": "a_3", "who": "npc", "text": "……他是，這邊的，原住戶嗎？", "how": "小聲問你，紙杯拿得很遠", "mood": "scared", "vol": "low", "cam": "close"}
       ],
@@ -31,88 +39,88 @@
         {"label": "咖啡怎麼壞掉", "who": "you", "say": "咖啡，也是沒有甜嗎？", "how": "已經懂了，還是問", "tone": "deadpan", "to": "bitter"},
         {"label": "兩位交換禮物吧", "who": "you", "say": "難得遇到，兩位交換一下禮物？", "how": "像在主持國際交流", "tone": "snarky", "to": "gift"}
       ],
-      "silence": "mum"
+      "silence": "both"
     },
     "warn": {
       "lines": [
-        {"id": "warn_1", "who": "crowd", "text": "很健康捏，只有加，微糖。", "how": "委屈，手指比一點點", "mood": "plead", "vol": "normal", "cam": "two"},
-        {"id": "warn_2", "who": "npc", "text": "微糖是，三分的意思嗎？", "how": "還維持教養，禮貌確認", "mood": "polite", "vol": "normal", "cam": "two"},
+        {"id": "warn_1", "who": "crowd", "text": "很健康捏，只有加，微糖。", "how": "委屈，手指比一點點", "mood": "smug", "vol": "normal", "cam": "two"},
+        {"id": "warn_2", "who": "npc", "text": "微糖是，三分的意思嗎？", "how": "還維持教養，禮貌確認", "mood": "complain", "vol": "normal", "cam": "two"},
         {"id": "warn_3", "who": "crowd", "text": "三分之一。", "how": "停一下，補充單位", "mood": "neutral", "vol": "normal", "cam": "two"}
       ],
       "choices": [
         {"label": "是三分之一杯", "who": "you", "say": "他是說，三分之一杯，都是糖。", "how": "幫忙翻譯，表情凝重", "tone": "blunt", "to": "bitter"},
         {"label": "您可以回送他", "who": "you", "say": "不然，您也請他喝您的水？", "how": "想看平衡報導，出主意", "tone": "snarky", "to": "gift"}
       ],
-      "silence": "mum"
+      "silence": "both"
     },
     "sip": {
       "lines": [
         {"id": "sip_1", "who": "npc", "text": "盛情難卻。我，抿一口就好。", "how": "小指翹起來，嘴唇碰一下", "mood": "polite", "vol": "normal", "cam": "two"},
-        {"id": "sip_2", "who": "npc", "text": "……嗯。", "say": "<gasp> 嗯。", "how": "定格，瞳孔放大，三秒沒有呼吸", "mood": "scared", "vol": "normal", "cam": "close"},
+        {"id": "sip_2", "who": "npc", "text": "……嗯。", "say": "<gasp> 嗯。", "how": "定格，瞳孔放大，三秒沒有呼吸", "mood": "angry", "vol": "normal", "cam": "close"},
         {"id": "sip_3", "who": "crowd", "text": "你看，血色回來了。", "how": "滿意，像看病人醒來", "mood": "smug", "vol": "normal", "cam": "two"}
       ],
       "choices": [
         {"label": "您還好嗎", "who": "you", "say": "小姐？您還好嗎？", "how": "手在她面前揮", "tone": "polite", "to": "rush"},
         {"label": "幫您叫車嗎", "who": "you", "say": "要不要，幫您叫車過橋？", "how": "拿起電話，擔心出人命", "tone": "warm", "to": "bitter"}
       ],
-      "silence": "mum"
+      "silence": "both"
     },
     "bitter": {
       "lines": [
         {"id": "bitter_1", "who": "npc", "text": "我平常，都喝，無糖的檸檬水。", "how": "拍胸口，恢復姿態，講得很淡", "mood": "complain", "vol": "normal", "cam": "two"},
-        {"id": "bitter_2", "who": "crowd", "text": "無糖！還加檸檬！", "how": "第一次大聲，抓住櫃檯，像聽到噩耗", "mood": "scared", "vol": "shout", "cam": "push", "act": "clutch"},
-        {"id": "bitter_3", "who": "crowd", "text": "小姐，你家裡，是不是出事了？", "how": "眼眶紅了，真的要掏錢包", "mood": "plead", "vol": "normal", "cam": "two"}
+        {"id": "bitter_2", "who": "crowd", "text": "無糖！還加檸檬！", "how": "第一次大聲，抓住櫃檯，像聽到噩耗", "mood": "angry", "vol": "shout", "cam": "push", "act": "clutch"},
+        {"id": "bitter_r3", "who": "npc", "text": "難怪。你講話，好黏。", "how": "退一步，酒精噴兩下", "mood": "smug", "vol": "low", "cam": "two"}
       ],
       "choices": [
         {"label": "她是養生", "who": "you", "say": "先生，她那是養生。", "how": "安撫，抽面紙給他", "tone": "polite", "to": "gift"},
         {"label": "他想救您", "who": "you", "say": "他想救您。您就喝一口吧。", "how": "雙手把紙杯推過去，無力回天", "tone": "snarky", "to": "rush"}
       ],
-      "silence": "mum"
+      "silence": "both"
     },
     "gift": {
       "lines": [
-        {"id": "gift_1", "who": "npc", "text": "這個，是我們那邊的，八十五趴黑巧克力。", "how": "雙手奉上，包裝精美", "mood": "polite", "vol": "normal", "cam": "two"},
+        {"id": "gift_1", "who": "npc", "text": "這個，是我們那邊的，八十五趴黑巧克力。", "how": "雙手奉上，包裝精美", "mood": "smug", "vol": "normal", "cam": "two"},
         {"id": "gift_2", "who": "crowd", "text": "……這個，是炭吧。", "how": "咬一口，臉慢慢皺起來，不敢吐", "mood": "scared", "vol": "normal", "cam": "two"},
-        {"id": "gift_3", "who": "crowd", "text": "嘴巴！我的嘴巴關起來了！", "how": "崩潰，衝向自己的糖罐，直接倒", "mood": "scared", "vol": "shout", "cam": "push"},
-        {"id": "gift_4", "who": "npc", "text": "他在吃沙子！", "how": "尖叫，絲巾飛起來，抓著你的手", "mood": "scared", "vol": "shout", "cam": "two"},
-        {"id": "gift_5", "who": "crowd", "text": "你也來！救人要緊！", "how": "糖罐遞過去，兩個人搶一支湯匙", "mood": "cheerful", "vol": "shout", "cam": "two"},
-        {"id": "gift_6", "who": "peipei", "text": "巧克力加糖，不就是，巧克力？", "how": "走過來，兩樣倒在一起，吃了", "mood": "smug", "vol": "normal", "cam": "two"}
+        {"id": "gift_r3", "who": "crowd", "text": "呸！你給我吃木炭！", "how": "整口噴出來，噴在她的白鞋上", "mood": "furious", "vol": "shout", "cam": "two"},
+        {"id": "gift_r4", "who": "npc", "text": "你敢吐在我鞋上！義大利的！", "how": "教養整個掉光，尖叫", "mood": "furious", "vol": "shout", "cam": "two"},
+        {"id": "gift_r5", "who": "you", "text": "兩位，衛生紙一張五毛。", "how": "遞過去，收據一起", "mood": "neutral", "vol": "low"},
+        {"id": "gift_r6", "who": "npc", "text": "都是你！是你叫我們換的！", "how": "酒精瓶和糖罐一起飛過來", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you"}
       ],
-      "end": {"outcome": "stay_loud", "log": "兩位來賓因土產交換引發味覺事故，經資深行員混合後恢復正常。"}
+      "end": {"outcome": "war_gift", "log": "兩位來賓交換土產後，一致認定提議交換之行員應負全責，並共同執行。"}
     },
     "rush": {
       "lines": [
         {"id": "rush_1", "who": "npc", "text": "……再一口。", "how": "很小聲，看旁邊有沒有人，杯子沒放下", "mood": "cheerful", "vol": "normal", "cam": "close"},
-        {"id": "rush_2", "who": "npc", "text": "天啊！我想騎腳踏車！我想去夜市！", "how": "三十秒後，絲巾綁在頭上，站上椅子", "mood": "cheerful", "vol": "shout", "cam": "push", "act": "dance"},
-        {"id": "rush_3", "who": "crowd", "text": "對！這就是活著！", "how": "感動到握拳，陪她吼", "mood": "cheerful", "vol": "shout", "cam": "two"},
-        {"id": "rush_4", "who": "npc", "text": "司機！去台南！不換匯了！", "how": "衝出門口攔車，高跟鞋拿在手上", "mood": "cheerful", "vol": "shout", "cam": "wide"},
-        {"id": "rush_5", "who": "crowd", "text": "……小姐，那是垃圾車捏。", "how": "站在門口，慢慢提醒，音樂響起來了", "mood": "neutral", "vol": "normal", "cam": "wide"}
+        {"id": "rush_2", "who": "npc", "text": "天啊！我想騎腳踏車！我想去夜市！", "how": "三十秒後，絲巾綁在頭上，站上椅子", "mood": "furious", "vol": "shout", "cam": "push", "act": "dance"},
+        {"id": "rush_r3", "who": "you", "text": "小姐，那是第六杯了。", "how": "數著桌上的空杯子", "mood": "neutral", "vol": "low"},
+        {"id": "rush_r4", "who": "crowd", "text": "沒有了捏。被行員倒掉了。", "how": "一臉無辜，把空罐藏到背後", "mood": "smug", "vol": "normal", "cam": "two"},
+        {"id": "rush_r5", "who": "npc", "text": "你倒掉？吐出來！還給我！", "how": "高跟鞋踩上櫃檯，眼睛都是紅的", "mood": "furious", "vol": "shout", "cam": "push", "act": "climb"}
       ],
-      "end": {"outcome": "left_ride", "log": "來賓飲用微糖水後表示欲前往台南，誤攔垃圾車一輛，隨車離去。"}
+      "end": {"outcome": "war_rush", "log": "來賓飲用微糖水六杯後，體能顯著提升，並翻越櫃檯尋找第七杯。"}
     },
-    "mum": {
+    "both": {
       "lines": [
-        {"id": "mum_1", "who": "npc", "text": "……她是不是，也喝了？", "how": "看著你發呆的臉，很害怕", "mood": "scared", "vol": "normal", "cam": "two"},
-        {"id": "mum_2", "who": "crowd", "text": "她沒有喝。所以，才會這樣。", "how": "難過，搖頭，指著你的黑眼圈", "mood": "plead", "vol": "normal", "cam": "two"},
-        {"id": "mum_3", "who": "npc", "text": "……那給她喝吧。", "how": "想了想，把自己那杯推到你面前", "mood": "plead", "vol": "low", "cam": "close"},
-        {"id": "mum_4", "who": "crowd", "text": "對，大家一起，好起來捏。", "how": "兩個人一起看著你，等你張嘴", "mood": "cheerful", "vol": "normal", "cam": "close"},
-        {"id": "mum_5", "who": "you", "text": "……我三點半以後，再喝。", "how": "被兩雙誠懇的眼睛包圍，投降一半", "mood": "scared", "vol": "normal"}
+        {"id": "both_1", "who": "crowd", "text": "你不喝，就是看不起台南。", "how": "笑笑的，杯子推過來", "mood": "smug", "vol": "normal", "cam": "two"},
+        {"id": "both_2", "who": "npc", "text": "你不收，就是看不起台北。", "how": "巧克力也推過來，微笑", "mood": "smug", "vol": "normal", "cam": "close"},
+        {"id": "both_3", "who": "boss", "text": "桂圓！都吃！兩邊都是客人！", "how": "躲在柱子後面下指令", "mood": "scared", "vol": "loud", "cam": "two"},
+        {"id": "both_4", "who": "you", "text": "……我看得到，我阿公了。", "how": "一口甜一口苦，眼神渙散", "mood": "neutral", "vol": "low"},
+        {"id": "both_5", "who": "npc", "text": "好乖。杯子記得洗。", "how": "兩個人同時擦手，把髒杯子留給你", "mood": "smug", "vol": "low", "cam": "close"}
       ],
-      "end": {"outcome": "stay_served", "log": "兩位來賓就承辦行員之健康狀況首次達成南北共識。"}
+      "end": {"outcome": "win_cups", "log": "承辦行員為維持南北和諧，食用雙方土產各一份。下午請假兩小時。"}
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "噢！……這個我會，這是，打招呼。", "how": "有經驗了，優雅地撿起來放回桌上", "mood": "scared", "vol": "normal", "cam": "push", "act": "guard"},
-      {"id": "hit_2", "who": "crowd", "text": "不是捏，她是血糖太低。", "how": "專業糾正", "mood": "plead", "vol": "normal", "cam": "two"}
-    ],
-    "end": {"outcome": "stay_hit", "log": "來賓遭物品擊中，兩位來賓對其文化意涵見解不同。"}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "噢！……這個我會，這是，打招呼。", "how": "有經驗了，優雅地撿起來放回桌上", "mood": "angry", "vol": "normal", "cam": "push", "act": "guard"},
+        {"id": "hit_r2", "who": "npc", "text": "那我這次，也打招呼！", "how": "高跟鞋脫下來，瞄準", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you"}
+      ],
+      "end": {"outcome": "war_hit", "log": "來賓遭物品擊中，已熟悉當地習俗，並予以回禮。"}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "她走了，那我們……要講話嗎？", "how": "兩個人尷尬地站在一起", "mood": "scared", "vol": "normal", "cam": "two"},
-      {"id": "leave_2", "who": "crowd", "text": "你先喝一口，就會有話講了。", "how": "紙杯又遞過去", "mood": "polite", "vol": "normal", "cam": "two"}
-    ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員離席，兩位來賓於飲水機旁交談甚歡，糖罐已見底。"}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "她走了，那我們……要講話嗎？", "how": "兩個人尷尬地站在一起", "mood": "smug", "vol": "normal", "cam": "two"},
+        {"id": "leave_r2", "who": "crowd", "text": "她的便當，我先幫她加糖。", "how": "打開蓋子，慢慢倒，倒到看不見飯", "mood": "smug", "vol": "normal", "cam": "two"}
+      ],
+      "end": {"outcome": "win_leave", "log": "承辦行員離席，其便當經兩位來賓調整為甜點。"}
+    }
 }

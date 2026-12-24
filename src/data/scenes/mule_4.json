@@ -5,15 +5,22 @@
   "needs": ["mule_3_done"],
   "weight": 3,
   "todo": ["年輕人帳戶曾被通報後如何恢復往來、需要哪些文件，待真櫃員校對"],
+  "start": "open",
   "cast": {
-    "npc": {"name": "阿凱", "look": {"arch": "delivery", "outfit": "沾滿油漆的工作服、安全帽", "prop": "捲尺"}, "voice": "Zubenelgenubi", "persona": "十九歲男性，就是之前那個不會演的車手。聲音一樣軟，但現在站得比較直，講話不再看稿，偶爾還是會緊張到把心裡的話唸出來。"}
+    "npc": {"name": "阿凱", "look": {"arch":"delivery","outfit":"沾滿油漆的工作服、安全帽","prop":"捲尺"}, "voice": "Zubenelgenubi", "persona": "十九歲男性，就是之前那個不會演的車手。聲音一樣軟，但現在站得比較直，講話不再看稿，偶爾還是會緊張到把心裡的話唸出來。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，辦什麼", "who": "you", "say": "您好，請問要辦什麼？", "how": "抬頭，愣了一下", "tone": "polite", "to": "a"},
+        {"label": "又是你？紙呢", "who": "you", "say": "又是你？今天的紙條呢？", "how": "手伸出去，嘴角有一點點翹", "tone": "snarky", "to": "paper"}
+      ],
+      "silence": "look"
+    },
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "你好，我要存，一萬二。", "how": "沒有看稿，聲音有點抖，但站得很直", "mood": "polite", "vol": "normal", "cam": "push"},
-        {"id": "a_2", "who": "npc", "text": "你看，沒有紙。", "how": "兩隻手翻過來給你看，偷偷得意", "mood": "cheerful", "vol": "low", "cam": "close"},
         {"id": "a_3", "who": "npc", "text": "用途是……啊，存錢不用講用途喔？", "how": "自己接下去，才發現沒有人問", "mood": "scared", "vol": "normal"}
       ],
       "choices": [
@@ -70,6 +77,7 @@
       "lines": [
         {"id": "paper_1", "who": "npc", "text": "我現在不用看紙了。", "how": "兩手一攤，手心都是油漆", "mood": "cheerful", "vol": "normal", "cam": "close"},
         {"id": "paper_2", "who": "npc", "text": "只有帶尺。", "how": "拍一下腰上的捲尺，很酷，然後捲尺掉了", "mood": "smug", "vol": "low"},
+        {"id": "paper_r3", "who": "you", "text": "你的尺，彈到自己了。", "how": "指指他的額頭", "mood": "neutral", "vol": "low"},
         {"id": "paper_3", "who": "npc", "text": "啊，歹勢歹勢。", "how": "彎下去撿，頭撞到櫃檯", "mood": "scared", "vol": "normal"}
       ],
       "choices": [
@@ -82,22 +90,25 @@
       "lines": [
         {"id": "where2_1", "who": "npc", "text": "你們廁所！", "how": "揉著頭，大聲宣布，非常光榮", "mood": "cheerful", "vol": "normal", "cam": "push"},
         {"id": "where2_2", "who": "peipei", "text": "終於！三年了！", "how": "從二號櫃檯整個人站起來，今年第一次大聲", "mood": "cheerful", "vol": "loud", "cam": "two"},
-        {"id": "where2_3", "who": "npc", "text": "……那麼壞喔？", "how": "被她嚇到，開始擔心工程", "mood": "scared", "vol": "normal"}
+        {"id": "where2_3", "who": "npc", "text": "……那麼壞喔？", "how": "被她嚇到，開始擔心工程", "mood": "scared", "vol": "normal"},
+        {"id": "where2_4", "who": "boss", "text": "誰准你們修的！預算是我的！", "how": "從辦公室衝出來，手上抱著麥克風的發票", "mood": "furious", "vol": "shout", "cam": "two"}
       ],
-      "end": {"outcome": "stay_served", "log": "存入新臺幣一萬二千元。來賓受託整修本行盥洗室，資深行員情緒激動。"}
+      "end": {"outcome": "stay_served", "log": "存入新臺幣一萬二千元。盥洗室整修案遭襄理攔阻，經查該筆預算已用於購買麥克風。"}
     },
     "quote": {
       "lines": [
         {"id": "quote_1", "who": "npc", "text": "沒有啦，三坪而已，四萬五。", "how": "認真翻估價單，指給你看", "mood": "polite", "vol": "normal"},
         {"id": "quote_2", "who": "npc", "text": "我師傅說可以報六萬，我說這間不行。", "how": "湊過來，氣音，很有義氣", "mood": "whisper", "vol": "whisper", "cam": "close", "act": "lean_in"},
-        {"id": "quote_3", "who": "npc", "text": "你們會問用途。", "how": "補一句，心有餘悸", "mood": "neutral", "vol": "low"}
+        {"id": "quote_r3", "who": "boss", "text": "四萬五？兩萬！做完明年付！", "how": "探出頭，手指比二，比完就關門", "mood": "smug", "vol": "loud", "cam": "two"},
+        {"id": "quote_4", "who": "you", "text": "……他跟誰學的。", "how": "看著那扇門", "mood": "neutral", "vol": "low"}
       ],
-      "end": {"outcome": "stay_served", "log": "存入新臺幣一萬二千元。盥洗室整修報價四萬五千元，坪數合理。"}
+      "end": {"outcome": "win_price", "log": "存入新臺幣一萬二千元。襄理將盥洗室整修報價砍為兩萬元，付款日期為明年。"}
     },
     "door": {
       "lines": [
         {"id": "door_1", "who": "npc", "text": "門鎖喔？那個我還沒學到。", "how": "搔頭，很老實", "mood": "scared", "vol": "normal"},
         {"id": "door_2", "who": "npc", "text": "喂，師傅，門鎖要怎麼修？", "how": "習慣性拿起手機問人，跟以前一樣的姿勢", "mood": "polite", "vol": "normal", "act": "phone"},
+        {"id": "door_r3", "who": "you", "text": "他怎麼說？", "how": "湊過去聽", "mood": "neutral", "vol": "low"},
         {"id": "door_3", "who": "npc", "text": "他說，自己想辦法。", "how": "轉達，停一下，竟然笑了", "mood": "whisper", "vol": "whisper", "cam": "close"},
         {"id": "door_4", "who": "npc", "text": "這個大哥，比較好。", "how": "把手機收起來，捲尺喀一聲", "mood": "cheerful", "vol": "normal"}
       ],
@@ -107,6 +118,7 @@
       "lines": [
         {"id": "mom_1", "who": "npc", "text": "我媽以為我在做裝潢啊。", "say": "<short pause> 我媽，以為我在做裝潢啊。", "how": "搔搔頭，同一句話，這次是真的", "mood": "neutral", "vol": "low", "cam": "hold"},
         {"id": "mom_2", "who": "npc", "text": "現在她問我做哪裡，我都答得出來。", "how": "很快樂，扳手指數地點", "mood": "cheerful", "vol": "normal", "cam": "close"},
+        {"id": "mom_r3", "who": "you", "text": "……那很好啊。", "how": "低頭蓋章，蓋得比平常輕", "mood": "neutral", "vol": "low"},
         {"id": "mom_3", "who": "npc", "text": "那存一萬二。備註可以寫……微笑嗎？", "how": "想了一下，有點害羞", "mood": "polite", "vol": "normal"}
       ],
       "end": {"outcome": "stay_served", "log": "存入新臺幣一萬二千元。備註：微笑。"}
@@ -114,7 +126,6 @@
     "mum": {
       "lines": [
         {"id": "mum_1", "who": "npc", "text": "你這樣，我又緊張了。", "how": "手在褲子上擦一擦，還是笑著", "mood": "scared", "vol": "low", "cam": "close"},
-        {"id": "mum_2", "who": "npc", "text": "沒關係，我等。師傅說，水泥也要等它乾。", "how": "把最近學到的道理搬出來，很得意", "mood": "cheerful", "vol": "normal"},
         {"id": "mum_3", "who": "npc", "text": "你剛剛那個，是在笑，對不對？", "how": "湊近玻璃，仔細看你的臉", "mood": "smug", "vol": "low"},
         {"id": "mum_4", "who": "you", "text": "沒有。一萬二，存好了。", "how": "把存摺推出去，臉轉到另一邊", "mood": "neutral", "vol": "normal"}
       ],
@@ -122,17 +133,17 @@
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "噢！……好懷念喔。", "how": "抱頭蹲下，站起來居然在笑", "mood": "cheerful", "vol": "normal", "cam": "push"},
-      {"id": "hit_2", "who": "npc", "text": "我有戴安全帽啦，你沒看到喔。", "how": "敲敲安全帽，很得意", "mood": "neutral", "vol": "normal"}
-    ],
-    "end": {"outcome": "stay_hit", "log": "來賓遭物品擊中，因配戴安全帽，毫髮無傷。"}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "噢！……好懷念喔。", "how": "抱頭蹲下，站起來居然在笑", "mood": "cheerful", "vol": "normal", "cam": "push"},
+        {"id": "hit_2", "who": "npc", "text": "我有戴安全帽啦，你沒看到喔。", "how": "敲敲安全帽，很得意", "mood": "neutral", "vol": "normal"}
+      ],
+      "end": {"outcome": "stay_hit", "log": "來賓遭物品擊中，因配戴安全帽，毫髮無傷。"}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "欸，你去哪？那我自己去量喔。", "how": "很自在，已經把這裡當自己人的地方", "mood": "neutral", "vol": "normal", "cam": "wide"},
-      {"id": "leave_2", "who": "npc", "text": "用途，裝潢。", "how": "對著空窗口補一句，微笑", "mood": "polite", "vol": "normal"}
-    ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員離席。來賓自行前往盥洗室丈量，並獨自說明用途。"}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "欸，你去哪？那我自己去量喔。", "how": "很自在，已經把這裡當自己人的地方", "mood": "neutral", "vol": "normal", "cam": "wide"},
+        {"id": "leave_2", "who": "npc", "text": "用途，裝潢。", "how": "對著空窗口補一句，微笑", "mood": "polite", "vol": "normal"}
+      ],
+      "end": {"outcome": "wait_ignored", "log": "承辦行員離席。來賓自行前往盥洗室丈量，並獨自說明用途。"}
+    }
 }

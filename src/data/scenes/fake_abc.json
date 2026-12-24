@@ -4,12 +4,21 @@
   "arc": null,
   "needs": [],
   "weight": 1,
+  "start": "open",
   "cast": {
-    "npc": {"name": "假ABC", "look": {"arch": "rich", "outfit": "墨鏡推在頭上、名牌運動服", "prop": "行李箱沒撕的貼條"}, "voice": "Leda", "persona": "二十八歲女性。聲音輕飄、鼻音重，國語夾英文，尾音上揚，什麼都嫌。一激動就變回道地的台灣腔，語速加倍。"},
+    "npc": {"name": "假ABC", "look": {"arch":"rich","outfit":"墨鏡推在頭上、名牌運動服","prop":"行李箱沒撕的貼條"}, "voice": "Leda", "persona": "二十八歲女性。聲音輕飄、鼻音重，國語夾英文，尾音上揚，什麼都嫌。一激動就變回道地的台灣腔，語速加倍。"},
     "crowd": {"name": "排隊的先生", "voice": "Iapetus", "persona": "四十一歲男性，等候區的客人。聲音疲倦，國語帶一般台灣腔，像三天沒睡好，隨口插話。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，辦什麼", "who": "you", "say": "您好，請問要辦什麼？", "how": "標準笑容", "tone": "polite", "to": "a"},
+        {"label": "用英文問她", "who": "you", "say": "Hi. How long were you there?", "how": "看一眼行李箱的貼條，微笑", "tone": "snarky", "to": "english"},
+        {"label": "這裡講中文", "who": "you", "say": "這裡講中文就好。", "how": "眼睛盯著螢幕，手沒停", "tone": "blunt", "to": "save"}
+      ],
+      "silence": "hmm"
+    },
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "Excuse me？我的中文，不是很 good。", "how": "墨鏡推到頭上，每個字都在飄", "mood": "smug", "vol": "normal", "cam": "push"},
@@ -19,29 +28,29 @@
         {"label": "您是說「存錢」", "who": "you", "say": "您是說，存錢嗎？", "how": "耐心，字正腔圓地教她", "tone": "polite", "to": "save"},
         {"label": "用英文跟她講", "who": "you", "say": "Sure. How long were you in L.A.?", "how": "突然切換英文，流利又客氣，笑容不變", "tone": "snarky", "to": "english"}
       ],
-      "silence": "hmm"
+      "silence": "manager"
     },
     "save": {
       "lines": [
-        {"id": "save_1", "who": "npc", "text": "對！純──淺！好難喔！", "how": "故意念歪，很得意自己的發音", "mood": "cheerful", "vol": "normal", "cam": "close"},
-        {"id": "save_2", "who": "npc", "text": "台灣的 service，真的很不 international 耶。", "say": "<sigh> 台灣的 service，真的很不 international 耶。", "how": "嘆氣，環顧四周", "mood": "complain", "vol": "normal"}
+        {"id": "save_r1", "who": "npc", "text": "對，純淺。你們 staff，好 low。", "how": "鼻子哼一聲，墨鏡推到頭上", "mood": "smug", "vol": "loud", "cam": "push"},
+        {"id": "save_r2", "who": "npc", "text": "這張幫我 handle。快一點。", "how": "把卡片用彈的彈到你臉上", "mood": "smug", "vol": "normal", "cam": "wide", "act": "throw_at_you"}
       ],
       "choices": [
         {"label": "您去多久", "who": "you", "say": "您在 L.A.，住了多久？", "how": "筆停下來，真的要填表格", "tone": "blunt", "to": "five"},
         {"label": "您護照借我看", "who": "you", "say": "那麻煩您的護照，我看一下。", "how": "手伸出去，按規定來", "tone": "polite", "to": "passport"}
       ],
-      "silence": "mum"
+      "silence": "manager"
     },
     "english": {
       "lines": [
         {"id": "english_1", "who": "npc", "text": "……Yes.", "how": "完全聽不懂，選了一個最安全的", "mood": "scared", "vol": "normal", "cam": "close"},
-        {"id": "english_2", "who": "crowd", "text": "她問你去多久啦。", "how": "在後面好心翻譯", "mood": "smug", "vol": "normal", "cam": "two"}
+        {"id": "english_r2", "who": "npc", "text": "你故意的吧？讓我難看？", "how": "墨鏡拉下來，中文忽然很順", "mood": "furious", "vol": "low", "cam": "close"}
       ],
       "choices": [
         {"label": "去多久", "who": "you", "say": "對，您去了多久？", "how": "中文，慢慢問，像對外國人", "tone": "blunt", "to": "five"},
         {"label": "用英文要護照", "who": "you", "say": "Your passport, please.", "how": "保持微笑，不肯放過她", "tone": "snarky", "to": "passport"}
       ],
-      "silence": "mum"
+      "silence": "manager"
     },
     "hmm": {
       "lines": [
@@ -52,72 +61,82 @@
         {"label": "您中文很好啊", "who": "you", "say": "您中文很好啊。您去了多久？", "how": "佩服，一點都沒有笑", "tone": "deadpan", "to": "five"},
         {"label": "請出示護照", "who": "you", "say": "好的，護照麻煩一下。", "how": "照流程，手伸出去", "tone": "polite", "to": "passport"}
       ],
-      "silence": "mum"
+      "silence": "manager"
     },
     "five": {
       "lines": [
-        {"id": "five_1", "who": "npc", "text": "多久喔？五天四夜啊。", "how": "很自然，數了一下", "mood": "neutral", "vol": "low"},
+        {"id": "five_1", "who": "npc", "text": "多久喔？五天四夜啊。", "how": "很自然，數了一下", "mood": "smug", "vol": "low"},
         {"id": "five_2", "who": "crowd", "text": "……那是跟團吧。", "how": "閉著眼睛說", "mood": "complain", "vol": "normal", "cam": "two"},
         {"id": "five_3", "who": "npc", "text": "半自由行好不好！", "how": "轉頭反駁，口音不見了，非常道地", "mood": "angry", "vol": "loud", "cam": "two"}
       ],
       "choices": [
         {"label": "您中文回來了", "who": "you", "say": "恭喜，您的中文回來了。", "how": "輕輕鼓掌", "tone": "snarky", "to": "native"},
-        {"label": "哪一天最好玩", "who": "you", "say": "那五天，哪裡最好玩？", "how": "放棄吐槽，不如聽故事", "tone": "warm", "to": "bus"}
+        {"label": "哪一天最好玩", "who": "you", "say": "那五天，哪裡最好玩？", "how": "放棄吐槽，不如聽故事", "tone": "warm", "to": "back"}
       ],
-      "silence": "mum"
+      "silence": "manager"
     },
     "passport": {
       "lines": [
-        {"id": "passport_1", "who": "npc", "text": "護照……在行李箱啦，還沒整理。", "how": "手按住包包，眼神飄走", "mood": "scared", "vol": "low"},
-        {"id": "passport_2", "who": "crowd", "text": "你行李箱的貼條，寫嘉義欸。", "how": "看著那條行李貼，唸出來", "mood": "neutral", "vol": "normal", "cam": "two"}
+        {"id": "passport_r1", "who": "npc", "text": "護照？你的 level，不夠看。", "how": "手指在你面前搖一搖", "mood": "smug", "vol": "normal", "cam": "close"},
+        {"id": "passport_2", "who": "crowd", "text": "你行李箱的貼條，寫嘉義欸。", "how": "看著那條行李貼，唸出來", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "passport_3", "who": "npc", "text": "大叔！你偷看我 luggage！", "how": "轉身就吼，行李箱一腳踢倒", "mood": "furious", "vol": "shout", "cam": "two", "act": "jab"}
       ],
       "choices": [
-        {"label": "嘉義也很遠", "who": "you", "say": "嘉義也很遠。時差調過來了嗎？", "how": "溫柔地關心，不知道是不是在酸", "tone": "warm", "to": "bus"},
-        {"label": "中文怎麼講嘉義", "who": "you", "say": "Chiayi，中文怎麼講？", "how": "歪著頭請教，一臉求知", "tone": "snarky", "to": "native"}
+        {"label": "嘉義也很遠", "who": "you", "say": "嘉義也很遠。時差調過來了嗎？", "how": "溫柔地關心，不知道是不是在酸", "tone": "warm", "to": "back"},
+        {"label": "中文怎麼講嘉義", "who": "you", "say": "Chiayi，中文怎麼講？", "how": "歪著頭請教，一臉求知", "tone": "snarky", "to": "native"},
+        {"label": "貼條念給大家聽", "who": "you", "say": "貼條寫，阿里山，一日遊。", "how": "念得很大聲，字正腔圓", "tone": "deadpan", "to": "shame"}
       ],
-      "silence": "mum"
+      "silence": "manager"
     },
     "native": {
       "lines": [
         {"id": "native_1", "who": "npc", "text": "厚！你很機車欸！我講一下英文是會怎樣啦！", "how": "完全爆炸，台灣腔火力全開，語速兩倍", "mood": "furious", "vol": "shout", "cam": "push", "act": "jab"},
-        {"id": "native_2", "who": "npc", "text": "我練了一整個禮拜欸！飛機上都在練！", "how": "轉頭對全大廳申訴", "mood": "angry", "vol": "shout", "cam": "two"},
-        {"id": "native_3", "who": "crowd", "text": "那你會講什麼？", "how": "被吼醒了，認真問", "mood": "neutral", "vol": "normal", "cam": "two"},
-        {"id": "native_4", "who": "npc", "text": "Chicken or fish！", "how": "手一揮，發音完美，全大廳鼓掌", "mood": "smug", "vol": "loud", "cam": "two"}
+        {"id": "native_r2", "who": "you", "text": "恭喜。口音治好了。", "how": "蓋章，像在開診斷書", "mood": "neutral", "vol": "low"},
+        {"id": "native_r3", "who": "npc", "text": "我今天跟你輸贏啦！", "how": "行李箱當盾牌，整個人撞過來", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge"}
       ],
-      "end": {"outcome": "stay_served", "log": "來賓於情緒激動時中文能力完全恢復，並展示英語會話一句，發音標準。"}
+      "end": {"outcome": "war_local", "log": "來賓情緒激動，語言能力全面在地化，並以行李箱推進三公尺。"}
     },
-    "bus": {
+    "back": {
       "lines": [
-        {"id": "bus_1", "who": "npc", "text": "遊覽車啊！可以唱歌！還有發礦泉水！", "how": "眼睛亮起來，洋腔全忘了", "mood": "cheerful", "vol": "normal", "cam": "close"},
-        {"id": "bus_2", "who": "npc", "text": "導遊說，好萊塢那個字，要自己走上去看。", "how": "比手畫腳，很興奮", "mood": "cheerful", "vol": "normal"},
-        {"id": "bus_3", "who": "npc", "text": "我膝蓋不好，就在車上，睡著了。", "how": "停一下，小小聲", "mood": "complain", "vol": "low"},
-        {"id": "bus_4", "who": "npc", "text": "醒來就到免稅店了。so international！", "how": "三秒恢復，墨鏡戴回去", "mood": "smug", "vol": "normal"}
+        {"id": "back_1", "who": "npc", "text": "一個櫃檯的，懂什麼 L.A.！", "how": "墨鏡摔在桌上，一隻腳斷掉", "mood": "furious", "vol": "shout", "cam": "push", "act": "slam"},
+        {"id": "back_2", "who": "npc", "text": "我男友是 lawyer。等著收信。", "how": "撿起墨鏡，歪歪地戴回去", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"},
+        {"id": "back_3", "who": "crowd", "text": "他上禮拜，是賣手機殼的。", "how": "頭也沒抬", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "back_4", "who": "npc", "text": "你管我！我們 bye 了啦！", "how": "拖著行李箱走，輪子卡住，用踢的", "mood": "furious", "vol": "shout", "cam": "wide"}
       ],
-      "end": {"outcome": "stay_served", "log": "來賓詳述其洛杉磯生活，主要場景為遊覽車及免稅店。"}
+      "end": {"outcome": "back_lawyer", "log": "來賓表示將委請律師，律師人選刻正物色中。"}
     },
-    "mum": {
+    "manager": {
       "lines": [
-        {"id": "mum_1", "who": "npc", "text": "……幹嘛？我講得有 accent 喔？", "how": "被看得心虛，摸摸墨鏡", "mood": "scared", "vol": "normal", "cam": "close"},
-        {"id": "mum_2", "who": "npc", "text": "好啦，L.A. 是真的有去啦……", "how": "開始自己解釋，語速變快", "mood": "scared", "vol": "normal"},
-        {"id": "mum_3", "who": "npc", "text": "是有去轉機啦！怎樣啦！", "how": "撐不住，拖著行李箱往外走，輪子卡卡作響", "mood": "angry", "vol": "loud", "cam": "wide"},
-        {"id": "mum_4", "who": "crowd", "text": "中文講得很好啊。", "how": "目送她，給予肯定", "mood": "neutral", "vol": "normal", "cam": "two"}
+        {"id": "manager_1", "who": "npc", "text": "Manager！她歧視我！她笑我！", "how": "眼淚馬上到位，手還指著你", "mood": "plead", "vol": "loud", "cam": "two"},
+        {"id": "manager_2", "who": "boss", "text": "Sorry！Very sorry！桂圓快道歉！", "how": "只會這兩個字，一直鞠躬", "mood": "scared", "vol": "loud", "cam": "two"},
+        {"id": "manager_3", "who": "you", "text": "Sorry, not sorry.", "how": "微笑，講得很標準", "mood": "neutral", "vol": "low"},
+        {"id": "manager_4", "who": "boss", "text": "……她說，她很 sorry。", "how": "擦汗，自己翻譯", "mood": "scared", "vol": "low", "cam": "two"},
+        {"id": "manager_5", "who": "npc", "text": "算你聽話。這個娃娃，我拿走囉。", "how": "把櫃檯的桂圓娃娃塞進行李箱", "mood": "smug", "vol": "low", "cam": "close"}
       ],
-      "end": {"outcome": "left_ashamed", "log": "來賓主動更正其旅居洛杉磯之時間，由五天修正為三小時。"}
+      "end": {"outcome": "win_sorry", "log": "行員以英語致歉，經襄理翻譯後獲來賓接受。來賓攜走吉祥物一隻。"}
+    },
+    "shame": {
+      "lines": [
+        {"id": "shame_1", "who": "crowd", "text": "阿里山也有 jet lag 喔！", "how": "憋了很久，終於笑出來", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "shame_2", "who": "npc", "text": "……you 閉嘴。", "how": "臉紅到耳朵，中英文打結", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "shame_3", "who": "peipei", "text": "小火車有沒有 business class！", "how": "隔壁窗口補一刀，全大廳笑到東倒西歪", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "shame_4", "who": "npc", "text": "我阿里山也是坐第一排啦！等著！", "how": "貼條一把撕掉，拖著行李箱撞出去", "mood": "furious", "vol": "shout", "cam": "wide"}
+      ],
+      "end": {"outcome": "left_shamed", "log": "來賓之旅居地經行李貼條證實為阿里山。來賓強調其座位為第一排。"}
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "噢──My God！夭壽喔！", "how": "英文撐不到第二個字，直接變台語", "mood": "furious", "vol": "shout", "cam": "push", "act": "guard"},
-      {"id": "hit_2", "who": "npc", "text": "我要投訴你們！用中文！", "how": "指著你，忘記自己不會中文", "mood": "angry", "vol": "loud"}
-    ],
-    "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，語言能力瞬間在地化。"}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "噢──My God！夭壽喔！", "how": "英文撐不到第二個字，直接變台語", "mood": "furious", "vol": "shout", "cam": "push", "act": "guard"},
+        {"id": "hit_r2", "who": "npc", "text": "God 你個頭！給我過來！", "how": "高跟鞋脫下來拿在手上", "mood": "furious", "vol": "shout", "cam": "push", "act": "charge"}
+      ],
+      "end": {"outcome": "war_hit", "log": "來賓遭物品擊中，語言能力瞬間在地化，並持鞋一隻接近行員。"}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "See？在 L.A.，行員都不會走掉。", "how": "對旁邊的人抱怨", "mood": "complain", "vol": "normal", "cam": "wide"},
-      {"id": "leave_2", "who": "crowd", "text": "你有去過那邊的銀行喔？", "how": "誠心發問", "mood": "neutral", "vol": "normal", "cam": "two"},
-      {"id": "leave_3", "who": "npc", "text": "……有經過。", "how": "推一下墨鏡，看別的地方", "mood": "scared", "vol": "low"}
-    ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員離席，來賓表示曾路過洛杉磯之銀行。"}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "See？在 L.A.，行員都不會走掉。", "how": "對旁邊的人抱怨", "mood": "complain", "vol": "normal", "cam": "wide"},
+        {"id": "leave_r2", "who": "npc", "text": "一顆星。再叫朋友，也給一顆。", "how": "對著空椅子拍照，打字飛快", "mood": "smug", "vol": "low", "cam": "close", "act": "film"}
+      ],
+      "end": {"outcome": "win_leave", "log": "承辦行員離席，本行評分於十分鐘內下降零點八顆星。"}
+    }
 }

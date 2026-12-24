@@ -6,6 +6,7 @@ import { Rig } from './camera.js';
 import { Choices } from './choices.js';
 import { Mix } from './sound.js';
 import { cast, Kin, Guest } from './cast.js';
+import { Acts, ACTS, way } from '../game/rage-acts.js';
 
 const THINK = 8; // 幾秒沒選就是不講話
 const WALK = 0.75; // 離開原位多遠算走掉
@@ -13,6 +14,7 @@ const MOODS = { whisper: 'whisper' };
 const GAIN = { whisper: 0.7, low: 0.8, normal: 1, loud: 1.2, shout: 1.5 };
 const WHOLE = new Set(['lean_in', 'bow', 'film', 'phone']); // 這幾個是整個人的動作，不是手勢
 // 劇本裡好寫的名字 → 動作線的招式
+const BIG = new Set(ACTS); // 真的動起來的大動作（game/rage-acts.js）
 const ACT = { point: 'thrust', slam: 'slap', beg: 'clasp', lean: 'cup', hips: 'akimbo', shrug: 'open', watch: 'wrist' };
 const FACE = { furious: 'furious', angry: 'angry', smug: 'smug', plead: 'sad', scared: 'shocked', cheerful: 'happy', complain: 'bored', polite: 'neutral', neutral: 'neutral', whisper: 'neutral' };
 const v = new THREE.Vector3();
@@ -41,6 +43,7 @@ export class ScenePlay {
     this.c.label = this.name;
     const K = this.k.parts ?? { Rig, Mix, Choices }; // 測試只走邏輯時換成空的（tools/scene-logic.mjs）
     this.rig = new K.Rig(s, this.p); this.mix = new K.Mix(s, this.p); this.choices = new K.Choices(s, this);
+    this.acts = new Acts(s); this.acts.rig = this.rig;
     s.director.take(this);
     document.body.classList.add('in-scene');
     s.hud.goal(null); s.hud.subTimer = 0.01; P.guideT = 0; // 上一位客人的字幕也收掉 P.autoTarget = null;
@@ -94,19 +97,21 @@ export class ScenePlay {
 
   #say(l) {
     const w = this.#speaker(l.who); if (!w) return null;
-    const vol = l.vol ?? (/^（小聲）/.test(l.text) ? 'whisper' : 'normal'), act = WHOLE.has(l.act) ? undefined : ACT[l.act] ?? l.act ?? (vol === 'whisper' ? 'cup' : undefined);
+    const vol = l.vol ?? (/^（小聲）/.test(l.text) ? 'whisper' : 'normal'), big = BIG.has(l.act) && w.person === this.p && !this.c.staff, act = WHOLE.has(l.act) || (big && l.act !== 'slam') ? undefined : ACT[l.act] ?? l.act ?? (vol === 'whisper' ? 'cup' : undefined);
     const o = { ...w, key: `sc_${this.def.id}_${l.id}`, text: l.text, mood: l.mood ?? MOODS[vol] ?? 'neutral', vol, act, tier: 'A', flow: true, scene: this, gain: GAIN[vol], own: l.who === 'you', gloss: l.gloss };
     o.gone = () => this.over || this.line !== o; // 還在排隊、戲已經收了：不要再講
     // 客人把手機拿起來聽；同事那幾段響的是你桌上的電話
-    if (w.phone && !this.free && !this.c.staff) this.p.setAction('phone'); else if (w.person === this.p) this.p.setAction(WHOLE.has(l.act) ? l.act : 'idle');
+    if (w.phone && !this.free && !this.c.staff) this.p.setAction('phone'); else if (w.person === this.p && !this.acts.cur?.hold) this.p.setAction(WHOLE.has(l.act) ? l.act : 'idle');
     if (w.person && FACE[o.mood]) w.person.setExpression(FACE[o.mood]);
     if (this.c.turn && w.person === this.p) { // 新進行員：cam two 的話是對窗口外的客人講的，其他是對你講的
       const g = l.cam === 'two' && this.guest && !this.guest.c.dead ? this.guest.c : null;
       this.c.turn(g?.pos); if (g) o.target = g.person.getHeadPosition(new THREE.Vector3());
     }
     this.line = o; this.lineT = 0;
+    if (big && !this.free) { this.acts.start(this.c, this.p, l.act, { talking: l.act === 'slam' }); if (/lie_down|charge/.test(l.act)) l = { ...l, cam: 'wide' }; }
     this.s.voice.say(o);
-    if (!this.free) { this.rig.shot(l.cam, vol, w.person && w.person !== this.p ? w.person : null); this.mix.line(vol); }
+    if (!this.free) { this.rig.shot(l.cam, vol, w.person && w.person !== this.p ? w.person : null); if (big && l.act === 'charge') this.rig.size = 0.02; // 他在跑：視野拉開，看得到他從哪裡繞進來
+      this.mix.line(vol); }
     return o;
   }
   // 這句講完了沒（講完、被丟掉、或太久沒輪到）
@@ -114,7 +119,7 @@ export class ScenePlay {
 
   // ---------- 每格 ----------
   tick(dt, raw) {
-    if (this.over) { this.#ease(raw); return; }
+    if (this.over) { this.acts?.tick(dt); this.#ease(raw); if (this.s.sceneplay !== this) this.acts?.land(); return; }
     const s = this.s, P = s.player;
     this.t += dt; this.lineT += dt;
     const lost = this.#lost();
@@ -130,6 +135,7 @@ export class ScenePlay {
       if (this.struck || m.bodies.busy(this.p) || this.p._reel || m.catches.acts.some((q) => q.person === this.p) || this.guest?.struck || (gun && gun !== this.gun)) return this.#break('hit');
       if (Math.hypot(P.pos.x - this.home.x, P.pos.z - this.home.z) > WALK) return this.#break('leave');
     }
+    this.acts.tick(dt);
     this.#play(dt);
     if (this.over) return;
     if (this.free) { this.#ease(raw); return; }
@@ -152,17 +158,18 @@ export class ScenePlay {
   #play(dt) {
     if ((this.wait -= dt) > 0) return;
     if (this.phase === 'you') { if (this.#done()) { this.choices.clear(); this.wait = 0.28; this.#go(this.next); this.wait = 0.4; } return; }
-    const N = this.node, L = N.lines;
+    const N = this.node, L = N.lines ?? [];
     if (this.phase === 'line') {
       if (this.line) {
         const o = this.line;
         // 最後一句講到一半選項就出來：想插嘴的可以插
-        if (N.choices && this.i >= L.length && !this.choices.open && o.state === 'said' && this.lineT > Math.min(1.1, (o.seconds ?? 1) * 0.4)) this.choices.show(N.choices);
+        if (N.choices && this.i >= L.length && !this.choices.open && this.acts.ready() && o.state === 'said' && this.lineT > Math.min(1.1, (o.seconds ?? 1) * 0.4)) this.choices.show(N.choices);
         if (!this.#done()) return;
         this.line = null; this.wait = o.vol === 'shout' ? 0.55 : 0.22;
         if (this.p !== o.person && !this.free) this.rig.shot(null, 'normal', null); // 轉回來看他
         return;
       }
+      if (!this.free && !this.acts.ready()) return; // 他還在衝過來、爬上來
       if (this.i < L.length && (this.kin?.late(L[this.i], dt) || this.guest?.late(L[this.i], dt))) return; // 他正走過來，等他站定
       if (this.i < L.length && /^…/.test(L[this.i].text) && !this.held) { this.held = true; this.wait = 0.45; return; } // 「……」先停一拍
       this.held = false;
@@ -209,13 +216,20 @@ export class ScenePlay {
     book.done[this.def.id] = out; for (const f of [...this.flags, ...end.set ?? []]) book.flags.add(f);
     if (end.later) book.later.push({ ...end.later, at: this.t, from: this.def.id, person: c });
     // 櫃檯業務看 outcome 的開頭：left_ 走人、wait_ 回去坐著重新等號（打烊了就走）、其他的留在窗口繼續辦
-    const back = out.startsWith('wait') && s.phase === 'shift', go = back || /^(left|wait)/.test(out);
+    // win_ 他贏了，得意地走；back_ 撂話走人、之後會回來；war_ 戲結束、馬上動手（game/rage.js 接手）
+    const back = out.startsWith('wait') && s.phase === 'shift', war = out.startsWith('war') && !c.staff && !c.dead, go = back || /^(left|wait|win|back|war)/.test(out);
     this.kin?.done(go && !back);
     if (!c.dead && !s.react.mayhem.catches.acts.some((q) => q.person === this.p)) {
-      const angry = /angry|rage|furious/.test(out);
-      if (svc?.customer === c) { if (go) { this.k.endService({ angry, stay: back }); if (back) s.crowd.requeue(c); } else { svc.patience = 1; svc.warned = 0; } } else if (go && c.state === 'visitor') s.crowd.leave(c, { angry });
+      const angry = /^(back|war)|angry|rage|furious/.test(out), inside = c.pos?.z > 0.68;
+      if (out.startsWith('win')) this.p.setExpression('smug');
+      if (out.startsWith('back') && !c.staff) s.react.rage?.promise(c, this.name);
+      if (war && s.react.rage) { if (svc?.customer === c) this.k.endService({ angry, stay: true }); this.war = true; }
+      else if (inside && !go && c.goTo) { this.home2 = true; if (svc) { svc.patience = 1; svc.warned = 0; } } // 衝進來過、談好了：走回窗口外面
+      else if (svc?.customer === c) { if (go) { this.k.endService({ angry, stay: back }); if (back) s.crowd.requeue(c); } else { svc.patience = 1; svc.warned = 0; } } else if (go && c.state === 'visitor') s.crowd.leave(c, { angry });
     }
     this.#close(out);
+    if (this.war) s.react.rage.war(c, this.name);
+    if (this.home2) { const p = this.p, A = this.acts; c.state = 'visitor'; c.goTo(way(s, c.pos, s.branch.anchors.custSpot), () => { A.wall(p); c.face(0); if (s.svc?.customer === c) c.state = 'at_window'; }); }
   }
 
   // 把借走的東西全部還回去。可以重複呼叫
@@ -223,7 +237,7 @@ export class ScenePlay {
     if (!this.on) return;
     this.on = false;
     document.body.classList.remove('in-scene');
-    this.choices.dispose(); this.mix.dispose(); this.rig.release();
+    this.acts.stop(); this.choices.dispose(); this.mix.dispose(); this.rig.release();
     delete this.p.hit;
     if (!this.p._fall && !this.c.dead) this.p.setAction('idle');
   }
@@ -240,7 +254,7 @@ export class ScenePlay {
     this.done(out);
   }
   // 外面要它停：重新開始、回標題
-  abort(why = 'gone') { this.#close(why); this.rig?.drop(); if (this.s.sceneplay === this) this.s.sceneplay = null; }
+  abort(why = 'gone') { this.#close(why); this.acts?.land(); this.rig?.drop(); if (this.s.sceneplay === this) this.s.sceneplay = null; }
 
   // 鏡頭慢慢退回原本的視野（0.35 秒），退完就沒我的事了
   #ease(raw) { if ((!this.rig || this.rig.back(raw)) && this.over && this.s.sceneplay === this) this.s.sceneplay = null; }

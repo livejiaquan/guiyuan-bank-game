@@ -5,12 +5,20 @@
   "needs": ["yu_met"],
   "weight": 3,
   "todo": ["長輩大額提領的關懷提問流程，待真櫃員校對"],
+  "start": "open",
   "cast": {
-    "npc": {"name": "領三十萬的阿嬤", "look": {"arch": "grandma", "outfit": "碎花衫、毛背心、菜籃", "prop": "菜籃和存摺"}, "voice": "Gacrux", "persona": "八十歲女性。聲音沙、有力，台語為主，語速不慢，沒耐性，罵人不帶髒字。腦袋比誰都清楚，最討厭被當成老番顛。照真實長輩演，不要裝可愛。"},
-    "crowd": {"name": "幣圈少年", "look": {"arch": "student", "outfit": "連帽衣、兩支手機", "prop": "兩支手機"}, "voice": "Fenrir", "persona": "二十一歲男性，叫小宇。亢奮、上氣不接下氣，語速極快，英文單字亂插。賠錢的瞬間聲音整個垮掉，三秒後又有新的主意。"}
+    "npc": {"name": "領三十萬的阿嬤", "look": {"arch":"grandma","outfit":"碎花衫、毛背心、菜籃","prop":"菜籃和存摺"}, "voice": "Gacrux", "persona": "八十歲女性。聲音沙、有力，台語為主，語速不慢，沒耐性，罵人不帶髒字。腦袋比誰都清楚，最討厭被當成老番顛。照真實長輩演，不要裝可愛。"},
+    "crowd": {"name": "幣圈少年", "look": {"arch":"student","outfit":"連帽衣、兩支手機","prop":"兩支手機"}, "voice": "Fenrir", "persona": "二十一歲男性，叫小宇。亢奮、上氣不接下氣，語速極快，英文單字亂插。賠錢的瞬間聲音整個垮掉，三秒後又有新的主意。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "阿嬤好，辦什麼", "who": "you", "say": "阿嬤您好，今天要辦什麼？", "how": "站起來一點，看到她後面拖著一個人", "tone": "polite", "to": "a"},
+        {"label": "那個不是我們賣的", "who": "you", "say": "先講，阿嬤幣，不是我們賣的。", "how": "雙手舉起來，很誠懇", "tone": "blunt", "to": "explain"}
+      ],
+      "silence": "stare"
+    },
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "小姐！啥物號做阿嬤幣？", "gloss": "小姐！什麼叫做阿嬤幣？", "how": "拉著孫子的耳朵走進來，菜籃放上櫃檯", "mood": "angry", "vol": "loud", "cam": "push", "act": "jab"},
@@ -50,6 +58,7 @@
       "lines": [
         {"id": "stare_1", "who": "npc", "text": "小姐，你無講話，就是足嚴重。", "gloss": "小姐，你不講話，就是很嚴重。", "how": "人生經驗，一看就懂", "mood": "smug", "vol": "normal", "cam": "close"},
         {"id": "stare_2", "who": "npc", "text": "你家己講！", "gloss": "你自己講！", "how": "往孫子腰上一戳", "mood": "angry", "vol": "loud", "cam": "two"},
+        {"id": "stare_r3", "who": "you", "text": "年輕人，你自己說吧。", "how": "往旁邊讓一點，很小聲", "mood": "neutral", "vol": "low"},
         {"id": "stare_3", "who": "crowd", "text": "歸零了啦！", "how": "被戳出來的，大聲到全場都知道", "mood": "scared", "vol": "loud", "cam": "two"}
       ],
       "choices": [
@@ -88,10 +97,11 @@
       "lines": [
         {"id": "boss_1", "who": "npc", "text": "小姐，恁遮有咧倩人無？", "gloss": "小姐，你們這裡有沒有在請人？", "how": "慢慢轉過來，打量你隔壁的空位", "mood": "smug", "vol": "normal", "cam": "close"},
         {"id": "boss_2", "who": "crowd", "text": "阿嬤！", "how": "知道她在想什麼，抗議", "mood": "scared", "vol": "loud", "cam": "two"},
+        {"id": "boss_r3", "who": "you", "text": "阿嬤，這個，要問我們襄理。", "how": "往辦公室看，門剛好關上", "mood": "neutral", "vol": "low"},
         {"id": "boss_3", "who": "npc", "text": "伊算錢真緊，賠錢嘛真緊，佇遮攏用會著！", "gloss": "他算錢很快，賠錢也很快，在這裡都用得到！", "how": "推銷孫子，像在賣魚", "mood": "smug", "vol": "loud", "cam": "two"},
         {"id": "boss_4", "who": "peipei", "text": "叫他明天來啦，我缺人搬團購。", "how": "從旁邊接話，決定得很隨便", "mood": "smug", "vol": "normal"}
       ],
-      "end": {"outcome": "stay_served", "log": "來賓向本行推薦其孫，強調計算迅速。資深行員當場表示有搬運需求。", "set": ["yu_job", "yu_2_done"]}
+      "end": {"outcome": "win_job", "log": "來賓向本行推薦其孫，強調計算迅速。資深行員當場表示有搬運需求，本行無人敢拒絕來賓。", "set": ["yu_job","yu_2_done"]}
     },
     "thirty": {
       "lines": [
@@ -101,7 +111,7 @@
         {"id": "thirty_4", "who": "crowd", "text": "就是說嘛。", "how": "難得有人跟他同一國", "mood": "smug", "vol": "normal", "cam": "two"},
         {"id": "thirty_5", "who": "npc", "text": "你恬恬！你上捷予人騙！", "gloss": "你閉嘴！你最常被騙！", "how": "蔥直接打下去，啪一聲", "mood": "furious", "vol": "shout", "cam": "two", "act": "chop"}
       ],
-      "end": {"outcome": "stay_served", "log": "來賓對關懷提問表示不滿，惟同意其孫需要關懷提問。提領作業依規定辦理。", "set": ["yu_job", "yu_2_done"]}
+      "end": {"outcome": "stay_served", "log": "來賓對關懷提問表示不滿，惟同意其孫需要關懷提問。提領作業依規定辦理。", "set": ["yu_job","yu_2_done"]}
     },
     "mum": {
       "lines": [
@@ -114,17 +124,17 @@
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "crowd", "text": "欸！那是我阿嬤欸！", "how": "擋在前面，兩支手機都丟了", "mood": "scared", "vol": "loud", "cam": "push", "act": "guard"},
-      {"id": "hit_2", "who": "npc", "text": "你手機摔去矣。", "gloss": "你手機摔到地上了。", "how": "看著地上，很冷靜，嘴角有一點點往上", "mood": "neutral", "vol": "normal", "cam": "close"}
-    ],
-    "end": {"outcome": "left_hit", "log": "物品飛向來賓，由其孫以身體及手機兩支擋下。", "set": ["yu_2_done"]}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "crowd", "text": "欸！那是我阿嬤欸！", "how": "擋在前面，兩支手機都丟了", "mood": "scared", "vol": "loud", "cam": "push", "act": "guard"},
+        {"id": "hit_2", "who": "npc", "text": "你手機摔去矣。", "gloss": "你手機摔到地上了。", "how": "看著地上，很冷靜，嘴角有一點點往上", "mood": "neutral", "vol": "normal", "cam": "close"}
+      ],
+      "end": {"outcome": "left_hit", "log": "物品飛向來賓，由其孫以身體及手機兩支擋下。", "set": ["yu_2_done"]}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "小姐！驚啥！我閣未問完！", "gloss": "小姐！怕什麼！我還沒問完！", "how": "對背影喊，中氣十足", "mood": "angry", "vol": "loud", "cam": "wide"},
-      {"id": "leave_2", "who": "npc", "text": "來，你坐遐，換你做行員予我問。", "gloss": "來，你坐那裡，換你當行員給我問。", "how": "指著孫子，開始自己審", "mood": "neutral", "vol": "normal", "cam": "two"}
-    ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員離席期間，來賓自行對其孫進行關懷提問。", "set": ["yu_2_done"]}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "小姐！驚啥！我閣未問完！", "gloss": "小姐！怕什麼！我還沒問完！", "how": "對背影喊，中氣十足", "mood": "angry", "vol": "loud", "cam": "wide"},
+        {"id": "leave_2", "who": "npc", "text": "來，你坐遐，換你做行員予我問。", "gloss": "來，你坐那裡，換你當行員給我問。", "how": "指著孫子，開始自己審", "mood": "neutral", "vol": "normal", "cam": "two"}
+      ],
+      "end": {"outcome": "wait_ignored", "log": "承辦行員離席期間，來賓自行對其孫進行關懷提問。", "set": ["yu_2_done"]}
+    }
 }

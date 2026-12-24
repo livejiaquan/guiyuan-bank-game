@@ -309,7 +309,7 @@ function drive(beats, t, g, speed) {
 // 遊戲用動作名字叫出來的「罵人、聊天」，下半身照站著，上半身交給手勢
 const ACTED = { angry_point: 'angry', scold: 'angry', slam_counter: 'furious', talk: 'neutral', beg: 'plead' };
 const FIRST = { angry_point: 'jab', scold: 'jab', slam_counter: 'slap' };
-const LOCKED = /^(catch_|aim_|climb|windup|throw_fwd|hit_react|flattened|faint|stunned|dance|cheer|hands_up|cower|pick_up|bow|salute|film|nose_pick)/;
+const LOCKED = /^(catch_|aim_|climb|windup|throw_fwd|hit_react|flattened|faint|stunned|dance|cheer|hands_up|cower|pick_up|bow|salute|film|nose_pick|rage_)/;
 const STILL = new Set(['idle', 'arms_crossed', 'phone', 'scroll', 'ticket', 'hands_hips', 'talk', 'check_watch', 'sigh']);
 
 export function baseAction(p) {

@@ -5,12 +5,21 @@
   "needs": ["pay_met"],
   "weight": 3,
   "todo": ["第三人詢問他人公司帳戶資訊時不能透露的範圍，待真櫃員校對"],
+  "start": "open",
   "cast": {
-    "npc": {"name": "公司的會計小姐", "look": {"arch": "accountant", "outfit": "針織外套、抱著資料夾", "prop": "薪資清冊"}, "voice": "Autonoe", "persona": "三十八歲女性。聲音平、乾，標準國語，語速均勻，用報數字的口氣講很慘的事。不生氣，只是一直記帳。"},
-    "crowd": {"name": "排隊的先生", "voice": "Iapetus", "persona": "四十一歲男性，等候區的客人。聲音疲倦，國語帶一般台灣腔，像三天沒睡好，隨口插話。"}
+    "npc": {"name": "公司的會計小姐", "look": {"arch":"accountant","outfit":"針織外套、抱著資料夾","prop":"薪資清冊"}, "voice": "Autonoe", "persona": "三十八歲女性。聲音平、乾，標準國語，語速均勻，用報數字的口氣講很慘的事。不生氣，只是一直記帳。"},
+    "crowd": {"name": "排隊的先生", "voice": "Iapetus", "persona": "四十一歲男性，等候區的客人。聲音疲倦，國語帶一般台灣腔，像三天沒睡好，隨口插話。"},
+    "phone": {"name": "慣老闆", "voice": "Schedar", "persona": "五十五歲男性。聲音滑、厚、假溫暖，標準國語，語速慢，句句像在演講。一談到錢就換話題；被逼急了，溫暖會一層一層掉光，最後聲音變尖。"}
   },
-  "start": "a",
   "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，辦什麼", "who": "you", "say": "您好，請問要辦什麼？", "how": "標準笑容，看到她手上那本很厚的帳", "tone": "polite", "to": "a"},
+        {"label": "薪水還沒進來", "who": "you", "say": "先講，薪水還沒進來。", "how": "螢幕轉過去給她看，還是零", "tone": "deadpan", "to": "irony"}
+      ],
+      "silence": "sheet"
+    },
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "你好，請問薪水進來了沒？", "how": "很平，像在問幾點", "mood": "polite", "vol": "normal", "cam": "push"},
@@ -95,42 +104,45 @@
         {"id": "group_1", "who": "npc", "text": "一起來。", "how": "想了想，寫進清冊", "mood": "neutral", "vol": "normal"},
         {"id": "group_2", "who": "npc", "text": "團體票，有比較便宜嗎？", "how": "會計本能，抬頭問", "mood": "neutral", "vol": "normal", "cam": "close", "act": "count"},
         {"id": "group_3", "who": "crowd", "text": "算我一個！我沒在你們公司，但是我很氣！", "how": "站起來舉手，活過來了", "mood": "cheerful", "vol": "loud", "cam": "two"},
-        {"id": "group_4", "who": "npc", "text": "好。那您記在，「其他」。", "how": "幫他寫上一行，劃線，闔上本子", "mood": "polite", "vol": "normal"}
+        {"id": "group_4", "who": "npc", "text": "好。那您記在，「其他」。", "how": "幫他寫上一行，劃線，闔上本子", "mood": "polite", "vol": "normal"},
+        {"id": "group_5", "who": "phone", "text": "年輕人，一起來？全部扣全勤喔。", "how": "她手機一直開著擴音，他從頭聽到尾", "mood": "smug", "vol": "normal"}
       ],
-      "end": {"outcome": "left_plan", "log": "來賓確認薪資尚未入帳，並詢問團體到行事宜。另有一位民眾自願加入。", "set": ["pay_2_done"], "later": {"after": 200, "scene": "pay_3"}}
+      "end": {"outcome": "left_plan", "log": "來賓詢問團體到行事宜，其雇主於電話中同步宣布扣發全勤獎金。另有一位民眾自願加入。", "set": ["pay_2_done"], "later": {"after":200,"scene":"pay_3"}}
     },
     "labor": {
       "lines": [
         {"id": "labor_1", "who": "npc", "text": "謝謝。影印費多少？", "how": "收好，每一張對齊", "mood": "polite", "vol": "normal"},
         {"id": "labor_2", "who": "you", "text": "不用。記在，「大家庭」。", "how": "揮手，很酷，然後想到這是襄理的紙", "mood": "neutral", "vol": "normal"},
         {"id": "labor_3", "who": "npc", "text": "……好。", "how": "推一下眼鏡，嘴角動了零點五公分", "mood": "cheerful", "vol": "normal", "cam": "close"},
-        {"id": "labor_4", "who": "npc", "text": "這是我今年，第一筆收入。", "how": "把那行寫進去，走了", "mood": "neutral", "vol": "normal"}
+        {"id": "labor_4", "who": "npc", "text": "這是我今年，第一筆收入。", "how": "把那行寫進去，走了", "mood": "neutral", "vol": "normal"},
+        {"id": "labor_5", "who": "phone", "text": "勞工局？你敢去，明天不用來了。", "how": "溫暖全部掉光，聲音很冷", "mood": "furious", "vol": "low"}
       ],
-      "end": {"outcome": "left_plan", "log": "來賓確認薪資尚未入帳，取得影本及勞工局路線圖一份。影印費未收。", "set": ["pay_2_done"], "later": {"after": 200, "scene": "pay_3"}}
+      "end": {"outcome": "left_plan", "log": "來賓取得影本及勞工局路線圖一份。其雇主來電恐嚇，來賓已記入帳冊，科目為「證據」。", "set": ["pay_2_done"], "later": {"after":200,"scene":"pay_3"}}
     },
     "mum": {
       "lines": [
         {"id": "mum_1", "who": "npc", "text": "您又不說話了。", "how": "看你一眼，低頭寫，筆聲很清楚", "mood": "neutral", "vol": "low", "cam": "close"},
         {"id": "mum_2", "who": "npc", "text": "行員，嘆氣未遂，一次。", "how": "唸出來，跟唸傳票一樣", "mood": "neutral", "vol": "normal"},
         {"id": "mum_3", "who": "crowd", "text": "小姐，那我嘆氣，可以記嗎？", "how": "在後面聽很久了，忍不住問", "mood": "complain", "vol": "normal", "cam": "two"},
-        {"id": "mum_4", "who": "npc", "text": "可以。一人一行。", "how": "翻到新的一頁，尺都拿好了", "mood": "polite", "vol": "normal"},
-        {"id": "mum_5", "who": "crowd", "text": "唉──", "say": "<sigh> 唉──", "how": "用盡全力，嘆得很長，嘆完很舒服", "mood": "complain", "vol": "low", "cam": "two"}
+        {"id": "mum_r4", "who": "phone", "text": "上班嘆氣，一次，扣五十。", "how": "電話裡的聲音溫溫的，還帶笑", "mood": "smug", "vol": "normal"},
+        {"id": "mum_r5", "who": "npc", "text": "……二十三次。一千一百五。", "how": "平平地記下去，筆尖斷了", "mood": "neutral", "vol": "low"},
+        {"id": "mum_6", "who": "phone", "text": "乖。記得從你的，開始扣。", "how": "滿意地喝一口茶，掛掉", "mood": "smug", "vol": "low"}
       ],
-      "end": {"outcome": "left_plan", "log": "來賓於窗口開辦嘆氣登記，十五分鐘內共計二十三筆。", "set": ["pay_2_done"], "later": {"after": 200, "scene": "pay_3"}}
+      "end": {"outcome": "win_sigh", "log": "來賓於窗口開辦嘆氣登記，計二十三筆。其雇主據此扣薪一千一百五十元，惟薪水本來就沒有發。", "set": ["pay_2_done"], "later": {"after":200,"scene":"pay_3"}}
     }
   },
   "hit": {
-    "lines": [
-      {"id": "hit_1", "who": "npc", "text": "額頭，一下。", "how": "沒有喊痛，翻開清冊記下來", "mood": "neutral", "vol": "normal", "cam": "push"},
-      {"id": "hit_2", "who": "npc", "text": "精神損失，另計。", "how": "寫完，畫線，撕一張收據給你", "mood": "neutral", "vol": "normal"}
-    ],
-    "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，當場開立明細，本行簽收。", "set": ["pay_2_done"], "later": {"after": 200, "scene": "pay_3"}}
-  },
+      "lines": [
+        {"id": "hit_1", "who": "npc", "text": "額頭，一下。", "how": "沒有喊痛，翻開清冊記下來", "mood": "neutral", "vol": "normal", "cam": "push"},
+        {"id": "hit_2", "who": "npc", "text": "精神損失，另計。", "how": "寫完，畫線，撕一張收據給你", "mood": "neutral", "vol": "normal"}
+      ],
+      "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，當場開立明細，本行簽收。", "set": ["pay_2_done"], "later": {"after":200,"scene":"pay_3"}}
+    },
   "leave": {
-    "lines": [
-      {"id": "leave_1", "who": "npc", "text": "十四點零三分，行員離席。", "how": "看手錶，寫下來", "mood": "neutral", "vol": "normal", "cam": "wide"},
-      {"id": "leave_2", "who": "crowd", "text": "她連這個都記喔？", "how": "小聲問旁邊的人", "mood": "complain", "vol": "normal", "cam": "two"}
-    ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員離席七分十二秒。數據由來賓提供。", "set": ["pay_2_done"], "later": {"after": 200, "scene": "pay_3"}}
-  }
+      "lines": [
+        {"id": "leave_1", "who": "npc", "text": "十四點零三分，行員離席。", "how": "看手錶，寫下來", "mood": "neutral", "vol": "normal", "cam": "wide"},
+        {"id": "leave_2", "who": "crowd", "text": "她連這個都記喔？", "how": "小聲問旁邊的人", "mood": "complain", "vol": "normal", "cam": "two"}
+      ],
+      "end": {"outcome": "wait_ignored", "log": "承辦行員離席七分十二秒。數據由來賓提供。", "set": ["pay_2_done"], "later": {"after":200,"scene":"pay_3"}}
+    }
 }
