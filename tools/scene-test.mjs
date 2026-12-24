@@ -111,6 +111,12 @@ if (!only || only.includes('break')) {
     const page = await open();
     const x = await page.evaluate(() => window.__t.play('demo_ticket', [1, 1], { act: { when: (P) => P.choices?.open && P.phase === 'line', run: (P) => P.pick(0) } }));
     check('他還在講就能選：他的話斷掉、換你講', x.cuts === 1 && x.out === 'stay_happy' && clean(x), { cuts: x.cuts, out: x.out, diff: x.diff });
+    const e = await page.evaluate(async () => { // 字跟底色的對比
+      
+      const lum = (c) => { const [r, h, b] = c.match(/[\d.]+/g).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * h + 0.0722 * b; };
+      const d = document.createElement('div'); d.innerHTML = '<div class="bb whisper v-whisper"><div class="bb-in"><span>x</span><small class="gloss">x</small></div></div><div class="bb neutral v-low phone"><div class="bb-in"><span>x</span><small class="gloss">x</small></div></div>'; document.getElementById('bubbles').append(d);
+      const cs = [...d.querySelectorAll('span,.gloss')].map((n) => { const a = lum(getComputedStyle(n).color), b = lum(getComputedStyle(n.closest('.bb-in')).backgroundColor); return +((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toFixed(1); }); d.remove(); return cs; });
+    check('悄悄話、電話、國語小字：對比 ≥4.5', e.every((c) => c >= 4.5), e);
     const b = await page.evaluate(async () => { const g = window.__game, s = g.shift; g.player.pos.set(0, 0, 1.05); s.playScene('demo_ticket'); while (!s.sceneplay) await new Promise((r) => setTimeout(r, 10)); const P = s.sceneplay; for (let i = 0; i < 400 && P.phase !== 'choose'; i++) g.advance(1 / 15, 1 / 15);
       const face = P.p.getHeadPosition().project(g.camera), fy = (0.5 - face.y * 0.5) * innerHeight, fh = innerHeight * P.rig.size / 2; await new Promise((r) => setTimeout(r, 500));
       return { list: [...document.querySelectorAll('#sceneSay .say')].map((e) => { const r = e.getBoundingClientRect(); return { h: Math.round(r.height), top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom) }; }), chin: Math.round(fy + fh), served: s.svc?.customer === P.c }; });

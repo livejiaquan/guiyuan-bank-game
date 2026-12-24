@@ -76,7 +76,10 @@ export class ScenePlay {
     const eye = this.p.group.position; // 圍觀的人：離他最近、還醒著的那一位，一段戲裡都是同一個人
     const man = N ? /先生|伯|哥|弟/.test(N) : null, fits = (c) => c !== this.c && c !== this.kin?.c && !c.dead && (man == null || (c.voice === 'm') === man);
     if (!s.crowd.list.includes(this.fan) || this.fan.state !== 'waiting' || !this.#sees(this.fan)) this.fan = s.crowd.list.filter((c) => fits(c) && c.state === 'waiting').sort((a, b) => a.pos.distanceTo(eye) - b.pos.distanceTo(eye)).find((c) => this.#sees(c)) ?? null;
-    return this.fan ? { person: this.fan.person, name: N ?? '旁邊的客人', speaker: this.fan.voice } : { person: null, name: N ?? '旁邊的客人' };
+    if (this.fan) return { person: this.fan.person, name: N ?? '旁邊的客人', speaker: this.fan.voice };
+    // 沒有人看得到臉：鏡頭不轉，對話框貼在畫面邊緣、寫名字、箭頭指向大廳那一邊
+    const near = s.crowd.list.find((c) => fits(c) && c.state === 'waiting'), side = (near?.pos.x ?? -1) < eye.x ? -3 : 3;
+    return { person: null, name: N ?? '旁邊的客人', speaker: near?.voice, aside: true, anchor: { getHeadPosition: (t) => t.set(eye.x + side, 1.5, eye.z - 4) } };
   }
 
   // 從你站的地方看不看得到他的臉：沒被螢幕、柱子、眼前這位客人擋住，也不是背對著你

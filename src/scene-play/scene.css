@@ -41,7 +41,7 @@ body.touch #sceneSay kbd { display: none; }
 .bb.v-loud .bb-in { font-size: 20px; font-weight: 900; border-width: 3px; }
 .bb.v-shout .bb-in { font-size: 27px; line-height: 1.22; padding: 12px 18px; }
 .bb em { font-style: normal; }
-#sceneSay .talk.v-whisper { font-size: 15.5px; opacity: .94; }
+#sceneSay .talk.v-whisper { font-size: 15.5px; border-color: #8fb8a4; }
 /* 電話裡的人：從手機冒出來 */
 .bb.phone .bb-in { background: #22302c; color: #eafff4; border-color: #8fe3bd; border-radius: 5px 14px 14px 14px; font-weight: 700; }
 .bb.phone path { fill: #22302c; stroke: #8fe3bd; }
@@ -49,5 +49,18 @@ body.touch #sceneSay kbd { display: none; }
 .bb.phone > i::before { border-top-color: #8fe3bd; }
 .bb.phone > i::after { border-top-color: #22302c; }
 /* 台語台詞下面那一行國語意思 */
-.gloss { display: block; margin-top: 3px; font: 600 13px/1.3 var(--font); opacity: .72; }
+.gloss { display: block; margin-top: 3px; font: 600 13px/1.3 var(--font); color: #55514a; }
+.bb.phone .gloss { color: #b9dccb; }
 .bb.v-shout .gloss { font-size: 14px; color: #4a1512; }
+/* 桌機：字跟著視窗變大，1920 寬時選項 23px、台詞 21px */
+@media (min-width: 1100px) {
+  body:not(.touch) #sceneSay .say { font-size: clamp(20px, 1.2vw, 30px); padding: .5em 1.05em .55em; max-width: 24em; }
+  body:not(.touch) #sceneSay .talk.v-whisper { font-size: clamp(18px, 1.02vw, 26px); }
+  body:not(.touch) #sceneSay kbd { font-size: .8em; }
+  body:not(.touch) .bb[class*=" v-"] { max-width: clamp(300px, 21vw, 520px); }
+  body:not(.touch) .bb[class*=" v-"] .bb-in { font-size: clamp(18px, 1.1vw, 28px); }
+  body:not(.touch) .bb.v-whisper .bb-in { font-size: clamp(17px, .95vw, 25px); }
+  body:not(.touch) .bb.v-loud .bb-in { font-size: clamp(21px, 1.25vw, 32px); }
+  body:not(.touch) .bb.v-shout .bb-in { font-size: clamp(28px, 1.65vw, 42px); }
+  body:not(.touch) .gloss { font-size: clamp(14px, .82vw, 21px); }
+}

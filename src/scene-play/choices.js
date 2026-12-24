@@ -66,9 +66,9 @@ export class Choices {
     if (this.s.isTouch || innerWidth < 741) { this.el.style.transform = ''; return; }
     const cam = this.s.camera, r = this.play.rig;
     p.copy(r.face).project(cam);
-    const x = (p.x * 0.5 + 0.5) * innerWidth, y = (0.5 - p.y * 0.5) * innerHeight, R = innerHeight * r.size * 0.62;
-    const w = this.el.offsetWidth, hh = this.el.offsetHeight, right = x + R + 48 + w < innerWidth - 16;
-    const X = Math.max(16, Math.min(innerWidth - w - 16, right ? x + R + 48 : x - R - 48 - w)), Y = Math.max(16, Math.min(innerHeight - hh - 90, y + R * 0.25));
+    const x = (p.x * 0.5 + 0.5) * innerWidth, y = (0.5 - p.y * 0.5) * innerHeight, R = innerHeight * r.size * 0.5; // 半張臉寬（含耳朵、頭髮）
+    const w = this.el.offsetWidth, hh = this.el.offsetHeight, gap = 18, right = x + R + gap + w < innerWidth - 16;
+    const X = Math.max(16, Math.min(innerWidth - w - 16, right ? x + R + gap : x - R - gap - w)), Y = Math.max(16, Math.min(innerHeight - hh - 90, y - R * 0.2));
     this.el.style.transform = `translate3d(${X.toFixed(0)}px,${Y.toFixed(0)}px,0)`;
   }
   dispose() { this.ac.abort(); this.clear(); this.el.remove(); }

@@ -111,11 +111,11 @@ export class Bubbles {
       if (!b.dots && !b.line.sounding && d.now - b.line.t0 < LATE) continue; // 還沒出聲：等一下聲音
       let at = null, mode = 'hide';
       if (n < this.max) {
-        const on = b.p.front && b.p.x > -10 && b.p.x < W + 10 && b.p.y > 0 && b.p.y < H;
+        const on = !b.line?.aside && b.p.front && b.p.x > -10 && b.p.x < W + 10 && b.p.y > 0 && b.p.y < H;
         const small = !b.dots && !b.a && b.person && b.p.d > FAR;
         if (small !== !!b.small) { b.small = small; b.el.classList.toggle('tiny', small); b.name.nextSibling.textContent = small ? '…' : b.text; if (small) b.svg?.remove(); b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; if (!small) this.#measure(b); }
         if (on) at = this.#above(b, taken, W, H);
-        else if (!b.dots && !small && !b.cust) at = this.#edge(b, taken, W, H);
+        else if (!b.dots && !small && (!b.cust || b.line.aside)) at = this.#edge(b, taken, W, H);
         mode = at ? (on ? 'head' : 'edge') : b.live > 0 && !b.dots && (b.a || b.cust) ? 'bottom' : 'hide';
       }
       // 換地方要穩定一下才換，低頭抬頭的時候不會閃來閃去
@@ -166,11 +166,13 @@ export class Bubbles {
     const { front, side, x, y } = b.p, top = front && y <= 0 && x > 0 && x < W, right = side >= 0;
     const ys = top ? [PAD + TAIL] : [0.4, 0.3, 0.5, 0.22, 0.6, 0.17].map((k) => H * k - b.h / 2);
     if (top) for (let k = 1; k < 7; k++) ys.push(PAD + TAIL + k * 34);
+    if (b.vol) ys.push(H * 0.2 - b.h / 2, Math.max(90, H * 0.13)); // 對手戲：直式手機的臉很大，往臉的上面找位子
     for (const by of ys) {
       const bx = top ? Math.max(PAD, Math.min(W - b.w - PAD, x - b.w / 2)) : right ? W - b.w - PAD - TAIL : PAD + TAIL;
       if (by < PAD || taken.some((r) => hit({ x: bx, y: by, w: b.w, h: b.h }, r))) continue;
       return top ? { x: bx, y: by, tx: Math.max(16, Math.min(b.w - 16, x - bx)), ty: 0, r: Math.PI } : { x: bx, y: by, tx: right ? b.w : 0, ty: b.h / 2, r: right ? -Math.PI / 2 : Math.PI / 2 };
     }
+    if (b.vol && !top) { const by = Math.max(90, H * 0.13); return { x: right ? W - b.w - PAD - TAIL : PAD + TAIL, y: by, tx: right ? b.w : 0, ty: b.h / 2, r: right ? -Math.PI / 2 : Math.PI / 2 }; } // 都擠不下也不要退回下面的字幕，那裡是他的胸口
     return null;
   }
 }
