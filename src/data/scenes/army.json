@@ -145,9 +145,9 @@
     },
     "shame": {
       "lines": [
-        {"id": "book_2", "who": "crowd", "text": "恁爸相信你欸！我連刺刀攏買好矣！", "gloss": "老子相信你欸！我連刺刀都買好了！", "how": "少年心碎，怒吼，檳榔盒裡的喉糖灑一地", "mood": "furious", "vol": "shout", "cam": "two", "act": "rage"},
+        {"id": "book_2", "who": "crowd", "text": "老子相信你欸！我連刺刀都買好了！", "say": "恁爸相信你欸！我連刺刀攏買好矣！", "gloss": "恁爸相信你欸！我連刺刀攏買好矣！", "how": "少年心碎，怒吼，檳榔盒裡的喉糖灑一地", "mood": "furious", "vol": "shout", "cam": "two", "act": "rage"},
         {"id": "book_3", "who": "npc", "text": "那本三公斤！從三樓搬到一樓！電梯還壞掉！", "how": "不甘示弱，尊嚴之戰", "mood": "angry", "vol": "shout", "cam": "two"},
-        {"id": "book_4", "who": "crowd", "text": "三公斤！阮阿母一隻手就提會起來！", "gloss": "三公斤！我媽一隻手就提得起來！", "how": "吼回去，兩個人頭頂著頭", "mood": "angry", "vol": "shout", "cam": "two"},
+        {"id": "book_4", "who": "crowd", "text": "三公斤！我媽一隻手就提得起來！", "say": "三公斤！阮阿母一隻手就提會起來！", "gloss": "三公斤！阮阿母一隻手就提會起來！", "how": "吼回去，兩個人頭頂著頭", "mood": "angry", "vol": "shout", "cam": "two"},
         {"id": "shame_4", "who": "peipei", "text": "長官，那本我有借過，沒那麼重！", "how": "從隔壁窗口喊，全大廳爆笑", "mood": "cheerful", "vol": "loud", "cam": "two"},
         {"id": "shame_5", "who": "npc", "text": "笑！打仗的時候，不准你們來借書！", "how": "水壺甩到背後，踢開椅子走人", "mood": "furious", "vol": "shout", "cam": "wide", "act": "sweep"}
       ],

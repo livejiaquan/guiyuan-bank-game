@@ -33,7 +33,7 @@
     "rep": {
       "lines": [
         {"id": "rep_1", "who": "npc", "text": "再一千！最後一下！最後一下！", "how": "放一張，做一下深蹲", "mood": "smug", "vol": "shout", "cam": "push"},
-        {"id": "rep_2", "who": "crowd", "text": "少年仔，你欲放幾張，做一擺好無？", "gloss": "年輕人，你要放幾張，一次放完好不好？", "how": "菜籃提著，等得不耐煩", "mood": "complain", "vol": "normal", "cam": "two"},
+        {"id": "rep_2", "who": "crowd", "text": "少年仔，你要放幾張，一次放完好不好？", "say": "少年仔，你欲放幾張，做一擺好無？", "gloss": "少年仔，你欲放幾張，做一擺好無？", "how": "菜籃提著，等得不耐煩", "mood": "complain", "vol": "normal", "cam": "two"},
         {"id": "rep_3", "who": "npc", "text": "阿嬤讓開！你擋到我的組數！", "how": "手肘一橫，占住整個窗口", "mood": "angry", "vol": "loud", "cam": "two", "act": "jab"}
       ],
       "choices": [
@@ -88,7 +88,7 @@
     "ama": {
       "lines": [
         {"id": "ama_r1", "who": "npc", "text": "阿嬤！二十斤都提不動？廢！", "how": "搶過菜籃要示範，臉漸漸變紅", "mood": "smug", "vol": "shout", "cam": "two"},
-        {"id": "ama_2", "who": "crowd", "text": "彼內底是米，二十斤爾爾。", "gloss": "那裡面是米，二十斤而已。", "how": "一隻手拎起來，換到另一邊", "mood": "smug", "vol": "low", "cam": "two"},
+        {"id": "ama_2", "who": "crowd", "text": "那裡面是米，二十斤而已。", "say": "彼內底是米，二十斤爾爾。", "gloss": "彼內底是米，二十斤爾爾。", "how": "一隻手拎起來，換到另一邊", "mood": "smug", "vol": "low", "cam": "two"},
         {"id": "ama_r3", "who": "npc", "text": "……這個，有灌水泥？", "how": "籃子只離地三公分，手在抖", "mood": "furious", "vol": "low", "cam": "close"}
       ],
       "choices": [
@@ -127,9 +127,9 @@
     },
     "shame": {
       "lines": [
-        {"id": "coach_1", "who": "crowd", "text": "頭一堂，去共我彼包米揹轉去。", "gloss": "第一堂，去幫我把那包米扛回家。", "how": "看看他，勉強答應，指門外", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "coach_1", "who": "crowd", "text": "第一堂，去幫我把那包米扛回家。", "say": "頭一堂，去共我彼包米揹轉去。", "gloss": "頭一堂，去共我彼包米揹轉去。", "how": "看看他，勉強答應，指門外", "mood": "neutral", "vol": "normal", "cam": "two"},
         {"id": "shame_2", "who": "npc", "text": "我一堂一千五！叫我搬米？", "how": "手還抓著籃子，拿不起來也不敢放", "mood": "angry", "vol": "loud", "cam": "push"},
-        {"id": "shame_3", "who": "crowd", "text": "一千五？你連我的米都捾袂起來！", "gloss": "一千五？你連我的米都提不起來！", "how": "單手把籃子拿走，提得輕輕鬆鬆", "mood": "smug", "vol": "loud", "cam": "two"},
+        {"id": "shame_3", "who": "crowd", "text": "一千五？你連我的米都提不起來！", "say": "一千五？你連我的米都捾袂起來！", "gloss": "一千五？你連我的米都捾袂起來！", "how": "單手把籃子拿走，提得輕輕鬆鬆", "mood": "smug", "vol": "loud", "cam": "two"},
         {"id": "shame_4", "who": "guard", "text": "阿嬤！再一下！最後一下！", "how": "全大廳一起幫阿嬤喊口令，邊喊邊笑", "mood": "cheerful", "vol": "shout", "cam": "two"},
         {"id": "shame_5", "who": "npc", "text": "她有偷練！你們都給我記住！", "how": "哨子一摔，扶著腰走出去", "mood": "furious", "vol": "shout", "cam": "wide", "act": "sweep"}
       ],
