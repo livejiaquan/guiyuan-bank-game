@@ -451,6 +451,9 @@ for (const [id, part] of Object.entries(CHASE_LINES)) for (const [text] of Array
 const { BAIL_LINES } = await import(pathToFileURL(path.join(GAME, 'bail-lines.js')));
 for (const [id, part] of Object.entries(BAIL_LINES)) for (const [text] of Object.values(part).flat()) add(text, id === 'self' ? ['self'] : CHASE_WHO[id], 'bail-lines.js', id === 'self' ? 2 : PRI[CHASE_WHO[id][0]] ?? 5);
 
+// lines.json 裡男女各錄一份的群組，客人是阿嬤時也會講到（shift.js 用 speaker: c.voice 的那幾組）
+const GRANDMA_GROUPS = ['cust_angry', 'cust_slam', 'cust_leave_angry', 'cust_money_rain', 'cust_flat', 'cust_thanks'];
+for (const g of GRANDMA_GROUPS) for (const t of LINES_JSON.lines[g].items) add(t, ['grandma'], 'lines.json', 5);
 // 其他檔案裡直接寫死的：voice.say({ name: '某人', text: '…' })，還有奧客告狀時襄理出來講的（rage.js 的 #boss）
 for (const f of fs.readdirSync(GAME, { recursive: true }).filter((x) => x.endsWith('.js') && !FILES.includes(x))) {
   const src = fs.readFileSync(path.join(GAME, f), 'utf8');
