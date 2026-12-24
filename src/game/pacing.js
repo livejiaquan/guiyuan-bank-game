@@ -204,10 +204,11 @@ export class Pace {
     // 排不下的時候先砍襄理巡視和荒唐事件，喘息不壓縮
     const need0 = () => this.plan.reduce((n, x) => n + x.sec + REST[1], -REST[1]);
     while (from + need0() > stop) { const i = this.plan.findLastIndex((x) => x.type !== 'scene' && !x.final); if (i < 0) break; this.#note(`${this.plan[i].id} 排不下，砍掉`); this.plan.splice(i, 1); }
-    // 荒唐事件開始前先確認：演完它還排得下，讓這一班湊到 3 段對手戲（每段多留 45 秒給喘息和手上那位）；排不下就讓開
-    for (let a; (a = this.plan.find((x) => !x.final && !x.after)) && a.type === 'absurd' && this.#player;) {
+    // 荒唐事件和襄理巡視開始前先確認：演完它還排得下，讓這一班湊到 3 段對手戲（每段多留 45 秒給喘息和手上那位）；排不下就讓開。
+    // 巡視是墊檔的，再多留 30 秒才准排（留太多就永遠看不到巡視）：以前拜拜那件 170 秒演完再接巡視，最後一段對手戲就沒了
+    for (let a; (a = this.plan.find((x) => !x.final && !x.after)) && a.type !== 'scene' && this.#player;) {
       const more = this.plan.filter((x) => x.type === 'scene' && !x.after).map((x) => x.sec + 45).sort((x, y) => x - y).slice(0, Math.max(0, 3 - (this.played?.length ?? 0)));
-      if (from + a.sec + REST[1] + more.reduce((n, x) => n + x, 0) - (more.length ? 45 : REST[1]) <= stop) break;
+      if (from + a.sec + REST[1] + more.reduce((n, x) => n + x, 0) - (more.length ? 45 : REST[1]) + (a.type === 'boss' && more.length ? 30 : 0) <= stop) break;
       this.plan.splice(this.plan.indexOf(a), 1); this.#note(`${a.id} 排不下，砍掉`);
     }
     const fin = this.plan.find((x) => x.final), due = this.plan.find((x) => x.after && x.after <= from);
