@@ -1,0 +1,112 @@
+// 重現「殺很多人員警會卡住」：放倒 1、5、10、全部客人 × 員警來之前／走進來時／講話中，再加幾種撞在一起的情況。
+// 每一格記：進門到有結果幾秒、員警最久站著不動幾秒、最後走到哪裡（帶走、打烊、還是卡住）。
+// node tools/police-stuck.mjs [baseUrl] [輸出.json]   ONLY=1@before,special   MODE=normal,chill   PAR=3
+import { chromium } from 'playwright-core';
+import { writeFileSync } from 'node:fs';
+
+const base = process.argv[2] ?? 'http://localhost:5173/', outFile = process.argv[3];
+const only = process.env.ONLY?.split(','), modes = (process.env.MODE ?? 'normal,chill').split(','), PAR = +(process.env.PAR ?? 3);
+const cases = [];
+for (const mode of modes) {
+  for (const when of ['before', 'enter', 'talk']) for (const n of [1, 5, 10, 'all']) cases.push({ name: `${n}@${when}`, n, when, mode });
+  for (const sp of ['patrol', 'alarm', 'gate', 'keepall', 'closing', 'hitcop', 'scene', 'lunch', 'natural', 'lobby', 'pile', 'assist', 'robber', 'late']) cases.push({ name: `special:${sp}`, n: sp === 'keepall' ? 'all' : 3, when: 'special', sp, mode });
+}
+const jobs = cases.filter((c) => !only || only.some((o) => c.name === o || c.name.startsWith(o + ':') || c.when === o));
+
+// 在頁面裡跑一局。玩家站在 3 號櫃檯不動（最容易看出是不是員警自己卡住）
+const RUN = async (cs) => {
+  const g = window.__game, s = g.shift, P = g.player, V = P.pos.constructor, W = s.react.mayhem.weapons, A = W.after, pol = s.police;
+  const o = { ...cs, kills: 0, errors: [] };
+  P.guide = () => {}; s.introT = 0; s.errandCd = 1e9; if (cs.sp !== 'patrol') pol.patrols = [];
+  W.unlocked = true;
+  const TICK = 0.1, t0 = { shift: 0 };
+  let spot = () => [0, 1.05], firstKill = null, dist = null; // spot：玩家這時候站哪；dist：判定被抓那一刻，最近的員警離你多遠
+  let T = 0, still = 0, maxStill = 0, enter = null, result = null, resultAt = null, last = new Map(), away = 0;
+  const step = () => {
+    g.advance(TICK, TICK); T += TICK; { const [x, z] = spot(); P.pos.set(x, 0, z); }
+    const off = pol.officers.filter((p) => p.group.parent);
+    if (off.length && enter === null && off.some((p) => p.group.position.z > -13.6)) enter = T;
+    // 站著不動：有員警在場、不是來簽名的，位置和動作都沒變
+    let moved = !off.length || pol.job?.type === 'patrol' || pol.job?.type === 'assist';
+    for (const p of off) { const k = `${p.group.position.x.toFixed(2)},${p.group.position.z.toFixed(2)},${p.action ?? p._action}`; if (last.get(p) !== k) moved = true; last.set(p, k); }
+    if (dist === null && s.ledger.count('police_arrest')) dist = Math.min(...off.map((p) => Math.hypot(p.group.position.x - P.pos.x, p.group.position.z - P.pos.z)));
+    still = moved ? 0 : still + TICK; maxStill = Math.max(maxStill, still);
+    if (enter !== null && result === null) {
+      if (s.phase === 'ended') { result = '結局 ' + (s.police.level >= 3 ? 'arrested' : '其他'); resultAt = T; }
+      else if (!pol.present && !off.length && (away += TICK) > 1) { result = '員警離開'; resultAt = T - 1; }
+      else if (off.length) away = 0;
+    }
+  };
+  const go = (sec, stop = () => false) => { for (let t = 0; t < sec && s.phase !== 'ended'; t += TICK) { step(); if (stop()) return true; } return false; };
+  const can = (c) => ['waiting', 'entering', 'called', 'at_window', 'visitor'].includes(c.state) && !A.protects({ kind: 'customer', customer: c, person: c.person });
+  const kill = (n) => {
+    const all = n === 'all'; let k = 0;
+    if (!all) for (let i = 0; s.crowd.list.filter(can).length < n && i < 40; i++) { const c = s.crowd.arrive(s.deck.draw()); c.path = []; c.onArrive = null; c.state = 'waiting'; c.pos.set(-5 + (i % 6) * 1.6, 0, -11 + Math.floor(i / 6) * 1.4); }
+    for (const c of [...s.crowd.list]) {
+      if (all ? !can(c) : (k >= n || !can(c))) continue;
+      const at = c.person.getHeadPosition(new V());
+      A.hit({ kind: 'customer', customer: c, person: c.person }, { weapon: 'pistol', dmg: 9, zone: 'body', power: 1.5, dir: new V(0, 0, -1), at });
+      A.shot('pistol', at); if (c.dead) k++; g.advance(0.05, 0.05);
+    }
+    o.kills += k; if (k) firstKill ??= T;
+  };
+  go(6);
+  const comeIn = () => go(60, () => pol.present), eta = () => { A.cops.state = A.cops.state === 'onsite' ? 'onsite' : 'coming'; A.cops.eta = A.clock; };
+  if (cs.when === 'before') { kill(cs.n); go(3); eta(); }
+  else if (cs.when === 'enter') { kill(1); go(2); eta(); comeIn(); go(0.8); kill(cs.n); }
+  else if (cs.when === 'talk') { kill(1); go(2); eta(); comeIn(); go(20, () => A.cops.state === 'onsite' && pol.officers[0] && !pol.stage.moving(pol.officers[0])); go(1.2); kill(cs.n); }
+  else if (cs.sp === 'patrol') { pol.patrols = [s.minutes]; go(60, () => pol.present); go(3); kill(cs.n); }
+  else if (cs.sp === 'alarm') { pol.alarm(); go(2); kill(cs.n); go(3); kill(1); eta(); }
+  else if (cs.sp === 'gate') { kill(cs.n); go(1); s.branch.anchors.gate.state.target = 0; s.branch.anchors.gate.state.open = 0; eta(); }
+  else if (cs.sp === 'keepall') { kill('all'); eta(); let next = 0; go(200, () => { if (T > next) { next = T + 8; kill('all'); } return false; }); }
+  else if (cs.sp === 'closing') { s.minutes = 15 * 60 + 27; kill(cs.n); eta(); comeIn(); s.minutes = 15 * 60 + 29.9; }
+  else if (cs.sp === 'hitcop') { kill(1); eta(); comeIn(); for (let i = 0; i < 4; i++) { go(1.5); const p = pol.officers[0]; if (p) A.hit({ kind: 'police', person: p }, { weapon: 'pistol', dmg: 2, zone: 'body', power: 2, dir: new V(0, 0, -1), at: p.getHeadPosition(new V()) }); } }
+  else if (cs.sp === 'scene') { s.playScene('engineer_8d', { place: true }).catch((e) => o.errors.push(String(e))); for (let i = 0; i < 100 && !s.sceneplay?.on; i++) await new Promise((r) => setTimeout(r, 50)); o.scene = !!s.sceneplay?.on; go(4); kill(cs.n); eta(); }
+  else if (cs.sp === 'lunch') { s.minutes = Math.max(s.minutes, 14 * 60 + 40); s.lunch.togglePause(); go(2); kill(cs.n); eta(); }
+  else if (cs.sp === 'natural') kill('all'); // 不催員警，看照原本的時間多久才有人來
+  else if (cs.sp === 'lobby') { spot = () => [6 * Math.sin(T * 0.3), -8 + 3 * Math.cos(T * 0.23)]; kill(5); eta(); } // 人在大廳裡跑來跑去
+  else if (cs.sp === 'pile') { kill(10); go(3); A.corpses.forEach((c, i) => { c.p.group.position.set(-1.6 + (i % 5) * 0.9, 0, -1.7 - Math.floor(i / 5) * 1.6); c.wanted = false; }); go(0.5); eta(); } // 屍體全堆在員警要站的地方
+  else if (cs.sp === 'assist') { const c = s.debugArch('scam_victim', {}); if (c && s.svc) { pol.calls.push({ type: 'assist', svc: s.svc, at: s.minutes }); pol.holdSvc = s.svc; } go(12); kill(cs.n); eta(); }
+  else if (cs.sp === 'robber') { s.absurd.begin('robber'); go(20, () => s.absurd.find('robber')?.officers?.length); go(6); kill(cs.n); }
+  else if (cs.sp === 'late') { s.minutes = 15 * 60 + 25; kill(cs.n); eta(); }
+  // 之後沒有人動手，看它自己走到哪：帶走、打烊，或一直卡著
+  let noOne = 0, maxNoOne = 0;
+  go(700, () => {
+    if (s.phase === 'shift' && !s.crowd.list.some((c) => ['waiting', 'entering', 'at_window', 'called'].includes(c.state))) { noOne += TICK; maxNoOne = Math.max(maxNoOne, noOne); } else noOne = 0;
+    return s.phase === 'audit';
+  });
+  if (enter !== null && result === null && s.phase === 'ended') { result = '結局'; resultAt = T; }
+  const ends = s.ledger.timeline.filter((e) => /police_arrest|police_visit|wp_police/.test(e.kind)).map((e) => e.kind);
+  return { ...o, enter: enter === null ? null : +enter.toFixed(1), result, sec: resultAt && enter !== null ? +(resultAt - enter).toFixed(1) : null, still: +maxStill.toFixed(1), empty: +maxNoOne.toFixed(1), phase: s.phase, T: +T.toFixed(0),
+    cops: A.cops.state, job: pol.job?.type ?? null, state: pol.chase?.state ?? null, officers: pol.officers.length, bodies: A.corpses.length, kept: A.count.kept, visits: ends.filter((k) => k === 'police_visit').length, arrested: ends.includes('police_arrest'), minutes: +(s.minutes - 840).toFixed(1), dist: dist === null ? null : +dist.toFixed(1), wait: enter !== null && firstKill !== null ? +(enter - firstKill).toFixed(1) : null };
+};
+
+const gpu = !!process.env.CHROME;
+const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: gpu ? [] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const rows = [];
+const verdict = (r) => r.error ? '錯誤 ' + r.error : r.dist > 1.3 ? '隔空抓人' : r.wait > 60 ? '太久沒人來' : r.enter === null ? '員警沒來' : !['ended', 'audit'].includes(r.phase) ? '整班卡住' : r.officers && r.phase !== 'ended' ? '員警留在場內' : r.still > 20 ? '員警罰站' : r.sec > 95 ? '拖太久' : '正常';
+const worker = async () => {
+  for (;;) {
+    const cs = jobs.shift(); if (!cs) return;
+    const page = await (await browser.newContext({ viewport: { width: 320, height: 180 } })).newPage(), errs = [];
+    page.on('pageerror', (e) => { if (!/Pointer Lock/.test(e.message)) errs.push(e.message); });
+    let r;
+    try {
+      await page.goto(base + '?shot=play&quality=low&absurd=none', { waitUntil: 'networkidle' });
+      const ready = () => page.waitForFunction(() => window.__game?.shift?.react?.mayhem?.weapons && window.__game.shift.react.mayhem.world?.ready, null, { timeout: 60000 });
+      await ready();
+      if (cs.mode === 'chill') { await page.evaluate(() => { document.getElementById('chill').checked = true; window.__game.startShift(); }); await ready(); }
+      r = await Promise.race([page.evaluate(RUN, cs), new Promise((_, no) => setTimeout(() => no(new Error('逾時 240 秒')), 240000))]);
+    } catch (e) { r = { ...cs, error: String(e.message).slice(0, 160) }; }
+    r.pageErrors = errs.slice(0, 3); r.verdict = verdict(r); rows.push(r);
+    console.log(`${cs.mode}\t${cs.name}\t${r.verdict}\t進門→結果 ${r.sec ?? '—'} 秒（${r.result ?? '—'}）\t最久不動 ${r.still}\t離你 ${r.dist ?? '—'} 公尺\t動手→進門 ${r.wait ?? '—'}\t沒客人 ${r.empty}\t${r.phase}/${r.T}s\t放倒 ${r.kills}\t留 ${r.officers}${errs.length ? '\t' + errs[0] : ''}`);
+    await page.context().close();
+  }
+};
+await Promise.all(Array.from({ length: PAR }, worker));
+await browser.close();
+rows.sort((a, b) => cases.findIndex((c) => c.name === a.name && c.mode === a.mode) - cases.findIndex((c) => c.name === b.name && c.mode === b.mode));
+if (outFile) writeFileSync(outFile, JSON.stringify(rows, null, 1));
+const bad = rows.filter((r) => r.verdict !== '正常' || r.pageErrors.length);
+console.log(`\n${rows.length - bad.length}/${rows.length} 正常`);
+process.exit(bad.length ? 1 : 0);
