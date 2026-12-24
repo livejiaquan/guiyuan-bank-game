@@ -364,6 +364,7 @@ export class Crowd {
     const a = this.branch.anchors;
     c.idleAfter = 'idle';
     setTimeout(() => {
+      if (c.dead) return; // 正要走的時候倒下了
       c.speed = dazed ? 0.8 : angry ? 1.9 : 1.3;
       c.goTo([...this.#wayOut(c.pos), a.entrance, a.outside, new THREE.Vector3((Math.random() < 0.5 ? -1 : 1) * 14, 0, -19)], () => this.remove(c));
       c.state = 'leaving_out';

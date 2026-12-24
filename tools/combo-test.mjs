@@ -1,7 +1,7 @@
 // 三條線接在一起的檢查：防身用品 × 荒唐事件 × 來回對打 × 會跑的 1 元。
 // 事件的人被打死要正常收場（不卡班次、不留下羊／零錢／神像）；羊和土地公打不死；搶匪看到你拿槍；東西飛回來時紅鍵不會開槍；
 // 員警、推車不踩過地上的人；時鐘撥回去不會重複巡簽。每組自己一頁、同時跑。
-// node tools/combo-test.mjs [url]    ONLY=robber,officers,goat,aim,coins,temple,boba,rocket,rally,clock,path,coinrun
+// node tools/combo-test.mjs [url]    ONLY=robber,robwait,officers,goat,aim,coins,temple,boba,rocket,rally,clock,path,coinrun
 import { chromium } from 'playwright-core';
 const base = process.argv[2] ?? 'http://localhost:5173/', only = process.env.ONLY?.split(',');
 const t0 = Date.now(), checks = [], errors = [];
@@ -107,6 +107,42 @@ group('robber', '搶匪', async (page, check) => {
   check('看到你拿槍：舉手、問一句、自己去抽號碼牌坐好，只問一次', r.hands === 'hands_up' && r.seated && r.said === 1 && r.log.length === 1, [r.hands, r.said, r.log]);
   check('之後照樣叫號辦完', r.served === 'served', r.served);
   for (const w of ['rush', 'waiting', 'at_window']) check(`${{ rush: '喊搶劫', waiting: '等叫號', at_window: '在窗口' }[w]}的時候被打死：事件收場、叫得到下一位`, r[w].ok, r[w]);
+});
+
+// 等叫號前後的每一段都打死一次：事件收場、事件簿只寫一種結果、叫得到下一位；最後一次玩到結局
+group('robwait', '搶匪等叫號時被打死', async (page, check) => {
+  const r = await page.evaluate(async () => {
+    const out = {}, WAY = {
+      '坐著等': async () => {},
+      '叫到號、正走過來': async (e) => { for (let i = 0; i < 40 && T.s.svc?.customer !== e.c; i++) { e.c.number = -1; if (!T.s.svc) T.P.onAction('quick:call'); await T.adv(1); } },
+      '說不等了、還沒走': async (e) => { e.waitT = 171; T.g.advance(0.3, 0.05); },
+      '警察正跑進來': async (e) => { e.use('alarm_btn'); await T.adv(3); },
+      '補件後第二次等': async (e) => { T.s.absurd.debugCall(e.c); await T.adv(1); T.s.held = { kind: 'reject_stamp', mesh: { removeFromParent() {}, parent: null, traverse() {}, position: new T.V() } }; e.use('form'); T.s.held = null; await T.until(() => e.second && e.c.state === 'waiting', 140); },
+    };
+    for (const [name, go] of Object.entries(WAY)) {
+      await T.fresh('robber'); T.A.cops.t = 1e9;
+      await T.until(() => T.E('robber')?.c.state === 'waiting', 60);
+      const e = T.E('robber'); await go(e); const c = e.c, state = c.state, gone = e.gone;
+      // 直接打在他身上（不靠準星），這裡只看收場
+      for (let i = 0; i < 4 && !c.dead; i++) T.A.hit({ kind: 'customer', customer: c, person: c.person }, { weapon: 'pistol', zone: 'head', dir: new T.V(0, 0, -1), at: c.person.getHeadPosition(new T.V()), dmg: 3, power: 1.3 });
+      T.A.cops.state = 'idle'; await T.adv(4);
+      const end = c.state, a = await T.after('robber'), log = T.logs(/^absurd_robber$/);
+      out[name] = { state, gone, dead: !!c.dead, end, ...a, officers: e.officers.length, second: e.second, log, ok: !!c.dead && end === 'dead' && T.good(a) && log.filter((x) => /提前終止/.test(x)).length === 1 && !log.some((x) => /自行離去|未及辦理/.test(x)) && !e.officers.length };
+    }
+    // 打死之後把這一班玩完
+    await T.fresh('robber'); await T.until(() => T.E('robber')?.c.state === 'waiting', 60);
+    const c = T.E('robber').c; T.A.hit({ kind: 'customer', customer: c, person: c.person }, { weapon: 'pistol', zone: 'head', dir: new T.V(0, 0, -1), at: c.person.getHeadPosition(new T.V()), dmg: 3, power: 1.3 });
+    T.A.cops.state = 'idle'; await T.adv(3); T.s.coinRuns = false; T.s.debugAudit(); await T.adv(2);
+    for (let i = 0; i < 90 && T.s.phase !== 'ended'; i++) {
+      T.A.cops.state = 'idle'; const q = T.s.coin?.mesh.position; if (!q) { await T.adv(1); continue; }
+      const o = [[0, 0.7], [0.6, 0.5], [-0.6, 0.5], [0, 1.1], [0.8, 0], [-0.8, 0]][i % 6]; T.P.pos.set(q.x + o[0], 0, q.z + o[1]); T.look(q); T.g.advance(0.05); T.P.onAction('use'); await T.adv(1);
+    }
+    for (let i = 0; i < 100 && T.g.state() !== 'ending'; i++) await new Promise((q) => setTimeout(q, 50)); // 結局畫面用真的計時器
+    const text = document.body.innerText; out.end = { state: T.g.state(), ending: T.g.ending, out: T.out('robber'), phase: T.s.phase, bad: /undefined|NaN|null/.test(text) };
+    return out;
+  });
+  for (const [n, v] of Object.entries(r)) if (n !== 'end') check(`${n}：收場一次、紀錄不矛盾、叫得到下一位`, v.ok, v);
+  check('打死之後照樣結算到結局', r.end.state === 'ending' && !!r.end.ending && r.end.out === 'dead' && !r.end.bad, r.end);
 });
 
 group('officers', '陪搶匪的員警', async (page, check) => {

@@ -182,10 +182,13 @@ export class Robber {
         a.say(c, 'robber.bored');
         c.person.setAction('check_watch');
         this.gone = true;
-        a.later(2.2, () => { s.crowd.leave(c, { angry: false }); });
-        a.log('robber', `來賓 ${a.nameOf(c)} 進門表明搶劫，經警衛引導抽號碼牌候位，因等候逾時自行離去，稱將改往他行`);
-        this.#escort();
-        a.finish(this, 'bored');
+        a.later(2.2, () => {
+          if (c.dead || this.over) return; // 話才說完就倒下了：由 onDead 收場，不記成自行離去
+          s.crowd.leave(c, { angry: false });
+          a.log('robber', `來賓 ${a.nameOf(c)} 進門表明搶劫，經警衛引導抽號碼牌候位，因等候逾時自行離去，稱將改往他行`);
+          this.#escort();
+          a.finish(this, 'bored');
+        });
       }
     }
   }
