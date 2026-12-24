@@ -58,14 +58,15 @@ const most = (a) => [...a.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Ma
 // 聲音 → 角色：員工和阿嬤固定；大哥和阿姨看男女聲換；看不出人設的是一般客人
 const who = (voice, p) => (!/^[mf](_mad)?$/.test(voice) ? voice : p === 'uncle' && voice[0] === 'f' ? 'auntie' : p === 'auntie' && voice[0] === 'm' ? 'uncle' : p === 'scam' ? 'victim' : p ?? 'guest');
 function direct(voice, text) {
-  const note = NOTES.lines[text];
-  if (note && !voice.endsWith('_mad')) { const n = voice === 'grandma' && note.grandma ? note.grandma : note; return { ...n, persona: note.persona ?? guess(voice, text).persona, basis: 'reviewed' }; }
-  return guess(voice, text);
+  const g = guess(voice, text), note = NOTES.lines[text];
+  if (!note) return g;
+  const persona = who(voice, note.persona ?? g.persona), { emotion, intensity, how } = note[persona] ?? note;
+  return { persona, emotion, intensity, how, basis: 'reviewed' };
 }
 function guess(voice, text) {
   const s = swear.get(text);
   if (s && voice.endsWith('_mad')) return { persona: s.who, emotion: ['complain', 'angry', 'furious'][s.level - 1], intensity: s.level, basis: 'swears' };
-  const hits = table.get(text) ?? [], evs = events.get(text) ?? [], arch = hits.find((h) => h.arch)?.arch ?? most(evs.map((e) => e.arch)), persona = STAFF.has(voice) ? undefined : voice === 'grandma' ? 'grandma' : arch;
+  const hits = table.get(text) ?? [], evs = (events.get(text) ?? []).filter((e) => (e.arch === 'grandma') === (voice === 'grandma')), arch = hits.find((h) => h.arch)?.arch ?? most(evs.map((e) => e.arch)), persona = STAFF.has(voice) ? undefined : voice === 'grandma' ? 'grandma' : arch;
   for (const h of hits) for (const [re, f] of PATHS) { const m = h.path.match(re); if (m) { const [emotion, intensity] = f(m, h.path); return { persona, emotion, intensity, basis: 'table' }; } }
   const emo = most(evs.map((e) => e.emo)); // 同一句由好幾種情緒的客人講時，過半才算數
   if (evs.length && evs.filter((e) => e.emo === emo).length > evs.length / 2) { const [emotion, intensity] = EMO[emo]; return { persona, emotion, intensity, basis: 'mood' }; }
@@ -81,16 +82,16 @@ function entry(key, voice, text, d, extra) {
 }
 
 const clips = [];
-for (const [g, spec] of Object.entries(LINES.lines)) spec.items.forEach((text, i) => { for (const v of spec.who === 'mf' ? ['m', 'f'] : [spec.who]) clips.push(entry(`${g}_${i}${spec.who === 'mf' ? `_${v}` : ''}`, v, text, { emotion: GROUP[g]?.[0] ?? 'neutral', intensity: GROUP[g]?.[1] ?? 1, basis: GROUP[g] ? 'table' : 'default', ...(!GROUP[g] && direct(v, text)) })); });
+for (const [g, spec] of Object.entries(LINES.lines)) spec.items.forEach((text, i) => { for (const v of spec.who === 'mf' ? ['m', 'f'] : [spec.who]) clips.push(entry(`${g}_${i}${spec.who === 'mf' ? `_${v}` : ''}`, v, text, { emotion: GROUP[g]?.[0] ?? 'neutral', intensity: GROUP[g]?.[1] ?? 1, basis: GROUP[g] ? 'table' : 'default', ...(NOTES.lines[text] && direct(v, text)) })); });
 const a = LINES.announce;
-for (const [pre, w] of [['call', a.window], ['call2', 2]]) for (let n = a.from; n <= a.to; n++) clips.push(entry(`${pre}_${n}`, a.who, a.template.replace('{n}', n).replace('{w}', w), { emotion: 'neutral', intensity: 1, basis: 'table' }));
+for (const [pre, w] of [['call', a.window], ['call2', 2]]) for (let n = a.from; n <= a.to; n++) clips.push(entry(`${pre}_${n}`, a.who, a.template.replace('{n}', n).replace('{w}', w), direct(a.who, a.template.replace('{w}', w))));
 for (const it of SPOKEN) for (const v of it.voices) clips.push(entry(textKey(v, it.text), v, it.text, direct(v, it.text), { src: it.src }));
 
-const bad = clips.filter((c) => !personas[c.persona]), unused = Object.keys(NOTES.lines).filter((t) => !clips.some((c) => c.subtitle === t));
+const bad = clips.filter((c) => !personas[c.persona]), unused = Object.keys(NOTES.lines).filter((t) => !t.includes('{n}') && !clips.some((c) => c.subtitle === t));
 if (bad.length || unused.length) throw new Error(`沒有角色描述 ${bad.map((c) => c.persona)}；指示對不到台詞 ${unused}`);
 const audition = NOTES.audition.map((a) => { const c = clips.find((x) => x.voice === a.voice && x.subtitle === a.text); if (!c) throw new Error('試錄句對不到台詞：' + a.text); return { key: c.key, test: a.test, voice: c.voice, persona: c.persona, persona_text: personas[c.persona], subtitle: c.subtitle, say: c.say, emotion: c.emotion, intensity: c.intensity, how: a.how, listen: a.listen }; });
 fs.writeFileSync(new URL('./voice-audition.json', import.meta.url), JSON.stringify({ about: '選語音模型時試錄的 12 句。persona_text 加 how 一起給模型，say 是要唸的字，listen 是聽的時候比什麼。', clips: audition }, null, 1) + '\n');
 const miss = Object.keys(MANIFEST).filter((k) => !clips.some((c) => c.key === k));
-fs.writeFileSync(new URL('./voice-direction.json', import.meta.url), `{"about":${JSON.stringify('每個音檔的配音指示，由 tools/voice-direction.mjs 產生，不要手改。存成 public/voices/<key>.mp3；key 由聲音和台詞算出來，不能改名。say 是要唸的字，subtitle 是畫面字幕，mute 是消音時要蓋的詞（錄完把起訖秒數寫進 manifest 的 cut）。persona 對到 personas 的角色描述，how 是這一句的表演指示，兩段一起給模型。basis 是 reviewed 的逐句寫過；table、mood、swears 的 how 只有大方向。')},\n"personas":${JSON.stringify(personas)},\n"clips":[\n${clips.map((c) => JSON.stringify(c)).join(',\n')}\n]}\n`);
+fs.writeFileSync(new URL('./voice-direction.json', import.meta.url), `{"about":${JSON.stringify('每個音檔的配音指示，由 tools/voice-direction.mjs 產生，不要手改。存成 public/voices/<key>.mp3；key 由聲音和台詞算出來，不能改名。say 是要唸的字，subtitle 是畫面字幕，mute 是消音時要蓋的詞（錄完把起訖秒數寫進 manifest 的 cut）。persona 對到 personas 的角色描述，how 是這一句的表演指示，兩段一起給模型。mute 裡的詞前後要留一點空隙，消音才切得乾淨。basis 是 reviewed 的都逐句寫過；出現別的值表示有新台詞還沒寫，補進 tools/voice-notes.json。')},\n"personas":${JSON.stringify(personas)},\n"clips":[\n${clips.map((c) => JSON.stringify(c)).join(',\n')}\n]}\n`);
 const count = (f) => JSON.stringify(clips.reduce((m, c) => { const k = f(c); m[k] = (m[k] ?? 0) + 1; return m; }, {}));
 console.log(`${clips.length} 個音檔，已錄 ${clips.filter((c) => c.recorded).length}，新罵人台詞 ${clips.filter((c) => c.basis === 'swears').length}\n依據 ${count((c) => c.basis)}\n情緒 ${count((c) => c.emotion)}\n撞名 ${clips.length - new Set(clips.map((c) => c.key)).size}，清單外的既有音檔 ${miss.length} ${miss.slice(0, 5)}`);
