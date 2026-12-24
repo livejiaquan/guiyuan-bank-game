@@ -176,7 +176,9 @@ export class Bail {
   #tidy() {
     const s = this.s, c = this.c, pol = s.police, m = s.react.mayhem, W = m.weapons, C = s.crowd, k = s.react.k, pp = s.peipei;
     // 旁邊坐誰：最近一位被你放倒的、嗆過你的、被你打過的，都沒有就隨便一位惹過你的
-    const down = W?.after.corpses.at(-1)?.c, beat = [this.rival, ...C.list].find((x) => x && !x.dead && x.hits && !x.abOwner && !s.react.isFragileCust(x));
+    // 長輩、抱小孩、移工、被騙的人（武器那套保護名單）不演這個角色，改坐路人；被丟到躺下（flattened）不算弱勢
+    const may = (x) => x && !x.abOwner && W && !W.after.protects({ kind: 'customer', customer: Object.create(x, { flattened: { value: false } }), person: x.person });
+    const down = W?.after.corpses.map((o) => o.c).filter(may).at(-1), beat = [this.rival, ...C.list].find((x) => x && !x.dead && x.hits && may(x));
     this.hurt = down ?? beat ?? null; const born = this.hurt?.born ?? { seed: 7301, role: 'customer', archetype: 'uncle' };
     if (s.sceneplay) s.sceneplay.abort(); if (s.svc) k.endService({ stay: true }); if (s.held) k.drop(); if (s.errand) s.clearErrand();
     if (s.absurd) { const a = s.absurd; for (const e of [...a.active]) { a.finish(e, 'bail'); try { e.dispose?.(); } catch (err) { console.error(err); } } a.active = []; a.stage.reset(); for (const p of [...a.actors]) a.dismiss(p); }

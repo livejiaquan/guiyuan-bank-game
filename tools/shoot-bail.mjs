@@ -10,7 +10,7 @@ const browser = await chromium.launch({ executablePath: E.CHROME ?? '/usr/bin/ch
 let bad = 0;
 async function shoot(job) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }), errs = [], dir = `${tmpdir()}/bail-${process.pid}-${job}`; mkdirSync(dir);
-  page.on('pageerror', (e) => errs.push(e.stack ?? e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) errs.push(m.text()); });
+  page.on('console', (m) => { if (/^被打的/.test(m.text())) console.log(m.text()); }); page.on('pageerror', (e) => errs.push(e.stack ?? e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) errs.push(m.text()); });
   await page.addInitScript(() => { window.requestAnimationFrame = () => 0; let s = 20261224; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let v = Math.imul(s ^ (s >>> 15), s | 1); v ^= v + Math.imul(v ^ (v >>> 7), v | 61); return ((v ^ (v >>> 14)) >>> 0) / 4294967296; }; });
   await page.goto(`${base}?shot=play&absurd=none&greet=off`, { waitUntil: 'load' });
   await page.waitForFunction(() => { const s = window.__game?.shift; return s?.react?.mayhem?.world?.ready && s.react.rage && s.police.chase; }, null, { timeout: 60000, polling: 200 });
@@ -26,7 +26,7 @@ async function shoot(job) {
     n++; t += STEP; const l = log.at(-1); if (l?.shot !== st.shot || l?.act !== st.act || l?.sub !== st.sub) log.push({ t: +t.toFixed(1), ...st }); if (snap || n % 25 === 0) await page.waitForTimeout(4); if (errs.length) throw new Error(errs[0]); return st;
   };
   const roll = async (sec, stop) => { let st; for (let i = 0; i * STEP < sec; i++) { st = await frame(); if (stop?.(st)) break; } return st; };
-  const hit = () => page.evaluate(() => { const s = window.__game.shift, c = s.crowd.list.find((x) => x.state === 'waiting' && !s.react.isFragileCust(x) && x.voice !== 'grandma'); if (c) c.hits = 2; });
+  const hit = () => page.evaluate(() => { const s = window.__game.shift, c = s.crowd.list.find((x) => x.state === 'waiting' && !s.react.mayhem.weapons.after.protects({ kind: 'customer', customer: x, person: x.person })); if (c) { c.hits = 2; console.log(`被打的：${c.event?.who} ${c.event?.arch} ${JSON.stringify([c.person._look?.feature, c.person._look?.build])}`); } });
   const pursue = () => page.evaluate(() => { const s = window.__game.shift; s.police.chase.grace = -99; s.police.pursue(2, '員警跑進來找 3 號櫃檯'); });
   const until = (stage) => page.evaluate((stage) => { const g = window.__game, s = g.shift; for (let i = 0; i < 2400 && !(stage === 'act' ? s.police.chase.act : stage === 'back' ? !s.bail && !s.police.chase.act : false); i++) g.advance(1 / 20, 1 / 20); }, stage);
   if (E.HIT !== '0') await hit(); await pursue();

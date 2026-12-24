@@ -92,6 +92,14 @@ const G = {
     check('奧客追著你打的時候被抓：回來乾淨', r.rage0 > 0 && !r.rage.length, [r.rage0, r.rage]); check('荒唐事件（山羊）進行中被抓：回來乾淨', r.ab0 > 0 && !r.absurd.length, [r.ab0, r.absurd]);
     check('對手戲進行中被抓：回來乾淨', r.sc0 && !r.scene.length, [r.sc0, r.scene]); check('紙條還沒撕，對手戲的客人就來了：紙條先收掉，業務照開', r.play?.[0] && r.play[1] && r.play[2], r.play); check('窗口正在辦業務被抓：回來乾淨', r.svc0 && !r.svc.length, [r.svc0, r.svc]);
   },
+  async guard(run) {
+    const r = await run(async () => { const g = window.__game, out = []; const A = () => g.shift.react.mayhem.weapons.after, prot = (c) => A().protects({ kind: 'customer', customer: c, person: c.person });
+      const set = [['長輩外表', (c) => { c.person._look = { ...c.person._look, feature: 'elder' }; }], ['抱小孩', (c) => { c.event = { ...c.event, who: '抱小孩的媽媽' }; }], ['移工', (c) => { c.event = { ...c.event, who: '移工' }; }], ['詐騙受害者', (c) => { c.event = { ...c.event, arch: 'scam_victim' }; }], ['一般客人', () => {}]];
+      for (const [name, f] of set) { const s = await T.fresh(); const c = s.crowd.list.find((x) => x.state === 'waiting' && !prot(x)); f(c); for (const x of s.crowd.list) x.hits = 0; c.hits = 3; const p = prot(c); await T.jail('station'); out.push([name, p, s.bail?.hurt === c, !!s.bail?.hurt]); await T.home(); }
+      { const s = await T.fresh(); const c = s.crowd.list.find((x) => x.state === 'waiting' && !prot(x)); for (const x of s.crowd.list) x.hits = 0; c.hits = 3; c.flattened = true; const B = s.police.chase; await T.jail('station'); out.push(['被丟到躺下的一般客人', false, s.bail?.hurt === c, !!s.bail?.hurt]); await T.home(); }
+      return out; });
+    check('包紗布的角色不會是長輩、抱小孩、移工、詐騙受害者，改坐路人；一般客人照演', r.slice(0, 4).every((x) => x[1] && !x[3]) && r[4][2] && r[5][2], r);
+  },
   async rest(run) {
     const r = await run(async () => { const g = window.__game, s = await T.fresh(), W = s.react.mayhem.weapons, A = W.after; T.kill(3); await T.jail(); await T.home(); let cop = null, lock = null; await T.go(75, (t) => { if (s.police.officers.length) cop ??= t; if (!(W.lockT > 0)) lock ??= t; return false; }); const o = { cop, lock, keeper: A.keeper }; o.close = await T.close(); return o; });
     check('回來 45 秒內員警不會為了舊事上門', r.cop === null || r.cop >= 45, r); check('防身用品被收走，一分鐘上下拿得回來', r.lock > 40 && r.lock < 70, r.lock);
