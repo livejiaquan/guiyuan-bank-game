@@ -2,6 +2,7 @@
 import './bubbles.css';
 import { Bubbles } from './bubbles.js';
 import { swearFor, censorText, BELL } from './swears.js';
+import { guessSeconds } from '../audio/voice.js';
 import { Director, PREF } from './director.js';
 
 export { PREF, setPref } from './director.js';
@@ -30,8 +31,8 @@ export class TalkPack {
     const r = censorText(o.display ?? o.text, PREF.swear === 'bleep');
     if (!r) return;
     o.display = r.display;
-    const key = o.key ?? voice.keyForText(o.text, o), m = voice.manifest[key], sec = m?.seconds ?? Math.max(1.2, o.text.length * 0.2);
-    o.mutes = [...(r.words.length ? m?.cut ?? r.words.map(([a, b]) => [a * sec - 0.12, b * sec + 0.12]) : []), ...(BELL.test(r.display) ? [[Math.max(0.2, sec - 0.28), sec + 1]] : [])]
+    const key = o.key ?? voice.keyForText(o.text, o), m = voice.manifest[key], sec = m?.seconds ?? guessSeconds(o.text);
+    o.mutes = [...(r.words.length ? m?.cut ?? r.words.map(([a, b]) => [a * sec - 0.12, b * sec + 0.12]) : []), ...(BELL.test(r.display) ? [[Math.max(0.2, sec - (m ? 0.28 : 0.8)), sec + 1]] : [])]
       .map(([a, b]) => [Math.max(0, a), b]);
   }
 }
