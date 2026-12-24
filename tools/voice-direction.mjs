@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import { textKey } from '../src/audio/voice-id.js';
 import { SWEARS, spoken, plain } from '../src/talk/swears.js';
 import * as T from '../src/game/reaction-tables.js';
+import { CHASE_LINES } from '../src/game/chase-lines.js';
 import { openingLineFor, askReplyFor } from '../src/game/events.js';
 
 const read = (p) => JSON.parse(fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8'));
@@ -57,7 +58,14 @@ const most = (a) => [...a.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Ma
 
 // 聲音 → 角色：員工和阿嬤固定；大哥和阿姨看男女聲換；看不出人設的是一般客人
 const who = (voice, p) => (!/^[mf](_mad)?$/.test(voice) ? voice : p === 'uncle' && voice[0] === 'f' ? 'auntie' : p === 'auntie' && voice[0] === 'm' ? 'uncle' : p === 'scam' ? 'victim' : p ?? 'guest');
+// 追捕的台詞：演法直接用 chase-lines.js 寫的，情緒看是哪一組
+const CHASE_EMO = { stop: ['angry', 3], enter3: ['angry', 3], grab: ['scared', 2], climb: ['neutral', 3], warn: ['angry', 3], shoot: ['scared', 3], hurt: ['angry', 2], down: ['scared', 3], up: ['furious', 1], backup: ['neutral', 3], lost: ['complain', 2], search: ['neutral', 2],
+  askPeipei: ['polite', 2], found: ['angry', 2], giveup: ['complain', 1], again: ['complain', 2], back: ['neutral', 1], pin: ['angry', 3], cuff: ['neutral', 2], polite: ['polite', 1], walk: ['neutral', 1], room: ['complain', 1], sell: ['smug', 1], cover: ['scared', 1], boss: ['scared', 3], bye: ['polite', 1],
+  victim: ['furious', 2], nosy: ['smug', 2], crowd_walk: ['smug', 2], scream: ['scared', 3] };
+const chase = new Map();
+for (const [id, part] of Object.entries(CHASE_LINES)) for (const [g, rows] of Object.entries(Array.isArray(part) ? { [id]: part } : part)) for (const [text, how] of rows) { const [emotion, intensity] = CHASE_EMO[`${id}_${g}`] ?? CHASE_EMO[g]; chase.set(text, { emotion, intensity, how }); }
 function direct(voice, text) {
+  if (chase.has(text) && !NOTES.lines[text]) return { persona: who(voice), ...chase.get(text), basis: 'reviewed' };
   const g = guess(voice, text), note = NOTES.lines[text];
   if (!note) return g;
   const persona = who(voice, note.persona ?? g.persona), { emotion, intensity, how } = note[persona] ?? note;

@@ -82,6 +82,7 @@ export const SFX_NAMES = {
   wp_whip: ['皮鞭', '武器', 'a whip cracking'],
   wp_stab: ['刀刺', '武器', 'a knife stabbing'],
   belt_whip: ['紅龍帶甩到', '武器', 'a whip cracking'],
+  cop_pant: ['員警追在後面喘', '人聲', 'a man out of breath, panting heavily'],
   grunt_m_1: ['男生悶哼 1', '人聲', 'a man grunting'],
   grunt_m_2: ['男生悶哼 2', '人聲', 'a man grunting'],
   grunt_f_1: ['女生悶哼 1', '人聲', 'a woman grunting'],

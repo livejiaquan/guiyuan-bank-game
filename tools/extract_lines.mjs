@@ -442,6 +442,11 @@ for (const d of ERRANDS) for (const pair of [d.line, d.done]) if (pair) { const 
 const { WEAPON_LINES } = await import(pathToFileURL(path.join(GAME, 'mayhem', 'weapon-lines.js')));
 for (const [id, ...texts] of Object.values(WEAPON_LINES)) for (const t of texts) add(t, id === 'cust' ? CUSTOMER : [id], 'weapon-lines.js', PRI[id] ?? 5);
 
+// 追捕（chase-lines.js）：每句 [台詞, how]，外層是誰講的；大廳客人男女各錄一份
+const { CHASE_LINES } = await import(pathToFileURL(path.join(GAME, 'chase-lines.js')));
+const CHASE_WHO = { cop: ['police'], peipei: ['coworker'], boss: ['boss'], guard: ['guard'], crowd: CUSTOMER };
+for (const [id, part] of Object.entries(CHASE_LINES)) for (const [text] of Array.isArray(part) ? part : Object.values(part).flat()) add(text, CHASE_WHO[id], 'chase-lines.js', PRI[CHASE_WHO[id][0]] ?? 5);
+
 // 罵人的（src/talk/swears.js）：聲音是 m_mad／f_mad，音檔照「唸的字」錄，字幕另外一份
 const { SWEARS, spoken } = await import(pathToFileURL(path.join(ROOT, 'src', 'talk', 'swears.js')));
 const mute = new Map(); // 唸的字 → 要能消音的詞，錄音時順便記下時間

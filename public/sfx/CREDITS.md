@@ -333,6 +333,11 @@
 | grunt_m_2 | grunt_m_2_1.mp3 | Red_Library_Voices_Men_2 | R19-16-Male Grunts.mp3 | https://archive.org/download/Red_Library_Voices_Men_2/R19-16-Male%20Grunts.mp3 | CC0 1.0 |
 | grunt_m_2 | grunt_m_2_2.mp3 | Red_Library_Fights | R15-27-Men Grunting.mp3 | https://archive.org/download/Red_Library_Fights/R15-27-Men%20Grunting.mp3 | CC0 1.0 |
 | grunt_m_2 | grunt_m_2_3.mp3 | Red_Library_Fights | R15-27-Men Grunting.mp3 | https://archive.org/download/Red_Library_Fights/R15-27-Men%20Grunting.mp3 | CC0 1.0 |
+| cop_pant | cop_pant_1.mp3 | Red_Library_Voices_Men_1 | R15-33-Man Out of Breath.mp3 | https://archive.org/download/Red_Library_Voices_Men_1/R15-33-Man%20Out%20of%20Breath.mp3 | CC0 1.0 |
+| cop_pant | cop_pant_2.mp3 | Red_Library_Voices_Men_1 | R15-33-Man Out of Breath.mp3 | https://archive.org/download/Red_Library_Voices_Men_1/R15-33-Man%20Out%20of%20Breath.mp3 | CC0 1.0 |
+| cop_pant | cop_pant_3.mp3 | Red_Library_Voices_Men_1 | R15-33-Man Out of Breath.mp3 | https://archive.org/download/Red_Library_Voices_Men_1/R15-33-Man%20Out%20of%20Breath.mp3 | CC0 1.0 |
+| cop_pant | cop_pant_4.mp3 | Red_Library_Voices_Men_1 | R15-33-Man Out of Breath.mp3 | https://archive.org/download/Red_Library_Voices_Men_1/R15-33-Man%20Out%20of%20Breath.mp3 | CC0 1.0 |
+| cop_pant | cop_pant_5.mp3 | Red_Library_Voices_Men_1 | R15-33-Man Out of Breath.mp3 | https://archive.org/download/Red_Library_Voices_Men_1/R15-33-Man%20Out%20of%20Breath.mp3 | CC0 1.0 |
 | sting_boing | sting_boing_1.mp3 | GOLD_TAPE_39_Miscellaneous | G39-03-Cartoon Boings.mp3 | https://archive.org/download/GOLD_TAPE_39_Miscellaneous/G39-03-Cartoon%20Boings.mp3 | CC0 1.0 |
 | sting_boing | sting_boing_2.mp3 | GOLD_TAPE_39_Miscellaneous | G39-03-Cartoon Boings.mp3 | https://archive.org/download/GOLD_TAPE_39_Miscellaneous/G39-03-Cartoon%20Boings.mp3 | CC0 1.0 |
 | butt_bump | butt_bump_1.mp3 | GOLD_TAPE_39_Miscellaneous | G39-03-Cartoon Boings.mp3 | https://archive.org/download/GOLD_TAPE_39_Miscellaneous/G39-03-Cartoon%20Boings.mp3 | CC0 1.0 |

@@ -579,6 +579,53 @@
 "kb": 4.9
 }
 ],
+"cop_pant": [
+{
+"f": "cop_pant_1",
+"sec": 0.55,
+"pk": -7.5,
+"on": 4,
+"half": 10,
+"short": 0,
+"kb": 4.9
+},
+{
+"f": "cop_pant_2",
+"sec": 0.38,
+"pk": -7.0,
+"on": 1,
+"half": 13,
+"short": 0,
+"kb": 3.5
+},
+{
+"f": "cop_pant_3",
+"sec": 0.57,
+"pk": -4.0,
+"on": 5,
+"half": 6,
+"short": 0,
+"kb": 4.9
+},
+{
+"f": "cop_pant_4",
+"sec": 0.37,
+"pk": -7.2,
+"on": 1,
+"half": 13,
+"short": 0,
+"kb": 3.5
+},
+{
+"f": "cop_pant_5",
+"sec": 0.6,
+"pk": -5.6,
+"on": 2,
+"half": 31,
+"short": 0,
+"kb": 5.1
+}
+],
 "sting_boing": [
 {
 "f": "sting_boing_1",

@@ -37,7 +37,7 @@ export class ChaseFx {
     }
     const want = who ? clamp(1 - (near - 0.9) / 3.2, 0, 1) : 0;
     this.k += (want - this.k) * (1 - Math.exp(-(want > this.k ? 7 : 4) * dt));
-    this.breath += dt * (1.9 + this.k * 0.9);
+    this.breath += dt * (1.35 + this.k * 0.45); // 錄音一口 0.4～0.6 秒，太密會疊成一片
     if (who && near < 5 && this.breath > 1) { this.breath = 0; a.play('cop_pant', { at: { x: who.g.x, y: 1.5, z: who.g.z }, volume: 0.5 + 0.9 * this.k, rate: 0.94 + Math.random() * 0.12 }); }
     if (this.k > 0.25 && P.moving && P.shakeT <= 0) P.shake(0.12, 0.014 * this.k);
     this.#edge(this.k * (0.62 + 0.3 * Math.max(0, 1 - this.breath * 2)));

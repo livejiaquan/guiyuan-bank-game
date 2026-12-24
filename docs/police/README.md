@@ -59,9 +59,9 @@
 `node tools/police-stuck.mjs <網址> out.json`（`ONLY=`、`MODE=normal|chill`、`PAR=`）；`node tools/shoot-police.mjs <網址> <資料夾> warn,chase,gun,hide`。
 
 ## 台詞
-`src/game/chase-lines.js`，每句附演法，給之後錄音；目前用內建語音。
+`src/game/chase-lines.js`，每句附演法；錄音清單在 `voice-lines.md`（76 個音檔，還沒錄），目前用內建語音。
 
 ## 還沒驗證
 - 沒在真的手機上玩過；fps 是電腦內顯開手機尺寸量的（平常 58.8、追捕 59.4、帶走 60.2）。滿地是人時的 fps 沒量。
-- 聲音只確認有播，沒有人聽過好不好（喘氣是合成的，之後要換真實錄音）。
+- 喘氣換成真人錄音（USC Red Library，CC0，來源記在 `public/sfx/CREDITS.md`），確認有載入、有播，但還沒有人聽過好不好。
 - 員警執勤、上銬的程序沒有請內行人校對。TODO

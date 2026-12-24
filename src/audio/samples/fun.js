@@ -28,6 +28,7 @@ export const FUN = {
   boing: { files: ['boing_1', 'boing_2', 'boing_3'] },
   s_wood: { files: ['s_wood_1', 's_wood_2', 's_wood_3'] },
   grunt_m_2: { files: ['grunt_m_2_1', 'grunt_m_2_2', 'grunt_m_2_3'] },
+  cop_pant: { files: ['cop_pant_1', 'cop_pant_2', 'cop_pant_3', 'cop_pant_4', 'cop_pant_5'] },
   sting_boing: { files: ['sting_boing_1', 'sting_boing_2'] },
   butt_bump: { files: ['butt_bump_1', 'butt_bump_2', 'butt_bump_3'] },
   slide_whistle_up: { files: ['slide_whistle_up_1', 'slide_whistle_up_2'] },
