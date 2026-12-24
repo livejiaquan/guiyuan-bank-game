@@ -460,18 +460,26 @@ export class Rage {
   #guard(r) {
     const s = this.s, g = s.guard, st = this.r.stage; r.limit += 25; this.r.guardBusy = true;
     const done = () => st.move(g, way(s, g.group.position, GUARD_HOME), 1.4, () => { g.setAction('arms_crossed'); g.group.rotation.y = -0.4; this.r.guardBusy = false; }, 'arms_crossed');
+    // 跟著他走。還遠的時候照原本的路走完，他換地方才重排：每次都重排的話，剛走過的轉角又變成第一個點，會在門口來回打轉
+    let to = null;
+    const follow = (goal, speed, run) => {
+      const at = g.group.position, side = (v) => v.z > INSIDE, near = side(at) === side(goal) && flat(at, goal) < 5;
+      if (to && st.moving(g) && !near && side(to) === side(goal) && flat(to, goal) < 2) return;
+      to = goal.clone(); st.move(g, way(s, at, goal), speed, null, 'talk', { run });
+    };
     let n = 0;
     const chase = () => {
       if (!this.list.includes(r) || r.mode === 'exit') return done();
       const at = g.group.position;
       if (flat(at, r.c.pos) < 1.3) {
+        to = null; st.stop(g);
         faceTo(g, r.c.pos); g.setAction('talk'); this.r.say(g, '警衛阿龍', pick(STAFF_SAY.guard));
         this.r.later(0.9, () => { this.#exit(r, 'guard'); }); 
-        const walk = () => { if (!this.s.crowd.list.includes(r.c) || r.c.pos.z < -11 || n++ > 40) return done(); st.move(g, way(s, at, V(r.c.pos.x + 0.35, r.c.pos.z + 0.75)), 2.2, null, 'talk'); this.r.later(0.6, walk); };
+        const walk = () => { if (!this.s.crowd.list.includes(r.c) || r.c.pos.z < -11 || n++ > 40) return done(); follow(V(r.c.pos.x + 0.35, r.c.pos.z + 0.75), 2.2, false); this.r.later(0.6, walk); };
         return this.r.later(1.6, walk);
       }
       if (n++ > 40) return done();
-      st.move(g, way(s, at, r.c.pos), 3, null, 'talk', { run: true }); this.r.later(0.5, chase);
+      follow(r.c.pos, 3, true); this.r.later(0.5, chase);
     };
     chase();
   }
