@@ -84,6 +84,12 @@ export class Police {
     return this.chase.start(lv, why);
   }
   get chasing() { return !!(this.chase?.on || this.chase?.locked); }
+  // 有客人正在櫃檯裡動手（rage.js）：最近的員警先把他喝退
+  shoo(c) {
+    const o = [...this.officers].sort((a, b) => a.group.position.distanceTo(c.pos) - b.group.position.distanceTo(c.pos))[0]; if (!o || !this.chase) return;
+    this.#say(o, this.nameOf(o) ?? '員警', pick(this.chase.asideLines));
+    this.ledger.log('police_aside', `員警叫${this.r.nameOf(c)}放手、退後`, { who: this.r.nameOf(c) });
+  }
   takeOver() { this.#cancelJob(); this.#unfreeze(); this.bell?.stop?.(0.2); this.bell = null; this.holdSvc = null; this.calls = []; }
   removeOfficer(o) { this.#remove(o); if (!this.officers.length) this.present = false; }
   // 今天已經處理過你一次，之後又對人動手：不再用講的

@@ -353,6 +353,7 @@ export class Catches {
 
   // ---------- 每幀 ----------
   update(dt) {
+    this.#smearTick(dt);
     this.#loose();
     for (const q of [...this.acts]) if (this.#has(q)) this.#step(q, dt);
     const r = this.acts.length ? this.#ready() : null;
@@ -638,11 +639,10 @@ export class Catches {
     }
     el.innerHTML = html;
     el.style.transition = 'none'; el.style.opacity = '1';
-    clearTimeout(this.smearT);
-    requestAnimationFrame(() => { el.style.transition = `opacity ${SMEAR_SEC - 0.5}s ease-in 0.4s`; el.style.opacity = '0'; });
-    this.smearT = setTimeout(() => this.#smearOff(), SMEAR_SEC * 1000);
+    this.smearT = SMEAR_SEC; // 用遊戲時間退掉（#smearTick）：暫停就停在畫面上
   }
-  #smearOff() { clearTimeout(this.smearT); if (this.el) { this.el.innerHTML = ''; this.el.style.opacity = '0'; } }
+  #smearTick(dt) { if (!(this.smearT > 0)) return; if ((this.smearT -= dt) <= 0) return this.#smearOff(); const k = Math.min(1, (SMEAR_SEC - 0.4 - this.smearT) / (SMEAR_SEC - 0.5)); this.el.style.opacity = k > 0 ? String(1 - k * k) : '1'; }
+  #smearOff() { this.smearT = 0; if (this.el) { this.el.innerHTML = ''; this.el.style.opacity = '0'; } }
   get smeared() { return !!this.el?.firstChild; }
 
   // ---------- 丟回來掉在桌上、地上的東西：可以再撿起來丟 ----------

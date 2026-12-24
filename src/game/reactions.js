@@ -709,7 +709,7 @@ export class Reactions {
   #bossComes(why = '', line = '不好意思不好意思，我來處理……', after = '（小聲）你等一下給我進來。') {
     const s = this.s;
     if (s.bossAway) return false; // 請假：沒有人出來賠罪，這一段直接略過
-    if (s.bossState !== 'office' || !s.bossWalker || s.bossBusy) return false;
+    if (s.bossState !== 'office' || !s.bossWalker || s.bossBusy || s.police?.chasing) return false; // 警察在追你：他躲在辦公室
     s.bossState = 'summoned';
     s.bossWalker.speed = 2.2;
     this.ledger.log('boss_out', `林襄理跑出來賠罪${why ? '（' + why + '）' : ''}`);

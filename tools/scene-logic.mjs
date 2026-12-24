@@ -26,7 +26,7 @@ const parts = {
 };
 function world() {
   const said = [], s = {
-    phase: 'shift', player: { pos: new V(0, 0, 1.05) }, camera: { position: new V(0, 1.62, 1.05) }, scene: { traverseVisible() {} }, tmp: new V(), hud: { goal() {}, task() {} },
+    phase: 'shift', player: { pos: new V(0, 0, 1.05) }, camera: { position: new V(0, 1.62, 1.05), quaternion: new THREE.Quaternion() }, scene: { traverseVisible() {}, add() {}, remove() {} }, tmp: new V(), hud: { goal() {}, task() {} },
     ledger: { rows: [], log(k, t, d) { this.rows.push([k, t, d]); }, on() {} }, boss: new Person(-7, 3), coworker: new Person(-3, 1.15), guard: new Person(3, -4), bossState: 'office',
     branch: { anchors: { custSpot: new V(0, 0, -1.05), entrance: new V(0, 0, -13), bossDoor: new V(-5, 0, 1.6), pantry: { spot: new V(0.1, 0, 3.3) } } },
     deck: { events: ['grandma', 'auntie', 'uncle', 'office', 'rich', 'accountant', 'rusher', 'student', 'delivery'].map((arch) => ({ arch, cat: '' })) },

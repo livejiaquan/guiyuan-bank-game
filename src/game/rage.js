@@ -3,6 +3,10 @@
 // 你在幫他辦事的時候先忍著，不辦就繼續往上。要他走只有：真的打倒、阿龍架走、警察、襄理送贈品（他贏）、你夠狠把他嚇跑。
 // 參考：RDR2 的對峙一步一步升級；GTA 路人被打會還手、打了就跑；Left 4 Dead 的總管（同時衝進來的人數有上限、打到你之後留空檔）。
 // 弱勢（長輩、移工、被騙的人）不會進來這裡，走原本的反應。
+// 跟警察的交界：警察優先。
+//   有人在追你（警車到了、還沒進門）→ 不再有新的人衝進來；已經在追你的繼續
+//   員警進了門、在問你話、正在銬你 → 動手的立刻放手，退開兩步看戲錄影（mode: watch）；打了就跑的直接跑；躺地上的繼續躺
+//   警察的事結束 → 看戲的說一句就走，不會接著打你。襄理送贈品送到一半也不算數，他沒贏
 import * as THREE from 'three';
 import { Acts, beside, INSIDE, way } from './rage-acts.js';
 import { RAGE, STAFF_SAY } from './rage-lines.js';
@@ -37,7 +41,7 @@ export class Rage {
     this.off = /[?&]rage=off/.test(location.search); // 測別的東西時關掉
     this.only = null; // 測試、拍片用：指定個性
   }
-  clear() { document.body.classList.remove('raging'); this.wasHot = false; this.turn = null; this.sore = this.ran = 0; for (const r of this.list) { r.acts.stop(); r.c.rage = null; } this.list.length = 0; this.later.length = 0; this.#fixScreen(); }
+  clear() { document.body.classList.remove('raging'); this.wasHot = false; this.turn = null; this.due = 0; this.shooed = false; this.sore = this.ran = 0; for (const r of this.list) { r.acts.stop(); r.c.rage = null; } this.list.length = 0; this.later.length = 0; this.#fixScreen(); }
 
   // ---------- 誰會被惹毛 ----------
   can(c) {
@@ -92,7 +96,7 @@ export class Rage {
     r.daze = 1.2; r.c.path = []; r.close = 0; this.cd = Math.max(this.cd, 1.8); if (this.turn === r) this.turn = null;
   }
   // 對手戲談崩（outcome 開頭 war_）：馬上動手
-  war(c, name) { if (!c.rage && !this.can(c)) return void this.s.crowd.leave(c, { angry: true }); if (name) c.label ??= name; const r = c.rage ?? this.#start(c, 3); r.cap = 'war'; this.#to(r, 3); this.#loose(r); r.next = 0.3; }
+  war(c, name) { if (!c.rage && !this.can(c)) return void this.s.crowd.leave(c, { angry: true }); if (name) c.label ??= name; const r = c.rage ?? this.#start(c, 3); r.cap = 'war'; if (/flop|victim|sly/.test(r.type)) r.type = 'bomb'; /* 談崩就是要動手，不躺地上、不偷拍 */ this.#to(r, 3); this.#loose(r); r.next = 0.3; }
   // 撂話走人（outcome 開頭 back_、被趕出去不甘心的）：過幾分鐘帶人回來，快打烊了就改成在門口等
   promise(c, name = this.#name(c)) {
     const keep = { arch: c.event?.arch ?? 'uncle', look: c.event?.look, who: name };
@@ -107,7 +111,7 @@ export class Rage {
     this.ran = (this.ran ?? 0) - dt; this.sore = Math.max(0, (this.sore ?? 0) - dt * 0.03);
     if (this.crack && (this.crack.t -= dt) <= 0) this.#fixScreen();
     if (s.phase === 'audit' && this.gate.length) this.#atGate();
-    this.#mood(dt);
+    this.#mood(dt); if (this.shooed && !this.law) this.shooed = false;
     if (!this.list.length) return;
     for (const r of [...this.list]) { try { this.#one(r, dt); } catch (e) { console.error(e); this.#drop(r); if (s.crowd.list.includes(r.c)) s.crowd.leave(r.c, { angry: true }); } }
   }
@@ -126,14 +130,44 @@ export class Rage {
     const p = { coworker: s.coworker, boss: s.boss, guard: s.guard }[who]; if (!p) return;
     this.r.say(p, { coworker: '珮珮姐', boss: '襄理', guard: '警衛阿龍' }[who], pick(STAFF_SAY[who + '_far']), { interrupt: false, tier: 'A', mood: 'scared' });
   }
-  get busy() { return this.list.some((r) => r.lvl >= 2 && r.mode !== 'exit'); }
+  get busy() { return this.time < (this.due ?? 0) || this.list.some((r) => r.lvl >= 2 && r.mode !== 'exit'); } // due：帶人回來算帳的正在走進來
   // 上面那條提示和手機的自動轉頭：有人在追你的時候，看的是他，不是叫號鈕
   goal() {
-    const s = this.s, r = this.list.filter((o) => o.lvl >= 3 && o.mode !== 'exit' && o.c.state === 'visitor').sort((a, b) => flat(a.c.pos, s.player.pos) - flat(b.c.pos, s.player.pos))[0]; if (!r) return null;
+    const s = this.s, r = this.list.filter((o) => o.lvl >= 3 && !/exit|watch/.test(o.mode) && o.c.state === 'visitor').sort((a, b) => flat(a.c.pos, s.player.pos) - flat(b.c.pos, s.player.pos))[0]; if (!r) return null;
     return { goal: r.mode !== 'war' ? '他越鬧越大了' : r.type === 'sly' ? '他溜進來了，丟他或躲開' : r.climb ? '他要翻過來了！' : '他衝進來了！丟他，或是快跑', icon: '😡', kind: 'alert', mark: null, tgt: { pos: s.player.pos, look: this.#look(r) } };
   }
   #look(r) { const v = r.p.getHeadPosition(this.eye ??= new THREE.Vector3()); if (r.jump) v.y = Math.min(v.y, 1.6); return v; } // 從頭上跳過來的時候不要跟著仰頭看天花板
   get inside() { return this.list.filter((r) => r.in).length; }
+
+  // 警察在場上管事：追你的員警進了門、正在問你話、正在處理客人（巡簽站在門口也算，沒有人敢在他面前動手）
+  get law() { const P = this.s.police, ch = P?.chase; return !!P && (ch?.on ? !!(ch.inside || ch.act) : P.holding || (P.present && !P.job?.leaving)); }
+  // 放手、退開、看戲
+  #yield(r) {
+    const { c, p } = r, s = this.s, P = s.player;
+    if (r.swing || this.turn === r) { P.stunT = 0; P.free?.(); }
+    if (this.turn === r) this.turn = null;
+    const floor = r.jump || r.climb; r.swing = r.jump = null; r.climb = false; r.daze = 0; r.acts.stop();
+    if (floor) { p.group.position.y = 0; if (c.pos.z > -0.75 && c.pos.z < 0.95) c.pos.z = c.pos.z > 0.3 ? 0.95 : -0.75; }
+    if (c.state !== 'visitor') this.#loose(r);
+    c.path = []; c.onArrive = null; r.in = false; r.mode = 'watch'; r.watchT = 0; r.stepT = 0; r.clear = 0; if (r.loot) this.#dropLoot(r);
+    if (this.law && !this.shooed && c.pos.z > INSIDE) { this.shooed = true; s.police.shoo?.(c); }
+    if (r.type === 'runner') { this.#yell(r, 'run'); return this.#exit(r, 'hitrun', true); }
+    p.setExpression(r.type === 'sly' ? 'smug' : 'shocked');
+  }
+  #watching(r, dt) {
+    const { c, p } = r, s = this.s, P = s.player.pos, act = s.police?.chase?.act; r.watchT += dt; r.acts.tick(dt);
+    if (act?.rival === c) return; // 被挑去路邊嗆你的那位，由 chase-fx.js 帶
+    if (!this.law && !s.police?.chasing && !s.sceneplay?.on) { if ((r.clear += dt) > 1.2) this.#exit(r, 'police'); return; }
+    r.clear = 0; if (r.watchT > 110) return this.#exit(r, 'police');
+    if (c.path.length) return;
+    const d = flat(c.pos, P), inn = c.pos.z > INSIDE;
+    if (d < 1.9 && (r.stepT -= dt) <= 0 && (P.z > INSIDE) === inn) { // 讓出位置：往旁邊退，牆邊就換另一邊
+      r.stepT = 1; const side = Math.sign(c.pos.x - P.x) || 1, x = Math.abs(P.x + side * 2.3) < 8 ? P.x + side * 2.3 : P.x - side * 2.3;
+      c.goTo(way(s, c.pos, V(x, inn ? Math.min(3, Math.max(1.6, c.pos.z)) : Math.min(-1.6, c.pos.z))), () => {}, { run: true }); return;
+    }
+    c.face(Math.atan2(P.x - c.pos.x, P.z - c.pos.z));
+    if (!r.shot) { r.shot = true; p.setAction('film'); p.setExpression('smug'); if (!act) this.#yell(r, 'film'); }
+  }
 
   #one(r, dt) {
     const { c, p } = r, s = this.s, m = this.r.mayhem;
@@ -153,6 +187,8 @@ export class Rage {
     }
     if (s.phase === 'closing' || s.phase === 'audit') return this.#exit(r, 'closed');
     r.acts.tick(dt);
+    if (r.mode === 'watch') return this.#watching(r, dt);
+    if (this.law && r.lvl >= 3 && r.mode !== 'out' && r.acts.cur?.name !== 'lie_down') return this.#yield(r); // 警察優先：放手、退開
     if (s.sceneplay?.on || s.police?.holding) return; // 有人在跟你講話、警察在問你：先在旁邊瞪
     const q = m.catches?.acts?.find((x) => x.c === c); // 正在接、丟回來：那一段演完再說
     if (q) { if (r.lvl >= 3) m.catches.cut(c); else { r.next = Math.max(r.next, 0.8); return; } }
@@ -249,6 +285,7 @@ export class Rage {
   }
   #storm(r) {
     const { c, p } = r, s = this.s, A = r.acts;
+    if (s.police?.chasing || this.law) return this.#yield(r); // 警察在追你：這時候沒有人會再衝進來
     if (c.state !== 'visitor') this.#loose(r);
     if (r.type === 'victim' && !r.wept) { r.wept = true; p.setExpression('crying'); this.#yell(r, 'victim'); A.start(c, p, 'lie_down'); r.next = 5; if (Math.random() < 0.6) this.r.later(1.5, () => this.#boss('客人躺在地上')); return; }
     if (r.type === 'flop' && !r.wept) { r.wept = true; this.#yell(r, 'flop'); A.start(c, p, 'lie_down'); r.next = rnd(8, 12); return; }
@@ -412,7 +449,7 @@ export class Rage {
   #ending(r) {
     if (r.follower && !this.list.some((o) => !o.follower && o.mode === 'war')) return this.#exit(r, 'tired');
     const g = this.s.guard, busy = this.r.guardBusy || this.r.mayhem.bodies?.busy?.(g);
-    if (Math.random() < 0.3 && this.#boss('客人衝進櫃檯了', pick(STAFF_SAY.boss))) { r.limit += 60; r.gift = true; return this.r.later(4.5, () => { if (r.c.rage === r && r.mode !== 'exit') this.#exit(r, 'won'); }); }
+    if (Math.random() < 0.3 && this.#boss('客人衝進櫃檯了', pick(STAFF_SAY.boss))) { r.limit += 60; r.gift = true; return this.r.later(4.5, () => { if (r.c.rage !== r || r.mode === 'exit') return; if (this.law || r.mode === 'watch') { r.gift = false; if (r.mode !== 'watch') this.#yield(r); return; } this.#exit(r, 'won'); }); }
     if (!busy) return this.#guard(r);
     if (r.limit > 70) return this.#exit(r, 'tired');
     r.limit += 6;
@@ -445,12 +482,12 @@ export class Rage {
     this.stats.end[how] = (this.stats.end[how] ?? 0) + 1; this.stats.top[r.lvl] = (this.stats.top[r.lvl] ?? 0) + 1;
     p.setExpression({ won: 'smug', scared: 'shocked', beaten: 'dizzy' }[how] ?? 'furious');
     if (how !== 'hitrun') this.#yell(r, { won: 'won', scared: 'scared', beaten: 'beaten', guard: 'guard', bluff: 'bluff' }[how] ?? 'leave', { spice: how === 'guard' ? 2 : 0 });
-    const text = { won: '拿著贈品，像得獎一樣走了', scared: '被你嚇到用跑的出去', beaten: '一拐一拐走出去，說自己是滑倒', guard: '被警衛阿龍架了出去', hitrun: '打了就跑，車還停在紅線', bluff: '撂了一句話，走得比誰都快', grudge: '錄了一整段影片，說晚上見' }[how];
+    const text = { won: '拿著贈品，像得獎一樣走了', scared: '被你嚇到用跑的出去', beaten: '一拐一拐走出去，說自己是滑倒', guard: '被警衛阿龍架了出去', hitrun: '打了就跑，車還停在紅線', bluff: '撂了一句話，走得比誰都快', grudge: '錄了一整段影片，說晚上見', police: '看到警察，說自己只是來刷存摺的' }[how];
     if (text) s.ledger.log('rage_end', `${this.#name(c)} ${text}`, { who: this.#name(c), how });
     if (how === 'won') s.ledger.complaint('服務態度不佳，主管已致贈衛生紙', { who: this.#name(c), via: '當場' });
     if (how === 'guard' || how === 'won') for (const o of this.list) if (o !== r && o.lvl >= 3) this.r.later(rnd(2, 7), () => { if (o.c.rage === o) this.#exit(o, 'tired'); }); // 帶頭的走了，其他人也散了
     run ||= how === 'scared' || how === 'bluff'; c.speed = how === 'beaten' ? 0.85 : run ? 1.6 : 1.45;
-    if (r.follower ? false : Math.random() < { guard: 0.5, beaten: 0.45, tired: 0.4, hitrun: 0.3, closed: 1, grudge: 0.3 }[how]) this.promise(c);
+    if (r.follower ? false : Math.random() < { guard: 0.5, beaten: 0.45, tired: 0.4, hitrun: 0.3, closed: 1, grudge: 0.3, police: 0.25 }[how]) this.promise(c);
     c.goTo(way(s, c.pos, DOOR), () => { r.door = 0.01; }, { run });
   }
   #leaving(r, dt) {
@@ -475,9 +512,9 @@ export class Rage {
   // ---------- 回來算帳 ----------
   #return({ arch, look, who }) {
     const s = this.s; if (s.phase !== 'shift') { this.gate.push(who); return; }
-    if (s.sceneplay?.on || s.police?.holding) return void s.ledger.later(0.5, () => this.#return({ arch, look, who }), 'rage_back');
+    if (s.sceneplay?.on || s.police?.holding || s.police?.chasing) return void s.ledger.later(0.5, () => this.#return({ arch, look, who }), 'rage_back');
     const team = [s.crowd.visitor(arch, { who, look, x: -1 }), s.crowd.visitor(pick(['uncle', 'delivery', 'student']), { who: `${who} 的朋友`, x: 1 })];
-    s.refreshTargets(); s.ledger.log('rage_back', `${who} 帶著朋友回來了`, { who });
+    this.due = this.time + 14; s.refreshTargets(); s.ledger.log('rage_back', `${who} 帶著朋友回來了`, { who });
     s.audio.play('door_chime', { at: { x: 0, y: 2.5, z: -13.8 }, volume: 0.6 });
     team.forEach((c, i) => {
       c.speed = 1.5; const spot = V(i ? 0.95 : -0.2, -1.5), door = s.branch.anchors.entrance;

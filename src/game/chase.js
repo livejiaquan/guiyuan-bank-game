@@ -51,6 +51,7 @@ export class Chase {
     this.fx = new ChaseFx(this); this.reset(); this.#dom(); this.#hideouts();
   }
   get P() { return this.s.player; }
+  get asideLines() { return L.cop.aside.map((x) => x[0]); }
   get W() { return this.s.react.mayhem?.weapons; }
   get armed() { return !!this.W?.cur; }
   // 最急的那個狀態，給測試和提示看
