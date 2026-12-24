@@ -435,6 +435,7 @@ class Person {
     // 手舉高、往前伸的時候肩膀跟著抬、跟著往前
     upper.position.set(side * SHOULDER_X, SHOULDER_Y + pose.shoulder + pose[k + 'Sh'] + 0.014 * smooth((target.y - 0.42) / 0.45),
       0.035 * smooth((target.z - 0.22) / 0.3));
+    acting?.aimNow(this, i, target, upper.position); // 指人：用這一格的身體方向重新瞄準
     if (this._desk) this._liftHand(target);
     // 手再快也有極限（每秒 9 公尺，差不多是出拳）
     const was = this._handAt[i];
@@ -491,6 +492,11 @@ class Person {
     // 手腕再比手慢半拍
     if (dt > 0 && w > 0.5) hand.quaternion.slerp(quat, 1 - Math.exp(-dt * 34));
     else hand.quaternion.copy(quat);
+    const at = this._pointAt;
+    if (at) {
+      const big = 1 + (at.i === i ? at.big * at.k * smooth((distance - 0.44) / 0.08) : 0), now = hand.scale.x;
+      if (now !== big) hand.scale.setScalar(Math.abs(big - now) < 0.002 ? big : now + (big - now) * (1 - Math.exp(-dt * 26)));
+    }
     this._applyHand(this._model.arms[i], side, pose[k + 'Curl'], Math.max(pose[k + 'Index'], i ? Math.max(pose.point, pose.pick) : 0), pose, i);
   }
 

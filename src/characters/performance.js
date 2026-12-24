@@ -36,11 +36,27 @@ const LOOSE = [0.225, 0.02, 0.07, 0, 0, SOFT, 0, 0.1];
 const G = {
   // ---- 罵人 ----
   jab: { // 食指連點你
-    A: [[0.22, 0.50, 0.23, -0.6, -0.30, FIST, 1, 0.15], [0.17, 0.555, 0.49, -0.9, 0, FIST, 1, 0]], B: [DOWN_FIST, DOWN_FIST], aim: 0.9,
-    r: { lean: 0.03, chX: -0.02, chY: 0.06, jut: 0.01, nod: -0.05, sh: 0.012 }, s: { lean: 0.15, chX: 0.09, chY: -0.24, jut: 0.045, nod: 0.05, sh: 0.02, hipZ: 0.04 }, z: 0.05 },
+    A: [[0.22, 0.50, 0.23, -0.6, -0.30, FIST, 1, 0.15], [0.18, 0.55, 0.60, -0.9, 0, FIST, 1, 0]], B: [DOWN_FIST, DOWN_FIST], aim: 1, hold: 0.45,
+    r: { lean: 0.10, chX: -0.02, chY: 0.04, jut: 0.01, nod: -0.05, sh: 0.012 }, s: { lean: 0.27, chX: 0.10, chY: -0.48, jut: 0.05, nod: 0.02, sh: 0.02, hipZ: 0.05 }, z: 0.12 },
+  thrust: { once: 2.75, hit: 0.40, z: 0.24, zAt: 0.12, aim: 1, keys: [ // 整隻手臂伸直指到你臉前面，停住，收回去再連點三下
+    [0, { A: [0.23, 0.42, 0.22, -0.4, 0, FIST, 0.6, 0.2], B: DOWN_FIST, s: { lean: 0.05, nod: -0.05 } }],
+    [0.28, { A: [0.27, 0.56, 0.12, -0.6, -0.4, FIST, 1, 0.5], B: DOWN_FIST, k: 0.2, s: { lean: 0.0, chX: -0.07, chY: 0.24, nod: -0.10, sh: 0.03 } }],
+    [0.40, { A: [0.18, 0.55, 0.60, -0.95, 0, FIST, 1, 0], B: [0.25, 0.10, 0.02, 0.1, 0.1, FIST, 0, 0.6], k: 1, s: { lean: 0.36, chX: 0.13, chY: -0.72, jut: 0.06, sh: 0.02, hipZ: 0.07 } }],
+    [1.05, { A: [0.18, 0.55, 0.60, -0.95, 0, FIST, 1, 0], B: [0.25, 0.10, 0.02, 0.1, 0.1, FIST, 0, 0.6], k: 1, s: { lean: 0.38, chX: 0.11, chY: -0.62, jut: 0.06, tilt: 0.05, sh: 0.02, hipZ: 0.07 } }],
+    [1.22, { A: [0.22, 0.52, 0.30, -0.9, -0.3, FIST, 1, 0.1], B: DOWN_FIST, k: 0.9, s: { lean: 0.30, chX: 0.04, chY: -0.14, jut: 0.04 } }],
+    [1.33, { A: [0.18, 0.55, 0.60, -0.95, 0.05, FIST, 1, 0], B: DOWN_FIST, k: 1, s: { lean: 0.35, chX: 0.12, chY: -0.62, jut: 0.06, nod: 0.05, hipZ: 0.06 } }],
+    [1.50, { A: [0.21, 0.53, 0.36, -0.9, -0.25, FIST, 1, 0.1], B: DOWN_FIST, k: 0.95, s: { lean: 0.33, chX: 0.06, chY: -0.22, jut: 0.05 } }],
+    [1.60, { A: [0.18, 0.55, 0.60, -0.95, 0.05, FIST, 1, 0], B: DOWN_FIST, k: 1, s: { lean: 0.35, chX: 0.12, chY: -0.62, jut: 0.06, nod: 0.05, hipZ: 0.06 } }],
+    [1.77, { A: [0.21, 0.53, 0.36, -0.9, -0.25, FIST, 1, 0.1], B: DOWN_FIST, k: 0.95, s: { lean: 0.34, chX: 0.06, chY: -0.22, jut: 0.05 } }],
+    [1.88, { A: [0.18, 0.55, 0.60, -0.95, 0.05, FIST, 1, 0], B: DOWN_FIST, k: 1, s: { lean: 0.37, chX: 0.14, chY: -0.72, jut: 0.065, nod: 0.05, hipZ: 0.07 } }],
+    [2.75, { A: [0.19, 0.54, 0.57, -0.95, 0, FIST, 1, 0], B: DOWN_FIST, k: 1, s: { lean: 0.34, chX: 0.09, chY: -0.56, jut: 0.06, tilt: 0.06, hipZ: 0.06 } }],
+  ] },
+  planted: { // 一手撐在檯面上，另一手越過櫃檯指著你
+    A: [[0.23, 0.52, 0.30, -0.8, -0.25, FIST, 1, 0.1], [0.18, 0.55, 0.60, -0.95, 0.05, FIST, 1, 0]], B: [[0.25, 0.13, 0.44, -1.45, -0.75, OPEN, 0, 0.5], [0.25, 0.12, 0.45, -1.45, -0.8, OPEN, 0, 0.6]], desk: 1, aim: 1, hold: 0.6,
+    r: { lean: 0.28, chX: 0.06, chY: -0.12, jut: 0.03, sh: 0.02, hipZ: 0.04 }, s: { lean: 0.36, chX: 0.16, chY: -0.62, jut: 0.06, tilt: 0.05, sh: 0.025, hipZ: 0.06 }, z: 0.22 },
   slap: { // 手掌拍櫃檯
-    A: [[0.25, 0.70, 0.20, -1.2, -0.5, OPEN, 0, 0.35], [0.17, 0.12, 0.47, -1.45, -0.45, OPEN, 0, 0.25]], B: [[0.21, 0.13, 0.40, -1.4, -0.7, OPEN, 0, 0.3], [0.22, 0.12, 0.42, -1.4, -0.7, OPEN, 0, 0.4]], desk: 1, slow: 1,
-    r: { lean: 0.10, chX: -0.08, chY: 0.16, nod: -0.08, sh: 0.03 }, s: { lean: 0.24, chX: 0.12, chY: -0.12, jut: 0.05, nod: -0.16, sh: 0.02, hipZ: 0.05, lift: -0.012 }, z: 0.13 },
+    A: [[0.25, 0.70, 0.20, -1.2, -0.5, OPEN, 0, 0.35], [0.15, 0.12, 0.52, -1.5, -0.55, OPEN, 0, 0.25]], B: [[0.21, 0.13, 0.42, -1.4, -0.7, OPEN, 0, 0.3], [0.22, 0.12, 0.44, -1.4, -0.7, OPEN, 0, 0.4]], desk: 1, slow: 1, hold: 0.6,
+    r: { lean: 0.10, chX: -0.08, chY: 0.16, nod: -0.08, sh: 0.03 }, s: { lean: 0.38, chX: 0.14, chY: -0.18, jut: 0.05, nod: -0.16, sh: 0.02, hipZ: 0.06, lift: -0.012 }, z: 0.24 },
   slapHand: { // 沒有櫃檯：手背拍自己手心
     A: [[0.23, 0.56, 0.25, 0.9, -0.3, OPEN, 0, 0.2], [0.035, 0.335, 0.335, 1.35, 0.1, OPEN, 0, 0.2]], B: [[0.07, 0.28, 0.33, 1.45, -0.1, OPEN, 0, 0.1], [0.05, 0.27, 0.33, 1.45, -0.1, OPEN, 0, 0.1]], slow: 1,
     r: { lean: 0.04, chX: -0.03, nod: -0.07, sh: 0.02 }, s: { lean: 0.15, chX: 0.10, jut: 0.045, nod: 0.09 }, z: 0.05 },
@@ -175,8 +191,8 @@ const G = {
 };
 
 const MOODS = {
-  furious: { set: ['jab', 'slap', 'open', 'akimbo', 'chop', 'rage', 'crowd', 'pound', 'sleeves', 'turnback'], amp: 1.12, speed: 1.15, face: 'furious', tense: 1 },
-  angry: { set: ['jab', 'open', 'akimbo', 'chop', 'wag', 'wrist', 'fling', 'temple', 'count', 'crowd'], amp: 0.9, speed: 1, face: 'angry', tense: 0.5 },
+  furious: { set: ['jab', 'thrust', 'planted', 'slap', 'open', 'akimbo', 'chop', 'rage', 'crowd', 'pound', 'sleeves', 'turnback'], amp: 1.12, speed: 1.15, face: 'furious', tense: 1 },
+  angry: { set: ['jab', 'planted', 'open', 'akimbo', 'chop', 'wag', 'wrist', 'fling', 'temple', 'count', 'crowd'], amp: 0.9, speed: 1, face: 'angry', tense: 0.5 },
   complain: { set: ['half', 'crossed', 'neck', 'fling', 'count'], amp: 0.85, speed: 0.85, face: 'bored' },
   plead: { set: ['clasp', 'reach', 'heart', 'half'], amp: 0.95, speed: 0.9, face: 'sad' },
   smug: { set: ['chin', 'thumb', 'flick', 'half'], amp: 0.95, speed: 0.75, face: 'smug' },
@@ -189,7 +205,7 @@ const MOODS = {
 
 // 每種人的力度、節奏和偏好的招。like 裡的比較常出現，never 不會用
 const KINDS = {
-  uncle: { amp: 1.12, speed: 1, like: ['jab', 'slap', 'sleeves', 'akimbo'] },
+  uncle: { amp: 1.12, speed: 1, like: ['jab', 'thrust', 'slap', 'planted', 'sleeves'] },
   rich: { amp: 0.88, speed: 1.12, like: ['wrist', 'chop', 'wag', 'thumb'], never: ['sleeves', 'rage'] },
   office: { amp: 0.86, speed: 1.12, like: ['wrist', 'open', 'temple', 'pound'], never: ['sleeves'] },
   student: { amp: 0.72, speed: 0.95, like: ['open', 'fling', 'neck', 'half'], never: ['sleeves', 'akimbo'] },
@@ -197,7 +213,7 @@ const KINDS = {
   accountant: { amp: 0.8, speed: 1.15, like: ['count', 'chop', 'pound', 'wrist'], never: ['sleeves', 'rage'] },
   delivery: { amp: 0.95, speed: 1.2, like: ['wrist', 'open', 'turnback'] },
   rusher: { amp: 1, speed: 1.25, like: ['wrist', 'open', 'rage'] },
-  scam_victim: { amp: 0.85, speed: 0.9, like: ['heart', 'clasp', 'open'], never: ['sleeves', 'rage', 'slap', 'pound'] },
+  scam_victim: { amp: 0.85, speed: 0.9, like: ['heart', 'clasp', 'open'], never: ['sleeves', 'rage', 'slap', 'pound', 'thrust', 'planted'] },
   grandma: { amp: 0.7, speed: 0.72, like: ['count', 'half', 'heart'], never: ['sleeves', 'rage', 'slap', 'pound', 'turnback', 'akimbo'] },
   coworker: { amp: 0.85, speed: 0.9, like: ['akimbo', 'fling', 'flick', 'half'], never: ['sleeves', 'slap', 'pound'] },
   boss: { amp: 0.95, speed: 1.15, like: ['chop', 'jab', 'clasp'], never: ['sleeves', 'pound'] },
@@ -211,7 +227,7 @@ function styleOf(p) {
   const old = look.feature === 'elder' || look.build === 'elder';
   return (p._manner = {
     amp: base.amp * mix(0.9, 1.12, r) * (old ? 0.85 : 1), speed: base.speed * mix(0.92, 1.1, hash(r * 311)) * (old ? 0.82 : 1),
-    like: base.like, never: new Set([...(base.never ?? []), ...(old ? ['sleeves', 'rage', 'turnback', 'pound', 'slap'] : [])]),
+    like: base.like, never: new Set([...(base.never ?? []), ...(old ? ['sleeves', 'rage', 'turnback', 'pound', 'slap', 'thrust', 'planted'] : [])]),
     side: hash(r * 77) < 0.22 ? -1 : 1, old, seed: r,
   });
 }
@@ -305,6 +321,7 @@ export function baseAction(p) {
 export function perform(p, pose, dt, t) {
   const home = p.shift; let wantX = 0, wantZ = 0, wantYaw = 0;
   if (p._pointAt) p._pointAt.k = 0;
+  if (p._plant) p._plant[0] = p._plant[1] = 0;
   if (p._fall) { fall(p, pose); return; }
   const locked = LOCKED.test(p._action);
   let talk = p._talk;
@@ -331,23 +348,6 @@ export function perform(p, pose, dt, t) {
   if (Math.abs(home.x) + Math.abs(home.z) + Math.abs(home.yaw) < 1e-4) home.x = home.z = home.yaw = 0;
 }
 
-function endTalk(p, talk) {
-  if (p._talk === talk) p._talk = null;
-  p._show = null; p._cut = true; p._gaze = null;
-  if (p._face2) { p._face2 = null; p._refreshFace(); }
-}
-
-// 哪隻手沒空：拿手機、筆、咖啡、包包，或別的程式把東西放到他手上（掃把、玩具槍、麥克風）
-function busyHand(p, pose, i) {
-  const hand = p._model.arms[i].hand;
-  const kids = (hand.userData.kids ??= hand.children.length);
-  if (hand.children.length > kids) return true;
-  if (p.rig[i ? 'armR' : 'armL'].rotation.lengthSq() > 0.02) return true;
-  if (i) return pose.phone > 0.5 || pose.pen > 0.5 || pose.snack > 0.5 || pose.cup > 0.5 || p._carried.has('sack') || p._carried.has('drink');
-  return pose.ticket > 0.5 || p._carried.has('bag') || p._carried.has('umbrella') || p._carried.has('envelope') || p.has('tote') || p.has('files');
-}
-
-function choose(p, talk, left) {
 // 罵完氣還沒消：眼睛還瞪著、咬牙、胸口起伏、拳頭握著，兩三秒才慢慢退
 const COOLED = new Set(['happy', 'smug', 'sad', 'shocked', 'crying', 'dizzy', 'sleepy', 'forced_smile']);
 const shownFace = (p) => p._actionExpression ?? p._expression;
@@ -370,18 +370,35 @@ function cool(p, pose, dt, t, free) {
   arm(p, pose, 1, DOWN_FIST, k, false); arm(p, pose, -1, DOWN_FIST, k, false);
 }
 
+function endTalk(p, talk) {
+  if (p._talk === talk) p._talk = null;
+  p._show = null; p._cut = true; p._gaze = null;
+  if (p._face2) { p._face2 = null; p._refreshFace(); }
+  simmer(p, MOODS[talk.mood] ?? MOODS.neutral);
+}
+
+// 哪隻手沒空：拿手機、筆、咖啡、包包，或別的程式把東西放到他手上（掃把、玩具槍、麥克風）
+function busyHand(p, pose, i) {
+  const hand = p._model.arms[i].hand;
+  const kids = (hand.userData.kids ??= hand.children.length);
+  if (hand.children.length > kids) return true;
+  if (p.rig[i ? 'armR' : 'armL'].rotation.lengthSq() > 0.02) return true;
+  if (i) return pose.phone > 0.5 || pose.pen > 0.5 || pose.snack > 0.5 || pose.cup > 0.5 || p._carried.has('sack') || p._carried.has('drink');
+  return pose.ticket > 0.5 || p._carried.has('bag') || p._carried.has('umbrella') || p._carried.has('envelope') || p.has('tote') || p.has('files');
+}
+
+function choose(p, talk, left) {
   const mood = MOODS[talk.mood] ?? MOODS.neutral, me = styleOf(p);
   const sitting = p._pose.sit > 0.3, moving = p._walk.moving, desk = !!p._desk;
   const used = (p._used ??= []);
   let best = null, score = -1;
-  simmer(p, MOODS[talk.mood] ?? MOODS.neutral);
   for (let name of mood.set) {
     if (me.never.has(name)) continue;
     const g = G[name];
     if (g.desk && !desk) { if (name === 'slap') name = 'slapHand'; else continue; }
     if (g.once && (sitting || moving || left < g.once - 0.25 || talk.mute && name === 'turnback')) continue;
     if (sitting && /akimbo|sleeves/.test(name)) continue;
-    const s = rand() + (me.like.includes(name) ? 0.35 : 0) - (used.at(-1) === name ? 9 : used.includes(name) ? 0.55 : 0);
+    const s = rand() + (me.like.includes(name) ? 0.35 : 0) + (desk && /thrust|planted|^slap$/.test(name) ? 0.25 : 0) - (used.at(-1) === name ? 9 : used.includes(name) ? 0.55 : 0);
     if (s > score) { score = s; best = name; }
   }
   best ??= 'half';
@@ -416,12 +433,13 @@ function act(p, talk, pose, t) {
   if (!seg || talk.t > seg.until && nextBeat(talk) > 0.22 && talk.seconds - talk.t > 0.8) {
     const left = talk.seconds - talk.t, name = seg ? choose(p, talk, left) : (talk.first && !me.never.has(talk.first) && (G[talk.first].desk ? p._desk : true) && talk.first) || choose(p, talk, left);
     const g = G[name];
-    seg = talk.seg = { name, g, from: talk.t, until: talk.t + (g.once ?? mix(1.5, 2.7, rand()) / speed), side: g.side ?? me.side * (rand() < 0.14 ? -1 : 1) };
+    const wait = g.hit ? clamp(nextBeat(talk) - g.hit, 0, 0.6) : 0; // 編好的動作也對準下一個重音
+    seg = talk.seg = { name, g, from: talk.t + wait, until: talk.t + wait + (g.once ?? mix(1.5, 2.7, rand()) / speed), side: g.side ?? me.side * (rand() < 0.14 ? -1 : 1) };
     // 主要那隻手沒空就換另一隻
     if (busyHand(p, pose, seg.side > 0 ? 1 : 0) && !busyHand(p, pose, seg.side > 0 ? 0 : 1) && !g.book) seg.side *= -1;
     p._show = seg; p._cut = true;
   }
-  const { g, side } = seg, amp = me.amp * mood.amp * (pose.sit > 0.3 ? 0.8 : 1), at = talk.t - seg.from;
+  const { g, side } = seg, amp = me.amp * mood.amp * (pose.sit > 0.3 ? 0.8 : 1), at = Math.max(0, talk.t - seg.from);
   // 整句結束前慢慢放下
   const w = 1 - smooth((talk.t - talk.seconds + 0.05) / 0.5); // 開頭不用淡入，換招的差距由 cutPose 收
   const typing = p._action === 'sit_type' || p._action === 'sit_scroll';
@@ -436,14 +454,14 @@ function act(p, talk, pose, t) {
     const [ta, a] = keys[i], [tb, b] = keys[i + 1], e = smooth((u - ta) / (tb - ta));
     for (const key of [...CH, ...MIRRORED]) { const v = mix(a.s[key] ?? 0, b.s[key] ?? 0, e); if (v) put(key, MIRRORED.includes(key) ? v * side : v); }
     put('shoulder', mix(a.s.sh ?? 0, b.s.sh ?? 0, e));
-    for (const which of ['A', 'B']) { for (let k = 0; k < 8; k++) hand8[k] = mix(a[which][k], b[which][k], e); arm(p, pose, which === 'A' ? side : -side, hand8, w, typing); }
+    for (const which of ['A', 'B']) { for (let k = 0; k < 8; k++) hand8[k] = mix(a[which][k], b[which][k], e); const s = which === 'A' ? side : -side; if (g.aim && which === 'A') aim(p, eye, s, hand8, mix(a.k ?? 0, b.k ?? 0, e) * w); arm(p, pose, s, hand8, w, typing); }
     if (g.path) {
       let j = 0; while (j < g.path.length - 2 && g.path[j + 1][0] <= u) j++;
       const [t0, z0, y0] = g.path[j], [t1, z1, y1] = g.path[j + 1], k = smooth((u - t0) / (t1 - t0));
       move = [0, mix(z0, z1, k) * w, mix(y0, y1, k) * side * w];
     }
     if (g.look && u > g.look[0] && u < g.look[1]) p._gaze = ahead(p, move[2]); else p._gaze = eye;
-    if (g.z) move[1] = g.z * smooth((u - 1.15) / 0.5) * w;
+    if (g.z) move[1] = g.z * smooth((u - (g.zAt ?? 1.15)) / 0.4) * w;
     return move;
   }
 
@@ -468,8 +486,18 @@ function act(p, talk, pose, t) {
     const arc = 0.05 * Math.max(0, 1 - (2 * clamp(k) - 1) ** 2);
     hand8[0] += arc * 0.7 + calm; hand8[1] += arc * 0.4 + calm * 0.7 + shake; hand8[2] += shake;
     if (g.aim && which === 'A') aim(p, eye, s, hand8, g.aim * clamp(0.35 + k) * w);
+    if (g.desk && p._desk && !(which === 'A' && g.aim)) (p._plant ??= [0, 0])[s > 0 ? 1 : 0] = w * (which === 'A' ? smooth(k * 1.15) : 1) * (busyHand(p, pose, s > 0 ? 1 : 0) ? 0 : 1);
     arm(p, pose, s, hand8, w, typing);
   }
+  // 拍下去那一下：全身跟著一震
+  if (g.desk || g.slow) {
+    let hit = 9, power = 0; for (const b of talk.beats) if (b.t <= talk.t) { hit = talk.t - b.t; power = b.power; }
+    const J = Math.exp(-8 * hit) * Math.sin(46 * hit) * power;
+    put('nod', 0.11 * J); put('shoulder', 0.024 * J); put('lift', -0.014 * J); put('chX', 0.05 * J); put('tilt', 0.05 * J * side);
+  }
+  // 停頓的時候喘
+  talk.quiet = mix(talk.quiet ?? 0, p._mouthOpen > 0.04 || talk.mute ? 0 : 1, 0.12);
+  if (mood.tense) heave(p, pose, t, talk.quiet * mood.tense * w);
   if (g.book) pose.book = 1;
   // 找旁邊的人評理：出手那一下轉頭過去，其他時候瞪回來
   p._gaze = g.look && ka > 0.45 && w > 0.5 ? ahead(p, side * g.look) : eye;
@@ -489,15 +517,6 @@ function lookPoint(p, target) {
   if (target.getHeadPosition) return target._disposed ? null : target.getHeadPosition(look1);
   if (target.isVector3) return look1.copy(target).setY(target.y > 0.8 ? target.y : 1.6); // 腳底的座標也看得到臉
   const at = target.position ?? target.pos; // 相機、玩家
-  // 拍下去那一下：全身跟著一震
-  if (g.desk || g.slow) {
-    let hit = 9, power = 0; for (const b of talk.beats) if (b.t <= talk.t) { hit = talk.t - b.t; power = b.power; }
-    const J = Math.exp(-8 * hit) * Math.sin(46 * hit) * power;
-    put('nod', 0.11 * J); put('shoulder', 0.024 * J); put('lift', -0.014 * J); put('chX', 0.05 * J); put('tilt', 0.05 * J * side);
-  }
-  // 停頓的時候喘
-  talk.quiet = mix(talk.quiet ?? 0, p._mouthOpen > 0.04 || talk.mute ? 0 : 1, 0.12);
-  if (mood.tense) heave(p, pose, t, talk.quiet * mood.tense * w);
   return at ? look1.copy(at).setY(at.y > 0.8 ? at.y : 1.6) : Number.isFinite(target.x) ? look1.set(target.x, target.y > 0.8 ? target.y : 1.6, target.z) : null;
 }
 // 他自己前方偏 yaw 的地方
@@ -509,9 +528,28 @@ function aim(p, eye, side, h, k) {
   v1.copy(eye).applyMatrix4(inverse.copy(p._model.chest.matrixWorld).invert());
   v2.set(side * SHOULDER_X, SHOULDER_Y, 0); v1.sub(v2).normalize();
   if (v1.z < 0.2) return;
-  const at = (p._pointAt ??= { i: 0, k: 0, dir: new THREE.Vector3() }); at.i = side > 0 ? 1 : 0; at.k = k; at.dir.copy(v1);
-  const reach = Math.hypot(h[0] - SHOULDER_X, h[1] - v2.y, h[2]);
+  const at = (p._pointAt ??= { i: 0, k: 0, big: 0, reach: 0, dir: new THREE.Vector3(), eye: new THREE.Vector3() }); at.i = side > 0 ? 1 : 0; at.k = k; at.dir.copy(v1);
+  const reach = Math.hypot(Math.abs(h[0]) - SHOULDER_X, h[1] - v2.y, h[2]);
+  at.big = eye.distanceTo(p._last) < 3.2 ? 0.5 : 0; // 指到鏡頭前面：手跟著變大一點，像廣角鏡頭拍的
+  at.eye.copy(eye); at.reach = reach;
   h[0] = mix(h[0], side * (v2.x + v1.x * reach), k); h[1] = mix(h[1], v2.y + v1.y * reach, k); h[2] = mix(h[2], v1.z * reach, k);
+}
+
+// person.js 解手臂之前叫：身體這一格轉到哪裡已經知道了，照新的方向瞄（不然轉身的時候手指會慢一格）
+export function aimNow(p, i, target, shoulder) {
+  const at = p._pointAt, flat = p._plant?.[i];
+  if (flat > 0 && p._desk) { // 手掌拍在、撐在檯面上：對準檯面裡面 17 公分的地方，玩家才看得到
+    const b = p.barrier; v1.copy(target).applyMatrix4(p._model.chest.matrixWorld);
+    const go = 0.17 - (b.x * v1.x + b.z * v1.z - b.d);
+    const wide = b.z * (p._last.x - v1.x) - b.x * (p._last.z - v1.z) + (i ? 0.25 : -0.25); // 兩手分開，在身體兩側
+    v1.x += b.x * go + b.z * wide; v1.z += b.z * go - b.x * wide; v1.y = b.top + 0.032;
+    target.lerp(v1.applyMatrix4(p._desk), flat);
+  }
+  if (!at || at.i !== i || !(at.k > 0)) return;
+  if (!p._desk) p.group.updateMatrixWorld();
+  v1.copy(at.eye).applyMatrix4(p._desk ?? inverse.copy(p._model.chest.matrixWorld).invert()).sub(shoulder).normalize();
+  if (v1.z < 0.2) return;
+  at.dir.copy(v1); target.lerp(v2.copy(shoulder).addScaledVector(v1, at.reach), at.k);
 }
 
 function arm(p, pose, side, h, w, typing) {

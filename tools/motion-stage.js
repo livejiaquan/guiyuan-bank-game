@@ -25,7 +25,7 @@ export const MOODS = [
 ];
 // [情緒, 台詞, 男聲檔, 女聲檔]
 // 正在演的招式（performance.js 裡的名字）
-const SHOWN = { jab: '食指連點', slap: '拍櫃檯', slapHand: '手背拍掌心', open: '雙手一攤', akimbo: '叉腰逼近', chop: '手刀', rage: '握拳往下頓', crowd: '找旁人評理', pound: '拿存摺敲桌', sleeves: '捲袖子', turnback: '轉身又回頭', wag: '搖食指', wrist: '點手錶', fling: '甩手', temple: '指太陽穴', count: '一條條數', half: '單手一攤', crossed: '抱胸搖頭', neck: '摸後頸', clasp: '合掌', reach: '伸手', heart: '按胸口', chin: '抬下巴抱胸', thumb: '拇指比自己', flick: '手背掃開', front: '雙手交疊', offer: '請', guard: '雙手擋', clutch: '抓胸口', shaky: '發抖指', cup: '遮嘴湊近', glance: '左右張望', sly: '偷比旁邊', spread: '張開手', claps: '拍手', thumbup: '比讚', roll: '繞手腕／轉脖子', both: '比大小', peek: '伸頭看前面', look: '左右看', tap: '點腳尖', sigh: '嘆氣', nose: '抓鼻子', watch: '看錶', back: '手背後面', hips: '單手叉腰', jiggle: '抖腳', slump: '癱著', flinch: '縮一下', stagger: '踉蹌', hop: '抱腿單腳跳' };
+const SHOWN = { jab: '食指連點', thrust: '伸直指到臉前', planted: '撐桌指人', slap: '拍櫃檯', slapHand: '手背拍掌心', open: '雙手一攤', akimbo: '叉腰逼近', chop: '手刀', rage: '握拳往下頓', crowd: '找旁人評理', pound: '拿存摺敲桌', sleeves: '捲袖子', turnback: '轉身又回頭', wag: '搖食指', wrist: '點手錶', fling: '甩手', temple: '指太陽穴', count: '一條條數', half: '單手一攤', crossed: '抱胸搖頭', neck: '摸後頸', clasp: '合掌', reach: '伸手', heart: '按胸口', chin: '抬下巴抱胸', thumb: '拇指比自己', flick: '手背掃開', front: '雙手交疊', offer: '請', guard: '雙手擋', clutch: '抓胸口', shaky: '發抖指', cup: '遮嘴湊近', glance: '左右張望', sly: '偷比旁邊', spread: '張開手', claps: '拍手', thumbup: '比讚', roll: '繞手腕／轉脖子', both: '比大小', peek: '伸頭看前面', look: '左右看', tap: '點腳尖', sigh: '嘆氣', nose: '抓鼻子', watch: '看錶', back: '手背後面', hips: '單手叉腰', jiggle: '抖腳', slump: '癱著', flinch: '縮一下', stagger: '踉蹌', hop: '抱腿單腳跳' };
 const LINES = [
   ['furious', '叫你們經理出來！我今天跟你沒完！', 't_1kubmbw', 't_1jqkrm3'],
   ['furious', '你過來！我等快一個小時了你知道嗎？', 't_1s9yikz', 't_12t51mu'],
