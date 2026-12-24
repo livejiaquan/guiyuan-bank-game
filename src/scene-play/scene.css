@@ -52,7 +52,7 @@ body.touch #sceneSay kbd { display: none; }
 .bb.phone > i::before { border-top-color: #8fe3bd; }
 .bb.phone > i::after { border-top-color: #22302c; }
 /* 台語句：大字是國語，下面這行小字是台語原文 */
-.gloss { display: block; margin-top: 3px; font: 600 13px/1.3 var(--font); color: #55514a; }
+.gloss { position: relative; display: block; margin-top: 3px; font: 600 13px/1.3 var(--font); color: #55514a; }
 .bb.phone .gloss { color: #b9dccb; }
 .bb.v-shout .gloss { font-size: 14px; color: #4a1512; }
 /* 桌機：字跟著視窗變大，1920 寬時選項 23px、台詞 21px */
