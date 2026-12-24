@@ -84,6 +84,7 @@ export class Weapons {
 
   // 每一班重新來：收起來、彈匣補滿、彈孔清掉。抽屜開過一次之後就一直可以用 R 拿（不用每班再開）。
   rebind() {
+    if (this.view.parent !== this.s.camera) this.s.camera.add(this.view); // 總管整場只有一份：鏡頭上的武器被誰拿掉了，開班一定掛回來
     this.#equip(null, true);
     this.cd = 0; this.reloading = 0; this.lockT = 0; this.jamT = 0; this.kick = 0; this.swing = 0; this.raise = 0; this.trigger = false; this.shots = 0;
     for (const k of ORDER) if (WEAPONS[k].mag) this.ammo[k] = WEAPONS[k].mag;
