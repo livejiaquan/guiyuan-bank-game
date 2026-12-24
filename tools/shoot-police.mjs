@@ -28,14 +28,21 @@ const SETUP = (name) => {
   const fire = () => { W.debug('ready'); P.onAction('throw'); }, shoot = () => aimAt(() => target()?.person, 0.7, fire);
   const caught = until(() => s.phase === 'ended', null, 60);
   const cust = () => { s.debugArch('uncle', { who: '開計程車的大哥' }); return true; };
+  // 一直往離員警最遠的地方跑，每隔幾秒回頭丟一次
+  const flee = () => { const pts = [[7.4, -3.4], [4.6, -4.2], [6.8, -9.6], [0.5, -11.4], [-6.2, -9.6], [-6.4, -4], [-0.5, -4]]; let to = null, thr = 2.2, aim = 0; return (dt) => {
+    if ((thr -= dt) < 0 && cop() && !aim) aim = 0.45;
+    if (aim) { P.keys = {}; const u = cop(); look(u.g.x, u.g.z, 1.5, 0.35); if ((aim -= dt) <= 0) { aim = 0; thr = 3.5; P.onAction('throw'); } return false; }
+    if (!to || Math.hypot(to[0] - P.pos.x, to[1] - P.pos.z) < 0.6 || C.units.some((u) => Math.hypot(u.g.x - to[0], u.g.z - to[1]) < 1.8)) to = pts.map((p) => [p, Math.min(...C.units.map((u) => Math.hypot(u.g.x - p[0], u.g.z - p[1]) - 0.5 * Math.hypot(P.pos.x - p[0], P.pos.z - p[1])))]).sort((a, b) => b[1] - a[1])[0][0];
+    run(...to); return false; }; };
   B.plan = {
     warn: [cust, hold(1), aimAt(() => s.svc?.customer.person, 0.5, () => P.onAction('throw')), hold(1.6), () => { pol.call('report', { text: '有人報案，說 3 號丟客人', delay: 0 }); return true; }, until(() => pol.present, null, 12),
       until(() => pol.job?.leaving, () => { const o = pol.officers[0]; if (o) look(o.group.position.x, o.group.position.z, 1.45, 0.12); }, 24), hold(1.2),
       aimAt(() => target()?.person, 0.5, () => { P.onAction('throw'); pol.lastVisitMin = -99; pol.lastEsc = -99; }), hold(0.7), () => { if (!pol.chasing) { pol.struckPerson(); pol.strikes = 2; pol.incident({ who: '客人' }); } return true; }, hold(1.0, seeCop), () => run(-4.6, 1.3), hold(0.5, seeCop), () => run(1.5, 1.3), hold(60, seeCop)],
-    chase: [hold(0.8), () => { pol.level = 1; pol.strikes = 2; pol.pursue(2, '又對人動手'); return true; }, hold(3.4, () => look(0, -12, 1.4, 0.15)), aimAt(() => cop()?.p, 0.5, () => P.onAction('throw')), hold(0.3, seeCop), () => run(5.5, 1.2), () => run(8.38, 1.0), () => run(8.38, -1.5), hold(0.35, seeCop), aimAt(() => cop()?.p, 0.15, () => P.onAction('throw')), () => run(6.4, -4.2), () => run(4.8, -8.6), hold(60, seeCop)],
+    chase: [hold(0.6), () => { pol.level = 1; pol.strikes = 2; pol.pursue(2, '又對人動手'); return true; }, hold(1.6, () => look(0, -12, 1.4, 0.15)), () => run(7.4, 1.4), () => run(8.38, 1.1), () => run(8.38, -1.15), () => run(7.2, -1.5), () => run(6.2, -4.2), aimAt(() => cop()?.p, 0.25, () => P.onAction('throw')), flee()],
     gun: [cust, () => { W.debug('equip', 'pistol'); return true; }, shoot(), hold(0.7), shoot(), hold(0.7), shoot(), hold(1.4), () => { A.debug('eta', 0.6); return true; }, until(() => C.inside, () => look(0, -12, 1.4, 0.15), 14), until(() => C.warned, seeCop, 14), hold(1.1, seeCop), () => { C.btn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return true; }, hold(60, seeCop)],
     shot: [cust, () => { W.debug('equip', 'pistol'); return true; }, shoot(), hold(1), shoot(), hold(1), () => { A.debug('eta', 0.4); return true; }, until(() => C.warned, seeCop, 20), hold(0.6, seeCop), aimAt(() => cop()?.p, 0.4, fire), hold(60, seeCop)],
-    hide: [cust, () => { W.debug('equip', 'pistol'); return true; }, shoot(), hold(0.6), shoot(), hold(1.2), () => { A.debug('eta', 0.5); return true; }, hold(0.8, () => look(0, -12, 1.4)), () => { W.debug('equip', null); return run(6.5, 3.1); }, hold(0.35, () => look(6.6, 4.4, 1.15, 0.4)), () => { W.use({ id: 'wp:hide:vault' }); return true; },
+    hide: [cust, () => { W.debug('equip', 'pistol'); return true; }, shoot(), hold(0.6), shoot(), hold(1.2), () => { A.debug('eta', 0.5); return true; }, hold(0.8, () => look(0, -12, 1.4)), () => { W.debug('equip', null); return run(6.5, 3.1); }, hold(0.35, () => look(6.6, 4.4, 1.15, 0.4)), () => { const R = Math.random; Math.random = () => 0.5 + R() * 0.5; W.use({ id: 'wp:hide:vault' }); return true; }, // 錄影用：亂數固定在沒被找到、珮珮姐沒講的那一邊
+     
       until(() => C.units.length && C.units.every((u) => ['leave', 'post'].includes(u.st)), () => { P.yaw = C.hidden ? C.hidden.yaw + Math.sin(B.t * 0.5) * 0.3 : P.yaw; }, 50), hold(6), () => { P.keys = { w: true }; return !C.hidden; }, hold(3.2, () => { stop(); look(1.3, -12, 1.4, 0.1); })],
     room: [() => { document.getElementById('chill').checked = true; s.bossAway = true; pol.pursue(2, '又對人動手'); return true; }, until(() => C.act, seeCop, 20), until(() => C.locked, null, 20), until(() => !C.locked, () => look(-6.2, 1.5, 1.4, 0.05), 30), hold(1)],
   }[name];

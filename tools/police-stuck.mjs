@@ -69,11 +69,11 @@ const RUN = async (cs) => {
   else if (cs.sp === 'assist') { const c = s.debugArch('scam_victim', {}); if (c && s.svc) { pol.calls.push({ type: 'assist', svc: s.svc, at: s.minutes }); pol.holdSvc = s.svc; } go(12); kill(cs.n); eta(); }
   else if (cs.sp === 'robber') { s.absurd.begin('robber'); go(20, () => s.absurd.find('robber')?.officers?.length); go(6); kill(cs.n); }
   else if (cs.sp === 'flee') { // 繞著櫃檯一直跑：真的用跑的（碰撞、速度都照遊戲），沿路丟東西
-    kill(2); eta(); const pts = [[-4.6, 1.5], [3.5, 1.5], [7.6, 1.5], [8.38, -2], [4.5, -4.2], [6.8, -9.5], [0, -11.5], [-6.5, -9.5], [-6, -4], [0, -4]]; let to = null, re = 0, thr = 0; free = true;
+    kill(2); eta(); const pts = [[-4.6, 1.5], [3.5, 1.5], [7.6, 1.5], [7, -2], [4.5, -4.2], [6.8, -9.5], [0, -11.5], [-6.5, -9.5], [-6, -4], [0, -4]]; let to = null, re = 0, thr = 0; free = true;
     spot = () => { // 每半秒挑一個離員警最遠的地方跑；櫃檯內外要走員工通道
       const cops = (pol.chase?.units ?? []).filter((u) => !['down', 'leave'].includes(u.st) && u.g.z > -13), far = ([x, z]) => Math.min(9, ...cops.map((u) => Math.hypot(u.g.x - x, u.g.z - z)));
       if (!to || T > re || Math.hypot(to[0] - P.pos.x, to[1] - P.pos.z) < 0.5) { re = T + 1.2; to = pts.map((p) => [p, far(p) - 0.25 * Math.hypot(p[0] - P.pos.x, p[1] - P.pos.z)]).sort((a, b) => b[1] - a[1])[0][0]; }
-      let [x, z] = to; if ((z > 0) !== (P.pos.z > 0)) { if (Math.abs(P.pos.x - 8.38) > 0.2) { x = 8.38; z = P.pos.z > 0 ? 1.0 : -1.7; } else x = 8.38; }
+      let [x, z] = to; if ((z > 0) !== (P.pos.z > 0)) { if (Math.abs(P.pos.x - 8.38) > 0.2) { x = 8.38; z = P.pos.z > 0 ? 1.0 : -1.25; } else x = 8.38; }
       P.yaw = Math.atan2(-(x - P.pos.x), -(z - P.pos.z)); P.keys = P.enabled ? { w: true } : {}; if (T > thr && P.enabled && cops.length) { thr = T + 3; const c = cops[0].g, y = P.yaw; P.yaw = Math.atan2(-(c.x - P.pos.x), -(c.z - P.pos.z)); P.onAction('throw'); P.yaw = y; } return null; };
   } else if (cs.sp.startsWith('hide')) { // 三個地方輪流躲：每次都躲到他們撤，出來等下一趟
     kill(2); eta(); const keys = ['vault', 'pantry', 'desk']; let i = 0; free = true; W.debug('equip', null);
