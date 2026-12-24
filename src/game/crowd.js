@@ -207,6 +207,7 @@ export class Crowd {
     this.branch = branch;
     this.events = events;
     this.list = [];
+    this.timers = []; // { t, fn }
     this.nextNumber = 101;
     this.calledNumber = 100;
     this.colliders = branch.colliders.filter((c) => c.maxZ < -0.6); // 大廳裡的障礙物
@@ -239,7 +240,9 @@ export class Crowd {
 
   #freeSeat(c) {
     const free = this.branch.anchors.seats.filter((s) => !s.taken);
-    const seat = free.length ? free[Math.floor(Math.random() * free.length)] : { pos: new THREE.Vector3((Math.random() - 0.5) * 10, 0, -3.6 - Math.random() * 1.5), face: 0, taken: null };
+    const spot = () => new THREE.Vector3((Math.random() - 0.5) * 10, 0, -3.6 - Math.random() * 1.5);
+    const seat = free.length ? free[Math.floor(Math.random() * free.length)] : { pos: spot(), face: 0, taken: null };
+    if (!free.length) for (let i = 0; i < 30 && this.colliders.some((k) => boxDist(seat.pos, k) < 0.4); i++) seat.pos = spot(); // 臨時站位不要落在紅龍、家具上，不然永遠走不到
     seat.taken = c; c.seat = seat;
     return seat;
   }
@@ -363,12 +366,12 @@ export class Crowd {
     c.path = []; c.onArrive = null; // 還在走去座位的人也停下來，不然走到了會變回「等候中」又被叫號
     const a = this.branch.anchors;
     c.idleAfter = 'idle';
-    setTimeout(() => {
+    this.timers.push({ t: dazed ? 1.3 : 0.5, fn: () => { // 跟著遊戲時間走，暫停就停
       if (c.dead) return; // 正要走的時候倒下了
       c.speed = dazed ? 0.8 : angry ? 1.9 : 1.3;
       c.goTo([...this.#wayOut(c.pos), a.entrance, a.outside, new THREE.Vector3((Math.random() < 0.5 ? -1 : 1) * 14, 0, -19)], () => this.remove(c));
       c.state = 'leaving_out';
-    }, dazed ? 1300 : 500);
+    } });
   }
 
   // 從窗口回去坐著，重新等號（對手戲收場用）
@@ -436,8 +439,21 @@ export class Crowd {
     this.list = this.list.filter((x) => x !== c);
   }
 
+  // 走不動 4 秒：跳過這個點；已經是最後一個點就當作到了
+  #unstick(c, dt) {
+    if (!c.path.length || c.abOwner || !['entering', 'visitor', 'waiting'].includes(c.state)) { c.stillT = 0; return; }
+    c.stillAt ??= c.pos.clone();
+    if (c.pos.distanceTo(c.stillAt) > 0.12 || c.person._fall) { c.stillAt.copy(c.pos); c.stillT = 0; return; }
+    if ((c.stillT = (c.stillT ?? 0) + dt) < 4) return;
+    c.stillT = 0; c.path.shift();
+    if (c.path.length) return;
+    c.person.setAction(c.idleAfter ?? 'idle');
+    const cb = c.onArrive; c.onArrive = null; cb?.(c);
+  }
+
   update(dt, t) {
-    for (const c of this.list) c.update(dt, t);
+    for (const q of [...this.timers]) if ((q.t -= dt) <= 0) { this.timers.splice(this.timers.indexOf(q), 1); q.fn(); }
+    for (const c of this.list) { c.update(dt, t); this.#unstick(c, dt); }
     // 大門感應：有人靠近就開
     const near = this.list.some((c) => Math.abs(c.pos.z + 14) < 2.2 && Math.abs(c.pos.x) < 2.6) || !!this.doorWatch?.(); // doorWatch：不在人群名單裡的人（警察、外場的人）也會讓門打開
     const d = this.branch.doors;

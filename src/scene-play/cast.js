@@ -121,7 +121,7 @@ export class Kin {
       const s = this.s, npc = this.play.def.cast.phone, look = lookOf(npc);
       this.c = s.crowd.visitor(npc.look.arch, { who: npc.name, look });
       this.c.speed = 1.9; this.c.pos.set(1.2, 0, -15.5);
-      const a = s.branch.anchors; this.c.goTo([a.entrance, ...s.crowd.route(a.entrance, new THREE.Vector3(1.5, 0, -5.2))], () => { this.c.face(0); this.c.person.setAction('idle'); });
+      const a = s.branch.anchors; this.c.goTo([a.entrance, ...s2(s, { pos: a.entrance }, new THREE.Vector3(1.5, 0, -5.2))], () => { this.c.face(0); this.c.person.setAction('idle'); });
     }
     if (this.shows.has(id) && !this.near) {
       this.near = true;

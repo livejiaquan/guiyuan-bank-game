@@ -254,6 +254,9 @@ export class Shift {
     this.lunch = new Lunch(this, { pick: (kind, mesh, name) => this.#pick(kind, mesh, name) });
   }
 
+  // 過幾毫秒做一件事。跟著遊戲時間走，暫停就停（不要用 setTimeout）
+  #after(fn, ms) { this.afterTimers.push({ t: ms / 1000, fn }); }
+
   // ---------- 每幀 ----------
   update(rawDt, t) {
     if (this.pendingSnap && this.pendingSnap.t > 0) this.pendingSnap.t -= rawDt;
@@ -353,7 +356,7 @@ export class Shift {
     this.player.playHands('press');
     if (!c) return;
     this.#leds();
-    setTimeout(() => this.voice.say({ key: `call_${c.number}`, name: '叫號廣播', text: `來賓，A${c.number}號，請到，3號櫃檯。`, display: `來賓 A${c.number} 號，請到 3 號櫃檯` }), 900);
+    this.#after(() => this.voice.say({ key: `call_${c.number}`, name: '叫號廣播', text: `來賓，A${c.number}號，請到，3號櫃檯。`, display: `來賓 A${c.number} 號，請到 3 號櫃檯` }), 900);
     if (this.s.served === 0 && !this.tutorialPicked) {
       // 第一位當教學：步驟少、不是需要保護的客人
       this.tutorialPicked = true;
@@ -556,7 +559,7 @@ export class Shift {
     this.svc = null;
     if (this.held && this.held.kind !== 'ticket') this.#drop(); // 客人走了，手上的印章／存摺放回桌上
     const old = this.dynamic; this.dynamic = [];
-    setTimeout(() => this.#clearItems(old), 600); // 只清這位客人的東西，不會誤刪下一位的單據
+    this.#after(() => this.#clearItems(old), 600); // 只清這位客人的東西，不會誤刪下一位的單據
     if (!stay) this.crowd.leave(svc.customer, { angry, dazed });
     this.hud.task(null);
     this.hud.stats(this.s);
@@ -982,7 +985,7 @@ export class Shift {
     if (!svc?.arrived) return null;
     if (this.held && this.held.kind !== 'ticket') this.#drop();
     const old = this.dynamic; this.dynamic = [];
-    setTimeout(() => this.#clearItems(old), 500);
+    this.#after(() => this.#clearItems(old), 500);
     this.svc = null;
     this.hud.task(null);
     return svc.customer;
@@ -1070,12 +1073,12 @@ export class Shift {
     const cm = this.branch.anchors.countingMachine;
     const origin = cm.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.3, 0));
     this.audio.play('counting_machine_overdrive', { at: origin });
-    setTimeout(() => this.audio.play('paper_flutter', { at: origin }), 900);
+    this.#after(() => this.audio.play('paper_flutter', { at: origin }), 900);
     this.money.burst(origin, 2.4);
     this.player.playHands('count', 1.2);
     this.#scheduleSnap('點鈔機超頻狂噴千鈔下錢雨', 0.45);
-    for (const c of this.crowd.list) if (c.state === 'waiting') { c.person.setAction('cheer'); c.person.setExpression('happy'); setTimeout(() => c.person.setAction(c.idleAction), 4000); }
-    setTimeout(() => this.audio.play('crowd_cheer'), 700);
+    for (const c of this.crowd.list) if (c.state === 'waiting') { c.person.setAction('cheer'); c.person.setExpression('happy'); this.#after(() => c.person.setAction(c.idleAction), 4000); }
+    this.#after(() => this.audio.play('crowd_cheer'), 700);
     const svc = this.svc;
     if (svc?.arrived) {
       const c = svc.customer;
@@ -1145,9 +1148,9 @@ export class Shift {
       if (kind === 'orange') return makeOrangeBag();
       const t = makeTicket(); t.scale.setScalar(1.6); return t;
     };
-    if (kind === 'stamp') setTimeout(() => { this.branch.anchors.stamp.visible = true; }, 2500);
-    if (kind === 'reject_stamp') setTimeout(() => { this.branch.anchors.rejectStamp.visible = true; }, 2500);
-    if (kind === 'bento') setTimeout(() => { if (this.branch.anchors.bento) this.branch.anchors.bento.visible = true; }, 3500);
+    if (kind === 'stamp') this.#after(() => { this.branch.anchors.stamp.visible = true; }, 2500);
+    if (kind === 'reject_stamp') this.#after(() => { this.branch.anchors.rejectStamp.visible = true; }, 2500);
+    if (kind === 'bento') this.#after(() => { if (this.branch.anchors.bento) this.branch.anchors.bento.visible = true; }, 3500);
     if (kind !== 'ticket') this.#clearHeld();
     const dir = this.player.forward();
     let aim = null;
@@ -1262,11 +1265,11 @@ export class Shift {
       this.voice.say({ group: 'boss_summoned', person: this.boss, name: '林襄理' });
       if (e.protected) {
         this.#applyFx({ boss: 2, san: 4 });
-        setTimeout(() => { if (this.svc === svc) this.#finishProfessional(); this.#bossReturn(1500); }, 4200);
+        this.#after(() => { if (this.svc === svc) this.#finishProfessional(); this.#bossReturn(1500); }, 4200);
         return;
       }
       this.ledger.log('boss_summon', `A${c.number} 要找主管，按鈴把襄理叫出來擋`, { who: `A${c.number}`, boss: 1 });
-      setTimeout(() => { if (this.svc === svc) this.#endService({ angry: true }); this.#bossReturn(2000); }, 4200);
+      this.#after(() => { if (this.svc === svc) this.#endService({ angry: true }); this.#bossReturn(2000); }, 4200);
     }, 'idle');
   }
 
@@ -1294,7 +1297,7 @@ export class Shift {
         // 還沒三點半就拉鐵門：大廳的人怎麼反應、襄理和警衛怎麼說，都在反應那邊；第二次更糟
         const repeat = (this.earlyGates = (this.earlyGates ?? 0) + 1) > 1;
         this.react.onGateEarly(repeat);
-        setTimeout(() => { if (this.phase === 'shift' && g.state.open < 0.5) this.#gate(); }, repeat ? 4000 : 6500);
+        this.#after(() => { if (this.phase === 'shift' && g.state.open < 0.5) this.#gate(); }, repeat ? 4000 : 6500);
       }
     }
   }
@@ -1329,7 +1332,7 @@ export class Shift {
       this.police.struckPerson();
       this.police.call('report', { who, text: '有人報案說銀行鐵捲門壓到人' });
     }
-    setTimeout(() => this.crowd.remove(c), 5000);
+    this.#after(() => this.crowd.remove(c), 5000);
   }
 
   // ---------- 同事與主管 ----------
@@ -1440,14 +1443,14 @@ export class Shift {
     c.person.setAction('run');
     c.onArrive = () => { c.state = 'waiting'; c.person.setAction('idle'); };
     this.voice.say({ group: 'rusher', speaker: 'young', person: c.person, name: '15:29 衝刺哥', at: c.pos });
-    setTimeout(() => this.voice.say({ name: '警衛阿龍', text: '欸欸欸，對面有人衝過來了！', person: this.guard, interrupt: false }), 2600);
+    this.#after(() => this.voice.say({ name: '警衛阿龍', text: '欸欸欸，對面有人衝過來了！', person: this.guard, interrupt: false }), 2600);
   }
 
   #closeShop() {
     this.phase = 'closing';
     this.hud.clock(CLOSE, true);
     this.voice.say({ group: 'guard_gate', person: this.guard, name: '警衛阿龍' });
-    if (this.branch.anchors.gate.state.open > 0.5) setTimeout(() => this.#gate(), 1500);
+    if (this.branch.anchors.gate.state.open > 0.5) this.#after(() => this.#gate(), 1500);
     // 還在等的人：衝刺哥進來了就讓他當最後一位，其他人散場
     for (const c of [...this.crowd.list]) {
       if (c === this.rusher && !c.flattened && c.pos.z > -13) continue;
@@ -1455,7 +1458,7 @@ export class Shift {
       if (c.state === 'waiting' || c.state === 'entering') { c.person.setExpression('angry'); this.crowd.leave(c, { angry: true }); }
     }
     if (this.rusher && !this.rusher.flattened && this.rusher.pos.z > -13 && !this.svc) {
-      setTimeout(() => { if (!this.svc) this.#callNext(); }, 2500);
+      this.#after(() => { if (!this.svc) this.#callNext(); }, 2500);
     }
     this.closingT = 4;
   }
@@ -1476,7 +1479,7 @@ export class Shift {
       this.hud.toast('帳平了', '', 2600);
       this.voice.say({ name: '珮珮姐', text: '蛤？你今天帳一次就平了喔？', person: this.coworker, key: null });
       this.hud.task(null);
-      setTimeout(() => this.#end(this.#judge()), 2500);
+      this.#after(() => this.#end(this.#judge()), 2500);
       return;
     }
     this.auditT = 75;
@@ -1513,7 +1516,7 @@ export class Shift {
     this.voice.say({ name: '珮珮姐', text: '帳差一塊喔，你慢慢找，我先下班囉～', person: this.coworker, key: null });
     // 珮珮姐下班
     const w = new Walker(this.coworker); this.coworkerWalker = w;
-    setTimeout(() => w.go([new THREE.Vector3(-3, 0, 2.2), new THREE.Vector3(6, 0, 2.6), new THREE.Vector3(8.6, 0, 2.6)], () => { this.coworker.group.visible = false; }), 2500);
+    this.#after(() => w.go([new THREE.Vector3(-3, 0, 2.2), new THREE.Vector3(6, 0, 2.6), new THREE.Vector3(8.6, 0, 2.6)], () => { this.coworker.group.visible = false; }), 2500);
     // 一半機率：那 1 元長腳在大廳亂跑（mayhem/coinrun.js）
     if (this.coinRuns ?? Math.random() < 0.5) {
       this.coin = this.react.mayhem.runCoin?.(() => this.#foundCoin());
@@ -1573,7 +1576,7 @@ export class Shift {
     this.scene.remove(this.coin.mesh);
     this.coin = null;
     this.hud.task(null);
-    setTimeout(() => this.#end(this.#judge()), 2200);
+    this.#after(() => this.#end(this.#judge()), 2200);
   }
 
   // 結局只看今天真的發生的事
@@ -1884,7 +1887,7 @@ export class Shift {
     const old = er;
     this.errand = null;
     this.refreshTargets();
-    setTimeout(() => this.#clearErrand(old), 2600);
+    this.#after(() => this.#clearErrand(old), 2600);
   }
 
   #hitErrand(dir) {

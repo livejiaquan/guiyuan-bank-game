@@ -78,7 +78,7 @@ function startShift() {
   crowd?.list.forEach((c) => crowd.remove(c));
   crowd = new Crowd(scene, branch, deck);
   shift?.sceneplay?.abort();
-  if (shift) { for (const p of [shift.coworker, shift.boss, shift.guard]) scene.remove(p.group); shift.dropStaff(); }
+  if (shift) { for (const p of [shift.coworker, shift.boss, shift.guard]) { scene.remove(p.group); p.dispose(); } scene.remove(shift.ring); shift.ring.material.map.dispose(); for (const o of shift.dynamic) scene.remove(o); /* 桌上的東西、抓帳沒找到的 1 元 */ shift.dropStaff(); }
   shift = new Shift({ startTalk: talk.startTalk, scene, camera, branch, player, crowd, deck, audio, voice, hud, projectiles, money });
   shift.onStaticChange = refreshShadows;
   refreshShadows();
@@ -93,7 +93,8 @@ function startShift() {
 
 function pause() {
   if (state !== 'play') return;
-  state = 'paused';
+  player.onAction?.('useRelease'); // 按著的動作先放開，暫停中收不到放開鍵
+  state = 'paused'; player.enabled = false; // 暫停時按鍵、滑鼠都不作用
   hud.view('paused');
   document.exitPointerLock?.();
   hud.panel(`<h1>暫停</h1>
@@ -103,7 +104,7 @@ function pause() {
   document.getElementById('toMenu').onclick = () => location.reload();
 }
 function resume() {
-  state = 'play'; hud.view('play');
+  state = 'play'; player.enabled = true; hud.view('play');
   if (!player.isTouch && !params.has('shot')) Promise.resolve(canvas.requestPointerLock?.()).catch(() => {});
 }
 
@@ -119,7 +120,8 @@ function onEnd(key, s) {
 }
 
 // 標題畫面按鈕
-document.getElementById('begin').onclick = begin;
+let starting = null; // 載入中再點一次不會開出兩班
+document.getElementById('begin').onclick = () => { starting ??= begin().finally(() => { starting = null; }); };
 document.getElementById('howto').onclick = () => {
   hud.view('ending');
   hud.panel(hud.howtoHtml() + '<div class="row"><button class="ghost" id="closePanel">返回</button></div>');

@@ -67,8 +67,11 @@ export class Director {
     return null;
   }
 
-  // 話還在排隊、人已經走了或倒了
-  #gone(o) { return o.gone?.() || (o.person && !o.cut && this.s.crowd.list.some((c) => c.dead && c.person === o.person)); }
+  // 話還在排隊、人已經不在場景裡或倒了（倒下的人不在 crowd.list，要看收屍那邊的名單）；cut 是倒下那一刻的最後一句
+  #gone(o) {
+    const p = o.person;
+    return o.gone?.() || (p?.group && !p.group.parent) || (p && !o.cut && !!this.s.react?.mayhem?.weapons?.after?.corpses.some((c) => c.p === p));
+  }
 
   // 被打到踉蹌、倒地（mayhem/bodies.js 呼叫）：講到一半的話斷掉，站穩了才開得了口。流程和警察的話等一下重講
   hurt(person, sec) {

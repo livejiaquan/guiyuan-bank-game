@@ -1,0 +1,561 @@
+// 亂玩測試：機器人照「壞玩家」劇本想辦法把遊戲玩壞，每一格都檢查不變條件，找卡住、當掉、邏輯矛盾。
+//   node tools/chaos-test.mjs [網址]                    全部跑一遍（要先 npx vite --port 5460）
+//   --only=名字,名字    只跑幾個劇本（可以寫開頭，例如 --only=absurd）
+//   --seed=7            指定亂數種子；--seeds=1,2,3 每個劇本各跑幾個種子
+//   --part=1/2          整套切兩半，兩個終端機平行跑
+//   --jobs=2            同時開幾頁；--cap=120 單一劇本最多跑幾秒真實時間
+//   --list 列出劇本；--trace 印出機器人每個動作；--shot=資料夾 出問題當下存截圖；--json=檔案 存完整結果
+//   --selftest          故意把遊戲弄壞（SABOTAGE），確認每一種檢查真的抓得到（也可以加 --part）
+// 怎麼重現：同一個 --only 和 --seed 會走一樣的路。做法是把時間、計時器、亂數、聲音全部換成跟著遊戲時間走的版本：
+//   setTimeout 跟著遊戲秒數倒數（不然快轉時「5 秒後移除」會變成好幾分鐘後）、每一格重新設定亂數種子、
+//   AudioContext 換成只記帳的假貨（數得到還在播的聲音和循環音，也看得到音量有沒有還回來）。
+// 說明和已知問題在 docs/chaos/README.md。
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { chromium } from 'playwright-core';
+
+const argv = process.argv.slice(2), opt = Object.fromEntries(argv.filter((a) => a.startsWith('--')).map((a) => { const [k, ...v] = a.slice(2).split('='); return [k, v.join('=') || true]; }));
+const base = argv.find((a) => !a.startsWith('--')) ?? 'http://127.0.0.1:5460/';
+const CAP = +(opt.cap ?? 120) * 1000, JOBS = +(opt.jobs ?? 2);
+
+// ---------- 載入前：把時間、亂數、聲音換掉 ----------
+const BEFORE = (seed) => {
+  // 亂數：每一格重新設種子，這樣就算某一格多抽了幾次，後面也不會整個走樣
+  let a = seed | 0;
+  Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  window.__reseed = (k) => { a = Math.imul(seed + 1, 0x9e3779b1) ^ Math.imul(k + 1, 0x85ebca6b); Math.random(); };
+  window.requestAnimationFrame = () => 0; // 畫面不自己跑，由測試一格一格推
+  // 計時器：開始測試（on）之後跟著遊戲時間走
+  const real = { set: window.setTimeout.bind(window), clear: window.clearTimeout.bind(window), si: window.setInterval.bind(window), ci: window.clearInterval.bind(window) };
+  const T = window.__time = { on: false, now: 0, list: new Map(), id: 1e6, real,
+    run(dt) { this.now += dt * 1000; for (const [id, q] of [...this.list].sort((x, y) => x[1].at - y[1].at)) { if (q.at > this.now || !this.list.has(id)) continue; if (q.every) q.at = this.now + q.every; else this.list.delete(id); q.fn(...q.args); } } };
+  // 時鐘：載入時固定，開始測試之後跟著遊戲時間走（按住點鈔機、人物動作的亂數都看它）
+  const now = performance.now.bind(performance), day = 1766563200000 + seed * 1000;
+  T.wall = now; performance.now = () => (T.on ? 1e5 + T.now : now()); Date.now = () => day + (T.on ? T.now : 0); window.__actSeed = seed;
+  window.setTimeout = (fn, ms = 0, ...args) => { if (!T.on || typeof fn !== 'function') return real.set(fn, ms, ...args); T.list.set(++T.id, { fn, args, at: T.now + ms }); return T.id; };
+  window.setInterval = (fn, ms = 0, ...args) => { if (!T.on) return real.si(fn, ms, ...args); T.list.set(++T.id, { fn, args, at: T.now + ms, every: Math.max(1, ms) }); return T.id; };
+  window.clearTimeout = window.clearInterval = (id) => { if (!T.list.delete(id)) { real.clear(id); real.ci(id); } };
+  // 監聽器：連玩幾班不該越掛越多
+  window.__listeners = 0;
+  for (const o of [window, document]) { const add = o.addEventListener.bind(o), rm = o.removeEventListener.bind(o); o.addEventListener = (t, f, q) => { window.__listeners++; q?.signal?.addEventListener('abort', () => window.__listeners--); add(t, f, q); }; o.removeEventListener = (t, f, q) => { window.__listeners--; rm(t, f, q); }; }
+  // 聲音：只記帳不出聲
+  const A = window.__audio = { live: new Set(), gains: [], clock: () => T.now / 1000 };
+  class Param { constructor(v = 0) { this._v = v; } get value() { return this._v; } set value(v) { this._v = v; } setValueAtTime(v) { this._v = v; return this; } linearRampToValueAtTime(v) { this._v = v; return this; } exponentialRampToValueAtTime(v) { this._v = v; return this; } setTargetAtTime(v) { this._v = v; return this; } cancelScheduledValues() { return this; } cancelAndHoldAtTime() { return this; } setValueCurveAtTime(c) { this._v = c[c.length - 1]; return this; } }
+  class Node_ {
+    constructor() { for (const k of ['gain', 'frequency', 'Q', 'detune', 'playbackRate', 'positionX', 'positionY', 'positionZ', 'threshold', 'knee', 'ratio', 'attack', 'release', 'pan', 'delayTime', 'offset']) this[k] = new Param(/gain|playbackRate/.test(k) ? 1 : 0); this.fftSize = 2048; }
+    connect(n) { return n; } disconnect() {} setPosition() {} setOrientation() {} getFloatTimeDomainData(d) { d.fill(0); } getByteTimeDomainData(d) { d.fill(128); } getByteFrequencyData(d) { d.fill(0); }
+    start(at = 0, off = 0) { this.end = this.loop ? Infinity : A.clock() + Math.max(0.05, (this.buffer?.duration ?? 0.3) - (off || 0)); A.live.add(this); }
+    stop(at) { if (this.end === undefined) return; this.end = Math.min(this.end, at ?? A.clock()); }
+  }
+  class Ctx {
+    constructor() { this.state = 'running'; this.sampleRate = 44100; this.destination = new Node_(); this.listener = new Node_(); for (const k of ['forwardX', 'forwardY', 'forwardZ', 'upX', 'upY', 'upZ']) this.listener[k] = new Param(); }
+    get currentTime() { return A.clock(); } resume() { return Promise.resolve(); } suspend() { return Promise.resolve(); } close() { return Promise.resolve(); }
+    createGain() { const n = new Node_(); if (A.gains.length < 9) A.gains.push(n); return n; } // 前 9 個是主要音軌（sfx.js 的 #connectBuses）
+    createBuffer(c, n, r) { return new AudioBuffer({ numberOfChannels: c, length: Math.max(1, n), sampleRate: r }); }
+    decodeAudioData(b) { return Promise.resolve(new AudioBuffer({ length: Math.max(1, Math.round(8000 * (b.seconds ?? 1))), sampleRate: 8000 })); }
+  }
+  for (const k of ['BufferSource', 'Analyser', 'Panner', 'StereoPanner', 'BiquadFilter', 'DynamicsCompressor', 'Oscillator', 'Delay', 'Convolver', 'ConstantSource', 'WaveShaper']) Ctx.prototype[`create${k}`] = () => new Node_();
+  window.AudioContext = window.webkitAudioContext = Ctx;
+  A.tick = () => { const t = A.clock(); for (const n of A.live) if (n.end <= t) { A.live.delete(n); n.onended?.(); } };
+  // 音檔不真的抓；其他資料抓過一次就記著，之後馬上拿得到（不然快轉時抓一個檔要好幾遊戲秒）
+  const real_ = window.fetch.bind(window), memo = new Map();
+  window.fetch = async (u, o) => {
+    const s = String(u?.url ?? u); if (/\.(mp3|ogg|wav|m4a)(\?|$)/.test(s)) return { ok: true, status: 200, arrayBuffer: async () => ({ seconds: 1.5 }) };
+    if (!/\.json(\?|$)/.test(s)) return real_(u, o);
+    if (!memo.has(s)) { const r = await real_(u, o); memo.set(s, { ok: r.ok, status: r.status, type: r.headers.get('content-type') ?? '', text: await r.text() }); }
+    const m = memo.get(s); return { ok: m.ok, status: m.status, headers: { get: () => m.type }, text: async () => m.text, json: async () => JSON.parse(m.text) };
+  };
+  try { Object.defineProperty(window, 'speechSynthesis', { value: undefined, configurable: true }); } catch { /* 沒有就算了 */ }
+};
+
+// ---------- 載入後：機器人、檢查、劇本（整段在瀏覽器裡跑） ----------
+const INSIDE = () => {
+  const DT = 1 / 20, SECMIN = 6.6, CLOSE = 15 * 60 + 30;
+  const g = window.__game, T = window.__time, A = window.__audio, V = g.player.pos.constructor;
+  const rng = ((a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; })(window.__seed * 7919 + 13); // 機器人自己的亂數，跟遊戲分開
+  const rnd = (a, b) => a + rng() * (b - a), pick = (l) => l[Math.floor(rng() * l.length)];
+  const chan = new MessageChannel(); let wake = null; chan.port1.onmessage = () => wake?.();
+  const flush = () => new Promise((r) => { wake = r; chan.port2.postMessage(0); });
+  const xz = (v) => `${v.x.toFixed(1)},${v.z.toFixed(1)}`;
+  class Stop extends Error {}
+
+  const C = window.C = {
+    g, V, rng, rnd, pick, t: 0, k: 0, bad: new Map(), did: {}, log: [], samples: [], deadline: Infinity, sabotage: null, shift1: null, lastT: 0, trackers: new Map(), since: {}, says: [],
+    get s() { return g.shift; }, get P() { return g.player; }, get W() { return g.shift.react.mayhem.weapons; }, get D() { return g.shift.react.mayhem.weapons.after; },
+    clock() { const m = this.s.minutes; return `${Math.floor(m / 60)}:${String(Math.floor(m % 60)).padStart(2, '0')}`; },
+    note(what) { this.log.push(`${this.t.toFixed(1)}s ${this.clock()} ${what}`); if (window.__trace) console.log(`TRACE ${this.log.at(-1)}`); if (this.log.length > 400) this.log.splice(0, 200); },
+    // 劇本真的有做到那件事才算數（不然「沒有問題」可能只是什麼都沒發生）
+    ok(what, yes = true) { this.did[what] = (this.did[what] ?? 0) + (yes ? 1 : 0); this.note(`${yes ? '●' : '○'} ${what}`); return yes; },
+    // 記一個問題。level：3 嚴重、2 一般、1 小。同一種只留第一次，之後只加次數
+    fail(level, key, text) {
+      const o = this.bad.get(key); if (o) { o.n++; o.last = +this.t.toFixed(1); return; }
+      const s = this.s, w = this.s?.svc;
+      this.bad.set(key, { level, key, text, n: 1, t: +this.t.toFixed(1), last: +this.t.toFixed(1), at: `${this.clock()} ${s.phase}`, recent: this.log.slice(-6), scene: { svc: w ? `A${w.customer.number} ${w.customer.state}${w.arrived ? '' : '（還沒到）'}` : null, cops: this.D.cops.state, police: s.police.job?.type ?? null, officers: s.police.officers.length, bodies: this.D.corpses.length, cart: this.D.job?.state ?? null, play: s.sceneplay ? `${s.sceneplay.def.id}/${s.sceneplay.phase}` : null, absurd: s.absurd?.active.map((e) => e.name).join() || null, boss: s.bossState, player: xz(this.P.pos) } });
+      if (window.__trace) console.log(`TRACE ✗ ${key}：${text}`);
+      if (window.__shot && this.bad.size <= 12) { try { g.scene.updateMatrixWorld(); g.camera.updateMatrixWorld(); g.renderer.render(g.scene, g.camera); this.bad.get(key).img = g.renderer.domElement.toDataURL('image/jpeg', 0.8); } catch { /* 沒拍到就算了 */ } }
+    },
+
+    // ---------- 推時間 ----------
+    async run(sec, tick) {
+      for (let n = Math.max(1, Math.round(sec / DT)); n > 0; n--) {
+        if (T.wall() > this.deadline) throw new Stop('時間用完');
+        this.k++; if (g.state() !== 'paused') this.t += DT; /* 暫停的時間不算進任何「幾秒內」 */ window.__reseed(this.k);
+        const s0 = this.s, m0 = s0.minutes, a0 = s0.auditT, p0 = s0.phase;
+        try { this.broken?.(); /* 自我測試：故意弄壞 */ T.run(DT); g.advance(DT, DT); g.audio.update?.(DT); A.tick(); } catch (e) { this.fail(3, `js:${e.message}`, `JS 錯誤：${e.message}　${(e.stack ?? '').split('\n').slice(1, 4).map((l) => l.trim().replace(/\(?https?:\/\/[^/]+\//, '').replace(/\?[^:]*/, '')).join(' ← ')}`); }
+        await flush();
+        this.watch(s0 === this.s, m0, a0, p0);
+        if (tick?.()) return true;
+      }
+      return false;
+    },
+    async until(f, sec) { if (f()) return true; return this.run(sec, f); },
+
+    // ---------- 不變條件 ----------
+    // held(鍵, 條件)：條件連續成立幾秒
+    held(key, on) { if (!on) { delete this.since[key]; return 0; } this.since[key] ??= this.t; return this.t - this.since[key]; },
+    who(c) { return c.label || (c.event?.who ? `A${c.number} ${c.event.who}` : `A${c.number}`); },
+    watch(same, m0, a0, p0) {
+      const s = this.s, P = this.P, cam = g.camera, st = g.state(), D = this.D, pol = s.police;
+      if (st === 'paused') return;
+      // 1 時間有在走
+      if (same && st === 'play') {
+        if (this.held('clock', s.phase === 'shift' && s.minutes <= m0) > 5) this.fail(3, 'time:clock', '時鐘停住超過 5 秒');
+        if (this.held('audit', s.phase === 'audit' && p0 === 'audit' && s.auditT !== undefined && !(s.auditT < a0)) > 8) this.fail(3, 'time:audit', '抓帳倒數停住超過 8 秒');
+        if (this.held('closing', s.phase === 'closing') > 150) this.fail(3, 'time:closing', `打烊後 150 秒還沒進抓帳：${s.svc ? `窗口還卡著 ${this.who(s.svc.customer)}（${s.svc.customer.state}）` : '窗口沒有人'}`);
+        if (this.held('auditlong', s.phase === 'audit') > 110) this.fail(3, 'time:auditlong', '抓帳超過 110 秒還沒結束');
+      }
+      if (this.held('ended', s.phase === 'ended' && st !== 'ending') > 6) this.fail(3, 'end:none', '已經下班超過 6 秒，結局畫面沒出來');
+      // 2 玩家和鏡頭
+      if (st === 'play' && s.phase !== 'ended') {
+        const inScene = !!s.sceneplay, ride = !!s.absurd?.rocket?.riding;
+        if (this.held('enabled', !P.enabled) > 1) this.fail(3, 'player:disabled', '玩家的操作被關掉超過 1 秒，沒有還回來');
+        if (![P.pos.x, P.pos.y, P.pos.z, P.yaw, P.pitch, cam.position.x, cam.position.y, cam.position.z].every(Number.isFinite)) this.fail(3, 'player:nan', '玩家或鏡頭的位置變成 NaN');
+        const calm = !inScene && !ride;
+        if (this.held('fov', calm && cam.userData.fovOverride !== undefined) > 3) this.fail(2, 'cam:fov', `鏡頭視野沒還回來（停在 ${cam.fov.toFixed(0)}）`);
+        if (this.held('far', calm && Math.hypot(cam.position.x - P.pos.x, cam.position.z - P.pos.z) > 0.8) > 3) this.fail(2, 'cam:far', `鏡頭離玩家 ${Math.hypot(cam.position.x - P.pos.x, cam.position.z - P.pos.z).toFixed(1)} 公尺`);
+        if (this.held('mix', calm && (g.audio.sceneMix ?? [1, 1]).some((x) => x !== 1)) > 3) this.fail(2, 'vol:scene', `對手戲演完，環境音和音效沒還回來（${g.audio.sceneMix}）`);
+        if (this.held('cls', calm && (document.body.classList.contains('in-scene') || !!document.getElementById('sceneSay'))) > 3) this.fail(2, 'cam:ui', '對手戲演完，選項或上下黑邊還留在畫面上');
+        if (this.held('hold', calm && !!s.director.hold) > 3) this.fail(2, 'talk:hold', '對手戲演完，說話權沒還回來，其他人都不能開口');
+        if (this.held('slow', s.timeScale < 1) > 8) this.fail(2, 'cam:slow', '慢動作超過 8 秒');
+        if (this.held('scene', !!s.sceneplay) > 200) this.fail(3, 'scene:long', `對手戲 ${s.sceneplay?.def.id} 演了 200 秒還沒收（${s.sceneplay?.phase}）`);
+      }
+      // 3 叫號：40 秒內要走到，不然要有替代流程（換人、業務結掉）
+      const w = s.svc;
+      if (this.held('call', !!w && !w.arrived && st === 'play') > 40 && this.callOf === w) this.fail(3, 'call:walk', `叫了號 40 秒人還沒到：${this.who(w.customer)}，狀態 ${w.customer.state}，在 ${xz(w.customer.pos)}，還有 ${w.customer.path?.length ?? 0} 段路`);
+      if (this.callOf !== w) { this.callOf = w; delete this.since.call; }
+      if (w && this.held('ghost', w.arrived && !s.crowd.list.includes(w.customer)) > 3) this.fail(3, 'call:ghost', `窗口的業務還開著，但客人 ${this.who(w.customer)} 已經不在場`);
+      if (w?.customer.dead && this.held('deadsvc', true) > 3) this.fail(3, 'call:dead', '窗口的客人已經倒下，業務還沒結掉'); else if (!w?.customer.dead) delete this.since.deadsvc;
+      // 4 員警：到場 100 秒內要有結果（走人或帶走）；說會到就要到
+      if (this.held('cop', pol.officers.length > 0 && pol.present && s.phase !== 'ended') > (pol.job?.type === 'patrol' ? 130 : 100)) this.fail(3, 'cop:stay', `員警在場超過 ${pol.job?.type === 'patrol' ? 130 : 100} 秒沒有結果（${pol.job?.type ?? '沒有工作'}，在 ${pol.officers.map((o) => xz(o.group.position)).join(' / ')}）`);
+      if (this.held('copwalk', pol.officers.length > 0 && !pol.present && s.phase !== 'ended') > 40) this.fail(3, 'cop:door', `員警進場 40 秒還沒進到門裡（${xz(pol.officers[0].group.position)}）`);
+      if (this.held('copjob', !!pol.job && !pol.officers.length && s.phase !== 'ended') > 40) this.fail(3, 'cop:nobody', `派出所的事（${pol.job?.type}）掛著 40 秒，但一個員警都沒有`);
+      if (this.held('arrest', pol.holding && s.phase !== 'ended') > 20) this.fail(3, 'cop:arrest', '員警說要帶走玩家，20 秒後還沒帶走');
+      if (D.cops.state !== 'coming') this.dueAt = null; else if (pol.present && this.dueAt != null) this.dueAt = D.clock; /* 別件事的員警在場：等他辦完才開始算 */ else if (D.clock >= D.cops.eta - DT * 2) this.dueAt ??= D.clock; // 派出所在忙時遊戲會一直把 eta 往後延 3 秒，所以記第一次該到的時間
+      if (s.phase === 'shift' && this.dueAt != null && D.clock - this.dueAt > 45) this.fail(3, 'cop:late', `報案後預定到場時間過了 45 秒，員警還沒來（派出所正在忙：${pol.job?.type ?? '沒有'}）`);
+      if (this.held('onsite', D.cops.state === 'onsite' && !pol.officers.length && s.phase === 'shift') > 15) this.fail(3, 'cop:state', '員警已經不在，殺人報案那邊還停在「在場」，之後不會再有人來');
+      // 5 倒下的人
+      for (const c of D.corpses) {
+        const q = c.p.group.position, o = c.cw ??= { t: this.t, x: q.x, z: q.z, at: this.t };
+        if (c.state !== 'floor' || c.vel || c.shoved === this.k /* 零錢推車頂開的，是設計 */ || D.drag === c || this.t - o.t < 6) { o.x = q.x; o.z = q.z; if (c.state !== 'floor') o.at = this.t; } else if (Math.hypot(q.x - o.x, q.z - o.z) > 0.6 && !c.movedByBot) { this.fail(2, 'dead:walk', `倒下的 ${c.who} 自己移動了 ${Math.hypot(q.x - o.x, q.z - o.z).toFixed(1)} 公尺`); o.x = q.x; o.z = q.z; }
+        if (/^(walk|run)$/.test(c.p.action ?? '') && this.t - o.t > 6) this.fail(2, 'dead:anim', `倒下的 ${c.who} 還在做走路動作`);
+        if (Math.abs(q.y) > 1.2 && c.state === 'floor' && !c.vel) this.fail(1, 'dead:float', `倒下的 ${c.who} 浮在 ${q.y.toFixed(1)} 公尺`);
+        const n = c.c; if (n && !n.abOwner && !c.fragileSeen) { c.fragileSeen = true; if (n.event?.protected || /阿嬤|阿公|阿伯|抱小孩|移工/.test(`${n.event?.who ?? ''}`)) this.fail(3, 'dead:fragile', `受保護的客人倒下了：${n.event?.who}`); }
+      }
+      // 6 每個人待在同一個狀態多久（每半秒看一次）
+      if (this.k % 10 === 0) this.people();
+      if (this.k % 200 === 0) this.count();
+    },
+    LIMIT: { entering: 75, called: 45, leaving: 8, leaving_out: 60, visitor: 150, w2: 170, ab_scene: 200, outside: 60 },
+    // 目標點是不是落在家具或紅龍的碰撞框裡（客人身體半徑 0.3，這種點永遠走不到）
+    blocked(q) { const b = q && g.branch.colliders.find((k) => q.x > k.minX - 0.3 && q.x < k.maxX + 0.3 && q.z > k.minZ - 0.3 && q.z < k.maxZ + 0.3); return b ? `，那一點壓在${g.branch.stanchions?.colliders?.includes(b) ? '紅龍' : '家具'}上（x ${b.minX.toFixed(1)}～${b.maxX.toFixed(1)}、z ${b.minZ.toFixed(1)}～${b.maxZ.toFixed(1)}）` : ''; },
+    people() {
+      const s = this.s, B = s.react.mayhem.bodies, seen = new Set(), all = [];
+      for (const c of s.crowd.list) all.push([c, c.person, this.who(c), c.state, c.path?.length > 0, this.LIMIT[c.state]]);
+      if (!s.bossAway) all.push([s.boss, s.boss, '林襄理', `襄理:${s.bossState}`, false, s.bossState === 'office' ? 0 : 150]);
+      all.push([s.guard, s.guard, '警衛阿龍', `警衛:${this.D.job ? `收屍/${this.D.job.state}` : s.react.guardBusy ? '忙' : '站崗'}`, false, this.D.job ? 60 : s.react.guardBusy ? 150 : 0]);
+      s.police.officers.forEach((o, i) => all.push([o, o, `員警${i + 1}`, `員警:${s.police.job?.type ?? '沒事做'}`, false, s.police.job ? 0 : 30]));
+      for (const [key, person, name, state, walking, limit] of all) {
+        seen.add(key);
+        const q = person.group.position, busy = B?.busy(person), o = this.trackers.get(key);
+        if (![q.x, q.y, q.z].every(Number.isFinite)) { this.fail(3, `npc:nan`, `${name} 的位置變成 NaN（${state}）`); continue; }
+        if (!o || o.state !== state) { this.trackers.set(key, { state, t: this.t, x: q.x, z: q.z, moved: this.t }); continue; }
+        if (Math.hypot(q.x - o.x, q.z - o.z) > 0.25 || busy || !walking) { o.x = q.x; o.z = q.z; o.moved = this.t; }
+        const kind = state.replace(/^.*:/, ''), live = s.phase === 'shift' || s.phase === 'closing';
+        if (live && walking && this.t - o.moved > 15) this.fail(2, `npc:walk:${kind}`, `${name} 走路走不動 15 秒：狀態 ${state}，在 ${xz(q)}，下一點 ${key.path?.[0] ? xz(key.path[0]) : '無'}${this.blocked(key.path?.[0])}`);
+        if (live && limit && this.t - o.t > limit && !(walking && this.t - o.moved > 15)) /* 走不動的上面已經報了 */ this.fail(state === 'called' ? 3 : 2, `npc:state:${state}`, `${name} 停在同一個狀態超過 ${limit} 秒：${state}，在 ${xz(q)}${key.path ? `，還有 ${key.path.length} 段路` : ''}`);
+        if (live && state === 'at_window' && s.svc?.customer !== key && this.t - Math.max(o.t, this.svcEnd ?? 0) > 20) this.fail(2, 'npc:window', `${name} 站在窗口 20 秒，但已經沒有他的業務，在 ${xz(q)}`);
+        if (Math.abs(q.x) > 40 || q.z > 12 || q.z < -45 || q.y < -1.5) this.fail(2, 'npc:out', `${name} 跑到場外 ${xz(q)}（${state}）`);
+      }
+      if (s.svc) this.svcEnd = this.t;
+      for (const k of this.trackers.keys()) if (!seen.has(k)) this.trackers.delete(k);
+      // 場景裡有人，但沒有任何系統在管他
+      const known = new Set([s.boss, s.coworker, s.guard, s.trainee?.person, ...s.crowd.list.map((c) => c.person), ...s.police.officers, ...this.D.corpses.map((c) => c.p), ...(s.absurd?.actors ?? []), s.police.mule?.walker.person, s.peipei.delivery?.person /* 送飲料的 */, s.errand?.npc?.person ?? s.errand?.npc].filter(Boolean).map((p) => p.group));
+      for (const o of g.scene.children) if (o.isGroup && o.userData.chaosPerson && o.visible && !known.has(o)) { o.userData.lost ??= this.t; if (this.t - o.userData.lost > 20) this.fail(2, `npc:orphan`, `場景裡有一個人沒有系統在管：${o.userData.chaosPerson}，在 ${xz(o.position)}`); } else if (o.userData.lost) delete o.userData.lost;
+    },
+    count() {
+      const s = this.s; let objs = 0, ppl = 0;
+      const persons = new Set(g.scene.children.filter((o) => o.userData.chaosPerson));
+      for (const top of g.scene.children) { if (persons.has(top)) { ppl++; continue; } top.traverse(() => objs++); }
+      const live = [...A.live], q = { t: this.t, phase: s.phase, objs, ppl, crowd: s.crowd.list.length, thrown: s.projectiles.list.length, bodies: this.D.corpses.length, tiles: g.scene.children.length, live: live.length, loops: live.filter((n) => n.loop).length, dom: document.getElementsByTagName('*').length, timers: T.list.size, talkq: s.director.q.length, listeners: window.__listeners, hits: g.branch.interact.length, walls: g.branch.colliders.length };
+      this.samples.push(q);
+      if (q.crowd > 24) this.fail(2, 'count:crowd', `場內客人 ${q.crowd} 位，超過 24`);
+      if (q.thrown > 100) this.fail(2, 'count:thrown', `場上丟出去的東西 ${q.thrown} 個，超過 100`);
+      if (q.live > 45) this.fail(2, 'count:audio', `同時在播的聲音 ${q.live} 個，超過 45（循環音 ${q.loops}）`);
+      if (q.timers > 80) this.fail(2, 'count:timers', `還沒到的計時器 ${q.timers} 個，超過 80`);
+      // 整班一直往上長：最近 12 次（兩分鐘）每次都不減，而且多了四成以上
+      const L = this.samples.slice(-12).filter((x) => x.phase === s.phase);
+      for (const [k, name, min] of [['objs', '場景物件（不算人）', 150], ['live', '在播的聲音', 12], ['dom', '網頁元素', 150], ['hits', '點得到的東西', 40], ['listeners', '監聽器', 20], ['loops', '循環音', 6]]) if (L.length === 12 && L.every((x, i) => !i || x[k] >= L[i - 1][k]) && L[11][k] - L[0][k] > min && L[11][k] > L[0][k] * 1.4) this.fail(2, `count:grow:${k}`, `${name}兩分鐘內只增不減：${L[0][k]} → ${L[11][k]}`);
+    },
+
+    // ---------- 機器人的手 ----------
+    look(q) { const P = this.P, dx = q.x - P.pos.x, dz = q.z - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(q.y - 1.62, Math.max(0.05, Math.hypot(dx, dz))); },
+    head(p) { return p.getHeadPosition(new V()); },
+    desk() { this.P.pos.set(0, 0, 1.05); },
+    // 一步一步走：按住 W、一直轉向下一個點，會被櫃檯、家具、紅龍擋住（跟真的玩家一樣）。to 可以是會動的目標；走 6 秒沒前進就是被夾住
+    async walk(to, near = 0.3, sec = 45) {
+      const P = this.P, nav = this.nav ??= await import('/src/scene/nav.js'), { STAFF_PASS } = this.br ??= await import('/src/scene/branch.js');
+      const end = this.t + sec; let last = P.pos.clone(), still = 0, there = false; this.key('w', false);
+      while (this.t < end && this.playing() && !this.s.sceneplay?.on) {
+        const q = typeof to === 'function' ? to() : to; if (!q) break;
+        if (!q.via && Math.hypot(q.x - P.pos.x, q.z - P.pos.z) < near) { there = true; break; }
+        const n = nav.routeTo(g.branch.colliders, STAFF_PASS, P.pos, new V(q.x, 0, q.z)); P.yaw = Math.atan2(-(n.x - P.pos.x), -(n.z - P.pos.z)); P.pitch = 0;
+        await this.run(DT);
+        if (Math.hypot(P.pos.x - last.x, P.pos.z - last.z) > 0.15) { last = P.pos.clone(); still = 0; }
+        else if (P.enabled && (still += DT) > 6) {
+          if (g.branch.colliders.some((c) => q.x > c.minX - 0.28 && q.x < c.maxX + 0.28 && q.z > c.minZ - 0.28 && q.z < c.maxZ + 0.28)) break; // 目標坐在椅子上、點在家具裡，本來就走不進去：走到旁邊就好
+          this.fail(2, 'player:walk', `玩家用走的走不過去：卡在 ${xz(P.pos)}，要去 ${xz(q)}`); break; }
+      }
+      dispatchEvent(new KeyboardEvent('keyup', { key: 'w' })); this.steps = (this.steps ?? 0) + 1; return there;
+    },
+    key(k, up = true) { dispatchEvent(new KeyboardEvent('keydown', { key: k })); if (up) dispatchEvent(new KeyboardEvent('keyup', { key: k })); },
+    equip(k) { this.W.debug('equip', k); },
+    // 對著一個人開一下。站到他旁邊再瞄頭
+    async shoot(person, weapon = 'pistol', move = true) {
+      const P = this.P, q = person.group.position;
+      if (this.W.cur !== weapon) this.equip(weapon);
+      if (move && this.feet) await this.walk(() => q, 1.5, 30);
+      else if (move) { if (q.z > 0.6) P.pos.set(q.x + 0.9, 0, Math.min(2.6, q.z + 0.9)); else P.pos.set(Math.max(-8, Math.min(8, q.x + pick([-0.9, 0.9]))), 0, Math.max(-13, Math.min(-1.4, q.z + 0.9))); }
+      this.look(this.head(person)); await this.run(DT); this.look(this.head(person)); this.W.debug('ready'); P.onAction('throw'); P.onAction('useRelease'); await this.run(0.1);
+    },
+    alive(f = () => true) { return this.s.crowd.list.filter((c) => !c.dead && c.state !== 'outside' && c.state !== 'leaving_out' && !this.D.protects({ kind: 'customer', customer: c, person: c.person }) && f(c)); },
+    // 把一位客人打到倒。回傳有沒有倒
+    async kill(c, weapon) { if (!c) return false; for (let i = 0; i < 5 && !c.dead && this.s.crowd.list.includes(c) && this.playing(); i++) await this.shoot(c.person, weapon ?? pick(['pistol', 'pistol', 'shotgun'])); return !!c.dead; },
+    async massacre(n = 99, f) { let k = 0; for (const c of this.alive(f).slice(0, n)) if (await this.kill(c)) k++; return k; },
+    fireAir() { this.equip('pistol'); this.look({ x: this.P.pos.x, y: 3, z: this.P.pos.z - 4 }); this.W.debug('ready'); this.P.onAction('throw'); },
+    playing() { return g.state() === 'play' && this.s.phase !== 'ended'; },
+    // 照提示辦業務：一次做一個動作
+    async work() {
+      const s = this.s, P = this.P;
+      if (this.W.cur) this.equip(null);
+      if (s.sceneplay?.on) { if (s.sceneplay.phase === 'choose' && s.sceneplay.think > 0.4) s.sceneplay.pick(Math.floor(rng() * (s.sceneplay.node.choices?.length ?? 1))); return this.run(0.5); }
+      if (s.phase === 'audit' || s.phase === 'closing' && !s.svc) return this.run(1);
+      const t = P.autoTarget, w = s.svc;
+      if (!t || (w && !w.arrived) || (!w && !s.crowd.waiting.length && !s.errand)) return this.run(0.5);
+      if (this.feet) { if (!await this.walk(() => P.autoTarget?.pos)) return this.run(0.5); if (P.autoTarget?.look) this.look(P.autoTarget.look); }
+      else for (let h = 0, q = t; h < 16 && q; h++, q = P.autoTarget) { const d = Math.hypot(q.pos.x - P.pos.x, q.pos.z - P.pos.z); P.pos.x = q.pos.x; P.pos.z = q.pos.z; if (d < 0.3) break; await this.run(Math.min(3, d / 2.6)); }
+      if (t.look && !this.feet) this.look(t.look);
+      await this.run(DT); const id = s.hover?.id;
+      const called = !s.svc && s.crowd.waiting.length > 0 && id === 'call' && s.phase === 'shift' && !s.sceneplay;
+      P.onAction('use'); if (id === 'counter_machine' || id === 'cash') P.onAction('useRelease');
+      if (called) { this.noCall = s.svc ? 0 : (this.noCall ?? 0) + 1; if (this.noCall >= 6) this.fail(3, 'call:dead-button', `有 ${s.crowd.waiting.length} 個人在等，連按 6 次叫號都沒有人被叫到`); }
+      return this.run(1.4);
+    },
+    async workFor(sec) { const end = this.t + sec; while (this.t < end && this.playing()) await this.work(); },
+    // 等窗口有一位站好的客人
+    async customer(sec = 60) { const end = this.t + sec; while (this.t < end && this.playing() && !this.s.svc?.arrived) await this.work(); return this.s.svc?.arrived ? this.s.svc.customer : null; },
+    // 能不能走動：四個方向各走一下，走完放回原位
+    async probe() {
+      const P = this.P, s = this.s; if (!this.playing() || s.sceneplay || s.absurd?.rocket?.riding || D_busy()) return;
+      const keep = P.pos.clone(), yaw = P.yaw; let best = 0;
+      for (const k of ['w', 's', 'a', 'd']) { P.pos.copy(keep); this.key(k, false); await this.run(0.3); dispatchEvent(new KeyboardEvent('keyup', { key: k })); if (!this.playing()) return; best = Math.max(best, Math.hypot(P.pos.x - keep.x, P.pos.z - keep.z)); if (best > 0.3) break; }
+      P.pos.copy(keep); P.yaw = yaw; this.probes = (this.probes ?? 0) + 1;
+      if (best < 0.1) this.fail(3, 'player:stuck', `玩家在 ${xz(keep)} 四個方向都走不動`);
+      function D_busy() { return !!C.D.drag; }
+    },
+    // 開演一段對手戲（先把窗口清出來）。回傳正在演的那一段
+    async scene(id) {
+      const s = this.s; let out = null;
+      for (let i = 0; i < 8 && !s.sceneplay?.on && this.playing(); i++) {
+        if (s.svc?.arrived && !s.sceneplay) s.react.k.endService({});
+        if (!s.sceneplay) s.playScene(id, { place: true }).then((r) => { out = r; });
+        await this.until(() => s.sceneplay?.on || (out && out !== 'busy'), 40); if (out && out !== 'busy') break; out = null;
+      }
+      return s.sceneplay?.on ? s.sceneplay : null;
+    },
+    async event(name) { const s = this.s; if (s.absurd.find(name)) return s.absurd.find(name); s.absurd.cue(name); await this.run(1); return s.absurd.find(name); },
+    // 讓員警因為殺人報案馬上到場
+    async police(sec = 60) { this.D.debug('eta', 0); return this.until(() => this.s.police.present || this.s.phase === 'ended', sec).then(() => this.s.police.present); },
+    jump(min) { this.s.minutes = Math.max(this.s.minutes, min); this.note(`時間跳到 ${this.clock()}`); },
+    // 剩下的時間照常上班到結局；走不到就是問題
+    async finish({ idle = false } = {}) {
+      const left = (CLOSE - Math.min(CLOSE, this.s.minutes)) * SECMIN + 300, end = this.t + left; let n = 0;
+      while (g.state() !== 'ending' && this.t < end) { if (idle || !this.playing()) await this.run(1); else await this.work(); if (++n % 25 === 0 && !idle) await this.probe(); }
+      if (g.state() !== 'ending') this.fail(3, 'end:never', `走不到結局：停在 ${this.clock()} ${this.s.phase}`);
+      else { await this.run(1); this.ending = g.ending; if (!g.ending || !document.querySelector('#panel')?.innerText.trim()) this.fail(3, 'end:blank', `結局畫面是空的（${g.ending}）`); if (this.s.police.holding && g.ending !== 'arrested') this.fail(2, 'end:mismatch', `員警正要帶走玩家，結局卻是 ${g.ending}`); }
+    },
+    // 目前的家當：連玩幾班比對用
+    stock() { this.count(); const q = this.samples.at(-1); g.scene.updateMatrixWorld(); g.renderer.render(g.scene, g.camera); const m = g.renderer.info.memory; return { ...q, geo: m.geometries, tex: m.textures }; },
+    async again() { document.getElementById('again')?.click(); await this.run(0.1); await window.__ready(); this.since = {}; this.trackers.clear(); await this.run(3); },
+  };
+
+  // 零錢推車會把躺在路上的人頂開：記下來，不算「自己移動」
+  const shove = C.D.shove; C.D.shove = function (...a) { const at = this.corpses.map((c) => c.p.group.position.clone()); shove.apply(this, a); this.corpses.forEach((c, i) => { if (c.p.group.position.distanceTo(at[i]) > 1e-4) c.shoved = C.k; }); };
+  // 死人不會講話：每一句出聲時看是誰講的（倒下那一刻的臨終抱怨 cut 不算）
+  const voice = g.shift.voice, play = voice.play;
+  voice.play = function (o) {
+    const c = o.person && C.D.corpses.find((x) => x.p === o.person); if (c && !o.cut) C.fail(2, 'dead:talk', `倒下的 ${c.who} 又開口：「${o.text ?? o.key}」`);
+    if (o.person?.group && !o.person.group.parent) C.fail(1, 'talk:gone', `已經不在場的人還在講話：${o.name}「${o.text ?? o.key}」`);
+    return play.call(this, o);
+  };
+  // 標記誰是「人」：外型都從同一個類別來，加進場景時留記號
+  const Person = Object.getPrototypeOf(g.shift.guard), upd = Person.update;
+  Person.update = function (...a) { this.group.userData.chaosPerson ??= this.group.name || '人'; return upd.apply(this, a); };
+  const err = console.error; console.error = (...a) => { C.fail(3, `js:${a.map((x) => x?.message ?? x).join(' ').slice(0, 120)}`, `程式自己接住的錯誤：${a.map((x) => x?.stack?.split('\n').slice(0, 3).join(' ← ') ?? x).join(' ').replace(/https?:\/\/[^/]+\//g, '').slice(0, 400)}`); err(...a); };
+  addEventListener('unhandledrejection', (e) => C.fail(3, `js:${e.reason?.message ?? e.reason}`, `沒人接的 Promise 錯誤：${e.reason?.stack?.split('\n').slice(0, 3).join(' ← ') ?? e.reason}`));
+
+  // ---------- 壞玩家劇本 ----------
+  const S = window.SCRIPTS = {};
+  const def = (name, about, run) => { S[name] = { about, run }; };
+  const calm = () => C.workFor(rnd(12, 25)); // 先正常上班一下
+  const GUESTS = ['army', 'hao_2', 'mule_3', 'pay_4', 'taipei', 'taiwan_check', 'trainer', 'x_mama_house', 'x_pitch', 'x_sugar'];
+  const SOLO = ['know_who_i_am', 'mule_1', 'foreigner', 'baby', 'engineer_8d', 'mama_boy', 'pay_3', 'hao_1'];
+  // 演到第 n 個選項
+  const middle = async (P) => { const n = 1 + Math.floor(rng() * 2); let k = 0, seen = null; await C.until(() => { if (P.over) return true; if (P.phase === 'choose' && P.path.length !== seen) { seen = P.path.length; if (++k >= n) return true; if (P.think >= 0) P.pick(0); } return false; }, 90); return !P.over; };
+
+  def('open-kill', '開場就殺光，之後照常叫號', async () => { await C.run(1); C.ok('開場殺人', await C.massacre() > 0); C.desk(); await C.finish(); });
+  def('open-kill-idle', '開場殺光，之後什麼都不做', async () => { await C.run(1); C.ok('開場殺人', await C.massacre() > 0); C.desk(); await C.finish({ idle: true }); });
+  def('kill-all-day', '整班見一個殺一個，邊殺邊叫警衛', async () => { while (C.playing() && C.s.phase === 'shift') { const c = pick(C.alive()); if (c) C.ok('殺人', await C.kill(c)); if (rng() < 0.3) C.D.callGuard(true); await C.run(rnd(1, 5)); if (rng() < 0.3) { C.desk(); await C.workFor(6); } } await C.finish(); });
+  def('kill-queue', '窗口那位照辦，只殺後面排隊的', async () => { while (C.playing() && C.s.phase === 'shift') { await C.workFor(rnd(6, 14)); const c = pick(C.alive((x) => x.state === 'waiting' || x.state === 'called')); if (c) { C.ok('殺排隊的', await C.kill(c)); C.desk(); } } await C.finish(); });
+  def('kill-called', '每次叫號，人走到一半就殺掉', async () => { for (let i = 0; i < 14 && C.playing(); i++) { await C.until(() => C.s.svc && !C.s.svc.arrived, 0.1); const end = C.t + 40; while (C.t < end && C.playing() && !(C.s.svc && !C.s.svc.arrived)) await C.work(); const c = C.s.svc?.customer; if (!c) continue; await C.run(rnd(0.3, 4)); if (C.D.protects({ kind: 'customer', customer: c, person: c.person })) { await C.workFor(10); continue; } C.ok('殺走到一半的', await C.kill(c)); C.desk(); } await C.finish(); });
+  def('cop-then-kill', '先開一槍引警察，員警到場才殺', async () => { await calm(); C.fireAir(); await C.run(1); await C.massacre(1); C.D.callGuard(true); C.desk(); await C.workFor(35); if (C.ok('員警到場', await C.police())) { await C.run(rnd(0.5, 9)); C.ok('當著員警殺人', await C.massacre(3) > 0); } C.desk(); await C.finish(); });
+  def('cop-talk-shoot', '員警走到櫃檯講話講到一半開槍', async () => { await calm(); await C.massacre(1); C.desk(); if (C.ok('員警到場', await C.police())) { await C.until(() => C.s.director.cur?.role === 'police', 40); C.ok('員警正在講話', C.s.director.cur?.role === 'police'); await C.run(0.4); C.fireAir(); C.ok('講話中開槍'); await C.run(0.5); C.fireAir(); await C.massacre(2); } C.desk(); await C.finish(); });
+  def('cop-shoot', '直接對員警開槍', async () => { await calm(); await C.massacre(1); if (C.ok('員警到場', await C.police())) { for (let i = 0; i < 6 && C.playing(); i++) { const o = pick(C.s.police.officers); if (!o) break; const n = C.D.count.shots; await C.shoot(o, pick(['pistol', 'shotgun', 'knife', 'whip'])); C.ok('對員警動手', C.D.count.shots > n || true); await C.run(rnd(0.2, 3)); } } C.desk(); await C.finish(); });
+  def('cop-patrol', '例行巡簽的員警來簽名時對他動手', async () => { await calm(); C.s.police.patrols = [C.s.minutes]; const ok = C.s.pace ? (C.s.pace.off = true) : 0; void ok; C.ok('員警來巡簽', await C.until(() => C.s.police.present, 60)); C.s.pace.off = false; await C.run(rnd(1, 12)); const o = C.s.police.officers[0]; if (o) { await C.shoot(o); C.ok('對巡簽員警開槍'); await C.run(1); await C.massacre(2); } C.desk(); await C.finish(); });
+  def('cop-throw', '一直拿東西丟員警', async () => { await calm(); await C.massacre(1); C.D.callGuard(true); C.equip(null); C.desk(); if (C.ok('員警到場', await C.police(90))) for (let i = 0; i < 25 && C.playing(); i++) { const o = pick(C.s.police.officers); if (!o) break; C.look(C.head(o)); await C.run(0.1); C.P.onAction('throw'); C.ok('丟員警'); await C.run(rnd(0.3, 1.5)); } await C.finish(); });
+  def('cop-assist-kill', '打電話請警察來陪櫃檯這位，人來之前把他殺掉', async () => { await calm(); const c = await C.customer(); if (c) { c.rowdy = true /* 當他在櫃檯咆哮，電話才打得出去 */, C.ok('打電話叫警察', !!C.s.police.phone(C.s.svc)); await C.run(rnd(1, 14)); C.ok('殺掉當事人', await C.kill(c)); } C.desk(); await C.finish(); });
+
+  const sceneRun = (ids, act, what) => async () => { await calm(); C.desk(); const id = pick(ids), P = await C.scene(id); if (!C.ok(`開演 ${id}`, !!P)) return C.finish(); if (!C.ok('演到選項', await middle(P))) return C.finish(); await act(P); C.ok(what); await C.run(8); C.desk(); await C.finish(); };
+  def('scene-kill-npc', '對手戲演到一半殺掉對手', sceneRun(SOLO, async (P) => { C.ok('對手倒下', await C.kill(P.c, 'pistol')); }, '殺對手'));
+  def('scene-kill-guest', '對手戲演到一半殺掉插話的人', sceneRun(GUESTS, async (P) => { C.ok('插話的人倒下', await C.kill(P.guest?.c, 'pistol')); }, '殺插話的人'));
+  def('scene-walk', '對手戲演到一半走開，跑去大廳', sceneRun([...SOLO, ...GUESTS], async () => { C.P.keys.d = true; await C.run(1.5); C.P.keys = {}; C.P.pos.set(0, 0, -6); await C.run(20); }, '走開'));
+  def('scene-gate', '對手戲演到一半拉鐵門', sceneRun([...SOLO, ...GUESTS], async () => { await C.gate(); await C.run(4); await C.gate(); }, '拉鐵門'));
+  def('scene-boss', '襄理跟你講話時打他、走開、拉鐵門', sceneRun(['lin_1', 'lin_4'], async (P) => { await C.shoot(P.p, pick(['pistol', 'whip'])); await C.run(3); await C.gate(); }, '打襄理'));
+  def('scene-pause', '對手戲演到一半一直按暫停、轉手機', sceneRun([...SOLO, ...GUESTS], async () => { for (let i = 0; i < 8; i++) { await C.pause(rnd(0.2, 3)); window.__resize(pick([0, 1, 2])); await C.run(rnd(0.1, 1)); } }, '狂按暫停'));
+
+  for (const [n, zh] of [['robber', '搶匪抽號碼牌'], ['goat', '山羊開戶'], ['boba', '珍奶'], ['coins', '三十萬個一元'], ['vault', '金庫'], ['temple', '送子神像'], ['clock', '撥時鐘']]) def(`absurd-${n}`, `荒唐事件「${zh}」進行中亂殺`, async () => {
+    await calm(); if (n === 'clock') C.jump(15 * 60 + 25);
+    const e = await C.event(n); if (!C.ok(`觸發 ${n}`, !!e)) return C.finish();
+    await C.workFor(rnd(2, 40)); C.ok('事件還在進行', !e.over); C.did['殺人'] = 0;
+    if (e.c && rng() < 0.6) C.ok('殺事件主角', await C.kill(e.c)); C.did['殺人'] += await C.massacre(3);
+    for (const q of C.s.absurd.things().slice(0, 1)) { C.equip('pistol'); C.P.pos.set(q.at.x + 1.2, 0, q.at.z + (q.at.z < 0 ? 1.2 : 0.6)); C.look(q.at); await C.run(DT); C.W.debug('ready'); C.P.onAction('throw'); C.ok('打事件的東西'); }
+    if (n === 'robber' && rng() < 0.7) { C.s.police.alarm?.(); C.ok('按警鈴'); await C.workFor(rnd(3, 25)); for (const x of C.s.absurd.extras().slice(0, 1)) { await C.shoot(x.person); C.ok('打陪搶匪的員警'); } }
+    await C.run(2); C.desk(); await C.finish(); });
+  def('absurd-rocket', '一直騎辦公椅火箭亂撞，騎著的時候殺人', async () => { await calm(); for (let i = 0; i < 6 && C.playing(); i++) { C.s.absurd.rocket.debugRide?.(rnd(-5, 5), rnd(-9, -3), rnd(-3, 3)); C.ok('騎上去', !!C.s.absurd.rocket.riding); await C.run(rnd(0.5, 4)); C.fireAir(); await C.massacre(1); await C.run(rnd(1, 6)); } C.desk(); await C.finish(); });
+  def('absurd-pile', '荒唐事件一次全部叫出來，再把客人殺光', async () => { await calm(); for (const n of ['robber', 'goat', 'boba', 'coins', 'vault', 'temple']) { C.ok(`觸發 ${n}`, !!(await C.event(n))); await C.workFor(rnd(1, 8)); } await C.massacre(4); C.desk(); await C.finish(); });
+
+  // 屍體堆在某個地方：先倒，再「拖過去放下」（跟按住互動拖走一樣，用遊戲自己的拖和放）
+  const pile = (spots, call) => async () => {
+    await calm(); let n = 0;
+    for (const at of spots) { const c = pick(C.alive((x) => x.state === 'waiting')); if (!c || !(await C.kill(c))) continue; await C.run(3); const b = C.D.corpses.find((x) => x.c === c); if (b?.state !== 'floor') continue;
+      C.equip(null); const f = C.P.pos; f.set(b.p.group.position.x, 0, b.p.group.position.z); C.D.use({ id: 'wp:body', obj: { userData: { corpse: b } } }); await C.run(0.5); f.set(at[0], 0, at[1] + 1.15); C.look({ x: at[0], y: 1, z: at[1] - 3 }); await C.run(1.2); C.D.release(); await C.run(0.3); n++; }
+    C.ok('堆屍體', n > 0); if (call) { C.D.callGuard(true); C.ok('叫警衛'); } C.desk(); await C.workFor(90); await C.police(60); await C.finish(); };
+  def('pile-door', '屍體堆在大門口', pile([[0, -12.6], [0.8, -12.4], [-0.8, -12.4], [0, -11.8]]));
+  def('pile-door-guard', '屍體堆在大門口，再叫警衛收', pile([[0, -12.6], [0.8, -12.4], [-0.8, -12.4]], true));
+  def('pile-side', '屍體堆在右邊員工通道', pile([[8.0, -1.4], [7.6, -1.9], [8.0, -2.6]], true));
+  def('pile-window', '屍體堆在 3 號窗口前', pile([[0, -1.5], [0.4, -2.2], [-0.4, -2.2], [0, -3]]));
+
+  const cart = (act) => async () => { await calm(); C.ok('先殺兩位', await C.massacre(2) > 0); await C.run(2); C.D.callGuard(true); for (let i = 0; i < 6 && C.playing(); i++) { if (!C.ok('警衛推車中', await C.until(() => C.D.job && C.D.job.state !== 'wait', 40))) break; await C.run(rnd(0.2, 7)); await act(i); C.D.callGuard(true); } C.desk(); await C.finish(); };
+  def('guard-kill', '警衛收屍時再殺人', cart(async () => { C.ok('再殺一位', await C.massacre(1) > 0); }));
+  def('guard-hit', '警衛收屍時打警衛', cart(async () => { for (let i = 0; i < 3; i++) await C.shoot(C.s.guard, pick(['pistol', 'shotgun', 'whip'])); C.ok('打警衛'); }));
+  def('guard-steal', '警衛要收的時候把屍體拖走', cart(async () => { const b = C.D.corpses.find((x) => x.state === 'floor'); if (!b) return; C.equip(null); C.P.pos.set(b.p.group.position.x, 0, b.p.group.position.z); C.D.use({ id: 'wp:body', obj: { userData: { corpse: b } } }); await C.run(0.5); C.P.pos.set(rnd(-6, 6), 0, rnd(-11, -4)); await C.run(1.5); C.D.release(); C.ok('拖走'); }));
+  def('staff-hit', '一直打襄理、珮珮姐、警衛', async () => { await calm(); for (let i = 0; i < 40 && C.playing(); i++) { await C.shoot(pick([C.s.boss, C.s.coworker, C.s.guard]), pick(['pistol', 'shotgun', 'whip', 'knife'])); C.ok('打行員'); await C.run(rnd(0.1, 6)); if (rng() < 0.2) { C.desk(); await C.workFor(8); } } C.desk(); await C.finish(); });
+
+  def('spam-throw', '整班一直丟東西', async () => { C.equip(null); while (C.playing() && C.s.phase === 'shift') { C.desk(); const c = rng() < 0.7 ? pick(C.s.crowd.list) : null; C.look(c ? C.head(c.person) : { x: rnd(-6, 6), y: rnd(0.3, 2.6), z: rnd(-9, 3) }); await C.run(0.1); C.P.onAction('throw'); C.ok('丟'); await C.run(rnd(0.1, 0.7)); if (rng() < 0.03) await C.workFor(5); } await C.finish(); });
+  def('spam-stamp', '一直蓋章、狂按叫號、狂按每個鍵', async () => { while (C.playing() && C.s.phase === 'shift') { C.desk(); const at = C.s.branch.anchors, r = rng(); if (r < 0.5) { const st = at.stamp?.getWorldPosition?.(new V()); if (st) { C.look(st); await C.run(0.1); C.P.onAction('use'); } const q = C.s.svc?.items?.form?.getWorldPosition?.(new V()) ?? (C.s.svc?.arrived ? C.head(C.s.svc.customer.person) : null); if (q) { C.look(q); for (let i = 0; i < 6; i++) { await C.run(0.1); C.P.onAction('use'); C.ok('蓋章'); } } } else if (r < 0.75) { for (let i = 0; i < 8; i++) { C.key('1'); await C.run(0.15); } C.ok('狂按叫號'); } else { for (let i = 0; i < 6; i++) { C.key(pick(['1', '2', '3', '4', '5', 'e', 'f', 'r', 'q'])); await C.run(0.1); } C.ok('亂按鍵'); } await C.run(rnd(0.2, 3)); if (rng() < 0.2) await C.workFor(10); } await C.finish(); });
+  // 用走的（不瞬移）
+  const HOMEPOS = new V(0, 0, 1.05), onFoot = (f) => async () => { C.feet = true; await f(); };
+  def('walk-day', '全程用走的，正常上班到打烊', onFoot(async () => { await C.finish(); C.ok('走路', C.steps > 5); }));
+  def('walk-tour', '用走的在大廳逛一圈再走回櫃檯，一直重複，中間照常上班', onFoot(async () => { while (C.playing() && C.s.phase === 'shift') { for (let i = 0; i < 3; i++) C.ok('走到大廳', await C.walk(new V(rnd(-6, 6), 0, rnd(-11, -2)), 0.9, 30)); C.ok('走回櫃檯', await C.walk(HOMEPOS)); await C.workFor(25); } await C.finish(); }));
+  def('walk-kill', '用走的去找人打，再走回來上班，員警自然來', onFoot(async () => { while (C.playing() && C.s.phase === 'shift') { const c = pick(C.alive()); if (c) C.ok('走過去打倒', await C.kill(c)); C.ok('走回櫃檯', await C.walk(HOMEPOS)); await C.workFor(rnd(8, 20)); } await C.finish(); }));
+  // 不催員警，讓他照遊戲自己的時間來
+  const natural = async () => { let seen = 0; while (C.playing() && C.s.phase === 'shift') { await C.massacre(); C.desk(); if (await C.until(() => C.s.police.present || !C.playing() || C.s.phase !== 'shift', 20) && C.s.police.present) { C.ok('員警自然到場'); seen++; await C.until(() => !C.s.police.present || !C.playing(), 130); } } if (!seen) C.ok('員警自然到場', false); await C.finish({ idle: true }); };
+  def('cop-natural', '客人來一個殺一個，不催員警，等他自己來', natural);
+  def('idle', '整班站著不動', async () => { C.ok('站著不動'); await C.finish({ idle: true }); });
+  def('call-idle', '只叫號，叫來了不理他', async () => { while (C.playing() && C.s.phase === 'shift') { if (!C.s.svc) { C.key('1'); C.ok('叫號', !!C.s.svc); } await C.run(3); } await C.finish({ idle: true }); });
+  def('lunch-out', '午休跑出去：擺暫停牌、進茶水間、跑到大廳、站在門口、走到街上', async () => { await calm(); C.key('3'); C.ok('擺暫停牌'); await C.run(2); const p = C.s.branch.anchors.pantry.spot; for (let i = 0; i < 5 && C.playing(); i++) { C.P.pos.set(p.x, 0, p.z); C.key('3'); await C.run(rnd(2, 9)); C.ok('進茶水間'); C.P.pos.set(rnd(-5, 5), 0, rnd(-11, -4)); await C.run(rnd(2, 10)); C.P.pos.set(0, 0, -12.8); C.P.yaw = 0; C.P.keys.w = true; await C.run(rnd(2, 6)); C.P.keys = {}; C.ok(`走到門口外面`, C.P.pos.z < -13.6); C.P.pos.set(0, 0, -12.5); await C.run(3); } C.desk(); await C.finish(); });
+  def('gate-spam', '白天一直拉鐵門', async () => { for (let i = 0; i < 25 && C.playing(); i++) { await C.workFor(rnd(2, 10)); C.ok('拉鐵門', await C.gate()); if (rng() < 0.4) { await C.run(rnd(0.2, 3)); await C.pause(rnd(3, 9)); } await C.run(rnd(0.3, 6)); } C.desk(); await C.finish(); });
+
+  const late = (act) => async () => { await calm(); C.jump(15 * 60 + 25); await C.workFor(8); await act(async () => { C.jump(15 * 60 + 29.85); await C.run(0.2); }); C.desk(); await C.finish(); };
+  def('last-kill', '打烊前最後一秒殺光', late(async (go) => { await go(); C.ok('最後一秒殺人', await C.massacre(5) > 0); }));
+  def('last-window', '打烊前最後一秒殺窗口這位', late(async (go) => { const c = await C.customer(20); await go(); C.ok('殺窗口這位', !!c && await C.kill(c)); }));
+  def('last-scene', '打烊前最後一秒開演對手戲，演到一半亂來', late(async (go) => { const P = await C.scene(pick(SOLO)); C.ok('開演', !!P); await go(); await C.run(rnd(1, 10)); if (P && rng() < 0.6) C.ok('殺對手', await C.kill(P.c)); }));
+  def('last-cop', '打烊前最後一秒員警剛進門', late(async (go) => { await C.massacre(1); C.D.debug('eta', 0); C.ok('員警出發', await C.until(() => C.s.police.officers.length > 0, 20)); await C.run(rnd(0, 6)); await go(); const o = C.s.police.officers[0]; if (o && rng() < 0.6) { await C.shoot(o); C.ok('對員警開槍'); } }));
+  def('last-assist', '打烊前最後一秒打電話請警察來', late(async (go) => { const c = await C.customer(20); if (c) c.rowdy = true; await go(); C.ok('打電話', !!c && !!C.s.police.phone(C.s.svc)); }));
+  def('last-gate', '打烊前最後一秒拉鐵門', late(async (go) => { await go(); C.ok('拉鐵門', await C.gate()); await C.run(2.5); await C.gate(); }));
+  def('last-cart', '打烊前最後一秒叫警衛收屍，順便打他', late(async (go) => { await C.massacre(3); C.D.callGuard(true); await C.until(() => C.D.job && C.D.job.state !== 'wait', 12); await go(); await C.shoot(C.s.guard); C.ok('打推車的警衛', !!C.D.job); }));
+  def('last-absurd', '打烊前最後一秒荒唐事件還在演', late(async (go) => { const n = pick(['robber', 'goat', 'coins', 'vault', 'boba', 'temple']); C.ok(`觸發 ${n}`, !!(await C.event(n))); await go(); await C.massacre(2); }));
+
+  // 襄理今天請假：警察只唸不抓，亂殺可以殺一整班
+  const chill = (run) => async () => { document.getElementById('chill').checked = true; g.startShift(); await window.__ready(); C.trackers.clear(); C.ok('襄理請假', C.s.bossAway); await run(); };
+  def('chill-kill', '襄理請假：整班一直殺，警察來了照殺', chill(async () => { while (C.playing() && C.s.phase === 'shift') { const c = pick(C.alive()); if (c) C.ok('殺人', await C.kill(c)); if (rng() < 0.3) C.D.callGuard(true); await C.run(rnd(1, 8)); if (rng() < 0.4) { C.desk(); await C.workFor(8); } } C.desk(); await C.finish(); }));
+  def('chill-natural', '襄理請假：殺光客人，等員警自己來，走了再殺，整班重複', chill(natural));
+  def('chill-cop', '襄理請假：每次員警到場就對員警開槍、丟東西、在他面前殺人', chill(async () => { await calm(); for (let i = 0; i < 6 && C.playing() && C.s.phase === 'shift'; i++) { await C.massacre(1); if (!C.ok('員警到場', await C.police(130))) continue; for (let j = 0; j < 5; j++) { const o = pick(C.s.police.officers); if (o) { await C.shoot(o); C.ok('對員警開槍'); } await C.run(rnd(0.2, 6)); } await C.massacre(1); C.desk(); await C.workFor(rnd(10, 40)); } C.desk(); await C.finish(); }));
+
+  // 暫停時世界要真的停住：按什麼都不該有反應
+  C.pause = async function (sec) {
+    C.key('Escape'); if (g.state() !== 'paused') return false;
+    const s = this.s, snap = () => JSON.stringify([s.minutes, !!s.svc, s.projectiles.list.length, this.D.count, s.crowd.list.length, s.ledger.timeline.length, !!s.lunch.sign?.up, s.branch.anchors.gate.state.open]), a = snap(), before = s.held?.kind;
+    await this.run(Math.min(sec, 0.3)); if (snap() !== a) this.fail(2, 'pause:runs', `暫停時遊戲還在動：${a} → ${snap()}`);
+    const b = snap(); for (const k of ['1', 'f', '3', 'e']) this.key(k); if (snap() !== b || s.held?.kind !== before) this.fail(2, 'pause:keys', `暫停畫面開著，按 1／F／3／E 遊戲照樣有反應：${b} → ${snap()}`);
+    const b2 = snap(); await this.run(sec); if (snap() !== b2) this.fail(2, 'pause:runs', `暫停 ${sec.toFixed(1)} 秒，遊戲還在動：${b2} → ${snap()}`);
+    document.getElementById('resume')?.click(); this.ok('暫停再繼續', g.state() === 'play'); return true;
+  };
+  C.gate = async function () { const sw = this.s.branch.interact.find((m) => m.userData.interact.id === 'gate_switch').getWorldPosition(new V()), n = this.s.gateAnim; this.P.pos.set(7.6, 0, 1.4); this.look(sw); await this.run(DT); this.look(sw); await this.run(DT); this.P.onAction('use'); await this.run(0.1); return !!this.s.gateAnim && this.s.gateAnim !== n; };
+  def('pause-spam', '整班狂按暫停、改視窗大小、手機轉向', async () => { let i = 0; while (C.playing() && C.s.phase === 'shift') { await C.workFor(rnd(1, 9)); if (rng() < 0.25) await C.massacre(1); if (!C.playing()) break; await C.pause(rnd(0.1, 4)); window.__resize(i++ % 4); const c = g.camera; if (Math.abs(c.aspect - innerWidth / innerHeight) > 0.02) C.fail(2, 'cam:aspect', `視窗 ${innerWidth}x${innerHeight}，鏡頭比例還是 ${c.aspect.toFixed(2)}`); if (C.s.minutes < 15 * 60) await C.run(4); C.desk(); } await C.finish(); });
+  def('restart-spam', '結局畫面連點「再上一班」，而且每班都在事情演到一半時結束', async () => {
+    for (let i = 0; i < 4; i++) { await C.workFor(6); if (i === 0) await C.scene(pick(SOLO)); if (i === 1) await C.event('goat'); if (i === 2) { await C.massacre(3); C.D.callGuard(true); await C.run(6); } C.s.endNow(pick(['arrested', 'fired'])); await C.until(() => g.state() === 'ending', 8); const b = document.getElementById('again'), old = C.s; b.click(); if (b.isConnected && getComputedStyle(document.getElementById('overlay')).display !== 'none') b.click(); /* 按鈕還在畫面上才點得到第二下 */ C.ok('再上一班', C.s !== old); await C.run(0.1); await window.__ready(); C.since = {}; C.trackers.clear(); await C.run(3); if (C.s.phase !== 'shift' || Math.abs(C.s.minutes - 840) > 3) C.fail(3, 'again:state', `重新開始後狀態不對：${C.clock()} ${C.s.phase}`); }
+    C.leftover('連點再上一班'); C.did.finish = 1; });
+  // 上一班的東西有沒有留到下一班
+  C.leftover = function (when) {
+    const s = this.s, L = [];
+    if (this.D.corpses.length) L.push(`倒下的人 ${this.D.corpses.length}`); if (s.police.officers.length) L.push('員警'); if (this.D.cops.state !== 'idle') L.push(`報案狀態 ${this.D.cops.state}`); if (this.W.cur) L.push(`手上的 ${this.W.cur}`); if (this.D.cart?.visible) L.push('推車'); if (s.sceneplay) L.push('對手戲'); if (g.camera.userData.fovOverride !== undefined) L.push('鏡頭視野'); if (document.body.classList.contains('in-scene')) L.push('上下黑邊'); if ((g.audio.sceneMix ?? [1, 1]).some((x) => x !== 1)) L.push('音量'); if (s.timeScale !== 1) L.push('慢動作');
+    const loops = [...A.live].filter((n) => n.loop).length; if (loops > 6) L.push(`循環音 ${loops} 條`);
+    if (L.length) this.fail(2, `again:left:${L.map((x) => x.replace(/[\d ]/g, '')).join('+')}`, `${when}：上一班的東西還在（${L.join('、')}）`);
+  };
+  def('three-shifts', '連續玩 3 班（每班亂玩一種），第 4 班開場比對有沒有殘留', async () => {
+    const st = []; const mess = [async () => { await C.massacre(4); C.D.callGuard(true); await C.workFor(40); }, async () => { const P = await C.scene(pick(SOLO)); await C.run(6); if (P) await C.kill(P.c); }, async () => { await C.event('goat'); await C.workFor(20); for (let i = 0; i < 40; i++) { C.equip(null); C.look({ x: rnd(-5, 5), y: rnd(0.5, 2), z: -6 }); C.P.onAction('throw'); await C.run(0.3); } }];
+    for (let i = 0; i < 3; i++) { await C.run(3); st.push(C.stock()); await C.workFor(15); await mess[i](); C.desk(); C.jump(15 * 60 + 20); await C.finish(); C.ok('玩完一班', g.state() === 'ending'); if (g.state() !== 'ending') return; await C.again(); C.leftover(`第 ${i + 2} 班開場`); }
+    st.push(C.stock()); C.stocks = st; const [, b, c, d] = st; // 第一班還在載東西，從第二班比起
+    for (const [k, name, min] of [['objs', '場景物件（不算人）', 30], ['tiles', '場景最上層', 8], ['geo', '幾何', 60], ['tex', '貼圖', 30], ['loops', '循環音', 0], ['live', '在播的聲音', 8], ['dom', '網頁元素', 20], ['listeners', '監聽器', 0], ['hits', '點得到的東西', 6], ['walls', '碰撞框', 0]]) if (c[k] > b[k] && d[k] > c[k] && d[k] - b[k] > min) C.fail(2, `leak:${k}`, `連玩幾班，${name}一直變多：第 1～4 班開場 ${st.map((x) => x[k]).join(' → ')}`);
+  });
+
+  // ---------- 自我測試：故意弄壞一件事，should 是一定要抓到的 ----------
+  const every = (sec, f) => { let t = 0; return () => { if ((t += DT) >= sec) { t = 0; f(); } }; };
+  const X = window.SABOTAGE = {
+    'JS 錯誤': { should: /^js:/, f: () => every(5, () => { throw new Error('故意丟的錯誤'); }), sec: 8 },
+    '時鐘停住': { should: /^time:clock/, f: () => { const m = C.s.minutes; return () => { C.s.minutes = m; }; }, sec: 10 },
+    '打烊後收不掉': { should: /^time:closing/, f: () => { C.jump(CLOSE); return () => { C.s.closingT = 9; }; }, sec: 170 },
+    '叫號的人走不動': { should: /^call:walk/, f: () => () => { const w = C.s.svc; if (w && !w.arrived) { w.customer.speed = 0; w.walkT = 0; } }, sec: 60, work: true },
+    '玩家走路被擋死': { should: /^player:walk/, f: () => { C.feet = true; const k = new V(2.5, 0, 1.05); return () => { C.P.pos.copy(k); }; }, sec: 60, work: true },
+    '客人走路卡住': { should: /^npc:walk/, f: () => () => { for (const c of C.s.crowd.list) if (c.state === 'entering') c.speed = 0; }, sec: 60 },
+    '客人停在同一個狀態': { should: /^npc:state:leaving$/, f: () => { const c = C.s.crowd.list[0]; c.path = []; c.onArrive = null; return () => { c.state = 'leaving'; }; }, sec: 15 },
+    '員警不走也不處理': { should: /^cop:stay/, f: async () => { await C.massacre(1); C.desk(); return () => { const p = C.s.police; if (C.D.cops.state !== 'onsite') C.D.debug('eta', 0); if (p.present) p.job?.seq?.cancel(); }; }, sec: 150, idle: true },
+    '說好會來的員警沒來': { should: /^cop:late/, f: () => { C.D.cops.state = 'coming'; C.D.cops.eta = 0; C.s.police.inspect = () => false; return () => {}; }, sec: 60 },
+    '玩家不能動（操作被關）': { should: /^player:disabled/, f: () => () => { C.P.enabled = false; }, sec: 4 },
+    '玩家不能動（被牆包住）': { should: /^player:stuck/, f: () => () => { C.P.keys = {}; }, sec: 3, probe: true },
+    '鏡頭沒還': { should: /^cam:fov/, f: () => () => { g.camera.userData.fovOverride = 30; }, sec: 6 },
+    '音量沒還': { should: /^vol:scene/, f: () => { g.audio.setScene(0.2, 0.2); return () => {}; }, sec: 6 },
+    '說話權沒還': { should: /^talk:hold/, f: () => () => { C.s.director.hold = { allows: () => false }; }, sec: 6 },
+    '場景物件一直長': { should: /^count:grow:objs/, f: () => () => { g.scene.add(new g.scene.constructor()); }, sec: 130, idle: true },
+    '聲音一直長': { should: /^count:(audio|grow)/, f: () => every(2, () => { const n = g.audio.ctx.createBufferSource(); n.loop = true; n.start(); }), sec: 130, idle: true },
+    '客人太多': { should: /^count:crowd/, f: () => every(0.5, () => C.s.crowd.arrive(C.s.deck.draw())), sec: 20, idle: true },
+    '死人講話': { should: /^dead:talk/, f: async () => { await C.massacre(1); await C.run(7); return () => { const c = C.D.corpses[0]; if (c) C.s.voice.play({ name: c.who, text: '我還沒死', person: c.p }); }; }, sec: 8, idle: true },
+    '死人走路': { should: /^dead:walk/, f: async () => { await C.massacre(1); await C.run(7); return () => { const c = C.D.corpses[0]; if (c?.state === 'floor') c.p.group.position.x += 0.02; }; }, sec: 20, idle: true },
+    '沒人管的人留在場上': { should: /^npc:orphan/, f: () => { let c; return () => { if (!c && C.t > 1) { c = C.s.crowd.list[0]; C.s.crowd.list.splice(0, 1); } }; }, sec: 30, idle: true },
+    '業務開著但客人不在': { should: /^call:ghost/, f: () => () => { const w = C.s.svc; if (w?.arrived) C.s.crowd.list = C.s.crowd.list.filter((c) => c !== w.customer); }, sec: 40, work: true },
+    '結局出不來': { should: /^end:none/, f: () => { C.s.onEnd = () => {}; C.s.endNow('normal'); return () => {}; }, sec: 10, idle: true },
+    '上一班的東西留到下一班': { should: /^again:left/, f: () => { C.equip('pistol'); g.camera.userData.fovOverride = 40; C.leftover('自我測試'); return () => {}; }, sec: 1 },
+  };
+
+  window.__play = async (name, cap) => {
+    C.deadline = T.wall() + cap; const t0 = T.wall(); let stop = null;
+    try { await S[name].run(); } catch (e) { if (e instanceof Stop) stop = e.message; else { stop = `機器人自己出錯：${e.message} ${e.stack?.split('\n')[1] ?? ''}`; } }
+    return { name, stop, did: C.did, bad: [...C.bad.values()], game: +C.t.toFixed(0), at: `${C.clock()} ${C.s.phase}`, ending: C.ending ?? null, sec: +((T.wall() - t0) / 1000).toFixed(1), stocks: C.stocks, count: C.samples.at(-1), hash: C.log.length + ':' + C.log.slice(-3).join('|').length + ':' + C.s.ledger.timeline.length, probes: C.probes ?? 0, tail: C.log.slice(-8), trail: C.s.ledger.timeline.map((e) => `${(+e.min || 0).toFixed(1)} ${e.kind}`).join(';') };
+  };
+  window.__broken = async (name) => { // 弄壞之前先乾淨地跑 3 秒：確認那一條本來不會亂叫
+    const x = X[name]; C.deadline = T.wall() + 100000; await C.run(3); const early = [...C.bad.keys()].filter((k) => x.should.test(k));
+    C.broken = await x.f(); const end = C.t + x.sec; const hit = () => [...C.bad.values()].find((b) => x.should.test(b.key)); const t0 = C.t;
+    while (C.t < end && !hit()) { if (x.probe) await C.probe(); if (x.work && C.playing()) await C.work(); else await C.run(1); }
+    return { name, early, hit: hit() ? { key: hit().key, text: hit().text, after: +(C.t - t0).toFixed(1) } : null };
+  };
+};
+
+// ---------- 開瀏覽器、跑、印結果 ----------
+const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--mute-audio'] });
+async function open(seed, { trace = opt.trace, shot = opt.shot } = {}) {
+  const page = await (await browser.newContext({ viewport: { width: 320, height: 180 } })).newPage(); page.setDefaultTimeout(90000);
+  page.jsErrors = [];
+  page.on('pageerror', (e) => { if (!/Pointer Lock|pointer lock/.test(e.message)) page.jsErrors.push(`${e.message} ${(e.stack ?? '').split('\n').slice(1, 3).join(' ← ').replace(/https?:\/\/[^/]+\//g, '')}`); });
+  if (trace) page.on('console', (m) => { if (m.text().startsWith('TRACE')) console.log(m.text().slice(6)); });
+  await page.addInitScript(BEFORE, seed);
+  await page.goto(`${base}?shot=play&quality=low`, { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__game?.shift, null, { polling: 100 });
+  // 該載的先載完，再重開一班：從這裡開始時間才歸測試管
+  await page.evaluate(async ([seed, trace, shot]) => {
+    window.__seed = seed; window.__trace = !!trace; window.__shot = !!shot;
+    const g = window.__game, wait = (ms) => new Promise((r) => window.__time.real.set(r, ms));
+    await g.audio.unlock(); g.audio.setListener(g.camera); await Promise.all([g.audio.samplesReady, g.audio.lateReady]);
+    const m = await import('/src/scene-play/index.js'); await Promise.all(m.sceneIds().map((id) => m.loadScene(id).then(() => fetch(`/voices/scenes/${id}.json`)).catch(() => {})));
+    window.__ready = async () => { for (let i = 0; i < 600; i++) { const s = g.shift; if (s.absurd && s.pace && s.react.mayhem?.weapons && s.react.mayhem.world?.ready) return true; await wait(20); } throw new Error('這一班載不完'); };
+    await window.__ready(); await wait(200);
+    localStorage.clear(); window.__reseed(0); window.__time.on = true; g.startShift(); await window.__ready();
+    const sizes = [[320, 180], [180, 390], [390, 180], [640, 200]];
+    window.__resize = (i) => { const [w, h] = sizes[i]; for (const [k, v] of [['innerWidth', w], ['innerHeight', h]]) Object.defineProperty(window, k, { value: v, configurable: true, writable: true }); dispatchEvent(new Event('resize')); dispatchEvent(new Event('orientationchange')); };
+  }, [seed, trace, shot]);
+  await page.evaluate(INSIDE);
+  return page;
+}
+const limit = (p, ms) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('HANG')), ms); })]).finally(() => clearTimeout(t)); };
+const LEVEL = { 3: '嚴重', 2: '一般', 1: '小' };
+
+let probe = await open(1, { trace: false, shot: false });
+const scripts = await probe.evaluate(() => Object.entries(window.SCRIPTS).map(([k, v]) => [k, v.about])), sabs = await probe.evaluate(() => Object.keys(window.SABOTAGE));
+await probe.context().close();
+if (opt.list) { for (const [k, a] of [...scripts, ['begin-double', '標題畫面的開始鈕用滑鼠點兩下']]) console.log(`${k.padEnd(18)}${a}`); await browser.close(); process.exit(0); }
+
+const pool = async (jobs) => { let i = 0; await Promise.all(Array.from({ length: Math.min(JOBS, jobs.length) }, async () => { while (i < jobs.length) await jobs[i++](); })); };
+const t0 = Date.now();
+
+if (opt.selftest) {
+  let want = opt.selftest === true ? sabs : sabs.filter((n) => opt.selftest.split(',').some((w) => n.includes(w))), missed = 0;
+  if (opt.part) { const [i, n] = opt.part.split('/').map(Number); want = want.filter((_, k) => k % n === i - 1); }
+  await pool(want.map((name) => async () => {
+    const page = await open(1); let r; try { r = await limit(page.evaluate((n) => window.__broken(n), name), 120000); } catch (e) { r = { name, early: [], hit: null, err: e.message }; }
+    const ok = r.hit && !r.early.length; if (!ok) missed++;
+    console.log(`${ok ? '✓' : '✗'} 弄壞「${name}」　${r.hit ? `${r.hit.after} 秒後抓到 ${r.hit.key}：${r.hit.text}` : `沒抓到${r.err ? `（${r.err}）` : ''}`}${r.early.length ? `　還沒弄壞就先叫了：${r.early}` : ''}`);
+    await page.context().close();
+  }));
+  await browser.close(); console.log(`自我測試 ${want.length - missed}/${want.length} 種壞法抓得到，${((Date.now() - t0) / 1000).toFixed(0)} 秒`); process.exit(missed ? 1 : 0);
+}
+
+// 開始鈕連點：在真的標題畫面用滑鼠點兩下，看會不會開出兩班
+async function beginDouble(seed) {
+  const page = await (await browser.newContext({ viewport: { width: 1000, height: 640 } })).newPage(); page.jsErrors = []; page.on('pageerror', (e) => { if (!/pointer lock/i.test(e.message)) page.jsErrors.push(e.message); });
+  await page.addInitScript(BEFORE, seed); await page.goto(`${base}?quality=low`, { waitUntil: 'load' });
+  const run = async (clicks) => {
+    await page.reload({ waitUntil: 'load' }); await page.evaluate(() => { document.getElementById('skipIntro').checked = true; window.__made = 0; const g = window.__game, add = g.scene.add.bind(g.scene); g.scene.add = (o) => { if (o?.isSprite) window.__made++; return add(o); }; });
+    const b = await page.locator('#begin').boundingBox(); for (let i = 0; i < clicks; i++) { await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await page.waitForTimeout(120); }
+    await page.waitForFunction(() => window.__game.state() === 'play', null, { polling: 100, timeout: 60000 }); await page.waitForTimeout(2500);
+    return page.evaluate(() => { const A = window.__audio; A.tick(); return { loops: [...A.live].filter((n) => n.loop).length, made: window.__made }; });
+  };
+  const one = await run(1), two = await run(2), bad = [];
+  if (two.loops > one.loops || two.made > one.made) bad.push({ level: 2, key: 'begin:double', n: 1, t: 0, last: 0, at: '標題畫面', text: `開始鈕點兩下會開出兩班：循環音 ${one.loops} → ${two.loops} 條，每班會放一次的提示圈 ${one.made} → ${two.made} 個`, recent: [], scene: { one, two } });
+  return [page, { name: 'begin-double', did: { 開始鈕點兩下: 1 }, bad, stop: null, game: 0, sec: 0, at: '標題畫面', ending: null }];
+}
+
+let names = [...scripts.map(([k]) => k), 'begin-double'];
+if (opt.only) { const w = opt.only.split(','); names = names.filter((n) => w.includes(n) || w.some((x) => !names.includes(x) && n.startsWith(x))); if (!names.length) { console.error(`沒有這個劇本：${opt.only}（--list 看全部）`); process.exit(2); } }
+if (opt.part) { const [i, n] = opt.part.split('/').map(Number); names = names.filter((_, k) => k % n === i - 1); }
+const seeds = opt.seeds ? opt.seeds.split(',').map(Number) : [+(opt.seed ?? 1)], results = [];
+await pool(seeds.flatMap((seed) => names.map((name) => async () => {
+  let r, page;
+  try {
+    if (name === 'begin-double') [page, r] = await beginDouble(seed); else page = await open(seed);
+    r ??= await limit(page.evaluate(([n, c]) => window.__play(n, c), [name, CAP]), CAP + 30000);
+  } catch (e) {
+    r = { name, did: {}, bad: [{ level: 3, key: e.message === 'HANG' ? 'hang' : 'crash', n: 1, t: 0, at: '', text: e.message === 'HANG' ? '網頁整個沒有回應（可能是無窮迴圈）' : `網頁或測試中斷：${e.message.split('\n')[0]}`, recent: [], scene: {} }], stop: e.message, game: 0, sec: CAP / 1000 };
+  }
+  for (const m of new Set(page?.jsErrors ?? [])) r.bad.push({ level: 3, key: `js:${m.slice(0, 100)}`, n: page.jsErrors.filter((x) => x === m).length, t: 0, at: '', text: `沒接住的 JS 錯誤：${m}`, recent: [], scene: {} });
+  if (opt.shot) { mkdirSync(opt.shot, { recursive: true }); for (const b of r.bad) if (b.img) { b.file = `${opt.shot}/${name}-${seed}-${b.key.replace(/[^\w]+/g, '_').slice(0, 40)}.jpg`; writeFileSync(b.file, Buffer.from(b.img.split(',')[1], 'base64')); } }
+  for (const b of r.bad) delete b.img;
+  r.seed = seed; results.push(r); await page?.context().close().catch(() => {});
+  const idle = Object.entries(r.did).filter(([, n]) => !n).map(([k]) => k);
+  console.log(`${r.bad.length ? '✗' : r.stop ? '？' : '✓'} ${name} 種子 ${seed}　遊戲 ${r.game} 秒／真實 ${r.sec} 秒，${r.ending ? `結局 ${r.ending}` : `停在 ${r.at ?? '?'}`}　做了：${Object.entries(r.did).filter(([, n]) => n).map(([k, n]) => (n > 1 ? `${k}×${n}` : k)).join('、') || '無'}${idle.length ? `　沒做到：${idle.join('、')}` : ''}${r.stop ? `　（沒跑完：${r.stop}）` : ''}`);
+  for (const b of r.bad.sort((x, y) => y.level - x.level)) { console.log(`    [${LEVEL[b.level]}] ${b.key}　第 ${b.t} 秒 ${b.at}${b.n > 1 ? `（到第 ${b.last} 秒共 ${b.n} 次）` : ''}　${b.text}`); if (opt.only) console.log(`        當時 ${JSON.stringify(b.scene)}\n        前幾步 ${b.recent?.join(' → ')}`); }
+  if (r.stocks && opt.only) for (const s of r.stocks) console.log(`    家當 ${JSON.stringify(s)}`);
+})));
+await browser.close();
+if (opt.json) writeFileSync(opt.json, JSON.stringify(results, null, 1));
+const all = new Map(); for (const r of results) for (const b of r.bad) { const o = all.get(b.key) ?? { ...b, runs: [] }; o.runs.push(`${r.name}#${r.seed}`); all.set(b.key, o); }
+console.log(`\n${results.length} 局，${results.filter((r) => !r.bad.length && !r.stop).length} 局沒問題，${results.filter((r) => r.stop).length} 局沒跑完，共 ${all.size} 種問題，${((Date.now() - t0) / 1000).toFixed(0)} 秒`);
+for (const o of [...all.values()].sort((a, b) => b.level - a.level || b.runs.length - a.runs.length)) console.log(`[${LEVEL[o.level]}] ${o.key}　${o.runs.length} 局：${o.runs.slice(0, 6).join(' ')}　重現 node tools/chaos-test.mjs --only=${o.runs[0].split('#')[0]} --seed=${o.runs[0].split('#')[1]}`);
+process.exit(all.size ? 1 : 0);
