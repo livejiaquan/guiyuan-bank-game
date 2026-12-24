@@ -71,7 +71,6 @@ export class VoicePlayer {
 
   stop() {
     this.turn = null;
-    for (const b of this.bells) clearTimeout(b);
     this.bells = [];
     const c = this.current;
     if (!c) return;
@@ -81,6 +80,9 @@ export class VoicePlayer {
     c.person?.hush?.(); // 聲音停了，手也收回來
     this.current = null;
   }
+
+  // 暫停：聲音那邊整個停住（GameAudio.freeze），這裡只管瀏覽器代唸的
+  freeze(on) { if (this.current?.fake) on ? window.speechSynthesis?.pause() : window.speechSynthesis?.resume(); }
 
   // 時間到了還沒出聲的那句，不播了
   late() { this.turn = null; }
@@ -135,7 +137,7 @@ export class VoicePlayer {
     if (gain !== 1) { const g = ctx.createGain(); g.gain.value = gain; out.connect(g); out = g; }
     out.connect(this.audio.voiceBus);
     this.audio.duck?.(0.45, buf.duration);
-    const cur = { src, analyser, person, data: new Float32Array(analyser.fftSize) };
+    const cur = { src, analyser, person, t: 0, at: ctx.currentTime, data: new Float32Array(analyser.fftSize) };
     this.current = cur;
     src.onended = () => { if (this.current === cur) { person?.setMouth?.(0); this.current = null; } };
     src.start();
@@ -144,33 +146,34 @@ export class VoicePlayer {
   }
 
   // 蓋住髒話的叫號聲
-  #ring(mutes = []) { for (const [a] of mutes) this.bells.push(setTimeout(() => this.audio.play('dingdong', { volume: 0.8 }), a * 1000)); }
+  #ring(mutes = []) { this.bells = mutes.map(([a]) => a); }
 
   #fallback(text, person, seconds, mutes, started, gain = 1) {
     const cur = { person, fake: true, t: 0, seconds };
     this.current = cur;
     started?.();
-    const done = () => { if (this.current === cur) { person?.setMouth?.(0); this.current = null; } };
+    const done = cur.done = () => { if (this.current === cur) { person?.setMouth?.(0); this.current = null; } };
     this.#ring(mutes);
     text = aloud(text);
-    if (!window.speechSynthesis || !text) { setTimeout(done, seconds * 1000); return; }
+    if (!window.speechSynthesis || !text) return; // 時間到了在 update 收
     const u = new SpeechSynthesisUtterance(text);
     const v = speechSynthesis.getVoices().find((x) => /zh[-_]TW/i.test(x.lang));
     if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'zh-TW';
     u.volume = Math.min(1, gain * 0.8);
     u.onstart = () => { cur.live = true; };
-    u.onend = done; u.onerror = () => setTimeout(done, seconds * 1000); // 唸不出來就只有字幕，嘴巴照動
+    u.onend = done; u.onerror = () => { cur.live = false; }; // 唸不出來就只有字幕，嘴巴照動
     speechSynthesis.speak(u);
-    setTimeout(done, seconds * 1000 + 4000); // 保險
   }
 
   // 每幀呼叫：嘴型
   update(dt) {
     const c = this.current;
-    if (!c?.person) return;
+    if (!c) return;
+    c.t = c.fake ? c.t + dt : this.audio.ctx.currentTime - c.at;
+    while (this.bells.length && c.t >= this.bells[0]) { this.bells.shift(); this.audio.play('dingdong', { volume: 0.8 }); }
+    if (c.fake && c.t > c.seconds + (c.live ? 4 : 0)) return c.done(); // 唸完的回報沒來也要收
+    if (!c.person) return;
     if (c.fake) {
-      c.t += dt;
-      if (!c.live && c.t > c.seconds) { c.person.setMouth(0); return; } // 這台沒有語音可以唸：嘴巴跟對話框一起停
       c.person.setMouth(0.25 + 0.5 * Math.abs(Math.sin(c.t * 13)) * (0.6 + 0.4 * Math.sin(c.t * 3.1)));
       return;
     }

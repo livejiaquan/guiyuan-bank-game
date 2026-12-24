@@ -70,6 +70,8 @@ function position(node, x, y, z) {
 const silentHandle = Object.freeze({ active: false, stop() {}, setVolume() {}, setRate() {} })
 
 export class GameAudio {
+  #frozen = false
+  #waking = false
   #ctx = null
   #preparing = null
   #buffers = new Map()
@@ -101,6 +103,7 @@ export class GameAudio {
       if (!Context) throw new Error('Web Audio is unavailable in this browser.')
       this.#ctx = new Context()
       this.#connectBuses()
+      this.#ctx.addEventListener?.('statechange', () => { if (this.#ctx.state === 'running' && this.#frozen) this.freeze(true); else if (this.#ctx.state !== 'running') this.wake() }) // 接電話、Siri、拔耳機；或是暫停前才剛叫它開
     }
 
     // Call resume synchronously within the click/tap before yielding to rendering.
@@ -111,6 +114,29 @@ export class GameAudio {
     })
     await Promise.all([resumed, this.#preparing])
     if (this.#musicWanted) this.#startMusic()
+  }
+
+  // 暫停、切到別的 App：所有聲音停在原位（時鐘也停），放開就從同一個地方接著播
+  freeze(on) {
+    this.#frozen = on
+    if (!this.#ctx) return
+    if (on) { if (this.#ctx.state === 'running') this.#ctx.suspend().catch(() => {}) } else this.wake()
+  }
+
+  // 手機切出去、接電話、鎖螢幕，系統會把聲音停掉，回來不會自己開。回到畫面、每次點畫面都叫一次；已經在播就什麼都不做
+  wake() {
+    const ctx = this.#ctx
+    if (!ctx || this.#frozen) return
+    if (ctx.state !== 'running') ctx.resume()?.catch?.(() => {})
+    if (this.#waking) return
+    this.#waking = true
+    const was = ctx.currentTime
+    setTimeout(() => { // iOS 有時候說 running 但時鐘沒在走：關掉再開一次；系統不肯開就通知外面（要等玩家點一下）
+      this.#waking = false
+      if (this.#frozen || ctx.currentTime > was) return
+      if (ctx.state === 'running') ctx.suspend().then(() => { if (!this.#frozen) return ctx.resume() }).catch(() => {})
+      else this.onBlocked?.()
+    }, 900)
   }
 
   #connectBuses() {
@@ -268,7 +294,7 @@ export class GameAudio {
 
   #play(name, { at, volume = 1, rate = 1, detune = 0 }, loop) {
     const ctx = this.#ctx
-    if (ctx?.state !== 'running') return silentHandle
+    if (!ctx || (ctx.state !== 'running' && !loop)) return silentHandle // 循環音照排：聲音一恢復就在
     let clip = this.#clip(name)
     if (!clip.buffer) return silentHandle
     const ambience = AMBIENCE[name]
