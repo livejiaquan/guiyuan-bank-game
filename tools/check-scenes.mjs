@@ -22,6 +22,12 @@ const ACT = new Set([...names(src('moves.js'), /^ {2}(\w+)\(pose/gm), ...names(m
 for (const a of ['slam', 'sweep', 'climb', 'charge', 'grab_tie', 'throw_at_you', 'spit_word', 'lie_down', 'call_crowd']) ACT.add(a); // 奧客發飆的動作，對手戲引擎認得
 const ARCH = new Set([...names(src('looks.js').slice(src('looks.js').indexOf('const customers')), /^ {2}(\w+): \{/gm)]);
 
+// 道具和特效（src/scene-play/stagecraft.js 的 $xxx、gear.js 的 GEAR）
+const read = (f) => fs.readFileSync(path.join(ROOT, 'src/scene-play', f), 'utf8'), craft = read('stagecraft.js'), gear = read('gear.js');
+const FX = new Set(names(craft, /^ {2}\$(\w+)\(/gm)), GEAR = new Set(['belly', 'charm', 'mist', 'floor', 'desk', ...names(gear.slice(gear.indexOf('export const GEAR'), gear.indexOf('// 紙：撕的')), /^ {2}(\w+): \{ name/gm), ...names(gear.slice(gear.indexOf('const PAPERS'), gear.indexOf('const charm')), /(\w+): \[/g)]);
+const GLOAT = ['dance', 'sniff', 'kiss', 'eyes', 'steal'];
+const badFx = (l) => [l.fx ?? []].flat().flatMap((t) => { const m = /^(?:(\w+)\.)?(\w+)(?::(.*))?$/.exec(t); if (!m || !FX.has(m[2]) || m[1] && !WHO.includes(m[1])) return [`fx「${t}」不認得`]; return (m[3] ?? '').split(',').filter((x) => x && !/^\d+$/.test(x) && !GEAR.has(x) && !WHO.includes(x)).map((x) => `fx「${t}」裡的 ${x} 沒有這個道具`); }).concat(l.prop && !GEAR.has(l.prop) ? [`prop「${l.prop}」沒有這個道具`] : []);
+
 const LIMIT = 28, LONG = 45, LABEL = 10, SEC = [25, 80], PICKS = [2, 6];
 const MOST = 60, LOOSE = new Set(['know_who_i_am', 'taiwan_check', 'wanghong', 'mama_boy']); // 單段最多錄幾句；樣稿不縮
 // 你先開口：start 沒有台詞、直接 2～3 個選項，或只有一句你講的話。跟同事演的、來電的可以例外，但最多一句就輪到你
@@ -70,7 +76,7 @@ for (const f of files) {
   if (!s.with) need(s.cast?.npc, ['name', 'look', 'voice', 'persona'], 'cast.npc');
   for (const [w, c] of Object.entries(s.cast ?? {})) {
     if (!WHO.includes(w)) bad.push(`cast.${w} 不是認得的角色`);
-    need(c, ['name', 'voice', 'persona'], `cast.${w}`);
+    need(c, ['name', 'voice', 'persona'], `cast.${w}`); if (c.prop && !GEAR.has(c.prop)) bad.push(`cast.${w}.prop「${c.prop}」沒有這個道具`);
     if (c.look && !ARCH.has(c.look.arch)) bad.push(`cast.${w}.look.arch「${c.look.arch}」不在 looks.js`);
     if (voices.has(c.name) && voices.get(c.name) !== c.voice) bad.push(`${c.name} 在別段用的是 ${voices.get(c.name)}，這段用 ${c.voice}`);
     voices.set(c.name, c.voice);
@@ -85,6 +91,7 @@ for (const f of files) {
   const checkEnd = (e, at) => {
     need(e, ['outcome', 'log'], `${at}.end`);
     if (e?.outcome && !PREFIX.test(e.outcome)) bad.push(`${at}.end.outcome「${e.outcome}」要用 stay_／wait_／left_／win_／war_／back_ 開頭`);
+    if (e?.gloat && !GLOAT.includes(e.gloat)) bad.push(`${at}.end.gloat「${e.gloat}」不認得`);
     if (e?.later) { need(e.later, ['after', 'scene'], `${at}.end.later`); if (!ids.has(e.later.scene)) later.add(e.later.scene); }
     setFlags(e?.set, `${at}.end`);
   };
@@ -102,6 +109,7 @@ for (const f of files) {
       if (l.cam && !CAM.includes(l.cam)) bad.push(`${w} cam「${l.cam}」不認得`);
       if (!MOOD.includes(l.mood)) bad.push(`${w} mood「${l.mood}」不在 performance.js`);
       if (l.act && !ACT.has(l.act)) bad.push(`${w} act「${l.act}」不是現有的動作`);
+      for (const x of badFx(l)) bad.push(`${w} ${x}`);
       if (/<[^>]*>/.test(l.text)) bad.push(`${w} 字幕裡有聲音標籤，要放 say`);
       if (l.say && same(l.say) !== same(l.text)) warn.push(`${w} 字幕跟唸的不一樣：「${l.text}」／「${l.say}」`);
       if (l.gloss === undefined && taiwanese(l.text) >= MUCH) warn.push(`${w} 台語比較多，要加 gloss：「${l.text}」`);

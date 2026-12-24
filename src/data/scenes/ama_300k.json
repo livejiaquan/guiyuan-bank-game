@@ -90,7 +90,7 @@
     },
     "boss": {
       "lines": [
-        {"id": "boss_1", "who": "boss", "text": "阿姨，不好意思，這是規定。", "how": "小跑步出來，笑容滿面，雙手合十", "mood": "polite", "vol": "normal", "cam": "two"},
+        {"id": "boss_1", "who": "boss", "text": "阿姨，不好意思，這是規定。", "how": "小跑步出來，笑容滿面，雙手合十", "mood": "polite", "vol": "normal", "cam": "two", "fx": "enter"},
         {"id": "boss_2", "who": "npc", "text": "規定啥人定的？叫伊出來！", "gloss": "規定是誰定的？叫他出來！", "how": "找到更大的目標，眼睛發亮", "mood": "angry", "vol": "loud", "cam": "two"},
         {"id": "boss_3", "who": "boss", "text": "……金管會。", "how": "笑容開始抖", "mood": "scared", "vol": "low"},
         {"id": "boss_4", "who": "npc", "text": "叫伊來！我等！我時間誠濟！", "gloss": "叫他來！我等！我時間很多！", "how": "椅子拉過來坐下，從菜籃拿出瓜子，襄理退了半步", "mood": "furious", "vol": "shout", "cam": "two", "act": "akimbo"}

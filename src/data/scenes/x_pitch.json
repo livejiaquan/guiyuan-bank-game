@@ -45,7 +45,7 @@
     },
     "judge": {
       "lines": [
-        {"id": "judge_1", "who": "npc", "text": "一罐三千八！喝了，不用運動！", "how": "搶拍，試用包撒出去", "mood": "smug", "vol": "loud", "cam": "two"},
+        {"id": "judge_1", "who": "npc", "text": "一罐三千八！喝了，不用運動！", "how": "搶拍，試用包撒出去", "mood": "smug", "vol": "loud", "cam": "two", "fx": "scatter:sample,10"},
         {"id": "judge_2", "who": "crowd", "text": "一堂一千五！動了，不用吃藥！", "how": "拍手壓過去，節奏加快", "mood": "cheerful", "vol": "loud", "cam": "two"},
         {"id": "judge_3", "who": "npc", "text": "你那個會流汗！", "how": "甜味掉了，直接吼", "mood": "furious", "vol": "shout", "cam": "two"},
         {"id": "judge_4", "who": "crowd", "text": "你那個會拉肚子！", "how": "吼回去，毛巾甩到你臉上", "mood": "furious", "vol": "shout", "cam": "two"}
@@ -81,7 +81,7 @@
     },
     "riot": {
       "lines": [
-        {"id": "riot_1", "who": "crowd", "text": "你叫我買糖水！我體脂八趴欸！", "how": "撕開背心，扣子彈到天花板", "mood": "furious", "vol": "shout", "cam": "two", "act": "rage"},
+        {"id": "riot_1", "who": "crowd", "text": "你叫我買糖水！我體脂八趴欸！", "how": "撕開背心，扣子彈到天花板", "mood": "furious", "vol": "shout", "cam": "two", "act": "rage", "fx": "drop:button,button"},
         {"id": "riot_2", "who": "npc", "text": "我這個是健康事業！你那個是，流汗事業！", "how": "把獎章一枚一枚拆下來丟", "mood": "furious", "vol": "shout", "cam": "two", "act": "sleeves"},
         {"id": "riot_r3", "who": "you", "text": "兩位，其實都沒有人買。", "how": "把兩張業績表並排放好", "mood": "neutral", "vol": "low"},
         {"id": "riot_r4", "who": "crowd", "text": "……都是她挑撥的！姊！", "how": "兩個人對看一秒，同時轉過來", "mood": "furious", "vol": "shout", "cam": "two"},

@@ -79,7 +79,7 @@
     },
     "moon": {
       "lines": [
-        {"id": "moon_1", "who": "npc", "text": "老師說的！老師有法拉利！", "how": "掏出照片，雙手捧著", "mood": "cheerful", "vol": "loud"},
+        {"id": "moon_1", "who": "npc", "text": "老師說的！老師有法拉利！", "how": "掏出照片，雙手捧著", "mood": "cheerful", "vol": "loud", "fx": "give:photo"},
         {"id": "moon_2", "who": "crowd", "text": "那台是我們社區門口的，租的。", "how": "瞄一眼，打個呵欠", "mood": "neutral", "vol": "normal", "cam": "two"},
         {"id": "moon_3", "who": "npc", "text": "……不可能，車牌有打馬賽克欸。", "how": "開始動搖，把照片放大再放大", "mood": "scared", "vol": "normal"}
       ],
@@ -103,7 +103,7 @@
         {"id": "zero2_1", "who": "npc", "text": "叫是好事！叫就是……", "how": "低頭看，笑容一格一格掉下來", "mood": "cheerful", "vol": "normal"},
         {"id": "zero2_2", "who": "npc", "text": "「老師，已離開群組。」", "how": "唸通知，聲音飄飄的", "mood": "scared", "vol": "low", "cam": "close"},
         {"id": "zero2_r3", "who": "you", "text": "他退群，你還在群裡。", "how": "指指畫面上剩下的一個人", "mood": "neutral", "vol": "low"},
-        {"id": "zero2_3", "who": "npc", "text": "老師！你麥克風沒關！我聽到你在吃滷肉飯！", "how": "對手機大吼，又氣又想哭", "mood": "furious", "vol": "shout", "cam": "push", "act": "jab"},
+        {"id": "zero2_3", "who": "npc", "text": "老師！你麥克風沒關！我聽到你在吃滷肉飯！", "how": "對手機大吼，又氣又想哭", "mood": "furious", "vol": "shout", "cam": "push", "act": "jab", "fx": "tears"},
         {"id": "zero2_4", "who": "crowd", "text": "……滷肉飯有加蛋嗎？", "how": "肚子叫了一聲", "mood": "neutral", "vol": "normal", "cam": "two"},
         {"id": "zero2_6", "who": "npc", "text": "……你早就知道。你們是一夥的。", "how": "眼神轉過來，忽然很安靜", "mood": "furious", "vol": "low", "cam": "close"},
         {"id": "zero2_7", "who": "npc", "text": "我叫全群組，明天來擠兌你！", "how": "倒退著走，撞到柱子還在喊", "mood": "furious", "vol": "loud", "cam": "wide", "act": "jab"}
@@ -116,10 +116,10 @@
         {"id": "mum_2", "who": "crowd", "text": "平的，那叫停牌。", "how": "沒有抬頭，很懂", "mood": "neutral", "vol": "normal", "cam": "two"},
         {"id": "mum_3", "who": "npc", "text": "……真的停牌了。", "how": "低頭看手機，聲音越來越小", "mood": "scared", "vol": "low"},
         {"id": "mum_4", "who": "npc", "text": "姊你好準！你要不要開群組！", "how": "三秒後抬頭，眼睛又亮了", "mood": "cheerful", "vol": "shout", "cam": "push"},
-        {"id": "mum_5", "who": "boss", "text": "桂圓！是什麼？我也要跟！", "how": "聞聲而來，信用卡已經在手上", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "mum_5", "who": "boss", "text": "桂圓！是什麼？我也要跟！", "how": "聞聲而來，信用卡已經在手上", "mood": "cheerful", "vol": "loud", "cam": "two", "fx": "enter"},
         {"id": "mum_6", "who": "npc", "text": "入會費三萬。襄理，這邊刷。", "how": "一秒變成老師，手機轉過去", "mood": "smug", "vol": "normal", "cam": "close"},
         {"id": "mum_7", "who": "you", "text": "襄理，那支已經歸零了。", "how": "拉襄理的袖子，拉不住", "mood": "neutral", "vol": "low"},
-        {"id": "mum_8", "who": "npc", "text": "姊，噓。這叫，接棒。", "how": "眨眨眼，把刷卡單撕下來", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}
+        {"id": "mum_8", "who": "npc", "text": "姊，噓。這叫，接棒。", "how": "眨眨眼，把刷卡單撕下來", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in", "fx": "tear:slip"}
       ],
       "end": {"outcome": "win_group", "log": "來賓於窗口成立投資群組，首位會員為本行襄理。165專線由承辦行員代為撥打。定存未解約。", "set": ["yu_met"], "later": {"after":240,"scene":"yu_2"}}
     }

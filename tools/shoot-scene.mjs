@@ -1,6 +1,7 @@
 // 對手戲拍照、錄影。遊戲時間自己推，跟電腦快慢無關；整頁截圖，泡泡和按鈕都拍得到。
 // node tools/shoot-scene.mjs <輸出資料夾> [baseUrl]
 //   ID=know_who_i_am 哪一段、PICK=1,0,2 每次選第幾個（0＝不講話，-1＝插嘴選第 1 個）、SIZE=390x844（寬不到 741 就當手機）
+//   NODE=floor 直接從這一段開始（看某一句的畫面，不用從頭演）
 //   EVERY=0.5 每幾秒一張（EVERY=0.04 VIDEO=out.mp4 錄影）、SEC=60 最多幾秒、DO='{"at":6,"act":"throw"}' 中途做一件事（throw、gun、walk、kill）
 import { mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -12,6 +13,7 @@ const touch = W < 741, browser = await chromium.launch({ executablePath: E.CHROM
 const page = await browser.newPage({ viewport: { width: W, height: H }, hasTouch: touch, isMobile: touch, deviceScaleFactor: +(E.DPR ?? 1) });
 page.on('pageerror', (e) => console.log('pageerror', e.message)); page.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && console.log('console', m.text()));
 await page.addInitScript(() => { window.__actSeed = 5; window.requestAnimationFrame = () => 0; let s = 20261224; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let v = Math.imul(s ^ (s >>> 15), s | 1); v ^= v + Math.imul(v ^ (v >>> 7), v | 61); return ((v ^ (v >>> 14)) >>> 0) / 4294967296; }; });
+if (E.NODE) await page.route(new RegExp(`/scenes/${id}\\.json`), async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()).replace(/(start\\?"?\s*[:=]\s*\\?")\w+/, `$1${E.NODE}`) }); });
 await page.goto(base + '?shot=play&absurd=none', { waitUntil: 'networkidle' });
 await page.waitForFunction(() => window.__game?.shift?.react?.mayhem?.world?.ready, null, { timeout: 60000, polling: 200 });
 await page.evaluate(async (id) => { const g = window.__game; g.advance(2); const go = () => g.shift.playScene(id, { place: true }).then((r) => { if (r === 'busy') { g.advance(2); setTimeout(go, 20); } else window.__out = r; }); go(); }, id);

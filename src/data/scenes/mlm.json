@@ -111,7 +111,7 @@
     },
     "signed": {
       "lines": [
-        {"id": "signed_1", "who": "npc", "text": "名字我幫你填好了。桂圓。", "how": "把一張表格貼到玻璃上", "mood": "smug", "vol": "normal", "cam": "close"},
+        {"id": "signed_1", "who": "npc", "text": "名字我幫你填好了。桂圓。", "how": "把一張表格貼到玻璃上", "mood": "smug", "vol": "normal", "cam": "close", "fx": "stick:form"},
         {"id": "signed_2", "who": "you", "text": "我沒有簽。", "how": "看著那個很像自己的簽名", "mood": "neutral", "vol": "normal"},
         {"id": "signed_3", "who": "npc", "text": "我幫你簽啦。頭期，三萬八。", "how": "印泥還沒乾，吹一吹", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"},
         {"id": "signed_4", "who": "boss", "text": "桂圓！我也加入了！我是你下線！", "how": "抱著兩箱，笑得很幸福", "mood": "cheerful", "vol": "loud", "cam": "two"}

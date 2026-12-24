@@ -120,7 +120,7 @@
     "again": {
       "lines": [
         {"id": "again_1", "who": "npc", "text": "毋是！我來做警衛的！", "gloss": "不是！我是來當警衛的！", "how": "又拍了一下，自己也愣住", "mood": "furious", "vol": "shout", "cam": "push", "act": "slam"},
-        {"id": "a_2", "who": "npc", "text": "……履歷佇遮，雙手予你。", "gloss": "……履歷在這裡，雙手給您。", "how": "音量收回來，兩手奉上，紙是粉紅色的", "mood": "polite", "vol": "normal", "cam": "close", "act": "offer"}
+        {"id": "a_2", "who": "npc", "text": "……履歷佇遮，雙手予你。", "gloss": "……履歷在這裡，雙手給您。", "how": "音量收回來，兩手奉上，紙是粉紅色的", "mood": "polite", "vol": "normal", "cam": "close", "act": "offer", "fx": "give:letter"}
       ],
       "choices": [
         {"label": "專長寫大聲？", "who": "you", "say": "專長這欄，寫「大聲」？", "how": "拿遠一點看，再拿近", "tone": "snarky", "to": "skill"},

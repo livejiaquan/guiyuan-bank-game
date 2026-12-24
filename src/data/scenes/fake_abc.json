@@ -107,8 +107,8 @@
     },
     "manager": {
       "lines": [
-        {"id": "manager_1", "who": "npc", "text": "Manager！她歧視我！她笑我！", "how": "眼淚馬上到位，手還指著你", "mood": "plead", "vol": "loud", "cam": "two"},
-        {"id": "manager_2", "who": "boss", "text": "Sorry！Very sorry！桂圓快道歉！", "how": "只會這兩個字，一直鞠躬", "mood": "scared", "vol": "loud", "cam": "two"},
+        {"id": "manager_1", "who": "npc", "text": "Manager！她歧視我！她笑我！", "how": "眼淚馬上到位，手還指著你", "mood": "plead", "vol": "loud", "cam": "two", "fx": "tears"},
+        {"id": "manager_2", "who": "boss", "text": "Sorry！Very sorry！桂圓快道歉！", "how": "只會這兩個字，一直鞠躬", "mood": "scared", "vol": "loud", "cam": "two", "fx": "bows"},
         {"id": "manager_3", "who": "you", "text": "Sorry, not sorry.", "how": "微笑，講得很標準", "mood": "neutral", "vol": "low"},
         {"id": "manager_4", "who": "boss", "text": "……她說，她很 sorry。", "how": "擦汗，自己翻譯", "mood": "scared", "vol": "low", "cam": "two"},
         {"id": "manager_5", "who": "npc", "text": "算你聽話。這個娃娃，我拿走囉。", "how": "把櫃檯的桂圓娃娃塞進行李箱", "mood": "smug", "vol": "low", "cam": "close"}
@@ -118,7 +118,7 @@
     "shame": {
       "lines": [
         {"id": "shame_1", "who": "crowd", "text": "阿里山也有 jet lag 喔！", "how": "憋了很久，終於笑出來", "mood": "cheerful", "vol": "shout", "cam": "two"},
-        {"id": "shame_2", "who": "npc", "text": "……you 閉嘴。", "how": "臉紅到耳朵，中英文打結", "mood": "furious", "vol": "low", "cam": "close"},
+        {"id": "shame_2", "who": "npc", "text": "……you 閉嘴。", "how": "臉紅到耳朵，中英文打結", "mood": "furious", "vol": "low", "cam": "close", "fx": "blush"},
         {"id": "shame_3", "who": "peipei", "text": "小火車有沒有 business class！", "how": "隔壁窗口補一刀，全大廳笑到東倒西歪", "mood": "cheerful", "vol": "loud", "cam": "two"},
         {"id": "shame_4", "who": "npc", "text": "我阿里山也是坐第一排啦！等著！", "how": "貼條一把撕掉，拖著行李箱撞出去", "mood": "furious", "vol": "shout", "cam": "wide"}
       ],

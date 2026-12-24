@@ -6,7 +6,7 @@
   "weight": 1,
   "start": "open",
   "cast": {
-    "npc": {"name": "網美", "look": {"arch":"student","outfit":"露肩洋裝、補光燈","prop":"自拍棒"}, "voice": "Laomedeia", "persona": "二十四歲女性。聲音亮、黏、快，國語尾音全部上揚，鏡頭開著是一個聲音，鏡頭關掉立刻低八度。"},
+    "npc": {"prop": "selfie", "name": "網美", "look": {"arch":"student","outfit":"露肩洋裝、補光燈","prop":"自拍棒"}, "voice": "Laomedeia", "persona": "二十四歲女性。聲音亮、黏、快，國語尾音全部上揚，鏡頭開著是一個聲音，鏡頭關掉立刻低八度。"},
     "crowd": {"name": "排隊的先生", "voice": "Iapetus", "persona": "四十一歲男性，等候區的客人。聲音疲倦，國語帶一般台灣腔，像三天沒睡好，隨口插話。"}
   },
   "nodes": {
@@ -67,7 +67,7 @@
     "rules": {
       "lines": [
         {"id": "rules_1", "who": "npc", "text": "……齁，很不會欸。", "how": "鏡頭關掉，聲音低八度，臉都換了一張", "mood": "complain", "vol": "normal", "cam": "close"},
-        {"id": "rules_r2", "who": "npc", "text": "大家看！行員在兇我！", "how": "一秒換臉，對鏡頭眼眶泛紅", "mood": "smug", "vol": "loud", "cam": "close", "act": "film"}
+        {"id": "rules_r2", "who": "npc", "text": "大家看！行員在兇我！", "how": "一秒換臉，對鏡頭眼眶泛紅", "mood": "smug", "vol": "loud", "cam": "close", "act": "film", "fx": "tears"}
       ],
       "choices": [
         {"label": "您幾個粉絲", "who": "you", "say": "請問，您有多少粉絲？", "how": "直球，不帶感情", "tone": "blunt", "to": "fans"},
@@ -161,7 +161,7 @@
     "bosscam": {
       "lines": [
         {"id": "bosscam_1", "who": "boss", "text": "……啊，在拍喔？大家好，我是林襄理。", "how": "慘叫到一半，看到鏡頭，馬上整理頭髮", "mood": "polite", "vol": "normal", "cam": "two"},
-        {"id": "bosscam_r2", "who": "npc", "text": "襄理！她剛剛叫我滾！", "how": "眼淚準時掉下來，還找好角度", "mood": "plead", "vol": "shout", "cam": "two"},
+        {"id": "bosscam_r2", "who": "npc", "text": "襄理！她剛剛叫我滾！", "how": "眼淚準時掉下來，還找好角度", "mood": "plead", "vol": "shout", "cam": "two", "fx": "tears"},
         {"id": "bosscam_r3", "who": "boss", "text": "桂圓！對鏡頭道歉！現在！", "how": "一邊罵你，一邊撥瀏海", "mood": "scared", "vol": "shout", "cam": "two"},
         {"id": "bosscam_r4", "who": "you", "text": "對不起，鏡頭。", "how": "對著手機鞠躬，不是對她", "mood": "neutral", "vol": "low"},
         {"id": "bosscam_r5", "who": "npc", "text": "收工！這支會爆。", "how": "眼淚一抹，連謝謝都沒有", "mood": "smug", "vol": "normal", "cam": "close"}
@@ -223,7 +223,7 @@
     },
   "leave": {
       "lines": [
-        {"id": "leave_1", "who": "npc", "text": "這就是，被銀行丟下的一天！", "how": "邊拍自己邊假哭，構圖很好", "mood": "smug", "vol": "loud", "cam": "wide"},
+        {"id": "leave_1", "who": "npc", "text": "這就是，被銀行丟下的一天！", "how": "邊拍自己邊假哭，構圖很好", "mood": "smug", "vol": "loud", "cam": "wide", "fx": "tears"},
         {"id": "leave_r2", "who": "npc", "text": "你走啊。我拍你的背影。", "how": "鏡頭跟著你轉，嘴角翹起來", "mood": "smug", "vol": "low", "cam": "close", "act": "film"}
       ],
       "end": {"outcome": "win_leave", "log": "承辦行員離席畫面遭來賓拍攝，標題為「銀行落跑」。", "set": ["reels_grudge"]}

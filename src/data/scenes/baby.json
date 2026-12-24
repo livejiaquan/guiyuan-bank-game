@@ -6,7 +6,7 @@
   "weight": 1,
   "start": "open",
   "cast": {
-    "npc": {"name": "寶寶有喜歡", "look": {"arch":"auntie","outfit":"寬鬆洋裝、媽媽包","prop":"空的媽媽包"}, "voice": "Callirrhoe", "persona": "三十歲女性。聲音甜膩、撒嬌，拖長音，被拒絕時笑著酸人，全程用「寶寶」當主詞。"},
+    "npc": {"prop": "belly", "name": "寶寶有喜歡", "look": {"arch":"auntie","outfit":"寬鬆洋裝、媽媽包","prop":"空的媽媽包"}, "voice": "Callirrhoe", "persona": "三十歲女性。聲音甜膩、撒嬌，拖長音，被拒絕時笑著酸人，全程用「寶寶」當主詞。"},
     "crowd": {"name": "排隊的阿姨", "voice": "Vindemiatrix", "persona": "五十多歲女性，等候區的客人。國語帶自然台灣腔，嗓門亮，愛接話，看熱鬧不嫌事大。"}
   },
   "nodes": {
@@ -101,7 +101,7 @@
       "lines": [
         {"id": "future_2", "who": "crowd", "text": "你從頭到尾都沒有寶寶！", "how": "全大廳忍很久了，一起站起來", "mood": "angry", "vol": "shout", "cam": "two"},
         {"id": "lie_2", "who": "npc", "text": "打孕婦！她打孕婦！", "how": "往地上一躺，還先鋪了傳單", "mood": "plead", "vol": "shout", "cam": "wide", "act": "lie_down"},
-        {"id": "lie_3", "who": "boss", "text": "有人在拍！糖果全部給她！", "how": "用身體擋鏡頭，整箱糖果往外搬", "mood": "scared", "vol": "loud", "cam": "two"},
+        {"id": "lie_3", "who": "boss", "text": "有人在拍！糖果全部給她！", "how": "用身體擋鏡頭，整箱糖果往外搬", "mood": "scared", "vol": "loud", "cam": "two", "fx": "gift:candybox"},
         {"id": "lie_4", "who": "npc", "text": "……還有那個滑鼠。", "how": "眼淚沒有半滴，睜開一隻眼", "mood": "smug", "vol": "low", "cam": "close"}
       ],
       "end": {"outcome": "win_lie", "log": "來賓於大廳平躺四分鐘，獲糖果一箱、滑鼠一只。孕期資料與上月相同。"}
@@ -142,22 +142,22 @@
       "lines": [
         {"id": "war_1", "who": "npc", "text": "你詛咒我寶寶？", "how": "笑容整個垮掉，聲音沉下來", "mood": "furious", "vol": "low", "cam": "close"},
         {"id": "war_2", "who": "you", "text": "您還沒懷。我咒不到。", "how": "攤手，語氣很平", "mood": "neutral", "vol": "normal"},
-        {"id": "war_3", "who": "npc", "text": "我叫你算便宜一點！", "how": "媽媽包整個甩過來，筆灑了一地", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you"}
+        {"id": "war_3", "who": "npc", "text": "我叫你算便宜一點！", "how": "媽媽包整個甩過來，筆灑了一地", "mood": "furious", "vol": "shout", "cam": "push", "act": "throw_at_you", "fx": "scatter:pen,8"}
       ],
       "end": {"outcome": "war_bag", "log": "來賓以媽媽包議價，力道約三公斤。包內物品均為本行財產。"}
     },
     "back": {
       "lines": [
-        {"id": "back_1", "who": "npc", "text": "十五塊！一塊一塊撿！", "how": "十五個一元硬幣往你臉上灑", "mood": "furious", "vol": "shout", "cam": "wide", "act": "throw_at_you"},
+        {"id": "back_1", "who": "npc", "text": "十五塊！一塊一塊撿！", "how": "十五個一元硬幣往你臉上灑", "mood": "furious", "vol": "shout", "cam": "wide", "act": "throw_at_you", "fx": "coins:15"},
         {"id": "back_2", "who": "npc", "text": "媽媽社團八萬人。你等著紅。", "how": "拍下你撿錢的樣子，笑著倒退走", "mood": "smug", "vol": "low", "cam": "close", "act": "film"}
       ],
       "end": {"outcome": "back_moms", "log": "手續費十五元已收訖，現金散布於半徑三公尺內。來賓表示將邀集社團成員到行。"}
     },
     "shame": {
       "lines": [
-        {"id": "shame_1", "who": "crowd", "text": "恭喜！生了一個筆筒！", "how": "撿起來高高舉給全大廳看", "mood": "cheerful", "vol": "shout", "cam": "two"},
+        {"id": "shame_1", "who": "crowd", "text": "恭喜！生了一個筆筒！", "how": "撿起來高高舉給全大廳看", "mood": "cheerful", "vol": "shout", "cam": "two", "fx": "npc.drop:penholder,candy,candy,pen"},
         {"id": "shame_2", "who": "npc", "text": "……還我。", "how": "牙齒咬著，肚子已經扁了", "mood": "furious", "vol": "low", "cam": "close"},
-        {"id": "shame_3", "who": "guard", "text": "還有一個！是我的滑鼠！", "how": "大廳笑成一團，有人唱起生日快樂歌", "mood": "cheerful", "vol": "loud", "cam": "two"},
+        {"id": "shame_3", "who": "guard", "text": "還有一個！是我的滑鼠！", "how": "大廳笑成一團，有人唱起生日快樂歌", "mood": "cheerful", "vol": "loud", "cam": "two", "fx": "npc.drop:mouse"},
         {"id": "shame_4", "who": "npc", "text": "笑什麼！我下個月再懷給你們看！", "how": "糖果邊走邊掉，撿都不撿", "mood": "furious", "vol": "shout", "cam": "wide", "act": "sweep"}
       ],
       "end": {"outcome": "left_shamed", "log": "來賓於大廳產下筆筒一個、滑鼠一只，均平安。來賓預告下月再次懷孕。"}

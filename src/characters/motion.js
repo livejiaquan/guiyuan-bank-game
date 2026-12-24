@@ -229,7 +229,8 @@ const motions = {
       + 0.025 * (1 + Math.sin(cadence + 2.4));
   },
 };
-export function addMotions(more) { Object.assign(motions, more); }
+// 延後載入的動作自己報到，坐著也能做（sit_ 開頭）
+export function addMotions(more) { Object.assign(motions, more); for (const k in more) supported.add(k).add('sit_' + k); }
 
 const SEATED = ['scroll', 'ticket', 'peek', 'rummage', 'check_watch', 'phone', 'sigh', 'talk', 'arms_crossed'];
 // Keep the public action list aligned with callers' existing labels.
@@ -246,6 +247,7 @@ function sit(pose, time = 0) {
   // 坐久了會換一下重心
   pose.sway += 0.03 * Math.sin(time * 0.5);
 }
+export const supported = new Set([...ACTIONS, 'sit']);
 export const actionExpressions = new Map([
   ['angry_point', 'angry'], ['slam_counter', 'furious'], ['cheer', 'happy'],
   ['stunned', 'shocked'], ['nose_pick', 'bored'], ['beg', 'sad'], ['dance', 'happy'],

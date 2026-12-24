@@ -105,7 +105,7 @@
       "lines": [
         {"id": "chase_1", "who": "guard", "text": "……我在看公告。", "how": "慢慢轉過身去，非常專心地讀牆上的利率表", "mood": "neutral", "vol": "normal", "cam": "wide"},
         {"id": "chase_2", "who": "crowd", "text": "走佗去！", "gloss": "往哪跑！", "how": "十二個人追著他繞大廳，安全帽在空中飛", "mood": "furious", "vol": "shout", "cam": "two", "act": "sleeves"},
-        {"id": "chase_3", "who": "npc", "text": "公司就是你們的家！不要拆自己的家！", "how": "邊跑邊喊，皮鞋掉了一隻", "mood": "scared", "vol": "shout", "cam": "wide"},
+        {"id": "chase_3", "who": "npc", "text": "公司就是你們的家！不要拆自己的家！", "how": "邊跑邊喊，皮鞋掉了一隻", "mood": "scared", "vol": "shout", "cam": "wide", "fx": "drop:shoe"},
         {"id": "chase_4", "who": "crowd", "text": "阮這馬就轉厝，共厝稅提轉來！", "gloss": "我們現在就回家，把房租收回來！", "how": "撿起皮鞋當證物，喘著吼", "mood": "furious", "vol": "shout", "cam": "push"},
         {"id": "chase_5", "who": "npc", "text": "我轉！我轉！我現在就轉！", "how": "投降，趴在你的窗口，額頭貼著玻璃", "mood": "furious", "vol": "shout"},
         {"id": "chase_6", "who": "you", "text": "十二筆，成功。", "how": "按下確認，只講給自己聽", "mood": "neutral", "vol": "low"},

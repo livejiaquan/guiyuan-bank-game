@@ -134,7 +134,7 @@
   "hit": {
       "lines": [
         {"id": "hit_1", "who": "npc", "text": "額頭，一下。", "how": "沒有喊痛，翻開清冊記下來", "mood": "neutral", "vol": "normal", "cam": "push"},
-        {"id": "hit_2", "who": "npc", "text": "精神損失，另計。", "how": "寫完，畫線，撕一張收據給你", "mood": "neutral", "vol": "normal"}
+        {"id": "hit_2", "who": "npc", "text": "精神損失，另計。", "how": "寫完，畫線，撕一張收據給你", "mood": "neutral", "vol": "normal", "fx": "tear:receipt"}
       ],
       "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，當場開立明細，本行簽收。", "set": ["pay_2_done"], "later": {"after":200,"scene":"pay_3"}}
     },

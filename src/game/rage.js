@@ -7,6 +7,7 @@
 //   有人在追你（警車到了、還沒進門）→ 不再有新的人衝進來；已經在追你的繼續
 //   員警進了門、在問你話、正在銬你 → 動手的立刻放手，退開兩步看戲錄影（mode: watch）；打了就跑的直接跑；躺地上的繼續躺
 //   警察的事結束 → 看戲的說一句就走，不會接著打你。襄理送贈品送到一半也不算數，他沒贏
+import { Habits } from './habits.js';
 import * as THREE from 'three';
 import { Acts, beside, INSIDE, way } from './rage-acts.js';
 import { RAGE, STAFF_SAY } from './rage-lines.js';
@@ -33,6 +34,7 @@ const BY_ARCH = { // 每種人比較像哪一種（數字是份量）
 };
 const draw = (w) => { let r = Math.random() * w.reduce((a, b) => a + b, 0); return TYPES[w.findIndex((x) => (r -= x) < 0)] ?? 'bomb'; };
 
+const HIT_SND = { wood: 'o_wood_1', plastic: 'o_plastic_1', click: 'o_click', soft: 'o_soft' }; // 被道具打到的聲音
 export class Rage {
   constructor(react) {
     this.r = react; this.s = react.s;
@@ -106,6 +108,7 @@ export class Rage {
   // ---------- 每格 ----------
   tick(dt) {
     const s = this.s; if (dt <= 0) return;
+    (this.habits ??= new Habits(s)).tick(dt);
     this.time += dt; this.cd -= dt;
     if (s.player.stunT > 0) this.stats.held += dt; else if (s.player.moving) this.ran = 4;
     this.ran = (this.ran ?? 0) - dt; this.sore = Math.max(0, (this.sore ?? 0) - dt * 0.03);
@@ -176,7 +179,7 @@ export class Rage {
     if (r.loot) { p.getHandPosition(r.loot.mesh.position, 1); r.loot.mesh.position.y += 0.06; }
     if (r.mode === 'exit') return this.#leaving(r, dt);
     if (m.bodies?.busy?.(p)) { // 被打到踉蹌、倒下：爬起來再說
-      if (m.bodies.isDown(p) && !r.down) { r.down = true; r.downs++; r.acts.stop(); c.path = []; r.jump = null; if (p.group.position.y > 0) p.group.position.y = 0; r.swing = null; }
+      if (m.bodies.isDown(p) && !r.down) { r.down = true; r.downs++; p.gear?.drop?.(); r.acts.stop(); c.path = []; r.jump = null; if (p.group.position.y > 0) p.group.position.y = 0; r.swing = null; }
       r.chaseT = 0; return;
     }
     if (r.down) {
@@ -364,9 +367,10 @@ export class Rage {
       p.setAction('film'); p.setExpression('smug'); this.#yell(r, 'film'); return;
     }
     const mon = s.branch.anchors.monitor?.mesh?.getWorldPosition(new THREE.Vector3());
-    const kind = !this.crack && mon && r.landed && flat(mon, c.pos) < 1.5 && Math.random() < 0.6 ? 'screen' : pick(r.type === 'sly' ? ['shove', 'shove', 'strike'] : ['shove', 'grab', 'strike', 'shove', 'grab']);
+    const kind = !this.crack && mon && r.landed && flat(mon, c.pos) < 1.5 && Math.random() < 0.6 ? 'screen' : pick(r.type === 'sly' ? ['shove', 'shove', 'strike'] : this.#gear(p) ? ['strike', 'strike', 'strike', 'shove'] : ['shove', 'grab', 'strike', 'shove', 'grab']);
     r.swing = { kind: this.force ?? kind, t: 0 }; r.next = rnd(2.4, 3.6); r.turnAt = this.time;
   }
+  #gear(p) { const g = p.gear; return g && !g.live && g.mesh.parent ? g : null; } // 對手戲裡拿在手上的道具（scene-play/stagecraft.js）；狗不算
   #place(c, x, z) { if (c.pos.z < INSIDE) z = Math.min(z, -0.75); else { z = Math.min(4.1, Math.max(0.95, z)); x = Math.min(8.2, Math.max(-8.2, x)); } c.pos.x = x; c.pos.z = z; }
   // 圍著你的方位：每個人占一個，彼此隔開；輪到動手的站近一點
   #spot(r) {
@@ -419,7 +423,8 @@ export class Rage {
     for (const k of ['passbook', 'ticket']) { const q = r.acts.toss(r.p, k, { at: from.clone(), dir: new THREE.Vector3(rnd(-0.7, 0.7), 0.9, rnd(-0.5, 0.5)), speed: rnd(1.6, 2.4) }); if (q) q.hit = true; } // 只是掉到地上，不會再打到人
     snd?.one?.('手上的東西掉了', 'clatter_small', P.pos, { volume: 0.9 });
     s.combo = 0;
-    const what = { shove: '推了你一把', grab: '揪住你的領帶', strike: '往你頭上招呼了一下' }[kind];
+    const what = { shove: '推了你一把', grab: '揪住你的領帶', strike: this.#gear(r.p) ? `拿${r.p.gear.name}往你頭上招呼了一下` : '往你頭上招呼了一下' }[kind];
+    if (kind === 'strike' && this.#gear(r.p)) snd?.one?.('打到你:道具', HIT_SND[r.p.gear.hit] ?? 'o_plastic_1', ear, { volume: 1, force: true, prio: 3 });
     s.ledger.log('rage_hit', `${this.#name(c)} ${what}`, { who: this.#name(c), how: kind });
     s.witness('yelled', c.pos, { radius: 9, except: c });
     if (Math.random() < 0.7) this.#yell(r, 'hit', { spice: Math.random() < 0.4 ? 3 : 0 });

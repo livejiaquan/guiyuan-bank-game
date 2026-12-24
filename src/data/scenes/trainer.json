@@ -6,7 +6,7 @@
   "weight": 1,
   "start": "open",
   "cast": {
-    "npc": {"name": "健身教練", "look": {"arch":"delivery","outfit":"緊身背心、毛巾","prop":"哨子和手搖杯"}, "voice": "Sadachbia", "persona": "三十歲男性。聲音爆亮、有節奏，每句都像在喊口令。用熱血包裝羞辱和推銷，看不起不運動的人。被頂嘴時口令忽然停掉，聲音變低，很有壓迫感。"},
+    "npc": {"prop": "whistle", "name": "健身教練", "look": {"arch":"delivery","outfit":"緊身背心、毛巾","prop":"哨子和手搖杯"}, "voice": "Sadachbia", "persona": "三十歲男性。聲音爆亮、有節奏，每句都像在喊口令。用熱血包裝羞辱和推銷，看不起不運動的人。被頂嘴時口令忽然停掉，聲音變低，很有壓迫感。"},
     "crowd": {"name": "領三十萬的阿嬤", "look": {"arch":"grandma","outfit":"碎花衫、毛背心、菜籃","prop":"菜籃和存摺"}, "voice": "Gacrux", "persona": "八十歲女性。聲音沙、有力，台語為主，語速不慢，沒耐性，罵人不帶髒字。腦袋比誰都清楚，最討厭被當成老番顛。照真實長輩演，不要裝可愛。"}
   },
   "nodes": {

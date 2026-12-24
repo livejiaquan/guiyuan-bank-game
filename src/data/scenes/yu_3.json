@@ -82,7 +82,7 @@
     },
     "calc": {
       "lines": [
-        {"id": "calc_1", "who": "npc", "text": "十二個人，晚一年，利息你要還人家五千四！", "how": "手指飛快，計算機都冒煙", "mood": "neutral", "vol": "loud", "cam": "two", "act": "count"},
+        {"id": "calc_1", "who": "npc", "text": "十二個人，晚一年，利息你要還人家五千四！", "how": "手指飛快，計算機都冒煙", "mood": "neutral", "vol": "loud", "cam": "two", "act": "count", "fx": "fume", "prop": "calc"},
         {"id": "calc_2", "who": "crowd", "text": "年輕人，談感情，不要談錢。", "how": "往後退半步", "mood": "scared", "vol": "normal", "cam": "two"},
         {"id": "calc_3", "who": "npc", "text": "我老師也這樣講！然後他就退群了！", "how": "整個站起來，椅子滑到牆邊", "mood": "furious", "vol": "shout", "cam": "two", "act": "jab"},
         {"id": "calc_4", "who": "peipei", "text": "講得好！蛋捲不用賠了！", "how": "拍手，碎屑滿天飛", "mood": "cheerful", "vol": "loud"},
@@ -96,7 +96,7 @@
         {"id": "scream_2", "who": "crowd", "text": "我不是老師！我是老闆！", "how": "被逼到大聲，袖扣彈飛", "mood": "scared", "vol": "loud", "cam": "two"},
         {"id": "scream_3", "who": "npc", "text": "你有沒有法拉利！", "how": "整個人半個身體探出窗口", "mood": "furious", "vol": "shout", "cam": "two"},
         {"id": "scream_4", "who": "crowd", "text": "……租的。", "how": "四周都在看，很小聲", "mood": "scared", "vol": "low", "cam": "two"},
-        {"id": "scream_5", "who": "boss", "text": "新人！那是客人！", "how": "襄理從後面跑出來，領帶飛到肩膀上", "mood": "scared", "vol": "loud", "cam": "wide"},
+        {"id": "scream_5", "who": "boss", "text": "新人！那是客人！", "how": "襄理從後面跑出來，領帶飛到肩膀上", "mood": "scared", "vol": "loud", "cam": "wide", "fx": "enter"},
         {"id": "scream_6", "who": "crowd", "text": "叫他鞠躬。九十度。錄起來。", "how": "重新坐好，翹腳，喝一口茶", "mood": "smug", "vol": "normal", "cam": "two"},
         {"id": "scream_7", "who": "npc", "text": "……姊，我阿嬤，會看到嗎？", "how": "彎著腰，聲音悶悶的", "mood": "neutral", "vol": "low"},
         {"id": "scream_8", "who": "crowd", "text": "會啊。我幫你，標記她。", "how": "笑得很溫暖，按下錄影", "mood": "smug", "vol": "low", "cam": "two"}

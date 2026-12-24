@@ -78,7 +78,7 @@
       "lines": [
         {"id": "pocket_1", "who": "npc", "text": "識別證的磁扣後面。跟公司的強力磁鐵一起。", "how": "很自然地翻開給你看", "mood": "neutral", "vol": "normal"},
         {"id": "pocket_2", "who": "you", "text": "……你自己，聽一下剛剛那句話。", "how": "停一下，很溫柔", "mood": "neutral", "vol": "normal"},
-        {"id": "pocket_3", "who": "npc", "text": "……卡片沒防磁，還是你們的錯。", "how": "停三秒，臉色變了，馬上改口", "mood": "furious", "vol": "low", "cam": "close"}
+        {"id": "pocket_3", "who": "npc", "text": "……卡片沒防磁，還是你們的錯。", "how": "停三秒，臉色變了，馬上改口", "mood": "furious", "vol": "low", "cam": "close", "fx": "blush"}
       ],
       "choices": [
         {"label": "原因就是您", "who": "you", "say": "Root cause，是您。", "how": "宣判，一個字一個字", "tone": "blunt", "to": "war"},
@@ -97,7 +97,7 @@
     },
     "back": {
       "lines": [
-        {"id": "back_1", "who": "npc", "text": "三分鐘？你浪費我三分鐘！", "how": "新卡搶過去，拍在桌上", "mood": "furious", "vol": "shout", "cam": "push", "act": "slam"},
+        {"id": "back_1", "who": "npc", "text": "三分鐘？你浪費我三分鐘！", "how": "新卡搶過去，拍在桌上", "mood": "furious", "vol": "shout", "cam": "push", "act": "slam", "fx": "take:passport"},
         {"id": "back_2", "who": "phone", "text": "年輕人，遲到，一分鐘扣五百。", "how": "電話裡溫溫的，像在關心", "mood": "smug", "vol": "normal"},
         {"id": "back_3", "who": "npc", "text": "一千五！算你的！", "how": "被扣錢，馬上轉頭找人算帳", "mood": "furious", "vol": "loud", "cam": "push", "act": "jab"},
         {"id": "back_4", "who": "npc", "text": "明天，我帶整組人來稽核你。", "how": "冷笑，拍了一張你的名牌", "mood": "smug", "vol": "low", "cam": "close"}

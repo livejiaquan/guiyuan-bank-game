@@ -209,6 +209,8 @@ node tools/build-motion-stage.mjs        # 動作展示頁包成一個 html（di
 - `gloss` 是台語台詞的國語意思，小字放在同一個對話框裡。
 - 劇本的 `outfit` 是寫給人看的，對應到模型的是 `cast.js` 的 `WEAR`；新增角色要加一行，不然會照類型隨機穿。
 
+動作和道具：`stagecraft.js` 演 `fx`／`prop`（鈔票、掉東西、襄理奉上、眼淚、撕貼、遞收、噴口水、臉紅冒煙），模型在 `gear.js`，身體動作在 `src/characters/stage-moves.js`。散落物交給 projectiles，可以撿、可以丟，手機最多 22 件、電腦 44 件，超過收最舊的。`camera.js` 的 `insert()` 先拍清楚動作再推回臉。談崩時手上的道具留給 `rage.js` 拿來打（狗不算）。客人的小動作和看熱鬧在 `src/game/habits.js`，跟著 `rage.js` 延後載入。檢查 `node tools/stage-test.mjs`。
+
 檢查：`node tools/scene-logic.mjs` 不開瀏覽器，1 秒走完全部劇本的每一條路；`node tools/scene-test.mjs [網址]` 先跑它，再在真的畫面演 8 段、試各種中斷（`ONLY=show`、`ONLY=break` 可以分開並行）。拍照錄影用 `tools/shoot-scene.mjs`。
 
 ## 奧客發作（src/game/rage.js，延後載入）

@@ -133,7 +133,7 @@
     "viral": {
       "lines": [
         {"id": "viral_1", "who": "npc", "text": "破萬了！全部都在罵你！", "how": "開心到跳起來，像中獎", "mood": "cheerful", "vol": "loud", "cam": "wide"},
-        {"id": "viral_2", "who": "boss", "text": "桂圓！悔過書！五百字！", "how": "平板舉在胸前，畫面一直跳通知", "mood": "scared", "vol": "loud", "cam": "two"},
+        {"id": "viral_2", "who": "boss", "text": "桂圓！悔過書！五百字！", "how": "平板舉在胸前，畫面一直跳通知", "mood": "scared", "vol": "loud", "cam": "two", "fx": "enter:tablet"},
         {"id": "viral_3", "who": "you", "text": "我只有說，您好。", "how": "看著自己的照片被畫上豬鼻子", "mood": "neutral", "vol": "low"},
         {"id": "viral_4", "who": "npc", "text": "對啊。可是誰在乎？", "how": "拍拍玻璃，順手跟你自拍一張", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}
       ],

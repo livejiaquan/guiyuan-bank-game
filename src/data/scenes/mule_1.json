@@ -104,7 +104,7 @@
     },
     "paper": {
       "lines": [
-        {"id": "paper_1", "who": "npc", "text": "你不要跟別人說喔。", "how": "真的遞過來，氣音，像在交換作業", "mood": "whisper", "vol": "whisper", "cam": "close", "act": "offer"},
+        {"id": "paper_1", "who": "npc", "text": "你不要跟別人說喔。", "how": "真的遞過來，氣音，像在交換作業", "mood": "whisper", "vol": "whisper", "cam": "close", "act": "offer", "fx": "give:script"},
         {"id": "paper_2", "who": "you", "text": "第一，微笑。第二，不要緊張。", "how": "平平地唸，像在唸藥袋上的說明", "mood": "neutral", "vol": "normal"},
         {"id": "paper_3", "who": "you", "text": "第三，背完，把這張吃掉。", "how": "唸到一半慢下來，不敢相信，抬頭看他", "mood": "neutral", "vol": "low"},
         {"id": "paper_4", "who": "npc", "text": "……我以為那個是比喻。", "how": "眼睛睜大，吞一口口水", "mood": "scared", "vol": "low", "cam": "close"}

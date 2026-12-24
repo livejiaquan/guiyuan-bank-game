@@ -24,7 +24,7 @@
       "lines": [
         {"id": "a_1", "who": "npc", "text": "你好，我要領八十萬。", "how": "這次沒有唸錯，講完自己鬆一口氣，偷偷有點驕傲", "mood": "polite", "vol": "normal", "cam": "push"},
         {"id": "a_2", "who": "phone", "text": "很好，沒有唸到「微笑」。", "how": "從聽筒小聲傳來，終於鬆一口氣", "mood": "angry", "vol": "low"},
-        {"id": "a_3", "who": "npc", "text": "他在聽。你看背面。", "how": "把小抄推過來，嘴唇幾乎沒動", "mood": "whisper", "vol": "whisper", "cam": "close", "act": "offer"},
+        {"id": "a_3", "who": "npc", "text": "他在聽。你看背面。", "how": "把小抄推過來，嘴唇幾乎沒動", "mood": "whisper", "vol": "whisper", "cam": "close", "act": "offer", "fx": "give:script"},
         {"id": "a_4", "who": "npc", "text": "背面是我自己寫的，「怎麼辦」。", "say": "背面是我自己寫的。<short pause> 怎麼辦。", "how": "怕你看不懂他的字，用氣音補充", "mood": "scared", "vol": "whisper"}
       ],
       "choices": [
