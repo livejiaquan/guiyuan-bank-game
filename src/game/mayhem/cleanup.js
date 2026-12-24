@@ -457,6 +457,7 @@ export class Aftermath {
     this.count.shots++;
     this.#adopt();
     this.#panic(at, { loud: true });
+    this.m.react.notice?.shot();
     if (this.s.police.chasing) return this.s.police.chase.shotFired();
     if (this.s.police.present) return this.#caught('saw');
     this.#report();

@@ -20,7 +20,7 @@ import { foresee, stockOpening } from '../audio/stock.js';
 
 // 上班中第一次用到才需要的分塊：標題畫面閒著的時候先抓好，用到時就不用等、斷網也照演。一個一個來，不跟畫面搶
 export async function warm() {
-  for (const get of [() => import('./mayhem/mayhem.js'), () => import('./pacing.js'), () => import('./greet.js'), () => import('./rage.js'), () => import('./absurd/index.js'), () => import('./chase.js'), () => import('./bail.js'), () => import('../scene-play/index.js')]) await grab(get);
+  for (const get of [() => import('./mayhem/mayhem.js'), () => import('./pacing.js'), () => import('./greet.js'), () => import('./rage.js'), () => import('./notice.js'), () => import('./absurd/index.js'), () => import('./chase.js'), () => import('./bail.js'), () => import('../scene-play/index.js')]) await grab(get);
 }
 import { makeCoinBag, makeOrangeBag, makeSeal, makeInkPad } from './props.js';
 
@@ -338,6 +338,7 @@ export class Shift {
     const eye = this.camera.position;
     if (this.svc?.customer.state === 'at_window' && !this.sceneplay?.on) this.svc.customer.person.lookAt(eye);
     this.guard.lookAt(this.svc?.customer.pos ? this.tmp.copy(this.svc.customer.pos).setY(1.5) : null);
+    this.react.notice?.eyes(eye);
   }
 
   #tickClock(dt) {
@@ -651,7 +652,7 @@ export class Shift {
       }
       return;
     }
-    if (!svc || this.sceneplay?.on) return; // 對手戲：先不催、不扣耐心
+    if (!svc || this.sceneplay?.on || this.react.notice?.frozen) return; // 對手戲、被你拿武器指著：先不催、不扣耐心
     const c = svc.customer;
     if (svc.scamPhone && !svc.phoneSmashed) {
       svc.scamTimer -= dt;
@@ -924,6 +925,7 @@ export class Shift {
 
   #useCustomer() {
     const svc = this.svc, c = svc.customer, e = svc.event, st = this.step, held = this.held?.kind;
+    if (this.react.notice?.talk(c)) return; // 你剛剛拿武器指著他，他還在緩
     if (held === 'stamp' || held === 'reject_stamp') {
       // 把章蓋在客人額頭上：他怎麼反應看他是誰、第幾次（反應表）
       this.player.playHands('stamp', 0.4);

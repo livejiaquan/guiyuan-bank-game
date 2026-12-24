@@ -44,11 +44,14 @@ export class Reactions {
     // 奧客的怒氣、你先開口：一樣延後載入
     this.rage = this.greet = null;
     grab(() => Promise.all([import('./rage.js'), import('./greet.js')])).then(([a, b]) => { if (shift.projectiles.latest !== this) return; this.rage = new a.Rage(this); this.greet = new b.Greet(this); });
+    // 大家看到你手上拿著武器（notice.js）
+    this.notice = null;
+    grab(() => import('./notice.js')).then((m) => { if (shift.projectiles.latest === this) this.notice = new m.Notice(this); });
     this.reset();
   }
 
   reset() {
-    this.rage?.clear(); this.greet?.end();
+    this.rage?.clear(); this.greet?.end(); this.notice?.clear();
     this.stage.reset();
     this.time = 0; this.presses = []; this.spamCd = 0;
     this.lobbyTick = 0; this.lobbyCd = 2;
@@ -121,7 +124,7 @@ export class Reactions {
     if (this.spamCd > 0) this.spamCd -= dt;
     if (this.informCd > 0) this.informCd -= dt;
     this.stage.tick(dt, this.s.camera.position);
-    this.rage?.tick(dt); this.greet?.tick(dt);
+    this.rage?.tick(dt); this.greet?.tick(dt); this.notice?.tick(dt);
     if (this.s.phase !== 'shift' && this.s.phase !== 'closing') return;
     this.#tickAway(dt);
     this.#tickInformer(dt);

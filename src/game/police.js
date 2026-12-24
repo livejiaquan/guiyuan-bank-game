@@ -169,7 +169,7 @@ export class Police {
     for (const o of this.officers) o.update(dt, t);
     this.chase?.afterPeople();
     if (this.mule) this.mule.walker.update(dt, t);
-    this.stage.tick(dt, s.camera.position);
+    if (!this.standoff) this.stage.tick(dt, s.camera.position); // 正在喝令你放下武器（notice.js）：手上原本的事先停著
     this.chase?.tick(dt);
     if (this.chasing) return;
     if (s.phase === 'ended') return;
