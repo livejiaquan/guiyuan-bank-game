@@ -114,6 +114,8 @@ export function sheet(name = 'paper', w = 0.17, h = 0.23) {
 export const isPaper = (n) => n === 'charm' || n in PAPERS;
 export function make(name) { if (isPaper(name)) return sheet(name); const g = GEAR[name]?.make(); if (!g) throw new Error(`沒有這個道具：${name}`); g.name = name; return g; }
 export const known = (n) => n in GEAR || isPaper(n);
+// 拿著的東西脫手會變成什麼：給一個能掉在地上的模型和種類。活的（狗）不會掉；塞在衣服裡的肚子掉出來是筆筒；不認得的就當作沒東西，不能讓遊戲停掉
+export function loose(name) { if (name === 'belly') name = 'penholder'; const G = GEAR[name]; return !known(name) || G?.live ? null : { mesh: make(name), kind: G?.kind ?? name }; }
 
 // 掉在地上可以撿、可以丟：向丟東西那一套登記（種類、名字、分量）
 const K = (o) => ({ m: 0.05, r: 0.05, e: 0.25, f: 0.6, drag: 0.15, flutter: 0, roll: 0, speed: 11, up: 1.2, spin: 12, snd: 'plastic', lie: [0, 0, 0.004], ttl: 150, ...o });
@@ -121,10 +123,10 @@ const NEW = {
   bill: K({ m: 0.002, r: 0.03, e: 0.03, f: 0.95, drag: 1.7, flutter: 1.25, speed: 10, spin: 8, snd: 'paper' }),
   penholder: K({ m: 0.25, r: 0.045, e: 0.3, f: 0.4, roll: 0.6, lie: [0, Math.PI / 2, 0.04] }), mouse: K({ m: 0.1, r: 0.03, e: 0.3 }), candy: K({ m: 0.01, r: 0.017, e: 0.45, f: 0.35, roll: 0.5, snd: 'click' }),
   shoe: K({ m: 0.4, r: 0.05, snd: 'wood' }), tape: K({ m: 0.2, r: 0.03, e: 0.3 }), sample: K({ m: 0.01, r: 0.03, drag: 1, flutter: 0.5, snd: 'paper' }), wallet: K({ m: 0.15, r: 0.04, snd: 'book' }), button: K({ m: 0.003, r: 0.013, e: 0.55, f: 0.2, roll: 1, snd: 'click' }),
-  whistle: K({ m: 0.03, r: 0.025, e: 0.4, snd: 'click' }),
+  whistle: K({ m: 0.03, r: 0.025, e: 0.4, snd: 'click' }), leek: K({ m: 0.12, r: 0.03, e: 0.1, snd: 'soft' }), selfie: K({ m: 0.2, r: 0.03, e: 0.3 }), idol: K({ m: 0.6, r: 0.06, e: 0.15, snd: 'wood' }),
   card: K({ m: 0.005, r: 0.02, drag: 1, flutter: 0.4, snd: 'paper' }), raincoat: K({ m: 0.2, r: 0.045, e: 0.1, snd: 'soft' }), hat: K({ m: 0.08, r: 0.045, e: 0.15, snd: 'soft' }), oil: K({ m: 0.06, r: 0.022, e: 0.35, snd: 'click' }),
 };
-const NAMES = { bill: '鈔票', penholder: '筆筒', mouse: '你的滑鼠', candy: '糖果', shoe: '一隻皮鞋', tape: '捲尺', sample: '試用包', wallet: '錢包', button: '扣子', whistle: '哨子', card: '集點卡', raincoat: '機車雨衣', hat: '進香的帽子', oil: '綠油精' };
+const NAMES = { bill: '鈔票', penholder: '筆筒', mouse: '你的滑鼠', candy: '糖果', shoe: '一隻皮鞋', tape: '捲尺', sample: '試用包', wallet: '錢包', button: '扣子', whistle: '哨子', leek: '蔥', selfie: '自拍棒', idol: '三太子神像', card: '集點卡', raincoat: '機車雨衣', hat: '進香的帽子', oil: '綠油精' };
 export function register(mayhem) {
   for (const k in NEW) { KINDS[k] ??= NEW[k]; OBJ_NAME[k] ??= NAMES[k]; OBJ[k] ??= NEW[k].m > 0.09 ? 'heavy' : 'light'; }
   if (mayhem) mayhem.extra = (kind) => (kind in NEW ? make(kind) : null);

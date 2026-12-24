@@ -1,8 +1,8 @@
 // 對手戲的動作、道具（src/scene-play/stagecraft.js）和小動作（src/game/habits.js）檢查。遊戲時間自己推、不畫畫面；分四頁同時跑，約一分鐘。
-// node tools/stage-test.mjs [url]　ONLY=fx,pick,habit 只跑哪幾組。要對 vite dev 跑（會直接 import src）
+// node tools/stage-test.mjs [url]　ONLY=fx,prop,pick,habit 只跑哪幾組。要對 vite dev 跑（會直接 import src）
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
-const url = process.argv[2] ?? 'http://127.0.0.1:5391/', only = (process.env.ONLY ?? 'fx,pick,habit').split(',');
+const url = process.argv[2] ?? 'http://127.0.0.1:5391/', only = (process.env.ONLY ?? 'fx,prop,pick,habit').split(',');
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let ok = 0, bad = 0;
 const check = (name, pass, info = '') => { pass ? ok++ : bad++; console.log(`${pass ? '✓' : '✗'} ${name}${info !== '' ? '　' + JSON.stringify(info) : ''}`); };
@@ -44,6 +44,31 @@ if (only.includes('fx')) { // 每一種 fx、道具都真的演過一次：不�
         const c = s.sceneplay?.craft; return { out, sec, acts: [...acts], litter, live: c ? [...c.live].length : 0 };
       }, [id, n]).catch((e) => ({ err: e.message.slice(0, 200) }));
       check(`${id}/${n} ${fx.join(' ')}`, !!r.out && !r.err && !page.errs.length && !r.live && r.litter <= 22, { ...r, errs: page.errs.splice(0) });
+    }
+    await page.close();
+  })());
+}
+if (only.includes('prop')) { // 每一段會拿的每一種道具：拿著被打、打起來被放倒、你走開、你被抓，都不能出錯、不能留東西在手上
+  const list = [], dir = new URL('../src/data/scenes/', import.meta.url);
+  for (const f of fs.readdirSync(dir)) { const d = JSON.parse(fs.readFileSync(new URL(f, dir))); if (d.cast.npc?.prop) list.push([d.id, d.start, d.cast.npc.prop]); for (const n in d.nodes) for (const l of d.nodes[n].lines ?? []) if (l.prop && l.prop !== d.cast.npc?.prop) list.push([d.id, n, l.prop]); }
+  const all = list.flatMap((x) => ['被打', '開打', '走開', '被抓'].map((how) => [...x, how])), P = 3;
+  for (let k = 0; k < P; k++) jobs.push((async () => {
+    const page = await open();
+    for (const [id, n, prop, how] of all.filter((_, i) => i % P === k)) {
+      const r = await page.evaluate(async ([id, n, prop, how]) => {
+        const g = window.__game, o = { saw: false }; let P = null, who = null, done = false; g.player.keys = {}; g.player.pos.set(0, 0, 1.05);
+        const act = (s) => { const c = P.c;
+          if (how === '被打') s.debugThrow('stamp', c); else if (how === '走開') g.player.keys.d = true; else if (how === '被抓') { s.police.chase.grace = 0; s.police.pursue(2, '測試'); }
+          else { P.craft.end('war_test'); P.abort('war_test'); if (s.crowd.list.includes(c)) { const R = s.react.rage; R.force = 'strike'; R.war(c); } } };
+        const { s, out } = await T.scene(id, n, (s, p) => { if (p) P = p; if (!P?.craft) return; for (const [w, it] of P.craft.held) if (it.name === prop) { who = w; o.saw = true; if (!done) { done = true; act(s); } }
+          if (how === '被抓' && done) { const C = s.police.chase, u = C.units?.[0]; if (u && !C.act) { u.g.x = g.player.pos.x + 0.7; u.g.z = g.player.pos.z + 0.3; } } });
+        g.player.keys = {}; o.out = out;
+        if (how === '開打') { await T.go(6); const had = who?.gear?.name; who?.gear?.drop?.(); o.had = had ?? null; await T.go(1); }
+        if (how === '被抓') { await T.go(30, () => s.bail); o.bail = !!s.bail; await T.go(40, () => !s.bail); }
+        await T.go(1); const m = s.react.mayhem; o.litter = (m.litter ?? []).filter((x) => !x.dead).map((x) => x.kind); o.noname = m.catches.looseMeshes.map((x) => m.takeLoose(x)).filter((x) => x && !x.name).map((x) => x.kind);
+        o.left = P?.craft?.held.size && how !== '開打' && !['走開'].includes(how) ? [...P.craft.held.values()].map((x) => x.name) : []; return o;
+      }, [id, n, prop, how]).catch((e) => ({ err: e.message.slice(0, 200) }));
+      check(`${id} 拿著 ${prop} ${how}`, r.saw && r.out && !r.err && !page.errs.length && !r.noname.length && !r.left.length && (how !== '被抓' || r.bail && !r.litter.length), { ...r, errs: page.errs.splice(0) });
     }
     await page.close();
   })());

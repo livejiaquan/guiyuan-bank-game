@@ -58,6 +58,6 @@
 
 ## 檢查
 
-- `node tools/stage-test.mjs <vite 網址>`：每一種道具和特效都演一次、鈔票撿得起來丟得出去、暫停會停、拿自拍棒打人、五個小動作、後排拍手。
+- `node tools/stage-test.mjs <vite 網址>`：每一種道具和特效都演一次、每一種拿在手上的道具都試過被打／開打／走開／被抓、鈔票撿得起來丟得出去、暫停會停、拿自拍棒打人、五個小動作、後排拍手。
 - `node tools/check-scenes.mjs`：`fx`、`prop`、`gloat` 寫錯名字會報錯。
 - `NODE=bag ID=foreigner node tools/shoot-scene.mjs <資料夾> <網址>`：直接從某一段開始拍，不用從頭演。

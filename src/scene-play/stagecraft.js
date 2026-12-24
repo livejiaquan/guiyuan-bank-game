@@ -10,7 +10,7 @@ import { FLING, RIP, REACH, BOW } from '../characters/stage-moves.js';
 import { facePatch } from '../characters/head.js';
 import { COUNTER_TOP } from '../scene/branch.js';
 import { LOW } from '../game/quality.js';
-import { GEAR, make, sheet, register, known, isPaper } from './gear.js';
+import { GEAR, make, loose, sheet, register, known, isPaper } from './gear.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a);
 const v = V(), w = V(), q = new THREE.Quaternion(), e = new THREE.Euler();
@@ -115,21 +115,24 @@ export class Craft {
     const old = this.held.get(p); if (old) { old.mesh.removeFromParent(); this.held.delete(p); if (p.gear?.mesh === old.mesh) p.gear = null; }
     if (!name || !p?._model) return null;
     if (name === 'belly') { const g = bump(p); p._model.torso.add(g); const it = { mesh: g, name }; this.held.set(p, it); return it; }
+    if (!known(name)) return null;
     const G = GEAR[name] ?? {}, mesh = make(name), i = G.left ? 0 : 1, hand = p._model.arms[i].hand;
     const root = new THREE.Group(); root.add(mesh); hand.add(root); root.position.set(i ? -0.012 : 0.012, -0.085, 0.03); if (G.tilt) root.rotation.x = G.tilt;
     if (G.on) { p._model[G.on].add(root); root.position.set(...G.at); root.rotation.y = G.ry ?? 0; root.rotation.x = G.tilt ?? 0; } // 含在嘴裡的、抱在胸前的
     if (name === 'selfie') p._lost?.add('phone'); // 手機在自拍棒上，手裡就不要再有一支
     mesh.traverse((o) => { o.castShadow = false; });
-    const it = { mesh: root, name, side: i ? 1 : -1 }; this.held.set(p, it); p.gear = { mesh: root, name: G.name ?? name, id: name, hit: G.hit, side: it.side, live: G.live, drop: () => { if (!G.live && root.parent) { const at = root.getWorldPosition(V()); root.removeFromParent(); p.gear = null; this.litter(make(name), G.kind ?? name, at, V(rnd(-0.5, 0.5), 1.2, rnd(-0.4, 0.4))); } } }; // 打起來（game/rage.js）也用這一個
+    const it = { mesh: root, name, side: i ? 1 : -1 }; this.held.set(p, it); p.gear = { mesh: root, name: G.name ?? name, id: name, hit: G.hit, side: it.side, live: G.live, drop: () => { if (!G.live && root.parent) { const at = root.getWorldPosition(V()); root.removeFromParent(); p.gear = null; this.shed(name, at, V(rnd(-0.5, 0.5), 1.2, rnd(-0.4, 0.4))); } } }; // 打起來（game/rage.js）也用這一個
     // 道具永遠朝著人的前方站直，不跟著手腕亂轉；揮的時候才跟著手
     if (!G.on) { it.a = this.run(() => upright(p, it), null); upright(p, it); }
     return it;
   }
   // 手上的掉到地上（被打、被搶）
   fumble(p) {
-    const it = this.held.get(p); if (!it) return; const at = it.mesh.getWorldPosition(V()); this.hold(p, ''); if (GEAR[it.name]?.live) return;
-    this.litter(make(it.name), GEAR[it.name]?.kind ?? it.name, at, V(rnd(-0.5, 0.5), 1, rnd(0.2, 0.6)));
+    const it = this.held.get(p); if (!it) return; const at = it.mesh.getWorldPosition(V()); this.hold(p, '');
+    this.shed(it.name, at, V(rnd(-0.5, 0.5), 1, rnd(0.2, 0.6)));
   }
+  // 脫手的東西一律從這裡變成散落物，不要自己拿名字去 make
+  shed(name, at, vel) { const o = loose(name); return o && this.litter(o.mesh, o.kind, at, vel); }
 
   // ---------- 掉在地上、桌上（可以撿、可以丟，太多會收掉最舊的） ----------
   litter(mesh, kind, at, vel, spin) {
