@@ -16,6 +16,11 @@ import { Lunch } from './lunch.js';
 import { makeTicket, makeStampProp, makePassbook, makeIdCard, makeForm, makeCash, makeCoin, makeStampMark, makeDmFlyer, makeBentoBox } from './props.js';
 import { routeTo } from '../scene/nav.js';
 import { grab } from '../load.js';
+
+// 上班中第一次用到才需要的分塊：標題畫面閒著的時候先抓好，用到時就不用等、斷網也照演。一個一個來，不跟畫面搶
+export async function warm() {
+  for (const get of [() => import('./mayhem/mayhem.js'), () => import('./pacing.js'), () => import('./greet.js'), () => import('./rage.js'), () => import('./absurd/index.js'), () => import('./chase.js'), () => import('../scene-play/index.js')]) await grab(get);
+}
 import { makeCoinBag, makeOrangeBag, makeSeal, makeInkPad } from './props.js';
 
 const START = 14 * 60, CLOSE = 15 * 60 + 30;

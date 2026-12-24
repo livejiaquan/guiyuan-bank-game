@@ -5,12 +5,16 @@ import { Player } from './game/player.js';
 import { Crowd } from './game/crowd.js';
 import { EventDeck } from './game/events.js';
 import { Projectiles, MoneyRain } from './game/props.js';
-import { Shift } from './game/shift.js';
 import { loadActing } from './characters/person.js';
 import { LOW, QUALITY, REFLECT } from './game/quality.js';
 import { GameAudio } from './audio/sfx.js';
 import { VoicePlayer } from './audio/voice.js';
 import { Hud, ENDINGS } from './ui/hud.js';
+import { grab, net } from './load.js';
+
+// 開始上班才用得到的：叫號辦業務、客人反應、珮珮姐、午餐、警察（shift.js 一整包），標題畫面在背景先抓。
+// 放在蓋場景之前就開始抓，按下打卡的時候通常已經好了；沒好就在按鈕上說一聲，等抓到再開始（begin）
+const shiftCode = grab(() => import('./game/shift.js'));
 
 const params = new URLSearchParams(location.search);
 const canvas = document.getElementById('world');
@@ -37,10 +41,12 @@ const deck = new EventDeck();
 const player = new Player(camera, canvas, branch.colliders);
 const projectiles = new Projectiles(scene);
 const money = new MoneyRain(scene);
-let crowd = null, shift = null;
+let crowd = null, shift = null, Shift = null;
 let state = 'menu', talk = null; // talk：誰能開口、對話框、髒話（src/talk/），不佔首屏
 
-const ready = Promise.all([deck.load(import.meta.env.BASE_URL + 'data/events.json'), voice.load(), import('./talk/index.js').then((m) => { talk = m; }), loadActing()]); // 人物動作也先載好：蓄力、丟東西的姿勢沒到，丟回來的東西會從腰間飛出去撞櫃檯
+const ready = Promise.all([shiftCode.then((m) => { Shift = m.Shift; }), grab(() => deck.load(import.meta.env.BASE_URL + 'data/events.json')), voice.load(), grab(() => import('./talk/index.js')).then((m) => { talk = m; }), loadActing()]); // 人物動作也先載好：蓄力、丟東西的姿勢沒到，丟回來的東西會從腰間飛出去撞櫃檯
+
+ready.then(() => shiftCode).then((m) => m.warm()); // 上班中才會用到的也先抓：警察、奧客、荒唐事件、亂丟亂砸、對手戲
 
 // 標題畫面背景：慢慢掃過大廳
 const menuCam = { t: 0 };
@@ -120,8 +126,15 @@ function onEnd(key, s) {
 }
 
 // 標題畫面按鈕
-let starting = null; // 載入中再點一次不會開出兩班
-document.getElementById('begin').onclick = () => { starting ??= begin().finally(() => { starting = null; }); };
+let starting = null, stuck = 0; // 載入中再點一次不會開出兩班
+const beginNote = document.querySelector('#begin small'), hours = beginNote.textContent;
+const tell = () => { beginNote.textContent = !starting ? hours : stuck > 5 && navigator.onLine ? '抓不到檔案，再點一下重新整理' : stuck ? '網路不穩，正在重新連線…' : '準備中…'; };
+net.onFail = (n) => { stuck = Math.max(stuck, n); if (starting) tell(); };
+document.getElementById('begin').onclick = () => {
+  if (starting) { if (stuck > 5 && navigator.onLine) location.reload(); return; }
+  stuck = 0; starting = begin().finally(() => { starting = null; tell(); });
+  setTimeout(tell, 300); // 一下就好的不用閃字
+};
 document.getElementById('howto').onclick = () => {
   hud.view('ending');
   hud.panel(hud.howtoHtml() + '<div class="row"><button class="ghost" id="closePanel">返回</button></div>');
