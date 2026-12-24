@@ -37,9 +37,9 @@ export class Bubbles {
 
   // 下方字幕：出聲了才上，跟著聲音收
   #low(who, text, sec, line) {
-    const d = this.s.director, go = () => { this.late = null; this.s.hud.subtitle(who, text, sec); this.s.hud.subLine = line; };
-    if (d.cur !== line || d.v.step == null || line.sounding) return go();
-    this.late = { line, go };
+    const d = this.s.director, go = () => { this.s.hud.subtitle(who, text, sec); this.s.hud.subLine = line; };
+    this.low = d.cur === line && d.v.step != null ? { line, go } : null; // 正在講的那句由 tick 上字，中途被別的字幕蓋掉也會補回來
+    if (!this.low) go();
   }
 
   #add(b) {
@@ -94,7 +94,7 @@ export class Bubbles {
 
   tick(dt) {
     const s = this.s, d = s.director, step = d.v.step ?? dt, c = d.cur;
-    if (this.late) { if (c !== this.late.line) this.late = null; else if (d.open(c)) this.late.go(); }
+    if (this.low) { if (c !== this.low.line) this.low = null; else if (d.open(c) && (s.hud.subLine !== c || s.hud.subTimer <= 0)) this.low.go(); }
     if (c && s.hud.subLine === c && s.hud.subTimer > 0) s.hud.subTimer = c.left + 1.2;
     for (let i = this.list.length - 1; i >= 0; i--) {
       const b = this.list[i];
@@ -140,7 +140,7 @@ export class Bubbles {
       }
       if (b.mode === null) {
         b.mode = mode; b.want = null; b.x = null;
-        if (mode === 'bottom') { s.hud.subtitle(b.who, b.line?.gloss ? `${b.text}（${b.line.gloss}）` : b.text, b.live); s.hud.subLine = b.line; b.sub = true; } else if (b.sub) { s.hud.subTimer = 0.01; b.sub = false; }
+        if (mode === 'bottom') { s.hud.subtitle(b.who, b.line?.gloss ? `${b.text}（${b.line.gloss}）` : b.text, b.live); s.hud.subLine = b.line; b.sub = true; } else if (b.sub) { if (s.hud.subLine === b.line) s.hud.subTimer = 0.01; b.sub = false; }
         b.name.hidden = mode !== 'edge' || !b.who;
         if (mode === 'edge' || b.wide) { b.wide = mode === 'edge'; b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; if (b.mood === 'furious') this.#measure(b); }
       }

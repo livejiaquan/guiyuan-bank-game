@@ -2,7 +2,8 @@
 // node tools/sync-test.mjs [vite 網址]   COND=normal,fps15,slowmo,slownet,pause,hide   ONLY=baby,shift,chase,bail,rage,mess   SHARD=1/3（拆幾份平行跑）   JOBS=6   OUT=檔名.json   VERBOSE=1
 //   normal 46 段對手戲全部＋上班、追捕、保釋過場、奧客發作、亂玩；其他條件每種抽 10 段對手戲（各條件抽的不一樣）＋同樣那五種
 // 標準：字開始和聲音開始差 ≤0.15 秒，字打完和聲音講完差 ≤0.3 秒；除了被打斷，沒有一句無聲、被切尾、有聲音沒有字。
-// 聲音的時間用錄音裡第一個和最後一個人聲的位置，加上 AudioContext 真的開始播的時刻；字的時間是畫面上真的看得到的那一格。
+// 字的時間是畫面上真的看得到的那一格；聲音的時間是那一格錄音真的播到第幾秒（音訊時鐘減輸出延遲），跟錄音裡第一個、最後一個人聲的位置比。
+// 不用牆上的時鐘：機器很忙的時候，瀏覽器播聲音本身也會慢下來。
 import { chromium } from 'playwright-core';
 import fs from 'fs';
 const url = process.argv[2] ?? 'http://127.0.0.1:5391/', E = process.env, T0 = Date.now(), JOBS = +(E.JOBS ?? 6);
@@ -49,9 +50,9 @@ function install({ cond, id }) {
     window.__F.n++; const t = live(), gap = t - (window.__F.last ?? t); window.__F.last = t; if (d.cur?.__r && d.cur.pos < 0.8) d.cur.__r.gap = Math.max(d.cur.__r.gap ?? 0, gap);
     for (const r of R) {
       if (r.closed) continue;
-      const [vis, k, L] = seen(r);
-      if (vis && k >= 1) { r.first ??= t; if (r.sound && t >= r.sound) r.first2 ??= t; r.last = t; }
-      if (L && k >= L) { if (!r.full || k < r.k0) r.full = t; } else r.full = null;
+      const [vis, k, L] = seen(r), now2 = r.src ? g.audio.ctx.currentTime - r.at - r.lag : null; // 這一格聲音播到第幾秒
+      if (vis && k >= 1) { r.first ??= t; if (r.sound && t >= r.sound) { r.first2 ??= t; r.firstA ??= now2; } else if (!r.sound) r.early = true; r.last = t; }
+      if (L && k >= L) { if (!r.full || k < r.k0) { r.full = t; r.fullA = now2; } } else r.full = null;
       r.k0 = k;
       if (r.src && v.current?.src !== r.src && r.ended == null) r.ended = t;
       if (d.cur !== r.o && r.o.state !== 'wait') { r.end ??= t; if (t - r.end > 0.5) { r.closed = true; r.state = r.o.state; r.wait = r.o.hang; r.loose = r.o.loose; } }
@@ -114,12 +115,12 @@ function judge(r, cond) {
   if (r.sound == null) { if (!short && !mute) bad.push(`整句沒聲音（等了 ${r.wait?.toFixed(1)} 秒）`); return [a, b, bad]; }
   if (r.fake) { if (!mute) noRec.add(`${r.who}「${r.text}」`); return [a, b, bad]; }
   if (r.first == null) { if (!(short && r.stopped < r.on + 0.2)) bad.push('有聲音沒有字'); return [a, b, bad]; }
-  a = (r.wait > 1.5 ? r.first2 : r.first) - (r.sound + r.on); // 等超過 1.5 秒才先出字：從聲音開始重新算
+  a = r.early && r.wait <= 1.5 || r.firstA == null ? r.first - (r.sound + r.on) : r.firstA - r.on; // 等超過 1.5 秒才先出字：從聲音開始重新算
   if (r.held || (r.wait > 1.5 && !r.vol)) a = null; // 停過的不算；整句一次出來的框等過 1.5 秒就已經先上字了
   else if (Math.abs(a) > START) bad.push(`開始差 ${a.toFixed(2)}（那時一格 ${r.gap?.toFixed(2)} 秒、輸出延遲 ${r.lag?.toFixed(2)}）`);
   if (!short && r.cut !== 'bail') {
     if (r.stopped != null && r.stopped < r.off - 0.05) bad.push(`切尾：${r.off.toFixed(1)} 秒只講到 ${r.stopped.toFixed(1)}`);
-    if (r.vol && r.full) { b = r.full - (r.sound + r.off); if (r.held) b = null; else if (Math.abs(b) > DONE) bad.push(`打完差 ${b.toFixed(2)}`); }
+    if (r.vol && r.full) { b = r.fullA != null ? r.fullA - r.off : r.full - (r.sound + r.off); if (r.held) b = null; else if (Math.abs(b) > DONE) bad.push(`打完差 ${b.toFixed(2)}`); }
     if (!r.held && r.last < r.sound + r.off - 0.3 && !r.small) bad.push(`聲音還在、字先不見 ${(r.sound + r.off - r.last).toFixed(1)} 秒`);
   }
   return [a, b, bad];

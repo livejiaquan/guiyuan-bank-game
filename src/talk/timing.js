@@ -55,7 +55,7 @@ export function marks(text, seconds, buffer) {
     while (p < pins.length - 1 && before[i] > pins[p][0]) p++;
     if (w[i] && p < pins.length - 1 && before[i] === pins[p][0]) p++; // 停頓後的第一個字：等他再開口
     const [w0, v0] = pins[p - 1], [w1, v1] = pins[p], v = v0 + (v1 - v0) * (before[i] - w0) / Math.max(0.01, w1 - w0);
-    while (k < S.sum.length - 1 && S.sum[k] < v + (w[i] ? HOP : 0)) k++;
+    while (k < S.sum.length - 1 && S.sum[k] < v + (w[i] ? HOP / 2 : 0)) k++;
     at[i] = i && !w[i] ? Math.max(at[i - 1], Math.min(k * HOP, at[i - 1] + 0.3)) : k * HOP;
   }
   for (let i = 0; i <= last; i++) at[i] = Math.max(at[i], S.on); // 句首的「……」（小聲）也等他出聲
