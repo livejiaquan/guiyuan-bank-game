@@ -114,10 +114,25 @@ $('cat').append(new Option('全部分類', ''), ...cats.map(c => new Option(c, c
 $('cat').onchange = $('show').onchange = draw
 $('stop').onclick = stop
 $('again').onclick = () => again?.()
+// iPhone 開 http 網址時沒有 navigator.clipboard：用舊的 execCommand('copy')。一定要在按下去的當下做，前面不能先等別的
+function copyNow(text) {
+  const t = document.createElement('textarea')
+  t.value = text; t.readOnly = true // readOnly：手機不會跳出鍵盤
+  t.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;font-size:16px' // 小於 16px，iPhone 會把畫面放大
+  document.body.append(t)
+  t.focus({ preventScroll: true }); t.select(); t.setSelectionRange(0, text.length)
+  let ok = false
+  try { ok = document.execCommand('copy') } catch { /* 不支援 */ }
+  t.remove()
+  return ok
+}
 $('copy').onclick = async () => {
-  const text = bad.size ? `不像的音效：\n${[...bad].map(n => `- ${label(n)}（${n}）`).join('\n')}` : '每個都可以'
-  try { await navigator.clipboard.writeText(text); $('status').textContent = '清單複製好了，貼給我就行' } catch {
-    const out = $('out'); out.hidden = false; out.value = text; out.focus(); out.select(); $('status').textContent = '這個瀏覽器不能自動複製，請從框裡手動複製' // 手機用 http 開時會走這裡
-  }
+  const text = bad.size ? `不像的音效：\n${[...bad].map(n => `- ${label(n)}（${n}）`).join('\n')}` : '每個都可以', out = $('out')
+  let ok = false
+  if (navigator.clipboard) ok = await navigator.clipboard.writeText(text).then(() => true, () => false)
+  if (!ok) ok = copyNow(text)
+  out.hidden = ok
+  if (!ok) { out.value = text; out.focus(); out.select() }
+  $('status').textContent = ok ? '清單複製好了，貼給我就行' : '這個瀏覽器不能自動複製，請從框裡手動複製'
 }
 count(); draw()
