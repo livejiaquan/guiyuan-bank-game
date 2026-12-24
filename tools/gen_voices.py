@@ -1,4 +1,8 @@
-"""用 edge-tts（免費的台灣華語神經語音）預先產生台詞 mp3。
+"""預先產生台詞 mp3。現在遊戲裡的語音全部是 Gemini TTS 錄的：
+
+    python3 tools/gen_voices.py --provider gemini    # 用法和花費上限看 tools/gemini_tts.py
+
+下面講的是原本的 edge-tts（免費的台灣華語神經語音），留著當備用；不加 --provider 就是它，直接跑會把 Gemini 錄的蓋掉。
 
 輸出：public/voices/<key>.mp3 與 public/voices/manifest.json（每句的秒數與文字）。
 已存在且文字沒變的檔案會跳過，中斷了再跑一次會接著做。執行：
@@ -13,7 +17,7 @@
   t_<雜湊>           程式裡直接給文字的台詞。雜湊 = text_key(聲音, 原文)，跟 src/audio/voice-id.js 的 textKey 同一個算法，
                      遊戲拿「誰講的＋講什麼」算出同一個檔名。manifest 裡只留秒數（檔名本身就代表內容），
                      聲音參數有沒有變記在 tools/voices.lock.json。
-遊戲內標示為 AI 合成語音；這是原型階段的暫代聲音，正式版依 research/04 再定。
+遊戲內標示為 AI 合成語音。
 """
 import argparse
 import asyncio
@@ -23,9 +27,13 @@ import pathlib
 import re
 import shutil
 import subprocess
+import sys
 import time
 
-import edge_tts
+try:
+    import edge_tts
+except ImportError:  # 只有錄 edge-tts 才需要
+    edge_tts = None
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LINES = json.loads((ROOT / "src" / "data" / "lines.json").read_text(encoding="utf-8"))
@@ -386,4 +394,14 @@ async def main():
 
 
 if __name__ == "__main__":
+    ap = argparse.ArgumentParser(add_help=False)
+    ap.add_argument("--provider", choices=["edge", "gemini"], default="edge")
+    a, rest = ap.parse_known_args()
+    if a.provider == "gemini":
+        import gemini_tts
+
+        sys.exit(gemini_tts.main(rest))
+    if edge_tts is None:
+        sys.exit("沒有裝 edge-tts：tools/.venv/bin/pip install edge-tts")
+    sys.argv[1:] = rest
     asyncio.run(main())

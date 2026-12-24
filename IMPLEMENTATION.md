@@ -13,7 +13,7 @@
 |---|---|---|
 | `src/` | 遊戲本體：Vite + three.js，可從 14:00 玩到結局 | 開發中 |
 | `public/data/events.json` | 遊戲實際讀的 988 筆，由 `npm run events` 從下面那份瘦身產生 | 已接入 |
-| `public/voices/` | 777 個預錄語音（AI 合成） | 已接入 |
+| `public/voices/` | 1,689 個預錄語音（AI 合成，Gemini TTS） | 已接入 |
 | `tools/` | 自動測試、截圖、語音與事件產生器 | 使用中 |
 | `prototype3d/index.html` | 最早的 3D 原型 | 已被 `src/` 取代 |
 | `events.json` | 1,000 事件（schema 見 §5） | 原始資料 |
@@ -106,7 +106,7 @@ MVP 可先做 14:32–15:30 的尖峰段（原型現況），再往前擴。
 | 1 | 工程化、接事件庫 | 完成 | 精修 180 筆、`debrief` 欄位 |
 | 2 | 人物外觀、表情、動作 | 完成 | |
 | 3 | 分行場景、街道、鐵門 | 完成 | |
-| 4 | 音效與預錄語音 | 大致完成 | 客人開場白還是瀏覽器語音；音質沒有人聽過 |
+| 4 | 音效與預錄語音 | 大致完成 | 全部台詞用 Gemini TTS 重錄過，還沒驗收（語音辨識核對到一半） |
 | 5 | 完整一班 | 部分 | 09:00～14:00、午休高峰、1:1 結局圖 |
 | 6 | 手機操作與效能 | 部分 | 真機測試、fps |
 | 7 | 真櫃員匿名 playtest（不經雇主招募）、流程校對 | 未開始 | 程式裡搜尋「待真櫃員校對」 |
@@ -138,6 +138,8 @@ node tools/combo-test.mjs               # 武器 × 荒唐事件 × 對打接在
 node tools/talk-report.mjs               # 一班講幾句、被打斷、重複、插嘴、珮珮姐佔幾成（正常和亂玩各 3 局，約 40 秒）
 node tools/check-tts.mjs                 # 沒錄音的台詞：瀏覽器代唸、唸不出來、沒有語音功能，字幕和時間都要正常
 node tools/check-casting.mjs             # 客人講的話跟年紀、性別、身分對不對得上（事件庫全部跑過，不用開瀏覽器）；改開場白或事件庫之後要跑
+python3 tools/gen_voices.py --provider gemini   # 照配音指示重錄，只錄有改的；要設 GOOGLE_APPLICATION_CREDENTIALS，累積 NT$200 自動停（說明在 tools/gemini_tts.py）
+python3 tools/check_recordings.py --report r.json   # 用本機語音辨識核對音檔和台詞（要另外裝 faster-whisper，見檔頭）
 node tools/voice-direction.mjs           # 產生配音指示 tools/voice-direction.json（角色、情緒、強度、唸法），換語音模型重錄用；手寫的部分在 tools/voice-notes.json，試錄 12 句在 tools/voice-audition.json
 node tools/shoot-talk.mjs                # 對話框截圖，手機和桌機各 7 張，存到 docs/talk
 node tools/weapons-fps.mjs               # 平常／5 具屍體／加上連發／零錢倒滿地的畫格數對照，要單獨跑

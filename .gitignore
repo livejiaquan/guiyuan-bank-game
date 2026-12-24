@@ -6,3 +6,4 @@ dist/
 .vite/
 tools/.venv/
 .preview/
+tools/.gemini_spend.*
