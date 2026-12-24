@@ -1,0 +1,40 @@
+{
+  "id": "demo_ticket", "title": "引擎測試：號碼牌", "arc": null, "needs": [], "weight": 0,
+  "cast": { "npc": { "name": "沒抽號碼牌的先生", "look": { "arch": "uncle", "outfit": "條紋上衣", "prop": "霹靂腰包" }, "voice": "Orus", "persona": "嗓門很大，其實很怕丟臉。" } },
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        { "id": "a1", "who": "npc", "text": "小姐，我來了。", "how": "理所當然", "mood": "smug", "vol": "normal" },
+        { "id": "a2", "who": "npc", "text": "什麼叫做還沒輪到我？", "how": "不敢相信，越講越大聲", "mood": "angry", "vol": "loud", "act": "hips" }
+      ],
+      "choices": [
+        { "label": "請您抽號", "who": "you", "say": "先生不好意思，這邊要麻煩您先抽號碼牌。", "how": "客氣但很累", "tone": "polite", "to": "b1", "set": ["asked_ticket"] },
+        { "label": "你是哪位", "who": "you", "say": "請問您是哪一位？", "how": "真的不知道", "tone": "neutral", "to": "b2" },
+        { "label": "後面也在等", "who": "you", "say": "後面那幾位，也都還在等喔。", "how": "指向他後面", "tone": "smug", "to": "b3" }
+      ],
+      "silence": "b0"
+    },
+    "b0": { "lines": [ { "id": "b01", "who": "npc", "text": "你不講話是什麼意思？", "mood": "angry", "vol": "low", "cam": "push" } ], "to": "c" },
+    "b1": { "lines": [ { "id": "b11", "who": "npc", "text": "抽號碼牌？你叫我抽號碼牌！", "mood": "furious", "vol": "shout", "act": "point" } ], "to": "c" },
+    "b2": { "lines": [ { "id": "b21", "who": "npc", "text": "我是哪位？我每個禮拜都來欸！", "mood": "furious", "vol": "shout", "act": "slam" } ], "to": "c" },
+    "b3": { "lines": [
+        { "id": "b31", "who": "crowd", "text": "對啊，我都等四十分鐘了。", "mood": "complain", "vol": "loud", "cam": "two" },
+        { "id": "b32", "who": "npc", "text": "你等你的，關我什麼事。", "mood": "angry", "vol": "loud" } ], "to": "c" },
+    "c": {
+      "lines": [
+        { "id": "c1", "who": "peipei", "text": "先生，你手上那張是什麼？", "mood": "neutral", "vol": "normal", "cam": "two" },
+        { "id": "c2", "who": "npc", "text": "……我是有抽啦。我以為要等你們唸我的名字。", "mood": "whisper", "vol": "whisper" }
+      ],
+      "choices": [
+        { "label": "我唸給您聽", "who": "you", "say": "好，那我唸囉。來賓，請到三號櫃檯。", "how": "忍笑", "tone": "polite", "to": "z1" },
+        { "label": "請坐著等", "who": "you", "say": "那麻煩您坐著，等我們唸到號碼。", "how": "公事公辦", "tone": "neutral", "to": "z2" }
+      ],
+      "silence": "z2"
+    },
+    "z1": { "lines": [ { "id": "z11", "who": "npc", "text": "欸，有。謝謝喔，你人很好。", "mood": "cheerful", "vol": "normal" } ], "end": { "outcome": "stay_happy", "log": "來賓表示已抽號惟不知須候唱號，經行員當面唱號後受理" } },
+    "z2": { "lines": [ { "id": "z21", "who": "npc", "text": "好啦，我去旁邊等。不要跟別人講喔。", "mood": "whisper", "vol": "low" } ], "end": { "outcome": "left_ashamed", "log": "來賓持號碼牌誤認已完成報到，經說明後返回座位候號" } }
+  },
+  "hit": { "lines": [ { "id": "h1", "who": "npc", "text": "你丟我？我只是沒聽到號碼欸！", "mood": "scared", "vol": "loud" } ], "end": { "outcome": "left_hurt", "log": "來賓候號期間遭櫃檯物品擊中，自行離去" } },
+  "leave": { "lines": [ { "id": "l1", "who": "npc", "text": "欸？你要去哪裡？我話還沒講完！", "mood": "angry", "vol": "loud" } ], "end": { "outcome": "stay_ignored" } }
+}

@@ -165,10 +165,10 @@ class Person {
   // ---- 說話 ----
   // 開口：身體照情緒動起來。mood：furious angry complain plead smug polite scared whisper cheerful neutral；
   // seconds 講多久、text 台詞、target 看著誰（座標、另一個 person，或有 position 的東西；沒給就照原本看的方向）
-  speak({ mood = 'neutral', seconds, text = '', target = null } = {}) {
+  speak({ mood = 'neutral', seconds, text = '', target = null, first } = {}) { // first：第一招用哪個手勢
     if (this._disposed) return;
     loadActing();
-    this._talk = { mood, seconds: seconds > 0 ? seconds : Math.max(1.2, text.length * 0.2), text: String(text ?? ''), target, t: 0, heard: this._talk?.t < 0.3 ? this._talk.heard : null };
+    this._talk = { mood, seconds: seconds > 0 ? seconds : Math.max(1.2, text.length * 0.2), text: String(text ?? ''), target, first, t: 0, heard: this._talk?.t < 0.3 ? this._talk.heard : null };
   }
   // 講完或被打斷：手收回來
   hush() { if (this._talk) this._talk.over = true; }

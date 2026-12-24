@@ -1,0 +1,232 @@
+// 一段對手戲從頭演到尾：一句一句講、等你選、你把話講出口、他聽完才接。
+// 時間都跟著遊戲的 dt 走（暫停、慢動作、測試快轉都不會亂），講話一律經過 talk/director.js。
+// 不管怎麼結束（演完、被打、你走開、他死了、警察來、打烊、重新開始）都走 #close()，那裡把鏡頭、聲音、按鍵全部還回去。
+import * as THREE from 'three';
+import { Rig } from './camera.js';
+import { Choices } from './choices.js';
+import { Mix } from './sound.js';
+import { cast, Kin } from './cast.js';
+
+const THINK = 8; // 幾秒沒選就是不講話
+const WALK = 0.75; // 離開原位多遠算走掉
+const MOODS = { whisper: 'whisper' };
+const GAIN = { whisper: 0.7, low: 0.8, normal: 1, loud: 1.2, shout: 1.5 };
+const WHOLE = new Set(['lean_in', 'bow', 'film', 'phone']); // 這幾個是整個人的動作，不是手勢
+// 劇本裡好寫的名字 → 動作線的招式
+const ACT = { point: 'thrust', slam: 'slap', beg: 'clasp', lean: 'cup', hips: 'akimbo', shrug: 'open', watch: 'wrist' };
+const FACE = { furious: 'furious', angry: 'angry', smug: 'smug', plead: 'sad', scared: 'shocked', cheerful: 'happy', complain: 'bored', polite: 'neutral', neutral: 'neutral', whisper: 'neutral' };
+const v = new THREE.Vector3();
+
+export class ScenePlay {
+  constructor(shift, kit, def, who, done) {
+    this.s = shift; this.k = kit; this.def = def; this.done = done;
+    this.on = false; // 正在演：業務先停、鏡頭歸我管
+    this.over = false;
+    this.free = false; // 被打斷：鏡頭已經還給你，只剩他把那句話講完
+    this.flags = new Set(); this.path = []; this.t = 0;
+    this.c = cast(shift, kit, def, who); // Customer；不是客人就包一個 { person }
+    this.p = this.c.person;
+    this.phase = 'pre';
+  }
+
+  get name() { return this.def.cast.npc.name; }
+  get face() { return this.free ? null : this.rig?.who ?? this.p; } // 對話框不要蓋到誰的臉（talk/bubbles.js）
+
+  // ---------- 開場 ----------
+  #begin() {
+    const s = this.s, P = s.player;
+    this.on = true; this.t = 0;
+    this.home = P.pos.clone(); this.gun = s.react.mayhem.weapons?.cur ?? null;
+    this.c.label = this.name;
+    this.rig = new Rig(s, this.p); this.mix = new Mix(s, this.p); this.choices = new Choices(s, this);
+    s.director.take(this);
+    document.body.classList.add('in-scene');
+    s.hud.goal(null); P.guideT = 0; P.autoTarget = null;
+    this.p.setAction('idle');
+    // 任何方式打到他（丟、蓋章、武器、推）最後都會呼叫 person.hit 或讓他站不穩
+    const proto = Object.getPrototypeOf(this.p).hit;
+    this.p.hit = (...a) => { this.struck = true; return proto.apply(this.p, a); };
+    this.kin = this.def.cast.phone?.look ? new Kin(this) : null;
+    this.#go(this.def.start);
+    this.wait = 0.55; // 鏡頭先動，他才開口
+  }
+
+  #go(id) {
+    this.node = this.def.nodes[id]; this.at = id; this.path.push(id);
+    this.kin?.cue(id);
+    this.i = 0; this.line = null; this.phase = 'line'; this.wait = 0.12;
+  }
+
+  // ---------- 誰在講 ----------
+  #speaker(who) {
+    const s = this.s;
+    if (who === 'npc') return { person: this.p, name: this.name, speaker: this.c.voice };
+    if (who === 'you') return { person: null, name: '你' };
+    const N = this.def.cast[who]?.name;
+    if (who === 'phone') {
+      if (this.kin?.here) return { person: this.kin.c.person, name: N, speaker: this.kin.c.voice }; // 電話那頭的人已經走進來了
+      return { person: null, name: N ?? '電話裡的人', phone: true, at: this.p.getHeadPosition(new THREE.Vector3()), anchor: this.handset ??= { getHeadPosition: (t) => { this.p.getHandPosition(t, 1); t.y -= 0.12; return t; } } };
+    }
+    if (who === 'peipei') return { person: s.coworker, name: '珮珮姐' };
+    if (who === 'guard') return { person: s.guard, name: '警衛阿龍' };
+    if (who === 'boss') return s.bossAway ? null : { person: s.boss, name: '林襄理' };
+    const eye = this.p.group.position; // 圍觀的人：離他最近、還醒著的那一位，一段戲裡都是同一個人
+    const man = N ? /先生|伯|哥|弟/.test(N) : null, fits = (c) => c !== this.c && c !== this.kin?.c && !c.dead && (man == null || (c.voice === 'm') === man);
+    if (!s.crowd.list.includes(this.fan)) this.fan = s.crowd.list.filter((c) => fits(c) && c.state === 'waiting').sort((a, b) => a.pos.distanceTo(eye) - b.pos.distanceTo(eye))[0];
+    return this.fan ? { person: this.fan.person, name: N ?? '旁邊的客人', speaker: this.fan.voice } : { person: null, name: N ?? '旁邊的客人' };
+  }
+
+  #say(l) {
+    const w = this.#speaker(l.who); if (!w) return null;
+    const vol = l.vol ?? (/^（小聲）/.test(l.text) ? 'whisper' : 'normal'), act = ACT[l.act] ?? l.act ?? (vol === 'whisper' ? 'cup' : undefined);
+    const o = { ...w, key: `sc_${this.def.id}_${l.id}`, text: l.text, mood: l.mood ?? MOODS[vol] ?? 'neutral', vol, act, tier: 'A', flow: true, scene: this, gain: GAIN[vol], own: l.who === 'you' };
+    o.gone = () => this.over || this.line !== o; // 還在排隊、戲已經收了：不要再講
+    if (w.phone && !this.free) this.p.setAction('phone'); else if (w.person === this.p) this.p.setAction(WHOLE.has(l.act) ? l.act : 'idle');
+    if (w.person && FACE[o.mood]) w.person.setExpression(FACE[o.mood]);
+    this.line = o; this.lineT = 0;
+    this.s.voice.say(o);
+    if (!this.free) { this.rig.shot(l.cam, vol, w.person && w.person !== this.p ? w.person : null); this.mix.line(vol); }
+    return o;
+  }
+  // 這句講完了沒（講完、被丟掉、或太久沒輪到）
+  #done() { const o = this.line; return !o || o.state === 'dropped' || (o.state === 'said' && this.s.director.cur !== o) || this.lineT > 25; }
+
+  // ---------- 每格 ----------
+  tick(dt, raw) {
+    if (this.over) { this.#ease(raw); return; }
+    const s = this.s, P = s.player;
+    this.t += dt; this.lineT += dt;
+    const lost = this.#lost();
+    if (lost) { this.#close(lost); return; }
+    if (this.phase === 'pre') {
+      if (this.c.state === undefined || this.c.state === 'at_window' || this.c.state === 'visitor' && !this.c.path.length) this.#begin();
+      else if (this.t > 45) this.#close('gone');
+      return;
+    }
+    if (!this.free) {
+      const m = s.react.mayhem, gun = m.weapons?.cur ?? null;
+      if (!gun) this.gun = null;
+      if (this.struck || m.bodies.busy(this.p) || this.p._reel || m.catches.acts.some((q) => q.person === this.p) || (gun && gun !== this.gun)) return this.#break('hit');
+      if (Math.hypot(P.pos.x - this.home.x, P.pos.z - this.home.z) > WALK) return this.#break('leave');
+    }
+    this.#play(dt);
+    if (this.over) return;
+    if (this.free) { this.#ease(raw); return; }
+    this.rig.tick(raw, this.phase === 'choose' && this.think > 0 ? this.think / THINK : 0);
+    this.mix.tick(dt);
+    this.choices.tick(dt);
+  }
+
+  // 演不下去的情況
+  #lost() {
+    const s = this.s, c = this.c;
+    if (s.phase === 'ended' || s.phase === 'audit') return 'closed';
+    if (c.dead) return 'dead';
+    if (s.police?.holding) return 'police';
+    if (!this.p.group.parent) return 'gone';
+    if (!this.free && this.on && c.state && c.state !== 'at_window' && c.state !== 'visitor') return 'gone'; // 別的事把他請走了
+    return null;
+  }
+
+  #play(dt) {
+    if ((this.wait -= dt) > 0) return;
+    if (this.phase === 'you') { if (this.#done()) { this.choices.clear(); this.wait = 0.28; this.#go(this.next); this.wait = 0.4; } return; }
+    const N = this.node, L = N.lines;
+    if (this.phase === 'line') {
+      if (this.line) {
+        const o = this.line;
+        // 最後一句講到一半選項就出來：想插嘴的可以插
+        if (N.choices && this.i >= L.length && !this.choices.open && o.state === 'said' && this.lineT > Math.min(1.1, (o.seconds ?? 1) * 0.4)) this.choices.show(N.choices);
+        if (!this.#done()) return;
+        this.line = null; this.wait = o.vol === 'shout' ? 0.55 : 0.22;
+        if (this.p !== o.person && !this.free) this.rig.shot(null, 'normal', null); // 轉回來看他
+        return;
+      }
+      if (this.i < L.length && this.kin?.late(L[this.i], dt)) return; // 他正走過來，等他站定
+      if (this.i < L.length && /^…/.test(L[this.i].text) && !this.held) { this.held = true; this.wait = 0.45; return; } // 「……」先停一拍
+      this.held = false;
+      while (this.i < L.length) if (this.#say(L[this.i++])) return;
+      if (N.choices) { if (!this.choices.open) this.choices.show(N.choices); this.phase = 'choose'; this.think = 0; this.mix.line('normal'); } else if (N.to) this.#go(N.to); else this.#finish(N.end);
+      return;
+    }
+    if (this.phase === 'choose') {
+      this.think += dt; this.choices.fade(this.think / THINK);
+      if (this.think >= THINK) { this.choices.clear(); this.said = null; this.path.push('…'); this.#go(N.silence); }
+    }
+  }
+
+  // 選了（choices.js 呼叫）。他還在講就是插嘴：他的話斷掉、愣一下
+  pick(i) {
+    const N = this.node, ch = N?.choices?.[i];
+    if (!ch || !this.choices.open || (this.phase !== 'choose' && this.phase !== 'line') || this.over || this.free) return false;
+    const o = this.line; this.cutIn = false;
+    if (o && !this.#done()) { this.cutIn = true; this.cuts = (this.cuts ?? 0) + 1; this.s.director.cutOff(o); this.p.setExpression('shocked'); }
+    for (const f of ch.set ?? []) if (/^\w+$/.test(f)) this.flags.add(f);
+    this.path.push(`${this.at}#${i + 1}`);
+    this.choices.chosen(i);
+    this.phase = 'you'; this.next = ch.to; this.wait = 0;
+    this.#say({ id: `${this.at}_c${i + 1}`, who: 'you', text: ch.say, mood: ch.tone, vol: ch.vol ?? 'normal', cam: 'hold' });
+    return true;
+  }
+
+  // ---------- 收場 ----------
+  // 被打、你走掉：鏡頭馬上還你，他把那句話講完
+  #break(kind) {
+    this.path.push(kind);
+    if (this.line) this.s.director.cutOff(this.line);
+    this.#release();
+    this.free = true;
+    const n = this.def[kind];
+    this.node = { lines: n.lines ?? [], end: { outcome: kind, ...n.end } };
+    this.i = 0; this.line = null; this.phase = 'line'; this.wait = 0.2;
+  }
+
+  #finish(end = {}) {
+    const s = this.s, c = this.c, svc = s.svc, out = end.outcome ?? 'done';
+    if (end.log) s.ledger.log('scene', end.log, { who: this.name, scene: this.def.id, outcome: out });
+    const book = s.scenes ??= { done: {}, flags: new Set(), later: [] }; // 節奏總管看這裡：演過什麼、之後要接哪一段
+    book.done[this.def.id] = out; for (const f of [...this.flags, ...end.set ?? []]) book.flags.add(f);
+    if (end.later) book.later.push({ ...end.later, at: this.t, from: this.def.id, person: c });
+    // 櫃檯業務看 outcome 的開頭：left_ 走人、wait_ 回去坐著重新等號（打烊了就走）、其他的留在窗口繼續辦
+    const back = out.startsWith('wait') && s.phase === 'shift', go = back || /^(left|wait)/.test(out);
+    this.kin?.done(go && !back);
+    if (!c.dead && !s.react.mayhem.catches.acts.some((q) => q.person === this.p)) {
+      const angry = /angry|rage|furious/.test(out);
+      if (svc?.customer === c) { if (go) { this.k.endService({ angry, stay: back }); if (back) s.crowd.requeue(c); } else { svc.patience = 1; svc.warned = 0; } } else if (go && c.state === 'visitor') s.crowd.leave(c, { angry });
+    }
+    this.#close(out);
+  }
+
+  // 把借走的東西全部還回去。可以重複呼叫
+  #release() {
+    if (!this.on) return;
+    this.on = false;
+    document.body.classList.remove('in-scene');
+    this.choices.dispose(); this.mix.dispose(); this.rig.release();
+    delete this.p.hit;
+    if (!this.p._fall && !this.c.dead) this.p.setAction('idle');
+  }
+
+  #close(out) {
+    if (this.over) return;
+    this.over = true; this.outcome = out;
+    if (this.line) this.s.director.cutOff(this.line);
+    this.#release();
+    this.kin?.done(true);
+    this.s.director.give(this);
+    if (this.s.sceneplay === this && !this.rig) this.s.sceneplay = null;
+    if (this.p.group.parent && !this.c.dead) this.p.lookAt(null);
+    this.done(out);
+  }
+  // 外面要它停：重新開始、回標題
+  abort(why = 'gone') { this.#close(why); this.rig?.drop(); if (this.s.sceneplay === this) this.s.sceneplay = null; }
+
+  // 鏡頭慢慢退回原本的視野（0.35 秒），退完就沒我的事了
+  #ease(raw) { if ((!this.rig || this.rig.back(raw)) && this.over && this.s.sceneplay === this) this.s.sceneplay = null; }
+
+  // ---------- 外面問的 ----------
+  // 誰可以講話（talk/director.js）：演的時候只有戲裡的人和警察；被打斷之後只管他本人不要搶話
+  allows(o) { return o.scene === this || o.role === 'police' || (this.free && o.person !== this.p); }
+  // 這個按鍵現在不能用（shift.js）：叫號、廣播、請洽 2 號先停；手上沒章就不能「用」他
+  blocks(a) { return this.on && (a.startsWith('quick:') || (a === 'use' && this.s.hover?.id === 'customer' && !/stamp/.test(this.s.held?.kind ?? ''))); }
+}

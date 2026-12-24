@@ -9,7 +9,7 @@ import { PREF } from './director.js';
 const FAR = 9; // 超過幾公尺的路人只剩「…」
 const PAD = 8, TAIL = 11, HOLD = 0.3;
 const SPEAKER = new THREE.Vector3(0, 2.9, -0.3); // 廣播：3 號窗口上面的叫號燈
-const BLOCKS = ['consoleDeck', 'goal', 'taskNo', 'task', 'toasts', 'stick', 'keys', 'hint'];
+const BLOCKS = ['sceneSay', 'consoleDeck', 'goal', 'taskNo', 'task', 'toasts', 'stick', 'keys', 'hint'];
 const NS = 'http://www.w3.org/2000/svg';
 const v = new THREE.Vector3(), w = new THREE.Vector3();
 const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -26,17 +26,19 @@ export class Bubbles {
   get max() { return innerWidth < 741 || innerHeight < 521 ? 2 : 3; }
 
   show(who, text, sec, line) {
-    const person = line.person ?? null, call = /廣播/.test(who);
+    if (line.own) return this.s.sceneplay?.choices.speak(line, sec); // 對手戲裡你自己講的話
+    const person = line.anchor ?? line.person ?? null, call = /廣播/.test(who);
     if (PREF.sub === 'bottom' || !(person?.getHeadPosition || call)) return this.s.hud.subtitle(who, text, sec);
     this.list = this.list.filter((b) => { if (b.person !== person || b.call !== call) return true; b.el.remove(); return false; });
-    this.#add({ person, call, who, text, line, mood: line.mood ?? 'neutral', left: Math.max(1.8, sec + 0.9), live: sec, cust: !!line.cust, a: line.tier === 'A', angry: line.hit || /furious|angry/.test(line.mood ?? '') });
+    this.#add({ person, call, who, text, line, vol: line.vol, len: sec, mood: line.vol === 'shout' ? 'furious' : line.vol === 'whisper' ? 'whisper' : line.vol && line.mood === 'furious' ? 'angry' : line.mood ?? 'neutral', left: Math.max(1.8, sec + 0.9), live: sec, cust: !!line.cust, a: line.tier === 'A', angry: line.hit || /furious|angry/.test(line.mood ?? '') });
   }
 
   #add(b) {
-    b.el = document.createElement('div'); b.el.className = `bb ${b.dots ? 'dots' : b.mood}`;
+    b.el = document.createElement('div'); b.el.className = `bb ${b.dots ? 'dots' : b.mood}${b.vol ? ` v-${b.vol}` : ''}${b.line?.phone ? ' phone' : ''}`;
     b.box = document.createElement('div'); b.box.className = 'bb-in'; b.el.append(b.box);
     b.name = document.createElement('b'); b.name.textContent = b.who ?? ''; b.name.hidden = true;
     const t = document.createElement('span'); t.textContent = b.dots ? '…' : b.text;
+    if (b.vol) { b.now = document.createElement('em'); b.rest = document.createElement('em'); b.rest.className = 'rest'; b.rest.textContent = b.text; t.replaceChildren(b.now, b.rest); } // 對手戲：一個字一個字出來，框先留好大小
     b.box.append(b.name, t);
     b.tail = document.createElement('i'); b.el.append(b.tail);
     b.el.style.visibility = 'hidden';
@@ -60,10 +62,10 @@ export class Bubbles {
   }
 
   // 真的出聲了：從這一刻算起
-  started(line) { const b = this.list.find((x) => x.line === line); if (b) { b.live = line.seconds; b.left = Math.max(1.8, line.seconds + 0.9); } }
+  started(line) { const b = this.list.find((x) => x.line === line); if (b) { b.live = b.len = line.seconds; b.left = Math.max(1.8, line.seconds + 0.9); } }
 
   // 被打斷：框很快收掉
-  cut(line) { const b = this.list.find((x) => x.line === line); if (b) b.left = Math.min(b.left, 0.35); }
+  cut(line) { const b = this.list.find((x) => x.line === line); if (!b) return; b.left = Math.min(b.left, b.vol ? 0.7 : 0.35); b.stop = true; if (b.vol && b.n < b.text.length) b.now.textContent += '—'; }
 
   #blocks() {
     this.blocks = BLOCKS.map((id) => document.getElementById(id)?.getBoundingClientRect()).filter((r) => r?.width).map((r) => ({ x: r.x - 4, y: r.y - 4, w: r.width + 8, h: r.height + 8 }));
@@ -85,6 +87,7 @@ export class Bubbles {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const b = this.list[i];
       b.left -= dt; b.live -= dt;
+      if (b.vol && b.line.state === 'said') { const n = Math.ceil(b.text.length * Math.min(1, (b.len - b.live) / (b.len * 0.88))); if (n !== b.n && !b.stop) { b.n = n; b.now.textContent = b.text.slice(0, n); b.rest.textContent = b.text.slice(n); } }
       if (b.left <= 0 || (b.person?.group && !b.person.group.parent) || (b.dots && b.line.state !== 'wait')) { b.el.remove(); this.list.splice(i, 1); }
     }
     if (PREF.sub === 'head') for (const o of d.q) if (o.person && o.wait > 0.3 && o.tier !== 'A' && !this.list.some((b) => b.person === o.person)) this.#add({ person: o.person, line: o, dots: true, left: 9, live: 0, who: '', mood: 'dots' });
@@ -94,8 +97,8 @@ export class Bubbles {
     const taken = [...this.blocks], W = innerWidth, H = innerHeight;
     if (!s.isTouch) taken.push({ x: W / 2 - 34, y: H / 2 - 34, w: 68, h: 68 }); // 準星
     if (s.ring?.visible) { const r = this.#project(s.ring.position); if (r.front) taken.push({ x: r.x - 42, y: r.y - 42, w: 84, h: 84 }); } // 要點的東西
-    const face = s.svc?.arrived ? s.svc.customer.person : null; // 窗口客人的臉也不蓋
-    if (face) { const r = this.#project(face.getHeadPosition(this.face ??= new THREE.Vector3())), k = Math.min(90, 0.2 * H / Math.max(0.5, r.d)); if (r.front) taken.push({ x: r.x - k, y: r.y - k, w: k * 2, h: k * 2.3 }); }
+    const face = s.sceneplay?.face ?? (s.svc?.arrived ? s.svc.customer.person : null), zoom = 0.7 / Math.tan(s.camera.fov / 114.6); // 窗口客人的臉也不蓋
+    if (face) { const r = this.#project(face.getHeadPosition(this.face ??= new THREE.Vector3())), k = Math.min(90 * Math.max(1, zoom), 0.2 * H * Math.max(1, zoom) / Math.max(0.5, r.d)); if (r.front) taken.push({ x: r.x - k, y: r.y - k, w: k * 2, h: k * 2.3 }); }
     for (const b of this.list) {
       const p = b.person ? b.person.getHeadPosition(b.at ??= new THREE.Vector3()) : SPEAKER;
       b.p = this.#project(b.person ? p.setY(p.y + 0.2) : p);

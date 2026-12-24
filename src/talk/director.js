@@ -12,7 +12,7 @@ const GROUP_MOOD = [[/slam|leave_angry/, 'furious'], [/angry|rusher|_hit|stamped
 const FACE_MOOD = { furious: 'furious', angry: 'angry', smug: 'smug', sad: 'plead', crying: 'plead', shocked: 'scared', happy: 'cheerful', forced_smile: 'polite', bored: 'complain' };
 export const roleOf = (name = '') => ROLES.find(([re]) => re.test(name))?.[1] ?? 'crowd';
 
-// 玩家的選擇：sub 頭頂＋下方／只用下方；swear 開／消音
+// 玩家的選擇：sub 頭頂＋下方／只用下方；swear 開／消音；calm 減少鏡頭晃動（沒選過就看系統設定）
 export const PREF = { sub: 'head', swear: 'on' };
 try { Object.assign(PREF, JSON.parse(localStorage.getItem('guiyuan.talk') || '{}')); } catch { /* 沒存過 */ }
 export function setPref(k, v) { PREF[k] = v; try { localStorage.setItem('guiyuan.talk', JSON.stringify(PREF)); } catch { /* 無痕模式 */ } }
@@ -27,7 +27,7 @@ export class Director {
 
   reset() {
     if (this.cur) this.#end(true);
-    this.q = []; this.now = 0; this.seq = 0; this.end = -9; this.lastA = -9; this.nextC = 0; this.acted = -99;
+    this.q = []; this.hold = null; this.now = 0; this.seq = 0; this.end = -9; this.lastA = -9; this.nextC = 0; this.acted = -99;
     this.heard = new Set(); this.cool = {}; this.reeling = new Map(); // 被打到站不穩的人 → 幾秒以後才講得出話
     this.stats = { said: 0, cut: 0, repeat: 0, expired: { A: 0, B: 0, C: 0 }, lost: [] };
     this.pack?.clear();
@@ -76,11 +76,24 @@ export class Director {
     if (o.flow || o.role === 'police') { o.state = 'wait'; o.wait = 0; this.q.push(o); }
   }
 
+  // 對手戲（src/scene-play/）把場子接過去：其他人先不講，戲演完再輪到他們
+  take(h) {
+    this.hold = h;
+    if (this.cur && !h.allows(this.cur)) { this.stats.cut++; this.#end(true); }
+    this.q = this.q.filter((o) => h.allows(o) || (o.must && o.person !== h.p) || this.#drop(o));
+  }
+  give(h) { if (this.hold === h) { this.hold = null; this.nextC = Math.max(this.nextC, this.now + 6); } } // 演完先安靜一下
+  // 話講到一半被插嘴、或整段收掉
+  cutOff(o) {
+    if (this.cur === o) { this.stats.cut++; this.#end(true); }
+    this.q = this.q.filter((x) => x !== o || this.#drop(x));
+  }
+
   #drop(o) { o.state = 'dropped'; return false; }
 
   #can(o) {
     const { cur, now } = this;
-    if (this.#gone(o)) return false;
+    if (this.#gone(o) || (this.hold && !this.hold.allows(o))) return false;
     if (!o.cut && o.person && now < (this.reeling.get(o.person) ?? 0)) return false;
     if (o.tier === 'A' && cur && cur.tier !== 'A' && !o.cut && cur.left < 1.5) return false; // 快講完了，讓他講完
     if (o.tier === 'A') return !cur || cur.tier !== 'A' || (o.cut && (cur.person === o.person || now - cur.t0 > 0.8)) || (o.must && !cur.must && o.wait > 2.5);
@@ -111,7 +124,7 @@ export class Director {
     // 音檔要抓一下才有聲音：真的出聲那一刻重新算長度，框、動作、聲音才會一起結束
     o.started = () => { if (this.cur === o && this.now > o.t0) { o.left = o.seconds; this.pack?.started(o); } };
     o.left = o.seconds = this.v.play(o);
-    p?.speak?.({ mood: o.mood, seconds: o.seconds, text: o.display ?? o.text, target: o.target ?? this.s.camera.position });
+    p?.speak?.({ mood: o.mood, seconds: o.seconds, text: o.display ?? o.text, target: o.target ?? this.s.camera.position, first: o.act });
     if (o.tier === 'C') this.nextC = this.now + o.seconds + C_GAP;
     if (COOL[o.role]) this.cool[o.role] = this.now + COOL[o.role];
   }
@@ -140,6 +153,7 @@ export class Director {
     if (this.q.length) {
       this.q = this.q.filter((o) => {
         if (this.#gone(o)) return this.#drop(o);
+        if (this.hold && o.must && !this.hold.allows(o)) return true; // 重要的話留到戲演完
         if ((o.wait += dt) <= (o.must ? 20 : o.cust ? 16 : o.ttl ? Math.min(o.ttl, TTL[o.tier]) : TTL[o.tier])) return true;
         this.stats.expired[o.tier]++; if (o.tier === 'A') this.stats.lost.push(`${o.flow ? '【流程】' : ''}${o.name}：${o.text}`);
         return this.#drop(o);

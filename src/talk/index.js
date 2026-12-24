@@ -7,7 +7,7 @@ import { Director, PREF } from './director.js';
 
 export { PREF, setPref } from './director.js';
 // 開始上班：接上總管和對話框
-export function startTalk(shift) { const d = new Director(shift); d.pack = new TalkPack(shift); return d; }
+export function startTalk(shift) { shift.player.calm = () => PREF.calm === 'on'; const d = new Director(shift); d.pack = new TalkPack(shift); return d; }
 
 export class TalkPack {
   constructor(shift) { this.s = shift; this.view = new Bubbles(shift); }

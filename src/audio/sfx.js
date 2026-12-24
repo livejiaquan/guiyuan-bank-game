@@ -131,9 +131,10 @@ export class GameAudio {
     compressor.connect(limiter)
     limiter.connect(master)
 
-    const manualDuck = gainNode(ctx, compressor)
+    const bed = gainNode(ctx, compressor), fx = gainNode(ctx, compressor) // 對手戲用（setScene）
+    const manualDuck = gainNode(ctx, bed)
     const voiceDuck = gainNode(ctx, manualDuck)
-    const sfx = gainNode(ctx, compressor, this.#volumes.sfx)
+    const sfx = gainNode(ctx, fx, this.#volumes.sfx)
     const ambience = gainNode(ctx, voiceDuck, this.#volumes.sfx)
     const music = gainNode(ctx, voiceDuck, this.#volumes.music)
 
@@ -141,7 +142,7 @@ export class GameAudio {
     analyser.fftSize = this.#voiceSamples.length
     analyser.connect(compressor)
     const voice = gainNode(ctx, analyser, this.#volumes.voice)
-    this.#buses = { master, sfx, ambience, music, voice, manualDuck, voiceDuck, analyser }
+    this.#buses = { master, sfx, ambience, music, voice, manualDuck, voiceDuck, analyser, bed, fx }
   }
 
   async #prepare() {
@@ -386,6 +387,14 @@ export class GameAudio {
     hold(param, now)
     param.linearRampToValueAtTime(1 - clamp(finite(amount, 0.5), 0, 1), now + attack)
     param.setTargetAtTime(1, now + duration, 0.12)
+  }
+
+  // 對手戲：環境音和音樂、其他音效各壓到幾成（1＝照平常）
+  setScene(bed = 1, fx = 1, sec = 0.3) {
+    this.sceneMix = [bed, fx]
+    if (!this.#buses) return
+    smooth(this.#buses.bed.gain, bed, this.#ctx.currentTime, sec / 2)
+    smooth(this.#buses.fx.gain, fx, this.#ctx.currentTime, sec / 2)
   }
 
   setTension(x) {

@@ -1,0 +1,33 @@
+// 劇本寫錯了在開演前就講清楚，不要演到一半卡住
+const WHO = new Set(['npc', 'you', 'boss', 'peipei', 'guard', 'phone', 'crowd']);
+const VOL = new Set(['whisper', 'low', 'normal', 'loud', 'shout']);
+const CAM = new Set(['hold', 'push', 'close', 'wide', 'two']);
+
+export function check(def) {
+  const bad = [], N = def.nodes ?? {}, ids = new Set();
+  const goes = (at, to) => { if (!N[to]) bad.push(`${at} 接到不存在的 ${to}`); };
+  const lines = (at, list) => {
+    if (!Array.isArray(list)) { bad.push(`${at} 沒有 lines`); return; }
+    for (const l of list) {
+      if (!l.id || ids.has(l.id)) bad.push(`${at} 的台詞 id 沒寫或重複：${l.id}`);
+      ids.add(l.id);
+      if (!l.text) bad.push(`${l.id} 沒有字幕`);
+      if (!WHO.has(l.who)) bad.push(`${l.id} 的 who 看不懂：${l.who}`);
+      if (l.vol && !VOL.has(l.vol)) bad.push(`${l.id} 的 vol 看不懂：${l.vol}`);
+      if (l.cam && !CAM.has(l.cam)) bad.push(`${l.id} 的 cam 看不懂：${l.cam}`);
+    }
+  };
+  if (!def.cast?.npc) bad.push('沒有 cast.npc');
+  goes('start', def.start);
+  for (const [k, n] of Object.entries(N)) {
+    lines(k, n.lines);
+    if (n.choices) {
+      if (n.choices.length < 1 || n.choices.length > 3) bad.push(`${k} 的選項要 1～3 個`);
+      for (const c of n.choices) { if (!c.label || !c.say) bad.push(`${k} 有選項沒寫 label 或 say`); goes(k, c.to); }
+      if (n.silence) goes(`${k} 不講話`, n.silence); else bad.push(`${k} 沒有 silence`);
+    } else if (n.to) goes(k, n.to);
+    else if (!n.end?.outcome) bad.push(`${k} 沒有選項也沒有收場`);
+  }
+  for (const k of ['hit', 'leave']) { if (!def[k]) bad.push(`沒有 ${k}`); else lines(k, def[k].lines); }
+  return bad;
+}

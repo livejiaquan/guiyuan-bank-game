@@ -176,7 +176,7 @@ export class Player {
   guide(sec) { this.guideT = sec; }
 
   // 鏡頭小晃（被東西丟到之類）
-  shake(sec = 0.35, amp = 0.05) { this.shakeT = sec; this.shakeAmp = amp; }
+  shake(sec = 0.35, amp = 0.05) { this.shakeT = sec; this.shakeAmp = amp * (this.calm?.() ? 0.2 : 1); }
 
   look(dx, dy) {
     this.yaw -= dx;
