@@ -1,128 +1,128 @@
 {
- "sc_memo_2_a_1": {
-  "seconds": 3.74
- },
- "sc_memo_2_a_2": {
-  "seconds": 6.53
- },
- "sc_memo_2_a_c1": {
-  "seconds": 1.5
- },
- "sc_memo_2_a_c2": {
-  "seconds": 2.32
- },
- "sc_memo_2_ask_1": {
-  "seconds": 0.91
- },
- "sc_memo_2_ask_2": {
-  "seconds": 3.64
- },
- "sc_memo_2_ask_c1": {
-  "seconds": 3.85
- },
- "sc_memo_2_ask_c2": {
-  "seconds": 3.68
- },
- "sc_memo_2_cook_1": {
-  "seconds": 4.6
- },
- "sc_memo_2_cook_2": {
-  "seconds": 4.08
- },
- "sc_memo_2_cook_c1": {
-  "seconds": 2.1
- },
- "sc_memo_2_cook_c2": {
-  "seconds": 2.78
- },
- "sc_memo_2_dot_1": {
-  "seconds": 4.71
- },
- "sc_memo_2_dot_2": {
-  "seconds": 3.88
- },
- "sc_memo_2_dot_c1": {
-  "seconds": 3.25
- },
- "sc_memo_2_dot_c2": {
-  "seconds": 3.42
- },
- "sc_memo_2_hit_1": {
-  "seconds": 4.04
- },
- "sc_memo_2_hit_2": {
-  "seconds": 2.14
- },
- "sc_memo_2_leave_1": {
-  "seconds": 3.88
- },
- "sc_memo_2_leave_2": {
-  "seconds": 4.24
- },
- "sc_memo_2_mum_1": {
-  "seconds": 3.68
- },
- "sc_memo_2_mum_2": {
-  "seconds": 3.14
- },
- "sc_memo_2_mum_3": {
-  "seconds": 5.21
- },
- "sc_memo_2_mum_4": {
-  "seconds": 3.48
- },
- "sc_memo_2_open_c1": {
-  "seconds": 4.83
- },
- "sc_memo_2_open_c2": {
-  "seconds": 2.06
- },
- "sc_memo_2_phone_1": {
-  "seconds": 3.05
- },
- "sc_memo_2_phone_2": {
-  "seconds": 5.16
- },
- "sc_memo_2_phone_3": {
-  "seconds": 2.03
- },
- "sc_memo_2_phone_4": {
-  "seconds": 5.39
- },
- "sc_memo_2_read_1": {
-  "seconds": 6.13
- },
- "sc_memo_2_read_2": {
-  "seconds": 4.6
- },
- "sc_memo_2_read_c1": {
-  "seconds": 2.53
- },
- "sc_memo_2_read_c2": {
-  "seconds": 2.04
- },
- "sc_memo_2_rice_1": {
-  "seconds": 0.74
- },
- "sc_memo_2_rice_2": {
-  "seconds": 1.26
- },
- "sc_memo_2_rice_3": {
-  "seconds": 4.58
- },
- "sc_memo_2_rice_4": {
-  "seconds": 4.03
- },
- "sc_memo_2_turn_1": {
-  "seconds": 2.92
- },
- "sc_memo_2_turn_2": {
-  "seconds": 2.07
- },
- "sc_memo_2_turn_c1": {
-  "seconds": 2.91
- },
- "sc_memo_2_turn_c2": {
-  "seconds": 2.45
- }
+"sc_memo_2_a_1": {
+"seconds": 3.74
+},
+"sc_memo_2_a_2": {
+"seconds": 6.53
+},
+"sc_memo_2_a_c1": {
+"seconds": 1.5
+},
+"sc_memo_2_a_c2": {
+"seconds": 2.32
+},
+"sc_memo_2_ask_1": {
+"seconds": 0.91
+},
+"sc_memo_2_ask_2": {
+"seconds": 3.64
+},
+"sc_memo_2_ask_c1": {
+"seconds": 3.85
+},
+"sc_memo_2_ask_c2": {
+"seconds": 3.68
+},
+"sc_memo_2_cook_1": {
+"seconds": 4.6
+},
+"sc_memo_2_cook_2": {
+"seconds": 4.08
+},
+"sc_memo_2_cook_c1": {
+"seconds": 2.1
+},
+"sc_memo_2_cook_c2": {
+"seconds": 2.78
+},
+"sc_memo_2_dot_1": {
+"seconds": 4.71
+},
+"sc_memo_2_dot_2": {
+"seconds": 3.88
+},
+"sc_memo_2_dot_c1": {
+"seconds": 3.25
+},
+"sc_memo_2_dot_c2": {
+"seconds": 3.42
+},
+"sc_memo_2_hit_1": {
+"seconds": 4.04
+},
+"sc_memo_2_hit_2": {
+"seconds": 2.14
+},
+"sc_memo_2_leave_1": {
+"seconds": 3.88
+},
+"sc_memo_2_leave_2": {
+"seconds": 4.24
+},
+"sc_memo_2_mum_1": {
+"seconds": 3.68
+},
+"sc_memo_2_mum_2": {
+"seconds": 3.14
+},
+"sc_memo_2_mum_3": {
+"seconds": 5.21
+},
+"sc_memo_2_mum_4": {
+"seconds": 3.48
+},
+"sc_memo_2_open_c1": {
+"seconds": 4.83
+},
+"sc_memo_2_open_c2": {
+"seconds": 2.06
+},
+"sc_memo_2_phone_1": {
+"seconds": 3.05
+},
+"sc_memo_2_phone_2": {
+"seconds": 5.16
+},
+"sc_memo_2_phone_3": {
+"seconds": 2.03
+},
+"sc_memo_2_phone_4": {
+"seconds": 5.39
+},
+"sc_memo_2_read_1": {
+"seconds": 6.13
+},
+"sc_memo_2_read_2": {
+"seconds": 4.6
+},
+"sc_memo_2_read_c1": {
+"seconds": 2.53
+},
+"sc_memo_2_read_c2": {
+"seconds": 2.04
+},
+"sc_memo_2_rice_1": {
+"seconds": 0.74
+},
+"sc_memo_2_rice_2": {
+"seconds": 1.26
+},
+"sc_memo_2_rice_3": {
+"seconds": 4.58
+},
+"sc_memo_2_rice_4": {
+"seconds": 4.03
+},
+"sc_memo_2_turn_1": {
+"seconds": 2.92
+},
+"sc_memo_2_turn_2": {
+"seconds": 2.07
+},
+"sc_memo_2_turn_c1": {
+"seconds": 2.91
+},
+"sc_memo_2_turn_c2": {
+"seconds": 2.45
+}
 }

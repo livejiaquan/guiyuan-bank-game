@@ -1,137 +1,137 @@
 {
- "sc_nurse_sleep_a_1": {
-  "seconds": 4.98
- },
- "sc_nurse_sleep_a_2": {
-  "seconds": 4.48
- },
- "sc_nurse_sleep_a_c1": {
-  "seconds": 1.06
- },
- "sc_nurse_sleep_a_c2": {
-  "seconds": 1.87
- },
- "sc_nurse_sleep_form_1": {
-  "seconds": 7.61
- },
- "sc_nurse_sleep_form_2": {
-  "seconds": 4.16
- },
- "sc_nurse_sleep_form_c1": {
-  "seconds": 2.67
- },
- "sc_nurse_sleep_form_c2": {
-  "seconds": 5.83
- },
- "sc_nurse_sleep_hit_1": {
-  "seconds": 6.6
- },
- "sc_nurse_sleep_hit_2": {
-  "seconds": 5.17
- },
- "sc_nurse_sleep_laugh_1": {
-  "seconds": 5.5
- },
- "sc_nurse_sleep_laugh_2": {
-  "seconds": 3.1
- },
- "sc_nurse_sleep_laugh_3": {
-  "seconds": 4.94
- },
- "sc_nurse_sleep_laugh_4": {
-  "seconds": 9.39
- },
- "sc_nurse_sleep_leave_1": {
-  "seconds": 6.35
- },
- "sc_nurse_sleep_leave_2": {
-  "seconds": 3.2
- },
- "sc_nurse_sleep_leave_3": {
-  "seconds": 2.44
- },
- "sc_nurse_sleep_mum_1": {
-  "seconds": 4.23
- },
- "sc_nurse_sleep_mum_2": {
-  "seconds": 5.74
- },
- "sc_nurse_sleep_mum_3": {
-  "seconds": 4.8
- },
- "sc_nurse_sleep_mum_4": {
-  "seconds": 2.52
- },
- "sc_nurse_sleep_nod_1": {
-  "seconds": 3.74
- },
- "sc_nurse_sleep_nod_2": {
-  "seconds": 2.96
- },
- "sc_nurse_sleep_nod_c1": {
-  "seconds": 3.03
- },
- "sc_nurse_sleep_nod_c2": {
-  "seconds": 4.79
- },
- "sc_nurse_sleep_open_c1": {
-  "seconds": 1.77
- },
- "sc_nurse_sleep_open_c2": {
-  "seconds": 1.95
- },
- "sc_nurse_sleep_score_1": {
-  "seconds": 3.32
- },
- "sc_nurse_sleep_score_2": {
-  "seconds": 8.32
- },
- "sc_nurse_sleep_score_3": {
-  "seconds": 4.54
- },
- "sc_nurse_sleep_score_c1": {
-  "seconds": 1.22
- },
- "sc_nurse_sleep_score_c2": {
-  "seconds": 2.87
- },
- "sc_nurse_sleep_shift_1": {
-  "seconds": 6.87
- },
- "sc_nurse_sleep_shift_2": {
-  "seconds": 4.52
- },
- "sc_nurse_sleep_shift_c1": {
-  "seconds": 2.78
- },
- "sc_nurse_sleep_shift_c2": {
-  "seconds": 2.71
- },
- "sc_nurse_sleep_sleep_1": {
-  "seconds": 2.01
- },
- "sc_nurse_sleep_sleep_2": {
-  "seconds": 3.79
- },
- "sc_nurse_sleep_sleep_3": {
-  "seconds": 2.94
- },
- "sc_nurse_sleep_sleep_4": {
-  "seconds": 4.66
- },
- "sc_nurse_sleep_sleep_5": {
-  "seconds": 3.18
- },
- "sc_nurse_sleep_waist_1": {
-  "seconds": 4.01
- },
- "sc_nurse_sleep_waist_2": {
-  "seconds": 6.47
- },
- "sc_nurse_sleep_waist_c1": {
-  "seconds": 2.72
- },
- "sc_nurse_sleep_waist_c2": {
-  "seconds": 4.17
- }
+"sc_nurse_sleep_a_1": {
+"seconds": 4.98
+},
+"sc_nurse_sleep_a_2": {
+"seconds": 4.48
+},
+"sc_nurse_sleep_a_c1": {
+"seconds": 1.06
+},
+"sc_nurse_sleep_a_c2": {
+"seconds": 1.87
+},
+"sc_nurse_sleep_form_1": {
+"seconds": 7.61
+},
+"sc_nurse_sleep_form_2": {
+"seconds": 4.16
+},
+"sc_nurse_sleep_form_c1": {
+"seconds": 2.67
+},
+"sc_nurse_sleep_form_c2": {
+"seconds": 5.83
+},
+"sc_nurse_sleep_hit_1": {
+"seconds": 6.6
+},
+"sc_nurse_sleep_hit_2": {
+"seconds": 5.17
+},
+"sc_nurse_sleep_laugh_1": {
+"seconds": 5.5
+},
+"sc_nurse_sleep_laugh_2": {
+"seconds": 3.1
+},
+"sc_nurse_sleep_laugh_3": {
+"seconds": 4.94
+},
+"sc_nurse_sleep_laugh_4": {
+"seconds": 9.39
+},
+"sc_nurse_sleep_leave_1": {
+"seconds": 6.35
+},
+"sc_nurse_sleep_leave_2": {
+"seconds": 3.2
+},
+"sc_nurse_sleep_leave_3": {
+"seconds": 2.44
+},
+"sc_nurse_sleep_mum_1": {
+"seconds": 4.23
+},
+"sc_nurse_sleep_mum_2": {
+"seconds": 5.74
+},
+"sc_nurse_sleep_mum_3": {
+"seconds": 4.8
+},
+"sc_nurse_sleep_mum_4": {
+"seconds": 2.52
+},
+"sc_nurse_sleep_nod_1": {
+"seconds": 3.74
+},
+"sc_nurse_sleep_nod_2": {
+"seconds": 2.96
+},
+"sc_nurse_sleep_nod_c1": {
+"seconds": 3.03
+},
+"sc_nurse_sleep_nod_c2": {
+"seconds": 4.79
+},
+"sc_nurse_sleep_open_c1": {
+"seconds": 1.77
+},
+"sc_nurse_sleep_open_c2": {
+"seconds": 1.95
+},
+"sc_nurse_sleep_score_1": {
+"seconds": 3.32
+},
+"sc_nurse_sleep_score_2": {
+"seconds": 8.32
+},
+"sc_nurse_sleep_score_3": {
+"seconds": 4.54
+},
+"sc_nurse_sleep_score_c1": {
+"seconds": 1.22
+},
+"sc_nurse_sleep_score_c2": {
+"seconds": 2.87
+},
+"sc_nurse_sleep_shift_1": {
+"seconds": 6.87
+},
+"sc_nurse_sleep_shift_2": {
+"seconds": 4.52
+},
+"sc_nurse_sleep_shift_c1": {
+"seconds": 2.78
+},
+"sc_nurse_sleep_shift_c2": {
+"seconds": 2.71
+},
+"sc_nurse_sleep_sleep_1": {
+"seconds": 2.01
+},
+"sc_nurse_sleep_sleep_2": {
+"seconds": 3.79
+},
+"sc_nurse_sleep_sleep_3": {
+"seconds": 2.94
+},
+"sc_nurse_sleep_sleep_4": {
+"seconds": 4.66
+},
+"sc_nurse_sleep_sleep_5": {
+"seconds": 3.18
+},
+"sc_nurse_sleep_waist_1": {
+"seconds": 4.01
+},
+"sc_nurse_sleep_waist_2": {
+"seconds": 6.47
+},
+"sc_nurse_sleep_waist_c1": {
+"seconds": 2.72
+},
+"sc_nurse_sleep_waist_c2": {
+"seconds": 4.17
+}
 }
