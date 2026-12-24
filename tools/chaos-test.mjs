@@ -210,13 +210,30 @@ const INSIDE = () => {
     look(q) { const P = this.P, dx = q.x - P.pos.x, dz = q.z - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(q.y - 1.62, Math.max(0.05, Math.hypot(dx, dz))); },
     head(p) { return p.getHeadPosition(new V()); },
     desk() { this.P.pos.set(0, 0, 1.05); },
+    // 一步一步走：按住 W、一直轉向下一個點，會被櫃檯、家具、紅龍擋住（跟真的玩家一樣）。to 可以是會動的目標；走 6 秒沒前進就是被夾住
+    async walk(to, near = 0.3, sec = 45) {
+      const P = this.P, nav = this.nav ??= await import('/src/scene/nav.js'), { STAFF_PASS } = this.br ??= await import('/src/scene/branch.js');
+      const end = this.t + sec; let last = P.pos.clone(), still = 0, there = false; this.key('w', false);
+      while (this.t < end && this.playing() && !this.s.sceneplay?.on) {
+        const q = typeof to === 'function' ? to() : to; if (!q) break;
+        if (!q.via && Math.hypot(q.x - P.pos.x, q.z - P.pos.z) < near) { there = true; break; }
+        const n = nav.routeTo(g.branch.colliders, STAFF_PASS, P.pos, new V(q.x, 0, q.z)); P.yaw = Math.atan2(-(n.x - P.pos.x), -(n.z - P.pos.z)); P.pitch = 0;
+        await this.run(DT);
+        if (Math.hypot(P.pos.x - last.x, P.pos.z - last.z) > 0.15) { last = P.pos.clone(); still = 0; }
+        else if (P.enabled && (still += DT) > 6) {
+          if (q.z < 0.7 && P.pos.z < 0.7 && nav.routeLength(g.branch.colliders, P.pos, new V(q.x, 0, q.z)) === Infinity) break; // 目標坐在椅子上之類，本來就走不進去：走到旁邊就好
+          this.fail(2, 'player:walk', `玩家用走的走不過去：卡在 ${xz(P.pos)}，要去 ${xz(q)}`); break; }
+      }
+      dispatchEvent(new KeyboardEvent('keyup', { key: 'w' })); this.steps = (this.steps ?? 0) + 1; return there;
+    },
     key(k, up = true) { dispatchEvent(new KeyboardEvent('keydown', { key: k })); if (up) dispatchEvent(new KeyboardEvent('keyup', { key: k })); },
     equip(k) { this.W.debug('equip', k); },
     // 對著一個人開一下。站到他旁邊再瞄頭
     async shoot(person, weapon = 'pistol', move = true) {
       const P = this.P, q = person.group.position;
       if (this.W.cur !== weapon) this.equip(weapon);
-      if (move) { if (q.z > 0.6) P.pos.set(q.x + 0.9, 0, Math.min(2.6, q.z + 0.9)); else P.pos.set(Math.max(-8, Math.min(8, q.x + pick([-0.9, 0.9]))), 0, Math.max(-13, Math.min(-1.4, q.z + 0.9))); }
+      if (move && this.feet) await this.walk(() => q, 1.5, 30);
+      else if (move) { if (q.z > 0.6) P.pos.set(q.x + 0.9, 0, Math.min(2.6, q.z + 0.9)); else P.pos.set(Math.max(-8, Math.min(8, q.x + pick([-0.9, 0.9]))), 0, Math.max(-13, Math.min(-1.4, q.z + 0.9))); }
       this.look(this.head(person)); await this.run(DT); this.look(this.head(person)); this.W.debug('ready'); P.onAction('throw'); P.onAction('useRelease'); await this.run(0.1);
     },
     alive(f = () => true) { return this.s.crowd.list.filter((c) => !c.dead && c.state !== 'outside' && c.state !== 'leaving_out' && !this.D.protects({ kind: 'customer', customer: c, person: c.person }) && f(c)); },
@@ -233,8 +250,9 @@ const INSIDE = () => {
       if (s.phase === 'audit' || s.phase === 'closing' && !s.svc) return this.run(1);
       const t = P.autoTarget, w = s.svc;
       if (!t || (w && !w.arrived) || (!w && !s.crowd.waiting.length && !s.errand)) return this.run(0.5);
-      for (let h = 0, q = t; h < 16 && q; h++, q = P.autoTarget) { const d = Math.hypot(q.pos.x - P.pos.x, q.pos.z - P.pos.z); P.pos.x = q.pos.x; P.pos.z = q.pos.z; if (d < 0.3) break; await this.run(Math.min(3, d / 2.6)); }
-      if (t.look) this.look(t.look);
+      if (this.feet) { if (!await this.walk(() => P.autoTarget?.pos)) return this.run(0.5); if (P.autoTarget?.look) this.look(P.autoTarget.look); }
+      else for (let h = 0, q = t; h < 16 && q; h++, q = P.autoTarget) { const d = Math.hypot(q.pos.x - P.pos.x, q.pos.z - P.pos.z); P.pos.x = q.pos.x; P.pos.z = q.pos.z; if (d < 0.3) break; await this.run(Math.min(3, d / 2.6)); }
+      if (t.look && !this.feet) this.look(t.look);
       await this.run(DT); const id = s.hover?.id;
       const called = !s.svc && s.crowd.waiting.length > 0 && id === 'call' && s.phase === 'shift' && !s.sceneplay;
       P.onAction('use'); if (id === 'counter_machine' || id === 'cash') P.onAction('useRelease');
@@ -351,6 +369,14 @@ const INSIDE = () => {
 
   def('spam-throw', '整班一直丟東西', async () => { C.equip(null); while (C.playing() && C.s.phase === 'shift') { C.desk(); const c = rng() < 0.7 ? pick(C.s.crowd.list) : null; C.look(c ? C.head(c.person) : { x: rnd(-6, 6), y: rnd(0.3, 2.6), z: rnd(-9, 3) }); await C.run(0.1); C.P.onAction('throw'); C.ok('丟'); await C.run(rnd(0.1, 0.7)); if (rng() < 0.03) await C.workFor(5); } await C.finish(); });
   def('spam-stamp', '一直蓋章、狂按叫號、狂按每個鍵', async () => { while (C.playing() && C.s.phase === 'shift') { C.desk(); const at = C.s.branch.anchors, r = rng(); if (r < 0.5) { const st = at.stamp?.getWorldPosition?.(new V()); if (st) { C.look(st); await C.run(0.1); C.P.onAction('use'); } const q = C.s.svc?.items?.form?.getWorldPosition?.(new V()) ?? (C.s.svc?.arrived ? C.head(C.s.svc.customer.person) : null); if (q) { C.look(q); for (let i = 0; i < 6; i++) { await C.run(0.1); C.P.onAction('use'); C.ok('蓋章'); } } } else if (r < 0.75) { for (let i = 0; i < 8; i++) { C.key('1'); await C.run(0.15); } C.ok('狂按叫號'); } else { for (let i = 0; i < 6; i++) { C.key(pick(['1', '2', '3', '4', '5', 'e', 'f', 'r', 'q'])); await C.run(0.1); } C.ok('亂按鍵'); } await C.run(rnd(0.2, 3)); if (rng() < 0.2) await C.workFor(10); } await C.finish(); });
+  // 用走的（不瞬移）
+  const HOMEPOS = new V(0, 0, 1.05), onFoot = (f) => async () => { C.feet = true; await f(); };
+  def('walk-day', '全程用走的，正常上班到打烊', onFoot(async () => { await C.finish(); C.ok('走路', C.steps > 5); }));
+  def('walk-tour', '用走的在大廳逛一圈再走回櫃檯，一直重複，中間照常上班', onFoot(async () => { while (C.playing() && C.s.phase === 'shift') { for (let i = 0; i < 3; i++) C.ok('走到大廳', await C.walk(new V(rnd(-6, 6), 0, rnd(-11, -2)), 0.9, 30)); C.ok('走回櫃檯', await C.walk(HOMEPOS)); await C.workFor(25); } await C.finish(); }));
+  def('walk-kill', '用走的去找人打，再走回來上班，員警自然來', onFoot(async () => { while (C.playing() && C.s.phase === 'shift') { const c = pick(C.alive()); if (c) C.ok('走過去打倒', await C.kill(c)); C.ok('走回櫃檯', await C.walk(HOMEPOS)); await C.workFor(rnd(8, 20)); } await C.finish(); }));
+  // 不催員警，讓他照遊戲自己的時間來
+  const natural = async () => { let seen = 0; while (C.playing() && C.s.phase === 'shift') { await C.massacre(); C.desk(); if (await C.until(() => C.s.police.present || !C.playing() || C.s.phase !== 'shift', 20) && C.s.police.present) { C.ok('員警自然到場'); seen++; await C.until(() => !C.s.police.present || !C.playing(), 130); } } if (!seen) C.ok('員警自然到場', false); await C.finish({ idle: true }); };
+  def('cop-natural', '客人來一個殺一個，不催員警，等他自己來', natural);
   def('idle', '整班站著不動', async () => { C.ok('站著不動'); await C.finish({ idle: true }); });
   def('call-idle', '只叫號，叫來了不理他', async () => { while (C.playing() && C.s.phase === 'shift') { if (!C.s.svc) { C.key('1'); C.ok('叫號', !!C.s.svc); } await C.run(3); } await C.finish({ idle: true }); });
   def('lunch-out', '午休跑出去：擺暫停牌、進茶水間、跑到大廳、站在門口、走到街上', async () => { await calm(); C.key('3'); C.ok('擺暫停牌'); await C.run(2); const p = C.s.branch.anchors.pantry.spot; for (let i = 0; i < 5 && C.playing(); i++) { C.P.pos.set(p.x, 0, p.z); C.key('3'); await C.run(rnd(2, 9)); C.ok('進茶水間'); C.P.pos.set(rnd(-5, 5), 0, rnd(-11, -4)); await C.run(rnd(2, 10)); C.P.pos.set(0, 0, -12.8); C.P.yaw = 0; C.P.keys.w = true; await C.run(rnd(2, 6)); C.P.keys = {}; C.ok(`走到門口外面`, C.P.pos.z < -13.6); C.P.pos.set(0, 0, -12.5); await C.run(3); } C.desk(); await C.finish(); });
@@ -369,6 +395,7 @@ const INSIDE = () => {
   // 襄理今天請假：警察只唸不抓，亂殺可以殺一整班
   const chill = (run) => async () => { document.getElementById('chill').checked = true; g.startShift(); await window.__ready(); C.trackers.clear(); C.ok('襄理請假', C.s.bossAway); await run(); };
   def('chill-kill', '襄理請假：整班一直殺，警察來了照殺', chill(async () => { while (C.playing() && C.s.phase === 'shift') { const c = pick(C.alive()); if (c) C.ok('殺人', await C.kill(c)); if (rng() < 0.3) C.D.callGuard(true); await C.run(rnd(1, 8)); if (rng() < 0.4) { C.desk(); await C.workFor(8); } } C.desk(); await C.finish(); }));
+  def('chill-natural', '襄理請假：殺光客人，等員警自己來，走了再殺，整班重複', chill(natural));
   def('chill-cop', '襄理請假：每次員警到場就對員警開槍、丟東西、在他面前殺人', chill(async () => { await calm(); for (let i = 0; i < 6 && C.playing() && C.s.phase === 'shift'; i++) { await C.massacre(1); if (!C.ok('員警到場', await C.police(130))) continue; for (let j = 0; j < 5; j++) { const o = pick(C.s.police.officers); if (o) { await C.shoot(o); C.ok('對員警開槍'); } await C.run(rnd(0.2, 6)); } await C.massacre(1); C.desk(); await C.workFor(rnd(10, 40)); } C.desk(); await C.finish(); }));
 
   // 暫停時世界要真的停住：按什麼都不該有反應
@@ -406,6 +433,7 @@ const INSIDE = () => {
     '時鐘停住': { should: /^time:clock/, f: () => { const m = C.s.minutes; return () => { C.s.minutes = m; }; }, sec: 10 },
     '打烊後收不掉': { should: /^time:closing/, f: () => { C.jump(CLOSE); return () => { C.s.closingT = 9; }; }, sec: 170 },
     '叫號的人走不動': { should: /^call:walk/, f: () => () => { const w = C.s.svc; if (w && !w.arrived) { w.customer.speed = 0; w.walkT = 0; } }, sec: 60, work: true },
+    '玩家走路被擋死': { should: /^player:walk/, f: () => { C.feet = true; const k = new V(2.5, 0, 1.05); return () => { C.P.pos.copy(k); }; }, sec: 60, work: true },
     '客人走路卡住': { should: /^npc:walk/, f: () => () => { for (const c of C.s.crowd.list) if (c.state === 'entering') c.speed = 0; }, sec: 60 },
     '客人停在同一個狀態': { should: /^npc:state:leaving$/, f: () => { const c = C.s.crowd.list[0]; c.path = []; c.onArrive = null; return () => { c.state = 'leaving'; }; }, sec: 15 },
     '員警不走也不處理': { should: /^cop:stay/, f: async () => { await C.massacre(1); C.desk(); return () => { const p = C.s.police; if (C.D.cops.state !== 'onsite') C.D.debug('eta', 0); if (p.present) p.job?.seq?.cancel(); }; }, sec: 150, idle: true },
