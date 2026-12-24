@@ -149,6 +149,19 @@ node tools/build-motion-stage.mjs        # 動作展示頁包成一個 html（di
 ```
 測試的第一個參數都可以帶網址（`playtest.mjs` 是第二個）；需要本機有 Chromium，路徑用 `CHROME` 指定。
 
+## 對手戲（src/scene-play/）
+第一人稱不切畫面，鏡頭推近一位客人，你一句他一句。整包延後載入，劇本在 `src/data/scenes/<id>.json`，格式和編劇規則看 `docs/scenes/README.md`。
+
+- **入口**：`shift.playScene(id, { person })` 回傳 `Promise<outcome>`。`person` 是窗口前的客人；不給就自己帶一位長相符合的人走過來。已經有一段在演會回 `'busy'`，下班後回 `'closed'`。網址加 `?scene=<id>` 開始上班就演。什麼時候演哪一段由節奏總管決定，引擎不管。
+- **收場看 outcome 開頭**：`stay_` 留在窗口繼續辦、`wait_` 回去坐著重新等號、`left_` 走人。中斷時是劇本的 `hit`／`leave`，或 `dead`、`police`、`closed`（打烊）、`gone`。
+- **演過什麼**記在 `shift.scenes`：`done`（id → outcome）、`flags`（選項和收場的 `set`）、`later`（之後要接的段落）。
+- **講話一律經過對話總管**：開演 `director.take(戲)`，演完 `give()`。演的時候只有戲裡的人和警察能開口，其他重要的話留到演完。
+- **借走的東西**（視野、音量、按鍵、誰能講話）只在 `play.js` 的 `#release()` 和 `#close()` 還。新增會改全域狀態的東西，也要在這兩個地方還，並加進 `scene-test` 的 `snap()`。
+- **語音 key**：`sc_<劇本 id>_<句子 id>`，選項是 `sc_<劇本 id>_<節點>_c<第幾個，從 1 起>`。沒有錄音就用瀏覽器代唸。
+- `demo_ticket` 是引擎自己的測試劇本，`weight` 是 0，不要排進遊戲。
+
+檢查：`node tools/scene-test.mjs [網址]` 走過每個選項、每次沉默、每種收場和各種中斷；`ONLY=mule_1,break,time` 只跑幾組，可以分開並行。拍照錄影用 `tools/shoot-scene.mjs`。
+
 ## 人物動作怎麼分層
 - `src/characters/motion.js`：基本動作和走路，每格算出「想要的姿勢」。
 - `src/characters/performance.js`（延後載入）：蓋在上面的演技。罵人和各種情緒的手勢表 `G`、每種人的習慣 `KINDS`、沒講話時的小動作 `HABITS`、被打踉蹌 `reel`、倒地和爬起 `fall`。加新招式就在 `G` 加一筆，再放進 `MOODS` 的清單。
