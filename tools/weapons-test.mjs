@@ -401,7 +401,7 @@ if (paceRows.length) {
   if (rude) { check('在員警面前照開：被帶走', rude.end === 'arrested', `${rude.t} 秒，${rude.cops.at(-1)}`); notes.push(`警察在場照開槍：${rude.t} 秒被帶走（例行巡簽大約 120 秒就會來，這是「當面開槍直接帶走」造成的，不算在不收屍的平均裡）`); }
   if (chill) {
     check('襄理請假：不收屍、當面開槍也玩到 15:30', closed(chill), `到 ${chill.t} 秒、${chill.phase}，倒 ${chill.count.ended}`);
-    check('襄理請假：員警只唸不抓', !chill.kinds.police_arrest && chill.police < 3, `到場 ${chill.kinds.police_visit ?? 0} 次、唸 ${chill.kinds.wp_police_scold ?? 0} 次`);
+    check('襄理請假：員警會抓，關會議室再放出來，不進結局', chill.end !== 'arrested' && (chill.kinds.police_room ?? 0) >= 1 && chill.kinds.police_room === chill.kinds.police_room_out, `到場 ${chill.kinds.police_visit ?? 0} 次、關 ${chill.kinds.police_room ?? 0} 次、放 ${chill.kinds.police_room_out ?? 0} 次`);
   }
 }
 for (const n of notes) console.log('　' + n);

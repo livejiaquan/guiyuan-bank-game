@@ -29,7 +29,7 @@ const RUN = async (cs) => {
     // 站著不動：有員警在場、不是來簽名的，位置和動作都沒變
     let moved = !off.length || pol.job?.type === 'patrol' || pol.job?.type === 'assist' || pol.chase?.state === 'post' || !!pol.chase?.locked; // 守門口、看著會議室的那位本來就站著
     for (const p of off) { const k = `${p.group.position.x.toFixed(2)},${p.group.position.z.toFixed(2)},${p.action ?? p._action}`; if (last.get(p) !== k) moved = true; last.set(p, k); }
-    if (dist === null && s.ledger.count('police_arrest')) dist = Math.min(...off.map((p) => Math.hypot(p.group.position.x - P.pos.x, p.group.position.z - P.pos.z)));
+    if (dist === null && (s.ledger.count('police_arrest') || s.ledger.count('police_catch'))) dist = Math.min(...off.map((p) => Math.hypot(p.group.position.x - P.pos.x, p.group.position.z - P.pos.z)));
     still = moved ? 0 : still + TICK; maxStill = Math.max(maxStill, still);
     if (enter !== null && result === null) {
       if (s.phase === 'ended') { result = s.ledger.count('police_arrest') ? '帶走' : '結局'; resultAt = T; }

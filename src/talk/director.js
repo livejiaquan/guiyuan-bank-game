@@ -45,6 +45,7 @@ export class Director {
       : o.interrupt === false && this.now - this.acted > 8 ? 'C' : 'B';
     o.must = !!o.flow || o.tier === 'A' && (role === 'police' || role === 'boss' || role === 'call'); // 流程和重大事件：不能被擠掉
     o.state = 'wait'; o.wait = 0; o.seq = this.seq++;
+    if (s.police?.chasing && (role === 'call' || role === 'boss' && !o.chase)) { o.state = 'dropped'; return o; } // 追捕中：不叫號，襄理不講業績
     if (s.pace?.hush(o)) { o.state = 'dropped'; return o; } // 有大事在演：閒聊先收聲
     if (!o.key && o.group && !(o = this.#fresh(o))) return null;
     if (role !== 'call' && role !== 'police' && !o.flow && o.text && this.heard.has(o.text) && !o.spice) { this.stats.repeat++; o.state = 'dropped'; return o; }

@@ -112,7 +112,7 @@ for (const [name, pol] of Object.entries(POLICIES)) {
     return {
       state: g.state(), ending: typeof g.ending === 'string' ? g.ending : null, closeAt: C.closeAt, said: C.said, seen: [...new Set(C.seen)].slice(0, 5), maxLevel: C.maxLevel, fragile: C.fragile,
       bossKinds: BOSS_KINDS.filter((k) => kinds[k]), bell: C.toasts.filter((x) => /請假/.test(x)).length,
-      police: kinds.police_visit ?? 0, ids: kinds.police_id ?? 0, hurt: kinds.hurt ?? 0, complaints: L.complaints.length, guard: kinds.guard_report ?? 0, alarms: kinds.alarm_false ?? 0,
+      police: kinds.police_visit ?? 0, ids: kinds.police_id ?? 0, hurt: kinds.hurt ?? 0, complaints: L.complaints.length, guard: kinds.guard_report ?? 0, alarms: kinds.alarm_press ?? 0, arrest: kinds.police_arrest ?? 0, rooms: kinds.police_room ?? 0, freed: kinds.police_room_out ?? 0,
     };
   }, BOSS_KINDS);
   const checks = [
@@ -123,10 +123,10 @@ for (const [name, pol] of Object.entries(POLICIES)) {
     ['襄理整班不在場景裡、沒離開過辦公室狀態', out.seen.length === 0, out.seen.join('；') || '沒出現'],
     ['襄理沒講過話', out.said.length === 0, out.said.slice(0, 3).join('／') || '沒講'],
     ['事件簿沒有襄理出場的紀錄', out.bossKinds.length === 0, out.bossKinds.join('、') || '沒有'],
-    ['警察最多到抄資料', out.maxLevel <= 2, `最高第 ${out.maxLevel} 級，到場 ${out.police} 次、抄資料 ${out.ids} 次`],
+    ['警察會追會抓，但只關會議室再放出來', out.rooms >= out.freed && out.rooms - out.freed <= 1, `最高第 ${out.maxLevel} 級，到場 ${out.police} 次、抄資料 ${out.ids} 次、關 ${out.rooms} 次、放 ${out.freed} 次`],
   ];
   if (name === 'people') checks.push(['打弱勢的人照樣有紀錄', out.fragile === 0 || out.hurt > 0, `瞄準弱勢 ${out.fragile} 次，hurt 紀錄 ${out.hurt} 筆，客訴 ${out.complaints} 件，警衛出面 ${out.guard} 次`]);
-  if (name === 'staff') checks.push(['按鈴叫不到襄理、警鈴照樣有員警來', out.bell >= 1 && out.alarms >= 1, `「請假」提示 ${out.bell} 次，誤觸警鈴紀錄 ${out.alarms} 筆`]);
+  if (name === 'staff') checks.push(['按鈴叫不到襄理、警鈴照樣有員警來', out.bell >= 1 && out.alarms >= 1 && out.police >= 1, `「請假」提示 ${out.bell} 次，按警鈴 ${out.alarms} 次，員警到場 ${out.police} 次`]);
   console.log(`\n${name}：${pol.note}　丟 ${throws} 次`);
   for (const [label, ok, detail] of checks) { console.log(`${ok ? 'PASS' : 'FAIL'} ${label}　${detail}`); if (!ok) failed++; }
   await page.context().close();

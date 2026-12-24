@@ -129,6 +129,7 @@ export function mayhemSounds({ clap, whistle, spinningCoin, edge, OH, OO, AH, EH
     cloth_rustle: [0.5, s => { s.paper(0, 0.22, 0.6, 21); s.paper(0.2, 0.26, 0.5, 17); }, false, 0.4],
 
     // ---------- 被打到的人：悶哼、驚叫、碎念 ----------
+    cop_pant: [0.42, s => { breath(s, 0, 0.17, 0.5, true); breath(s, 0.19, 0.22, 0.7, false); }],
     grunt_m_1: [0.26, s => { syll(s, 0, 0.17, 128, 0.74, 1, OH); breath(s, 0.12, 0.12, 0.14, false); }],
     grunt_m_2: [0.3, s => { syll(s, 0, 0.21, 146, 0.7, 1, EH); breath(s, 0.15, 0.13, 0.12, false); }],
     grunt_f_1: [0.26, s => { syll(s, 0, 0.17, 232, 0.78, 1, OH); breath(s, 0.12, 0.12, 0.12, false); }],
