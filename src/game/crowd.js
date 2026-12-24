@@ -3,7 +3,7 @@ import { setAtlasScale } from '../characters/atlas.js';
 // 大廳人群：進門、抽號、找位子等、被叫號走到 3 號櫃檯、離開。
 import * as THREE from 'three';
 import { createPerson } from '../characters/person.js';
-import { LOBBY, WINDOWS_X } from '../scene/branch.js';
+import { LOBBY, WINDOWS_X, STAFF_PASS } from '../scene/branch.js';
 import { walkStep, startWalk, turn } from './walk.js';
 import { COUNTER_TOP } from '../scene/branch.js';
 import { wayAround } from '../scene/nav.js';
@@ -373,9 +373,9 @@ export class Crowd {
 
   // 從窗口回去坐著，重新等號（對手戲收場用）
   requeue(c) {
-    const seat = this.#freeSeat(c), back = c.pos.clone().setZ(-2.4);
+    const seat = this.#freeSeat(c), inn = c.pos.z > 0.68 ? this.#wayOut(c.pos).slice(0, -1) : [], back = (inn.at(-1) ?? c.pos).clone().setZ(-2.4);
     c.number = this.nextNumber++; c.event.look = null; c.state = 'entering';
-    c.goTo(this.aroundBelts(c.pos, [back, ...this.route(back, seat.pos)]), () => { c.state = 'waiting'; c.face(seat.face); c.person.setAction(c.idleAction); });
+    c.goTo(this.aroundBelts(c.pos, [...inn, back, ...this.route(back, seat.pos)]), () => { c.state = 'waiting'; c.face(seat.face); c.person.setAction(c.idleAction); });
   }
 
   // 離開時在大廳裡走的那一段，走到門口裡面為止。
@@ -386,6 +386,10 @@ export class Crowd {
     const lane = from.z > -2.75 && Object.values(this.branch.anchors.queueLanes ?? {})
       .filter((l) => l.at(-1).distanceTo(from) < 2.4)
       .sort((p, q) => p.at(-1).distanceTo(from) - q.at(-1).distanceTo(from))[0];
+    if (from.z > 0.68) { // 人在櫃檯裡：先從側門出去
+      const x = (STAFF_PASS.minX + STAFF_PASS.maxX) / 2, out = new THREE.Vector3(x, 0, -1.4);
+      return [new THREE.Vector3(from.x + 0.6, 0, 1.98), new THREE.Vector3(x - 0.6, 0, 1.98), new THREE.Vector3(x, 0, 1.05), out, ...this.#wayOut(out)].filter((q, i) => i > 1 || from.x < 6.5);
+    }
     const via = lane ? lane.map((q) => new THREE.Vector3(q.x + 0.45, 0, q.z)).reverse()
       : from.z > -2.4 ? [new THREE.Vector3(from.x + (Math.random() - 0.5), 0, -2.4)] : [];
     const path = [];

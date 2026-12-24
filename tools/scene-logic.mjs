@@ -4,6 +4,7 @@
 // 另外每一段都試：被打、你走開、他死了、打烊、插嘴。   node tools/scene-logic.mjs [id…]
 import { readFileSync, readdirSync } from 'node:fs';
 import * as THREE from 'three';
+globalThis.location ??= { search: '' }; globalThis.matchMedia ??= () => ({ matches: false }); globalThis.window ??= globalThis; globalThis.innerWidth ??= 390; globalThis.innerHeight ??= 844;
 globalThis.localStorage ??= { getItem: () => null, setItem() {} };
 globalThis.document ??= { body: { classList: { add() {}, remove() {} } } };
 const { ScenePlay } = await import('../src/scene-play/play.js');
@@ -29,7 +30,7 @@ function world() {
     ledger: { rows: [], log(k, t, d) { this.rows.push([k, t, d]); }, on() {} }, boss: new Person(-7, 3), coworker: new Person(-3, 1.15), guard: new Person(3, -4), bossState: 'office',
     branch: { anchors: { custSpot: new V(0, 0, -1.05), entrance: new V(0, 0, -13), bossDoor: new V(-5, 0, 1.6), pantry: { spot: new V(0.1, 0, 3.3) } } },
     deck: { events: ['grandma', 'auntie', 'uncle', 'office', 'rich', 'accountant', 'rusher', 'student', 'delivery'].map((arch) => ({ arch, cat: '' })) },
-    react: { presses: [], mayhem: { weapons: { cur: null }, bodies: { busy: () => false }, catches: { acts: [] } } }, voiceSaid: said, svc: null,
+    react: { presses: [], rage: { war: (c) => { s.war = c; }, promise() {} }, mayhem: { weapons: { cur: null }, bodies: { busy: () => false }, catches: { acts: [] } } }, voiceSaid: said, svc: null,
   };
   const go = (c, pts, cb) => { c.path = pts; c.t = 1.5; c.cb = cb; c.end = pts.at(-1); };
   s.bossWalker = { go: (p, cb) => go(s.bossWalker, p, () => { s.boss.group.position.copy(p.at(-1)); cb(); }), path: [] };
@@ -64,7 +65,7 @@ function play(d, plan, { act = null, cut = false } = {}) {
   for (let i = 0; i < 20; i++) s.step();
   return { out, P, s, said, left: [s.director.hold && '沒把場子還給大家', s.mix && '音量沒還', s.bossState !== 'office' && '襄理沒回去', s.peipei.state !== 'phone' && '珮珮姐沒回去', Object.hasOwn(P.p, 'hit') && 'hit 沒還', s.trainee && '新進行員沒走', s.sceneplay && '戲還掛著', s.crowd.list.some((c) => c.state === 'visitor') && '插話的人沒走'].filter(Boolean) };
 }
-const paths = (d) => { const all = [], go = (at, plan, lines) => { const n = d.nodes[at], L = [...lines, ...n.lines]; if (n.end) { all.push({ plan, lines: L, end: n.end, at }); return; } if (n.to) return go(n.to, plan, L); n.choices.forEach((c, i) => go(c.to, [...plan, i + 1], [...L, { who: 'you', text: c.say }])); go(n.silence, [...plan, 0], L); }; go(d.start, [], []); return all; };
+const paths = (d) => { const all = [], go = (at, plan, lines) => { const n = d.nodes[at], L = [...lines, ...(n.lines ?? [])]; if (n.end) { all.push({ plan, lines: L, end: n.end, at }); return; } if (n.to) return go(n.to, plan, L); n.choices.forEach((c, i) => go(c.to, [...plan, i + 1], [...L, { who: 'you', text: c.say }])); go(n.silence, [...plan, 0], L); }; go(d.start, [], []); return all; };
 
 let fail = 0, total = 0, ends = 0, lines = 0, extra = 0; const note = (id, m) => { fail++; if (fail < 40) console.log(`✗ ${id}：${m}`); };
 const ids = readdirSync('src/data/scenes').filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).filter((i) => !only.length || only.includes(i));
@@ -79,11 +80,11 @@ for (const id of ids) {
     if (r.left.length) note(id, `走 ${p.plan} 演完${r.left}`);
     r.said.forEach((o, i) => { const l = p.lines[i]; if (l && !o.person && !o.phone && l.who !== 'you') note(id, `「${l.text}」找不到講的人（${l.who}）`); if (l?.gloss && o.gloss !== l.gloss) note(id, `「${l.text}」少了國語意思`); });
     const book = r.s.scenes; if (book.done[id] !== p.end.outcome || (p.end.set ?? []).some((f) => !book.flags.has(f)) || !!p.end.later !== !!book.later.length) note(id, `走 ${p.plan} 旗標或後續沒記到`);
-    const c = r.P.c; if (!d.with && !d.cast.npc.staff && !(/^stay/.test(r.out) ? r.s.svc?.customer === c : /^wait/.test(r.out) ? c.back && !r.s.svc : c.state === 'leaving')) note(id, `走 ${p.plan} 收場 ${r.out}，但是人的狀態是 ${c.state}`);
+    const c = r.P.c; if (!d.with && !d.cast.npc.staff && !(/^stay/.test(r.out) ? r.s.svc?.customer === c : /^wait/.test(r.out) ? c.back && !r.s.svc : /^war/.test(r.out) ? r.s.war === c && !r.s.svc : c.state === 'leaving')) note(id, `走 ${p.plan} 收場 ${r.out}，但是人的狀態是 ${c.state}`);
   }
   const X = { 被打: [(P) => P.p.hit(), d.hit.end.outcome], 走開: [(P, s) => { s.player.pos.x += 1; }, d.leave.end.outcome], 打烊抓帳: [(P, s) => { s.phase = 'audit'; }, 'closed'], ...(!d.with && { 他死了: [(P) => { P.c.dead = true; }, 'dead'] }), ...(d.cast.crowd?.look && { 插話的人被打: [(P) => { P.guest.c.person._reel = {}; }, d.hit.end.outcome] }) };
   for (const [name, [act, want]] of Object.entries(X)) { extra++; const r = play(d, [], { act }); if (r.out !== want || r.left.filter((x) => x !== '襄理沒回去' || r.out !== 'closed').length) note(id, `${name}：應該 ${want}，結果 ${r.out} ${r.left}`); }
-  extra++; const r = play(d, [], { cut: true }); if (!r.P.cuts || r.left.length || !r.out) note(id, `插嘴：${r.out} ${r.left}`);
+  extra++; const r = play(d, [], { cut: true }); if ((!r.P.cuts && Object.values(d.nodes).some((n) => n.choices && n.lines?.length)) || r.left.length || !r.out) note(id, `插嘴：${r.out} ${r.left}`);
   if (only.length || fail > was) console.log(`${fail > was ? '✗' : '✓'} ${id} ${all.length} 條路`);
 }
 console.log(`${ids.length} 段、${total} 條路、${ends} 種收場、一共講了 ${lines} 句，加上 ${extra} 次中斷和插嘴；${fail} 個錯，${((Date.now() - t0) / 1000).toFixed(0)} 秒`);

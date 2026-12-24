@@ -112,7 +112,7 @@ export class Kin {
   constructor(play) {
     this.play = play; this.s = play.s; this.here = false; this.wait = 0;
     const N = play.def.nodes;
-    this.shows = new Set(Object.keys(N).filter((k) => N[k].lines.some((l) => this.#live(l))));
+    this.shows = new Set(Object.keys(N).filter((k) => (N[k].lines ?? []).some((l) => this.#live(l))));
     this.soon = new Set(Object.keys(N).filter((k) => [...(N[k].choices ?? []).map((c) => c.to), N[k].silence, N[k].to].some((t) => this.shows.has(t))));
   }
   #live(l) { return l.who === 'phone' && l.cam === 'two'; }
