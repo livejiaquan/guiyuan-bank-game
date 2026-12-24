@@ -50,11 +50,11 @@ if (want('rules')) {
     const n0 = s.projectiles.list.length; s.player.onAction('throw'); adv(0.1); o.threw = s.projectiles.list.length > n0 || s.held === null; const w = s.crowd.waiting.length; s.player.onAction('quick:call'); adv(0.1); o.called = !!s.svc || s.crowd.waiting.length < w;
     // 因為你鬧事來的警察不擋
     s.police.lastVisitMin = -99; s.police.call('report', { text: '測試', delay: 0 }); idle(6); o.policeCame = s.police.job?.type;
-    s.police.reset(); if (!ev.over) s.absurd.finish(ev, 'test');
+    s.police.reset(); s.police.patrols = []; if (!ev.over) s.absurd.finish(ev, 'test');
     let guard = 0; while (p.on && guard++ < 900) idle(0.1); const t0 = p.now; o.offAfter = guard / 10;
     // 喘息
     o.rest = +(p.restAt - p.now).toFixed(1); o.inRest = [s.ok('errand'), s.ok('patrol_boss'), s.ok('family')];
-    let first = null; while (p.now - t0 < 60 && first === null) { idle(0.5); if (s.ok('errand') > 0) first = +(p.now - t0).toFixed(1); } o.firstSmall = first;
+    let first = null; while (p.now - t0 < 60 && first === null) { idle(0.5); if (s.ok('errand') > 0) first = +(p.now - t0).toFixed(1); } o.firstSmall = first; if (first === null) o.stuck = { on: p.on, small: p.small, hold: p.hold, run: p.run?.id, item: p.item && [p.item.id, p.item.at - p.now], rest: p.restAt - p.now, left: p.left };
     return o;
   });
   // 演不了（同事在忙）：晚點再試，不算演過
@@ -81,7 +81,7 @@ if (want('rules')) {
   check('家屬排太久就取消', r.familyGaveUp >= 40 && r.familyGaveUp <= 50, `${r.familyGaveUp} 秒`); check('襄理因為你鬧事出來：最多等 40 秒，還是會來', r.ladderWent >= 36 && r.ladderWent <= 44, `${r.ladderWent} 秒`);
   check('大事進行時你照樣丟得了東西、叫得到號', r.threw && r.called); check('因為你鬧事來的警察不擋', r.policeCame === 'report', r.policeCame ?? '沒來');
   check('大事結束後喘息 20～35 秒', r.rest >= 19.5 && r.rest <= 35, `${r.rest} 秒`); check('喘息的時候跑腿、巡視、家屬都不來', r.inRest.every((x) => x < 1), r.inRest);
-  check('喘息完小事才來', r.firstSmall !== null && r.firstSmall >= r.rest - 0.6, `${r.firstSmall} 秒`);
+  check('喘息完小事才來', r.firstSmall !== null && r.firstSmall >= r.rest - 0.6, `${r.firstSmall} 秒${r.stuck ? JSON.stringify(r.stuck) : ''}`);
   // 你在鬧也算大事
   await fresh();
   const c = await page.evaluate(() => {
@@ -140,7 +140,9 @@ if (want('shift')) {
   const calm = rs.filter((r) => r.mode === 'calm'), S = calm.map(score), cause = (k) => /^(chaos|police|boss|family)/.test(k);
   // 正常辦的玩家不丟東西：荒唐事件途中的「混亂」是事件自己造成的（踩到硬幣滑倒），算同一件
   // 你在鬧的時候警察和襄理會一起來，那是同一件事；除此之外不准疊
-  const bad = rs.flatMap((r) => { const b = score(r).big; return b.flatMap((x, i) => b.slice(i + 1).filter((y) => y.a < x.b - 1 && !(cause(x.k) && cause(y.k)) && y.k !== 'police:assist' && !(r.mode === 'calm' && x.k.startsWith('absurd') && y.k === 'chaos') && !(r.mode === 'wild' && (cause(x.k) || cause(y.k)))).map((y) => `${r.mode}#${r.seed} ${x.k}＋${y.k}@${y.a.toFixed(0)}`)); });
+  // 襄理走階梯（log 有 ladder）和有人報警的員警都是你惹來的，有因果的不擋
+  const caused = (r, y) => y.k === 'police:report' || (y.k === 'boss' && r.log.some((x) => x.what === 'ladder' && Math.abs(x.t - y.a) < 3));
+  const bad = rs.flatMap((r) => { const b = score(r).big; return b.flatMap((x, i) => b.slice(i + 1).filter((y) => y.a < x.b - 1 && !(cause(x.k) && cause(y.k)) && !caused(r, y) && y.k !== 'police:assist' && !(r.mode === 'calm' && x.k.startsWith('absurd') && y.k === 'chaos') && !(r.mode === 'wild' && (cause(x.k) || cause(y.k)))).map((y) => `${r.mode}#${r.seed} ${x.k}＋${y.k}@${y.a.toFixed(0)}`)); });
   check('主舞台一次只有一件大事（你鬧出來的除外）', bad.length === 0, bad.slice(0, 5).join('、'));
   // 喘息：對手戲和荒唐事件開始的時候，離上一件大事收場多久。撥鐘跟著 15:29 走，不算；你自己請來處理客人的警察算辦業務，走了 8 秒就可以
   const gaps = S.flatMap((s) => s.big.flatMap((x, i) => (i && /^(scene|absurd)/.test(x.k) && x.k !== 'absurd:clock' ? [{ k: x.k, after: s.big[i - 1].k, g: +(x.a - Math.max(...s.big.slice(0, i).map((y) => y.b))).toFixed(1) }] : [])));
@@ -149,8 +151,10 @@ if (want('shift')) {
   check('正常辦：你請來的警察走了 7 秒以上才開戲', called.every((g) => g.g >= 7), called.map((g) => g.g).join(' ') || '沒遇到');
   const num = (k) => S.map((s) => s.big.filter((b) => b.k.startsWith(k)).length);
   check('正常辦：一班 3～5 段對手戲', num('scene').every((n) => n >= 3 && n <= 5), num('scene').join(' ')); check('正常辦：一班 1～3 件荒唐事件（含撥鐘）；0 件只能是排不下、照規則先砍', num('absurd').every((n, i) => n <= 3 && (n >= 1 || calm[i].log.some((x) => /^(robber|goat|vault|boba|coins|temple) .*(砍掉|不夠)/.test(x.what)))), num('absurd').join(' '));
-  check('打烊前 2 分鐘內有一件大事', S.every((s, i) => { const end = s.big.find((b) => b.k === 'audit')?.a ?? calm[i].len; return s.big.some((b) => /^(scene|absurd)/.test(b.k) && b.b > end - 120); }));
-  check('大事進行時幾乎沒有小事（每局不到 15 秒）', S.every((s) => s.smallIn < 15), S.map((s) => s.smallIn).join(' '));
+  check('打烊前 2 分鐘內有一件大事', S.every((s, i) => { const end = 594; return s.big.some((b) => /^(scene|absurd)/.test(b.k) && b.b > end - 120); }), S.map((s) => Math.max(...s.big.filter((b) => /^(scene|absurd)/.test(b.k)).map((b) => b.b)).toFixed(0)).join(' ') + '（15:30 是第 594 秒）');
+  // 你自己請來的警察算辦業務，不算大事（下午茶吃到一半他剛好到，那是你叫來的）
+  const during = S.map((s) => s.small.reduce((n, x) => n + s.big.filter((b) => b.k !== 'police:assist').reduce((m, b) => m + Math.max(0, Math.min(x.b, b.b) - Math.max(x.a, b.a)), 0), 0));
+  check('大事進行時幾乎沒有小事（每局不到 15 秒）', during.every((n) => n < 15), during.map((n) => n.toFixed(1)).join(' '));
   check('有玩到結局', rs.every((r) => r.ending), rs.filter((r) => !r.ending).length); check('沒有 JS 錯誤（整班）', rs.every((r) => !r.errors.length));
   const T = { 全部: table(rs), 正常辦: table(calm), 邊辦邊鬧: table(rs.filter((r) => r.mode === 'wild')) };
   console.log(`\n| 項目 | 全部 | 正常辦 | 邊辦邊鬧 |\n|---|---|---|---|`); for (const k of Object.keys(T.全部)) console.log(`| ${k} | ${T.全部[k]} | ${T.正常辦[k]} | ${T.邊辦邊鬧[k]} |`);

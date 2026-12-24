@@ -99,7 +99,7 @@ async function play(ctx, beat, base, mode, seed, { query = '', store = null, set
     const done = await page.evaluate((mode) => {
       const g = window.__game, s = g.shift, P = g.player, T = window.__pace, V = P.pos.constructor;
       const look = (q) => { const dx = q.x - P.pos.x, dz = q.z - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(q.y - 1.62, Math.max(0.05, Math.hypot(dx, dz))); };
-      const use = () => { T.step(0.07); const id = s.hover?.id; P.onAction('use'); if (id === 'counter_machine' || id === 'cash') P.onAction('useRelease'); };
+      const use = () => { T.step(0.07); const id = s.hover?.id; if (id === 'customer' && /stamp/.test(s.held?.kind ?? '')) return; /* 手上拿著章、準星剛好對到客人額頭：正常辦的人不會蓋下去 */ P.onAction('use'); if (id === 'counter_machine' || id === 'cash') P.onAction('useRelease'); };
       for (let k = 0; k < 4; k++) {
         if (g.state() !== 'play' || s.phase === 'ended') { for (let n = 0; n < 40 && g.state() === 'play'; n++) T.step(0.2); return true; }
         const pl = s.sceneplay; // 對手戲：想 2 秒，隨便選一個（十次有一次不講話）。假的那種沒有 phase，站著等它演完

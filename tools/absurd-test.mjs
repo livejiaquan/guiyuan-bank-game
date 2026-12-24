@@ -355,7 +355,9 @@ if (want('plan')) {
   const repeat = plans.slice(1).some((p, i) => p.some((x) => plans[i].some((y) => y.name === x.name)));
   check(`同一個事件不連兩班出現（共 ${all.length} 個事件）`, !repeat);
   await adv(125);
-  check('不指定事件：兩分鐘內真的有事件開始', await ev(() => window.__t.A().plan[0].started === true), await ev(() => window.__t.A().plan[0].name));
+  // 平常什麼時候開始由節奏總管決定：第一件可能是對手戲，荒唐事件排在它後面
+  const big = await ev(() => window.__game.shift.pace.log.filter((x) => /^▶ (scene|absurd)/.test(x.what)));
+  check('不指定事件：兩分鐘內真的有一件大事開始（對手戲或荒唐事件）', big.length > 0, big.map((x) => `${x.what}@${x.t}`).join());
 }
 
 check('沒有 JS 錯誤', errors.length === 0, errors.slice(0, 5));

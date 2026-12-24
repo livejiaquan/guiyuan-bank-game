@@ -22,7 +22,7 @@ const state = () => page.evaluate(() => { const g = window.__game, s = g.shift; 
 const checks = [];
 const check = (name, ok, info = '') => { checks.push({ name, ok, info }); console.log(ok ? 'PASS' : 'FAIL', name, info); };
 
-await page.goto(base, { waitUntil: 'networkidle' });
+await page.goto(base + (base.includes('?') ? '&' : '?') + 'absurd=none', { /* 只測觸控：對手戲和荒唐事件不要剛好在點任務的時候開演 */ waitUntil: 'networkidle' });
 await wait(2000);
 check('偵測為觸控裝置', await page.evaluate(() => document.body.classList.contains('touch')));
 // 開始上班 → 開場群組訊息 → 略過

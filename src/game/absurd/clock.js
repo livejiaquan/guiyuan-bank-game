@@ -64,7 +64,8 @@ export class Clock {
     this.#hit();
     if (s.phase !== 'shift') { this.#end('stretched'); return; }
     if (this.state === 'wait') {
-      if (s.minutes < CLOSE - 1.7) return;
+      if (s.minutes < CLOSE - 1.7 || s.phase !== 'shift') return;
+      if (s.pace && !s.pace.off && (s.pace.quiet || s.minutes > CLOSE - 1.1)) return; // 別的大事還沒收場，襄理先不出來撥鐘；拖到快打烊就不撥了（才走出來鐵門就拉下，不好看）
       if (s.bossState !== 'office' || w.moving) return;
       s.bossState = 'clock'; this.state = 'go'; w.speed = 1.9; s.boss.setExpression('forced_smile');
       w.go([s.branch.anchors.bossDoor, SPOT], () => { this.state = 'pull'; this.pullT = 0.4; w.yaw = 0.25; this.broom = this.#broom(); s.boss._model.arms[1].hand.add(this.broom); }, 'hands_up');
