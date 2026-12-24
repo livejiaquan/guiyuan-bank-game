@@ -89,6 +89,7 @@ for (const f of files) {
   // starts：[["旗標", "節點"], …] 之前發生過什麼，就從哪個節點開始；都沒有就走 start
   const starts = [...new Set([s.start, ...(s.starts ?? []).map((x) => x[1])])];
   for (const [f, at] of s.starts ?? []) { flagsNeed.push([id, f]); if (!nodes[at]) bad.push(`starts 指到不存在的 ${at}`); }
+  if (s.side !== undefined && (s.side !== 'left' || s.with !== 'boss')) bad.push('side 只能是 left，而且要 with boss');
   if (s.seat !== undefined && (s.seat !== true || s.with !== 'peipei')) bad.push('seat 只能是 true，而且要 with peipei');
   if (s.cast?.crowd?.under !== undefined && (s.cast.crowd.under !== true || s.cast.crowd.look)) bad.push('cast.crowd.under 只能是 true，而且不能有 look');
   if (s.cast?.npc?.safe !== undefined && s.cast.npc.safe !== true) bad.push('cast.npc.safe 只能是 true');

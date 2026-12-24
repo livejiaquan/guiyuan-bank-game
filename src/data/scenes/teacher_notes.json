@@ -1,0 +1,186 @@
+{
+  "id": "teacher_notes",
+  "title": "老師有備而來",
+  "kind": "nice",
+  "arc": null,
+  "needs": [],
+  "weight": 2,
+  "boss": true,
+  "todo": ["風險屬性問卷與轉介理專的流程，待真櫃員校對", "文宣有錯字時的更正、回收流程，待真櫃員校對"],
+  "start": "open",
+  "cast": {
+    "npc": {"name": "帶筆記來的老師", "look": {"arch": "uncle", "outfit": "毛背心、口袋插三支紅筆", "prop": "一整本手寫筆記"}, "voice": "Sadaltager", "persona": "六十七歲男性，退休國文老師，教了四十年書。聲音清楚、咬字很準，標準國語，語速慢，習慣停下來等人回答。嚴格但不兇，誇獎人的時候反而講得很小聲，像怕被別的學生聽到。", "prop": "notebook", "safe": true}
+  },
+  "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，辦什麼", "who": "you", "say": "您好，今天要辦什麼？", "how": "標準笑容", "tone": "polite", "to": "typo"},
+        {"label": "這本是您寫的嗎", "who": "you", "say": "這本，都是您自己寫的？", "how": "看著那本貼滿標籤的筆記", "tone": "warm", "to": "book"}
+      ],
+      "silence": "typo"
+    },
+    "book": {
+      "lines": [
+        {"id": "book_1", "who": "npc", "text": "三個月。這是第一冊。", "how": "筆記放上檯面，砰一聲，很有份量", "mood": "neutral", "vol": "normal", "fx": "give:notebook"},
+        {"id": "book_2", "who": "npc", "text": "第二冊，在寫你們的錯字。", "how": "推一下眼鏡", "mood": "neutral", "vol": "low"}
+      ],
+      "to": "typo"
+    },
+    "typo": {
+      "lines": [
+        {"id": "typo_1", "who": "npc", "text": "先等一下。這張 DM，有七個錯字。", "how": "從夾層抽出一張滿江紅的 DM", "mood": "neutral", "vol": "normal", "fx": "give:dmred"},
+        {"id": "typo_2", "who": "npc", "text": "「穩建成長」。這樣，很不穩。", "how": "用紅筆點著那個「建」字", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "少一個人字旁", "who": "you", "say": "少一個人。難怪不穩。", "how": "湊過去看，認真的", "tone": "deadpan", "to": "quiz"},
+        {"label": "這不是我寫的", "who": "you", "say": "這張，不是我寫的。", "how": "先撇清", "tone": "blunt", "to": "who"}
+      ],
+      "silence": "quiz"
+    },
+    "who": {
+      "lines": [
+        {"id": "who_1", "who": "npc", "text": "我教書四十年，每個人都這樣講。", "how": "一點都不意外", "mood": "neutral", "vol": "normal"},
+        {"id": "who_2", "who": "npc", "text": "沒關係。隨堂考，桌面收乾淨。", "how": "紅筆蓋子拔開，啵一聲", "mood": "neutral", "vol": "normal"}
+      ],
+      "to": "exam"
+    },
+    "quiz": {
+      "lines": [
+        {"id": "quiz_1", "who": "npc", "text": "……好。坐著的，有在聽。", "how": "難得笑了一下，馬上收起來", "mood": "cheerful", "vol": "low"},
+        {"id": "quiz_2", "who": "npc", "text": "那就隨堂考。課本收起來。", "how": "紅筆蓋子拔開，啵一聲", "mood": "neutral", "vol": "normal"}
+      ],
+      "to": "exam"
+    },
+    "exam": {
+      "lines": [
+        {"id": "exam_1", "who": "npc", "text": "第一題。這三個商品，哪一個會賺？", "how": "翻開筆記，三個欄位畫得整整齊齊", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "我不知道", "who": "you", "say": "我不知道。沒有人知道。", "how": "老實講，手心有汗", "tone": "blunt", "to": "know"},
+        {"label": "老師，您要做什麼用", "who": "you", "say": "這筆錢，您打算什麼時候用？", "how": "先反問，照流程來", "tone": "polite", "to": "use"},
+        {"label": "當然是最貴的", "who": "you", "say": "最貴的。貴，一定有道理。", "how": "很有自信，完全沒有根據", "tone": "snarky", "to": "dear"}
+      ],
+      "silence": "mum"
+    },
+    "know": {
+      "lines": [
+        {"id": "know_1", "who": "npc", "text": "……我問了三家銀行。", "how": "筆停在半空中，看著你", "mood": "neutral", "vol": "low"},
+        {"id": "know_2", "who": "npc", "text": "只有你，答對。", "how": "在筆記上打一個很大的勾", "mood": "cheerful", "vol": "normal"}
+      ],
+      "to": "two"
+    },
+    "use": {
+      "lines": [
+        {"id": "use_1", "who": "npc", "text": "上課不可以反問老師。", "how": "眼睛抬起來，停兩秒", "mood": "neutral", "vol": "normal"},
+        {"id": "use_2", "who": "npc", "text": "……但是問得好。加五分。", "how": "自己在旁邊寫了一個加五", "mood": "cheerful", "vol": "normal"}
+      ],
+      "to": "two"
+    },
+    "mum": {
+      "lines": [
+        {"id": "mum_1", "who": "npc", "text": "不會，就空著。空著，比亂猜好。", "how": "幫你打了一個小小的勾", "mood": "neutral", "vol": "low"}
+      ],
+      "to": "two"
+    },
+    "two": {
+      "lines": [
+        {"id": "two_1", "who": "npc", "text": "第二題。會不會賠？", "how": "紅筆已經舉起來了", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "會，可能賠本金", "who": "you", "say": "會。本金，也可能賠掉。", "how": "看著他的眼睛講", "tone": "blunt", "to": "seat"},
+        {"label": "看運氣", "who": "you", "say": "看運氣，跟月考一樣。", "how": "忍不住", "tone": "snarky", "to": "luck"},
+        {"label": "老師放心，穩賺", "who": "you", "say": "老師您放心，這個穩賺。", "how": "話出口，全身發毛", "tone": "polite", "to": "dear2"}
+      ],
+      "silence": "seat"
+    },
+    "luck": {
+      "lines": [
+        {"id": "luck_1", "who": "npc", "text": "月考不看運氣。看有沒有念書。", "how": "語氣平平的，殺傷力很大", "mood": "neutral", "vol": "normal"},
+        {"id": "luck_2", "who": "you", "text": "……會賠。本金也可能會賠。", "how": "坐直，改口", "mood": "scared", "vol": "low"}
+      ],
+      "to": "seat"
+    },
+    "seat": {
+      "lines": [
+        {"id": "seat_1", "who": "boss", "text": "老師？！", "how": "從後面走出來，看到人，整個人立正", "mood": "scared", "vol": "loud", "fx": "boss.enter", "cam": "two"},
+        {"id": "seat_2", "who": "npc", "text": "座號十七。頭髮，有比較少。", "how": "頭也沒抬就認出來", "mood": "neutral", "vol": "normal"},
+        {"id": "seat_3", "who": "boss", "text": "有！", "how": "手貼褲縫，四十幾歲的人，瞬間變十五歲", "mood": "scared", "vol": "loud"}
+      ],
+      "choices": [
+        {"label": "襄理，DM 是您寫的", "who": "you", "say": "老師，這張 DM，是十七號寫的。", "how": "毫不猶豫地舉手告狀", "tone": "snarky", "to": "tell"},
+        {"label": "請您先填問卷", "who": "you", "say": "那問卷先填，再請理專跟您說。", "how": "假裝沒看到襄理在抖", "tone": "polite", "to": "top"}
+      ],
+      "silence": "top"
+    },
+    "tell": {
+      "lines": [
+        {"id": "tell_1", "who": "npc", "text": "「穩健」的「健」，寫給我看。", "how": "把紅筆遞過去", "mood": "neutral", "vol": "normal"},
+        {"id": "tell_2", "who": "boss", "text": "……人字旁，再一個，建國的建。", "how": "手指在空中比劃，額頭冒汗", "mood": "scared", "vol": "low", "cam": "two"},
+        {"id": "tell_3", "who": "npc", "text": "罰寫一百遍。明天，交給這位小姐。", "how": "指指你，權力就這樣轉移了", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "我會幫您收作業", "who": "you", "say": "好的老師。我會幫您收。", "how": "這輩子沒這麼敬業過", "tone": "deadpan", "to": "top2"},
+        {"label": "一百遍太多了吧", "who": "you", "say": "老師，五十遍就好了吧？", "how": "難得替襄理求情", "tone": "warm", "to": "plead"}
+      ],
+      "silence": "top2"
+    },
+    "plead": {
+      "lines": [
+        {"id": "plead_1", "who": "boss", "text": "謝謝……你今天，可以準時下班。", "how": "真的快哭了，小聲跟你講", "mood": "plead", "vol": "low", "cam": "two"},
+        {"id": "plead_2", "who": "npc", "text": "幫同學求情，那就一人五十。", "how": "很公平，紅筆寫下兩個名字", "mood": "neutral", "vol": "normal"}
+      ],
+      "end": {"outcome": "stay_served", "log": "來賓完成風險問卷並轉介理專。文宣錯字由襄理及承辦行員各罰寫五十遍，期限為明日。"}
+    },
+    "top": {
+      "lines": [
+        {"id": "top_1", "who": "npc", "text": "我聽完，自己決定。你不要催我。", "how": "問卷填得很快，每一格都沒有出格", "mood": "neutral", "vol": "normal"},
+        {"id": "top_2", "who": "you", "text": "不催。您慢慢考。", "how": "把筆記推回去給他", "mood": "neutral", "vol": "normal"},
+        {"id": "top_3", "who": "npc", "text": "……甲上。貼好，不要給別人看。", "how": "撕一張貼在玻璃上，很小聲", "mood": "cheerful", "vol": "low", "fx": "stick:grade"},
+        {"id": "top_4", "who": "boss", "text": "我念三年，都沒有拿過甲上……", "how": "站在旁邊，看著那張紙，眼眶紅紅的", "mood": "complain", "vol": "low", "cam": "two"}
+      ],
+      "end": {"outcome": "stay_served", "log": "來賓完成風險問卷並轉介理專。承辦行員獲評「甲上」一張，襄理表示其就學期間未曾取得。"}
+    },
+    "top2": {
+      "lines": [
+        {"id": "top2_1", "who": "npc", "text": "我筆記最後一頁，都只寫兩個字。", "how": "翻到最後一頁，轉過來給你看", "mood": "neutral", "vol": "low"},
+        {"id": "top2_2", "who": "npc", "text": "「懷疑」。教四十年，就是教這個。", "how": "講得很輕", "mood": "neutral", "vol": "low"},
+        {"id": "top2_3", "who": "you", "text": "……那這個甲上，我可以懷疑嗎？", "how": "看著他剛撕下來的那張", "mood": "neutral", "vol": "low"},
+        {"id": "top2_4", "who": "npc", "text": "可以。扣一分。", "how": "貼在玻璃上，拍了兩下，很滿意", "mood": "cheerful", "vol": "normal", "fx": "stick:grade"}
+      ],
+      "end": {"outcome": "stay_served", "log": "來賓轉介理專，並授予承辦行員「甲上」，嗣因合理懷疑，扣一分。襄理開始罰寫。"}
+    },
+    "dear": {
+      "lines": [
+        {"id": "dear_1", "who": "npc", "text": "那最貴的補習班，都考第一名？", "how": "沒有生氣，只是在等你自己聽懂", "mood": "neutral", "vol": "normal"},
+        {"id": "dear_2", "who": "you", "text": "……沒有。", "how": "小學三年級的聲音", "mood": "scared", "vol": "low"},
+        {"id": "dear_3", "who": "npc", "text": "丁。拿回去，家長簽名。", "how": "在紙上寫一個很大的丁", "mood": "neutral", "vol": "normal"},
+        {"id": "dear_4", "who": "npc", "text": "我去別家，再考一次。", "how": "筆記夾好，慢慢走了，背影很直", "mood": "neutral", "vol": "low"}
+      ],
+      "end": {"outcome": "left_fail", "log": "承辦行員隨堂考不及格，須由家長簽名。來賓攜筆記前往他行續考。"}
+    },
+    "dear2": {
+      "lines": [
+        {"id": "dear2_1", "who": "npc", "text": "「穩賺」。哪一個「賺」？", "how": "紅筆遞過來，要你寫", "mood": "neutral", "vol": "normal"},
+        {"id": "dear2_2", "who": "you", "text": "……貝字旁的。", "how": "越講越小聲", "mood": "scared", "vol": "low"},
+        {"id": "dear2_3", "who": "npc", "text": "字會寫，意思不會。丁。", "how": "寫了一個很大的丁，轉過來給你看", "mood": "neutral", "vol": "normal"},
+        {"id": "dear2_4", "who": "npc", "text": "這種話，我筆記裡，叫做詐騙。", "how": "闔上筆記，翻都不用翻", "mood": "neutral", "vol": "low"}
+      ],
+      "end": {"outcome": "left_fail", "log": "承辦行員使用「穩賺」一詞，經來賓查閱筆記，歸類於詐騙章節。評定為丁，來賓離去。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "你是不是，昨天沒有睡好？", "how": "撿起來，放在桌角，擺正", "mood": "neutral", "vol": "normal"},
+      {"id": "hit_2", "who": "npc", "text": "我教過會丟東西的。後來都當警察。", "how": "完全沒有被嚇到", "mood": "neutral", "vol": "normal"}
+    ],
+    "end": {"outcome": "left_hit", "log": "物品飛出。來賓表示教學期間已習慣，並對承辦行員之職涯提出建議。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "上廁所，要先舉手。", "how": "對著你的背影講，不大聲，但是全大廳都聽到", "mood": "neutral", "vol": "normal"},
+      {"id": "leave_2", "who": "npc", "text": "其他人，自習。", "how": "轉頭看一眼等候區，大家都坐好了", "mood": "neutral", "vol": "normal"}
+    ],
+    "end": {"outcome": "wait_ignored", "log": "承辦行員未舉手即離席。等候區全體民眾依指示自習。"}
+  }
+}

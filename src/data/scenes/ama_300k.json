@@ -95,7 +95,7 @@
         {"id": "boss_3", "who": "boss", "text": "……金管會。", "how": "笑容開始抖", "mood": "scared", "vol": "low"},
         {"id": "boss_4", "who": "npc", "text": "叫他來！我等！我時間很多！", "say": "叫伊來！我等！我時間誠濟！", "gloss": "叫伊來！我等！我時間誠濟！", "how": "椅子拉過來坐下，從菜籃拿出瓜子，襄理退了半步", "mood": "furious", "vol": "shout", "cam": "two", "act": "akimbo"}
       ],
-      "end": {"outcome": "wait_ticket", "log": "來賓指定與金管會當面對談，自備瓜子等候。"}
+      "end": {"outcome": "wait_ticket", "log": "來賓指定與金管會當面對談，自備瓜子等候。", "set": ["ama_met", "ama_cold"]}
     },
     "trust": {
       "lines": [
@@ -103,7 +103,7 @@
         {"id": "trust_2", "who": "npc", "text": "她說要減肥！今天又說不生氣！", "say": "伊講欲減肥！今仔日閣講袂受氣！", "gloss": "伊講欲減肥！今仔日閣講袂受氣！", "how": "一條一條算，越講越大聲", "mood": "angry", "vol": "loud"},
         {"id": "trust_3", "who": "npc", "text": "你看！又被她騙了！", "say": "你看！又閣予伊騙去矣！", "gloss": "你看！又閣予伊騙去矣！", "how": "拍桌，對自己非常失望", "mood": "furious", "vol": "shout", "cam": "push", "act": "pound"}
       ],
-      "end": {"outcome": "stay_served", "log": "來賓經自我檢視後，表示曾多次遭本人欺騙，金額不詳。"}
+      "end": {"outcome": "stay_served", "log": "來賓經自我檢視後，表示曾多次遭本人欺騙，金額不詳。", "set": ["ama_met"]}
     },
     "hide": {
       "lines": [
@@ -113,7 +113,7 @@
         {"id": "hide_4", "who": "crowd", "text": "現在小偷都先看米甕啦！要放冷凍庫！", "how": "好心分享，更大聲", "mood": "neutral", "vol": "loud", "cam": "two"},
         {"id": "hide_5", "who": "guard", "text": "……我家也是冷凍庫。", "how": "默默從門口說，開始擔心", "mood": "scared", "vol": "normal", "cam": "wide"}
       ],
-      "end": {"outcome": "stay_served", "log": "本行大廳民眾公開交流現金藏放地點，警衛提早下班返家查看冰箱。"}
+      "end": {"outcome": "stay_served", "log": "本行大廳民眾公開交流現金藏放地點，警衛提早下班返家查看冰箱。", "set": ["ama_met"]}
     },
     "fix": {
       "lines": [
@@ -122,7 +122,7 @@
         {"id": "fix_3", "who": "npc", "text": "這麼少！你才是詐騙！", "say": "遮爾少！你才是詐騙！", "gloss": "遮爾少！你才是詐騙！", "how": "整個大廳回頭", "mood": "furious", "vol": "shout", "cam": "push", "act": "pound"},
         {"id": "fix_4", "who": "npc", "text": "……印章在這裡。蓋正一點。", "say": "……印仔佇遮。蓋較正咧。", "gloss": "……印仔佇遮。蓋較正咧。", "how": "罵完馬上把印章放上來，交代你要蓋正", "mood": "neutral", "vol": "normal"}
       ],
-      "end": {"outcome": "stay_served", "log": "來賓指稱本行利率為詐騙，隨後辦理定期存款三十萬元。"}
+      "end": {"outcome": "stay_served", "log": "來賓指稱本行利率為詐騙，隨後辦理定期存款三十萬元。", "set": ["ama_met"]}
     },
     "mum": {
       "lines": [
@@ -130,7 +130,7 @@
         {"id": "mum_2", "who": "npc", "text": "這招有效。以後買菜，也這樣殺價。", "say": "這步有效。後擺買菜，嘛按呢殺價。", "gloss": "這步有效。後擺買菜，嘛按呢殺價。", "how": "壓低聲音學起來，慢慢轉身，瞪著後面的阿姨不說話", "mood": "smug", "vol": "low"},
         {"id": "mum_3", "who": "crowd", "text": "……你看我幹嘛？我沒有賣菜啊。", "how": "被瞪到發毛，往旁邊挪一個位子", "mood": "scared", "vol": "normal", "cam": "two"}
       ],
-      "end": {"outcome": "wait_ticket", "log": "來賓習得沉默之力量，現於等候區練習中。"}
+      "end": {"outcome": "wait_ticket", "log": "來賓習得沉默之力量，現於等候區練習中。", "set": ["ama_met", "ama_cold"]}
     }
   },
   "hit": {
@@ -138,13 +138,13 @@
         {"id": "hit_1", "who": "npc", "text": "夭壽！你打我！我八十歲了耶！", "say": "夭壽！你摃我！我八十歲矣呢！", "gloss": "夭壽！你摃我！我八十歲矣呢！", "how": "氣勢完全沒有減少，菜籃已經舉起來了", "mood": "furious", "vol": "shout", "cam": "push", "act": "pound"},
         {"id": "hit_2", "who": "npc", "text": "賞你一條菜頭！", "say": "予你一條菜頭！", "gloss": "予你一條菜頭！", "how": "蘿蔔飛進窗口，手臂很有力", "mood": "furious", "vol": "shout", "act": "throw_fwd"}
       ],
-      "end": {"outcome": "left_hit", "log": "來賓遭物品擊中後，以白蘿蔔一條還擊，命中印表機。"}
+      "end": {"outcome": "left_hit", "log": "來賓遭物品擊中後，以白蘿蔔一條還擊，命中印表機。", "set": ["ama_met", "ama_hit"]}
     },
   "leave": {
       "lines": [
         {"id": "leave_1", "who": "npc", "text": "跑去哪？換我問你！你要去哪？用途是什麼！", "say": "走佗？換我問你！你欲去佗？用途是啥！", "gloss": "走佗？換我問你！你欲去佗？用途是啥！", "how": "對背影關懷提問，學得很快", "mood": "angry", "vol": "loud", "cam": "wide"},
         {"id": "leave_2", "who": "npc", "text": "……這麼簡單，我也會做。", "say": "……遐爾簡單，我嘛會曉做。", "gloss": "……遐爾簡單，我嘛會曉做。", "how": "自己坐到窗口前，拿起筆", "mood": "smug", "vol": "normal"}
       ],
-      "end": {"outcome": "wait_ignored", "log": "承辦行員離席，來賓對其進行關懷提問，未獲回答。"}
+      "end": {"outcome": "wait_ignored", "log": "承辦行員離席，來賓對其進行關懷提問，未獲回答。", "set": ["ama_met", "ama_cold"]}
     }
 }

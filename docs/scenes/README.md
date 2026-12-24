@@ -29,6 +29,13 @@ node tools/check-scenes.mjs --docs   # 檢查，並重新產生這裡的 .md 和
 | 欄位 | 意思 |
 |---|---|
 | `cast.phone`、`cast.crowd` | 電話裡的人、插話的客人，各自有名字、聲音、角色設定。有 `look` 的表示人會真的出現在大廳（例：媽寶的媽的兒子） |
+| `cast.crowd.under` | `true`：人在櫃檯底下看不到，聲音和對話框從檯面下面出來（[豬公](piggy.md)的小朋友） |
+| `cast.npc.safe` | `true`：長輩、帶小孩的客人，武器打不到、警察不找。名字裡有老師、阿嬤、阿伯的本來就是 |
+| `kind` | `nice` 是正向劇本：收場不算進奧客的比例，另外統計；`scene-plan.json` 會帶出這個欄位給排程用 |
+| `starts` | 依旗標換開場：`[["ama_hit", "hurt"], ["ama_cold", "cold"]]`，由上往下第一個有的就從那個節點開始，都沒有就用 `start` |
+| `boss` | `true`：這一段襄理有戲（從背後比手勢、走過來插嘴），他請假或不在辦公室就先不演 |
+| `seat` | `true`（只能配 `with: peipei`）：珮珮姐留在自己的座位上演，你在旁邊看 |
+| `side` | `left`（只能配 `with: boss`）：襄理站在你和珮珮姐中間，兩個人都有台詞時鏡頭不用整個轉過去 |
 | `gloss` | 台語句的台語原文，畫面上用小字放在台詞下面。台語句三個欄位一起寫：`text` 是國語（大字，口氣要留住，恁爸寫「老子」）、`say` 是實際唸的台語、`gloss` 跟 `say` 同樣的字。歹勢、免驚這種大家都懂的直接寫在 `text` |
 | `end.set` | 收場時記住的旗標，給之後的劇本用 `needs` 接 |
 | `slot` | `closing` 只排在打烊前最後一位；`lunch` 在午休、休息室裡演 |
@@ -42,6 +49,20 @@ node tools/check-scenes.mjs --docs   # 檢查，並重新產生這裡的 .md 和
 `act` 用 `src/characters/moves.js` 的動作名或 `performance.js` 的手勢名。約定範例裡的 `point` 沒有這個名字，指人請用 `jab`。奧客發飆的動作只給 `npc` 用：`slam`、`sweep`、`climb`、`charge`、`grab_tie`、`throw_at_you`、`spit_word`、`lie_down`、`call_crowd`。
 
 動作和道具（選填，全部種類見 `docs/anim/README.md`、`src/scene-play/stagecraft.js` 開頭）：句子加 `"fx": "cash:18"`（可以是陣列；換人做寫 `boss.enter`、`npc.drop:mouse`）、`"prop": "leek"`（從這句開始拿在手上，`""` 是放下）；一進場就拿著寫在 `cast.npc.prop`；`end.gloat` 指定贏了怎麼得意。欄位統一用 `node tools/set-fx.mjs` 加，不要手改，它會確認台詞沒被動到。
+
+正向劇本加的演出：
+
+| `fx` | 演什麼 |
+|---|---|
+| `boss.sign:money` | 襄理繞到客人背後比手勢：`money` 搓手指、`six` 比六、`cut` 抹脖子、`pray` 拜託、`ceiling` 假裝看天花板。客人看不到，你看得到 |
+| `mob:9` | 大廳補到有幾位在等 |
+| `bun`、`unbun` | 珮珮姐綁頭髮、拆下來 |
+| `rush:9` | 珮珮姐清掉幾位：叫號連跳、印章連聲、客人走到 2 號、笑著離開；插話的那一位留到最後，自己走過來。到 `unbun` 才停 |
+| `crowd.bows` | 旁邊那位轉過來對你鞠躬 |
+| `npc.away` | 窗口的客人自己走去重抽號碼牌，旁邊那位（`cast.crowd`）站到正中間 |
+| `lobby`、`lone` | 看一眼大廳；還在等的人都回家了 |
+| `off:peipei` | 襄理走回辦公室，剩下的戲跟珮珮姐演 |
+| `rise:piggy`、`count` | 豬公從櫃檯外面慢慢升上來；硬幣倒進點鈔機 |
 
 ## 全部劇本
 
@@ -62,7 +83,25 @@ node tools/check-scenes.mjs --docs   # 檢查，並重新產生這裡的 .md 和
 - [你先聽我講](x_pitch.md)：需要 `mlm_met`、`trainer_met`
 - [他給我喝這個](x_sugar.md)：需要 `taipei_met`、`tainan_met`
 
+### 正向的（`kind: nice`）
+
+奧客照樣兇，這些是中間喘口氣的人。好笑靠人的個性和銀行流程，一段最多一個會讓人鼻酸的瞬間，下一句就要好笑地收掉。玩家一樣可以很白目，對方第一次會先替你找理由（「你是不是太累了」）。
+
+- [我幫你罵](angel_shield.md)：早餐店大姐看不下去，替你罵奧客
+- [第一份薪水](first_pay.md)：新鮮人來問理財，襄理在背後比手勢
+- [老師有備而來](teacher_notes.md)：退休老師帶手寫筆記，給你打分數
+- [那五題](thank_back.md)、[他說他換號碼了](thank_back_2.md)：「我家己的錢」和「我現在不方便接電話」的兩位回來道謝，開場看你上次怎麼對他們
+- [豬公](piggy.md)：看不到人，只有一隻豬公升上來
+- [迴光返照](peipei_ace.md)：珮珮姐兩分鐘清掉整排人
+- [那張是我蓋的](peipei_cover.md)：珮珮姐幫你頂客訴，死不承認
+- [共同帳戶](couple.md)：新婚第三天的夫妻
+- [穿拖鞋的大哥](slippers.md)：襄理以貌取人，結果他是最大的客戶
+- [最後一位](last_smile.md)：打烊前的花店老闆，換他聽你講
+
 ### 安靜的
+
+也都標了 `kind: nice`。
+
 
 - [五號那筆](last_one.md)
 - [我帶菜](memo_2.md)
@@ -103,12 +142,20 @@ node tools/check-scenes.mjs --docs   # 檢查，並重新產生這裡的 .md 和
 | [yu_2](yu_2.md) 阿嬤本人 |  | yu | `yu_met` | 3 |  |  |
 | [yu_3](yu_3.md) 坐隔壁的新人 |  | yu | `yu_2_done` | 3 |  |  |
 | [angel_shield](angel_shield.md) 我幫你罵 | 正向 |  |  | 3 |  |  |
+| [couple](couple.md) 共同帳戶 | 正向 |  |  | 2 |  |  |
 | [first_pay](first_pay.md) 第一份薪水 | 正向 |  |  | 3 |  |  |
+| [last_smile](last_smile.md) 最後一位 | 正向 |  |  | 2 | slot closing |  |
 | [nurse_sleep](nurse_sleep.md) 下一位 | 正向 |  |  | 2 |  |  |
 | [peipei_ace](peipei_ace.md) 迴光返照 | 正向 |  |  | 3 | with peipei |  |
+| [peipei_cover](peipei_cover.md) 那張是我蓋的 | 正向 |  |  | 2 | with boss |  |
 | [peipei_lunch](peipei_lunch.md) 差一塊錢 | 正向 |  |  | 2 | slot lunch、with peipei |  |
+| [piggy](piggy.md) 豬公 | 正向 |  |  | 3 |  |  |
 | [regular_grandma](regular_grandma.md) 我明天也有事要辦 | 正向 |  |  | 2 |  |  |
+| [slippers](slippers.md) 穿拖鞋的大哥 | 正向 |  |  | 3 |  |  |
+| [teacher_notes](teacher_notes.md) 老師有備而來 | 正向 |  |  | 2 |  |  |
 | [widow_phone](widow_phone.md) 我現在不方便接電話 | 正向 |  |  | 2 |  |  |
+| [thank_back](thank_back.md) 那五題 | 正向 |  | `ama_met` | 3 |  |  |
+| [thank_back_2](thank_back_2.md) 他說他換號碼了 | 正向 |  | `widow_met` | 3 |  |  |
 | [x_mama_house](x_mama_house.md) 要看得到媽媽的窗戶 |  |  | `mama_met`、`realtor_met` | 2 |  |  |
 | [x_pitch](x_pitch.md) 你先聽我講 |  |  | `mlm_met`、`trainer_met` | 2 |  |  |
 | [x_sugar](x_sugar.md) 他給我喝這個 |  |  | `taipei_met`、`tainan_met` | 2 |  |  |
@@ -117,6 +164,9 @@ node tools/check-scenes.mjs --docs   # 檢查，並重新產生這裡的 .md 和
 
 | 旗標 | 誰設（哪種收場） | 誰用 |
 |---|---|---|
+| `ama_cold` | [ama_300k](ama_300k.md)（`boss`、`mum`、`leave`） | [thank_back](thank_back.md) |
+| `ama_hit` | [ama_300k](ama_300k.md)（`hit`） | [thank_back](thank_back.md) |
+| `ama_met` | [ama_300k](ama_300k.md)（每種收場都設，含被打和你走掉） | [thank_back](thank_back.md) |
 | `hao_2_done` | [hao_2](hao_2.md)（每種收場都設，含被打和你走掉） | [hao_3](hao_3.md) |
 | `hao_met` | [hao_1](hao_1.md)（每種收場都設，含被打和你走掉） | [hao_2](hao_2.md) |
 | `lin_2_done` | [lin_2](lin_2.md)（每種收場都設，含被打和你走掉） | [lin_3](lin_3.md) |
@@ -135,6 +185,8 @@ node tools/check-scenes.mjs --docs   # 檢查，並重新產生這裡的 .md 和
 | `tainan_met` | [tainan](tainan.md)（每種收場都設，含被打和你走掉） | [x_sugar](x_sugar.md) |
 | `taipei_met` | [taipei](taipei.md)（每種收場都設，含被打和你走掉） | [x_sugar](x_sugar.md) |
 | `trainer_met` | [trainer](trainer.md)（每種收場都設，含被打和你走掉） | [x_pitch](x_pitch.md) |
+| `widow_hit` | [widow_phone](widow_phone.md)（`hit`） | [thank_back_2](thank_back_2.md) |
+| `widow_met` | [widow_phone](widow_phone.md)（每種收場都設，含被打和你走掉） | [thank_back_2](thank_back_2.md) |
 | `yu_2_done` | [yu_2](yu_2.md)（每種收場都設，含被打和你走掉） | [yu_3](yu_3.md) |
 | `yu_met` | [yu_1](yu_1.md)（每種收場都設，含被打和你走掉） | [yu_2](yu_2.md) |
 | `check_grudge` | [taiwan_check](taiwan_check.md)（`battle`、`penalty`、`gift`、`bosspay`、`invoice`、`choke`、`reject`、`hit`、`leave`） | 目前沒有劇本用到 |

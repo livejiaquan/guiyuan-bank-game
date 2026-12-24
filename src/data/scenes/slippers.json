@@ -1,0 +1,156 @@
+{
+  "id": "slippers",
+  "title": "穿拖鞋的大哥",
+  "kind": "nice",
+  "arc": null,
+  "needs": [],
+  "weight": 3,
+  "boss": true,
+  "todo": ["大額存款臨櫃的身分確認、資金來源詢問流程，待真櫃員校對；劇情裡沒有演", "風險屬性問卷與轉介理專的流程，待真櫃員校對"],
+  "start": "open",
+  "cast": {
+    "npc": {"name": "穿拖鞋的大哥", "look": {"arch": "uncle", "outfit": "汗衫、短褲、藍白拖", "prop": "塑膠袋裝著的存摺"}, "voice": "Charon", "persona": "六十二歲男性，種田的。聲音厚、慢，國語帶自然台灣腔，很客氣，怕麻煩別人。講田裡的事情最順，講自己的錢反而不好意思。從頭到尾不生氣。"}
+  },
+  "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，等很久了嗎", "who": "you", "say": "您好，不好意思，等很久了嗎？", "how": "看到他一直坐在角落", "tone": "warm", "to": "wait"},
+        {"label": "您好，辦什麼", "who": "you", "say": "您好，今天要辦什麼？", "how": "標準笑容", "tone": "polite", "to": "what"}
+      ],
+      "silence": "wait"
+    },
+    "wait": {
+      "lines": [
+        {"id": "wait_1", "who": "npc", "text": "不會不會。有一位先生，叫我坐那邊。", "how": "指指角落，那邊連冷氣都吹不到", "mood": "polite", "vol": "normal"},
+        {"id": "wait_2", "who": "npc", "text": "我怕弄髒，椅子只坐一半。", "how": "有點不好意思", "mood": "neutral", "vol": "low"}
+      ],
+      "to": "boss1"
+    },
+    "what": {
+      "lines": [
+        {"id": "what_1", "who": "npc", "text": "我想存一點錢。會不會太麻煩？", "how": "塑膠袋放在檯面上，先擦一下", "mood": "polite", "vol": "normal"}
+      ],
+      "to": "boss1"
+    },
+    "boss1": {
+      "lines": [
+        {"id": "boss1_1", "who": "boss", "text": "先生，廁所在外面，右轉。", "how": "走過來，看一眼拖鞋，沒有看人", "mood": "complain", "vol": "normal", "fx": "boss.enter", "cam": "two"},
+        {"id": "boss1_2", "who": "npc", "text": "喔，謝謝。我剛剛去過了，很乾淨。", "how": "還跟他點頭", "mood": "polite", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "襄理，這位我來辦", "who": "you", "say": "襄理，這位先生，我來辦。", "how": "身體往前擋一點", "tone": "polite", "to": "book"},
+        {"label": "襄理，您先去看看", "who": "you", "say": "襄理，您要不要先去？右轉。", "how": "手勢很標準，指向外面", "tone": "snarky", "to": "go"}
+      ],
+      "silence": "book2"
+    },
+    "go": {
+      "lines": [
+        {"id": "go_1", "who": "boss", "text": "我說的是他！", "how": "講完，整個大廳都在看他", "mood": "angry", "vol": "loud"},
+        {"id": "go_2", "who": "npc", "text": "小姐，不要為了我吵架。", "how": "塑膠袋往回收了一點", "mood": "polite", "vol": "low"}
+      ],
+      "to": "book"
+    },
+    "book2": {
+      "lines": [
+        {"id": "book2_1", "who": "boss", "text": "存錢，外面有機器，不用排隊。", "how": "手在趕人了", "mood": "complain", "vol": "normal"},
+        {"id": "book2_2", "who": "npc", "text": "機器說，它吃不下。", "how": "很抱歉的樣子，好像是他的錯", "mood": "polite", "vol": "low"}
+      ],
+      "to": "book"
+    },
+    "book": {
+      "lines": [
+        {"id": "book_1", "who": "npc", "text": "存摺在這裡。有一點舊。", "how": "從塑膠袋裡拿出來，還用橡皮筋綁好", "mood": "polite", "vol": "normal", "fx": "give:passport"},
+        {"id": "book_2", "who": "you", "text": "我看一下。個，十，百，千，萬……", "how": "手指一格一格往左邊數", "mood": "neutral", "vol": "normal"},
+        {"id": "book_3", "who": "boss", "text": "念那麼慢幹嘛？", "how": "還在看錶", "mood": "complain", "vol": "normal"},
+        {"id": "book_4", "who": "you", "text": "……百萬，千萬……襄理，我數不完。", "how": "手指停住，慢慢抬頭", "mood": "scared", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "襄理，要您來數嗎", "who": "you", "say": "襄理，您數學好，您來數。", "how": "把存摺轉過去給他看", "tone": "snarky", "to": "tea"},
+        {"label": "大哥，今天要辦什麼", "who": "you", "say": "大哥，那今天，要怎麼幫您？", "how": "坐直，語氣跟剛剛一樣", "tone": "polite", "to": "want"}
+      ],
+      "silence": "tea"
+    },
+    "tea": {
+      "lines": [
+        {"id": "tea_1", "who": "boss", "text": "……個，十，百……", "how": "嘴唇在動，臉一格一格變白", "mood": "scared", "vol": "whisper", "cam": "two"},
+        {"id": "tea_2", "who": "boss", "text": "大哥！這是我們一點心意！", "how": "九十度鞠躬，不知道從哪裡變出一盒蛋捲", "mood": "polite", "vol": "loud", "fx": "gift:eggroll"},
+        {"id": "tea_3", "who": "npc", "text": "我血糖高。給這位小姐吃，好不好？", "how": "往你這邊推，很客氣", "mood": "polite", "vol": "normal"}
+      ],
+      "to": "want"
+    },
+    "want": {
+      "lines": [
+        {"id": "want_1", "who": "npc", "text": "地賣掉了。錢放著，晚上睡不著。", "how": "手搓著膝蓋", "mood": "neutral", "vol": "normal"},
+        {"id": "want_2", "who": "npc", "text": "想問看看，要怎麼放比較好。", "how": "看著你，不是看襄理", "mood": "polite", "vol": "normal"},
+        {"id": "want_3", "who": "boss", "text": "最貴的！推最貴的！", "how": "用嘴型，臉都擠在一起", "mood": "plead", "vol": "whisper", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "先問您，什麼時候要用", "who": "you", "say": "先問您，這筆錢，何時會用到？", "how": "沒有理襄理", "tone": "polite", "to": "farm"},
+        {"label": "有一個最好的", "who": "you", "say": "大哥，我們有一個，最好的。", "how": "照著襄理的嘴型念", "tone": "polite", "to": "best"}
+      ],
+      "silence": "farm"
+    },
+    "farm": {
+      "lines": [
+        {"id": "farm_1", "who": "npc", "text": "不知道耶。我只會種田。", "how": "笑得很不好意思", "mood": "neutral", "vol": "normal"},
+        {"id": "farm_2", "who": "you", "text": "投資也會遇到颱風。一次，賠一季。", "how": "想了一下才講", "mood": "neutral", "vol": "normal"},
+        {"id": "farm_3", "who": "npc", "text": "喔，那我懂。要先留吃飯的米。", "how": "表情突然很認真，坐直了", "mood": "neutral", "vol": "normal"}
+      ],
+      "to": "rice"
+    },
+    "rice": {
+      "lines": [
+        {"id": "rice_1", "who": "you", "text": "對。先填問卷，商品請理專說明。", "how": "照規矩來", "mood": "neutral", "vol": "normal"},
+        {"id": "rice_2", "who": "boss", "text": "我！我就是理專的主管！", "how": "舉手，西裝扣子都彈開了", "mood": "polite", "vol": "loud", "cam": "two"},
+        {"id": "rice_3", "who": "npc", "text": "你不是，管廁所的嗎？", "how": "完全沒有惡意，是真的以為", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "大哥，慢慢想就好", "who": "you", "say": "大哥，慢慢想，不用今天決定。", "how": "把問卷和筆推過去", "tone": "warm", "to": "end"},
+        {"label": "廁所他管得很好", "who": "you", "say": "對，他管得很乾淨。", "how": "終於幫襄理講了一句好話", "tone": "snarky", "to": "clean"}
+      ],
+      "silence": "end"
+    },
+    "end": {
+      "lines": [
+        {"id": "end_1", "who": "npc", "text": "我走三家，只有你問我，等多久。", "how": "問卷摺好，放進塑膠袋", "mood": "neutral", "vol": "low"},
+        {"id": "end_2", "who": "npc", "text": "以後，我都找你就好。可以嗎？", "how": "問得很小聲，像在麻煩你", "mood": "polite", "vol": "normal"},
+        {"id": "end_3", "who": "boss", "text": "大哥，也可以找我……", "how": "蛋捲盒的蓋子還拿在手上", "mood": "plead", "vol": "low", "cam": "two"},
+        {"id": "end_4", "who": "npc", "text": "好啊。我要上廁所，再找你。", "how": "很有禮貌地點頭，拖鞋啪嗒啪嗒走了", "mood": "polite", "vol": "normal"}
+      ],
+      "end": {"outcome": "left_happy", "log": "來賓填妥風險問卷，指定由三號櫃檯承辦。襄理獲指定負責洗手間業務。"}
+    },
+    "clean": {
+      "lines": [
+        {"id": "clean_1", "who": "npc", "text": "真的，很乾淨。你辛苦了。", "how": "雙手握住襄理的手，搖了兩下", "mood": "polite", "vol": "normal"},
+        {"id": "clean_2", "who": "boss", "text": "……謝謝大哥。", "how": "眼眶紅了，不知道是哪一種紅", "mood": "scared", "vol": "low", "cam": "two"},
+        {"id": "clean_3", "who": "you", "text": "這是他今年，第一次被客人稱讚。", "how": "小聲補充", "mood": "neutral", "vol": "low"}
+      ],
+      "end": {"outcome": "stay_served", "log": "來賓填妥風險問卷，投資與否將自行考慮。襄理獲頒今年度首次客戶讚美，項目為洗手間。"}
+    },
+    "best": {
+      "lines": [
+        {"id": "best_1", "who": "npc", "text": "最好的喔……", "how": "慢慢把存摺收回來", "mood": "neutral", "vol": "normal"},
+        {"id": "best_2", "who": "npc", "text": "我們賣菜，喊最好的，都是快壞的。", "how": "不是在罵你，是在教你", "mood": "neutral", "vol": "normal"},
+        {"id": "best_3", "who": "boss", "text": "大哥！我們的還很新鮮！", "how": "話已經收不回來了", "mood": "plead", "vol": "loud", "cam": "two"},
+        {"id": "best_4", "who": "npc", "text": "沒關係，我再想一下。謝謝你喔。", "how": "橡皮筋綁好，拖鞋啪嗒啪嗒走遠", "mood": "polite", "vol": "normal"}
+      ],
+      "end": {"outcome": "left_lost", "log": "來賓聽聞「最好的」一詞後，依其務農經驗，判斷商品即將腐壞，攜存摺離去。襄理原地站立三分鐘。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "小姐，是不是中暑了？", "how": "撿起來，還給你，先摸摸自己的額頭", "mood": "polite", "vol": "normal"},
+      {"id": "hit_2", "who": "boss", "text": "你丟誰！你知道他是誰嗎！", "how": "衝過來，用身體擋", "mood": "scared", "vol": "loud"},
+      {"id": "hit_3", "who": "npc", "text": "我是，剛剛坐角落的那個。", "how": "很認真地回答襄理", "mood": "polite", "vol": "normal"}
+    ],
+    "end": {"outcome": "left_hit", "log": "物品擊中來賓。來賓判斷係中暑所致，並建議承辦行員多喝水。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "小姐去忙，我等。我很會等。", "how": "塑膠袋抱在腿上", "mood": "polite", "vol": "normal"},
+      {"id": "leave_2", "who": "boss", "text": "先生，等候區，在那邊。", "how": "指指角落，還不知道自己在跟誰講話", "mood": "complain", "vol": "normal"}
+    ],
+    "end": {"outcome": "wait_ignored", "log": "承辦行員離席。來賓經襄理引導，返回未設冷氣之座位。"}
+  }
+}

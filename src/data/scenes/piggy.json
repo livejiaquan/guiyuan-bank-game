@@ -1,0 +1,152 @@
+{
+  "id": "piggy",
+  "title": "豬公",
+  "kind": "nice",
+  "arc": null,
+  "needs": [],
+  "weight": 3,
+  "todo": ["兒童帳戶由法定代理人陪同存款的規定，待真櫃員校對", "大量硬幣清點的收費與受理方式，待真櫃員校對"],
+  "start": "open",
+  "cast": {
+    "npc": {"name": "帶小孩來的爸爸", "look": {"arch": "office", "outfit": "運動外套、頭髮沒梳", "prop": "小孩的水壺"}, "voice": "Achird", "persona": "三十六歲男性，沒睡飽的新手爸爸。聲音軟、有點氣音，標準國語，一直在道歉。被小孩拆穿的時候會停一拍，然後越講越小聲。", "safe": true},
+    "crowd": {"name": "櫃檯下面的小朋友", "voice": "Zephyr", "persona": "六歲小孩，看不到人，只聽得到聲音從櫃檯底下傳上來。咬字清楚、很認真，把銀行當成很重要的地方，每個問題都是真的想知道。不要裝可愛、不要奶音。", "under": true}
+  },
+  "nodes": {
+    "open": {
+      "lines": [
+        {"id": "open_1", "who": "you", "text": "您好，請問要辦……人呢？", "how": "笑容掛好了，前面沒有人，然後一隻豬慢慢升上來", "mood": "neutral", "vol": "normal", "fx": "rise:piggy"}
+      ],
+      "to": "deposit"
+    },
+    "deposit": {
+      "lines": [
+        {"id": "deposit_1", "who": "crowd", "text": "存款！", "how": "從櫃檯底下傳上來，非常正式", "mood": "neutral", "vol": "loud"},
+        {"id": "deposit_2", "who": "npc", "text": "不好意思，他堅持要自己來。", "how": "站在後面，兩手合十", "mood": "polite", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "請問豬先生貴姓", "who": "you", "say": "這位先生，請問貴姓？", "how": "對著豬公講，表情很專業", "tone": "deadpan", "to": "pig"},
+        {"label": "小朋友好，存多少", "who": "you", "say": "小朋友好，今天要存多少？", "how": "往前探，還是看不到人", "tone": "warm", "to": "much"}
+      ],
+      "silence": "pig"
+    },
+    "pig": {
+      "lines": [
+        {"id": "pig_1", "who": "crowd", "text": "牠不是先生！牠是豬！", "how": "覺得大人很奇怪", "mood": "angry", "vol": "loud"},
+        {"id": "pig_2", "who": "you", "text": "對不起。那，豬有帶證件嗎？", "how": "照流程走", "mood": "polite", "vol": "normal"},
+        {"id": "pig_3", "who": "crowd", "text": "有！聯絡簿！「請家長簽名。」", "how": "一陣翻書包的聲音，然後一個字一個字念", "mood": "cheerful", "vol": "loud"},
+        {"id": "pig_4", "who": "npc", "text": "……我們先辦存款，好不好？", "how": "眼睛看著天花板", "mood": "scared", "vol": "low"}
+      ],
+      "to": "much"
+    },
+    "much": {
+      "lines": [
+        {"id": "much_1", "who": "crowd", "text": "全部！從我五歲，存到現在！", "how": "講得像一輩子", "mood": "neutral", "vol": "normal"},
+        {"id": "much_2", "who": "npc", "text": "他昨天，剛滿六歲。", "how": "小聲補充", "mood": "neutral", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "我拿個槌子", "who": "you", "say": "那要打開。我去拿槌子。", "how": "真的站起來找", "tone": "deadpan", "to": "hammer"},
+        {"label": "先看牠的肚子", "who": "you", "say": "我看一下，牠的肚子。", "how": "把豬公輕輕翻過來", "tone": "polite", "to": "plug"}
+      ],
+      "silence": "plug"
+    },
+    "hammer": {
+      "lines": [
+        {"id": "hammer_1", "who": "crowd", "text": "……爸爸，阿姨要殺豬。", "how": "整個大廳都安靜了", "mood": "scared", "vol": "whisper"},
+        {"id": "hammer_2", "who": "peipei", "text": "你今天，先不要當人。", "how": "手機放下來，很認真地看著你", "mood": "neutral", "vol": "normal"},
+        {"id": "hammer_3", "who": "npc", "text": "牠、牠下面，有一個塞子。", "how": "手擋在豬公前面，汗都流下來了", "mood": "polite", "vol": "low"}
+      ],
+      "to": "count"
+    },
+    "plug": {
+      "lines": [
+        {"id": "plug_1", "who": "crowd", "text": "牠有肚臍！", "how": "第一次知道，非常震驚", "mood": "cheerful", "vol": "loud"}
+      ],
+      "to": "count"
+    },
+    "count": {
+      "lines": [
+        {"id": "count_1", "who": "crowd", "text": "哇！好大聲！", "how": "硬幣嘩一聲倒進點鈔機，比他的聲音還大", "mood": "cheerful", "vol": "loud", "fx": "count"},
+        {"id": "count_2", "who": "you", "text": "六百三十七塊。還有，一張紙。", "how": "從硬幣裡夾出一張折很小的紙條", "mood": "neutral", "vol": "normal"},
+        {"id": "count_3", "who": "npc", "text": "……那張，不用數。", "how": "臉色變了，搖頭搖得很小力", "mood": "scared", "vol": "whisper"}
+      ],
+      "choices": [
+        {"label": "我念一下", "who": "you", "say": "上面寫：爸爸借兩百。", "how": "已經打開了", "tone": "snarky", "to": "iou"},
+        {"label": "偷偷還給爸爸", "who": "you", "say": "……這是收據。先生，您的。", "how": "從旁邊塞過去，眨一下眼", "tone": "warm", "to": "secret"}
+      ],
+      "silence": "iou"
+    },
+    "iou": {
+      "lines": [
+        {"id": "iou_1", "who": "you", "text": "「月底還。」還有蓋手印。", "how": "把借據轉過去，放在檯面上", "mood": "neutral", "vol": "normal", "fx": "give:iou"},
+        {"id": "iou_2", "who": "crowd", "text": "哪一個月底？", "how": "沒有生氣，是真的在問", "mood": "neutral", "vol": "normal"},
+        {"id": "iou_3", "who": "npc", "text": "……這個月底。", "how": "看著地板", "mood": "scared", "vol": "low"},
+        {"id": "iou_4", "who": "crowd", "text": "你上個月底，也說這個月底。", "how": "記得很清楚", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "銀行可以催收", "who": "you", "say": "需要的話，銀行可以幫你催收。", "how": "對著櫃檯底下講", "tone": "deadpan", "to": "pay"},
+        {"label": "爸爸信用還不錯", "who": "you", "say": "爸爸有來，信用算不錯了。", "how": "幫他留一點面子", "tone": "warm", "to": "ask"}
+      ],
+      "silence": "ask"
+    },
+    "secret": {
+      "lines": [
+        {"id": "secret_1", "who": "crowd", "text": "爸爸，那是什麼？", "how": "聽得到，看不到", "mood": "neutral", "vol": "normal"},
+        {"id": "secret_2", "who": "npc", "text": "……大人的，作業。", "how": "握在手心裡，用嘴型跟你說謝謝", "mood": "neutral", "vol": "low"},
+        {"id": "secret_3", "who": "crowd", "text": "那你寫完了嗎？", "how": "很關心", "mood": "neutral", "vol": "normal"}
+      ],
+      "to": "ask"
+    },
+    "pay": {
+      "lines": [
+        {"id": "pay_1", "who": "npc", "text": "我還！我現在還！", "how": "皮夾掏得很快，兩張百元鈔", "mood": "scared", "vol": "normal", "fx": "give:cash2"},
+        {"id": "pay_2", "who": "crowd", "text": "還有利息。", "how": "補得很自然", "mood": "neutral", "vol": "normal"},
+        {"id": "pay_3", "who": "you", "text": "……他以後，會來我們這裡上班。", "how": "對著爸爸講，有點害怕", "mood": "neutral", "vol": "low"},
+        {"id": "pay_4", "who": "npc", "text": "……拜託不要。他要當太空人。", "how": "語氣很誠懇", "mood": "neutral", "vol": "low"}
+      ],
+      "end": {"outcome": "stay_happy", "log": "受理兒童存款八百三十七元，內含家長清償借款兩百元。利息部分，雙方尚在協商。"}
+    },
+    "ask": {
+      "lines": [
+        {"id": "ask_1", "who": "crowd", "text": "阿姨，那利息，幾點會來？", "how": "問得非常認真", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "半夜，很小聲", "who": "you", "say": "半夜會來。很小聲，要仔細聽。", "how": "壓低聲音，像在講祕密", "tone": "warm", "to": "night"},
+        {"label": "一年，差不多三塊", "who": "you", "say": "要等一年。大概，三塊錢。", "how": "照實講", "tone": "blunt", "to": "year"}
+      ],
+      "silence": "year"
+    },
+    "night": {
+      "lines": [
+        {"id": "night_1", "who": "crowd", "text": "那我今天不睡覺了！我要等它！", "how": "腳步聲在櫃檯底下跑來跑去", "mood": "cheerful", "vol": "loud"},
+        {"id": "night_2", "who": "npc", "text": "……小姐。我明天，要上班。", "how": "黑眼圈又深了一層", "mood": "plead", "vol": "low"},
+        {"id": "night_3", "who": "you", "text": "它……也有可能，明年才來。", "how": "趕快補救", "mood": "scared", "vol": "low"},
+        {"id": "night_4", "who": "crowd", "text": "那我等到明年！", "how": "完全沒有被打敗", "mood": "neutral", "vol": "loud"}
+      ],
+      "end": {"outcome": "stay_happy", "log": "受理兒童存款六百三十七元。來賓決定徹夜等候利息，家長對承辦行員之說明表示遺憾。"}
+    },
+    "year": {
+      "lines": [
+        {"id": "year_1", "who": "crowd", "text": "三塊？那牠要長很久耶。", "how": "停下來算", "mood": "neutral", "vol": "normal"},
+        {"id": "year_2", "who": "npc", "text": "對。你也是。慢慢長就好。", "how": "蹲下去講，聲音很輕", "mood": "neutral", "vol": "low"},
+        {"id": "year_3", "who": "crowd", "text": "可是我長比較快。我比牠會吃。", "how": "完全不感傷，陳述事實", "mood": "neutral", "vol": "normal"},
+        {"id": "year_4", "who": "you", "text": "那豬還給你。明年，再一起來。", "how": "塞子塞回去，豬公轉個方向，面對他", "mood": "cheerful", "vol": "normal"}
+      ],
+      "end": {"outcome": "stay_happy", "log": "受理兒童存款六百三十七元。豬公一隻經塞回肚臍後發還，預約明年回診。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "沒、沒關係！您是不是太累了？", "how": "先擋住小孩，再擔心你", "mood": "polite", "vol": "normal"},
+      {"id": "hit_2", "who": "crowd", "text": "阿姨，丟東西，要說對不起。", "how": "從底下傳上來，跟老師的語氣一樣", "mood": "neutral", "vol": "normal"},
+      {"id": "hit_3", "who": "guard", "text": "……小姐。你跟他說一下啦。", "how": "帽子拿下來，替你不好意思", "mood": "neutral", "vol": "low"}
+    ],
+    "end": {"outcome": "left_hit", "log": "物品飛出，未擊中豬公。櫃檯下方民眾要求承辦行員道歉，警衛附議。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "crowd", "text": "阿姨去幫我拿利息了！", "how": "非常有信心", "mood": "cheerful", "vol": "normal"},
+      {"id": "leave_2", "who": "npc", "text": "……應該，是吧。", "how": "看著空椅子，把豬公扶正", "mood": "neutral", "vol": "low"}
+    ],
+    "end": {"outcome": "wait_soft", "log": "承辦行員離席。櫃檯下方民眾合理推論，其係前往領取利息。"}
+  }
+}

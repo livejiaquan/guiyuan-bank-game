@@ -95,7 +95,7 @@
         {"id": "call_4", "who": "npc", "text": "按井字鍵啦。", "how": "對著手機回答，很自然，說完把它收起來", "mood": "cheerful", "vol": "low", "cam": "hold"},
         {"id": "call_5", "who": "npc", "text": "三年了，還是不會按。", "how": "把存摺闔上，拉鍊拉好，笑著站起來", "mood": "neutral", "vol": "low", "cam": "close"}
       ],
-      "end": {"outcome": "left_soft", "log": "來賓洽詢每月扣款一百八十元之來源，經確認後，維持原扣款設定。"}
+      "end": {"outcome": "left_soft", "log": "來賓洽詢每月扣款一百八十元之來源，經確認後，維持原扣款設定。", "set": ["widow_met"]}
     },
     "month": {
       "lines": [
@@ -104,7 +104,7 @@
         {"id": "month_3", "who": "npc", "text": "那我下個月，再來停。", "how": "把圈起來的那一頁撫平，闔上", "mood": "polite", "vol": "low", "cam": "hold"},
         {"id": "month_4", "who": "you", "text": "好。我幫您留表格。", "how": "把那張表格收進抽屜最上面那格", "mood": "polite", "vol": "low"}
       ],
-      "end": {"outcome": "left_soft", "log": "來賓取消扣款之申請，預計下月再行取消。"}
+      "end": {"outcome": "left_soft", "log": "來賓取消扣款之申請，預計下月再行取消。", "set": ["widow_met"]}
     },
     "mum": {
       "lines": [
@@ -113,7 +113,7 @@
         {"id": "mum_3", "who": "npc", "text": "有時候，我也想去敲一下，隔壁的門。", "how": "開玩笑，停一拍，把存摺收進包包", "mood": "neutral", "vol": "low", "fx": "take:passport"},
         {"id": "mum_4", "who": "npc", "text": "那就先不停了。謝謝你，聽這個。", "how": "點頭，拍一下櫃檯，走了", "mood": "polite", "vol": "low"}
       ],
-      "end": {"outcome": "left_soft", "log": "來賓未辦理任何變更。離去前向承辦行員致謝，事由為「聽這個」。"}
+      "end": {"outcome": "left_soft", "log": "來賓未辦理任何變更。離去前向承辦行員致謝，事由為「聽這個」。", "set": ["widow_met"]}
     }
   },
   "hit": {
@@ -121,13 +121,13 @@
         {"id": "hit_1", "who": "npc", "text": "……唉唷。他以前，也愛亂丟襪子。", "how": "愣一下，撿起來，摺好，放回櫃檯上", "mood": "neutral", "vol": "low", "cam": "hold"},
         {"id": "hit_2", "who": "npc", "text": "丟得，比你準。", "how": "說完笑一下，自己走了", "mood": "cheerful", "vol": "low"}
       ],
-      "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，將該物品摺妥後歸還。"}
+      "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，將該物品摺妥後歸還。", "set": ["widow_met", "widow_hit"]}
     },
   "leave": {
       "lines": [
         {"id": "leave_1", "who": "npc", "text": "……你也不方便接喔。", "how": "對著空椅子講，講完自己笑了", "mood": "cheerful", "vol": "low", "cam": "wide"},
         {"id": "leave_2", "who": "npc", "text": "沒關係，我會等一下。", "how": "坐好，把手機放在存摺上面", "mood": "neutral", "vol": "low", "cam": "hold"}
       ],
-      "end": {"outcome": "wait_soft", "log": "承辦行員暫離，來賓表示可以等一下。"}
+      "end": {"outcome": "wait_soft", "log": "承辦行員暫離，來賓表示可以等一下。", "set": ["widow_met"]}
     }
 }

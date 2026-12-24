@@ -70,7 +70,8 @@ export function callStaff(s, k, def, place) {
   const face = () => Math.atan2(P.pos.x - to.x, P.pos.z - to.z);
   if (def.with === 'boss') {
     if (s.bossAway || s.bossState !== 'office') return null;
-    if (Math.abs(P.pos.x) < 1 && P.pos.z < 1.9) to.set(1.0, 0, 1.0); else to.set(Math.max(-2, Math.min(2, P.pos.x)), 0, Math.min(P.pos.z + 1.3, 3.5));
+    if (Math.abs(P.pos.x) < 1 && P.pos.z < 1.9) def.side === 'left' ? to.set(-0.95, 0, 1.75) : to.set(1.0, 0, 1.0); // side: left → 站你和珮珮姐中間，兩個人都有戲的時候鏡頭不用整個轉過去
+     else to.set(Math.max(-2, Math.min(2, P.pos.x)), 0, Math.min(P.pos.z + 1.3, 3.5));
     const c = { person: s.boss, staff: true, ready: false, done: () => k.bossReturn(1200) };
     s.bossState = 'scene'; s.bossWalker.speed = 2;
     s.bossWalker.go([s.branch.anchors.bossDoor, new THREE.Vector3(-1, 0, 1.9), to], () => { s.bossWalker.yaw = face(); c.ready = true; });

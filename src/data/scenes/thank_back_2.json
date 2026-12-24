@@ -1,0 +1,173 @@
+{
+  "id": "thank_back_2",
+  "title": "他說他換號碼了",
+  "kind": "nice",
+  "arc": null,
+  "needs": ["widow_met"],
+  "weight": 3,
+  "todo": ["客人口述遇到詐騙電話時，櫃檯的通報、協助報案流程，待真櫃員校對"],
+  "start": "open",
+  "starts": [["widow_hit", "again"]],
+  "cast": {
+    "npc": {"name": "來問扣款的太太", "look": {"arch": "auntie", "outfit": "素色外套、戴著舊婚戒", "prop": "兩本存摺"}, "voice": "Achernar", "persona": "五十八歲女性。聲音柔、平，標準國語帶台灣腔，愛講冷笑話，講完自己先笑。不哭、不哽咽，笑話裡的停頓才是重點。"}
+  },
+  "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，又是一百八嗎", "who": "you", "say": "您好。又是那筆一百八嗎？", "how": "已經把表格拿出來了", "tone": "warm", "to": "a"},
+        {"label": "您今天心情很好", "who": "you", "say": "您今天，看起來心情很好。", "how": "看到她一路笑著走過來", "tone": "polite", "to": "a2"}
+      ],
+      "silence": "a"
+    },
+    "again": {
+      "lines": [],
+      "choices": [
+        {"label": "上次丟到您，對不起", "who": "you", "say": "上次丟到您，真的對不起。", "how": "先站起來", "tone": "warm", "to": "sock"},
+        {"label": "今天換您丟我", "who": "you", "say": "今天，換您丟我。", "how": "坐好，閉上眼睛", "tone": "snarky", "to": "sock2"}
+      ],
+      "silence": "sock"
+    },
+    "sock": {
+      "lines": [
+        {"id": "sock_1", "who": "npc", "text": "不用啦。我接襪子，接三十年了。", "how": "自己先笑出來", "mood": "cheerful", "vol": "normal"}
+      ],
+      "to": "a2"
+    },
+    "sock2": {
+      "lines": [
+        {"id": "sock2_1", "who": "npc", "text": "不行，我很準。我會丟到你受傷。", "how": "自己先笑出來，把你的手拉下來", "mood": "cheerful", "vol": "loud"}
+      ],
+      "to": "a"
+    },
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "今天不是來停的。我來謝謝你。", "how": "存摺沒有拿出來，手放在檯面上", "mood": "cheerful", "vol": "normal"},
+        {"id": "a_2", "who": "npc", "text": "上禮拜，我先生打電話給我。", "how": "講得跟講天氣一樣", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "他不是……不在了嗎", "who": "you", "say": "您先生，他不是……不在了？", "how": "問到一半，聲音變小", "tone": "blunt", "to": "b"},
+        {"label": "他說什麼", "who": "you", "say": "……他說什麼？", "how": "決定先聽完", "tone": "polite", "to": "b2"}
+      ],
+      "silence": "b"
+    },
+    "a2": {
+      "lines": [
+        {"id": "a2_1", "who": "npc", "text": "有人打電話來，說是我先生。", "how": "忍著笑，好像要講一個很好笑的笑話", "mood": "cheerful", "vol": "normal"},
+        {"id": "a2_2", "who": "npc", "text": "他說，他剛剛換了手機。", "how": "停在這裡，等你反應", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "這是詐騙吧", "who": "you", "say": "這個，是詐騙吧。", "how": "完全沒有在笑", "tone": "blunt", "to": "b"},
+        {"label": "那邊收得到訊號嗎", "who": "you", "say": "那邊，收得到訊號？", "how": "講完自己嚇到，摀住嘴", "tone": "snarky", "to": "sig"}
+      ],
+      "silence": "b"
+    },
+    "sig": {
+      "lines": [
+        {"id": "sig_1", "who": "npc", "text": "我也是這樣問！", "how": "笑到拍檯面，整個大廳都轉過來", "mood": "cheerful", "vol": "loud"}
+      ],
+      "to": "b2"
+    },
+    "b": {
+      "lines": [
+        {"id": "b_1", "who": "npc", "text": "我知道。他從來沒有主動打給我。", "how": "講完自己先笑", "mood": "cheerful", "vol": "normal"},
+        {"id": "b_2", "who": "npc", "text": "而且真的那支，我每個月都有繳。", "how": "很有把握", "mood": "neutral", "vol": "normal"},
+        {"id": "b_3", "who": "npc", "text": "還好上次，你沒有幫我停。", "how": "指著你，像在頒獎", "mood": "cheerful", "vol": "normal"}
+      ],
+      "to": "c"
+    },
+    "b2": {
+      "lines": [
+        {"id": "b2_1", "who": "npc", "text": "他說，他換號碼了。", "how": "學那個人的口氣", "mood": "neutral", "vol": "normal"},
+        {"id": "b2_2", "who": "npc", "text": "怎麼會換。那支，我每個月都有繳！", "how": "笑得有點得意", "mood": "cheerful", "vol": "normal"}
+      ],
+      "to": "c"
+    },
+    "c": {
+      "lines": [
+        {"id": "c_1", "who": "npc", "text": "我就跟他，聊了四十分鐘。", "how": "比一個四", "mood": "cheerful", "vol": "normal"},
+        {"id": "c_2", "who": "npc", "text": "我問他，家裡醬油，放在哪裡？", "how": "很像在考試", "mood": "neutral", "vol": "normal"},
+        {"id": "c_3", "who": "npc", "text": "他說，廚房。……真的那個，都不知道。", "how": "停一下，笑", "mood": "neutral", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "他有跟您要錢嗎", "who": "you", "say": "他有跟您要錢嗎？", "how": "抓回重點", "tone": "blunt", "to": "money"},
+        {"label": "他應該聊得很累", "who": "you", "say": "他們按件計酬，他虧大了。", "how": "替對方算工時", "tone": "snarky", "to": "tired"}
+      ],
+      "silence": "money"
+    },
+    "money": {
+      "lines": [
+        {"id": "money_1", "who": "npc", "text": "五萬。我說，你回家，我當面給你。", "how": "很平靜", "mood": "neutral", "vol": "normal"},
+        {"id": "money_2", "who": "npc", "text": "他說不方便。我說，你一直都不方便。", "how": "手指轉了一下戒指，這句最輕", "mood": "neutral", "vol": "low"},
+        {"id": "money_3", "who": "npc", "text": "結果他說，阿姨，你早點睡！", "how": "馬上笑出來，學那個年輕人的聲音", "mood": "cheerful", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "您有報案嗎", "who": "you", "say": "您有打 165 嗎？", "how": "筆拿起來", "tone": "polite", "to": "police"},
+        {"label": "比真的還體貼", "who": "you", "say": "比真的那個，還體貼。", "how": "沒忍住", "tone": "snarky", "to": "kind"}
+      ],
+      "silence": "police"
+    },
+    "tired": {
+      "lines": [
+        {"id": "tired_1", "who": "npc", "text": "他後來說，阿姨，我可以去上廁所嗎？", "how": "學那個年輕人的聲音", "mood": "cheerful", "vol": "normal"},
+        {"id": "tired_2", "who": "npc", "text": "我說不行！你還沒講醬油在哪裡！", "how": "笑到眼睛都瞇起來", "mood": "cheerful", "vol": "loud"}
+      ],
+      "to": "police"
+    },
+    "police": {
+      "lines": [
+        {"id": "police_1", "who": "npc", "text": "我有報案。警察問我，他有什麼特徵。", "how": "坐正，學警察的樣子", "mood": "neutral", "vol": "normal"},
+        {"id": "police_2", "who": "npc", "text": "我說，他很會聽人家講話。", "how": "笑完，自己點點頭", "mood": "cheerful", "vol": "normal"},
+        {"id": "police_3", "who": "npc", "text": "我也想錄一個語音信箱。你幫我聽？", "how": "手機拿出來，有點不好意思", "mood": "polite", "vol": "low", "act": "phone"}
+      ],
+      "choices": [
+        {"label": "講您不方便就好", "who": "you", "say": "您就說，現在不方便接。", "how": "很標準的範本", "tone": "polite", "to": "rec"},
+        {"label": "講醬油在哪裡", "who": "you", "say": "跟大家說，醬油在哪裡。", "how": "突然很想知道答案", "tone": "snarky", "to": "soy"}
+      ],
+      "silence": "rec"
+    },
+    "kind": {
+      "lines": [
+        {"id": "kind_1", "who": "npc", "text": "對啊！我差一點，就想換一個！", "how": "笑到拍檯面", "mood": "cheerful", "vol": "loud"},
+        {"id": "kind_2", "who": "npc", "text": "我也想錄一個語音信箱。你幫我聽？", "how": "手機拿出來，有點不好意思", "mood": "polite", "vol": "low", "act": "phone"}
+      ],
+      "choices": [
+        {"label": "講您不方便就好", "who": "you", "say": "您就說，現在不方便接。", "how": "很標準的範本", "tone": "polite", "to": "rec"},
+        {"label": "講醬油在哪裡", "who": "you", "say": "跟大家說，醬油在哪裡。", "how": "突然很想知道答案", "tone": "snarky", "to": "soy"}
+      ],
+      "silence": "soy"
+    },
+    "rec": {
+      "lines": [
+        {"id": "rec_1", "who": "npc", "text": "我現在不方便接，我在跟詐騙聊天。", "how": "對著手機，坐得很直，像在錄節目", "mood": "neutral", "vol": "normal", "act": "phone"},
+        {"id": "rec_2", "who": "npc", "text": "……這樣就好了喔？欸，要按哪一個？", "how": "抬頭看你，手指停在半空中", "mood": "neutral", "vol": "low", "act": "phone"},
+        {"id": "rec_3", "who": "you", "text": "井字鍵。", "how": "很輕", "mood": "neutral", "vol": "low"},
+        {"id": "rec_4", "who": "npc", "text": "……對。你比他，會按。", "how": "按下去，笑了，手機收進包包", "mood": "cheerful", "vol": "normal"}
+      ],
+      "end": {"outcome": "left_happy", "log": "來賓完成個人語音信箱錄製，結尾依規定按井字鍵。原每月扣款一百八十元，維持不變。"}
+    },
+    "soy": {
+      "lines": [
+        {"id": "soy_1", "who": "npc", "text": "醬油在冰箱旁邊！第二層！聽到沒！", "how": "對著手機喊，整個大廳都聽到", "mood": "cheerful", "vol": "loud", "act": "phone"},
+        {"id": "soy_2", "who": "npc", "text": "……他要是打來，就找得到了。", "how": "按掉，看著手機", "mood": "neutral", "vol": "low"},
+        {"id": "soy_3", "who": "guard", "text": "太太，我家也是第二層。", "how": "從門口認真地回報", "mood": "neutral", "vol": "normal"},
+        {"id": "soy_4", "who": "npc", "text": "你看，會做家事的，都放第二層！", "how": "指著警衛，非常欣賞", "mood": "cheerful", "vol": "loud"}
+      ],
+      "end": {"outcome": "left_happy", "log": "來賓錄製語音信箱一則，內容為醬油存放位置。警衛表示其住家位置相同，獲來賓肯定。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "你是不是太累了？手都沒力了。", "how": "接住了，還幫你摺好", "mood": "neutral", "vol": "normal"},
+      {"id": "hit_2", "who": "npc", "text": "我先生丟襪子，也是這個弧度。", "how": "放回你桌上，拍了拍", "mood": "cheerful", "vol": "normal"}
+    ],
+    "end": {"outcome": "left_hit", "log": "物品遭來賓單手接獲。來賓對投擲弧度表示熟悉。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "你也不方便喔。沒關係，我習慣了。", "how": "對著空椅子講，自己笑了", "mood": "neutral", "vol": "normal"},
+      {"id": "leave_2", "who": "npc", "text": "我打給你們分機，看會不會進語音信箱。", "how": "真的拿起手機", "mood": "neutral", "vol": "low"}
+    ],
+    "end": {"outcome": "wait_soft", "log": "承辦行員離席。來賓撥打本行分機，等候留言。"}
+  }
+}

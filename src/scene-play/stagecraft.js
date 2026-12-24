@@ -46,6 +46,7 @@ class Bits {
   dispose() { this.scene.remove(this.m); this.m.geometry.dispose(); this.m.material.dispose(); this.m.dispose(); }
 }
 const UP = V(0, 1, 0), mixTo = (a, b, k) => a + (b - a) * k;
+const LEFT = new Set(['notebook', 'radish', 'flower']); // 立著的東西放左邊：手機直式畫面才看得到，也不會被你的選項蓋住
 const SIGN = { money: 'smug', six: 'happy', cut: 'angry', pray: 'sad', ceiling: 'neutral' }; // 手勢 → 表情
 // 掉到櫃檯、地上的聲音（真實錄音）和音高
 const LAND = { penholder: ['clatter_small', 1], mouse: ['o_plastic_1', 1.1], candy: ['o_click', 1.2], pen: ['o_click', 1], shoe: ['o_wood_1', 0.8], tape: ['o_plastic_2', 0.8], wallet: ['o_book_1', 1], button: ['o_click', 1.5], whistle: ['o_click', 0.9], sample: ['o_paper_1', 1.1], card: ['o_paper_1', 1.3], raincoat: ['cloth_rustle', 0.9], hat: ['o_soft', 1.1], oil: ['o_click', 0.85], cookie: ['o_paper_1', 0.9], calculator: ['o_plastic_2', 1], clipboard: ['o_wood_2', 1] };
@@ -260,6 +261,8 @@ export class Craft {
     this.later(0.4 + L.length * 0.8, () => { const c = F.fan; if (!c || c.dead || c.state !== 'waiting') return; if (c.seat) { c.seat.taken = null; c.seat = null; } c.state = 'w2'; c.speed = 2.6; c.goTo(s.crowd.pathToWindow(c.pos, V(x + 0.1, 0, -1.1)), () => c.face(0)); }); // 最後一位自己走過來罵
   }
   #watch2(own) { const p = this.busy2; if (p.action !== 'stage_ace') p.setAction('stage_ace'); if (own) this.play.rig?.stage?.(p, 0.062, V(0.7, 0.35, 0.35), (h) => { h.y -= 0.3; h.z -= 1.0; }); } // 退到右後上方：她和窗口外的客人都看得到
+  // 打烊前最後一位：還在等的人都回家了
+  $lone() { for (const c of [...this.s.crowd.list]) if (c.state === 'waiting' && c !== this.play.c && c !== this.play.guest?.c && !c.dead) this.later(rnd(0, 2.5), () => { if (c.state === 'waiting') this.s.crowd.leave(c); }); }
   // 看一眼大廳：一個個笑著走出去、椅子空掉
   $lobby() { this.play.rig?.stage?.(this.p, 0.03, V(0, 0.2, 0), (h) => h.set(-1.5, 1.0, -6)); }
 
@@ -374,7 +377,7 @@ export class Craft {
 
   // 遞過來放在你桌上；收走。give:letter、take:letter
   $give(p, [k]) {
-    const you = !p; if (p) p.setAction('stage_give'); const m = isPaper(k) ? sheet(k, 0.15, 0.2) : make(k), from = V(), n = this.table.size, to = V((this.play.rig?.p === p ? 0 : p?.group.position.x ?? 0) + 0.2 - n * 0.24, DECK, 0.02), flat = isPaper(k); let t = 0; this.s.scene.add(m); this.table.get(k)?.removeFromParent(); this.table.set(k, m);
+    const you = !p; if (p) p.setAction('stage_give'); const m = isPaper(k) ? sheet(k, 0.15, 0.2) : make(k), from = V(), n = this.table.size, to = V((this.play.rig?.p === p ? 0 : p?.group.position.x ?? 0) + (LEFT.has(k) ? -0.14 : 0.2 - n * 0.24), DECK, 0.02), flat = isPaper(k); let t = 0; this.s.scene.add(m); this.table.get(k)?.removeFromParent(); this.table.set(k, m);
     if (p) this.free(p); this.run((dt) => { t += dt; if (p && t < REACH) { p.getHandPosition(m.position, 1); from.copy(m.position); m.rotation.y = p.group.rotation.y; return !m.parent; } if (you && t <= dt) from.copy(this.s.camera.position).add(V(0.15, -0.45, -0.2)); const j = smooth((t - (you ? 0 : REACH)) / 0.35); m.position.lerpVectors(from, to, j); m.position.y += Math.sin(j * Math.PI) * 0.08; m.rotation.x = flat ? -Math.PI / 2 * j : 0; if (j < 1) return false; this.sound(flat ? 'paper_slide' : 'o_plastic_2', to, { volume: 0.8 }); return true; });
   }
   $take(p, [k]) {
