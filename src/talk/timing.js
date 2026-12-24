@@ -65,10 +65,9 @@ export function marks(text, seconds, buffer) {
   return at;
 }
 
-// 現在該露出幾個字。畫面一格一格更新，平均晚半格，所以早一點點
-const EARLY = 0.04;
+// 現在該露出幾個字。畫面一格一格更新，平均晚半格，所以早半格多一點（early，director.js 照這一格的長度給）
 export function typed(line) {
-  const m = line.marks, t = (line.pos ?? 0) + EARLY; if (!m) return 0;
+  const m = line.marks, t = line.pos < 0 ? -1 : (line.pos ?? 0) + (line.early ?? 0); if (!m) return 0;
   let n = 0; while (n < m.length && m[n] <= t) n++;
   return n;
 }

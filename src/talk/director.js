@@ -150,11 +150,12 @@ export class Director {
   }
 
   // 這句可以上字了：出聲了，或等不到了
-  open(o) { return this.cur !== o || (o.loose || this.v.step == null ? o.sounding || this.now - o.t0 >= LATE : o.sounding ? o.pos >= (o.lead ?? 0) : o.hang > WAIT); }
+  open(o) { return this.cur !== o || (o.loose || this.v.step == null ? o.sounding || this.now - o.t0 >= LATE : o.sounding ? o.pos + (o.early ?? 0) >= (o.lead ?? 0) : o.hang > WAIT); }
 
   // 這句還剩多久
   #clock(c, dt) {
     const real = this.v.step; if (real == null) c.loose = true;
+    c.early = Math.max(0.03, Math.min(0.1, (real ?? 0) * 0.7));
     if (c.loose) c.left -= dt;
     else {
       const at = this.v.pos(c);

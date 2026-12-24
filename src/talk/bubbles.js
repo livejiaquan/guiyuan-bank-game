@@ -38,9 +38,12 @@ export class Bubbles {
   // 下方字幕：出聲了才上，跟著聲音收
   #low(who, text, sec, line) {
     const d = this.s.director, go = () => { this.s.hud.subtitle(who, text, sec); this.s.hud.subLine = line; };
-    this.low = d.cur === line && d.v.step != null ? { line, go } : null; // 正在講的那句由 tick 上字，中途被別的字幕蓋掉也會補回來
+    this.low = d.cur === line && d.v.step != null ? { line, go, text } : null; // 正在講的那句由 tick 上字，中途被別的字幕蓋掉也會補回來
     if (!this.low) go();
   }
+
+  // 對話框放不下、改走下方字幕的：對手戲一樣一個字一個字出來
+  #sub(b) { return b.vol && b.n < b.text.length ? b.text.slice(0, b.n) : b.line?.gloss ? `${b.text}（${b.line.gloss}）` : b.text; }
 
   #add(b) {
     b.el = document.createElement('div'); b.el.className = `bb ${b.dots ? 'dots' : b.mood}${b.vol ? ` v-${b.vol}` : ''}${b.line?.phone ? ' phone' : ''}`;
@@ -94,13 +97,14 @@ export class Bubbles {
 
   tick(dt) {
     const s = this.s, d = s.director, step = d.v.step ?? dt, c = d.cur;
-    if (this.low) { if (c !== this.low.line) this.low = null; else if (d.open(c) && (s.hud.subLine !== c || s.hud.subTimer <= 0)) this.low.go(); }
+    if (this.low) { if (c !== this.low.line) this.low = null; else if (d.open(c) && (s.hud.subLine !== c || s.hud.subTimer <= 0)) this.low.go();
+      if (this.low && c.vol && s.hud.subLine === c) { const n = typed(c), full = c.display ?? c.text; document.getElementById('subText').textContent = n < full.length ? full.slice(0, n) : this.low.text; } }
     if (c && s.hud.subLine === c && s.hud.subTimer > 0) s.hud.subTimer = c.left + 1.2;
     for (let i = this.list.length - 1; i >= 0; i--) {
       const b = this.list[i];
       b.age = (b.age ?? 0) + step;
       if (c && b.line === c) { b.live = c.left; b.left = Math.max(c.left + 0.9, 1.8 - b.age); } else { b.left -= step; b.live -= step; }
-      if (b.vol && b.line.state === 'said') { const n = b.line === c ? typed(c) : b.text.length; if (n !== b.n && !b.stop) { b.n = n; b.now.textContent = b.text.slice(0, n); b.rest.textContent = b.text.slice(n); } }
+      if (b.vol && b.line.state === 'said') { const n = b.line === c ? typed(c) : b.text.length; if (n !== b.n && !b.stop) { b.n = n; b.now.textContent = b.text.slice(0, n); b.rest.textContent = b.text.slice(n); if (b.sub && s.hud.subLine === b.line) document.getElementById('subText').textContent = this.#sub(b); } }
       if (b.left <= 0 || (b.person?.group && !b.person.group.parent) || (b.dots && b.line.state !== 'wait')) { b.el.remove(); this.list.splice(i, 1); }
     }
     if (PREF.sub === 'head') for (const o of d.q) if (o.person && o.wait > 0.3 && o.tier !== 'A' && !this.list.some((b) => b.person === o.person)) this.#add({ person: o.person, line: o, dots: true, left: 9, live: 0, who: '', mood: 'dots' });
@@ -140,7 +144,7 @@ export class Bubbles {
       }
       if (b.mode === null) {
         b.mode = mode; b.want = null; b.x = null;
-        if (mode === 'bottom') { s.hud.subtitle(b.who, b.line?.gloss ? `${b.text}（${b.line.gloss}）` : b.text, b.live); s.hud.subLine = b.line; b.sub = true; } else if (b.sub) { if (s.hud.subLine === b.line) s.hud.subTimer = 0.01; b.sub = false; }
+        if (mode === 'bottom') { s.hud.subtitle(b.who, this.#sub(b), b.live); s.hud.subLine = b.line; b.sub = true; } else if (b.sub) { if (s.hud.subLine === b.line) s.hud.subTimer = 0.01; b.sub = false; }
         b.name.hidden = mode !== 'edge' || !b.who;
         if (mode === 'edge' || b.wide) { b.wide = mode === 'edge'; b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; if (b.mood === 'furious') this.#measure(b); }
       }

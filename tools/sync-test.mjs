@@ -43,6 +43,7 @@ function install({ cond, id }) {
     if (o.own) { const c = d.pack.view.mine; if (c?.line === o) return [true, c.n ?? 0, o.text.length]; }
     const b = d.pack.view.list.find((q) => q.line === o);
     if (b) { if (b.small && b.el.style.visibility !== 'hidden') { r.small = true; return [true, L, L]; } if (b.el.style.visibility !== 'hidden') return [true, b.vol ? b.n ?? 0 : L, L]; r.mode = b.mode; }
+    if (r.vol && !hud.classList.contains('hidden') && s.hud.subLine === o && r.text) { const n = subT.textContent.length; return [n > 0, Math.min(n, L), L]; }
     if (!hud.classList.contains('hidden') && r.text && nude(subT.textContent).startsWith(nude(r.text).slice(0, 12))) return [true, L, L];
     return [false, 0, L];
   };
@@ -86,6 +87,7 @@ function install({ cond, id }) {
 async function run([cond, id]) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }), page = await ctx.newPage();
   page.on('pageerror', (e) => { if (!/Pointer Lock/.test(e.message)) errors.push(`${cond}/${id}：${e.message}`); });
+  if (E.LOW) await page.addInitScript(() => localStorage.setItem('guiyuan.talk', '{"sub":"bottom"}')); // LOW=1：設定成「只用下方」字幕
   await page.addInitScript((cond) => {
     const raf = window.requestAnimationFrame.bind(window), q = cond === 'fps15' ? (f) => setTimeout(() => f(performance.now()), 66) : raf;
     window.__raf = raf; window.requestAnimationFrame = (f) => (window.__hid ? setTimeout(() => window.requestAnimationFrame(f), 50) : q(f)); // 切到背景：畫面不動
