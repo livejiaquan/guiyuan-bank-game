@@ -526,8 +526,10 @@ export class Rage {
     r.limit += 6;
   }
   #boss(why, line) { return this.r.bossComes(why, line); }
-  // 你真的挨打了：阿龍馬上過來。他在忙（報案、搬人、被打倒）就等 #ending
-  #rescue(r) { const g = this.s.guard; if (r.c.rage !== r || r.mode !== 'war' || this.law || this.s.police?.chasing || this.s.police?.job?.right /* 你按了警鈴，員警在路上：交給他們，不然員警進門時人正被阿龍架著走，還說「人咧？」 */ || this.r.guardBusy || this.r.mayhem.bodies?.busy?.(g)) return; this.stats.rescue = (this.stats.rescue ?? 0) + 1; this.#guard(r); }
+  // 你真的挨打了：阿龍馬上過來。被打倒了就等 #ending
+  #rescue(r) { const g = this.s.guard; if (r.c.rage !== r || r.mode !== 'war' || this.law || this.s.police?.chasing || this.s.police?.job?.right /* 你按了警鈴，員警在路上：交給他們，不然員警進門時人正被阿龍架著走，還說「人咧？」 */ ) return;
+    if (this.r.guardBusy || this.r.mayhem.bodies?.busy?.(g)) { if (!g.dead) this.r.later(1.2, () => this.#rescue(r)); return; } // 正在扶紅龍、送別人出去：忙完就來，不能這一聲就算了
+    this.stats.rescue = (this.stats.rescue ?? 0) + 1; this.#guard(r); }
   // ---------- 衝進來之前：先撂話，你有一次機會用說的 ----------
   #warn(r) {
     const { c, p } = r, s = this.s, P = s.player.pos, at = P.z > INSIDE && c.pos.z < INSIDE && c.pos.z > -2.8 && flat(c.pos, P) < 3.6; // 人在他面前才談得起來
