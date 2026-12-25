@@ -129,7 +129,10 @@ export class EventDeck {
     if (!calm && care === false && Math.random() < 0.8) narrow((e) => HOT.test(e.emo) && !e.protected);
     // 事件庫有將近一半是需要保護的客人；現場抽的時候壓到四分之一左右
     if (!cat && Math.random() < 0.5) narrow((e) => !e.protected || isCare(e));
-    if (!pool.length) pool = this.events;
+    if (!pool.length) { // 難搞的案件這一班全講過了：請還沒來過的人補位，不要重複
+      const l = this.people.filter((e) => !this.today.has(e.core) && !this.#again(e)); if (l.length) return this.#take(this.#fresh(l));
+      pool = this.events;
+    }
     const e = oneOf(pool);
     this.usedCores.add(e.core);
     return e;

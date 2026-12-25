@@ -528,7 +528,7 @@ export class Peipei {
   // ---------- 2 號窗口 ----------
   #callOwn() {
     const s = this.s;
-    const q = s.crowd.list.filter((c) => c.state === 'waiting' && c !== s.rusher && !c.standing && !c.event?.protected).sort((a, b) => a.number - b.number);
+    const q = s.crowd.list.filter((c) => c.state === 'waiting' && c !== s.rusher && !c.standing && !c.event?.protected && c !== s.react?.daily?.job?.c).sort((a, b) => a.number - b.number); // 正在幫你撿東西的人不叫
     const c = q[1]; // 最前面那位留給 3 號
     if (!c) return false;
     if (c.seat) { c.seat.taken = null; c.seat = null; }
@@ -711,7 +711,7 @@ export class Peipei {
 
   // 對手戲借她過來講話（src/scene-play/）：走到 path 的最後一點、轉向 face。正在忙就回 false
   borrow(path, face, cb) {
-    if (this.busy || this.offer || !this.present || this.state === 'closed' || this.state === 'scene') return false;
+    if (this.busy || this.offer || !this.present || this.state === 'closed' || this.state === 'scene' || this.s.react?.daily?.help.ace) return false; // 迴光返照正要開始：這一分鐘不外借
     this.#enter('scene', 1e9); this.p.setExpression('neutral');
     this.mv.go(path, () => { this.mv.yaw = face; cb(); }, 'idle', 1.6);
     return true;
