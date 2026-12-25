@@ -578,7 +578,7 @@ export class Police {
   waitingFor(svc) { return !!svc && this.holdSvc === svc && (this.job?.type === 'assist' || this.calls.some((c) => c.type === 'assist' && c.svc === svc)); }
   hold(svc, min) { const c = this.calls.find((x) => x.svc === svc); if (c) c.at = this.s.minutes + min; return !!c; } // 還在跟他說話：晚一點進門
   cancel(svc) { this.calls = this.calls.filter((x) => x.svc !== svc); if (this.holdSvc === svc) this.holdSvc = null; }
-  hurry(svc) { const c = this.calls.find((x) => x.svc === svc); if (c) c.at = Math.min(c.at, this.s.minutes + 0.4); }
+  hurry(svc, min = 0.4) { const c = this.calls.find((x) => x.svc === svc); if (c) c.at = Math.min(c.at, this.s.minutes + min); }
 
   // 臨櫃阻詐：員警到場，耐心解說、舉最近的案例，陪客人當場打電話給家人確認
   #assist(svc) {
@@ -606,8 +606,7 @@ export class Police {
         this.#osay(0, '您好，我是派出所的。聽說您今天要領比較大筆的現金，我們過來陪您一下。');
       },
       4.8,
-      () => { if (gone()) return; this.#osay(0, '電話裡那位，是不是叫您不要跟銀行的人講？會這樣交代的，十個有十個是假的。上禮拜隔壁里才一件，一模一樣。'); },
-      6.4,
+      ...(svc.talked ? [] : [() => { if (gone()) return; this.#osay(0, '電話裡那位，是不是叫您不要跟銀行的人講？會這樣交代的，十個有十個是假的。上禮拜隔壁里才一件，一模一樣。'); }, 6.4]), // 你已經問過他了，就不再問一次
       () => { if (gone()) return; act(o, 'talk', 'idle'); this.#say(o, NAMES[0], '不然這樣，您現在打給家裡的人問一聲，我在旁邊陪您。'); },
       3.4, hush,
       () => { if (gone()) return; o.setAction('idle'); p.setAction('phone'); s.audio.play('phone_dial', { at: this.#head(p), volume: 0.6 }); this.#say(p, name, '……喂？你沒事喔？你人在家？……好，好，沒事就好。', true, true); },

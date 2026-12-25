@@ -22,7 +22,7 @@ export class Stall {
     const turns = TURNS[this.times];
     if (!turns || this.on || svc.stalled || !c || c.dead || s.sceneplay || s.police?.chasing || !s.police.hold(svc, 5)) return false;
     svc.stalled = true; this.times++; this.r.greet?.end();
-    Object.assign(this, { on: true, open: false, svc, c, turns, n: 0, bad: 0, gap: 0.8, ui: new Choices(s, this) });
+    Object.assign(this, { on: true, open: false, svc, c, turns, n: 0, bad: 0, gap: 0.5, ui: new Choices(s, this) });
     document.body.classList.add('greeting');
     return true;
   }
@@ -45,8 +45,8 @@ export class Stall {
   // 他的反應：留得住就講一句心裡話，留不住就看門口、收東西
   #after(rude) {
     const { s, c, svc } = this, back = ROUNDS[this.turns[this.n]].back, p = c.person; this.n++; this.bad += rude;
-    this.gap = rude === 0.5 ? 2.6 : 4.6;
-    if (this.n === this.turns.length && this.bad < this.n) s.police.hurry(svc); // 最後一句講完，人也到門口了
+    this.gap = rude === 0.5 ? 2.4 : 4.2;
+    if (this.bad < this.n) { svc.talked = true; s.police.hurry(svc, this.n === this.turns.length ? 0.4 : 1); } // 留得住他：人就往這邊趕，最後一句講完剛好進門
     s.afterTimers.push({ t: 2.9, fn: () => {
       if (s.svc !== svc || !this.on) return;
       p.setAction('idle');
