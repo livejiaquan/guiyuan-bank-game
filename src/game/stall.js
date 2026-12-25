@@ -5,14 +5,15 @@
 import * as THREE from 'three';
 import '../scene-play/scene.css';
 import { Choices } from '../scene-play/choices.js';
+import { scamSet } from './scam-talk.js';
 export { Halt } from './halt.js';
 
 const WAIT = 10, TURNS = [[0, 2], [1]];
-// [泡泡上的字, 講出口的話, 錄音, 秒數, 會把人趕走]
+// [泡泡上的字, 講出口的話, 錄音, 秒數, 會把人趕走, 只對誰講（cash 來領現金的／other 其他的／someone 他提過別人、或正在跟誰講電話）]
 const ROUNDS = [
-  { say: [['那個人是誰？', '他？他是誰？', 'sc_mule_1_stare_c1', 2.31], ['我去拿一張表格', '請稍等，我去拿一張表格。', 'sc_mule_2_a_c2', 2.89], ['下一位，快一點', '下一位，快一點。', null, 0, true]], back: ['cust_sad', 1] },
-  { say: [['坐下，慢慢想', '沒關係，坐下，慢慢想。', 'sc_mule_3_stare_c2', 2.53], ['您坐這邊，有冷氣', '您坐我這邊吧，這邊有冷氣。', 'sc_regular_grandma_quiet_c2', 3.37], ['等很久了嗎', '等很久了嗎？我也是。', null, 0, true]], back: ['cust_sad', 0] },
-  { say: [['有人打電話教您嗎？', '有沒有人打電話，教您來領錢？', 'sc_ama_300k_stare_c1', 3.73], ['沒關係，慢慢想', '……沒關係。慢慢想。', 'sc_nurse_sleep_form_c1', 2.67], ['請問您哪位？', '不好意思，請問您是哪位？', 'sc_know_who_i_am_a_c1', 3.18, true]] },
+  { say: [['那個人是誰？', '他？他是誰？', 'sc_mule_1_stare_c1', 2.31, false, 'someone'], ['我去拿一張表格', '請稍等，我去拿一張表格。', 'sc_mule_2_a_c2', 2.89], ['下一位，快一點', '下一位，快一點。', null, 0, true]], back: 0 },
+  { say: [['坐下，慢慢想', '沒關係，坐下，慢慢想。', 'sc_mule_3_stare_c2', 2.53], ['您坐這邊，有冷氣', '您坐我這邊吧，這邊有冷氣。', 'sc_regular_grandma_quiet_c2', 3.37], ['等很久了嗎', '等很久了嗎？我也是。', null, 0, true]], back: 1 },
+  { say: [['有人打電話教您嗎？', '有沒有人打電話，教您來領錢？', 'sc_ama_300k_stare_c1', 3.73, false, 'cash'], ['您慢慢來，不急', '您慢慢來，不急。', null, 0, false, 'other'], ['沒關係，慢慢想', '……沒關係。慢慢想。', 'sc_nurse_sleep_form_c1', 2.67], ['請問您哪位？', '不好意思，請問您是哪位？', 'sc_know_who_i_am_a_c1', 3.18, true]] },
 ];
 
 export class Stall {
@@ -29,7 +30,7 @@ export class Stall {
   }
 
   #round() {
-    this.list = ROUNDS[this.turns[this.n]].say.slice().sort(() => Math.random() - 0.5); this.t = 0; this.open = true;
+    const cash = !!scamSet(this.svc.event).cash; this.list = ROUNDS[this.turns[this.n]].say.filter((x) => !x[5] || (x[5] === 'someone' ? !cash || this.svc.scamPhone : (x[5] === 'cash') === cash)).sort(() => Math.random() - 0.5); this.t = 0; this.open = true;
     this.c.person.setAction('idle'); this.c.person.setExpression('nervous');
     this.ui.show(this.list.map(([label]) => ({ label })));
   }
@@ -45,7 +46,7 @@ export class Stall {
 
   // 他的反應：留得住就講一句心裡話，留不住就看門口、收東西
   #after(rude) {
-    const { s, c, svc } = this, back = ROUNDS[this.turns[this.n]].back, p = c.person; this.n++; this.bad += rude;
+    const { s, c, svc } = this, back = scamSet(svc.event).back[ROUNDS[this.turns[this.n]].back], p = c.person; this.n++; this.bad += rude;
     this.gap = rude === 0.5 ? 2.4 : 4.2;
     if (this.bad < this.n) { svc.talked = true; s.police.hurry(svc, this.n === this.turns.length ? 0.4 : 1); } // 留得住他：人就往這邊趕，最後一句講完剛好進門
     s.afterTimers.push({ t: 2.9, fn: () => {
@@ -60,7 +61,7 @@ export class Stall {
   tick(dt) {
     if (!this.on) return;
     const { s, c, svc } = this;
-    if (s.svc !== svc || c.dead || s.sceneplay || s.police?.chasing || s.phase !== 'shift') return this.end();
+    if (s.svc !== svc || c.dead || s.sceneplay || s.police?.chasing || s.phase !== 'shift' || s.police?.helping(svc) === 'here') return this.end(); // 員警到了：換他講
     c.person.getHeadPosition(this.rig.face); this.ui.tick(dt);
     if (this.open) { this.t += dt; this.ui.left(WAIT - this.t); if (s.police.calls.some((x) => x.svc === svc && x.at - s.minutes < 0.4)) s.police.hold(svc, 0.4); /* 你還在想怎麼講：警察先不進門 */ if (this.t >= WAIT) { this.open = false; this.ui.clear(); this.#after(0.5); } return; }
     if ((this.gap -= dt) > 0) return;

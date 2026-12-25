@@ -118,7 +118,8 @@ if (want('basics')) jobs.push((async () => {
     W.debug('equip', 'pistol'); g.advance(0.4); await T.pressAt(T.chest(c)); g.advance(0.2); out.pistolBody1 = !c.dead;
     if (!c.dead && s.crowd.list.includes(c)) { await T.pressAt(T.chest(c)); g.advance(0.2); } out.pistolBody2 = !!c.dead; out.pistolDbg = `${c.event?.who} ${JSON.stringify(W.last?.at)} ${W.last?.why ?? ''}`;
     // 手槍：打頭一槍
-    c = T.cust(); await T.pressAt(T.head(c)); g.advance(0.2); out.pistolHead = !!c.dead;
+    c = T.cust(); const h0 = T.head(c).clone(), hp0 = c.wpHp, shot0 = W.shots, st0 = `${c.state}／${c.person.action ?? ''}`; await T.pressAt(T.head(c)); const h1 = T.head(c).clone(); g.advance(0.2); out.pistolHead = !!c.dead;
+    out.headDbg = JSON.stringify({ who: c.event?.who, st: st0, pos: c.pos.toArray().map((x) => +x.toFixed(2)), hp: [hp0, c.wpHp], shots: W.shots - shot0, moved: +h0.distanceTo(h1).toFixed(3), head: h0.toArray().map((x) => +x.toFixed(2)), hit: W.last?.at, why: W.last?.why, by: W.last?.c?.event?.who ?? W.last?.who, down: s.react.mayhem.bodies.isDown(c.person) });
     // 霰彈槍：一槍打飛
     c = T.cust(); const p0 = c.pos.clone(); W.debug('equip', 'shotgun'); g.advance(0.4); await T.pressAt(T.chest(c)); g.advance(1.2); out.shotgun = { dead: !!c.dead, flew: +p0.distanceTo(c.pos).toFixed(1) };
     // 打完一個彈匣自己會換彈
@@ -142,7 +143,7 @@ if (want('basics')) jobs.push((async () => {
   check('窗口客人倒下：業務結掉、不算辦完', r.svcClosed && r.served === 0);
   check('之後按 1 可以正常叫下一位', r.nextCalled, r.nextCalled ? '' : JSON.stringify(r.nextDbg));
   check('手槍打身體兩槍倒', r.pistolBody1 && r.pistolBody2, r.pistolDbg);
-  check('手槍打頭一槍倒', r.pistolHead);
+  check('手槍打頭一槍倒', r.pistolHead, r.pistolHead ? '' : r.headDbg);
   check('霰彈槍一槍打飛', r.shotgun.dead && r.shotgun.flew > 1.5, `飛了 ${r.shotgun.flew} 公尺`);
   check('打完一個彈匣會換彈，換完補滿', r.reloading && r.reloaded, `彈匣 ${r.mag}`);
   check('子彈打到場景會留彈孔', r.holes > 0, `${r.holes} 個`);

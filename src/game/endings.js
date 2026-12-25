@@ -14,9 +14,9 @@ export const ENDINGS = {
 };
 
 const OPEN = 15 * 60 + 30;
-// 警察這一趟是不是衝著你來的（阻詐、巡簽、處理別人都不算）
-const YOU = /是你先丟|到櫃檯前|3 號櫃檯|拔槍|槍聲/;
-export const aboutYou = (e) => !e.good && YOU.test(e.text ?? '');
+// 警察這一趟是為了誰，寫紀錄的人自己標（about）：you 衝著你來、care 陪客人防詐騙、other 處理別人。改台詞不會分錯
+export const VISIT = ['you', 'care', 'other'];
+export const aboutYou = (e) => e.about === 'you';
 // 對手戲的收場放日報哪一格，劇本自己寫：end.paper（docs/scenes/README.md）。沒寫的才看 outcome 後半段
 //   caught 攔下詐騙　with 陪了　helped 幫忙　done 辦好　kind_to_me 他對你好　both 你陪了他、他也對你好　none 都不是
 export const PAPER = ['caught', 'with', 'helped', 'done', 'kind_to_me', 'both', 'none'];
@@ -41,7 +41,7 @@ export function helpTag(e) {
 const NICE = [[/^gift$/, 9], [/^boss_coin$/, 8.6], [/^(pp_help_rescue|pp_help_shoo|pp_help_boss|peipei_cover)/, 8], [/^nice_excuse$/, 7], [/^(pp_help|pp_ace|boss_nice|guard_nice)/, 6], [/^pause_wait$/, 5], [/^peipei_takeover$/, 4]];
 export function niceWeight(e) {
   if (e.kind === 'scene') return { kind_to_me: 8.5, both: 7.5 }[paperOf(e)] ?? 0;
-  if (e.kind === 'react' && /說看到你剛剛出去幫忙|講話特別客氣/.test(e.text ?? '')) return 6.5;
+  if (e.nice) return 6.5; // 看到你幫忙、看到你被罵，對你特別客氣
   return NICE.find(([re]) => re.test(e.kind ?? ''))?.[1] ?? 0;
 }
 
@@ -51,24 +51,24 @@ export function collect(L, s, { bossLevel = 0, bossAway = false, weapons = null,
   const visits = T.filter((e) => e.kind === 'police_visit'), scams = T.filter((e) => e.kind === 'scam_stopped');
   const cops = {
     you: Math.max(visits.filter(aboutYou).length, n('police_arrest') + n('police_catch')),
-    care: scams.filter((e) => /員警到場/.test(e.text)).length + visits.filter((e) => /客人已經離開|ATM/.test(e.text)).length,
+    care: scams.filter((e) => e.cop).length + visits.filter((e) => e.about === 'care').length,
     patrol: n('police_patrol'),
   };
-  cops.other = visits.filter((e) => !aboutYou(e) && !/客人已經離開|ATM/.test(e.text)).length;
+  cops.other = visits.length - visits.filter((e) => e.about === 'you' || e.about === 'care').length;
   // 三點半的鐵門是系統放的：壓到人和那張客訴都不算你的（你自己提早拉下來的才算）
-  const gateAuto = has(/^gate_flatten$/).filter((e) => e.min >= OPEN).length, gripeAuto = L.complaints.filter((c) => c.min >= OPEN && /鐵捲門壓到/.test(c.text)).length;
+  const gateAuto = has(/^gate_flatten$/).filter((e) => e.min >= OPEN).length, gripeAuto = L.complaints.filter((c) => c.min >= OPEN && c.gate).length;
   const scenes = T.filter((e) => e.kind === 'scene'), sour = new Set(has(/^(throw_hit|hurt|knockdown|mic_roast|reject_spite|wp_aim|talk_rude)$/).map((e) => e.who)); // 被你丟過、唸過的人，辦完不會跟你揮手
   return {
     served: s.served ?? 0, min: minutes, names: { ...L.names }, passed: has(/^(bad_ok|flaw_missed)$/).map((e) => e.text), // passed：不該辦、你還是讓它過的那幾筆
     complaints: L.complaints.map((c) => ({ min: c.min, who: c.who, via: c.via, text: c.text })),
     cashDiff: s.cashDiff ?? null, cashNote: s.cashNote ?? '', auditNotes: s.auditNotes ?? [], cashLost: !!s.cashDiff && s.cashNote === '沒找到',
-    perf: s.perf ?? 0, bossMood: s.boss ?? 50, bossTalks: n('boss_talk'), bossLevel, bossAway,
+    perf: s.perf ?? 0, bossMood: s.boss ?? 50, bossTalks: n('boss_talk'), bossOut: n('boss_talk') + n('boss_out') + n('boss_summon'), bossLevel, bossAway,
     police: cops.you + cops.care + cops.patrol + cops.other, cops, alarms: n('alarm_false'),
     letGo: has(/^bad_ok$/).filter((e) => e.verdict === 'scam').length, // 被騙的那筆你蓋了核准
     arrests: n('police_arrest'), room: n('police_room') + n('police_catch') > 0, warned: n('police_warn') + n('police_id'),
     hits: n('throw_hit'), hurt: n('hurt'), knocked: n('knockdown'), flattened: has(/^gate_flatten$/).filter((e) => e.min < OPEN).length, gateAuto, yours: L.complaints.length - gripeAuto, raids: n('rage_3'), // yours：真的是客訴你的
     odd: [...new Set(has(/^absurd_/).map((e) => /^absurd_([a-z]+)/.exec(e.kind)[1]))],
-    filmed: n('filmed'), stamped: T.some((e) => e.kind === 'filmed' && /額頭/.test(e.text)), viral: n('viral'),
+    filmed: n('filmed'), stamped: T.some((e) => e.kind === 'filmed' && e.stamp), viral: n('viral'),
     fame: scenes.filter((e) => /viral/.test(e.outcome ?? '')).length,
     scams: Math.max(s.scamsStopped ?? 0, scams.length) + scenes.filter((e) => paperOf(e) === 'caught').length, warm: scenes.filter(sat).length, warmWho: scenes.filter(sat).at(-1)?.who ?? '',
     errands: n('errand'), declined: n('declined'),
@@ -79,7 +79,7 @@ export function collect(L, s, { bossLevel = 0, bossAway = false, weapons = null,
     // 事件簿：同一件事短時間內一直重複，收成一條「×N」；肚子叫這類小事不列
     timeline: T.filter((e) => e.text && !['served', 'growl', 'w2_served'].includes(e.kind)).reduce((out, e) => {
       const prev = out.slice(-6).find((o) => o.text === e.text);
-      if (prev) prev.n = (prev.n ?? 1) + 1; else out.push({ min: e.min, text: e.text, kind: e.kind, who: e.who, ...(e.help ? { help: e.help } : {}), ...(e.scene ? { scene: e.scene, outcome: e.outcome, paper: e.paper } : {}) });
+      if (prev) prev.n = (prev.n ?? 1) + 1; else out.push({ min: e.min, text: e.text, kind: e.kind, who: e.who, ...(e.about ? { about: e.about } : {}), ...(e.nice ? { nice: true } : {}), ...(e.bad ? { bad: true } : {}), ...(e.help ? { help: e.help } : {}), ...(e.scene ? { scene: e.scene, outcome: e.outcome, paper: e.paper } : {}) });
       return out;
     }, []).map((o) => (o.n ? { ...o, text: `${o.text}（×${o.n}）` } : o)),
   };

@@ -14,7 +14,6 @@ export class TalkDown {
 
   start(r) {
     const s = this.s; if (this.r || s.sceneplay || s.bail?.ui || this.g.r.greet?.on) return false;
-    this.g.r.greet?.end();
     const boss = !s.bossAway && s.bossState === 'office' && !s.bossBusy;
     this.list = [pick(TALK.nice), ...(boss ? TALK.boss : []), pick(TALK.rude)]; this.kind = ['nice', ...(boss ? ['boss'] : []), 'rude'];
     Object.assign(this, { r, t: 0, on: true, out: null });

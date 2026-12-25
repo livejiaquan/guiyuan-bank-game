@@ -114,12 +114,12 @@ export class Acts {
   }
   // 蹲上櫃檯，由上往下瞪你。一直蹲著，直到下一個動作或收場
   _climb(a) {
-    const { p, c } = a, g = p.group.position, z0 = g.z; a.hold = true; a.up = true;
+    const { p, c } = a, g = p.group.position, z0 = g.z, x0 = g.x; a.hold = true; a.up = true; // a.x：站在旁邊的往中間爬
     this.#free(p); p.setAction('rage_vault'); this.#sound('爬櫃檯', 'cloth_rustle', g, { volume: 0.8 });
     if (c.face) c.face(0);
     a.step = () => {
       const k = Math.min(1, a.t / 0.55);
-      g.z = z0 + (-0.14 - z0) * ease(k); g.y = DECK * ease(k * 1.25);
+      g.z = z0 + (-0.14 - z0) * ease(k); if (a.x !== undefined) g.x = x0 + (a.x - x0) * ease(k); g.y = DECK * ease(k * 1.25);
       if (k >= 1 && !a.set) { a.set = true; p.setAction('rage_perch'); this.#sound('踩上櫃檯', 's_wood', g, { volume: 1, rate: 0.6, force: true }); this.#shake(0.3, 0.04); }
     };
   }
@@ -181,7 +181,7 @@ export class Acts {
       this.#later(0.5, () => { this.#sound('躺下去', 'thud_body', g, { volume: 0.9, force: true }); this.m?.puff?.(g.clone().setY(0.05), 8); this.#shake(0.15, 0.015); });
       this.rig?.peek?.(true);
     };
-    if (c.goTo && g.z > -1.9 && g.z < INSIDE) c.goTo([V(g.x + 0.75, -2.55)], flop); else flop();
+    if (c.goTo && a.to) c.goTo(way(this.s, c.pos, a.to), flop); else if (c.goTo && g.z > -1.9 && g.z < INSIDE) c.goTo([V(g.x + 0.75, -2.55)], flop); else flop(); // a.to：窗口在辦別人的時候不要躺在路中間
     a.step = () => { if (a.t > 4 && !a.set) flop(); };
   }
   // 回頭吆喝：旁邊的人圍過來一起指指點點
@@ -191,7 +191,7 @@ export class Acts {
       .sort((x, y) => x.pos.distanceTo(from) - y.pos.distanceTo(from)).slice(0, a.n ?? 4);
     L.forEach((o, i) => this.#later(0.5 + i * 0.35, () => {
       if (o.state !== 'waiting' || o.dead) return;
-      const to = V(from.x + [-1.0, 1.0, -0.45, 0.5, 0][i % 5], Math.min(from.z, -1.05) - [0.35, 0.4, 1.05, 1.0, 1.6][i % 5]);
+      let to = V(from.x + [-1.0, 1.0, -0.45, 0.5, 0][i % 5], Math.min(from.z, -1.05) - [0.35, 0.4, 1.05, 1.0, 1.6][i % 5]); const F = s.react?.rage?.front; if (F && from.z < INSIDE) to = F.near(o, to.x, to.z); // 不擠到正在辦的那一位
       this.pals.push(o);
       o.goTo(s.crowd.aroundBelts(o.pos, s.crowd.route(o.pos, to)), () => { this.#faceYou(o, o.person); o.person.setAction(['angry_point', 'film', 'scold', 'arms_crossed'][i % 4]); o.person.setExpression('angry'); });
     }));

@@ -9,6 +9,7 @@ import { GREET } from './rage-lines.js';
 const pick = (L) => L[Math.floor(Math.random() * L.length)];
 const { hi: HI, sir: [SIR], warm: WARM, rude: RUDE, cold: COLD, wait: LONG, cash: CASH } = GREET, NONE = ['（不理他，繼續蓋章）', null];
 
+const svcMoved = (g) => g.svc.stepIndex > 0 || !!g.c.rage; // 已經辦下去了、或他自己也翻臉了：不用再問
 export class Greet {
   constructor(react) { this.r = react; this.s = react.s; this.on = false; this.rig = { face: new THREE.Vector3(), size: 0.2 }; this.off = /[?&]greet=off/.test(location.search); }
 
@@ -27,10 +28,14 @@ export class Greet {
     return true;
   }
 
+  // 有人在旁邊要衝進來：選項先收起來（字條、選項、鏡頭講的都是那個人），那邊完了再問一次
+  pause() { if (!this.on) return; this.on = false; this.held = true; this.ui?.dispose(); this.ui = null; document.body.classList.remove('greeting'); } // 整個收掉：不然 1～3 會被它先吃掉
+  get #other() { const r = this.r.rage?.star; return !!r && r.c !== this.c && (/warn|war/.test(r.mode) || r.climb || r.jump); }
+  #back2() { this.held = false; this.on = true; this.t = Math.min(this.t, 9); this.ui = new Choices(this.s, this); this.ui.show(this.list.map(([label]) => ({ label }))); document.body.classList.add('greeting'); }
   // 直接開始辦（按叫號、廣播不算）：你沒講話，他自己開口
-  quick(id) { if (this.on && id && !['call', 'mic', 'shove_sign'].includes(id)) this.#silent(true); }
+  quick(id) { if (id === 'heckler') return; if (this.held && id && !['call', 'mic', 'shove_sign'].includes(id)) { this.held = false; this.on = true; } if (this.on && id && !['call', 'mic', 'shove_sign'].includes(id)) this.#silent(true); }
   #silent(busy = false) {
-    const { c, svc, s } = this; this.on = false; this.ui.clear(); this.doneT = 0.1; c.person.setAction('idle');
+    const { c, svc, s } = this; this.on = false; this.ui?.clear(); this.doneT = 0.1; /* 選項可能先收起來了（有人在旁邊要衝進來） */ c.person.setAction('idle');
     if (!busy) svc.patience = Math.min(svc.patience, 0.82); // 站了 25 秒你都沒理他
     this.#his(busy);
   }
@@ -71,14 +76,16 @@ export class Greet {
   }
 
   tick(dt) {
-    if (!this.ui) return;
+    if (!this.ui && !this.held) return;
     const { c, s } = this;
     if (s.svc !== this.svc || c.dead || s.sceneplay || s.police?.chasing) return this.end(); // 警察在追你：不招呼了
+    if (this.held) { if (!this.#other && !this.r.rage?.talk.r) { if (svcMoved(this)) return this.end(); this.#back2(); } return; }
     c.person.getHeadPosition(this.rig.face); this.ui.tick(dt);
+    if (this.on && this.#other) return this.pause();
     if (!this.on) { if (!s.director.cur?.own && (this.doneT -= dt) <= 0) this.end(); return; }
     this.t += dt; this.ui.left(WAIT - this.t);
     // 他不會呆站著等：敲桌（客氣的人探頭看你）→ 看錶、開口問 → 手叉胸前，再問一次
-    const hot = this.r.rage?.can(c), n = this.t < 2.5 ? 0 : this.t < 9 ? 1 : this.t < 16 ? 2 : 3;
+    const hot = this.r.rage?.can(c) && !c.event?.calm, n = this.t < 2.5 ? 0 : this.t < 9 ? 1 : this.t < 16 ? 2 : 3;
     if (n > this.n) {
       this.n = n; c.person.setAction([hot ? 'tap_counter' : 'peek', 'check_watch', hot ? 'arms_crossed' : 'sigh'][n - 1]);
       if (n > 1) s.voice.say({ name: this.r.nameOf(c), text: hot ? ['喂？', '有人在嗎！'][n - 2] : '不好意思，請問還要多久？', person: c.person, speaker: c.voice, interrupt: false, tier: 'B' });
@@ -86,6 +93,6 @@ export class Greet {
     }
     if (this.t >= WAIT) this.#silent();
   }
-  end() { const d = this.s.director, o = d.cur; if (this.ui && o?.own && !o.scene && !o.chase) d.cutOff(o); // 泡泡收掉，話也停：不要只剩聲音
+  end() { this.held = false; const d = this.s.director, o = d.cur; if (this.ui && o?.own && !o.scene && !o.chase) d.cutOff(o); // 泡泡收掉，話也停：不要只剩聲音
     this.on = false; document.body.classList.remove('greeting'); this.ui?.dispose(); this.ui = null; }
 }

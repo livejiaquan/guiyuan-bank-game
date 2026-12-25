@@ -518,13 +518,12 @@ export class Peipei {
     c.goTo(pts, () => { c.face(0); c.person.setAction('arms_crossed'); this.#makeNext(c); });
   }
 
-  // 讓某位客人變成 3 號下一個叫到的人（號碼最小的先叫，所以必要時跟最前面的人換號碼牌）
+  // 讓某位客人變成 3 號下一個叫到的人（號碼最小的先叫，他插到最前面）
   #makeNext(c) {
     const s = this.s;
     if (c.seat) { c.seat.taken = null; c.seat = null; }
     c.state = 'waiting'; c.standing = true;
-    const first = s.crowd.list.filter((o) => o !== c && (o.state === 'waiting' || o.state === 'entering')).sort((a, b) => a.number - b.number)[0];
-    if (first && first.number < c.number) { const n = first.number; first.number = c.number; c.number = n; }
+    c.turn = Math.min(...s.crowd.list.filter((o) => o !== c && (o.state === 'waiting' || o.state === 'entering')).map((o) => o.turn ?? o.number), c.number) - 0.5; // 只排到最前面，號碼牌不換：同一個號碼一班只能是同一個人
   }
 
   // ---------- 2 號窗口 ----------
@@ -537,7 +536,7 @@ export class Peipei {
     c.state = 'w2'; c.own2 = true;
     s.audio.play('queue_chime', { at: { x: X2, y: 3, z: -0.3 } }); s.audio.play('number_beep', { at: { x: X2, y: 3, z: -0.3 }, volume: 0.7 });
     s.branch.leds?.lobby?.draw(`A${c.number}`, '請至 2 號櫃檯');
-    s.talk.say({ person: null, name: '叫號廣播' }, `來賓，A${c.number}號，請到，2號櫃檯。`, { delay: 0.7, ttl: 4, key: `call2_${c.number}`, display: `來賓 A${c.number} 號，請到 2 號櫃檯` });
+    s.talk.say({ person: null, name: '叫號廣播' }, `來賓，A${c.number}號，請到，2號櫃檯。`, { delay: 0.7, ttl: 4, gone: () => this.cust !== c || this.state !== 'calling', key: `call2_${c.number}`, display: `來賓 A${c.number} 號，請到 2 號櫃檯` });
     c.goTo(s.crowd.pathToWindow(c.pos, W2), () => { c.face(0); c.w2at = true; });
     this.cust = c; this.#enter('calling', 22);
     this.p.setAction('idle'); this.mv.yaw = WIN_YAW;

@@ -22,7 +22,7 @@ export function factRows(f) {
   const cash = f.cashDiff == null ? '還沒軋帳' : f.cashDiff === 0 ? '帳平' : `差 ${f.cashDiff} 元`;
   rows.push(['軋帳', cash, [f.cashDiff || /襄理/.test(f.cashNote) ? f.cashNote : '', ...f.auditNotes].filter(Boolean), f.cashLost]);
   rows.push(['協銷', `${f.perf} / 3`, [], false]);
-  rows.push(['襄理', f.bossAway ? '今天請假' : f.bossTalks ? `走出來 ${f.bossTalks} 次` : '沒為了你走出辦公室', [], f.bossTalks >= 3]);
+  rows.push(['襄理', f.bossAway ? '今天請假' : (f.bossOut ?? f.bossTalks) ? `走出來 ${f.bossOut ?? f.bossTalks} 次` : '沒為了你走出辦公室', [], f.bossTalks >= 3]);
   // 紅字只留給「來找你」的那幾次：陪客人防詐騙、巡簽、處理別人都不是你的錯
   rows.push(['警察', f.police ? `來了 ${f.police} 次` : '沒來', f.police || f.alarms ? [c.care ? `來幫忙攔詐騙 ${c.care} 次` : '', c.you ? `來找你 ${c.you} 次` : '', c.other ? `處理別的客人 ${c.other} 次` : '', c.patrol ? `巡簽 ${c.patrol} 次` : '', f.alarms ? `誤觸警鈴 ${f.alarms} 次` : ''].filter(Boolean) : [], c.you > 0]);
   if (w) rows.push(['防身用品', f.arrests || f.room || !w.shots ? '用過，次數以警方筆錄為準' : `用了 ${w.shots} 下`, // 被帶走過的班次，槍的計數會歸零
@@ -47,11 +47,12 @@ const SPICY = [
   [90, /^(throw_hit|throw_owned|poke|reject_spite|mic_roast|mic_peipei|jelly|grease_slip|alarm_false|patrol_forged)$/],
   [88, /^scene$/], // 對手戲怎麼收場（幫到人的那種在上面「今天幫到的人」）
   [86, /^(nice_hurt|nice_giftback|nice_snap)$/],
-  [85, /^(bad_ok|flaw_back|scam_walkout|reject_note|dm_pushy|invest_lost)/], // 不能辦的你核准了、沒看出來的，後來找上門
+  [109, /^bad_ok(_late|_back)?$/], // 你蓋了核准的那一筆出事：錢真的不見了。打了再多人也不能把這筆擠掉
+  [85, /^(flaw_back|scam_walkout|reject_note|dm_pushy|invest_lost)/], // 不能辦的你核准了、沒看出來的，後來找上門
   [80, /^(complaint|filmed|police_visit|police_called|boss_talk|boss_summon|caught_eating|peipei_tattle|catch_end|catch_stray)$/], // catch_end：接住丟回來那一段最後怎麼收場
   [75, /^react$/], // 被丟的人、旁邊的人怎麼反應
   [70, /^(reject|informer_stopped|patrol_forged_found|mule_fled|comeback)$/],
-  [60, /^(shove|shove_done|shove_fail|peipei_takeover|peipei_dump|cover_peipei|share_snack|left_waiting|flaw_missed|errand_missed|cash_lost|cash_found|cash_diff)$/],
+  [60, /^(shove|shove_done|shove_fail|peipei_takeover|peipei_dump|cover_peipei|share_snack|left_waiting|left_chase|flaw_missed|errand_missed|cash_lost|cash_found|cash_diff)$/],
   [10, /^(pause_|microwave|bento|tea_|cracker|mic_test|cash_ok)/],
 ];
 // 不是你做的，是店裡自己發生的（珍奶機、山羊、搶匪、客人衝進來、警衛收屍）：另外一段，不算在你頭上
@@ -113,7 +114,7 @@ const OOPS_KINDS = new RegExp('^(' + [
   'peipei_tattle', 'peipei_callout', 'guard_report', 'informer_told', 'comeback', // 被告狀、被找上門
   'police_warn', 'police_id', 'police_arrest', 'patrol_forged_found', 'alarm_false', 'alarm_report', // 驚動警察
   'hurt', 'filmed', 'viral', 'gate_flatten', // 有人受傷、被拍、被壓到
-  'bounce', 'shove_fail', 'left_waiting', 'away', 'away_cut_in', 'pause_ignored', // 客人被晾著、被踢皮球
+  'bounce', 'shove_fail', 'left_waiting', 'left_chase', 'away', 'away_cut_in', 'pause_ignored', // 客人被晾著、被踢皮球
   'flaw_missed', 'flaw_back', 'bad_ok', 'bad_ok_late', 'bad_ok_back', 'reject_note', 'scam_walkout', 'nice_hurt', 'dm_pushy', 'cash_diff', 'cash_lost', // 沒看出問題、帳不平
 ].join('|') + ')$');
 export function isOops(t) {
@@ -121,7 +122,7 @@ export function isOops(t) {
   if (OOPS_KINDS.test(t.kind ?? '')) return true;
   // 同一個種類裡有好有壞的，看內容：警察是來抓車手還是來找你；旁人的反應是不是鬧大了
   if (t.kind === 'police_visit') return aboutYou(t);
-  if (t.kind === 'react') return /哭了|喊警衛/.test(t.text ?? '');
+  if (t.kind === 'react') return !!t.bad;
   return false;
 }
 // 同一件事出現好幾次（例如襄理一天出來三趟）收成一行：留第一次的時間，後面標次數。
@@ -169,7 +170,7 @@ export function memoText(f) {
   if (f.complaints.length) a.push(`${f.complaints.length} 張客訴`); else if (f.served > 0) a.push('沒人客訴');
   if (f.hits) a.push(`東西丟到人 ${f.hits} 次`);
   if (f.police) a.push(`警察來 ${f.police} 趟`);
-  if (f.bossTalks) a.push(`襄理出來 ${f.bossTalks} 次`);
+  if (f.bossOut ?? f.bossTalks) a.push(`襄理出來 ${f.bossOut ?? f.bossTalks} 次`);
   const out = [a.slice(0, 5).join('、') + '。'];
   if (f.cashDiff === 0) out.push('帳是平的。');
   else if (f.cashDiff) out.push(f.cashLost ? `帳還差 ${f.cashDiff} 元。` : `差的 ${f.cashDiff} 元有找到。`);

@@ -51,13 +51,16 @@ body.touch #wpGuard{right:auto;left:max(10px,env(safe-area-inset-left));bottom:c
 #wpGuard b{margin-left:6px;background:#fff;color:#1f6f54;border-radius:9px;padding:0 6px}
 #wpSwitch kbd,#wpGuard kbd{font:800 9.5px/1 var(--mono);margin-right:5px;opacity:.7}
 body.touch #wpSwitch kbd,body.touch #wpGuard kbd{display:none}
-body.touch #wpSwitch{min-width:66px;min-height:40px;font-size:13.5px}
+#wpSwitch.hw-key{border-radius:4px;padding:0 2px;font-size:13px}#wpSwitch.hw-key.hidden{display:none}
+body[data-place=audit] #wpSwitch{display:none} /* 軋帳中武器收在抽屜裡：不要還寫「H 拿小皮鞭」 */
 #kReload,#kSwap{display:none;background:linear-gradient(180deg,#4a4f55,#24272b);color:#fff;border-color:#111;box-shadow:0 3px 0 #0b0c0d,inset 0 1px 0 rgba(255,255,255,.25)}
 #kReload.off{opacity:.45}
 body.touch.armed #kReload,body.touch.armed #kSwap{display:grid}
 body.touch.armed #kDrawer,body.touch.armed #kShove{display:none}
 body.touch:is(.chased,.raging).armed:not(.hiding):not(.cuffed) #consoleDeck .deck-keys :is(#kReload,#kSwap,#kReload *,#kSwap *){visibility:visible!important;pointer-events:auto}
-body.touch.chased:not(.hiding):not(.cuffed) #consoleDeck #wpSwitch{visibility:visible!important}
+body.touch:is(.chased,.raging):not(.hiding):not(.cuffed) #consoleDeck .deck-keys :is(#wpSwitch,#wpSwitch *){visibility:visible!important;pointer-events:auto}
+@media (max-width:740px){.deck-keys:has(#wpSwitch.hw-key:not(.hidden)) #kCall{grid-column:auto}.deck-keys:has(#wpSwitch.hw-key:not(.hidden)) #kCall span{letter-spacing:.01em;text-indent:0}#wpSwitch.hw-key{grid-area:1/2}} /* 直式：跟「叫號」並排，不多一排 */
+@media (min-width:741px) and (min-height:521px){.deck-keys:has(#wpSwitch.hw-key:not(.hidden)){grid-template-columns:repeat(6,62px)}}
 body.touch:has(#sceneSay.open:not(.talking)) :is(#wpSwitch,#kReload,#kSwap){visibility:hidden!important} /* 有話可以選的時候，不要蓋到選項的字 */
 #wpSwitch.hidden,#wpGuard.hidden,#wpCross.hidden{display:none}
 body #tThrow span.two{font-size:22px}
@@ -98,11 +101,12 @@ export class Weapons {
     this.s.hand.gear = this; this.s.hand.slung = null;
     if (this.cur) this.s.hand.to(null, { instant: true, quiet: true });
     this.out = null; this.owe = null; this.#show(null); this.#sweep();
-    if (this.bound !== this.s) { this.panes.reset(); /* 玻璃有人來換好了 */ this.bound = this.s; this.unlocked = this.hinted = false; this.prev = 'pistol'; } // 新的一班從頭來；同一班保釋回來，抽屜開過就是開過（不然不會說槍在警衛那邊）
+    const same = this.bound === this.s; // 同一班從派出所回來：牆上、匯率板上的彈孔還在
+    if (!same) { this.panes.reset(); /* 玻璃有人來換好了 */ this.bound = this.s; this.unlocked = this.hinted = false; this.prev = 'pistol'; } // 新的一班從頭來；同一班保釋回來，抽屜開過就是開過（不然不會說槍在警衛那邊）
     this.aiming = false; this.sight = this.s.player.sight = 0;
     this.cd = 0; this.reloading = 0; this.lockT = 0; this.jamT = 0; this.swing = 0; this.raise = 0; this.trigger = false; this.shots = 0; this.half = null; this.#calm();
     for (const k of ORDER) if (WEAPONS[k].mag) this.ammo[k] = WEAPONS[k].mag;
-    this.fx.clear();
+    this.fx.clear(same);
     this.#setDrawer(false, true);
     this.after.rebind();
     this.#hud();
@@ -176,7 +180,8 @@ export class Weapons {
     };
     const deck = document.querySelector('.deck-throw'), hud = document.getElementById('hud') ?? document.body;
     const keys = document.querySelector('.deck-keys');
-    this.elSwitch = mk('wpSwitch', '<kbd>H</kbd><span>武器</span>', deck, deck?.firstChild);
+    const touch = this.s.player.isTouch; // 手機：放進按鍵盤空著的第六格。以前疊在「丟」上面，剛好壓在桌上鍵盤的位置
+    this.elSwitch = mk('wpSwitch', '<kbd>H</kbd><span>武器</span>', touch ? keys : deck, touch ? null : deck?.firstChild); this.elSwitch.classList.toggle('hw-key', touch);
     this.elReload = mk('kReload', '<span>換彈</span>', keys); this.elSwap = mk('kSwap', '<span>換武器</span>', keys); // 手機：拿著武器時換掉「抽屜」「請洽 2 號」兩格
     for (const el of [this.elReload, this.elSwap]) el.className = 'hw-key';
     this.elGuard = mk('wpGuard', '<kbd>G</kbd><span>叫警衛處理</span><b>0</b>', hud);
@@ -519,15 +524,15 @@ export class Weapons {
   get coinRunning() { const r = this.m.coinRun; return !!r && this.s.phase === 'audit' && this.s.coin === r.coin; }
   #things() { const L = this.m.s.absurd?.things() ?? [], r = this.coinRunning && this.m.coinRun; return r ? [...L, { thing: r, ...r.thing() }] : L; }
   #targets() { const x = this.m.s.absurd?.extras(); return x?.length ? [...this.m.projectiles.targets, ...x] : this.m.projectiles.targets; }
-  // 準星附近有人：把方向帶過去（手機帶得多一點）。準星已經對著某個人或羊，就只會往他身上帶，不會被拉到隔壁的頭
+  // 準星亮著的那個人：把方向帶到他的頭（手機帶得多一點）；羊、1 元在準星附近也帶。不會被拉到隔壁的人
   #assist(o, d, W) {
     const lim = this.s.player.isTouch ? AIM_ASSIST.touch : AIM_ASSIST.mouse;
     let on = this.#trace(o, d, W.reach, W.melee, true); if (!on?.seen) on = null;
     if (on?.thing) return;
+    const who = on ? on.target.person : this.red; // 只帶到準星亮著的那一位（他剛好走開一點也算）。準星沒亮就照直線打，不會拉到遠處的人身上
     let best = null, bestA = lim;
     for (const t of this.#targets()) {
-      const p = t.person; if (!p.group.visible || (on && t.person !== on.target.person)) continue;
-      if (W.melee && !on && this.after.protects(t)) continue; // 近身武器：準星沒對到人的時候，不會自己帶到弱勢的人身上
+      const p = t.person; if (p !== who || !p.group.visible) continue;
       const down = this.m.bodies.isDown(p);
       const q = down ? v1.copy(this.m.bodies.at(p, v3) ?? p.group.position).setY(0.25) : p.getHeadPosition(v1).setY(p.getHeadPosition(v3).y - (W.melee ? 0.25 : 0.02));
       const to = v2.copy(q).sub(o), dist = to.length(); if (dist > W.reach + 0.5 || dist < 0.2) continue;
@@ -540,7 +545,7 @@ export class Weapons {
       const a = Math.acos(Math.min(1, to.normalize().dot(d))); if (a < bestA) { bestA = a; best = to.clone(); }
     }
     if (!best) return;
-    const h = this.#trace(o, best, W.reach, W.melee, true); if (on ? h?.target?.person === on.target.person : h?.target || h?.thing) d.copy(best); // 他的頭被別人擋住、人在玻璃或櫃檯後面打不到：不帶
+    const h = this.#trace(o, best, W.reach, W.melee, true); if (h?.thing ? !on : h?.target && h.target.person === who) d.copy(best); // 他的頭被別人擋住、人在玻璃或櫃檯後面打不到：不帶
   }
 
   // 這一下算打到誰。槍：準星對到誰就是誰。近身武器：準星沒有真的對到人時（他被打得往後仰，準星從下巴和胸口中間穿過去），
@@ -739,12 +744,13 @@ export class Weapons {
     if (this.m.catches.gunLock) this.trigger = false; // 按著連發的，接完要重新按
     if (this.trigger && p.enabled && this.cd <= 0) this.fire();
     this.swing = Math.max(0, this.swing - raw / (W.mode === 'lash' ? 0.22 : 0.3));
-    // 準星：對到人變黃，對到打不下去的人變灰
+    // 準星：對到打得到的變黃，對到打不下去的人變灰
     if ((this.crossT = (this.crossT ?? 0) - raw) <= 0) {
       this.crossT = 0.1;
       const o = s.camera.getWorldPosition(v1.clone()), d = p.aim(new THREE.Vector3());
-      const h = this.#aim(o, d, W);
-      this.elCross?.classList.toggle('hot', !!h?.target && !this.after.protects(h.target));
+      this.red = null; this.#assist(o, d, W); const h = this.#aim(o, d, W), red = !!h?.target && !this.after.protects(h.target); // 跟開槍走同一條路：亮著就打得到，沒亮就不會自己拉過去
+      if (red) this.red = h.target.person;
+      this.elCross?.classList.toggle('hot', red || !!h?.thing && this.#things().some((q) => q.thing === h.thing && q.aim)); // 羊、1 元也亮；神像不亮
       const no = !!h?.target && this.after.protects(h.target); this.elCross?.classList.toggle('no', no);
       this.safe = no ? { person: h.target.person, t: this.safe?.person === h.target.person ? this.safe.t + 0.1 : 0 } : null; // 準星在同一位身上停多久
     }

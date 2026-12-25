@@ -18,6 +18,7 @@ const WHIP_RESET = 6; // 幾秒沒被抽就重算
 const STAFF_DOWN = 3.2; // 襄理、珮珮姐、警衛被打倒躺幾秒
 const CONFISCATE_SEC = 25; // 被阿嬤沒收多久
 const JAM_SEC = 1.2; // 卡彈／打結要弄多久
+const RANK = ['hurt', 'down', 'shot'], REPORT = { hurt: '行員拿刀子刺客人', down: '銀行裡有人倒在地上', shot: '銀行裡有槍聲' };
 const SHOT_DELAY = [2, 3.5], SHOT_ETA = [12, 17]; // 開了槍：整條街都聽到，第一聲之後 30 秒內員警要進門（含跑進來那幾秒）
 const REPORT_DELAY = [4, 8]; // 開槍或有人倒下之後，多久有人報警
 // 報警到員警進門：倒得越多來得越快。只倒一位還有時間叫警衛收乾淨，倒一整排就沒有了
@@ -214,7 +215,7 @@ export class Aftermath {
     if (Math.random() < 0.6) this.#later(0.5, () => { if (!c.dead) this.#say(p, this.#name(c), pick(lines('wounded')), c.voice, true, { hit: true, spice: 3, chance: 0.6, mood: 'scared', gone: () => c.dead }); });
     this.#later(1.0, () => { if (!c.dead) this.#flee(c); });
     this.#panic(h.at, { loud: false, victim: c });
-    this.#report();
+    this.#report(WEAPONS[h.weapon].loud ? 'shot' : 'hurt');
   }
 
   // 小皮鞭：跳起來、轉圈、然後乖乖站好。連抽很多下才倒，倒了會自己爬起來
@@ -246,7 +247,7 @@ export class Aftermath {
   // 倒下去，不會再起來
   #kill(t, h) {
     const s = this.s, m = this.m, c = t.customer, p = c.person, info = m.infoOf(t), who = this.#name(c);
-    c.dead = true; this.count.ended++; this.count.names.push(who);
+    c.dead = true; s.ledger.dead.add(who); this.count.ended++; this.count.names.push(who);
     // 彩蛋：被轟飛的男客人約十次有一次喊威廉尖叫（錄音還沒載到就照原本的叫）
     const classic = h.fling && !info.female && Math.random() < 0.1 && s.audio.play?.('wilhelm', { at: h.at, volume: 0.9 })?.active !== false;
     if (!classic) m.sound.vocal('yelp', info.female, h.at, { pitch: info.pitch });
@@ -289,7 +290,7 @@ export class Aftermath {
     this.corpses.push(corpse);
     this.#log('wp_kill', `${who} 服務提前終止（${WEAPONS[h.weapon].name}）`, { who });
     this.#panic(h.at, { loud: !!WEAPONS[h.weapon].loud, victim: c });
-    this.#report();
+    this.#report(WEAPONS[h.weapon].loud ? 'shot' : 'down');
     this.#bossLooks();
     if (!this.guardHint) { this.guardHint = true; this.#later(2.2, () => s.hud.toast(s.player.isTouch ? '點地上的人（或按綠色的「叫警衛」）叫警衛處理；按住可以拖走' : '看著地上的人按 E（或按 G）叫警衛處理；按住 E 可以拖走', '', 5200)); }
   }
@@ -410,7 +411,7 @@ export class Aftermath {
         if (talker.dead || !s.crowd.list.includes(talker) || talker.state === 'leaving_out') return;
         if (/他的號碼|少一個人|地上/.test(list[i]) && !this.visible()) i = 2; // 地上真的有人才問地上那位
         this.#say(talker.person, this.#name(talker), list[i], talker.voice, false);
-        if (i === 0 && victim?.number && talker.state === 'waiting' && victim.number < talker.number) talker.number = victim.number; // 真的把號碼接過去
+        if (i === 0 && victim?.number && talker.state === 'waiting' && victim.number < talker.number) talker.turn = victim.number; // 接他的位置：下一個就叫他。號碼還是自己的，死人的號碼不能再有紀錄
       });
     }
     if (victim?.dead) this.#later(rnd(2, 3.5), () => this.#moveUp());
@@ -466,16 +467,18 @@ export class Aftermath {
     this.m.react.notice?.shot();
     if (this.s.police.chasing) return this.s.police.chase.shotFired();
     if (this.s.police.present) return this.#caught('saw');
-    this.#report();
+    this.#report('shot');
   }
 
   // ---------- 報警、員警到場 ----------
   #fired() { return (this.shotAt ?? -1e4) > this.cops.left; } // 員警上次離開之後又開過槍
-  #report() {
+  // why：報案的人看到的是什麼。shot 聽到槍聲、down 有人倒在地上、hurt 有人被刀子刺到。同一趟裡挑最嚴重的講，沒開過槍就不會寫有槍聲
+  #report(why = 'shot') {
     const s = this.s, k = this.cops;
     this.#adopt();
     if (s.police.chasing) return;
-    if (s.police.present) return this.#caught('saw');
+    if (s.police.present) return this.#caught(why === 'shot' ? 'saw' : 'fight');
+    if (k.state !== 'onsite' && RANK.indexOf(why) > RANK.indexOf(k.why)) k.why = why;
     if (k.state !== 'idle' || s.phase !== 'shift') return;
     k.state = 'called'; k.t = rnd(...(this.#fired() ? SHOT_DELAY : REPORT_DELAY));
   }
@@ -484,25 +487,26 @@ export class Aftermath {
     const s = this.s, k = this.cops;
     this.#adopt();
     if (s.phase !== 'shift') return;
-    if (s.police.pursue(3, why === 'hit' ? '行員以防身用品攻擊到場員警' : '員警當場看到行員開槍')) this.#onsite();
+    if (s.police.pursue(3, why === 'hit' ? '行員以防身用品攻擊到場員警' : why === 'fight' ? '員警當場看到行員對客人動手' : '員警當場看到行員開槍')) this.#onsite();
   }
   #onsite() { this.cops.state = 'onsite'; this.cops.seen = this.count.ended; }
   // 被警鈴叫來、正在陪搶匪等叫號的員警（absurd/robber.js）：看到你開槍就不陪了，由派出所那一套接手處理你
   #adopt() { const s = this.s; if (s.phase === 'shift' && !s.police.officers.length) { const list = s.absurd?.handOver() ?? []; if (list.length) s.police.adopt(list); } }
+  get #told() { return REPORT[this.cops.why ?? 'shot']; }
   #inspect(force = false) {
-    const s = this.s, n = this.visible();
+    const s = this.s, n = this.visible(), shot = (this.cops.why ?? 'shot') === 'shot';
     // 地上有人躺著、你手上還拿著武器：不是來問話的，拔槍衝進來
-    if (n > 0 || this.w.cur) return s.police.pursue(3, n ? `有人報案，員警到場時大廳還躺著 ${n} 位` : '有人報案說銀行裡有槍聲，行員手上還拿著武器');
+    if (n > 0 || this.w.cur) return s.police.pursue(3, n ? `有人報案，員警到場時大廳還躺著 ${n} 位` : `有人報案說${this.#told}，行員手上還拿著武器`);
     return s.police.inspect((P) => {
-      if (P.known && !this.visible()) { this.count.visits++; return P.again('又有人報案，說銀行裡有槍聲'); } // 今天來過了：警衛和珮珮姐那套不靈了
+      if (P.known && !this.visible()) { this.count.visits++; return P.again(`又有人報案，說${this.#told}`, shot); } // 今天來過了：警衛和珮珮姐那套不靈了
       this.count.visits++;
-      this.#log('police_visit', '派出所員警到場：有人報案說銀行裡有槍聲', { who: 'police' });
+      this.#log('police_visit', `派出所員警到場：有人報案說${this.#told}`, { who: 'police', about: 'you' });
       const found = () => { P.say(0, lines('copFound')[0]); P.arrest(`員警於大廳發現待保管客人 ${this.visible()} 位`); };
       if (this.visible() > 0) return found();
       // 地上是乾淨的：巡一圈，警衛和珮珮姐幫忙裝沒事
       const g = s.guard, wet = this.wet.length > 0;
       P.seq([
-        () => P.say(0, lines('copIn')[0]),
+        () => P.say(0, shot ? lines('copIn')[0] : this.count.visits > 1 ? '派出所。又是 3 號櫃檯。' : '手先放桌上，我看得到的地方。'),
         3.6,
         (next) => { let n = 0; const t = () => (s.voice.busy && n++ < 10 ? this.#later(0.4, t) : next()); t(); }, // 前一句還沒講完：鏡頭先不要轉過去
         () => { this.m.react.notice?.more.show(g, 2.4); if (!this.job) { g.setAction('idle'); g.setAction('salute'); } this.#say(g, '警衛阿龍', lines('guardCover')[0], 'guard'); },
@@ -750,7 +754,7 @@ export class Aftermath {
         k.state = 'coming'; k.siren = 0; k.late = false; k.lateT = 0;
         const n = this.count.ended - (k.seen ?? 0), base = policeEta(n);
         k.eta = this.#fired() ? this.clock + (this.tired ?? 0) + rnd(...(base[1] < SHOT_ETA[1] ? base : SHOT_ETA)) : Math.max(this.clock + (this.tired ?? 0) + rnd(...base), n > 0 ? 0 : k.left + POLICE_REVISIT);
-        this.#log('wp_report', '民眾於騎樓撥打 110：銀行裡有槍聲', { who: '民眾' });
+        this.#log('wp_report', `民眾於騎樓撥打 110：${this.#told}`, { who: '民眾', why: k.why }); // 報案的人講的是他看到的
       }
     } else if (k.state === 'coming') {
       // 警笛由遠到近；第一聲就有兩個人先溜，最後一聲全大廳往門口看
@@ -768,12 +772,12 @@ export class Aftermath {
         if (!talk && this.#inspect(['patrol', 'report', 'rowdy'].includes(s.police.job?.type) || (k.lateT ?? 0) > 40)) this.#onsite(); // 等別的員警辦完最多 40 秒，再久就直接進來：報了案一定會到
         else { k.late = true; k.eta = this.clock + 1.5; if (!talk) k.lateT = (k.lateT ?? 0) + 1.5; }
       }
-    } else if (k.state === 'onsite' && !s.police.present && !s.police.job) { k.state = 'idle'; k.left = this.clock; }
+    } else if (k.state === 'onsite' && !s.police.present && !s.police.job) { k.state = 'idle'; k.left = this.clock; k.why = null; }
   }
 
   // 測試、截圖工具用
   debug(cmd, arg) {
-    if (cmd === 'eta') { const k = this.cops; if (k.state === 'idle' || k.state === 'called') { k.state = 'coming'; this.#log('wp_report', '民眾於騎樓撥打 110：銀行裡有槍聲', { who: '民眾' }); } if (k.state === 'coming') k.eta = this.clock + (arg ?? 0); return k.state; }
+    if (cmd === 'eta') { const k = this.cops; if (k.state === 'idle' || k.state === 'called') { k.state = 'coming'; this.#log('wp_report', `民眾於騎樓撥打 110：${this.#told}`, { who: '民眾', why: k.why }); } if (k.state === 'coming') k.eta = this.clock + (arg ?? 0); return k.state; }
     if (cmd === 'state') return { cops: this.cops.state, eta: +(this.cops.eta - this.clock).toFixed(1), corpses: this.corpses.map((c) => ({ who: c.who, state: c.state, hidden: c.hidden, wanted: c.wanted })), job: this.job?.state ?? null, count: { ...this.count }, jobs: this.jobLog ?? [], visible: this.visible() };
   }
 }

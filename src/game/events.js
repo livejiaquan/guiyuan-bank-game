@@ -43,7 +43,8 @@ export function deskItemsFor(steps) {
 // 正常 45%、天使 15%、來理財 10%，剩下的三成是難搞、奧客和關懷提問的案件。每抽一位就看哪一種還欠最多，班班都接近這個比例。
 // 節奏參考 Left 4 Dead 的 AI Director：壓力越到後面越高，但中間一定有喘的時候。
 const MIX = { normal: 45, angel: 15, invest: 10 };
-const CARE = 0.17; // 關懷提問：十五點前每一位的機會，之後不再出現。整班算下來跟改版前一樣是 9%（deck-test 會量）
+const CARE = 0.17; // 關懷提問：十五點前每一位的機會，之後不再出現
+const CARE_MAX = 2, CARE_GAP = 5; // 一班最多兩位被騙的，中間至少隔幾位：第三位坐下來的時候，玩家已經知道每一句了
 const HARD = [0.12, 0.42]; // 難搞和奧客：剛開門 12%，到打烊前 42%
 const HOT = /聲音越來越大|理直氣壯|一臉不耐煩/;
 const LATE_CATS = ['奧客台詞與排隊', '存提匯款與票據', '證件印章與密碼'];
@@ -60,7 +61,7 @@ export class EventDeck {
   }
 
   // 新的一班（crowd.js 開班時叫）：比例和「連續幾個在生氣」重新算
-  newShift() { this.got = { normal: 0, angel: 0, invest: 0 }; this.today = new Set(); this.angry = 0; this.types = {}; this.lastType = null; this.careNext = false; this.n = 0; this.met = new Set(); }
+  newShift() { this.got = { normal: 0, angel: 0, invest: 0 }; this.today = new Set(); this.angry = 0; this.types = {}; this.lastType = null; this.careNext = false; this.n = 0; this.cares = 0; this.careAt = -99; this.met = new Set(); }
 
   async load(url) {
     const [r, daily, book, paper] = await Promise.all([fetch(url), grab(() => import('./daily-people.js'), { tries: 6 }).catch(() => null), grab(() => import('./casebook.js'), { tries: 6 }).catch(() => null), grab(() => import('./paper.js'), { tries: 6 }).catch(() => null)]);
@@ -78,20 +79,20 @@ export class EventDeck {
   // 抽一位客人。at 是這一班過了多少（0～1），越後面奧客越多；late 是最後那一段；book：只從事件庫抽（換掉已經長好樣子的人用）
   // spare：等一下有固定要來的人也在生氣（15:29 衝刺哥），先幫他留位子
   draw({ late = false, at = 0, cat = null, book = false, spare = 0 } = {}) {
-    if (cat || book || !this.people.length) return this.#came(this.#fromBook({ late, cat }));
+    if (cat || book || !this.people.length) return this.#came(this.#fromBook({ late, cat, care: book && !cat ? false : null }));
     if (++this.n === 1) { this.angry = 0; return this.#came({ ...this.#nice('angel'), early: true }); } // 開門第二位一定是個溫暖的人（第一位是 first() 挑的教學客人，不經過這裡）：14:15 前就會遇到（early：珮珮姐不會把他叫走）
     const calm = this.angry >= 2 - spare; // 前面兩位都在生氣：這一位不要再生氣
-    let r = Math.random(); const care = late ? 0 : CARE;
-    if (r < care && this.lastType === 'care') { this.careNext = true; r = care + Math.random() * (1 - care); } // 被騙的不連著來兩位：這一位先換別人，下一位再補
-    else if (this.careNext && !late) { this.careNext = false; r = 0; }
+    let r = Math.random(); const care = late || this.cares >= CARE_MAX ? 0 : CARE;
+    if (r < care && this.n - this.careAt < CARE_GAP) { this.careNext = true; r = care + Math.random() * (1 - care); } // 被騙的不排在一起：這一位先換別人，隔夠了再補
+    else if (this.careNext && care && this.n - this.careAt >= CARE_GAP) { this.careNext = false; r = 0; }
     const e = r < care ? this.#fromBook({ care: true, calm }) : r < care + HARD[0] + (HARD[1] - HARD[0]) * at ? this.#fromBook({ late, calm, care: false }) : this.#nice();
     this.angry = HOT.test(e.emo ?? '') ? this.angry + 1 : 0;
     return this.#came(e);
   }
 
   // 同一件事一班只來一次、同一類的不連著來也不超過上限（casebook.js 的 LIMIT）
-  #came(e) { if (e.cas) this.today.add(e.cas); this.lastType = e.type ?? null; if (e.type) this.types[e.type] = (this.types[e.type] ?? 0) + 1; return this.book?.regular(e, this.met) ?? e; } // regular：常客每一班同一個名字、同一張臉
-  #again(e) { return this.today.has(e.cas) || !!e.type && (e.type === this.lastType || (this.types[e.type] ?? 0) >= (this.book?.LIMIT[e.type] ?? 99)); }
+  #came(e) { if (isCare(e)) { this.cares++; this.careAt = this.n; } if (e.cas) this.today.add(e.cas); this.lastType = e.type ?? null; if (e.type) this.types[e.type] = (this.types[e.type] ?? 0) + 1; return this.book?.regular(e, this.met) ?? e; } // regular：常客每一班同一個名字、同一張臉
+  #again(e) { return this.today.has(e.cas) || !!e.type && (e.type === this.lastType || (this.types[e.type] ?? 0) >= (this.book?.LIMIT[e.type] ?? 99)) || isCare(e) && this.cares >= CARE_MAX; }
 
   // 開門叫的第一位當教學：三個步驟以內、要看證件、不是需要保護的人（shift.js 用）。原本那位合用就不換
   first(now) {
