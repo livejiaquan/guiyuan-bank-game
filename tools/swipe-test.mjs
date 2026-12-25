@@ -104,7 +104,7 @@ async function taps() {
     let hit = 0; const miss = []; const total = off ? 8 : 1;
     for (let k = 0; k < total; k++) {
       const p = await ev(({ step, id }) => {
-        const s = window.__game.shift, P = window.__game.player; if (s.held) s.react.k.drop(); T.serve([step, 'give']); T.go(0.3); P.gazeT = 0;
+        const s = window.__game.shift, P = window.__game.player; if (s.held) s.react.k.drop(); T.serve([step, 'give']); T.go(1.3); // 手指剛碰過螢幕：等那一秒過去
         const sec = T.ready(); if (id === 'form' && !s.held) return { form: true };
         T.log.length = 0; const m = s.markScreen; return { sec, x: m?.x, y: m?.y, on: m?.onScreen, want: s.want };
       }, { step, id });

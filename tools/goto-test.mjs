@@ -53,6 +53,10 @@ async function all(phone) {
     const no = await t.start(), sec = await ev(() => { const s = window.__game.shift, e = s.errandInfo; return T.go(25, () => !s.errandInfo || T.far(e.x, e.z) < 2); }); await t.stop(); if (!phone) await page.keyboard.press('e');
     const done = await ev(() => { T.go(0.3); return !window.__game.shift.errandInfo; }); if (!done) lost.push(`${id} ${no} ${sec} 秒 停在 ${await ev(() => T.xz())}`);
   }
+  // 站在通道口、臉已經朝著要去的地方：中途點不能當成走到了
+  await ev(() => { T.put(8.44, 1.32); const s = window.__game.shift; s.debugErrand('grandma_pb'); T.go(0.3); });
+  { const no = await t.start(), sec = await ev(() => { const g = window.__game, s = g.shift, P = g.player, e = s.errandInfo; return T.go(25, () => { const l = P.autoTarget?.look; if (l && P.pos.z > 1) { P.yaw = Math.atan2(-(l.x - P.pos.x), -(l.z - P.pos.z)); P.pitch = Math.atan2(l.y - 1.6, Math.hypot(l.x - P.pos.x, l.z - P.pos.z)); } return !s.errandInfo || T.far(e.x, e.z) < 2; }); }); await t.stop(); if (!phone) await page.keyboard.press('e');
+    const done = await ev(() => { T.go(0.3); return !window.__game.shift.errandInfo; }); if (!done) lost.push(`通道口臉朝目的地 ${no} ${sec} 秒 停在 ${await ev(() => T.xz())}`); }
   check(`${L}：三種外場任務都走得到、也處理得了`, !lost.length, lost.join('；'));
   // 警察要來，地上還有人沒處理
   await ev(() => { const s = window.__game.shift, m = s.react.mayhem, c = s.crowd.list.find((c) => c.state === 'waiting' && !s.react.isFragileCust?.(c)); T.put(0, 1.05); c.pos.set(-2.6, 0, -4.4); m.weapons.after.hit({ kind: 'customer', customer: c, person: c.person }, { weapon: 'pistol', zone: 'head', dir: new c.pos.constructor(0, 0, -1), at: c.pos.clone().setY(1.5), dmg: 2, power: 1.3 }); T.go(4); const A = m.weapons.after; A.cops.state = 'coming'; A.cops.eta = A.clock + 50; T.go(0.2); });

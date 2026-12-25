@@ -13,6 +13,12 @@ export class Eyes {
   // 有人做了值得看的事（送橘子、鞠躬、道謝）：看他 sec 秒。給別的檔案用
   face(person, sec = 2.5) { if (person && !(this.held?.t > sec)) this.held = { person, t: sec }; }
 
+  // 有人從畫面外推你、打你：轉過去看一眼是誰。自己在轉視角、在跑的時候不搶（player.js 的 watch 本來就讓路）
+  glance(person, sec = 1.7) { // 轉過去最久要一秒，留半秒以上看清楚臉
+    person.getHeadPosition(v).project(this.s.camera);
+    if (v.z > 1 || Math.abs(v.x) > 0.8 || Math.abs(v.y) > 0.8) this.who = { person, t: sec };
+  }
+
   // 手機：電腦螢幕、螢幕上貼的便條字太小，拉近讓你讀 sec 秒。滑一下、換了客人就放掉
   peek(what = 'monitor', sec = 3) {
     const s = this.s, mon = s.branch.anchors.monitor.mesh; if (!s.isTouch || s.away || s.inScene || s.bail || s.react.rage?.hot) return;
@@ -21,11 +27,12 @@ export class Eyes {
   }
   #peek(dt) {
     const s = this.s, P = s.player, z = this.zoom, cam = s.camera;
-    if ((z.t -= dt) <= 0 || P.gazeT > 0 || z.svc !== s.svc || s.away || s.inScene || s.bail || s.react.rage?.hot) { this.zoom = null; cam.userData.fovOverride = undefined; P.watch = null; this.busy = false; return; }
+    if ((z.t -= dt) <= 0 || P.gazeT > 0 || z.svc !== s.svc || s.away || s.inScene || s.bail || s.react.rage?.hot) { this.zoom = null; cam.userData.fovOverride = undefined; P.watch = null; return false; }
     this.busy = true; if (P.guideT > 0 && P.guideT < 5) { P.guideT = 0; s.lastGoalKey = null; }
     P.watch = { at: z.at, desk: null, drop: 0.02 };
     const d = cam.position.distanceTo(z.at), base = cam.aspect < 1 ? 78 : 70; // 寬度剛好塞滿畫面
     cam.userData.fovOverride = Math.min(base, Math.atan(Math.max(z.w / cam.aspect, z.w * 0.72) / 2 / d) * 114.6);
+    return true;
   }
 
   #off() {
@@ -57,8 +64,15 @@ export class Eyes {
   }
 
   tick(dt) {
-    if (this.zoom) return this.#peek(dt);
-    const s = this.s, P = s.player, who = this.#off() ? null : this.#who(dt);
+    if (this.zoom && this.#peek(dt)) return;
+    const s = this.s, P = s.player, g = this.who;
+    if (g) {
+      if ((g.t -= dt) <= 0 || !g.person.group.parent || s.inScene || s.bail || s.police?.holding) { this.who = null; P.watch = null; } else {
+        if (P.guideT > 0 && P.guideT < 5) P.guideT = 0;
+        this.busy = true; P.watch = (this.gw ??= { at: new THREE.Vector3(), desk: null }); g.person.getHeadPosition(P.watch.at); return;
+      }
+    }
+    const who = this.#off() ? null : this.#who(dt);
     this.busy = who != null && who !== undefined;
     if (!who) { P.watch = null; return; }
     if (P.guideT > 0 && P.guideT < 5) { P.guideT = 0; s.lastGoalKey = null; } // 被我打斷的「看下一步」：看完人再補

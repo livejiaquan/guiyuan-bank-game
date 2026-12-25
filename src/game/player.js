@@ -213,7 +213,7 @@ export class Player {
         this.yaw += dy * Math.min(1, dt * 6);
         this.pitch += (wantPitch - this.pitch) * Math.min(1, dt * 5);
         // 手機的短暫自動轉頭：轉到位、也不用走了就停，不要一直鎖住視角
-        if (this.guideT > 0 && d < 0.1 && Math.abs(dy) < 0.03 && Math.abs(wantPitch - this.pitch) < 0.03) this.guideT = 0;
+        if (this.guideT > 0 && !tp.via && d < 0.1 && Math.abs(dy) < 0.03 && Math.abs(wantPitch - this.pitch) < 0.03) this.guideT = 0;
       }
     } else {
       const len = Math.hypot(mx, mz);
