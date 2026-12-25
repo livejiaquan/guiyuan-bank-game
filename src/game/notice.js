@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { WEAPONS } from './mayhem/weapon-table.js';
 import { SEE } from './notice-lines.js';
 import { turn } from './walk.js';
+import { addMotions } from '../characters/motion.js';
 import { Moments } from './moments.js';
 
 const V = (x, z) => new THREE.Vector3(x, 0, z);
@@ -21,7 +22,10 @@ const CALM = [2.4, 3.6]; // 收起來之後，被指過的人手還會舉多久
 const GLANCE = 18; // 之後還會偷瞄你多久
 const PLANTS = [[8.2, -13.2], [-8.2, -2], [8.2, -2]]; // 大廳的發財樹（跟 mayhem/cleanup.js 同一份位置）
 const GUARD_HOME = V(3.3, -12.7), GUARD_YAW = -0.4;
-const DESK = V(-7.2, 4.28); // 襄理的桌子後面
+const DESK = V(-6.82, 4.26); // 襄理的桌子後面，躲在螢幕旁邊那個空檔：假髮頂和手露在桌面上
+// 員警喝令：腳跨開、右手按槍套、左手往前擋。最後一次的時候身體壓低、手伸得更前面
+const order = (far) => (pose, time) => { const k = 0.012 * Math.sin(time * 9); pose.rx = 0.2; pose.ry = 0.07; pose.rz = -0.02; pose.rightPalmZ = 0.5; pose.lx = -0.17; pose.ly = 0.53 + k; pose.lz = 0.4 + far * 0.08; pose.leftPalmX = -1.45; pose.spread = 0.17; pose.lean = 0.1 + far * 0.12; pose.nod = -0.04; pose.twist = 0.18; };
+addMotions({ cop_order: order(0), cop_last: order(1) });
 const FIRM = { gun: [3.4, 2.6], toy: [4.5, 4] }; // 員警喝令：第一聲之後等幾秒、第二聲之後等幾秒
 const STYLES = { film: (t) => t.phoneHappy * 1.5, gawk: (t) => t.humor * 1.2, blind: (t) => t.patience * 0.8, hide: (t) => 0.75 - t.temper * 0.5, cower: (t) => 0.7 - t.temper * 0.5, hands: () => 0.45, drop: () => 0.5 };
 
@@ -145,7 +149,7 @@ export class Notice {
   #rest(st) { const c = st.c; return c.state === 'at_window' ? 'idle' : c.idleAction ?? 'idle'; }
   #say(st, key, { now = false, tier, mood } = {}) {
     const s = this.s, [voice, ...L] = SEE[key];
-    if (!now && this.sayCd > 0) return false;
+    if ((!now && this.sayCd > 0) || (this.cop && !this.cop.ok)) return false; // 員警正在喝令：其他人只做動作，不搶話
     const V0 = st.person.voiceId ?? st.c?.voice, speaker = voice === 'mad' ? `${/^m/.test(st.c.voice) ? 'm' : 'f'}_mad` : V0;
     const M = s.voice.manifest, find = (t) => (t[0] === '@' ? `${t.slice(1)}_${/^m/.test(st.c?.voice ?? '') ? 'm' : 'f'}` : s.voice.keyForText(t, { speaker, person: st.person }));
     const ready = L.map((t) => { const k = find(t); return [k, t[0] === '@' ? M[k]?.text : t]; }).filter(([k, t]) => k && M[k] && t && !s.director.heard.has(t)); // 這個聲音有錄、這一班還沒講過
@@ -318,8 +322,9 @@ export class Notice {
         st.move = (q) => {
           const up = st.lvl ? 1 : -1; st.duck = clamp(st.duck + up * q * 1.5, 0, 1); st.wave += q;
           const k = st.duck, a = s.branch.anchors.bossOffice; g.x = a.x + (DESK.x - a.x) * Math.min(1, k * 1.6); g.z = a.z + (DESK.z - a.z) * Math.min(1, k * 1.6);
-          g.y = -0.98 * clamp(k * 2.2 - 1.2, 0, 1); // 桌子擋住人，只剩舉起來的那隻手
-          p.setAction(k < 0.55 ? 'cower' : st.wave % 5 < 3.4 ? 'wave' : 'hands_up');
+          const w = st.wave % 5.2, peek = this.target === p ? 0 : THREE.MathUtils.smoothstep(w, 2.4, 3.3) * (1 - THREE.MathUtils.smoothstep(w, 4.3, 4.5)); // 慢慢探出眼睛，被發現就縮回去
+          g.y = -(0.92 - 0.27 * peek) * clamp(k * 2.2 - 1.2, 0, 1); // 桌子擋住人：假髮頂和兩隻手露在桌面上
+          p.setAction(k < 0.55 ? 'cower' : w < 1.5 ? 'wave' : 'hands_up');
           if (k <= 0) { g.copy(a); p.setAction('arms_crossed'); p.setExpression('forced_smile'); st.move = null; st.duck = 0; this.people.delete(p); }
         };
       }
@@ -374,7 +379,7 @@ export class Notice {
       P.standoff = true; const gun = !!GUN[this.key] || this.key === 'knife';
       this.cop = { t: 0, step: 0, gun, name: WEAPONS[this.key].name, who: P.officers.reduce((a, b) => (flat(b.group.position, s.player.pos) < flat(a.group.position, s.player.pos) ? b : a)) };
       this.stats.police = { ...this.stats.police, order: 1 };
-      for (const o of P.officers) { o.setAction('idle'); o.setAction(gun ? 'angry_point' : 'hands_hips'); o.setExpression('angry'); }
+      for (const o of P.officers) { o.setAction('idle'); o.setAction(gun ? 'cop_order' : 'hands_hips'); o.setExpression('angry'); }
       cop(this.cop.who, gun ? 'copGun' : 'copToy', this.orders++);
       return;
     }
@@ -385,9 +390,9 @@ export class Notice {
       if ((k.ok += dt) > 1.8) { this.cop = null; P.standoff = false; for (const o of P.officers) { o.setAction(P.stage.moving(o) ? 'walk' : 'idle'); o.setExpression('neutral'); } }
       return;
     }
-    if (k.ok) { k.ok = 0; k.step = 1; k.t = 0; cop(k.who, k.gun ? 'copLast' : 'copToyLast'); for (const o of P.officers) o.setAction('angry_point'); return; } // 又拿出來
+    if (k.ok) { k.ok = 0; k.step = 1; k.t = 0; cop(k.who, k.gun ? 'copLast' : 'copToyLast'); for (const o of P.officers) o.setAction(k.gun ? 'cop_last' : 'angry_point'); return; } // 又拿出來
     const [a, b] = FIRM[k.gun ? 'gun' : 'toy']; k.t += dt * (P.officers.includes(this.target) || this.#atCop() ? 1.8 : 1); // 對著員警：他沒有那麼多耐心
-    if (k.step === 0 && k.t > a) { k.step = 1; k.t = 0; cop(k.who, k.gun ? 'copLast' : 'copToyLast'); for (const o of P.officers) o.setAction('angry_point'); }
+    if (k.step === 0 && k.t > a) { k.step = 1; k.t = 0; cop(k.who, k.gun ? 'copLast' : 'copToyLast'); for (const o of P.officers) o.setAction(k.gun ? 'cop_last' : 'angry_point'); }
     else if (k.step === 1 && k.t > b) { P.standoff = false; this.cop = null; this.stats.police.chase = 1; if (!P.pursue(k.gun ? 3 : 2, `員警喝令放下${k.name}，行員沒有放下`)) this.up = -2; }
   }
   // 準星有沒有壓在員警身上

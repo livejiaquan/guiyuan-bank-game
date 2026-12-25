@@ -52,12 +52,13 @@ async function matrix(k) {
   if (gun) { r = await run(async (k) => { const s = await T.fresh(); T.at(1.5, -6); const x = await T.point(s.guard, k, 3, 6, 0.8); return x; }, k); say('阿龍，沒對著他', r.did === 'wall' && !r.left, r); }
   const cop = async (keep) => run(async ([k, keep]) => {
     const s = await T.fresh(), pol = s.police; T.at(0, 1.05); pol.inspect({ why: 'test' }, { force: true }); for (let i = 0; i < 60 && !(pol.present && pol.officers[0]?.group.position.z > -8); i++) await T.go(0.5);
-    const p = pol.officers[0]; if (!p) return { none: true, job: pol.job?.type }; T.said.length = 0; T.hold(k); const log = []; let chase = 0, tc = 0;
+    const p = pol.officers[0]; if (!p) return { none: true, job: pol.job?.type }; T.N.sayCd = 9; T.said.length = 0; T.hold(k); const log = []; let chase = 0, tc = 0;
     await T.go(keep ? 9 : 1.6, (t) => { T.aim(p); if (pol.chasing && !chase) { chase = 1; tc = t; } log.push(p.action); });
     const st = pol.standoff; if (!keep) { T.hold(null); await T.go(4); }
     return { st, chase, tc: +tc.toFixed(1), said: T.said.map((x) => x.join('：')), acts: [...new Set(log)].join(' '), after: pol.standoff, on: pol.chasing };
   }, [k, keep]);
-  r = await cop(true); say('員警，不放下', r.chase === 1 && r.said.length >= 2 && !r.said.some((x) => /搶匪/.test(x)), r);
+  const crowdLines = new Set(Object.values(SEE).filter((L) => L[0] !== 'police').flatMap((L) => L.slice(1))), butt = (r) => r.said.some((x) => !/員：/.test(x) && crowdLines.has(x.split('：').slice(1).join('：')));
+  r = await cop(true); say('員警，不放下', r.chase === 1 && !butt(r) && r.said.length >= 2 && !r.said.some((x) => /搶匪/.test(x)), r);
   r = await cop(false); say('員警，喝令後放下', r.st && !r.after && !r.on && r.said.length >= 2, r);
   check(`${k}：沒有錯誤`, !page.errs.length, page.errs.slice(0, 3)); await page.close();
   return row;

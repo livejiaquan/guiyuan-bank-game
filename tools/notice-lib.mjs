@@ -6,7 +6,7 @@ export const done = () => { console.log(`\n${bad ? 'FAIL' : 'PASS'}　${ok} 過�
 export async function launch(url, SHOTS = '') {
   const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   async function open(q = '', view = { width: 200, height: 120 }) {
-    const page = await browser.newPage({ viewport: view }); page.errs = [];
+    const page = await browser.newPage({ viewport: view, ...(view.height > view.width && { hasTouch: true, isMobile: true }) }); page.errs = [];
     page.on('pageerror', (e) => { if (!/Pointer Lock/.test(e.message)) page.errs.push(e.stack.slice(0, 400)); });
     page.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) page.errs.push(m.text().slice(0, 400)); });
     await page.addInitScript(() => { window.requestAnimationFrame = () => 0; let a = 7; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; });
