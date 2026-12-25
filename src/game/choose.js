@@ -3,7 +3,8 @@
 // 手機拿著單子的時候章會被擋住：牌子移到單子下面，點哪一張就是放下單子、拿那一顆。
 import * as THREE from 'three';
 
-const CSS = `#pickStamp button{position:absolute;left:0;top:0;border:2px solid #111;border-radius:4px;font:900 14px/1 var(--font);padding:6px 9px;color:#fff;background:#14703f;box-shadow:0 2px 0 #111;pointer-events:none;display:none;white-space:nowrap;z-index:4}
+// transition:none：按鈕共用的樣式帶了 0.08 秒的滑動，牌子會慢半拍才跟上章，鏡頭剛轉完點核准章會點到還沒讓開的「退件章」
+const CSS = `#pickStamp button{position:absolute;left:0;top:0;border:2px solid #111;border-radius:4px;font:900 14px/1 var(--font);padding:6px 9px;color:#fff;background:#14703f;box-shadow:0 2px 0 #111;pointer-events:none;display:none;white-space:nowrap;z-index:4;transition:none}
 #pickStamp button.no{background:#c4161c}#pickStamp.on button{display:block}body.touch #pickStamp button{pointer-events:auto}
 #pickStamp.bar button{font-size:18px;padding:15px 0;width:148px;text-align:center}#pickStamp button.near{outline:3px solid #ffd21f}
 body.looking #cross,body.looking #aimRing{display:none!important}body.looking #hint{top:auto!important;bottom:62px}body.picking .deck-keys{visibility:hidden}
