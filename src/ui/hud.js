@@ -242,6 +242,13 @@ export class Hud {
     g.className = kind + (kind === 'wait' ? '' : ' pulse') + (onTap ? ' tap' : '');
   }
 
+  // 旁邊的小條：重要、但不能一直佔著「現在要做什麼」的事（警察在路上）
+  aside(text, onTap = null) {
+    const a = $('aside'); this.asideTap = onTap;
+    if (this.asideText === text) return; this.asideText = text;
+    a.classList.toggle('hidden', !text); a.textContent = text ?? '';
+  }
+
   // 教學手指／畫面外箭頭：screen = {x, y, onScreen, angle}
   pointer(screen, showHand) {
     const gh = $('ghost'), ed = $('edge');

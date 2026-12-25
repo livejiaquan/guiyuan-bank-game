@@ -30,8 +30,11 @@ async function open(opt) {
       look(yaw = 0, pitch = -0.35) { P.guideT = 0; P.gazeT = 0; P.guideLater = 0; P.pos.set(0, 0, 1.05); P.yaw = yaw; P.pitch = pitch; P.autoTarget = null; g.advance(0.0334); P.yaw = yaw; P.pitch = pitch; g.advance(0.0334); },
       serve(steps) { // 一位普通客人站在窗口，只辦這幾步
         if (s.svc) s.react.k.endService({}); for (const c of [...s.crowd.list]) if (/leaving/.test(c.state)) s.crowd.remove(c);
-        s.debugArch('office', { cat: null }) ?? s.debugCall({ safe: true }); const v = s.svc; v.steps = steps; v.stepIndex = 0; v.flaw = null; v.flawState = 'none'; v.scamPhone = false; v.patienceMax = 1e6; s.introT = 0; return !!v.arrived;
+        const of = s.deck.stepsFor; s.deck.stepsFor = () => [...steps]; try { s.debugArch('office', { cat: null }) ?? s.debugCall({ safe: true }); } finally { s.deck.stepsFor = of; } const v = s.svc; // 桌上的東西照步驟擺，所以一開始就要給對
+        v.steps = steps; v.stepIndex = 0; v.flaw = null; v.flawState = 'none'; v.scamPhone = false; v.patienceMax = 1e6; s.introT = 0; return !!v.arrived;
       },
+      // 等遊戲自己把這一步要點的東西帶進畫面、鏡頭停下來（跟玩家一樣等，不催它）
+      ready() { let still = 0, y = P.yaw; for (let i = 0; i < 300; i++) { this.go(0.05); still = Math.abs(P.yaw - y) < 0.002 && s.markScreen?.onScreen && !P.watch && !(P.guideT > 0) ? still + 1 : 0; y = P.yaw; if (still > 4) return i * 0.05; } return null; },
       snap: () => JSON.stringify({ held: s.held?.kind ?? null, step: s.svc?.stepIndex, call: s.svc?.customer.number ?? null, drawer: s.react.mayhem.weapons?.open ?? s.react.mayhem.weapons?.isOpen ?? null, wp: s.react.mayhem.weapons?.cur ?? null }),
     };
     T.go(1);
@@ -97,19 +100,18 @@ async function taps() {
   const t = await open(PHONE), F = finger(t), { ev } = t;
   // 每一步都點歪 13px（八個方向輪流）、18px，手指還抖 5px
   const STEPS = [['id', 'idcard'], ['stamp', 'stamp'], ['stamp', 'form'], ['passbook', 'passbook'], ['phone', 'phone'], ['computer', 'keyboard'], ['drawer', 'drawer'], ['ask', 'customer']];
-  for (const [step, id] of STEPS) for (const off of [0, 13, 20]) {
+  for (const [step, id] of STEPS) for (const off of [0, 13, 20]) { // 0 正中、13 是玩家回報點不到的偏差
     let hit = 0; const miss = []; const total = off ? 8 : 1;
     for (let k = 0; k < total; k++) {
       const p = await ev(({ step, id }) => {
         const s = window.__game.shift, P = window.__game.player; if (s.held) s.react.k.drop(); T.serve([step, 'give']); T.go(0.3); P.gazeT = 0;
-        if (id === 'form') { P.onTap(...[0, 0].map(() => 9), 0, 0); s.hover = { id: 'stamp', obj: T.mesh('stamp') }; }
-        P.guide(2.5); T.go(2); if (id === 'form' && !s.held) return { form: true };
-        T.log.length = 0; const m = s.markScreen; return { x: m?.x, y: m?.y, on: m?.onScreen, want: s.want };
+        const sec = T.ready(); if (id === 'form' && !s.held) return { form: true };
+        T.log.length = 0; const m = s.markScreen; return { sec, x: m?.x, y: m?.y, on: m?.onScreen, want: s.want };
       }, { step, id });
       if (p.form) { // 先真的點起印章
-        const m = await ev(() => window.__game.shift.markScreen); await F.tap(m.x, m.y); Object.assign(p, await ev(() => { const s = window.__game.shift; window.__game.player.guide(2.5); T.go(2); T.log.length = 0; const m = s.markScreen; return { x: m?.x, y: m?.y, on: m?.onScreen, want: s.want }; }));
+        const m = await ev(() => window.__game.shift.markScreen); await F.tap(m.x, m.y); Object.assign(p, await ev(() => { const s = window.__game.shift; T.ready(); T.log.length = 0; const m = s.markScreen; return { x: m?.x, y: m?.y, on: m?.onScreen, want: s.want }; }));
       }
-      if (!p.on) { miss.push('目標不在畫面上'); continue; }
+      if (!p.on) { miss.push('目標不在畫面上 ' + await ev(() => { const s = window.__game.shift, P = window.__game.player; return JSON.stringify({ hear: s.hearT, busy: s.eyes.busy, watch: !!P.watch, zoom: !!s.eyes.zoom, guide: P.guideT, yaw: P.yaw.toFixed(2), pitch: P.pitch.toFixed(2), talk: s.director.cur?.text, m: [s.markScreen?.x | 0, s.markScreen?.y | 0], note: document.getElementById('goalText').textContent }); })); continue; }
       const a = k * Math.PI / 4 + 0.2; await F.tap(p.x + Math.cos(a) * off, p.y + Math.sin(a) * off, { jitter: 5 });
       const got = await ev(() => T.log.find((x) => x.startsWith('tap:')) ?? '沒反應');
       if (got === `tap:${id}`) hit++; else miss.push(got);
@@ -117,9 +119,17 @@ async function taps() {
     check(`${step} 步驟點「${id}」${off ? `偏 ${off}px` : '正中'}`, hit === total, `${hit}/${total}${miss.length ? '，點到 ' + [...new Set(miss)] : ''}`);
   }
   // 按住數鈔票
-  const m = await ev(() => { T.serve(['count', 'give']); window.__game.player.gazeT = 0; window.__game.player.guide(2.5); T.go(2); return window.__game.shift.markScreen; });
+  const m = await ev(() => { T.serve(['count', 'give']); window.__game.player.gazeT = 0; T.ready(); return window.__game.shift.markScreen; });
   await F.press(m.x, m.y, () => ev(() => { window.__h = !!window.__game.shift.holding; T.go(0.6); })); const h = await ev(() => ({ on: window.__h, end: !window.__game.shift.holding }));
   check('按住點鈔機：按著就開始、放開就停', h.on && h.end, JSON.stringify(h));
+  // 電腦螢幕、上面貼的便條：點一下拉近，滑一下放掉
+  for (const what of ['monitor', 'memo']) {
+    const q = await ev((what) => { const s = window.__game.shift, a = s.branch.anchors; T.serve(['id', 'give']); T.go(4); T.look(-0.45, -0.25); T.go(0.1); const o = what === 'memo' ? a.memo : a.monitor.mesh, V = window.__game.player.pos.constructor, w = o.getWorldPosition(new V()); if (what !== 'memo') w.y += 0.08; w.project(window.__game.camera); return { x: (w.x * 0.5 + 0.5) * innerWidth, y: (0.5 - w.y * 0.5) * innerHeight }; }, what);
+    await F.tap(q.x, q.y); const px = () => { const a = window.__game.shift.branch.anchors, o = window.__w === 'memo' ? a.memo : a.monitor.mesh, V = window.__game.player.pos.constructor, W = window.__w === 'memo' ? 0.0675 : 0.27, C = window.__game.camera; C.updateMatrixWorld(); const l = o.localToWorld(new V(-W, 0, 0)).project(C), r = o.localToWorld(new V(W, 0, 0)).project(C); return Math.round(Math.abs(l.x - r.x) * innerWidth / 2); };
+    await ev((w) => { window.__w = w; }, what); const big = await ev(() => T.go(1.6)) ?? await ev(px); if (shot) { await ev(() => window.__game.renderer.render(window.__game.scene, window.__game.camera)); await t.page.screenshot({ path: `${shot}/peek-${what}.png` }); }
+    await F.slide(330, 500, -60, 0); await ev(() => T.go(1)); const small = await ev(px);
+    check(`點${what === 'memo' ? '便條' : '電腦螢幕'}：拉近到看得清楚，滑一下就放掉`, big > 230 && small < big * 0.8, `寬 ${small}px → ${big}px（畫面寬 390）`);
+  }
   // 便利貼：點了才走、滑過去不走
   const g = await ev(() => { const s = window.__game.shift, P = window.__game.player; if (s.svc) s.react.k.endService({}); T.go(1); T.look(0, 0); P.pos.set(2, 0, -4); T.go(0.2); const b = document.getElementById('goal').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
   await F.slide(g.x, g.y, 90, 60); const g1 = await ev(() => window.__game.player.guideT); await ev(() => { window.__game.player.gazeT = 0; }); await F.tap(g.x, g.y); const g2 = await ev(() => { T.go(0.1); return window.__game.player.guideT; });
@@ -131,9 +141,9 @@ async function pc() {
   const t = await open({ viewport: { width: 1280, height: 720 } }), { ev, page } = t;
   for (const [step, id] of [['stamp', 'stamp'], ['id', 'idcard'], ['computer', 'keyboard'], ['phone', 'phone']]) {
     await ev(({ step }) => { const s = window.__game.shift; if (s.held) s.react.k.drop(); T.serve([step, 'give']); T.log.length = 0; }, { step });
-    await page.keyboard.down('q'); await ev(() => T.go(2.5)); const h = await ev(() => window.__game.shift.hover?.id); await page.keyboard.up('q'); await page.keyboard.press('e');
+    await page.keyboard.down('q'); await ev(() => T.go(2.5)); const h = await ev(() => window.__game.shift.hover?.id), why = await ev(() => `要 ${window.__game.shift.want}，提示「${document.getElementById('goalText').textContent}」`); await page.keyboard.up('q'); await page.keyboard.press('e');
     const r = await ev(() => ({ held: window.__game.shift.held?.kind ?? null }));
-    check(`電腦：按住 Q 之後準星在「${id}」`, h === id && (id !== 'stamp' || r.held === 'stamp'), `準星 ${h}${id === 'stamp' ? `，按 E 之後手上是 ${r.held}` : ''}`);
+    check(`電腦：按住 Q 之後準星在「${id}」`, h === id && (id !== 'stamp' || r.held === 'stamp'), `準星 ${h}（${why}）${id === 'stamp' ? `，按 E 之後手上是 ${r.held}` : ''}`);
   }
   // 人在 2 號、大廳按 E／按 1，都不能隔空叫號
   for (const [name, x, z] of [['2 號櫃檯後面', -2.2, 1.1], ['大廳', 0, -1.6]]) {

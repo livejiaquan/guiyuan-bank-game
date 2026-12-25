@@ -13,6 +13,21 @@ export class Eyes {
   // 有人做了值得看的事（送橘子、鞠躬、道謝）：看他 sec 秒。給別的檔案用
   face(person, sec = 2.5) { if (person && !(this.held?.t > sec)) this.held = { person, t: sec }; }
 
+  // 手機：電腦螢幕、螢幕上貼的便條字太小，拉近讓你讀 sec 秒。滑一下、換了客人就放掉
+  peek(what = 'monitor', sec = 3) {
+    const s = this.s, mon = s.branch.anchors.monitor.mesh; if (!s.isTouch || s.away || s.inScene || s.bail || s.react.rage?.hot) return;
+    const memo = what === 'memo', o = memo ? s.branch.anchors.memo : mon;
+    this.zoom = { t: sec, svc: s.svc, at: o.getWorldPosition(new THREE.Vector3()), w: memo ? 0.17 : 0.6 };
+  }
+  #peek(dt) {
+    const s = this.s, P = s.player, z = this.zoom, cam = s.camera;
+    if ((z.t -= dt) <= 0 || P.gazeT > 0 || z.svc !== s.svc || s.away || s.inScene || s.bail || s.react.rage?.hot) { this.zoom = null; cam.userData.fovOverride = undefined; P.watch = null; this.busy = false; return; }
+    this.busy = true; if (P.guideT > 0 && P.guideT < 5) P.guideT = 0;
+    P.watch = { at: z.at, desk: null, drop: 0.02 };
+    const d = cam.position.distanceTo(z.at), base = cam.aspect < 1 ? 78 : 70; // 寬度剛好塞滿畫面
+    cam.userData.fovOverride = Math.min(base, Math.max(z.w / d / cam.aspect, 0.42 / d * (z.w / 0.6)) * 57.3 * 1.04);
+  }
+
   #off() {
     const s = this.s, R = s.react.rage;
     return s.away || s.inScene || s.sceneplay?.on || s.bail || s.police?.holding || !/shift|closing/.test(s.phase) || R?.hot || s.lunch.nearPantry;
@@ -23,13 +38,14 @@ export class Eyes {
     const s = this.s, svc = s.svc, touch = s.isTouch, P = s.player;
     if (svc !== this.svc) {
       const old = this.svc?.arrived ? this.svc.customer : null;
-      this.svc = svc; this.t = 0; this.mine = false;
+      this.svc = svc; this.t = 0; this.mine = this.seen = false;
       if (old && touch) this.held = old.dead || old.person._fall || old.rage ? { person: null, t: 2 } : { person: old.person, t: BYE, bye: true }; // 倒在地上的：鏡頭不動就好
     }
     if (svc) {
       if (!svc.arrived) return touch || svc.customer.pos.distanceTo(s.branch.anchors.custSpot) < NEAR ? svc.customer.person : null;
       this.held = null; this.t += dt;
-      if (this.t > 0.6 && P.gazeT > 0) this.mine = true; // 他到了之後你自己轉開：這位就不再帶
+      if (!this.seen) { svc.customer.person.getHeadPosition(v).project(s.camera); this.seen = v.z < 1 && Math.abs(v.x) < 0.75; }
+      if (this.t > 0.6 && this.seen && P.gazeT > 0) this.mine = true; // 看到他了、你又自己轉開：這位就不再帶
       if (this.mine) return null;
       const ask = s.react.greet?.on, talk = s.director.cur?.person === svc.customer.person && this.t < 5;
       return ask || this.t < (touch ? STAY : 1) || (touch && talk) ? svc.customer.person : null;
@@ -41,6 +57,7 @@ export class Eyes {
   }
 
   tick(dt) {
+    if (this.zoom) return this.#peek(dt);
     const s = this.s, P = s.player, who = this.#off() ? null : this.#who(dt);
     this.busy = who != null && who !== undefined;
     if (!who) { P.watch = null; return; }

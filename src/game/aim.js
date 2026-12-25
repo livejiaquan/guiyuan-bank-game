@@ -1,8 +1,8 @@
 // 準星（或手指）底下是哪一個東西。
-// 手指比滑鼠粗：沒點準就往旁邊找一圈；疊在一起的時候，現在這一步要的那個優先（印章被麥克風的桿子擋住也點得到印章）。
+// 手指比滑鼠粗：沒點準就往旁邊找一圈（滑鼠也找，但只找現在這一步要的）；疊在一起的時候，現在這一步要的那個優先（印章被麥克風的桿子擋住也點得到印章）。
 import * as THREE from 'three';
 
-const REACH = 2.5, REACH_MAN = 2.9;
+const REACH = 2.5, REACH_MAN = 2.9, REACH_COIN = 3.6; // 1 元在地上：對準了就好，不用再走近兩步
 const FAT = [9, 18, 27];       // 手指：往外找幾圈（px）。27px 大約是半個指腹
 const EASY = 2;                // 不是這一步要的，只幫忙找到第幾圈
 const STRICT = /^(call|mic|shove_sign|pause_sign|gate_switch|alarm_btn|back_door|boss_bell|dm_rack|wp:.*)$/; // 點錯會出事的：要真的點在上面
@@ -21,9 +21,9 @@ function sphere(ray, c, r) {
 
 // 從畫面上這一點射出去，最近的是誰。only：只找這個 id
 function probe(s, L, x, y, only) {
-  s.ray.setFromCamera(nd.set(x, y), s.camera); s.ray.far = REACH;
+  s.ray.setFromCamera(nd.set(x, y), s.camera); s.ray.far = only === 'coin' ? REACH_COIN : REACH;
   let best = null;
-  for (const h of s.ray.intersectObjects(only ? L.objs.filter((o) => idOf(o) === only) : L.objs, true)) {
+  for (const h of s.ray.intersectObjects(only ? L.only ??= L.objs.filter((o) => idOf(o) === only) : L.objs, true)) {
     let o = h.object; while (o && !o.userData.interact) o = o.parent;
     if (!o || !shown(o) || (only && o.userData.interact.id !== only)) continue;
     best = { id: o.userData.interact.id, label: o.userData.interact.label, obj: o, dist: h.distance }; break;
@@ -47,6 +47,6 @@ export function pickAt(s, x = 0, y = 0, fat = false) {
   const hit = probe(s, L, x, y), want = s.want;
   if (hit?.id === want && want) return hit;
   const ring = (n, fn) => { for (let i = 0; i < n; i++) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + i * 0.4, r = fn(x + Math.cos(a) * FAT[i] * 2 / innerWidth, y + Math.sin(a) * FAT[i] * 2 / innerHeight); if (r) return r; } return null; };
-  if (want) { const w = probe(s, L, x, y, want) ?? (fat ? ring(3, (a, b) => probe(s, L, a, b, want)) : null); if (w) return w; }
+  if (want) { const w = probe(s, L, x, y, want) ?? ring(fat ? 3 : 2, (a, b) => probe(s, L, a, b, want)); if (w) return w; }
   return hit ?? (fat ? ring(EASY, (a, b) => { const h = probe(s, L, a, b); return h && !STRICT.test(h.id) ? h : null; }) : null);
 }

@@ -399,7 +399,7 @@ export function buildBranch(scene) {
   drawMemo(memoTex, 0);
   const memo = signMesh(memoTex, 0.135, 0.135);
   memo.position.set(0.24, -0.145, -0.019); memo.rotation.y = Math.PI; memo.rotation.z = -0.06; mon.add(memo);
-  anchors.memoTex = memoTex;
+  anchors.memoTex = memoTex; anchors.memo = memo;
 
   // ---------- 櫃員區後方 ----------
   // 補登機

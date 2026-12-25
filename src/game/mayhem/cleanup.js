@@ -514,6 +514,7 @@ export class Aftermath {
   goal() {
     const cg = this.s.police.chase?.goal(); if (cg) return cg;
     const s = this.s, k = this.cops, here = s.police.present, n = this.visible();
+    if (s.police.job?.leaving) return null; // 員警轉身要走了
     if (k.state !== 'onsite' && !(k.state === 'coming' && k.eta - this.clock <= POLICE_WARN)) return null;
     // 還沒叫警衛的：帶你走到最近那一位旁邊。警衛已經在搬、地上乾淨：不要一直佔著，讓你繼續辦客人
     const P = s.player.pos, d = (c) => Math.hypot(c.p.group.position.x - P.x, c.p.group.position.z - P.z);

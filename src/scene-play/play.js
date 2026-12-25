@@ -186,8 +186,8 @@ export class ScenePlay {
     if (this.phase === 'line') {
       if (this.line) {
         const o = this.line;
-        // 最後一句講到一半選項就出來：想插嘴的可以插
-        if (N.choices && this.i >= L.length && !this.choices.open && this.acts.ready() && o.state === 'said' && this.lineT > Math.min(1.1, (o.seconds ?? 1) * 0.4)) this.choices.show(N.choices);
+        // 最後一句講到剩半秒選項才出來：不要搶在台詞前面，手快的人還是可以插嘴
+        if (N.choices && this.i >= L.length && !this.choices.open && this.acts.ready() && o.state === 'said' && this.lineT > (o.seconds ?? 1) - 0.5) this.choices.show(N.choices);
         if (!this.#done()) return;
         this.line = null; this.wait = o.vol === 'shout' ? 0.55 : 0.22;
         if (this.p !== o.person && !this.free) this.rig.shot(null, 'normal', null); // 轉回來看他

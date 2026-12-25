@@ -98,11 +98,11 @@ export class Player {
       if (!this.enabled) return;
       if (k === 'e') this.onAction?.('use');
       if (k === 'f') this.onAction?.('throw');
-      if (k === '1') this.onAction?.('quick:call');
-      if (k === '2') this.onAction?.('quick:mic');
-      if (k === '3') this.onAction?.('quick:pause');
-      if (k === '4') this.onAction?.('quick:drawer');
-      if (k === '5') this.onAction?.('quick:shove');
+      if (k === '1') this.onAction?.('quick:call', true);
+      if (k === '2') this.onAction?.('quick:mic', true);
+      if (k === '3') this.onAction?.('quick:pause', true);
+      if (k === '4') this.onAction?.('quick:drawer', true);
+      if (k === '5') this.onAction?.('quick:shove', true);
       if (k === 'escape') this.onAction?.('pause');
     });
     addEventListener('keyup', (e) => {
@@ -246,7 +246,7 @@ export class Player {
   #watch(dt, speed) {
     const w = this.watch, D = w.desk, tall = this.camera.aspect < 1, x = w.at.x - this.pos.x, z = w.at.z - this.pos.z;
     let dy = Math.atan2(-x, -z) - this.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-    const dp = Math.atan2(w.at.y - EYE, Math.max(0.3, Math.hypot(x, z))) - (tall ? 0.14 : 0.04) - this.pitch; // 臉放中間偏上：下面留給選項
+    const dp = Math.atan2(w.at.y - EYE, Math.max(0.3, Math.hypot(x, z))) - (w.drop ?? (tall ? 0.14 : 0.04)) - this.pitch; // 臉放中間偏上：下面留給選項
     this.watchK = Math.min(1, (this.watchK ?? 0) + dt / 0.45);
     if (tall || Math.abs(dy) > 0.16 || Math.abs(dp) > 0.16 || this.watchOn) {
       this.watchOn = Math.abs(dy) > 0.04 || Math.abs(dp) > 0.04; // 電腦：開始帶就帶到位，免得停在邊邊
