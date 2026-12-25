@@ -427,7 +427,7 @@ export class Police {
     for (const o of this.officers) { faceTo(o, s.camera.position); this.stage.watch(o, 30); }
     const guns = this.r.mayhem.weapons?.after.count.shots ?? 0, shots = guns > (this.shotsTold ?? 0); this.shotsTold = guns; // 這一趟之前你開過槍：講的是槍，不是「東西不能丟」
     const why = call.text || (shots ? '有人報案說銀行裡有槍聲' : '有民眾報案說行員拿東西丟人');
-    this.ledger.log('police_visit', `派出所員警到櫃檯前：${why}`, { who: call.who ?? '', level: lv });
+    this.ledger.log('police_visit', `派出所員警到櫃檯前：${why}`, { who: call.who ?? '', level: lv, about: 'you' }); // about：警察這一趟是為了誰。you 衝著你來、care 陪客人防詐騙、other 處理別人。日報照這個分，不看文字
     const open = call.assault ? '丟警察，這個叫妨害公務，你知道嗎？'
       : call.onSite ? '我在旁邊看得很清楚。'
         : call.jump ? `你好，派出所。有人報案，說這邊的行員對客人動手，${call.elder ? '客人年紀還不小' : '人都被弄哭了'}。`
@@ -557,14 +557,14 @@ export class Police {
       (next) => {
         if (!still()) { // 他先跑了
           const b = this.officers[1] ?? this.officers[0]; act(b, 'peek', 'arms_crossed'); this.#say(b, NAMES[this.officers.indexOf(b)], '人咧？剛剛還在這裡。');
-          this.ledger.log('police_visit', `${inside ? '有人闖進櫃檯，' : ''}員警趕到的時候 ${name} 已經跑了`, { who: name, good: true });
+          this.ledger.log('police_visit', `${inside ? '有人闖進櫃檯，' : ''}員警趕到的時候 ${name} 已經跑了`, { who: name, good: true, about: 'other' });
           return this.stage.later(3, next);
         }
         const a = this.officers[0]; faceTo(a, c.pos); act(a, 'angry_point', 'hands_hips');
         this.#say(a, NAMES[0], c.pos.z > 0 ? '好了，出來吧。不要再鬧了。' : '好，那跟我們回去講清楚。');
         if ((c.hits ?? 0) > 0 && !c.rage.self) this.stage.later(2.6, () => { if (still()) { act(c.person, 'angry_point', 'arms_crossed'); this.#say(c.person, name, '是他先拿東西丟我的！你問他！'); } }); // 是你先惹他的，他會講；但闖進來的還是他
         this.stage.later((c.hits ?? 0) > 0 && !c.rage.self ? 6 : 3.4, () => {
-          if (still()) { G.take(c); this.ledger.log('police_visit', `${name} 闖進櫃檯，被員警帶了出去`, { who: name, good: true }); }
+          if (still()) { G.take(c); this.ledger.log('police_visit', `${name} 闖進櫃檯，被員警帶了出去`, { who: name, good: true, about: 'other' }); }
           const b = this.officers[1]; if (b) this.stage.move(b, [V(2.6, -5.5)], 2, () => faceTo(b, c.pos), 'arms_crossed'); // 一位跟著他走
           this.stage.later(2.2, next);
         });
@@ -658,7 +658,7 @@ export class Police {
       if (this.#stillHere(svc)) return false;
       job.seq?.cancel(); this.holdSvc = null;
       this.#say(o, NAMES[0], '客人已經離開了？好，沒事就好。有狀況再打。', false);
-      this.ledger.log('police_visit', '員警到場時客人已經離開');
+      this.ledger.log('police_visit', '員警到場時客人已經離開', { about: 'care' });
       this.stage.later(3, () => this.#leave());
       return true;
     };
@@ -698,7 +698,7 @@ export class Police {
         if (gone()) return;
         const amt = svc.event?.amount ? ` ${svc.event.amount}` : '錢';
         s.s.scamsStopped++; s.s.served++;
-        this.ledger.log('scam_stopped', `${name} 那筆${amt}沒有匯出去（員警到場，陪他打電話回家確認）`, { who: name });
+        this.ledger.log('scam_stopped', `${name} 那筆${amt}沒有匯出去（員警到場，陪他打電話回家確認）`, { who: name, cop: true }); // cop：員警有到
         s.witness('kind', c.pos, { radius: 9, except: c });
         this.holdSvc = null;
         this.k.endService({});
@@ -721,7 +721,7 @@ export class Police {
       if (this.#stillHere(svc)) return false;
       job.seq?.cancel(); this.holdSvc = null;
       this.#say(o, NAMES[0], '人走了？好，那我巡一下就離開。', false);
-      this.ledger.log('police_visit', '員警到場時鬧事的客人已經走了');
+      this.ledger.log('police_visit', '員警到場時鬧事的客人已經走了', { about: 'other' });
       this.stage.later(3, () => this.#leave());
       return true;
     };
@@ -743,7 +743,7 @@ export class Police {
         if ((c.hits ?? 0) > 0) { // 是你先動手的
           p.setAction('angry_point');
           this.#say(p, name, '是他先拿東西丟我的！你問他！');
-          this.ledger.log('police_visit', `員警來處理 ${name}，結果 ${name} 說是你先丟他的`, { who: name });
+          this.ledger.log('police_visit', `員警來處理 ${name}，結果 ${name} 說是你先丟他的`, { who: name, about: 'you' });
           this.holdSvc = null;
           this.stage.later(3.4, () => { this.job = { type: 'report', call: {} }; this.#ladder({ onSite: true, who: name, text: `${name} 當著員警的面說你先拿東西丟他` }); });
           return;
@@ -751,7 +751,7 @@ export class Police {
         p.setAction('arms_crossed'); p.setExpression('bored');
         this.#say(p, name, '……好啦。我小聲一點啦。');
         svc.patience = Math.max(svc.patience, 0.75); svc.warned = 1;
-        this.ledger.log('police_visit', `員警警告在櫃檯拍桌的 ${name}；他安靜了，但全程拿手機錄警察`, { who: name });
+        this.ledger.log('police_visit', `員警警告在櫃檯拍桌的 ${name}；他安靜了，但全程拿手機錄警察`, { who: name, about: 'other' });
         s.witness('police', c.pos, { loud: true });
         this.holdSvc = null;
         this.stage.later(3.2, next);
@@ -795,7 +795,7 @@ export class Police {
         this.#osay(0, '好，那跟我們回去講清楚。');
         s.s.scamsStopped++;
         this.ledger.log('scam_stopped', 'ATM 前的車手被員警帶走，身上有六張不同名字的提款卡');
-        this.ledger.log('police_visit', '員警在門口把 ATM 前那個人攔下來帶走');
+        this.ledger.log('police_visit', '員警在門口把 ATM 前那個人攔下來帶走', { about: 'care' });
         s.witness('police', m.group.position, { loud: true });
       },
       3.0,

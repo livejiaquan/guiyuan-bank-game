@@ -80,7 +80,7 @@ export class Chase {
     this.on = true; this.lv = lv; this.T = 0; this.unseen = 0; this.inside = false; this.warned = 0; this.armedT = 0; this.stillT = 0; this.shotAt = 0; this.ordered = false; this.asked = false; this.told = false; this.fought = false; this.slips = lv > 2 ? 1 : 2; this.backup = 0; this.comeback = null; this.rounds++;
     this.lastSeen = this.P.pos.clone(); this.enterAt = null;
     pol.holding = true; pol.job = { type: 'chase' }; pol.visits++; pol.level = 3; pol.lastVisitMin = s.minutes;
-    s.ledger.log('police_visit', why || (lv > 2 ? '員警拔槍衝進大廳' : '員警跑進來找 3 號櫃檯'), { who: 'police', level: lv });
+    s.ledger.log('police_visit', why || (lv > 2 ? '員警拔槍衝進大廳' : '員警跑進來找 3 號櫃檯'), { who: 'police', level: lv, about: 'you' });
     if (!pol.officers.length) this.#siren();
     while (pol.officers.length < 2) this.#spawn();
     this.units = pol.officers.map((p, i) => this.#unit(p, i));

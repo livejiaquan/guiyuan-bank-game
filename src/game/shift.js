@@ -1511,7 +1511,7 @@ export class Shift {
     this.ledger.log('gate_flatten', `鐵捲門放下來的時候壓到${who}`, { who, boss: rusher ? 1 : 2 });
     this.witness('hurt', c.pos, { radius: 10, except: c });
     if (!rusher) {
-      this.ledger.complaint('被鐵捲門壓到', { who, via: '當場' });
+      this.ledger.complaint('被鐵捲門壓到', { who, via: '當場', gate: true });
       this.police.struckPerson();
       this.police.call('report', { who, text: '有人報案說銀行鐵捲門壓到人' });
     }

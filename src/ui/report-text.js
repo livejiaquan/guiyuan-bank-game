@@ -104,7 +104,7 @@ export function isOops(t) {
   if (OOPS_KINDS.test(t.kind ?? '')) return true;
   // 同一個種類裡有好有壞的，看內容：警察是來抓車手還是來找你；旁人的反應是不是鬧大了
   if (t.kind === 'police_visit') return aboutYou(t);
-  if (t.kind === 'react') return /哭了|喊警衛/.test(t.text ?? '');
+  if (t.kind === 'react') return !!t.bad;
   return false;
 }
 // 同一件事出現好幾次（例如襄理一天出來三趟）收成一行：留第一次的時間，後面標次數。

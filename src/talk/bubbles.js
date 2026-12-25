@@ -142,6 +142,7 @@ export class Bubbles {
     if (s.sceneplay?.keep && !s.sceneplay.low) { const r = this.#project(this.keep = (this.keep ?? new THREE.Vector3()).copy(s.sceneplay.keep)); if (r.front) { const k = { x: r.x - 60, y: r.y - 45, w: 120, h: 100 }; taken.push(k); soft.push(k); } }
     for (const b of this.list) {
       const p = b.person ? b.person.getHeadPosition(b.at ??= new THREE.Vector3()) : SPEAKER;
+      b.back = false; if (face && b.person && b.person !== face) { const q = this.#project(b.person.getHeadPosition(this.q ??= new THREE.Vector3())), f = this.#project(face.getHeadPosition(this.face ??= new THREE.Vector3())), k = 0.17 * H / 2 / Math.tan(s.camera.fov / 114.6) / Math.max(0.5, f.d); b.back = q.front && f.front && q.d > f.d + 0.3 && Math.hypot(q.x - f.x, q.y - f.y) < k; } // 他的臉整個躲在窗口客人後面：尾巴會指到別人頭上，只寫名字
       if (b.person && b.person === s.sceneplay?.low) p.copy(b.person.group.position).setY(0.86); // 彎著腰看不到臉：貼在他背上方，不擋手上捧的
       b.p = this.#project(b.person ? p.setY(p.y + 0.2) : p);
       b.rank = (strip(b) ? 99 : 0) + (b.dots ? 50 : 0) - (b.live > 0 && !b.stop ? 20 : 0) - (b.cust ? 10 : 0) - (b.angry ? 5 : 0) + b.p.d;
@@ -170,8 +171,8 @@ export class Bubbles {
       if (b.mode === null) {
         b.mode = mode; b.want = null; b.x = null;
         if (mode === 'bottom') { s.hud.subtitle(b.who, this.#sub(b), b.live); s.hud.subLine = b.line; b.sub = true; } else if (b.sub) { if (s.hud.subLine === b.line) s.hud.subTimer = 0.01; b.sub = false; }
-        b.name.hidden = mode !== 'edge' || !b.who;
-        if (mode === 'edge' || b.wide) { b.wide = mode === 'edge'; b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; if (b.mood === 'furious') this.#measure(b); }
+        b.name.hidden = !b.who || b.dots || !!b.small; // 名字、號碼一律寫：好幾個人擠在窗口的時候，光看尾巴分不出來是誰在講
+        if (!b.name.hidden || b.wide) { b.wide = mode === 'edge'; b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; if (b.mood === 'furious') this.#measure(b); }
       }
       const rim = b.mood === 'furious' ? 11 : 5, box = (x, y) => ({ x: x - rim, y: y - rim, w: b.w + rim * 2, h: b.h + rim * 2 }), clash = (x, y) => shown.some((r) => hit(box(x, y), r));
       if (at && clash(at.x, at.y)) at = b.live > 0 && !b.stop ? this.#dodge(b, at, shown, taken, box, H) : null; // 兩個人同時講話才挪位子；講完的、被打斷的直接讓
@@ -183,7 +184,7 @@ export class Bubbles {
       b.el.style.transform = `translate3d(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px,0)`;
       b.el.style.visibility = '';
       shown.push(box(b.x, b.y)); taken.push(box(at.x, at.y), { x: b.x - 5, y: b.y - 5, w: b.w + 10, h: b.h + TAIL + 8 }); soft.push(taken.at(-1));
-      b.tail.style.transform = `translate(${at.tx.toFixed(1)}px,${at.ty.toFixed(1)}px) rotate(${at.r.toFixed(2)}rad)`;
+      b.tail.style.visibility = b.back ? 'hidden' : ''; b.tail.style.transform = `translate(${at.tx.toFixed(1)}px,${at.ty.toFixed(1)}px) rotate(${at.r.toFixed(2)}rad)`;
     }
   }
 

@@ -17,6 +17,7 @@ import { Acts, beside, INSIDE, way } from './rage-acts.js';
 import { RAGE, STAFF_SAY } from './rage-lines.js';
 import { TalkDown } from './talkdown.js';
 import { SOFTEN } from './talk-lines.js';
+import { bizOf } from './events.js';
 import { faceTo } from './stage.js';
 import { Front } from './front.js';
 
@@ -104,6 +105,7 @@ export class Rage {
     let r = c.rage; const first = !r;
     r ??= this.#start(c, hard ? 2 : 1); r.hits++; r.hitT = this.time;
     if (r.mode === 'exit') return true;
+    if (r.mode === 'listen') { r.mode = 'stew'; r.next = 0.3; } // 都要講和了你又丟他
     if (r.mode === 'warn') { this.talk.end(); r.mode = 'stew'; r.prov = true; r.next = 0.3; } // 他還在撂話你就丟他：不用談了
     if ((r.mode === 'war' || r.in) && !r.climb && !r.jump && (r.took = (r.took ?? 0) + (hard ? 2 : 1)) >= (ENOUGH[r.type] ?? QUIT)) { this.#exit(r, 'beaten'); return true; } // 丟夠多下，他一定會退
     if (r.hits >= (r.cap === 'out' ? 2 : 3) && r.cap !== 'war') { r.cap = 'war'; if (r.mode === 'out') r.mode = 'stew'; }
@@ -166,17 +168,24 @@ export class Rage {
   }
   // 賴太久了，要有個了斷：阿龍請走，或自己罵完走
   #settle(r) {
+    const c = r.c;
     if (r.settled) { if (this.time - r.settled > 14) this.#exit(r, 'tired'); return; } // 阿龍半路被別的事叫走
-    r.settled = this.time; const g = this.s.guard, free = !this.r.guardBusy && !g.dead && !this.r.mayhem.bodies?.busy?.(g) && !this.law && !this.s.police?.chasing;
+    r.settled = this.time;
+    if (r.mode === 'out' && !this.s.bossAway) { // 站了這麼久沒人理他：告狀。不是一站出來就告，先給你機會跟他講
+      r.p.setAction('angry_point'); const n = this.#boss('客人告狀', '不好意思，我會好好講他……', undefined, () => { if (c.rage === r && r.mode === 'out') this.#exit(r, 'grudge'); });
+      this.s.ledger.complaint('當場向襄理告狀，全程錄影', { who: this.#name(c), via: '當場' }); if (n) return;
+    }
+    const g = this.s.guard, free = !this.r.guardBusy && !g.dead && !this.r.mayhem.bodies?.busy?.(g) && !this.law && !this.s.police?.chasing;
     if (free && Math.random() < 0.5) return this.#guard(r);
     this.#exit(r, r.did > 1 ? 'grudge' : 'tired');
   }
   // 你主動開口（按 E／點他）：賴著的一定有得講。講好聽的他就算了，嗆他他就衝進來，什麼都不講就回去繼續瞪你
   speak(c) {
-    const r = c?.rage; if (!r || r.mode === 'exit' || this.talk.r) return !!r;
+    const r = c?.rage; if (!r || /exit|listen/.test(r.mode) || this.talk.r) return !!r;
     if (r.mode === 'war' || r.climb || r.jump || r.swing || r.c.pos.z > INSIDE) { this.#yell(r, 'face', { hit: true }); return true; }
     this.r.greet?.pause?.(); const was = r.mode; r.acts.stop(); if (!this.talk.start(r)) { this.#yell(r, 'stew', { hit: true }); return true; }
-    Object.assign(r, { asked: was, mode: 'warn', warnT: 0, poseT: 0, talking: true, settled: 0, loiter: 0 }); c.path = []; this.star = r;
+    Object.assign(r, { asked: was, mode: 'warn', warnT: 0, poseT: 0, talking: true, settled: 0, loiter: Math.min(r.loiter ?? 0, STAY - 5), outT: Math.min(r.outT ?? 0, STAY - 5) }); c.path = []; // 講完他還是會走，不會因為你一直找他講話就賴一整天
+     this.star = r;
     c.face(Math.atan2(this.s.player.pos.x - c.pos.x, this.s.player.pos.z - c.pos.z)); r.p.setAction('hands_hips'); r.p.setExpression('angry'); return true;
   }
   // 你把大廳鬧起來了：本來就一肚子火的人跟著發作。要你先亂丟才會有，好好辦業務遇不到
@@ -291,6 +300,7 @@ export class Rage {
     if (r.mode === 'warn') return this.#warning(r, dt);
     if (r.mode === 'war') return this.#fight(r, dt);
     if (r.mode === 'out') return this.#outside(r, dt);
+    if (r.mode === 'listen') return; // 站著等襄理過來跟他講
     if (r !== this.star && this.star) { // 有人正在大聲鬧
       if (!(r.prov || r.hits || r.mate || this.only) || !(this.star.mode === 'war' || this.star.lvl >= 3)) return this.#queue(r, dt);
       if (r.lvl === 2 && (r.next -= dt) <= 0) this.#to(r, 3); // 你惹的：不在旁邊拍桌，直接跟著衝
@@ -370,7 +380,6 @@ export class Rage {
     r.next = rnd(4, 6); const n = r.did++;
     if (this.star && this.star !== r) { p.setExpression('smug'); p.setAction(pick(['film', 'film', 'arms_crossed'])); return; } // 有人在大聲鬧：安靜錄影
     if (n % 4 === 0) { p.setAction('film'); this.#yell(r, 'film'); }
-    else if (n === 1 && !s.bossAway) { p.setAction('angry_point'); this.#boss('客人告狀', '不好意思，我會好好講他……'); s.ledger.complaint('當場向襄理告狀，全程錄影', { who: this.#name(c), via: '當場' }); }
     else { p.setAction(pick(['angry_point', 'scold', 'arms_crossed'])); this.#yell(r, 'desk', { spice: 1 }); }
   }
 
@@ -571,7 +580,7 @@ export class Rage {
     if (r.limit > 70) return this.#exit(r, 'tired');
     r.limit += 6;
   }
-  #boss(why, line) { return this.r.bossComes(why, line); }
+  #boss(why, line, after, met) { return this.r.bossComes(why, line, after, met); } // met：他走到、講完那一句
   // 你真的挨打了：阿龍馬上過來。被打倒了就等 #ending
   #rescue(r) { const g = this.s.guard; if (r.c.rage !== r || r.mode !== 'war' || this.law || this.s.police?.chasing || this.s.police?.job?.right /* 你按了警鈴，員警在路上：交給他們，不然員警進門時人正被阿龍架著走，還說「人咧？」 */ ) return;
     if (this.r.guardBusy || this.r.mayhem.bodies?.busy?.(g)) { if (!g.dead) this.r.later(1.2, () => this.#rescue(r)); return; } // 正在扶紅龍、送別人出去：忙完就來，不能這一聲就算了
@@ -593,15 +602,22 @@ export class Rage {
     if (asked && out === 'silent') { r.mode = asked; r.next = 2.5; return; } // 是你叫他的，又不講話：他繼續瞪你
     if (asked && out === 'rude') { r.cap = 'war'; r.warned = true; this.#to(r, 3); }
     if (out === 'rude') { r.prov = true; this.s.ledger.log('talk_rude', `${this.#name(c)} 說要衝進來，你還嗆他`, { who: this.#name(c) }); }
-    if (out === 'nice' || out === 'boss') this.#calm(r, out);
+    if (out === 'nice' || out === 'boss') this.#calm(r, out, asked);
   }
-  #calm(r, how) {
-    const { c, p } = r, s = this.s, name = this.#name(c), svc = s.svc?.customer === c ? s.svc : null, came = how === 'boss' && this.#boss('客人說要衝進櫃檯', pick(['不好意思不好意思，我來處理……', '不好意思，我會好好講他……']));
+  // 聽得進去了。asked：他本來只是站在旁邊鬧，是你先開口的。
+  // 好好講 → 還在等號碼的坐回去等，已經站出來的自己走；請襄理 → 他站著等，襄理真的走到、賠完不是，他才走
+  #calm(r, how, asked = null) {
+    const { c, p } = r, s = this.s, name = this.#name(c), svc = s.svc?.customer === c ? s.svc : null, line = pick(['不好意思不好意思，我來處理……', '不好意思，我會好好講他……']), keep = svc || c.state === 'waiting';
+    let told = false; const alive = () => !c.dead && s.crowd.list.includes(c), bye = (go) => { if (told || !alive()) return; told = true; this.r.say(p, name, pick([...SOFTEN[keep ? 'win' : 'off'], ...(!keep && /繳/.test(bizOf(c.event)) ? SOFTEN.pay : [])]), { speaker: c.voice, tier: 'A', force: true, cut: true }); go?.(); };
+    const came = how === 'boss' && this.#boss(asked ? '客人在窗口旁邊鬧' : '客人說要衝進櫃檯', line, undefined, () => (r.mode === 'listen' ? r.heard?.() : bye()));
+    if (how === 'boss' && !came && !s.bossAway) this.r.say(s.boss, '林襄理', line, { interrupt: false }); // 他走不開：至少在辦公室門口喊一聲
     this.stats.calm = (this.stats.calm ?? 0) + 1; c.calmed = true; p.setAction('arms_crossed'); p.setExpression('bored');
-    s.ledger.log('calm_down', came ? `${name} 本來要衝進櫃檯，你請襄理出來，他就消氣了` : `${name} 本來要衝進櫃檯，被你好好講到坐回去`, { who: name, help: `把要衝進櫃檯的 ${name} 勸下來` });
-    this.r.later(came ? 3.2 : 0.4, () => { if (!c.dead && s.crowd.list.includes(c)) this.r.say(p, name, pick(SOFTEN[svc ? 'win' : 'off']), { speaker: c.voice, tier: 'A', force: true, cut: true }); }); // 你講完他一定要回一句，叫號廣播讓開
-    if (svc) { svc.patience = Math.max(svc.patience, 0.75); svc.warned = 0; return this.#drop(r, 'calm'); }
-    this.#exit(r, 'calm');
+    { const was = asked ? '在窗口旁邊鬧' : '本來要衝進櫃檯'; s.ledger.log('calm_down', came ? `${name} ${was}，你請襄理出來，他就消氣了` : `${name} ${was}，被你好好講到${keep ? '坐回去' : '自己走了'}`, { who: name, help: asked ? `把在窗口旁邊鬧的 ${name} 勸下來` : `把要衝進櫃檯的 ${name} 勸下來` }); }
+    if (!came) this.r.later(0.4, () => bye()); else this.r.later(12, () => (r.mode === 'listen' ? r.heard?.() : bye())); // 你講完他一定要回一句，叫號廣播讓開；襄理半路被叫走就不等了
+    if (svc) { svc.patience = Math.max(svc.patience, 0.75); svc.warned = 0; }
+    if (keep) return this.#drop(r, 'calm');
+    if (!came) return this.#exit(r, 'calm');
+    r.mode = 'listen'; r.heard = () => bye(() => { r.heard = null; this.r.later(1.6, () => { if (r.mode === 'listen' && c.rage === r) this.#exit(r, 'calm'); }); });
   }
   // 阿龍跑進來把人架出去
   #guard(r) {

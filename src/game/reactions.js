@@ -10,6 +10,7 @@ import { WINDOWS_X } from '../scene/branch.js';
 import { Stage, act, faceTo } from './stage.js';
 import { whoIs } from './who.js';
 import { huff } from './first-words.js';
+import { bizOf } from './events.js';
 import { OBJ, OBJ_NAME, HIT, HURT, ROAST, REJECT, CAUGHT, DM, STAFF, ARRIVAL, LINES } from './reaction-tables.js';
 
 export { OBJ_NAME, HIT };
@@ -190,6 +191,7 @@ export class Reactions {
   // 一格反應：動詞＋一句話＋事件簿
   #verb(cell, c, { atWindow = this.#atWindow(c), kind = 'ticket', proj = null } = {}) {
     const p = c.person, name = this.#name(c), s = this.s;
+    if (/繳。/.test(cell.say) && !/繳/.test(bizOf(c.event))) cell = { ...cell, say: '不用了。我換一家。' }; // 他不是來繳費的
     if (cell.say?.includes('{o}')) cell = { ...cell, say: this.#fill(cell.say, c, kind) }; // 台詞裡的東西照實際丟的講
     const spice = c.hits ? Math.min(3, 1 + c.hits) : 0; // 真的被你丟到才會罵出來，越丟罵越重
     const say = (text = cell.say, d = 0.7) => this.#later(d, () => this.#say(p, name, text, { hit: true, spice, chance: 0.5, mood: spice ? 'furious' : undefined }));
@@ -233,7 +235,7 @@ export class Reactions {
         break;
       case 'selfie':
         act(p, 'film', 'phone'); p.setExpression('happy'); c.filming = true;
-        this.ledger.log('filmed', `${name} 把額頭上的章拍下來發限動`, { who: name });
+        this.ledger.log('filmed', `${name} 把額頭上的章拍下來發限動`, { who: name, stamp: true });
         this.#afterFilmed();
         say(); log(); rest(5);
         break;
@@ -461,7 +463,7 @@ export class Reactions {
     const again = c.hurt > 1 || cls === 'heavy';
     p.setExpression('crying'); act(p, again ? 'cower' : h.act, 'stunned');
     this.#later(0.7, () => this.#say(p, name, own ?? h.say[Math.min(c.hurt - 1, h.say.length - 1)]));
-    this.ledger.log('react', h.log.replace('{n}', name), { who: name, verb: 'hurt', boss: 2 });
+    this.ledger.log('react', h.log.replace('{n}', name), { who: name, verb: 'hurt', boss: 2, cry: /哭/.test(h.log), bad: /哭/.test(h.log) }); // bad：日報寫紅字
     this.#bystanders(c.pos, c, h.by);
     this.#guardComes(c.pos, true);
     s.audio.play('crowd_boo');
@@ -479,7 +481,7 @@ export class Reactions {
   hurtPerson(person, name, at, grandma = true) {
     person.setExpression('crying'); act(person, 'cower', 'beg');
     this.ledger.log('hurt', `用東西丟中${name}`, { who: name });
-    this.ledger.log('react', `${name}哭了，旁邊的人圍過來`, { who: name, verb: 'hurt', boss: 2 });
+    this.ledger.log('react', `${name}哭了，旁邊的人圍過來`, { who: name, verb: 'hurt', boss: 2, bad: true, cry: true });
     this.s.witness('hurt', at, { radius: 9 });
     this.#later(0.7, () => this.#say(person, name, pickOne((grandma ? HURT.elder : HURT.teary).say)));
     this.#bystanders(at, null);
@@ -612,7 +614,7 @@ export class Reactions {
     const name = this.#name(c);
     c.person.setExpression('furious');
     this.#say(c.person, name, pickOne(LINES.informRun));
-    this.ledger.log('react', `${name} 去告狀的路上又被你丟，邊跑邊喊警衛`, { who: name, verb: 'informRun' });
+    this.ledger.log('react', `${name} 去告狀的路上又被你丟，邊跑邊喊警衛`, { who: name, verb: 'informRun', bad: true });
     if (this.informer?.c === c) this.informer.hit = true;
     else this.informer = { c, near: 0, toBoss: false, hit: true };
     c.person.lookAt(null);
@@ -726,7 +728,7 @@ export class Reactions {
   }
 
   // 襄理出來鞠躬賠罪（客人告狀、上面打電話、警察來）
-  #bossComes(why = '', line = '不好意思不好意思，我來處理……', after = '（小聲）你等一下給我進來。') {
+  #bossComes(why = '', line = '不好意思不好意思，我來處理……', after = '（小聲）你等一下給我進來。', met = null) { // met：他走到窗口、賠完不是的那一刻
     const s = this.s;
     if (s.bossAway) return false; // 請假：沒有人出來賠罪，這一段直接略過
     if (s.bossState !== 'office' || !s.bossWalker || s.bossBusy || s.police?.chasing) return false; // 警察在追你：他躲在辦公室
@@ -737,12 +739,13 @@ export class Reactions {
       s.bossWalker.yaw = Math.PI;
       s.boss.setExpression('forced_smile'); act(s.boss, 'bow', 'beg');
       this.#say(s.boss, '林襄理', line, { interrupt: false });
+      if (met) this.#later(2.4, met);
       this.#later(2.8, () => { s.boss.setAction('idle'); s.boss.setExpression('angry'); s.boss.lookAt(s.camera.position); if (after) this.#say(s.boss, '林襄理', after, { interrupt: false }); });
       this.#later(5.2, () => { s.boss.lookAt(null); this.k.bossReturn(0); });
     }, 'idle');
     return true;
   }
-  bossComes(why, line, after) { return this.#bossComes(why, line, after); }
+  bossComes(why, line, after, met) { return this.#bossComes(why, line, after, met); }
 
   // 客人把東西丟回來
   #throwBack(person) {
@@ -942,7 +945,7 @@ export class Reactions {
     const fragile = this.isFragileCust(c) || !!c.event?.kind; // 好人不會一到窗口就算帳、抱怨
     const rule = ARRIVAL.find((r) => (!fragile || ['saw_hurt', 'saw_throw', 'saw_yelled', 'saw_kind', 'saw_away'].includes(r.id)) && r.when(c, this));
     if (!rule) return null;
-    this.ledger.log('arrive_' + rule.id, rule.log.replace('{n}', name), { who: name });
+    this.ledger.log('arrive_' + rule.id, rule.log.replace('{n}', name), { who: name, ...(rule.nice ? { nice: true } : {}) });
     if (rule.face) p.setExpression(rule.face);
     if (rule.far) { // 站遠一點，不肯靠近櫃檯
       const spot = this.s.branch.anchors.custSpot;

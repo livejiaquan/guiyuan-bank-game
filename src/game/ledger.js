@@ -33,8 +33,8 @@ export class Ledger {
   on(fn) { this.listeners.push(fn); }
 
   // 一件真的客訴。via：'當場'、'0800'、'意見表'、'爆料'、'報警'
-  complaint(text, { who = '', via = '當場' } = {}) {
-    const c = { min: this.now, text, who, via };
+  complaint(text, { who = '', via = '當場', ...tag } = {}) {
+    const c = { min: this.now, text, who, via, ...tag };
     this.complaints.push(c);
     this.log('complaint', `${who ? who + ' ' : ''}${via === '當場' ? '當場客訴' : '透過' + via + '客訴'}：${text}`, { who, via });
     return c;

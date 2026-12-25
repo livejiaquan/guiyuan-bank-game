@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { whoIs } from './who.js';
 import { makeLunchBento, makeMicrowave, makeCrackers, makeStomachMeds, makeBentoBox } from './props.js';
 import { fmtClock } from './ledger.js';
+import { bizOf } from './events.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -365,7 +366,7 @@ export class Lunch {
       c.person.setAction('idle'); c.person.setAction(it.kind === 'hot' ? 'slam_counter' : 'tap_counter');
     }
     if (it.t > (away ? 26 : 21)) {
-      s.talk.say(c, pickOne(L.giveUp[it.kind]), { ttl: 5 });
+      s.talk.say(c, pickOne(L.giveUp[it.kind].filter((x) => !/繳/.test(x) || /繳/.test(bizOf(c.event)))), { ttl: 5 }); // 不是來繳費的不會說「去別家繳」
       if (it.kind === 'hot') {
         const pp = s.peipei;
         if (pp?.present && !pp.busy && pp.mood === 'warm') {

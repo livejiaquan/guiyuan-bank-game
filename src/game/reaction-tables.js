@@ -325,8 +325,8 @@ export const ARRIVAL = [
   { id: 'saw_police', when: (c) => c.saw?.police, line: ['剛剛警察來是在查什麼？跟你有關嗎？'], log: '{n} 問警察剛剛來幹嘛' },
   { id: 'saw_away', when: (c) => (c.saw?.away ?? 0) >= 1, line: ['你們是不是都在後面聊天？我看你走掉好幾次。', '終於有人了。'], face: 'bored', hurry: 0.8, log: '{n} 一到窗口就唸你剛剛人不在' },
   { id: 'saw_eat', when: (c) => c.saw?.eat, line: ['便當好吃嗎？我在外面等你吃完欸。'], face: 'bored', log: '{n} 問你便當好不好吃' },
-  { id: 'saw_yelled', when: (c) => c.saw?.yelled, line: ['剛剛那個人很誇張齁，辛苦了。', '你們這行也不好做。'], face: 'happy', calm: 1.25, log: '{n} 看到你剛剛被罵，講話特別客氣' },
-  { id: 'saw_kind', when: (c) => c.saw?.help, line: ['剛剛看你出去幫忙，人不錯耶。'], face: 'happy', calm: 1.25, log: '{n} 說看到你剛剛出去幫忙' },
+  { id: 'saw_yelled', when: (c) => c.saw?.yelled, line: ['剛剛那個人很誇張齁，辛苦了。', '你們這行也不好做。'], face: 'happy', calm: 1.25, log: '{n} 看到你剛剛被罵，講話特別客氣', nice: true },
+  { id: 'saw_kind', when: (c) => c.saw?.help, line: ['剛剛看你出去幫忙，人不錯耶。'], face: 'happy', calm: 1.25, log: '{n} 說看到你剛剛出去幫忙', nice: true },
 ];
 
 export const LINES = {
