@@ -124,5 +124,5 @@ const G = {
 };
 const t0 = Date.now(), jobs = Object.keys(G).filter((k) => !only || only.includes(k)), queue = [...jobs];
 const lane = async () => { for (let k; (k = queue.shift());) { const page = await open(), run = (f) => page.evaluate(f); try { await G[k](run, page); } catch (e) { check(k + ' 整組', false, e.message.slice(0, 400)); } check(k + '：沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close(); } };
-await Promise.all([0, 1, 2].map(lane)); await browser.close();
+await Promise.all(Array.from({ length: +(process.env.JOBS ?? 3) }, lane)); await browser.close();
 console.log(`${ok} 通過、${bad} 沒過，${((Date.now() - t0) / 1000).toFixed(0)} 秒`); process.exit(bad ? 1 : 0);

@@ -98,7 +98,9 @@ export class Bubbles {
   started(line) { const b = this.list.find((x) => x.line === line); if (b) { b.live = b.len = line.seconds; b.left = Math.max(1.8, line.seconds + 0.9); b.age = 0; } }
 
   // 被打斷：框很快收掉
-  cut(line) { const b = this.list.find((x) => x.line === line); if (!b) return; b.left = Math.min(b.left, b.vol ? 0.7 : 0.35); b.stop = true; if (b.vol && b.n < b.text.length) b.now.textContent += '—'; }
+  cut(line) { const b = this.list.find((x) => x.line === line); if (!b) return;
+    if (b.mode === null) { b.el.remove(); this.list = this.list.filter((x) => x !== b); return; } // 還沒開口就被打斷：框還沒出來，不要現在才閃一下
+    b.left = Math.min(b.left, b.vol ? 0.7 : 0.35); b.stop = true; if (b.vol && b.n < b.text.length) b.now.textContent += '—'; }
 
   #blocks() {
     this.blocks = BLOCKS.map((id) => document.getElementById(id)?.getBoundingClientRect()).filter((r) => r?.width).map((r) => ({ x: r.x - 4, y: r.y - 4, w: r.width + 8, h: r.height + 8 }));

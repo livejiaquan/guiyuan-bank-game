@@ -1,6 +1,7 @@
 // 日常量測：一班裡面來了哪些客人、連續幾位在生氣、奧客發作幾次、珮珮姐開口幾次和幫了幾次忙。
 // 玩法和虛擬時鐘跟 tools/pacing-report.mjs 同一套（同一個種子、同一種玩家），只看遊戲狀態，所以改版前後可以直接比。
-// node tools/daily-report.mjs [url] [--runs 12] [--jobs 2] [--json 存檔] [--from 舊的存檔（不重跑，只重算）] [--query absurd=none]
+// node tools/daily-report.mjs [url] [--runs 12] [--jobs 2] [--json 存檔] [--from 舊的存檔（不重跑，只重算）] [--query absurd=none] [--check]
+// --check：奧客要兇（邊辦邊鬧每班發作 13 次以上；發作到第 4 級 45% 上下，誤差正負 4 個百分點，41% 以上算過），不到就算沒過。站出來替好人出頭的不算奧客。
 import fs from 'node:fs';
 import { run, launch } from './pacing-report.mjs';
 import { toneOf } from './peipei-tone.mjs';
@@ -56,7 +57,7 @@ export function summary(D) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const args = process.argv.slice(2), opt = (k, d = null) => { const i = args.indexOf(k); return i < 0 ? d : args.splice(i, 2)[1]; };
+  const args = process.argv.slice(2).filter((a) => a !== '--check'), check = process.argv.includes('--check'), opt = (k, d = null) => { const i = args.indexOf(k); return i < 0 ? d : args.splice(i, 2)[1]; };
   const runs = +opt('--runs', 12), first = +opt('--first', 1), jobs = +opt('--jobs', 2), json = opt('--json'), from = opt('--from'), query = opt('--query', ''), base = args[0] ?? 'http://localhost:5173/';
   let rs = [];
   if (from) rs = from.split(',').flatMap((f) => JSON.parse(fs.readFileSync(f, 'utf8')));
@@ -69,5 +70,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   const D = rs.map(daily), T = { 全部: summary(D), 正常辦: summary(D.filter((d) => d.mode === 'calm')), 邊辦邊鬧: summary(D.filter((d) => d.mode === 'wild')) }, cols = Object.keys(T);
   console.log(`\n| 項目 | ${cols.join(' | ')} |\n|---|${cols.map(() => '---').join('|')}|`); for (const k of Object.keys(T.全部)) console.log(`| ${k} | ${cols.map((c) => T[c][k]).join(' | ')} |`);
+  if (check) {
+    const wild = D.filter((d) => d.mode === 'wild'), per = avg(wild.map((d) => d.rage)), all = D.reduce((n, d) => n + d.rage, 0), four = D.reduce((n, d) => n + d.rage4, 0), nice = D.reduce((n, d) => n + d.niceRage, 0), errs = D.reduce((n, d) => n + d.errors.length, 0);
+    for (const [ok, text] of [[per >= 13, `奧客：邊辦邊鬧每班發作 ${per.toFixed(1)} 次（要 13）`], [four / all >= 0.41, `奧客：發作到第 4 級 ${(four / all * 100).toFixed(1)}%（${four}/${all}，要 41% 以上）`], [!errs, `頁面錯誤 ${errs}`]]) { console.log(`${ok ? '✓' : '✗'} ${text}`); if (!ok) process.exitCode = 1; }
+    console.log(`另外算：站出來替好人出頭的 ${nice} 次，${D.length} 局`);
+  }
   const un = [...new Set(D.flatMap((d) => d.unknown))]; if (un.length) console.log(`珮珮姐沒分類的句子 ${un.length} 句：\n  ${un.join('\n  ')}`);
 }

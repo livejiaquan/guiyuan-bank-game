@@ -1,13 +1,13 @@
 // 聲音和字有沒有對上：不快轉，照真的時間演，每一句都量「聲音幾時真的出來、字幾時出來、字幾時打完、聲音幾時講完、有沒有被切掉」。
-// node tools/sync-test.mjs [vite 網址]   COND=normal,fps15,slowmo,slownet,pause,hide   ONLY=baby,shift,chase,bail,rage,mess   SHARD=1/3（拆幾份平行跑）   JOBS=6   OUT=檔名.json   VERBOSE=1
-//   normal 46 段對手戲全部＋上班、追捕、保釋過場、奧客發作、亂玩；其他條件每種抽 10 段對手戲（各條件抽的不一樣）＋同樣那五種
+// node tools/sync-test.mjs [vite 網址]   COND=normal,fps15,slowmo,slownet,pause,hide   ONLY=baby,shift,chase,bail,rage,mess,cut   SHARD=1/3（拆幾份平行跑）   JOBS=6   OUT=檔名.json   VERBOSE=1
+//   normal 46 段對手戲全部＋上班、追捕、保釋過場、奧客發作、亂玩、開口前就被打斷（cut）；其他條件每種抽 10 段對手戲（各條件抽的不一樣）＋同樣那六種
 // 標準：字開始和聲音開始差 ≤0.15 秒，字打完和聲音講完差 ≤0.3 秒；除了被打斷，沒有一句無聲、被切尾、有聲音沒有字。
 // 字的時間是畫面上真的看得到的那一格；聲音的時間是那一格錄音真的播到第幾秒（音訊時鐘減輸出延遲），跟錄音裡第一個、最後一個人聲的位置比。
 // 不用牆上的時鐘：機器很忙的時候，瀏覽器播聲音本身也會慢下來。
 import { chromium } from 'playwright-core';
 import fs from 'fs';
 const url = process.argv[2] ?? 'http://127.0.0.1:5391/', E = process.env, T0 = Date.now(), JOBS = +(E.JOBS ?? 6);
-const SCENES = fs.readdirSync(new URL('../src/data/scenes', import.meta.url)).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)), PLAY = ['shift', 'chase', 'bail', 'rage', 'mess'];
+const SCENES = fs.readdirSync(new URL('../src/data/scenes', import.meta.url)).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)), PLAY = ['shift', 'chase', 'bail', 'rage', 'mess', 'cut'];
 const CONDS = ['normal', 'fps15', 'slowmo', 'slownet', 'pause', 'hide'], START = 0.15, DONE = 0.3;
 let jobs = [];
 for (const c of E.COND?.split(',') ?? CONDS) { const k = CONDS.indexOf(c); for (const id of [...PLAY, ...(k ? SCENES.filter((_, i) => i % 5 === (k - 1) % 5) : SCENES)]) jobs.push([c, id]); }
@@ -32,6 +32,7 @@ function install({ cond, id }) {
       const x = buf.getChannelData(0), w = Math.round(buf.sampleRate * 0.02), e = []; let pk = 0;
       for (let i = 0; i + w < x.length; i += w) { let q = 0; for (let k = 0; k < w; k += 4) q = Math.max(q, Math.abs(x[i + k])); e.push(q); pk = Math.max(pk, q); }
       r.dur = buf.duration; r.on = e.findIndex((q) => q > pk * 0.06) * 0.02; r.off = (e.length - [...e].reverse().findIndex((q) => q > pk * 0.06)) * 0.02; r.peak = pk; r.src = c.src; r.at = c.at; r.lag = g.audio.ctx.outputLatency || 0; if (g.audio.ctx.state !== 'running') r.held = true;
+      if (id === 'cut') { o.lead = r.on = 1; setTimeout(() => d.cutOff(o), 500); } // 當作錄音前面有 1 秒空白，0.5 秒就被打斷：框不能閃出來
     };
     const n = play(o); r.text ??= o.text; r.key = o.key; return n;
   };
@@ -80,6 +81,7 @@ function install({ cond, id }) {
     if (t.pick) t.look = t.pick[+(!!(s.svc?.flaw || s.svc?.verdict) === Math.random() < 0.8)]; /* 要自己決定的那一步：八成選對 */ if (t.look) { const x = t.look.x - P.pos.x, z = t.look.z - P.pos.z; P.yaw = Math.atan2(-x, -z); P.pitch = Math.atan2(t.look.y - 1.62, Math.max(0.05, Math.hypot(x, z))); }
     setTimeout(() => { const h = s.hover?.id; P.onAction('use'); if (h === 'counter_machine' || h === 'cash') P.onAction('useRelease'); }, 120);
   }, 900);
+  if (id === 'cut') { let k = 0; setInterval(() => { if (shut() || d.cur) return; d.heard.clear(); const c = s.crowd.list.filter((q) => q.state === 'waiting' && !q.dead), who = k % 3 ? c[k % Math.max(1, c.length)] : null; v.say({ group: 'cust_angry', index: k++ % 3, speaker: 'm', name: who ? '客人' : '珮珮姐', person: who?.person ?? s.coworker, tier: 'A' }); }, 700); }
   if (id === 'chase') s.police.pursue(2, '測試');
   if (id === 'bail') { s.police.pursue(2, '測試'); }
 }
@@ -101,7 +103,7 @@ async function run([cond, id]) {
     if (cond === 'slownet') { const c = await ctx.newCDPSession(page); await c.send('Network.enable'); await c.send('Network.emulateNetworkConditions', { offline: false, latency: 400, downloadThroughput: 1e5, uploadThroughput: 1e5 }); }
     await page.evaluate(install, { cond, id });
     if (scene) await page.evaluate((id) => { const s = __game.shift, go = () => s.playScene(id, { place: true }).then((r) => { if (r === 'busy') setTimeout(go, 500); else window.__out = r; }); go(); }, id);
-    const end = Date.now() + 1000 * +(E.SEC ?? (scene ? (cond === 'slowmo' ? 150 : 110) : cond === 'normal' ? 80 : 60)); let done = 0;
+    const end = Date.now() + 1000 * +(E.SEC ?? (id === 'cut' ? 20 : scene ? (cond === 'slowmo' ? 150 : 110) : cond === 'normal' ? 80 : 60)); let done = 0;
     while (Date.now() < end) { await page.waitForTimeout(500); if (await page.evaluate((id) => (id === 'bail' ? !!(window.__was ||= !!__game.shift.bail) && !__game.shift.bail : window.__out !== undefined || __game.shift.phase === 'ended'), id)) { if (++done > 4) break; } }
     const r = await page.evaluate(() => ({ out: window.__out, fps: window.__F.n / (performance.now() / 1000 - window.__F.t0), lost: __game.shift.director.stats.lost, R: window.__R.filter((r) => r.closed).map(({ o, src, ...r }) => r) }));
     all.push({ cond, id, ...r }); if (scene && r.out === undefined) errors.push(`${cond}/${id}：時間到了還沒演完`);

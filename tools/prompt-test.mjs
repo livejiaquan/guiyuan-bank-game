@@ -2,7 +2,7 @@
 //   Esc 關得掉「怎麼玩」；窗口有人時按一下叫號只提醒，再按才算；詐騙案的便利貼、黃圈、Q 跟工作單指同一步；
 //   有選項可以選的時候，拿著武器也不會有按鍵壓在上面；有人要衝進來、讓你用說的勸他時，數字鍵只管選項；找 1 元看得到線索；
 //   手機直式：廣播那一條不蓋到點得到的東西、便利貼和別人的泡泡，唸完就收
-// node tools/prompt-test.mjs [vite 網址]
+// node tools/prompt-test.mjs [vite 網址]　ONLY=pc,phone,廣播,零錢袋360（名字開頭）
 import { chromium } from 'playwright-core';
 const base = process.argv.slice(2).find((a) => /^http/.test(a)) ?? 'http://127.0.0.1:5173/', t0 = Date.now();
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -68,11 +68,14 @@ async function phone() {
   await t.ctx.close();
 }
 // 手機直式：他一邊辦、廣播一邊響（叫號、珮珮姐叫 2 號、你自己按廣播）。每一步遊戲自己帶的角度，加上你自己低頭看桌面
-async function announce(width, height) {
+const COINS = 'N03'; // 換零錢的飲料店店員
+// bag：客人拎一袋硬幣來換零錢，袋子由好幾個零件組成，要算整袋的大小
+async function announce(width, height, bag = false) {
   const t = await open({ ...PHONE, viewport: { width, height } }, '?shot=play&absurd=none&quality=low&greet=off'), { ev } = t, rows = [];
-  await ev(() => { const v = T.serve(['id', 'computer', 'stamp', 'give']); v.patienceMax = 1e6; T.go(3); });
+  await ev((id) => { const s = window.__game.shift; let v; if (id) { s.debugArch(null, { id }); T.go(3.3); s.react.greet?.end?.(); v = s.svc; v.steps = ['id', 'computer', 'stamp', 'give']; v.stepIndex = 0; v.flaw = null; v.flawState = 'none'; } else v = T.serve(['id', 'computer', 'stamp', 'give']); v.patienceMax = 1e6; T.go(3); }, bag ? COINS : null);
+  if (bag && !(await ev(() => !!window.__game.shift.svc?.items.coinbag))) check(`${width}×${height}：客人有帶零錢袋來`, false, COINS);
   const CALL = '來賓 A112 號，請到 3 號櫃檯', LONG = '各位來賓，領一千塊跟補摺不用抽號碼牌，左手邊的自動櫃員機不用等。';
-  for (const [name, step, text, down] of [['證件', 0, CALL], ['鍵盤', 1, CALL], ['印章', 2, CALL], ['交還', 3, CALL], ['鍵盤長句', 1, LONG], ['印章長句', 2, LONG], ['低頭', 2, CALL, -0.6], ['低頭長句', 2, LONG, -0.6], ['很低頭', 2, CALL, -0.85]]) {
+  for (const [name, step, text, down] of [['證件', 0, CALL], ['鍵盤', 1, CALL], ['印章', 2, CALL], ['交還', 3, CALL], ['鍵盤長句', 1, LONG], ['印章長句', 2, LONG], ['低頭', 2, CALL, -0.6], ['低頭長句', 2, LONG, -0.6], ['很低頭', 2, CALL, -0.85]].filter(([n]) => !bag || /鍵盤|低頭長句|印章長句/.test(n))) {
     rows.push({ name, down, ...await ev(([step, text, down, name]) => {
       const g = window.__game, s = g.shift, P = g.player, v = s.svc, V = s.director.pack.view, R = { shown: 0, frames: 0, things: 0, over: 0, eats: 0, late: 0, id: [] };
       const look = () => { if (down) { P.guideT = P.gazeT = 0; P.yaw = 0; P.pitch = down; } };
@@ -85,17 +88,20 @@ async function announce(width, height) {
         const q = b.el.getBoundingClientRect(); /* 不量 box：它有彈出動畫，會縮小 */ R.at = [q.left, q.top, q.right, q.bottom].map(Math.round);
         g.scene.updateMatrixWorld(); const far = s.ray.far; s.ray.far = 2.5; // 真的從框裡面每一格射出去，看點不點得到東西
         for (let x = q.left + 2; x < q.right; x += 12) for (let y = q.top + 2; y < q.bottom; y += 8) { s.ray.setFromCamera({ x: (x / innerWidth) * 2 - 1, y: 1 - (y / innerHeight) * 2 }, g.camera);
-          let o = s.ray.intersectObjects([...s.branch.interact, ...s.dynamic], true)[0]?.object; while (o && !o.userData.interact) o = o.parent; if (o) { R.things++; if (!R.id.includes(o.userData.interact.id)) R.id.push(o.userData.interact.id); } }
+          const h = s.ray.intersectObjects([...s.branch.interact, ...s.dynamic], true)[0]; let o = h?.object; while (o && !o.userData.interact) o = o.parent;
+          if (o) { s.ray.far = h.distance - 0.02; const shut = s.ray.intersectObjects(g.scene.children, true).some((q) => { if (q.object.material?.transparent) return false; for (let p = q.object; p; p = p.parent) if (!p.visible || p === o) return false; return true; }); s.ray.far = 2.5; if (shut) o = null; } // 被電腦螢幕之類的擋住，本來就看不到
+          if (o) { R.things++; if (!R.id.includes(o.userData.interact.id)) R.id.push(o.userData.interact.id); } }
         s.ray.far = far; if (document.elementFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2)?.closest('#bubbles')) R.eats++;
         for (const e of [document.getElementById('goal'), ...V.list.filter((x) => x !== b && x.el.style.visibility !== 'hidden').map((x) => x.el)]) { const p = e.getBoundingClientRect(); if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 3 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 3) R.over++; }
       }); return R; }, [step, text, down, name]) });
   }
-  const say = (f, L = rows) => L.map((r) => `${r.name} ${f(r)}`).join('；'), sit = rows.filter((r) => !(r.down < -0.8));
-  check(`${width}×${height}：廣播唸的時候看得到那一條`, sit.every((r) => r.frames > 10 && r.shown >= r.frames * 0.9), say((r) => `${r.shown}/${r.frames} 格 ${JSON.stringify(r.at)}`)); // 「很低頭」整個畫面都是桌面，沒位子就不寫
-  check(`${width}×${height}：　不蓋到點得到的東西，也不擋點擊`, rows.every((r) => !r.things && !r.eats), say((r) => (r.things ? `蓋到 ${r.id}` : '沒有')));
-  check(`${width}×${height}：　不疊到便利貼和別人的泡泡，唸完 0.5 秒內收掉`, rows.every((r) => !r.over && r.late <= 0.5), say((r) => `疊到 ${r.over} 格、${r.late} 秒`));
+  const at = `${width}×${height}${bag ? '（櫃檯上有零錢袋）' : ''}`, say = (f, L = rows) => L.map((r) => `${r.name} ${f(r)}`).join('；'), sit = rows.filter((r) => !(r.down < -0.8));
+  check(`${at}：廣播唸的時候看得到那一條`, sit.every((r) => r.frames > 10 && r.shown >= r.frames * 0.9), say((r) => `${r.shown}/${r.frames} 格 ${JSON.stringify(r.at)}`)); // 「很低頭」整個畫面都是桌面，沒位子就不寫
+  check(`${at}：　不蓋到點得到的東西，也不擋點擊`, rows.every((r) => !r.things && !r.eats), say((r) => (r.things ? `蓋到 ${r.id}` : '沒有')));
+  check(`${at}：　不疊到便利貼和別人的泡泡，唸完 0.5 秒內收掉`, rows.every((r) => !r.over && r.late <= 0.5), say((r) => `疊到 ${r.over} 格、${r.late} 秒`));
   await t.ctx.close();
 }
-for (const r of await Promise.allSettled([pc(), phone(), announce(390, 844), announce(360, 640), announce(412, 915)])) if (r.status === 'rejected') check('跑到一半壞了', false, String(r.reason?.stack ?? r.reason).slice(0, 500));
+const V3 = [[360, 640], [390, 844], [412, 915]], JOBS = Object.entries({ pc, phone, ...Object.fromEntries(V3.flatMap(([w, h]) => [[`廣播${w}`, () => announce(w, h)], [`零錢袋${w}`, () => announce(w, h, true)]])) }).filter(([k]) => !process.env.ONLY || process.env.ONLY.split(',').some((x) => k.startsWith(x)));
+await Promise.all([0, 1].map(async () => { while (JOBS.length) { const [k, f] = JOBS.shift(); await f().catch((e) => check(`${k} 跑到一半壞了`, false, String(e?.stack ?? e).slice(0, 500))); } })); // 同時最多兩頁
 check('沒有錯誤', !errors.length, [...new Set(errors)].slice(0, 3).join(' | '));
 console.log(`${n - bad}/${n} 通過，${((Date.now() - t0) / 1000).toFixed(0)} 秒`); await browser.close(); process.exit(bad ? 1 : 0);
