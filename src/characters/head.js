@@ -161,8 +161,11 @@ function addHair(plain, pivot, look) {
     part.userData.piece = 'under';
     return part;
   };
+  // 珮珮姐的頭髮也掛在自己的骨頭上：額頭被蓋章的時候瀏海往後推（person.js 的 stampFace）
+  const loose = kind === 'coworker' && !hat ? pivot.add(new THREE.Object3D()).children.at(-1) : null;
+  pivot.userData.hair = hat ?? loose;
   // 假髮：整頂頭髮是戴上去的，底下是地中海
-  const mesh = wig ? wear : plain;
+  const mesh = wig ? wear : loose ? (_, ...args) => plain(loose, ...args) : plain;
   if (wig) {
     hat.scale.set(1.05, 1.02, 1.05);
     addFringe(under, pivot, look.hairColor);

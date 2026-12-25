@@ -786,7 +786,7 @@ export class Shift {
     if (this.react.mayhem.act?.(a)) return; // 手上拿著防身用品：F／紅色大鍵是用它；東西正飛回來的時候一樣是接（mayhem/weapons.js）
     if (a === 'throw') return this.react.mayhem.catches?.parry() || this.#throw(); // 有人正把東西丟回來：這一下是接（mayhem/catch.js）
     if (a === 'quick:call' && this.phase === 'audit') { // 不想找了：不用乾等時間跑完
-      if (!this.coin) return;
+      if (!this.coin || this.react.pranks.deal?.on) return; // 襄理正蹲著撿：等他一下
       if (this.skipT > performance.now()) { this.auditT = 0; return; }
       this.skipT = performance.now() + 5000; this.hud.toast(`不找了就要留下來翻傳票。${this.isTouch ? '再按一次「不找了」' : '再按一次 1'}就算了`, '', 4600); return;
     }
@@ -816,7 +816,7 @@ export class Shift {
   get away() { const d = this.branch.anchors.playerSpot; return Math.hypot(this.player.pos.x - d.x, this.player.pos.z - d.z) > 1.5 || this.#outside(); }
 
   #labelFor(h) {
-    const st = this.step, held = this.held?.kind, prank = this.react.pranks?.label(h); if (prank) return prank; // 章蓋同事、假髮、分東西、金庫門（pranks.js）
+    const st = this.step, held = this.held?.kind, prank = this.react.pranks?.label(h); if (prank || prank === '') return prank || null; // 章蓋同事、假髮、分東西、金庫門（pranks.js）
     switch (h.id) {
       case 'customer': {
         if (held === 'stamp' || held === 'reject_stamp') return '往他額頭蓋【退件】！';
@@ -1755,6 +1755,7 @@ export class Shift {
     const where = this.coin.spot.where;
     this.audio.play('coin_single');
     this.s.cashNote = fromPeipei ? '珮珮姐早上借的，討回來了' : this.coin.note ?? `在${where}找到了`;
+    if (this.coin.deal) this.s.cashDiff = 0; // 襄理給你的那一塊補上了：帳是平的
     this.ledger.log('cash_found', fromPeipei ? '帳差的 100 元是珮珮姐早上借去買便當的' : this.coin.log ?? `差的 1 元在${where}`);
     if (fromPeipei) {
       this.coworkerWalker.path = [];

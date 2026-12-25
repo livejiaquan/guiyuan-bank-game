@@ -19,7 +19,7 @@ export function factRows(f) {
   if (f.scams) rows.push(['攔下', `${f.scams} 筆沒有被騙走`, [], false]);
   rows.push(['客訴', f.complaints.length ? `${f.complaints.length} 件` : '沒有', gripes(f.complaints), f.complaints.length > 0]);
   const cash = f.cashDiff == null ? '還沒軋帳' : f.cashDiff === 0 ? '帳平' : `差 ${f.cashDiff} 元`;
-  rows.push(['軋帳', cash, [f.cashDiff ? f.cashNote : '', ...f.auditNotes].filter(Boolean), f.cashLost]);
+  rows.push(['軋帳', cash, [f.cashDiff || /襄理/.test(f.cashNote) ? f.cashNote : '', ...f.auditNotes].filter(Boolean), f.cashLost]);
   rows.push(['協銷', `${f.perf} / 3`, [], false]);
   rows.push(['襄理', f.bossAway ? '今天請假' : f.bossTalks ? `走出來 ${f.bossTalks} 次` : '沒為了你走出辦公室', [], f.bossTalks >= 3]);
   // 紅字只留給「來找你」的那幾次：陪客人防詐騙、巡簽、處理別人都不是你的錯
@@ -140,7 +140,8 @@ export function sections(f, n = 6) {
   const nice = all.map((t) => ({ t, w: niceWeight(t) })).filter((x) => x.w).sort((a, b) => (!!helpTag(a.t) - !!helpTag(b.t)) || b.w - a.w || a.t.min - b.t.min).filter((x, i) => i < 2 || x.w >= 7).map((x) => x.t); // 小事最多兩件；劇情、送東西、幫你擋的全部列
   const say = (t) => (t.help ? t.help : t.kind === 'scene' && t.who && !t.text.includes(t.who) ? `${t.who}：${t.text}` : t.text) + late(t); // 對手戲的紀錄是公文腔，前面補上是誰
   const help = all.filter((t) => helpTag(t) && !nice.includes(t)).map((t) => ({ ...t, tag: helpTag(t), text: say(t) }));
-  const left = all.filter((t) => !nice.includes(t) && !helpTag(t));
+  const paid = all.some((t) => t.kind === 'boss_coin'); // 襄理撿給你了：那一句已經講完，不再列「帳差 1 元」
+  const left = all.filter((t) => !nice.includes(t) && !helpTag(t) && !(paid && /^cash_(diff|found)$/.test(t.kind)));
   const rank = (list, w) => list.map((t, i) => ({ t, i, w: w(t) })).filter((x) => x.w > 10).sort((a, b) => b.w - a.w || a.i - b.i);
   // 你做的：一定要列的先放，其他同一種最多兩筆，照荒唐程度由上往下
   const mine = rank(left.filter((t) => !happened(t)), (t) => Math.max(t.down ? 105 : t.paired ? 95 : 0, spice(t.kind))), must = mine.filter((x) => x.w >= MUST), kinds = {};

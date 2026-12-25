@@ -69,6 +69,7 @@ function play(o = {}) {
     bite: () => L.log('bento_bite', '吃了一口便當'),
     lost: () => { s.cashDiff = 1; s.cashNote = '沒找到'; L.log('cash_lost', '差的 1 元到下班都沒找到'); },
     found: () => { s.cashDiff = 1; s.cashNote = '在垃圾桶裡找到了'; L.log('cash_found', '差的 1 元在垃圾桶裡'); },
+    coin: () => { s.cashDiff = 0; s.cashNote = '襄理從地上撿到的'; L.log('cash_diff', '軋帳，帳差 1 元'); L.log('boss_coin', '帳差一塊，林襄理蹲下去，手摸著地板左右看了一下，「撿到」一塊錢給你，帳平了', { who: '林襄理' }); L.log('cash_found', '帳差的 1 元，林襄理說是在地上撿到的。那一塊很新'); },
   };
   for (const [k, c] of Object.entries(o.do ?? {})) for (let i = 0; i < c; i++) { step(); does[k](); }
   for (const x of o.scenes ?? []) { step(); put(x); }
@@ -119,6 +120,7 @@ function audit(name, { f, key, story, forced }) {
   if (factRows(f).flat(2).some((x) => /用了 0 下| 0 位$|undefined|NaN/.test(String(x)))) fail(name, '表格的數字不對');
   if (niceLine(f, nice).some((t) => !t)) fail(name, '「今天對你好的人」是空的');
   const row = Object.fromEntries(factRows(f).map((r) => [r[0], r]));
+  if (f.timeline.some((t) => t.kind === 'boss_coin') && (row.軋帳[1] !== '帳平' || row.軋帳[3] || !row.軋帳[2].includes('襄理從地上撿到的') || /還差|差的? ?\d+ 元/.test(memoText(f) + story + row.軋帳.flat().join('') + [...top, ...also, ...rest].map((t) => t.text).join('')))) fail(name, '襄理給過那一塊錢，帳卻還差', `${row.軋帳.flat().join('｜')}　${memoText(f)}`);
   if (row.辦完[1] !== `${f.served} 位` || (f.served && !servedLine(f).includes(`${f.served} 位`)) || (f.served && !memoText(f).startsWith(`${f.served} 個客人`))) fail(name, '已辦人數不一致');
   if (row.警察[3] !== f.cops.you > 0) fail(name, '警察那格的紅字不對', JSON.stringify(f.cops));
   if (!f.cops.you && top.concat(rest).some((t) => t.kind === 'police_visit' && isOops(t))) fail(name, '警察為了別的事來卻是紅字');
@@ -169,6 +171,8 @@ const CASES = [
   ['協銷沒到、襄理不爽', D({ serve: 13, scam: 2 }, { bossMood: 20 }), 'fund'],
   ['零客訴辦十四位', D({ serve: 14, gift: 1 }), 'legend'],
   ['零客訴、攔兩筆、帳有找到', D({ serve: 12, scam: 2, found: 1 }), 'legend'],
+  ['零客訴、攔兩筆、襄理撿一塊錢給你', D({ serve: 12, scam: 2, coin: 1 }), 'legend'],
+  ['一個都沒辦、襄理撿一塊錢給你', D({ coin: 1 }), 'normal'],
   ['襄理請假、零客訴', D({ serve: 15 }, { chill: true }), 'legend'],
   ['平淡的一班', D({ serve: 9, patrol: 1 }), 'normal'],
   ['什麼都沒發生', D({ serve: 8 }), 'normal'],
@@ -215,9 +219,10 @@ for (let i = 0; i < N; i++) {
     hit: wild ? r(4, 25) : mid ? r(0, 9) : 0, down: wild ? r(0, 5) : mid ? p(0.4) : 0, cry: wild ? p(0.3) : 0, film: wild ? p(0.35) + p(0.2) : mid ? p(0.2) : 0, viral: wild ? p(0.08) : 0, stamp: mid ? p(0.1) : 0,
     kill: wild ? r(0, 6) : mid ? p(0.12) : 0, shoot: wild ? r(0, 4) : 0, cop_gun: wild ? p(0.4) : 0, cop_you: wild ? r(0, 2) : mid ? p(0.2) : 0, cop_other: p(0.15), cop_late: p(0.1), patrol: p(0.3), raid: wild ? r(0, 3) : p(0.3),
     complain: wild ? r(0, 4) : mid ? p(0.5) : p(0.2), gate: p(0.08), gate_early: wild ? p(0.3) : 0, staff: wild ? p(0.2) : 0, cop_down: wild ? p(0.2) : 0, boba: p(0.1), letgo: p(0.1), goat: p(0.15), alarm: p(0.1), gate_auto: p(0.3) + p(0.2), bite: r(0, 3), lost: p(0.08), found: p(0.4) };
-  if (x.lost) x.found = 0; const j = chill ? 0 : wild ? p(0.45) + p(0.15) : mid ? p(0.05) : 0; if (chill) x.room = wild ? p(0.4) : 0; else x.arrest = j;
+  if (x.lost) x.found = 0; const luck = !x.lost && !x.found && p(0.3), j = chill ? 0 : wild ? p(0.45) + p(0.15) : mid ? p(0.05) : 0; if (chill) x.room = wild ? p(0.4) : 0; else x.arrest = j;
   x.boss = chill ? 0 : Math.min(4, x.complain + (wild ? 1 : 0));
   const forced = j >= 2 ? 'arrested' : R() < 0.03 ? 'quit' : x.boss >= 4 && R() < 0.7 ? 'fired' : undefined;
+  if (luck && !forced) x.coin = 1;
   const q = play({ do: x, scenes: Array.from({ length: r(0, 3) }, () => ENDS[r(0, ENDS.length - 1)]), chill, forced, perf: r(0, 3), bossMood: r(15, 70), min: forced ? r(850, 935) : 930 }); runs[how].push(q.key); audit(`隨機 ${i}（${how}）`, q);
 }
 for (const [k, l] of Object.entries(runs)) console.log(`隨機 ${l.length} 班（${k}）：${tally(l)}`);

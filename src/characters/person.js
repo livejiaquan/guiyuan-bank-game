@@ -300,7 +300,7 @@ class Person {
     this._parts.showPiece(this._body, 'under', false);
     this._parts.showPiece(this._body, 'headwear', true);
     // 假髮自己戴回去會歪一點
-    if (this._look.headwear === 'wig') this._parts.loosePiece('headwear').bone.rotation.set(0.05, 0.4, -0.13);
+    if (this._look.headwear === 'wig') (this._hairWas?.[1] ?? this._parts.loosePiece('headwear').bone.rotation).set(0.05, 0.4, -0.13); // 額頭有章：先不蓋住
     return true;
   }
 
@@ -371,19 +371,29 @@ class Person {
   // 走路風格的名字（motion.js 的 GAITS）
   get gait() { return this._look.gait ?? 'normal'; }
 
-  // big：蓋一個大的，整個額頭都是（隔著瀏海也看得到字）
+  // big：蓋一個大的橫方框，整個額頭都是；瀏海（假髮）被推到後面，字才不會被頭髮、眼鏡擋住
   stampFace(text = '退件', color = '#d9141a', big = false) {
     if (this._disposed) return;
     if (this._stamps.length === 3) this._disposeStamp(this._stamps.shift());
     const index = this._stampIndex++;
     const slot = index % 3;
-    const material = makeStampMaterial(String(text), color, index);
+    const material = makeStampMaterial(String(text), color, index, big);
     const masked = this._look.accessories.has('mask');
-    const patch = big ? facePatch([0, -0.012, 0.014][slot], [0.062, 0.056, 0.066][slot], 0.112, 0.1, [0.16, -0.22, 0.05][slot], 0.027 + slot * 0.002) : facePatch([-0.037, 0.037, 0][slot], [0.045, 0.035, masked ? 0.063 : -0.066][slot],
+    const patch = big ? facePatch([0, -0.006, 0.007][slot], [0.073, 0.075, 0.071][slot], 0.114, 0.062, [0.07, -0.11, 0.02][slot], 0.004 + slot * 0.001) : facePatch([-0.037, 0.037, 0][slot], [0.045, 0.035, masked ? 0.063 : -0.066][slot],
       0.061, 0.057, [0.24, -0.29, 0.13][slot], 0.006 + slot * 0.001);
     const stamp = this._parts.mesh(this._model.head, patch, material, 0, 0, 0, 1, 1, 1);
     stamp.castShadow = this._castShadow;
+    stamp.userData.big = big;
     this._stamps.push(stamp);
+    if (big) this._pushHair(true);
+  }
+
+  // 頭髮往後推，露出額頭；擦掉的時候順手撥回來
+  _pushHair(on) {
+    const hair = this._model.head.userData.hair;
+    if (!hair || !on === !this._hairWas) return;
+    if (on) { this._hairWas = [hair.position.clone(), hair.rotation.clone()]; hair.rotation.set(-0.72, 0, 0); hair.position.set(0, 0.014, -0.006); }
+    else { hair.position.copy(this._hairWas[0]); hair.rotation.copy(this._hairWas[1]); this._hairWas = null; }
   }
 
   _disposeStamp(stamp) {
@@ -397,6 +407,7 @@ class Person {
     for (const stamp of this._stamps) this._disposeStamp(stamp);
     this._stamps.length = 0;
     this._stampIndex = 0;
+    this._pushHair(false);
   }
 
   getHeadPosition(target = new THREE.Vector3()) {

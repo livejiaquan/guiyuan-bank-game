@@ -43,7 +43,7 @@ export class Pranks {
   label(h) {
     const s = this.s, k = s.held?.kind; if (s.sceneplay?.on) return null;
     if (h.id === 'boss' && s.phase === 'audit' && this.deal && !this.deal.on) return '跟襄理說差 1 元';
-    if (h.id === 'boss' && this.deal?.on) return '等他一下';
+    if (h.id === 'boss' && this.deal?.on) return ''; // 他正在撿：不要有字蓋在臉上，上面那一條已經寫「等他一下」
     if (h.id === 'vault_door') return this.pushes > 2 ? '再推一次金庫門' : '推推看金庫門';
     if (h.id === 'wig') return `撿起${this.#floor(h.obj)?.name ?? '假髮'}`;
     if (h.id === 'shredder') return k === 'wig' ? `把${this.wig?.name ?? '假髮'}送進碎紙機` : k === 'dm' ? '把 DM 碎掉' : '碎紙機';
@@ -279,13 +279,14 @@ export class Pranks {
     return { mesh: g, glint, ping: 1e9, deal: true, goal: '差一塊錢。去找林襄理', spot: { where: '襄理腳邊' }, hint: '珮珮姐傳訊息：「差一塊喔。……去問襄理啦。」', note: '襄理從地上撿到的', log: '帳差的 1 元，林襄理說是在地上撿到的。那一塊很新' };
   }
   #findCoin() {
-    const s = this.s, b = s.boss, D = this.deal, g = b.group.position; D.on = true; if (s.coin) s.coin.goal = '等他一下'; this.r.notice?.more?.show?.(b, 5); s.auditT = Math.max(s.auditT, 14); s.bossWalker.path = []; s.bossWalker.yaw = Math.atan2(s.player.pos.x - g.x, s.player.pos.z - g.z); b.setAction('idle');
+    const s = this.s, b = s.boss, D = this.deal, g = b.group.position; D.on = true; if (s.coin) s.coin.goal = '等他一下'; this.r.notice?.more?.show?.(b, 6.5); s.auditT = Math.max(s.auditT, 14); s.bossWalker.path = []; s.bossWalker.yaw = Math.atan2(s.player.pos.x - g.x, s.player.pos.z - g.z); b.setAction('idle');
     const side = (k) => b.lookAt(new THREE.Vector3(g.x + Math.cos(b.group.rotation.y) * k * 3, 1.5, g.z - Math.sin(b.group.rotation.y) * k * 3)), L = (t, f) => this.r.later(t, () => { if (s.phase === 'audit') f(); });
-    L(0.2, () => { b.lookAt(s.camera.position); b.setExpression('neutral'); }); L(1.2, () => side(1)); L(2, () => side(-1)); // 左右看有沒有人
-    L(2.8, () => { b.lookAt(null); b.setAction('pick_up'); }); L(3.7, () => s.audio.play('coin_single', { at: { x: g.x, y: 0.1, z: g.z }, volume: 0.8 }));
-    L(4.4, () => { const c = this.newCoin = makeCoin(); c.scale.setScalar(3); c.traverse((o) => { if (o.material) { o.material = o.material.clone(); o.material.color?.set(0xffdf7a); o.material.emissive?.set(0x6a4c08); } /* 很新的一塊 */ }); s.scene.add(c); this.gifts.push(c); D.hand = c; b.lookAt(s.camera.position); b.setExpression('polite'); b.setAction('idle'); b.setAction('stage_give'); });
-    L(5.7, () => { D.hand?.removeFromParent(); s.player.playHands('grab'); s.audio.play('coin_single'); s.ledger.log('boss_coin', '帳差一塊，林襄理左右看了一下，蹲下去，從地上「撿到」一塊錢給你', { who: '林襄理' }); D.found(); });
-    L(6.3, () => { b.setAction('nice_nod'); b.lookAt(null); });
+    L(0.2, () => { b.lookAt(s.camera.position); b.setExpression('neutral'); }); L(1, () => side(1)); L(1.5, () => side(-1)); // 先瞄一下有沒有人
+    L(2, () => { b.lookAt(null); b.setAction('stage_coin'); }); // 蹲到底、手摸著地板，左右再看一眼才撿
+    L(4.8, () => { s.audio.play('coin_single', { at: { x: g.x, y: 0.1, z: g.z }, volume: 0.8 }); const c = this.newCoin = makeCoin(); c.scale.setScalar(3); c.traverse((o) => { if (o.material) { o.material = o.material.clone(); o.material.color?.set(0xffdf7a); o.material.emissive?.set(0x6a4c08); } /* 很新的一塊 */ }); s.scene.add(c); this.gifts.push(c); D.hand = c; });
+    L(5.9, () => { b.lookAt(s.camera.position); b.setExpression('polite'); b.setAction('idle'); b.setAction('stage_give'); });
+    L(7.1, () => { D.hand?.removeFromParent(); s.player.playHands('grab'); s.audio.play('coin_single'); s.ledger.log('boss_coin', '帳差一塊，林襄理蹲下去，手摸著地板左右看了一下，「撿到」一塊錢給你，帳平了', { who: '林襄理' }); D.found(); });
+    L(7.7, () => { b.setAction('nice_nod'); b.lookAt(null); });
   }
 
   // ---------- 塞 DM：看得到那張紙去了哪裡 ----------
