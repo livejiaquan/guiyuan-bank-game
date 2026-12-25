@@ -106,11 +106,11 @@ async function again(page) {
 // 看出問題：第一次教、之後不講答案；判錯他會回來；詐騙要跟他說話拖到警察進門
 async function judge(page) {
   const r = await page.evaluate(async () => {
-    const out = {}, at = async (s, id) => { s.debugArch(null, { id }); await T.go(2); s.svc.stepIndex = s.svc.steps.indexOf('stamp'); }; localStorage.removeItem('guiyuan.taught'); let s = await T.fresh(); s.s.served = 1; await at(s, 'N01'); T.flaw(s, 'form', 'digits');
+    const out = {}, at = async (s, id) => { s.debugArch(null, { id }); await T.go(2); s.svc.stepIndex = s.svc.steps.indexOf('stamp'); }; localStorage.removeItem('guiyuan.taught'); let s = await T.fresh(); s.s.served = 2; /* 前兩位手把手帶，第三位起才放手 */ await at(s, 'N01'); T.flaw(s, 'form', 'digits');
     await T.go(0.3); const g0 = T.goal(); T.use(s, 'form'); await T.go(2.2); out.first = { goal: g0, state: s.svc.flawState, after: T.goal() };
-    s = await T.fresh(); s.s.served = 1; await at(s, 'N01'); T.flaw(s, 'form', 'sum'); await T.go(0.3); const a = [T.goal()]; T.use(s, 'form'); await T.go(3); a.push(T.goal()); out.second = { state: s.svc.flawState, goals: a };
+    s = await T.fresh(); s.s.served = 2; await at(s, 'N01'); T.flaw(s, 'form', 'sum'); await T.go(0.3); const a = [T.goal()]; T.use(s, 'form'); await T.go(3); a.push(T.goal()); out.second = { state: s.svc.flawState, goals: a };
     s.deck.paper.drop(s); T.stamp(s, 'stamp'); await T.go(0.5); out.quiet = [...document.querySelectorAll('.toast, .pop')].map((x) => x.textContent).filter((t) => /沒看出來|塗改|瑕疵|異常|帳務/.test(t)); const wrong = s.svc.fault.wrong, who = s.svc.customer.number, seed = s.svc.customer.born.seed; s.svc.stepIndex = s.svc.steps.length - 1; T.use(s, 'customer'); if (s.svc) { s.svc.stepIndex = 99; s.svc.waitPolice = false; } await T.go(60, () => T.led(s, /^flaw_back/).length); const b = s.crowd.list.find((x) => x.number === who && x.event.back); out.missed = { wrong, led: T.led(s, /^flaw/), back: !!b && b.born.seed === seed, open: b?.event.open };
-    s = await T.fresh(); s.s.served = 1; await at(s, 'N01'); s.svc.flaw = null; await T.go(0.3); const c = [T.goal()]; T.use(s, 'form'); await T.go(3); c.push(T.goal()); out.clean = c; return out;
+    s = await T.fresh(); s.s.served = 2; await at(s, 'N01'); s.svc.flaw = null; await T.go(0.3); const c = [T.goal()]; T.use(s, 'form'); await T.go(3); c.push(T.goal()); out.clean = c; return out;
   }).catch((e) => ({ err: String(e.message).slice(0, 500) }));
   if (r.err) return check('看出問題跑完', false, r.err);
   check('第一次遇到有問題的單子：拿起來看，也不會先告訴你答案', r.first.state === 'hidden' && !/退件章|寫錯|不對/.test(r.first.after), r.first);

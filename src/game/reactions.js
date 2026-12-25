@@ -269,13 +269,13 @@ export class Reactions {
         act(p, cell.photo ? 'film' : 'write', 'phone'); p.setExpression('neutral');
         say(cell.say, 1.0); rest(5); log();
         s.audio.play(cell.photo ? 'phone_notify' : 'pen_scribble', { at: this.#head(p), volume: 0.5 });
-        if (cell.call0800) this.#call0800(c, cell.call0800);
+        if (cell.call0800) this.#call0800(c, cell.call0800, cell.gripe);
         if (cell.slipLater) this.#slipLater(c, cell.slipLater, '櫃員朝客戶丟東西，有記錄時間');
         break;
       case 'watch': // 看錶，冷冷一句
         act(p, 'check_watch', 'arms_crossed'); p.setExpression('bored');
         say(cell.say, 1.1); rest(5); log();
-        if (cell.call0800) this.#call0800(c, cell.call0800);
+        if (cell.call0800) this.#call0800(c, cell.call0800, cell.gripe);
         break;
       case 'callMgr': // 直接打給經理，襄理跑出來鞠躬
         p.setAction('phone'); p.setExpression('angry');
@@ -395,9 +395,9 @@ export class Reactions {
   }
 
   // 過幾分鐘（遊戲時間）客服專線的客訴才進來
-  #call0800(c, [a, b]) {
+  #call0800(c, [a, b], gripe = '櫃員朝客戶丟東西，態度惡劣') {
     const name = this.#name(c);
-    this.ledger.later(rnd(a, b), () => this.ledger.complaint('櫃員朝客戶丟東西，態度惡劣', { who: name, via: '0800' }), 'call0800');
+    this.ledger.later(rnd(a, b), () => this.ledger.complaint(gripe, { who: name, via: '0800' }), 'call0800');
   }
 
   #slipLater(c, [a, b], text) {
@@ -1036,7 +1036,7 @@ export class Reactions {
       ? (arch === 'grandma' ? REJECT.grandma : { v: 'pocket', say: '……對不起，我再寫一張。', log: '{n} 沒說什麼，默默拿了一張新的單子重寫' })
       : REJECT[arch] ?? REJECT.uncle;
     this.#verb(cell, c, { atWindow: true, kind: 'ticket' }); this.rage?.add(c);
-    if (!['leave', 'ignore', 'tidy', 'pocket'].includes(cell.v)) this.ledger.later(rnd(4, 7), () => this.ledger.complaint('單據填寫無誤卻被退件', { who: name, via: '意見表' }), 'reject_slip');
+    if (!cell.call0800 && !['leave', 'ignore', 'tidy', 'pocket'].includes(cell.v)) this.ledger.later(rnd(4, 7), () => this.ledger.complaint('單據填寫無誤卻被退件', { who: name, via: '意見表' }), 'reject_slip');
     return cell.v;
   }
 

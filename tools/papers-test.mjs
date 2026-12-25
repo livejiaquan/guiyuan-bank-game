@@ -1,13 +1,14 @@
 // 證件、單子、螢幕、存摺是不是同一個人：真的叫客人到窗口，照玩家看得到的東西一格一格比。
-//   node tools/papers-test.mjs <網址> [--only=match,faults,desk,scam,memory] [--seed=1] [--people=100]
+//   node tools/papers-test.mjs <網址> [--only=match,faults,desk,scam,weight,memory] [--seed=1] [--people=100]
 //   match  一班 15 位，照遊戲自己的抽法叫人：外型和證件 0 筆矛盾、同一班 0 筆重名、沒瑕疵的 0 筆誤判、有瑕疵的剛好錯一個地方
 //   faults 每一種瑕疵：蓋章以前不講、退件之後講得出是哪裡、有圈起來、他有反應；核准的話當場講沒看出來。好單子蓋退件：他當場開口、可以補救
 //   desk   兩顆章中間按 E、常客每班同名、對手戲接著辦的業務、偽鈔只在客人拿現金進來的業務、換班清乾淨、台詞說的錢帳戶裡有
 //   scam   「這筆要讓他辦嗎？」：兩個選項看得到、按得到；放著不選他不會走、點他本人不會替你選；選了什麼日報寫得出來；協銷不會自己跳
+//   weight 判斷有重量：蓋章前字條不洩漏答案；放行詐騙之後 165 來電、本人（阿嬤是女兒）回來；錯退有後續；日報列出放行了哪一筆
 //   memory 連玩五班，貼圖、幾何、JS 記憶體有沒有一直長
 import { launch, openGame, reporter, args } from './play-kit.mjs';
 const { opt, base } = args();
-const ONLY = (typeof opt.only === 'string' ? opt.only : 'match,faults,desk,scam,memory').split(','), SEED = +(opt.seed ?? 1), PEOPLE = +(opt.people ?? 100), R = reporter(), browser = await launch();
+const ONLY = (typeof opt.only === 'string' ? opt.only : 'match,faults,desk,scam,weight,memory').split(','), SEED = +(opt.seed ?? 1), PEOPLE = +(opt.people ?? 100), R = reporter(), browser = await launch();
 const url = base.endsWith('/') ? base : `${base}/`;
 
 // 玩家會比的東西，寫成一張清單。回傳哪幾格對不起來（空的就是可以核准）
@@ -46,12 +47,12 @@ const done = async (G, name) => { const e = await G.page.evaluate(() => K.errors
 
 const parts = {
   async match() {
-    const G = await open(), out = { n: 0, flawed: 0, shifts: 0, kinds: {}, wrong: [], look: [], dup: [], miss: [], money: [], book: [], people: {} };
+    const G = await open(), out = { names: new Set(), nos: new Set(), bals: new Set(), n: 0, flawed: 0, shifts: 0, kinds: {}, wrong: [], look: [], dup: [], miss: [], money: [], book: [], people: {} };
     while (out.n < PEOPLE) {
       const r = await G.page.evaluate(async ([want, first]) => {
-        if (!first) { await K.fresh(); K.calm(); } const s = K.s, F = s.deck.paper, rows = [], names = new Map(); s.nextArrival = 1e6; s.s.served = 1;
+        if (!first) { await K.fresh(); K.calm(); } const s = K.s, F = s.deck.paper, rows = [], names = new Map(); s.nextArrival = 1e6;
         for (let i = 0; i < want; i++) {
-          s.crowd.arrive(s.deck.draw({ late: i / want > 0.6, at: i / want })); s.debugCall({ safe: false }); const v = s.svc; if (!v) { rows.push({ none: true }); continue; }
+          s.s.served = i; s.crowd.arrive(s.deck.draw({ late: i / want > 0.6, at: i / want })); s.debugCall({ safe: false }); const v = s.svc; if (!v) { rows.push({ none: true }); continue; }
           K.s.beforeRender(K.g.renderer); const c = v.customer, p = v.who, me = CK.see(c), row = { id: v.event.id, ev: v.event.who, arch: c.born.archetype, name: p?.name, fault: v.fault?.id ?? null };
           if (!p) { rows.push({ ...row, look: '沒有身分資料' }); continue; }
           const look = [], age = 115 - p.year, card = v.docs.card, seen = v.docs.seen, L = c.person._look;
@@ -64,19 +65,19 @@ const parts = {
           const bal = v.acct.balance, has = CK.num(bal), out_ = /提|匯|繳|購/.test(v.event.biz ?? '') ? CK.num(v.event.amount) : 0, said = s.deck.book.spoken(v.event), pages = F.pagesOf(p, bal, v.event.who);
           const money = v.verdict || v.acct.brokeBully ? '' : has && has < Math.max(out_, said) ? `餘額 ${bal}，要 ${Math.max(out_, said)}` : '';
           const book = pages.at(-1).bal !== has || pages.some((q) => q.bal < 0) || pages.some((q, k) => k && pages[k - 1].bal + q.in - q.out !== q.bal) ? JSON.stringify(pages) : '';
-          rows.push({ ...row, look: look.join('、'), bad: CK.desk(), dup: names.has(p.name) ? `${p.name}（${names.get(p.name)}、${v.event.who}）` : '', money, book, reg: !!v.event.reg, year: p.year }); names.set(p.name, v.event.who);
+          rows.push({ ...row, look: look.join('、'), bad: CK.desk(), dup: names.has(p.name) ? `${p.name}（${names.get(p.name)}、${v.event.who}）` : '', money, book, reg: !!v.event.reg, year: p.year, no: p.no, bal }); names.set(p.name, v.event.who);
           s.react.k.endService({}); s.crowd.remove(c); if (i % 5 === 4) await K.run(0.2);
         }
         return rows;
       }, [Math.min(15, PEOPLE - out.n), out.shifts === 0]);
       out.shifts++;
-      for (const x of r) { if (x.none) continue; out.n++; if (x.look) out.look.push(`${x.id} ${x.ev} ${x.name}：${x.look}`); if (x.dup) out.dup.push(x.dup); if (x.money) out.money.push(`${x.id} ${x.ev}：${x.money}`); if (x.book) out.book.push(`${x.id}：${x.book}`);
+      for (const x of r) { if (x.none) continue; out.n++; out.names.add(x.name); out.nos.add(x.no); out.bals.add(x.bal); if (x.look) out.look.push(`${x.id} ${x.ev} ${x.name}：${x.look}`); if (x.dup) out.dup.push(x.dup); if (x.money) out.money.push(`${x.id} ${x.ev}：${x.money}`); if (x.book) out.book.push(`${x.id}：${x.book}`);
         if (x.reg) { const o = out.people[x.id] ??= x.name; if (o !== x.name) out.dup.push(`${x.id} 這一班叫 ${x.name}，上一班叫 ${o}`); }
         if (x.fault) { out.flawed++; out.kinds[x.fault] = (out.kinds[x.fault] ?? 0) + 1; if (x.bad?.length !== 1 || x.bad[0] !== x.fault) out.miss.push(`${x.id} ${x.name}：應該是 ${x.fault}，看到 ${x.bad}`); } else if (x.bad?.length) out.wrong.push(`${x.id} ${x.ev} ${x.name}：${x.bad}`); }
     }
     const say = (l) => `${l.length} 筆${l.length ? '　' + l.slice(0, 4).join('｜') : ''}`;
     console.log(`  ${out.n} 位、${out.shifts} 班、有瑕疵 ${out.flawed} 位 ${JSON.stringify(out.kinds)}`);
-    R.check('外型和證件的矛盾', !out.look.length, say(out.look)); R.check('同一班重名、常客換名字', !out.dup.length, say(out.dup)); R.check('沒瑕疵的誤判', !out.wrong.length, say(out.wrong)); R.check('有瑕疵的剛好錯那一個地方', !out.miss.length, say(out.miss));
+    R.check('姓名、證號、餘額都夠多種（至少 30）', PEOPLE < 60 || [out.names, out.nos, out.bals].every((x) => x.size >= 30), `姓名 ${out.names.size}、證號 ${out.nos.size}、餘額 ${out.bals.size}`); R.check('外型和證件的矛盾', !out.look.length, say(out.look)); R.check('同一班重名、常客換名字', !out.dup.length, say(out.dup)); R.check('沒瑕疵的誤判', !out.wrong.length, say(out.wrong)); R.check('有瑕疵的剛好錯那一個地方', !out.miss.length, say(out.miss));
     R.check('要領的、嘴上說的錢，帳戶裡有', !out.money.length, say(out.money)); R.check('存摺最後一筆＝螢幕餘額，而且一筆一筆加得起來', !out.book.length, say(out.book)); await done(G, '叫人');
   },
   async faults(half = null) {
@@ -154,9 +155,33 @@ const parts = {
     const no = await go(1); R.check(`${name}：選「先擋下來」：打了電話、錢留住、記在事件簿`, no.log.some((t) => /^scam_stopped/.test(t)) && !no.log.some((t) => /^bad_ok/.test(t)) && no.perf === 0, JSON.stringify(no));
     await begin(ids[1] ?? ids[0]); const yes = await go(0); R.check(`${name}：選「讓他辦」：記下來是你核准的`, yes.log.some((t) => /^bad_ok/.test(t)) && !yes.log.some((t) => /^scam_stopped/.test(t)) && yes.perf === 0, JSON.stringify(yes));
     // 等不下去走掉的人：協銷不會跳
-    const left = await pg.evaluate(async () => { const s = K.s; K.empty(); s.debugArch('office'); await K.run(1.5); s.react.greet?.end?.(); const v = s.svc; v.stepIndex = 0; v.patience = 0.02; v.warned = 4; await K.until(() => s.svc !== v, 30); return { gone: s.svc !== v, perf: s.s.perf }; });
+    const left = await pg.evaluate(async () => { const s = K.s; K.empty(); s.debugArch(null, { id: 'N01' }); await K.run(1.5); s.react.greet?.end?.(); const v = s.svc; v.stepIndex = 0; v.patience = 0.02; v.warned = 4; await K.until(() => s.svc !== v, 30); return { gone: s.svc !== v, perf: s.s.perf }; });
     R.check(`${name}：等到走人，協銷不會自己跳`, left.gone && left.perf === 0, JSON.stringify(left));
+    // 下班：日報寫得出兩筆各選了什麼，還有誰等不下去
+    const paper = await pg.evaluate(async () => { K.s.endNow(); for (let i = 0; i < 40 && !document.querySelector('.ending-card'); i++) await K.run(0.2); return [...document.querySelectorAll('.ending-card li span')].map((x) => x.textContent); });
+    const has = (l) => l.log.some((t) => paper.some((q) => q.replace(/^攔下/, '').replace(/(A\d+) \S+/, '$1').includes(t.split('｜')[1].replace(/^A\d+ /, '').slice(0, 12)))); R.check(`${name}：下班日報寫得出擋下來的、讓他辦的、等不下去的`, has(no) && has(yes) && paper.some((t) => /等不到，自己走了/.test(t)), JSON.stringify(paper));
     await done(G, `詐騙那一步（${name}）`);
+  },
+  async weight() {
+    const G = await open({}), pg = G.page;
+    const notes = await pg.evaluate(async () => { const s = K.s, note = () => document.getElementById('goalText').textContent, out = {}, E = s.deck.events;
+      const at = async (id, st, served) => { if (s.look) s.deck.paper.drop(s); if (s.svc) s.react.k.endService({}); K.empty(); s.s.served = served; s.debugArch(null, { id }); await K.run(1.5); s.react.greet?.end?.(); const v = s.svc; v.fault = v.flaw = null; v.stepIndex = v.steps.indexOf(st); K.P.pos.set(0, 0, 1.05); await K.run(0.3); return v; };
+      const walk = async (v) => { const l = [note()]; v.looked = true; await K.run(0.3); l.push(note()); return l; };
+      out.first = await walk(await at('N01', 'stamp', 1)); out.clean = await walk(await at('N01', 'stamp', 2)); { const v = await at('N01', 'stamp', 2); s.debugFault('form', 'someone'); out.flaw = await walk(v); }
+      const lend = E.find((e) => /借他收/.test(e.open ?? '') && (e.steps ?? []).includes('stamp')); out.lend = await walk(await at(lend.id, 'stamp', 2));
+      const scam = E.find((e) => e.cat === '關懷提問與阻詐' && e.arch !== 'grandma'); await at(scam.id, 'phone', 2); s.hover = { id: 'stamp', obj: s.branch.anchors.stamp }; K.P.onAction('use'); await K.run(0.6); out.held = [s.held?.kind, note()]; return out; });
+    R.check('第二位還是帶到底；第三位起，沒問題、有瑕疵、不該辦的，字條一字不差', /核准章/.test(notes.first[1]) && JSON.stringify(notes.clean) === JSON.stringify(notes.flaw) && notes.clean[1] === notes.lend[1] && !/拿【/.test(notes.clean[1]), JSON.stringify(notes));
+    R.check('詐騙那筆拿起核准章：字條不會叫你打電話', notes.held[0] === 'stamp' && !/電話|話機|派出所|165/.test(notes.held[1]), JSON.stringify(notes.held));
+    const back = (gma) => pg.evaluate(async (gma) => { await K.fresh(); K.calm(); const s = K.s; s.nextArrival = 1e6; s.minutes = 14 * 60 + 20; K.empty(); const e = s.deck.events.find((x) => x.cat === '關懷提問與阻詐' && (x.arch === 'grandma') === gma && x.amount); s.tutorialPicked = true; // 不然第一位會被換成教學的那位
+      const c0 = s.crowd.arrive(e); s.debugCall({ safe: false }); await K.run(1.5); s.react.greet?.end?.(); const v = s.svc; v.stepIndex = v.steps.indexOf('phone'); await K.until(() => s.react.halt.on, 4); s.react.halt.pick(0); await K.run(1);
+      const t0 = s.minutes, o = { who: v.who.name, no: c0.number, amt: e.amount, m0: K.toasts.length }; await K.until(() => s.crowd.list.some((x) => x.event.back), 200); const b = s.crowd.list.find((x) => x.event.back); o.after = +(s.minutes - t0).toFixed(1); if (!b) return o;
+      o.back = { who: b.event.who, same: b.born.seed === c0.born.seed && b.number === c0.number, voice: b.voice }; o.toasts = K.toasts.slice(o.m0).map((t) => t.text ?? t); await K.until(() => b.state === 'waiting', 30); const said = s.director.heard; if (s.svc) s.react.k.endService({}); s.crowd.list.filter((x) => x !== b).forEach((x) => s.crowd.remove(x)); s.debugCall({ safe: false }); await K.until(() => s.svc?.arrived, 20); await K.run(2); s.react.greet?.end?.(); await K.run(6);
+      const w = s.svc; o.call = { mine: w?.customer === b, name: w?.who?.name, biz: w?.event.biz, steps: w?.steps.join('>'), verdict: w?.verdict?.id ?? null, note: document.getElementById('goalText').textContent, said: [...said].includes(b.event.open) };
+      const n = s.s.served; for (const id of ['keyboard', 'phone']) { s.hover = { id, obj: null }; K.P.onAction('use'); await K.run(1.2); o[id] = document.getElementById('goalText').textContent; } o.done = s.s.served - n; await K.run(3);
+      document.querySelector('.ending-card')?.remove(); s.endNow(); for (let i = 0; i < 40 && !document.querySelector('.ending-card'); i++) await K.run(0.2); o.row = [...document.querySelectorAll('.rp-facts tr')].map((x) => x.textContent).find((t) => /不該放行/.test(t)); o.errors = K.errors.slice(); return o; }, gma);
+    for (const gma of [false, true]) { const o = await back(gma); R.check(`放行詐騙（${gma ? '阿嬤' : '一般客人'}）：165 來電，十幾分鐘後${gma ? '女兒' : '本人'}回來找你，陪他查、打 165；日報寫哪一筆`, o.after >= 9.5 && o.after <= 15 && (gma ? o.back.who === '阿嬤的女兒' : o.back.same && o.call.name === o.who) && o.call.mine && o.call.verdict === null && o.done === 1 && o.toasts.some((t) => /165 來電/.test(t)) && o.row?.includes(o.who) && o.row.includes(o.amt), JSON.stringify(o)); }
+    const wrong = await pg.evaluate(async () => { const out = []; for (const id of ['N01', 'office']) { await K.fresh(); K.calm(); const s = K.s; s.nextArrival = 1e6; s.s.served = 3; s.minutes = 14 * 60 + 20; K.empty(); s.debugArch(id === 'office' ? id : null, id === 'office' ? {} : { id }); await K.run(1.5); s.react.greet?.end?.(); const v = s.svc; v.fault = v.flaw = null; if (!v.steps.includes('stamp')) v.steps = ['stamp', 'give']; v.stepIndex = v.steps.indexOf('stamp'); await K.run(0.3); s.hover = { id: 'reject_stamp', obj: s.branch.anchors.rejectStamp }; K.P.onAction('use'); await K.run(0.6); s.hover = { id: 'form', obj: v.items.form }; K.P.onAction('use'); await K.run(2); const n = s.ledger.timeline.length; s.react.rage?.clear?.(); await K.until(() => s.ledger.timeline.slice(n).some((e) => /^(reject_note|complaint)$/.test(e.kind) && /單子|單據/.test(e.text)), 110); out.push([id, s.ledger.timeline.slice(n).filter((e) => /^(reject_note|complaint)$/.test(e.kind)).map((e) => e.text)]); } return out; });
+    R.check('錯退好客人：之後有一句後果', wrong.every(([, l]) => l.some((t) => /單子|單據/.test(t))), JSON.stringify(wrong)); await done(G, '判斷的後果');
   },
   async memory() {
     const G = await open(), rows = [], cdp = await G.page.context().newCDPSession(G.page);

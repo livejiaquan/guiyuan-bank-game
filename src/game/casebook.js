@@ -63,6 +63,7 @@ export const CASE = Object.fromEntries(CASES.map(([, c]) => [c.key, c]));
 
 const pick = (arr, key) => { let h = 2166136261; for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619); return arr[(h >>> 0) % arr.length]; };
 export const dollars = (t) => { const m = /([\d,.]+)\s*(萬)?/.exec(t ?? ''); return m ? parseFloat(m[1].replace(/,/g, '')) * (m[2] ? 10000 : 1) : 0; };
+const h32 = (key) => { let h = 2166136261; for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619); return h >>> 0; };
 const comma = (n) => Math.round(n).toLocaleString('en-US');
 
 // 他嘴上講到的錢（「標會標到十萬」「基金幫我扣十萬」）：戶頭裡至少要有這麼多
@@ -75,7 +76,7 @@ function account(c, amount, e) {
   if (c.broke) { const bal = pick(['NT$ 368', 'NT$ 142', 'NT$ 87', 'NT$ 520'], k); return { balance: `${bal}（含活存息 $1）`, tag: '往來等級：一般戶', vip: false, brokeBully: true, rawBal: bal }; }
   if (c.rich || e.who === '真・大戶') return { balance: `NT$ ${pick(['84,260,000', '128,500,000', '56,900,000'], k)}`, tag: '往來等級：VIP', vip: true, brokeBully: false };
   const room = pick([1.35, 1.8, 2.6, 4.2], k), base = pick(e.arch === 'rich' ? [386450, 742950, 1286400] : [18640, 42950, 61200, 91230, 186450], `${k}2`); // 老闆也會被你勸到「基金幫我扣十萬」
-  return { balance: `NT$ ${comma(Math.max(base, n * room + (base % 7919)))}`, tag: c.tag ?? (e.cat === '關懷提問與阻詐' ? `近 30 天大額提匯：${pick([2, 3, 4], `${k}3`)} 次` : e.arch === 'grandma' ? '往來等級：定存戶' : '往來等級：一般戶'), vip: false, brokeBully: false };
+  return { balance: `NT$ ${comma(Math.max(base, n * room + (base % 7919)) + (h32(k) % 9973))}`, tag: c.tag ?? (e.cat === '關懷提問與阻詐' ? `近 30 天大額提匯：${pick([2, 3, 4], `${k}3`)} 次` : e.arch === 'grandma' ? '往來等級：定存戶' : '往來等級：一般戶'), vip: false, brokeBully: false };
 }
 
 // 需要保護的人（長輩、移工、帶小孩的……）不會來罵人：原本配到罵人的話就換成好講話的

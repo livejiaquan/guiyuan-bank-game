@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import '../scene-play/scene.css';
 import { Choices } from '../scene-play/choices.js';
 import { bizOf } from './events.js';
+import { dollars } from './casebook.js';
 
 export class Halt {
   constructor(react) { this.r = react; this.s = react.s; this.on = false; this.rig = { face: new THREE.Vector3(), size: 0.2 }; }
@@ -29,5 +30,21 @@ export class Halt {
   }
 
   pick(i) { if (!this.on) return; const svc = this.s.svc; this.end(); this.s.settle(svc, i === 0); }
+  // 你讓他辦了：165 先來電話（verdict.js 的 late），十幾分鐘後他自己回來。阿嬤那種是女兒來。
+  // 他是被騙的人：不罵他、不笑他，你能做的是把那筆查清楚、陪他打 165。
+  // TODO(待真櫃員校對)：錢已經被領走之後，櫃檯能做的是照會收款行、陪同報案還是請他自己打 165。
+  back(svc) {
+    const s = this.s, c = svc.customer, e = svc.event, who = this.r.nameOf(c), sum = e.amount ? `那筆 ${e.amount}` : '那筆錢', kin = c.voice === 'grandma', out = /匯/.test(bizOf(e)) ? '匯' : '領';
+    s.ledger.later(10 + Math.random() * 4, () => {
+      if (s.phase !== 'shift' || s.minutes > 15 * 60 + 24) return; // 快關門了：軋帳的時候電話會打來
+      const left = dollars(svc.acct.balance.replace('NT$ ', '')) - dollars(e.amount ?? '');
+      const b = s.crowd.arrive({ id: e.id, cat: '開戶與帳戶狀態', cas: 'after', back: true, protected: true, calm: true, emo: '眼眶紅紅的', biz: '查帳', amount: e.amount, choices: e.choices, steps: ['computer', 'phone'], goals: { computer: '點鍵盤，查那筆錢去哪了', phone: '點電話，一起打 165' },
+        facts: [`${out}出去：今天，3 號櫃檯核准`, '165 通報：錢已經被領走'],
+        ...(kin ? { who: '阿嬤的女兒', arch: 'auntie', look: { female: true }, open: '我要找你主管喔！我真的會報警喔！', acct: { balance: '－（查的是媽媽的帳戶）', tag: '往來等級：一般戶' } }
+          : { who: e.who, arch: e.arch, look: { ...e.look, female: c.voice === 'f' }, seed: c.born.seed, open: c.voice === 'f' ? '是不是我哪裡弄錯了？你跟我說沒關係。' : '是不是我哪裡寫錯了？', acct: { ...svc.acct, balance: `NT$ ${Math.max(0, left).toLocaleString('en-US')}` } }) });
+      if (!kin) b.number = c.number;
+      const text = `${kin ? `${who} 的女兒來找你` : `${who} 回來找你`}：${sum}已經被領走，追不回來`; s.hud.toast(text, 'bad', 6000); s.ledger.log('bad_ok_back', text, { who, boss: 2 });
+    }, 'bad_ok_back');
+  }
   end() { this.on = false; document.body.classList.remove('greeting'); this.ui?.dispose(); this.ui = null; }
 }

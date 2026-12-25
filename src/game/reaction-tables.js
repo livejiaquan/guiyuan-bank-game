@@ -251,7 +251,7 @@ export const REJECT = {
   uncle: { v: 'slam', say: '我寫三遍了！哪裡錯你指給我看！', log: '{n} 的單子沒錯卻被退件，拍桌' },
   auntie: { v: 'gossip', say: '他說我寫錯捏，妳幫我看哪裡錯？', log: '{n} 把單子拿給旁邊的人看' },
   student: { v: 'film', say: '所以是哪裡錯？……你自己也不知道對不對。', log: '{n} 拍下被退件的單子' },
-  office: { v: 'note', say: '請在退件原因欄簽名。全名。', log: '{n} 要你在退件原因簽全名', call0800: [4, 7] },
+  office: { v: 'note', say: '請在退件原因欄簽名。全名。', log: '{n} 要你在退件原因簽全名', call0800: [4, 7], gripe: '單據填寫無誤卻被退件' },
   rich: { v: 'callMgr', say: '王經理，我的單子被你們 3 號退了，你來寫好了。', log: '{n} 叫經理下來幫他寫單子', boss: 2 },
   delivery: { v: 'leave', say: '我沒時間重寫啦！', log: '{n} 被退件，直接走人' },
   accountant: { v: 'tidy', say: '這張沒有錯。大寫金額、日期、印鑑，你對一次給我看。', log: '{n} 把單子攤平，一欄一欄指給你看' },

@@ -42,7 +42,7 @@ export const fault = (kind, id) => ({ kind, ...LIST[kind].find((f) => f.id === i
 // 哭著來的、有喪事的、需要保護的案件、已經有事要判斷的（verdict）不再加；心情好的長輩可以寫錯單子，不會拿假證件
 export function trouble(run, { e, steps, verdict, vip = false, served = 1, sum = false }) {
   const plain = !verdict && !e.scene && e.kind !== 'angel', sad = /眼眶|快哭/.test(e.emo ?? '') || e.type === 'estate';
-  const ok = plain && served >= 1 && !e.back && !sad && !e.sheets && (!e.protected || !!e.kind);
+  const ok = plain && served >= 2 && /* 前兩位手把手帶，不出題 */ !e.back && !sad && !e.sheets && (!e.protected || !!e.kind);
   const card = ok && !vip && !e.protected && !/移工/.test(e.who ?? '') && steps.includes('id'), form = ok && steps.includes('stamp');
   let f = null;
   if ((card || form) && Math.random() < (run.dull >= 2 ? 1 : 0.35)) {
@@ -71,6 +71,7 @@ const CARE = {
 };
 const n = (e, k) => { let h = 7; for (const ch of `${e.id}${k}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
 export function facts(e) {
+  if (e.facts) return e.facts; // 回來找你的人（halt.js）：查得到那筆錢後來怎麼了
   if (e.cat === '關懷提問與阻詐') return CARE[e.cas] ?? ['收款人：第一次匯', '備註：無'];
   const biz = e.biz ?? '';
   if (/匯/.test(biz)) return [`收款人：匯過 ${4 + n(e, 'a') % 20} 次`, `備註：${['房租', '貨款', '給家裡', '會錢'][n(e, 'b') % 4]}`];
