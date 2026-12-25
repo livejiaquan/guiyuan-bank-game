@@ -407,7 +407,7 @@ if (want('door')) jobs.push(...['clean', 'left', 'armed', 'again', 'eta'].map((k
 const PACE = ([mode, cap]) => {
   const { g, s, P, W, A } = T, tidy = mode === 'tidy', rude = mode === 'rude';
   const order = ['pistol', 'shotgun', 'knife', 'pistol', 'whip', 'shotgun'];
-  let t = 0, i = 0, fired = 0, maxFloor = 0, stuck = 0, seen = 0; const first = {}, cops = []; let vow = null; // vow：最後一次衝著你來的時候，是因為「說過再有下一次」（地上乾淨、不是當場撞見）
+  let t = 0, i = 0, fired = 0, maxFloor = 0, stuck = 0, seen = 0; const first = {}, cops = [], taken = []; let vow = null; // vow：最後一次衝著你來的時候，是因為「說過再有下一次」（地上乾淨、不是當場撞見）
   // 被阿嬤沒收就停手（空手按下去會變成丟東西）
   const press = (c, weapon) => { for (let n = 0; n < 3 && W.cur && !c.dead && s.crowd.list.includes(c); n++) { T.fireAt(weapon === 'pistol' ? T.head(c) : T.chest(c)); fired++; g.advance(0.35); t += 0.35; if (weapon === 'whip') break; } };
   while (T.alive() && s.phase === 'shift' && t < cap) {
@@ -427,11 +427,11 @@ const PACE = ([mode, cap]) => {
     g.advance(3, 1 / 20); t += 3;
     maxFloor = Math.max(maxFloor, A.visible());
     for (const e of s.ledger.timeline) if (first[e.kind] === undefined) first[e.kind] = Math.round(t);
-    for (; seen < s.ledger.timeline.length; seen++) { const e = s.ledger.timeline[seen]; if (/police|wp_report|wp_confiscate/.test(e.kind)) cops.push(`${Math.round(t)} 秒 ${e.kind}:${e.text}`); if (e.kind === 'police_visit' && e.about === 'you') vow = e.level === 2 && s.police.vowed && /^又有人報案/.test(e.text); }
+    for (; seen < s.ledger.timeline.length; seen++) { const e = s.ledger.timeline[seen]; if (/police|wp_report|wp_confiscate/.test(e.kind)) cops.push(`${Math.round(t)} 秒 ${e.kind}:${e.text}`); if (e.kind === 'police_visit' && e.about === 'you') vow = e.level === 2 && s.police.vowed && /^又有人報案/.test(e.text); if (e.kind === 'police_arrest') taken.push(vow ? '說過再有下一次' : '地上有人或當場撞見'); }
   }
   for (let n = 0; n < 24 && s.police.chase?.locked && !s.police.chase.locked.out; n++) g.advance(0.5, 1 / 20); // 打烊那一刻還關在會議室：等他放人（8 秒）再算
   return { t: Math.round(t), fired, maxFloor, phase: s.phase, minutes: +s.minutes.toFixed(1), count: { ...A.count }, boss: s.bossLevel, police: s.police.level, served: s.s.served, first, kinds: T.kinds(), jobs: (A.jobLog ?? []).map((j) => j.sec),
-    cops, vow };
+    cops, vow, taken };
 };
 const paceRows = [];
 async function pace(label, mode, { chill = false, cap = 640 } = {}) {
@@ -467,7 +467,7 @@ if (paceRows.length) {
   }
   if (tidies.length) { // 員警說過「再有下一次就請你回派出所」、之後又開槍：地上再乾淨也會被帶走，這是對的，分開列、不算沒過
     const kept = tidies.filter((r) => !closed(r) && r.end === 'arrested' && r.vow), lost = tidies.filter((r) => !closed(r) && !kept.includes(r));
-    check('一般模式會收屍：撐到打烊', !lost.length, `${tidies.length} 局：撐到打烊 ${tidies.filter(closed).length}、說過「再有下一次」又開槍被帶走 ${kept.length}（${kept.map((r) => `${r.t} 秒`).join('、') || '沒有'}）、其他沒撐到 ${lost.length}${lost.map((r) => `；${r.label} 到 ${r.t} 秒、${r.phase}，倒 ${r.count.ended}、保管 ${r.count.kept}，員警來 ${r.kinds.police_visit ?? 0} 次，員警紀錄：${r.cops.join('｜')}`).join('')}`);
+    check('一般模式會收屍：撐到打烊', !lost.length, `${tidies.length} 局：撐到打烊 ${tidies.filter(closed).length}、說過「再有下一次」又開槍被帶走 ${kept.length}（${kept.map((r) => `${r.t} 秒`).join('、') || '沒有'}）、其他沒撐到 ${lost.length}；中途被帶走再保釋回來的 ${tidies.flatMap((r) => r.taken.slice(0, r.end === 'arrested' ? -1 : undefined)).length} 次，因為「說過再有下一次」${tidies.flatMap((r) => r.taken.slice(0, r.end === 'arrested' ? -1 : undefined)).filter((x) => /再有/.test(x)).length} 次${lost.map((r) => `；${r.label} 到 ${r.t} 秒、${r.phase}，倒 ${r.count.ended}、保管 ${r.count.kept}，員警來 ${r.kinds.police_visit ?? 0} 次，員警紀錄：${r.cops.join('｜')}`).join('')}`);
     for (const tidy of tidies) if (tidy.jobs.length) notes.push(`${tidy.label}：警衛跑了 ${tidy.jobs.length} 趟，每趟 ${Math.min(...tidy.jobs)}～${Math.max(...tidy.jobs)} 秒，地上最多同時 ${tidy.maxFloor} 位`);
   }
   if (rude) { check('在員警面前照開：被帶走', rude.end === 'arrested', `${rude.t} 秒，${rude.cops.at(-1)}`); notes.push(`警察在場照開槍：${rude.t} 秒被帶走（例行巡簽大約 120 秒就會來，這是「當面開槍直接帶走」造成的，不算在不收屍的平均裡）`); }
