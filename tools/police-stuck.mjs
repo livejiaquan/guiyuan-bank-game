@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core';
 import { writeFileSync } from 'node:fs';
 
 const base = process.argv[2] ?? 'http://localhost:5173/', outFile = process.argv[3];
-const only = process.env.ONLY?.split(','), modes = (process.env.MODE ?? 'normal,chill').split(','), PAR = +(process.env.PAR ?? 3), CAP = +(process.env.CAP ?? 700); // CAP：員警的事結束後最多再跑幾秒，要比打烊晚
+const only = process.env.ONLY?.split(','), modes = (process.env.MODE ?? 'normal,chill').split(','), PAR = +(process.env.PAR ?? 3), CAP = +(process.env.CAP ?? 900); // CAP：員警的事結束後最多再跑幾秒，要比打烊晚
 const cases = [];
 for (const mode of modes) {
   for (const when of ['before', 'enter', 'talk']) for (const n of [1, 5, 10, 'all']) cases.push({ name: `${n}@${when}`, n, when, mode });
@@ -95,7 +95,8 @@ const RUN = async (cs) => {
   else if (cs.sp === 'late') { s.minutes = 15 * 60 + 25; kill(cs.n); eta(); }
   // 之後沒有人動手，看它自己走到哪：帶走、打烊，或一直卡著
   let noOne = 0, maxNoOne = 0, closeAt = null;
-  go(cs.cap, () => { if (s.phase === 'closing') closeAt ??= T;
+  go(cs.cap, () => { // 一班約 600 秒；打烊前衝進來的那位會自己被叫到窗口，這裡沒有人幫他辦，要等他等到不耐煩（最多兩分多鐘）才軋帳
+    if (s.phase === 'closing') closeAt ??= T;
     if (s.phase === 'shift' && !s.crowd.list.some((c) => ['waiting', 'entering', 'at_window', 'called'].includes(c.state))) { noOne += TICK; maxNoOne = Math.max(maxNoOne, noOne); } else noOne = 0;
     return s.phase === 'audit';
   });
