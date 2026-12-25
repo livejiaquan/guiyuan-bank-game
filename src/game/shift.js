@@ -600,7 +600,7 @@ export class Shift {
       svc.items[it] = m;
     }
     if (items.includes('idcard') && svc.docs?.nhi) { // 開戶、改資料的多帶一張健保卡：跟身分證同一個人
-      const m = this.#card(svc, true); m.position.set(base.x - 0.2, base.y + 0.004, base.z + 0.075); m.traverse((o) => { if (o.isMesh) o.userData.interact = { id: 'idcard', label: '看證件' }; });
+      const m = this.#card(svc, true); m.position.set(base.x - 0.2, base.y + 0.004, base.z + 0.075); m.traverse((o) => { if (o.isMesh) o.userData.interact = { id: 'nhi', label: '看健保卡' }; });
       this.scene.add(m); this.dynamic.push(m); svc.items.nhi = m;
     }
     // 要蓋章的業務：客人自己的印章和印泥也擺在單子旁邊（只是擺著，不能點）
@@ -874,7 +874,7 @@ export class Shift {
 
   #use() {
     const h = this.hover;
-    const look = this.look && !this.look.mark; if (this.look && this.deck.paper.drop(this) && look && ['form', 'idcard', 'customer', undefined].includes(h?.id) && !this.held) return this.audio.play('paper'); // 看完放回去
+    const look = this.look && !this.look.mark; if (this.look && this.deck.paper.drop(this) && look && ['form', 'idcard', 'nhi', 'customer', undefined].includes(h?.id) && !this.held) return this.audio.play('paper'); // 看完放回去
     if (this.absurd?.use(h)) return;
     if (!h && this.react.daily?.use()) return; // 客人請的飲料：喝掉
     if (!h && this.choose?.ask()) return; // 準星停在兩顆章中間
@@ -912,7 +912,7 @@ export class Shift {
         { const spot = (svc?.items.form?.position ?? this.branch.anchors.docSpot).clone().add(new THREE.Vector3(held === 'reject_stamp' ? 0.02 : 0.04 + Math.random() * 0.02, 0.005, 0.045));
           this.desk.stamp(held, spot, () => this.#stampMark(held, svc, spot), () => this.#stamped(held, svc), () => { if (svc?.again) svc.again = false; else if (this.held?.kind === held) this.#drop(); }); } // 蓋完自動放回，免得下一步按 E 變成蓋客人臉；還有好幾張要蓋的留在手上
         return;
-      case 'idcard':
+      case 'idcard': case 'nhi':
         this.player.playHands('grab');
         this.#look(svc);
         if (st !== 'id') return;

@@ -112,7 +112,7 @@ export function pagesOf(p, balance, who = '') {
   let bal = end; const rows = [];
   for (let i = 0; i < 5; i++) {
     let [what, n] = life[(k + i) % life.length]; n = Math.sign(n) * Math.max(1, Math.round(Math.abs(n) * (end > 5e6 ? 40 : 1) * (0.85 + ((k * (i + 3)) % 30) / 100))); // 大戶的進出也大
-    if (n > 0 && n >= bal) { what = '利息'; n = Math.max(1, Math.floor(bal * 0.01)); } // 上一筆的結餘不會變成負的
+    if (n > 0 && n >= bal) { what = '利息'; n = Math.max(1, Math.floor(bal * 0.01)); if (n >= bal) { what = '提款'; n = -30; } } // 上一筆的結餘不會變成負的；已經見底的，上一筆就是領掉的
     if (n < 0 && end < 2000) n = -30 * (1 + i % 3);
     rows.unshift({ date: `${NOW[1]}/0${days[i]}`, what, out: n < 0 ? -n : 0, in: n > 0 ? n : 0, bal }); bal -= n;
   }
