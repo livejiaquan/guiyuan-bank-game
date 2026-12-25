@@ -1,6 +1,6 @@
 // 節目表的正向劇情：一班至少 1 段、最多 2 段，兩段奧客戲中間盡量夾一段，連續三班不會都沒有珮珮姐的正向戲。
 // 不開瀏覽器：把 pacing.js 打包起來，塞一個假的分行，連抽 N 班看節目表。
-// node tools/nice-plan-test.mjs [班數] [另一份 scene-plan.json]
+// node tools/nice-plan-test.mjs [班數] [另一份 scene-plan.json]　　NEW=1 …：連還沒錄音的對手戲一起排（遊戲網址 ?new=1）
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,8 +11,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), N
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nice-plan-'));
 await build({ root: ROOT, configFile: false, logLevel: 'error', publicDir: false, plugins: other ? [{ name: 'plan', enforce: 'pre', load: (id) => (id.endsWith('scene-plan.json') ? fs.readFileSync(other, 'utf8') : null) }] : [],
   build: { outDir: dir, emptyOutDir: false, minify: false, lib: { entry: path.join(ROOT, 'src/game/pacing.js'), formats: ['es'], fileName: () => 'pacing.mjs' } } });
-const store = {}; globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } }; globalThis.location = { search: '' };
-const { start, isNice } = await import(path.join(dir, 'pacing.mjs')), SCENES = JSON.parse(fs.readFileSync(other ?? path.join(ROOT, 'src/data/scene-plan.json'), 'utf8'));
+const store = {}; globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } }; globalThis.location = { search: process.env.NEW ? '?new=1' : '' };
+const { start, isNice } = await import(path.join(dir, 'pacing.mjs')), SCENES = JSON.parse(fs.readFileSync(other ?? path.join(ROOT, 'src/data/scene-plan.json'), 'utf8')).filter((d) => process.env.NEW || !d.new);
 const pp = (x) => isNice(x) && (x.with === 'peipei' || /^peipei/.test(x.id)), canPp = SCENES.some((d) => pp(d) && d.slot !== 'lunch');
 const c = { 1: 0, 2: 0, bad: 0 }, n = { 3: 0, 4: 0 }; let pairs = 0, back = 0, gap = 0, worst = 0, forced = 0, flags = [];
 for (let i = 0; i < N; i++) {

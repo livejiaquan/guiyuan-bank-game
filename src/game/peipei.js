@@ -23,7 +23,7 @@ const DOOR = new THREE.Vector3(8.35, 0, 2.6);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const HOT = /聲音越來越大|理直氣壯|一臉不耐煩/;
-const SOFT = /眼眶紅紅的|快哭出來/;
+const SOFT = /眼眶紅紅的|快哭出來/, HER = { speaker: 'coworker' };
 
 // ---------- 一串對話：過幾秒開口、誰接話 ----------
 export class Talk {
@@ -171,6 +171,9 @@ const RULES = [
   R('poke', { n: ge(1), mood: 'cold' }, ['不要跟我講話。', '……（裝沒聽到）']),
   R('poke', { n: ge(1), mood: 'flat', busy: true }, '我有客人，等一下。'),
   // --- 她嘴巴以外的那一面（同一件事、條件一樣多，w 大的比較常講；錄好的舊句子都還在） ---
+  // 換條件也說得通的舊句子（都錄好了）
+  R('throw_hit', { n: 1 }, '（小聲）丟得好，那個我上次也想丟。', { once: true }), R('poke', { n: 1 }, ['怎麼了？客人又怎樣？', '要我幫你看什麼？'], { w: 2 }), R('boss_talk', {}, '不要理他，他自己一問三不知，機器嗶嗶他眼睛都不看就刷下去。'),
+  R('growl', { n: ge(2) }, '去吃啦，牌子擺著，我幫你看一下。', { w: 2, mind: true }), R('pause_sign', {}, '去去去，十分鐘喔，我幫你看著。', { w: 2, mind: true }), R('complaint', { n: ge(1) }, '不要理他啦，有些客人讓他自然流失就可以了。', { w: 2 }),
   R('throw_hit', { n: 1 }, '手滑齁？我幫你跟他說是手滑。', { w: 2 }),
   R('throw_hit', { n: 2 }, '來，深呼吸。丟完這張就好了喔。', { w: 2 }),
   R('throw_hit', { n: ge(3) }, '你今天是不是沒睡好？等一下你去後面，我幫你顧十分鐘。', { w: 2, mind: true }),
@@ -292,7 +295,7 @@ export class Peipei {
   #match(on, facts) {
     let best = [], bestScore = -1;
     for (const r of RULES) {
-      if (r.on !== on || r.dead || (r.act === 'tattle' && this.s.bossAway)) continue; // 襄理請假：沒有人可以告狀
+      if (r.on !== on || r.dead || (r.act === 'tattle' && this.s.bossAway) || (!r.fb && !r.to && !r.say.some((t) => this.s.spoken.has(t, HER)))) continue; // 襄理請假：沒有人可以告狀
       let ok = true, sc = 0;
       for (const k in r.when) {
         const want = r.when[k], got = facts[k];
@@ -327,7 +330,7 @@ export class Peipei {
     const lead = { tier: r.to ? undefined : reply ? (urgent ? 'A' : 'B') : WORTH.test(on) || r.act ? 'B' : 'C', force: reply };
     if (r.once) r.dead = true;
     const fix = (w) => (w === 'ref' ? ref : w);
-    const line = (arr) => { const i = this.used.get(arr) ?? Math.floor(Math.random() * arr.length); this.used.set(arr, (i + 1) % arr.length); const D = this.s.director; return !D || !D.stale(arr[i]) ? arr[i] : D.fresh(arr)[0] ?? arr[i]; };
+    const line = (all) => { const own = all.filter((t) => this.s.spoken.has(t, HER)), arr = own.length ? own : all, i = (this.used.get(all) ?? Math.floor(Math.random() * arr.length)) % arr.length; this.used.set(all, i + 1); const D = this.s.director; return !D || !D.stale(arr[i]) ? arr[i] : D.fresh(arr)[0] ?? arr[i]; };
     const then = (r.then ?? []).map((n) => ({ who: fix(n.who), say: Array.isArray(n.say) ? line(n.say) : n.say, delay: n.delay })).filter((n) => n.who);
     const who = r.to ? fix(r.to) : 'peipei';
     if (!who) return r;

@@ -12,7 +12,8 @@
 //   對手戲       shift.playScene(id, { person }) → Promise<outcome>；演完看 shift.scenes（done／flags／later）
 //   talk/director.js  大事進行時的閒聊和 2 號叫號先問 hush()
 // 網址有 ?absurd=（或 __absurdForce）就整個放行：那是指定要測哪一件事，照原本的方式觸發。
-import SCENES from '../data/scene-plan.json';
+import PLAN from '../data/scene-plan.json';
+import { NEW } from './recorded.js';
 
 const KEY = 'guiyuan.story';
 const CLOSE = 15 * 60 + 30;
@@ -28,6 +29,7 @@ const BIG = { patrol_boss: { ttl: 0.5, len: 17 }, ladder: { ttl: 40, go: true },
 const LEN = { robber: 78, goat: 78, boba: 85, coins: 88, vault: 86, temple: 170, clock: 34 }; // 荒唐事件大概幾秒，排時間用
 // 正向的對手戲（劇本標 kind: nice）：一班至少 1 段、最多 2 段，夾在兩段奧客戲中間。沒標 kind 的舊檔先認這幾段
 const CALM = new Set(['regular_grandma', 'nurse_sleep', 'peipei_lunch', 'last_one', 'memo_2', 'widow_phone']);
+const SCENES = PLAN.filter((d) => NEW || !d.new); // new：還沒錄音的對手戲，網址加 ?new=1 才會排進來（build-scene-plan.mjs 看有沒有錄音檔）
 export const isNice = (d) => d?.type !== 'absurd' && (d?.kind === 'nice' || CALM.has(d?.id));
 const isPeipei = (d) => isNice(d) && (d.with === 'peipei' || /^peipei/.test(d.id)); // 珮珮姐好的那一面：連續三班不要都沒看到
 const NICE_MAX = 2;

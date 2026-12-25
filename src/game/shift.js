@@ -30,6 +30,7 @@ export async function warm() {
 }
 import { Cctv } from './cctv.js';
 import { collect, judge, tell } from './endings.js';
+import { Recorded } from './recorded.js';
 export * as report from '../ui/report.js'; // 日報跟這一包一起載入，不佔首屏
 import { makeCoinBag, makeOrangeBag, makeSeal, makeInkPad } from './props.js';
 
@@ -120,7 +121,7 @@ export class Shift {
     this.player.onAction = (a, key) => this.#onAction(a, key);
     this.player.onTap = (nx, ny, cx, cy) => this.tapAt(nx, ny, cx, cy);
     this.player.holdable = (nx, ny) => this.#holdable(nx, ny);
-    this.director = this.startTalk(this); // 誰能開口、對話框（src/talk/）
+    new Recorded(this); this.director = this.startTalk(this); // 誰能開口、對話框（src/talk/）
     this.voice.subtitle = (who, text, sec, line) => (line ? this.director.pack.show(who, text, sec, line) : this.hud.subtitle(who, text, sec));
     // 下一個要點的東西：發光脈動圈
     const rc = document.createElement('canvas'); rc.width = rc.height = 128;

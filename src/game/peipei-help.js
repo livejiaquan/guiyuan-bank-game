@@ -62,8 +62,13 @@ export class Help {
   }
   get P() { return this.s.peipei; }
   get count() { return Object.values(this.n).reduce((a, b) => a + b, 0); }
-  #line(L) { const f = this.s.director.fresh(L, (x) => (Array.isArray(x) ? x[0] : x)).filter((x) => !this.used.has(x)); const l = pick(f.length ? f : L); this.used.add(l); return l; }
-  #say(text, o = {}) { this.s.talk.say('peipei', text, { urgent: true, tier: 'A', mood: 'neutral', ...o }); }
+  // 沒錄音的換成錄好的（recorded.js）；沒有可以講的回 null，那次就只用動作。L 裡放 [她講的, 對方回的]
+  #line(L, who = 'coworker', back = null) {
+    const D = this.s.director, S = this.s.spoken, one = (x) => (Array.isArray(x) ? x[0] : x), f = D.fresh(L, one).filter((x) => !this.used.has(x)), ok = f.filter((x) => S.has(one(x), { speaker: who }));
+    const l = pick(ok.length ? ok : f.length ? f : L); this.used.add(l);
+    return Array.isArray(l) ? [S.one(l[0], { speaker: who }), S.one(l[1], { speaker: back })] : S.one(l, { speaker: who });
+  }
+  #say(text, o = {}) { if (text) this.s.talk.say('peipei', text, { urgent: true, tier: 'A', mood: 'neutral', ...o }); }
   #hint(text, o) { this.talked = (this.talked ?? 0) + 1; if (this.talked <= TALK) this.#say(text, o); } // 不講也看得懂的那種
   #can(k) { return (this.n[k] ?? 0) < MAX[k] + (this.P.mood === 'warm' ? 1 : 0); }
   // 她現在能不能管你的事：坐著、手上沒客人、沒有大事
@@ -106,9 +111,9 @@ export class Help {
   #shoo() {
     const s = this.s, svc = s.svc, c = svc?.customer; if (!svc?.arrived || !this.#can('shoo') || c === s.rusher || c.abOwner || c.event?.protected || this.r.isFragileCust(c) || (c.event?.kind && !c.turned)) return false;
     if (!((svc.warned ?? 0) >= 1 || (c.rage && c.rage.lvl <= 2 && c.rage.mode === 'stew')) || !(HOT.test(c.event?.emo ?? '') || c.rage) || svc.shooed) return false;
-    const [a, b] = this.#line(HELP.shoo), name = this.r.nameOf(c); svc.shooed = true;
+    const [a, b] = this.#line(HELP.shoo, 'coworker', c.voice), name = this.r.nameOf(c); if (!a) return false; svc.shooed = true;
     this.#turn(4); this.P.mv.yaw = Math.PI - 0.5; this.#say(a, { mood: 'smug' });
-    this.r.later(3, () => { if (s.svc !== svc || c.dead) return; c.person.setExpression('shocked'); this.r.say(c.person, name, b, { tier: 'A', mood: 'angry' }); });
+    this.r.later(3, () => { if (s.svc !== svc || c.dead) return; c.person.setExpression('shocked'); if (b) this.r.say(c.person, name, b, { tier: 'A', mood: 'angry' }); });
     this.r.later(4.6, () => { if (s.svc !== svc || c.dead) return; this.r.k.endService({ angry: true }); });
     return this.#done('shoo', `${name} 在你窗口大小聲，珮珮姐一句「${a}」，他就走了`);
   }
@@ -138,7 +143,7 @@ export class Help {
   }
   #step(sec = STALL) {
     const { st, t } = this.stall; if (!st || t < sec || !HELP.step[st] || !this.#can('step') || this.used.has(st) || this.P.playerAway || this.s.svc?.customer.rage || (st === 'phone' && this.s.svc.labels)) return false; // labels：這一筆要你自己判斷，她不講
-    const l = HELP.step[st], quiet = this.s.director.stale(l) || (this.talked ?? 0) >= TALK; this.used.add(st); this.#turn();
+    const l = HELP.step[st], quiet = !this.s.spoken.has(l, { speaker: 'coworker' }) || this.s.director.stale(l) || (this.talked ?? 0) >= TALK; this.used.add(st); this.#turn();
     if (quiet) { this.P.p.setAction('idle'); this.P.p.setAction('angry_point'); this.r.later(1.8, () => this.P.p.setAction('idle')); } else this.#hint(l); // 上一班講過的，這次用手指
     return this.#done('step', quiet ? '你愣在那邊，珮珮姐伸手指了指你漏掉的那一樣' : `你愣在那邊，珮珮姐提醒你：「${l}」`);
   }
@@ -151,7 +156,7 @@ export class Help {
     this.r.later(0.8, () => { if (s.phase === 'shift' && !this.d.gift && !s.gift) this.d.place(g, '珮珮姐', null, '給的'); this.P.p.setAction('idle'); });
     return this.#done('treat', `珮珮姐${g.gave}`);
   }
-  #tip() { if (!this.#can('tip') || this.s.svc?.customer.rage) return false; const l = this.#line(HELP.tip); this.#turn(4); this.#say(l); return this.#done('tip', `珮珮姐教你一招：「${l}」`); }
+  #tip() { if (!this.#can('tip') || this.s.svc?.customer.rage) return false; const l = this.#line(HELP.tip); if (!l) return false; this.#turn(4); this.#say(l); return this.#done('tip', `珮珮姐教你一招：「${l}」`); }
 
   // 襄理出來巡、往你這邊走：她把他支開。跟她交惡的時候不會（她會出賣你，peipei.js）
   #boss() {
@@ -159,9 +164,9 @@ export class Help {
     if (s.boss.group.position.distanceTo(P.p.group.position) > 6.5) return false;
     this.asked = s.bossWalker; if (P.mood !== 'warm' && Math.random() < 0.45) { this.r.later(40, () => { this.asked = null; }); return false; } // 有時候她在滑手機，沒看到
     this.r.later(40, () => { this.asked = null; });
-    const [a, b] = this.#line(HELP.boss); s.bossState = 'returning'; s.bossWalker.path = []; s.boss.setAction('idle'); P.p.lookAt?.(s.boss.getHeadPosition(new THREE.Vector3())); this.r.later(3, () => P.p.lookAt?.(null));
+    const [a, b] = this.#line(HELP.boss, 'coworker', 'boss'); if (!a) return false; s.bossState = 'returning'; s.bossWalker.path = []; s.boss.setAction('idle'); P.p.lookAt?.(s.boss.getHeadPosition(new THREE.Vector3())); this.r.later(3, () => P.p.lookAt?.(null));
     this.#say(a, { mood: 'polite' });
-    this.r.later(2.8, () => { s.boss.setExpression('shocked'); this.r.say(s.boss, '林襄理', b, { tier: 'A', mood: 'scared' }); });
+    this.r.later(2.8, () => { s.boss.setExpression('shocked'); if (b) this.r.say(s.boss, '林襄理', b, { tier: 'A', mood: 'scared' }); });
     this.r.later(4.8, () => this.r.k.bossReturn(0));
     return this.#done('boss', `襄理往你這邊走，珮珮姐一句「${a}」把他支開`);
   }
@@ -192,11 +197,11 @@ export class Help {
   #others() {
     const s = this.s, m = s.minutes; if (s.voice.busy || s.sceneplay?.on || this.r.rage?.hot || s.police?.chasing || !(s.pace?.room(14) ?? true) || this.P.playerAway) return;
     if (this.bossAt && m > this.bossAt && !s.bossAway && s.bossState === 'patrol_wait' && (s.s.served ?? 0) >= 2 && s.bossLevel < 1) { // 他巡到你後面，憋出一句
-      this.bossAt = null; const l = this.#line(HELP.bossNice); this.r.later(3.4, () => { if (s.bossState === 'patrol_wait') this.r.say(s.boss, '林襄理', l, { interrupt: false, tier: 'B', hit: true, mood: 'polite' }); });
-      s.ledger.log('boss_nice', `林襄理站在你後面憋了很久，說：「${l}」`, { who: '林襄理' }); return;
+      this.bossAt = null; const l = this.#line(HELP.bossNice, 'boss'); this.r.later(3.4, () => { if (l && s.bossState === 'patrol_wait') this.r.say(s.boss, '林襄理', l, { interrupt: false, tier: 'B', hit: true, mood: 'polite' }); });
+      s.ledger.log('boss_nice', `林襄理站在你後面憋了很久，${l ? `說：「${l}」` : '最後只點了個頭'}`, { who: '林襄理' }); return;
     }
     if (this.guardAt && m > this.guardAt && !this.r.guardBusy && !this.P.busy && !this.r.mayhem?.bodies?.busy?.(s.guard)) {
-      this.guardAt = null; const l = this.#line(HELP.guardNice.filter((x) => !(s.lunch?.done && x.startsWith('便當')))); if (!this.r.guardVisit(l)) return; s.ledger.log('guard_nice', `警衛阿龍特地走過來跟你說：「${l}」`, { who: '警衛阿龍' });
+      this.guardAt = null; const l = this.#line(HELP.guardNice.filter((x) => !(s.lunch?.done && x.startsWith('便當'))), 'guard'); if (!l || !this.r.guardVisit(l)) return; s.ledger.log('guard_nice', `警衛阿龍特地走過來跟你說：「${l}」`, { who: '警衛阿龍' });
     }
   }
 }

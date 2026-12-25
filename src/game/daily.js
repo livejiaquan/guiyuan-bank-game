@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { NICE, BOSS_GIFT } from './daily-people.js';
 import { Help } from './peipei-help.js';
+import './recorded-lines.js';
 import { OBJ_NAME } from './reaction-tables.js';
 import { makeDrinkCup, makeOrangeBag, makeGuavaBag, makeRiceBall } from './props.js';
 import { act } from './stage.js';
@@ -68,7 +69,8 @@ export class Daily {
   #who(c) { return this.r.nameOf(c); }
   #v(c) { return c.voice === 'grandma' ? 'g' : c.voice === 'f' ? 'f' : 'm'; }
   // 同一句一班只講一次（talk/director.js）：先挑還沒講過的
-  #line(set, c) { const L = set[this.#v(c)] ?? set.m, l = this.s.director.fresh(L); return l.length ? pick(l) : null; }
+  #line(set, c, speaker = c.voice) { const L = set[this.#v(c)] ?? set.m, l = this.s.director.fresh(this.s.spoken.list(L, { speaker })); return l.length ? pick(l) : null; }
+  #own(text, c) { return this.s.spoken.one(text, { speaker: c.voice }); }
   #say(c, text, o = {}) { if (text) this.r.say(c.person, this.#who(c), text, { interrupt: false, ...o }); return !!text; }
   #free(c) { return c.state === 'waiting' && !c.path.length && !c.informing && !c.rage && !c.dead && !c.wronged && FREE.test(c.person.action) && !c.person._reel && !c.person._fall; }
   #here(c) { return this.s.crowd.list.includes(c) && !c.dead; }
@@ -82,10 +84,10 @@ export class Daily {
     if (/leaving/.test(c.state)) return true;
     c.wronged = (c.wronged ?? 0) + (back ? 2 : 1); // 把人家請你的東西丟回去：不用找理由了
     if (back) { s.ledger.log('nice_giftback', `你把${mine.g.name}丟回 ${name} 身上，那是 ${name} 剛剛請你的`, { who: name, boss: 1 }); this.gift = null; }
-    const hurt = e.hit?.[1] ?? this.#line(NICE.hurt, c);
+    const hurt = e.hit?.[1] ? this.#own(e.hit[1], c) : this.#line(NICE.hurt, c);
     if (r.isFragileCust(c) && by === 'throw' && (c.wronged > 1 || heavy)) { c.wronged = 2; return { say: hurt }; }
     if (c.wronged === 1) {
-      const line = by === 'rude' ? this.#line(NICE.rude, c) ?? this.#line(NICE.excuse, c) : by === 'throw' && e.hit ? e.hit[0] : this.#line(NICE.excuse, c) ?? e.hit?.[0];
+      const line = by === 'rude' ? this.#line(NICE.rude, c) ?? this.#line(NICE.excuse, c) : by === 'throw' && e.hit ? this.#own(e.hit[0], c) : this.#line(NICE.excuse, c) ?? e.hit?.[0];
       r.later(by === 'rude' ? 0.2 : 0.7, () => { if (!this.#here(c)) return; p.setExpression(e.emo === '有點緊張' ? 'nervous' : 'polite'); this.#say(c, line, { mood: 'polite', hit: true, tier: atWindow ? 'A' : 'B' }); });
       if (by === 'throw') act(p, 'shrug', 'idle');
       r.later(3.6, () => { if (atWindow && s.svc?.customer === c) p.setAction('idle'); else this.#rest(c); });
@@ -133,7 +135,7 @@ export class Daily {
     const o = this.s.crowd.list.filter((x) => x !== c && (!saw || saw.has(x)) && !x.rage && !x.dead && x.state === 'waiting' && flat(x.pos, at) < 14 && able(x) && (R.can(x) || (!onlyBad && calm(x))))
       .sort((a, b) => !!a.event.kind - !!b.event.kind || HOT.test(b.event.emo) - HOT.test(a.event.emo) || flat(a.pos, at) - flat(b.pos, at))[0];
     if (!o) return false;
-    const bad = !o.event.kind, n = this.#who(o), t = this.#line(bad ? NICE.hothead : NICE.stand, o); o.turned = true; if (!R.can(o)) return (o.turned = false);
+    const bad = !o.event.kind, n = this.#who(o), t = this.#line(bad ? NICE.hothead : NICE.stand, o, o.voice === 'f' ? 'f_mad' : 'm_mad'); o.turned = true; if (!R.can(o)) return (o.turned = false);
     this.#say(o, t, { tier: 'A', speaker: o.voice === 'f' ? 'f_mad' : 'm_mad', mood: 'furious' });
     this.s.ledger.log('hothead', bad ? `${n} 本來是來吵架的，看到你欺負 ${this.#who(c)}，改成找你算帳` : `${n} 本來安安靜靜在等，看到你欺負 ${this.#who(c)}，站起來了`, { who: n });
     R.add(o, 2); return true;
@@ -201,7 +203,7 @@ export class Daily {
       s.witness('kind', c.pos, { radius: 5, except: c });
     });
     // 襄理嘴上說不能收，也就是嘴上
-    if (!this.scolded && !s.bossAway) { this.scolded = true; this.r.later(rnd(6, 9), () => { if (this.gift && s.bossState === 'office' && !this.r.rage?.hot) this.r.say(s.boss, '林襄理', this.#line({ m: BOSS_GIFT, f: BOSS_GIFT, g: BOSS_GIFT }, c), { interrupt: false, tier: 'B', mood: 'complain' }); }); }
+    if (!this.scolded && !s.bossAway) { this.scolded = true; this.r.later(rnd(6, 9), () => { if (this.gift && s.bossState === 'office' && !this.r.rage?.hot) this.r.say(s.boss, '林襄理', this.#line({ m: BOSS_GIFT, f: BOSS_GIFT, g: BOSS_GIFT }, c, 'boss'), { interrupt: false, tier: 'B', mood: 'complain' }); }); }
   }
   // 放一樣東西在你桌上。c：誰給的（客人才有，同事是 null）
   place(g, name, c = null, how = '請你的') {
