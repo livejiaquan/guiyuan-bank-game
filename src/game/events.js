@@ -122,7 +122,7 @@ export class EventDeck {
     if (pool.length < 40) pool = this.events.filter((e) => !this.#again(e)); // 題目用得差不多了：可以再用，但是同一班還是不重複
     const narrow = (f) => { const l = pool.filter(f); if (l.length) pool = l; };
     if (cat) pool = pool.filter((e) => e.cat === cat);
-    if (calm) narrow((e) => !HOT.test(e.emo)); // 先挑不生氣的，再挑是哪一種：不然那一種剩下的都在氣，就會連著三位
+    if (calm) pool = pool.filter((e) => !HOT.test(e.emo)); // 先挑不生氣的，再挑是哪一種：不然那一種剩下的都在氣，就會連著三位
     if (care !== null) narrow((e) => isCare(e) === care);
     if (late) narrow((e) => LATE_CATS.includes(e.cat));
     // 剩下的位子不多，難搞的就要夠難搞：八成是真的在生氣的那種
