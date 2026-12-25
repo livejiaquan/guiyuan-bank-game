@@ -77,7 +77,7 @@ async function announce(width, height) {
       const g = window.__game, s = g.shift, P = g.player, v = s.svc, V = s.director.pack.view, R = { shown: 0, frames: 0, things: 0, over: 0, eats: 0, late: 0, id: [] };
       const look = () => { if (down) { P.guideT = P.gazeT = 0; P.yaw = 0; P.pitch = down; } };
       v.stepIndex = step; s.director.clear?.(); T.go(8, () => !s.director.cur && !V.list.length); T.go(2.5, () => { look(); });
-      s.voice.say({ tier: 'A', name: '客人', text: `${name}，這樣就可以了嗎？`, person: v.customer.person }); s.voice.say({ tier: 'A', name: '叫號廣播', text });
+      s.voice.say({ tier: 'A', name: '客人', text: `${name}，這樣就可以了嗎？`, person: v.customer.person }); s.voice.say({ tier: 'A', name: '叫號廣播', text, key: /A112/.test(text) ? 'call_112' : undefined }); /* 跟真的叫號一樣帶錄音檔：沒錄音的句子不會講出口 */
       let began = false, end = null, open = 0;
       T.go(20, () => {
         look(); const c = s.director.cur, b = V.list.find((x) => x.call), on = /廣播/.test(c?.name ?? ''); began ||= on; if (began && !on) end ??= 0; if (on && s.director.open(c)) open++; const up = !!b && b.el.style.visibility !== 'hidden', cnt = on && open > 6; // 前 0.3 秒等位子不算

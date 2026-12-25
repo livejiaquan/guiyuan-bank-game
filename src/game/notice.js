@@ -166,11 +166,11 @@ export class Notice {
     if (c.path.length && !st.hiding) { st.act = null; if (st.lvl) p.setExpression('shocked'); } // 走路中：只有臉色變
     if (st.soft) return this.#soft(st, dt, free);
     if (st.lvl === 2) {
-      st.look = true;
+      st.look = true; if (st.t > 1) st.pointed = true; // 真的被指著超過 1 秒
       if (st.bold) {
         if (st.step === 0) { st.step = 1; this.#mark(st, 'bold'); if (free) this.#act(st, 'hands_hips', 'smug'); if (st.times < 3) this.#later(0.5, () => { if (st.lvl === 2) this.#say(st, 'bold', { now: true }); }); }
         else if (st.step === 1 && st.t > 3) { st.step = 2; if (free) this.#act(st, win ? 'lean_in' : 'arms_crossed', 'angry'); }
-        else if (st.step === 2 && st.t > 5) { st.step = 3; if (free) this.#act(st, 'scold', 'furious'); this.#say(st, 'boldMore', { now: true }); if (win && s.svc?.arrived) this.r.rage?.add(c); }
+        else if (st.step === 2 && st.t > 5) { st.step = 3; if (free) this.#act(st, 'scold', 'furious'); this.#say(st, 'boldMore', { now: true }); if (win && s.svc?.arrived) { this.r.daily?.snap(c, 'aim'); this.r.rage?.add(c, 1, { prov: true }); } }
       } else {
         if (st.step === 0) {
           st.step = 1; st.shock = rnd(...CALM); this.#mark(st, 'hands_up'); this.#leaveSpot(st);
@@ -200,7 +200,8 @@ export class Notice {
       } else if (free && st.act && p.action !== st.act && st.style !== 'blind') p.setAction(st.act);
       return;
     }
-    // 收起來了
+    // 收起來了：指著的時候不敢動，放下來才發火（只有日常正常的客人，daily.js 決定）
+    if (st.pointed) { st.pointed = false; this.#later(1.4, () => { if (this.r.daily?.snap(c, 'aim')) this.r.rage?.add(c, 1, { prov: true }); }); }
     if (st.shock > 0) { st.look = true; if (free && st.act && p.action !== st.act) p.setAction(st.act); return; }
     if (!st.glance && (st.act || st.hiding || st.was)) {
       const held = p.action === st.act; st.glance = st.was || st.act ? GLANCE : 0;
@@ -268,7 +269,7 @@ export class Notice {
   }
   #peipei(st, dt) {
     const s = this.s, pp = s.peipei, p = st.person, g = p.group.position, free = this.#free(st) && !['scene', 'closed'].includes(pp.state) && !pp.mv.moving && !s.sceneplay?.on;
-    if (!free) { if (st.slid) { this.#stool(st, 0); p.sitHeight = undefined; } st.look = undefined; if (!st.lvl) this.people.delete(p); return; }
+    if (!free) { if (st.slid) { pp.slide = false; this.#stool(st, 0); p.sitHeight = undefined; } st.look = undefined; if (!st.lvl) this.people.delete(p); return; }
     const home = s.branch.anchors.peipeiStool ? -3 : g.x;
     if (st.lvl) {
       pp.hold = Math.max(pp.hold, 1.5); pp.flinch = Math.max(pp.flinch, 0.5);
@@ -280,7 +281,7 @@ export class Notice {
       }
       if (st.was === 2 && st.t < 1.5) return;
       if (st.step || pp.busy || (!GUN[st.kindOf] && st.d > 4)) { if (pp.busy) st.look = st.t < 1.2; return; }
-      st.step = 1; st.look = false; this.#mark(st, 'slide'); st.slid = 1;
+      st.step = 1; st.look = false; this.#mark(st, 'slide'); st.slid = 1; pp.slide = true; // 連人帶椅滑開：還算坐在位子上（peipei.js 的 home）
       p.sitHeight = 0.58; g.z = 1.25; pp.mv.yaw = Math.PI - 0.5; this.#act(st, 'sit_scroll', 'forced_smile'); st.goal = home - 0.95;
       this.#say(st, 'peipei');
       st.move ??= (q) => { // 眼睛黏在手機上，椅子一下一下往旁邊滑
@@ -294,7 +295,7 @@ export class Notice {
     // 收起來：先瞄一眼，再滑回來
     if (st.t < 1.6) { st.look = st.t > 0.6; if (p.action === 'hands_up' && st.t > 1.2) { this.#act(st, st.slid ? 'sit_scroll' : 'phone', 'bored'); } return; }
     if (st.slid && Math.abs(g.x - home) > 0.02) { pp.hold = Math.max(pp.hold, 1); st.goal = home; st.look = false; if (p.action !== 'sit_scroll') this.#act(st, 'sit_scroll', 'bored'); return; }
-    if (st.slid) { this.#stool(st, 0); g.x = home; g.z = 1.15; pp.mv.yaw = Math.PI - 0.9; }
+    if (st.slid) { pp.slide = false; this.#stool(st, 0); g.x = home; g.z = 1.15; pp.mv.yaw = Math.PI - 0.9; }
     if (p.action === st.act && pp.state !== 'serve') { p.setAction('phone'); p.setExpression('bored'); }
     st.look = undefined; this.people.delete(p);
   }

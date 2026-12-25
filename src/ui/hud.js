@@ -1,5 +1,5 @@
 // HTML 疊層：時鐘、號碼單、字幕、提示、面板、開場群組訊息。沒有量表、沒有分數。下班日報在 report.js。
-import { STEP_DEFS, bizOf } from '../game/events.js';
+import { STEP_DEFS, bizOf, amountOf } from '../game/events.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -52,13 +52,13 @@ export class Hud {
     const e = svc.event;
     $('taskNo').textContent = 'A' + svc.customer.number;
     $('taskWho').textContent = bizOf(e);
-    $('taskTitle').textContent = e.amount ? `NT$ ${e.amount}` : '';
+    $('taskTitle').textContent = amountOf(e) ? `NT$ ${amountOf(e)}` : '';
     const row = $('taskSteps');
     row.innerHTML = svc.steps.map((st, i) => {
       const d = STEP_DEFS[st];
       const cls = i < svc.stepIndex ? 'done' : i === svc.stepIndex && svc.arrived ? 'now' : '';
       const svg = cls === 'done' ? '' : (STEP_SVGS[st] ?? '');
-      return `<span class="step ${cls}">${svg}${d.short ?? d.label}</span>`;
+      return `<span class="step ${cls}">${svg}${svc.labels?.[st] ?? e.labels?.[st] ?? d.short ?? d.label}</span>`;
     }).join('');
     const b = $('taskBadge'); b.className = ''; b.textContent = '';
     this.#scrollSteps(row);

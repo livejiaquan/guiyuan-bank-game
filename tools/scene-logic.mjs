@@ -1,10 +1,10 @@
 // 對手戲快轉：每一段劇本、從頭到尾的每一條路（每個選項和每次不講話的所有組合）都走一次，不開瀏覽器、不畫畫面。
 // 用的是遊戲裡真的那份 play.js、cast.js、check.js 和對話總管 director.js；鏡頭、泡泡、選項按鈕、人物模型換成空的。
 // 每條路檢查：該講的每一句都真的輪到、順序對、講的人對；收場對；旗標和後續有記到；演完場子有還、人有放走、同事有回去。
-// 另外每一段都試：被打、你走開、他死了、打烊、插嘴。   node tools/scene-logic.mjs [id…]
+// 另外每一段都試：被打、你走開、他死了、打烊、插嘴。   node tools/scene-logic.mjs [id…]　　NEW=1 …：照 ?new=1（新句子沒錄音也演）走
 import { readFileSync, readdirSync } from 'node:fs';
 import * as THREE from 'three';
-globalThis.location ??= { search: '' }; globalThis.matchMedia ??= () => ({ matches: false }); globalThis.window ??= globalThis; globalThis.innerWidth ??= 390; globalThis.innerHeight ??= 844;
+globalThis.location ??= { search: process.env.NEW ? '?new=1' : '' }; globalThis.matchMedia ??= () => ({ matches: false }); globalThis.window ??= globalThis; globalThis.innerWidth ??= 390; globalThis.innerHeight ??= 844;
 globalThis.localStorage ??= { getItem: () => null, setItem() {} };
 globalThis.document ??= { body: { classList: { add() {}, remove() {} } } };
 const { ScenePlay } = await import('../src/scene-play/play.js');
@@ -26,7 +26,7 @@ const parts = {
 };
 function world(flags = []) {
   const said = [], s = {
-    phase: 'shift', player: { pos: new V(0, 0, 1.05) }, camera: { position: new V(0, 1.62, 1.05), quaternion: new THREE.Quaternion() }, scene: { traverseVisible() {}, add() {}, remove() {} }, tmp: new V(), hud: { goal() {}, task() {} },
+    phase: 'shift', player: { pos: new V(0, 0, 1.05) }, camera: { position: new V(0, 1.62, 1.05), quaternion: new THREE.Quaternion() }, scene: { traverseVisible() {}, add() {}, remove() {} }, tmp: new V(), hud: { goal() {}, task() {}, subtitleOff() {} },
     ledger: { rows: [], log(k, t, d) { this.rows.push([k, t, d]); }, on() {} }, boss: new Person(-7, 3), coworker: new Person(-3, 1.15), guard: new Person(3, -4), bossState: 'office', scenes: { done: {}, flags: new Set(flags), later: [] },
     branch: { anchors: { custSpot: new V(0, 0, -1.05), entrance: new V(0, 0, -13), bossDoor: new V(-5, 0, 1.6), pantry: { spot: new V(0.1, 0, 3.3) } } },
     deck: { events: ['grandma', 'auntie', 'uncle', 'office', 'rich', 'accountant', 'rusher', 'student', 'delivery'].map((arch) => ({ arch, cat: '' })) },
@@ -66,7 +66,7 @@ function play(d, plan, { act = null, cut = false, flags = [] } = {}) {
   for (let i = 0; i < 20; i++) s.step();
   return { out, P, s, said, left: [s.director.hold && '沒把場子還給大家', s.mix && '音量沒還', s.bossState !== 'office' && '襄理沒回去', s.peipei.state !== 'phone' && '珮珮姐沒回去', Object.hasOwn(P.p, 'hit') && 'hit 沒還', s.trainee && '新進行員沒走', s.sceneplay && '戲還掛著', s.crowd.list.some((c) => c.state === 'visitor') && '插話的人沒走'].filter(Boolean) };
 }
-const paths = (d, start = d.start) => { const all = [], go = (at, plan, lines) => { const n = d.nodes[at], L = [...lines, ...(n.lines ?? [])]; if (n.end) { all.push({ plan, lines: L, end: n.end, at }); return; } if (n.to) return go(n.to, plan, L); n.choices.forEach((c, i) => go(c.to, [...plan, i + 1], [...L, { who: 'you', text: c.say }])); go(n.silence, [...plan, 0], L); }; go(start, [], []); return all; };
+const paths = (d, start = d.start) => { const all = [], go = (at, plan, lines) => { const n = d.nodes[at].quiet && !process.env.NEW ? { ...d.nodes[at], ...d.nodes[at].quiet } : d.nodes[at], L = [...lines, ...(n.lines ?? [])]; if (n.end) { all.push({ plan, lines: L, end: n.end, at }); return; } if (n.to) return go(n.to, plan, L); n.choices.forEach((c, i) => go(c.to, [...plan, i + 1], [...L, { who: 'you', text: c.say }])); go(n.silence, [...plan, 0], L); }; go(start, [], []); return all; };
 
 let fail = 0, total = 0, ends = 0, lines = 0, extra = 0; const note = (id, m) => { fail++; if (fail < 40) console.log(`✗ ${id}：${m}`); };
 const ids = readdirSync('src/data/scenes').filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).filter((i) => !only.length || only.includes(i));

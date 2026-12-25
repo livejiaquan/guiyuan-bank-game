@@ -1,5 +1,7 @@
 // 每一句會講出來的話都要有錄音：掃整個 src，有缺就列出來、結束碼 1。加了新台詞忘記錄，跑這支就會抓到。
-// node tools/voice-coverage.mjs
+// node tools/voice-coverage.mjs [--default]
+//   --default：只看遊戲預設設定（只用錄好的句子，src/game/recorded.js）會講到的。關著的新句子要 recorded-test.mjs 確認過換得到錄好的、關著的新對手戲
+//   是 scene-plan.json 標 new 的那幾段。不加就是全部（?new=1 會講到的也算）。
 //
 // 看五件事：
 //   1. 直接給文字的台詞（tools/extract_lines.mjs 追得到的全部）：每種聲音都有音檔。
@@ -18,20 +20,24 @@ const ROOT = path.resolve(import.meta.dirname, '..'), read = (p) => JSON.parse(f
 const M = read('public/voices/manifest.json'), LINES = read('src/data/lines.json');
 const mp3 = new Set(fs.readdirSync(path.join(ROOT, 'public/voices')).filter((f) => f.endsWith('.mp3')).map((f) => f.slice(0, -4)));
 const speakable = (t = '') => /[\p{L}\p{N}]/u.test(t.replace(/（[^）]*）/g, ''));
-const fail = [], ok = {}, silent = new Set();
+const fail = [], ok = {}, silent = new Set(), DEF = process.argv.includes('--default');
+const off = new Set(DEF ? JSON.parse(execFileSync('node', [path.join(ROOT, 'tools/recorded-test.mjs'), '--json'], { encoding: 'utf8', maxBuffer: 1e8 })) : []), offScene = new Set(DEF ? read('src/data/scene-plan.json').filter((d) => d.new).map((d) => d.id) : []), offN = { 句子: 0 };
 const need = (kind, key, text, list = M) => { if (!speakable(text)) { silent.add(text); return; } if (list[key] && mp3.has(key)) ok[kind] = (ok[kind] ?? 0) + 1; else fail.push(`沒有錄音　${kind}　${key}　${text}`); };
 
 // 1
 const X = JSON.parse(execFileSync('node', [path.join(ROOT, 'tools/extract_lines.mjs'), '--check'], { encoding: 'utf8', maxBuffer: 1e8 }));
-for (const it of X.list) for (const v of it.voices) need(`直接給文字（${it.src}）`, textKey(v, it.text), it.text);
+for (const it of X.list) for (const v of it.voices) if (!M[textKey(v, it.text)] && off.has(`${v}|${it.text}`)) offN['句子']++; else need(`直接給文字（${it.src}）`, textKey(v, it.text), it.text);
 // 2
 for (const [g, spec] of Object.entries(LINES.lines)) spec.items.forEach((t, i) => { for (const v of spec.who === 'mf' ? ['_m', '_f'] : ['']) need('群組', `${g}_${i}${v}`, t); });
 for (let n = LINES.announce.from; n <= LINES.announce.to; n++) for (const k of ['call', 'call2']) need('叫號', `${k}_${n}`, `A${n} 號`);
 for (const f of fs.readdirSync(path.join(ROOT, 'src/data/scenes')).filter((x) => x.endsWith('.json'))) {
   const d = read(`src/data/scenes/${f}`); if (d.weight === 0) continue; // 引擎測試用的，遊戲裡不會演
+  if (offScene.has(d.id)) continue;
   const p = `public/voices/scenes/${d.id}.json`, list = fs.existsSync(path.join(ROOT, p)) ? read(p) : {};
   for (const [at, n] of [...Object.entries(d.nodes), ['hit', d.hit], ['leave', d.leave]]) {
-    for (const l of n.lines ?? []) need('對手戲', `sc_${d.id}_${l.id}`, l.say ?? l.text, list);
+    // 節點有 quiet：新句子沒錄音時演的是那一版（scene-play/play.js 的 #go）
+    const now = DEF && n.quiet && !(n.lines ?? []).every((l) => list[`sc_${d.id}_${l.id}`]) ? n.quiet.lines : n.lines;
+    for (const l of now ?? []) need('對手戲', `sc_${d.id}_${l.id}`, l.say ?? l.text, list);
     (n.choices ?? []).forEach((c, i) => need('對手戲', `sc_${d.id}_${at}_c${i + 1}`, c.say ?? c.text, list));
   }
 }
@@ -84,5 +90,6 @@ function NAMES() { return /^(你（話機）|戴安全帽的人|3 號櫃檯廣�
 
 for (const f of [...new Set(fail)]) console.log('✗', f);
 console.log(`有錄音：${Object.entries(Object.entries(ok).reduce((m, [k, n]) => { const g = k.replace(/（.*/, ''); m[g] = (m[g] ?? 0) + n; return m; }, {})).map(([k, n]) => `${k} ${n}`).join('、')}；沒有字可以唸（只有動作或停頓）${silent.size} 種：${[...silent].slice(0, 8).join('、')}`);
+if (DEF) console.log(`預設關著：新句子 ${offN['句子']} 個音檔、新對手戲 ${offScene.size} 段（錄好以後自己會打開）`);
 console.log(fail.length ? `FAIL 有 ${new Set(fail).size} 處沒有錄音或查不到` : 'PASS 每一句都有錄音');
-process.exit(fail.length ? 1 : 0);
+process.exitCode = fail.length ? 1 : 0; // 不用 process.exit：接到管線時輸出很長，會被切掉

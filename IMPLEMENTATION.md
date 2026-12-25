@@ -168,6 +168,10 @@ node tools/combo-test.mjs               # 武器 × 荒唐事件 × 對打接在
 node tools/talk-report.mjs               # 一班講幾句、被打斷、重複、插嘴、珮珮姐佔幾成（正常和亂玩各 3 局，約 40 秒）
 node tools/check-tts.mjs                 # 沒錄音的台詞：瀏覽器代唸、唸不出來、沒有語音功能，字幕和時間都要正常
 node tools/voice-coverage.mjs            # 每一句會講出來的話都有錄音：掃整個 src（含現場組字、直接上字幕），有缺就列出來。加了台詞一定要跑
+node tools/voice-coverage.mjs --default  # 只查預設設定會講到的（上線的版本）：要 PASS。關著的新句子由 recorded-test 確認換得到錄好的
+node tools/recorded-test.mjs             # 每一句沒錄音的新台詞換成哪一句（--list 全部印出來），換上去的都要是那個人聲錄過的；不用開瀏覽器
+node tools/voice-share.mjs 量測.json     # 一班裡講出口的話有幾成沒錄音（讀 daily-report --json 存的檔）
+node tools/gate-test.mjs                 # 三點半系統放的鐵門先等人走出去；玩家自己亂按照樣會壓到人
 # monkey、shift-sim、ending-play 會順便記下整班真的講出口的每一句（tools/voice-watch.mjs），有一句沒錄音就算沒過；網址加 ?new=1 只列出來
 NEW=1 ONLY=new node tools/scene-test.mjs 網址   # 還沒錄音、預設不排的新對手戲（scene-plan.json 標 new 的），每條路都演到收場
 node tools/voice-keep.mjs                # 跟 v6 比，舊句子的錄音一句都不能掉；新寫還沒錄的只數有幾句（--base=版本）
@@ -253,6 +257,54 @@ node tools/build-motion-stage.mjs        # 動作展示頁包成一個 html（di
 對話框（`src/talk/bubbles.js`）：同一個人只有一個框；正在講的人先挑位子，後面的框不能疊上去，講完或被打斷的直接收掉，兩個人真的同時在講才挪到旁邊。檢查 `node tools/bubble-test.mjs [vite 網址]`，手機直式每一格量有沒有疊到。
 
 檢查：`node tools/scene-logic.mjs` 不開瀏覽器，1 秒走完全部劇本的每一條路；`node tools/scene-test.mjs [網址]` 先跑它，再在真的畫面演 8 段、試各種中斷（`ONLY=show`、`ONLY=break` 可以分開並行）。拍照錄影用 `tools/shoot-scene.mjs`。
+
+## 只用錄好的句子（recorded.js、recorded-lines.js）
+
+- **預設**：每一句講出口以前先看那個人聲錄過沒有。沒錄過的換成意思最接近、錄過、今天還沒講過的一句；都講過了或對照表裡沒有，就不開口、只做動作，不會只跳出字。阿嬤只用阿嬤自己錄的。
+- **網址加 `?new=1`**：新句子和新對手戲全部上場，沒錄的由瀏覽器代唸（iPhone 上等於沒聲音）。
+- **錄好以後**：音檔進 `public/voices/manifest.json`，那一句就自己上場。對手戲錄好後重跑 `node tools/build-scene-plan.mjs`，`scene-plan.json` 的 `new` 會消失，那一段就排得進來。
+- 新增台詞：在 `recorded-lines.js` 寫一條「新句子 → 錄好的句子」，跑 `recorded-test.mjs`。拿新台詞測對話框的測試要加 `?new=1`。
+- 對手戲的節點可以寫 `quiet`：還沒錄音時改演的版本，只能用同一段戲裡已經有的句子（`reuse`）和不講話的動作（`stage`）。例：`know_who_i_am` 的 `stand`，第八桌的先生走過去把鞋底那張鈔票撿起來放回櫃檯。
+
+## 日常的客人和同事好的時候（daily-people.js、daily.js、peipei-help.js，延後載入）
+
+- **客人組成**（`events.js` 的 `MIX`）：正常 45%、天使和開心的 15%、自己來理財的 10%，剩下是關懷提問（13.5%，跟原本一樣）和難搞的；難搞的越接近 15:30 越多。不會連續三位都在生氣。1,000 筆事件庫沒有改：`deck.events` 只放難搞和關懷提問的，日常的在 `deck.people`。
+- **日常的客人**（`daily-people.js`，36 種）：每位有開場、辦到一半、辦完、等太久、被你亂來兩次的句子。`kind` 是 `normal`／`angel`／`invest`，奧客和關懷提問沒有 `kind`。事件庫裡題目很溫暖、情緒卻配成生氣的，由 `warmUp()` 在載入時換掉。
+- **新情緒**：開心、平常、客氣、有點緊張。走路 `light`／`timid`（motion.js），表情 `polite`／`nervous`（faces.js），小動作在 `characters/nice-moves.js`。新加讀 `emo` 的程式，記得也要認得這四種。
+- **你直接弄到「正常」的客人**（`daily.js` 的 `snap()`）：丟中、罵、廣播唸、滅火器噴到、拿東西指著（指著時他不敢動，放下來才發火）、他催了你還是晾著不動，他就變成真的奧客，之後走 `rage.js` 原本那套；再惹一次往上一級，站在外面叫囂的也會衝進來。你先惹的人不受「自己衝進來一班最多一位、先警告」限制，挨到第四下阿龍才過來；沒惹他就挨打的，阿龍照舊馬上來。阿龍正在忙（扶紅龍、送別人出去）就忙完再來。
+- 看兇度夠不夠：`daily-report.mjs` 把奧客（含被你弄到翻臉的）和站出來的好人分開算，另外列到第 4 級的比例、每局被打到幾次。
+- **你對天使、來理財的、要保護的人亂來**（`daily.js` 的 `wrong()`）：第一次他替你找理由，第二次受傷、離開。旁邊有人看不下去：先是本來就要來吵架的，你欺負到第二個人，好好在等的大人也會站起來（`c.turned`，之後歸 rage.js 管）。長輩、移工、帶小孩的走原本受傷那一套。
+- **客人送的東西**：放在櫃檯上，拿起來可以喝掉、吃掉、丟掉；丟回他身上記一筆。同事給的蝦餅、溫水走同一套（`daily.place()`）。
+- **天使在大廳**：撿你丟的東西、扶紅龍、教人抽號碼牌、幫你跟奧客講一句。一班最多 4 次；對手戲、荒唐事件的時候不動（`pace.room()`）。奧客不會因為這樣變好，只是被打岔幾秒。
+- **珮珮姐幫忙**（`peipei-help.js`）：收走一位、打發難搞的、提醒步驟、塞東西、教一招、支開襄理。間隔看她對你的態度（`EVERY`），交惡時少、不會歸零。她主動講的評論一班最多 2 句（`CHAT_MAX`），幫忙的不算。迴光返照一班最多一次；節目表有 `peipei_ace` 的那班不出。
+- **奧客自己發作**（`rage.js` 的 `ITCH`）：在生氣的人等太久會自己站起來大小聲，一班最多 3 個；剩下的時間還要湊得到 4 段對手戲才會發作（`pace.spare()`）。
+- **正向對手戲**（`pacing.js`）：劇本標 `kind: nice`，一班 1～2 段，夾在奧客戲中間，壓軸留給奧客（打烊那兩段例外）；連兩班沒看到珮珮姐的正向戲，下一班一定排。
+- 檢查：`node tools/nice-test.mjs [url]`；不開瀏覽器的 `node tools/deck-test.mjs`（客人組成）、`node tools/nice-plan-test.mjs`（節目表）；數字：`node tools/daily-report.mjs [url] --runs 12`；她的句子嫌你幾成：`node tools/peipei-tone.mjs`。
+- **對好人好要看得到**：
+  - 攔詐騙：電話任何時候打都算（`shift.js` 的 `phone`）。單子先辦完、派出所的人還在路上，客人留在窗口（`svc.waitPolice`），警察到了陪他打電話回家，他道謝、鞠躬才走；同一班第二位走短的那一套（`police.js` 的 `#assist`）。警察被別的事叫走就照平常道別。
+  - 常客阿嬤說帶了飯糰、芭樂，桌上就真的有（`daily.granny()`）。吃過東西肚子不再叫（`lunch.full()`）。
+  - 有人衝進來追著你打：珮珮姐一班至少會出手一次，丟蝦餅讓你先跑（`peipei-help.js` 的 `#rescue()`）。奧客停幾秒，不會變好。
+  - 日報先列幫到誰（最多三件），再列其他的（`hud.js` 的 `pickDeeds`）。客人說「看到你出去幫忙」只認你真的去大廳處理過事情（`saw.help`）。
+- **再上一班要不一樣**：上一班講過的句子記在 `talk/director.js`（`fresh()`、`stale()`，重新整理也記得），這一班先用沒講過的；第一位客人辦的事不跟上一班一樣（`deck.first()`）；開場群組有 4 組輪流。
+- 新台詞的錄音清單和演法在 `docs/nice-daily/voices/`（還沒錄）。
+- TODO（待真櫃員校對）：各種業務的步驟、客人送的飲料點心能不能收、一般櫃檯對理財問題能講到哪裡、轉理專的流程。
+
+## 一位客人一份資料（casebook.js、paper.js、verdict.js、today.js）
+
+- **案件簿**（`casebook.js`，延後載入）：載入事件庫時 `dressAll()` 照開場白認出是哪一件事，把業務、金額、戶頭、步驟、脾氣、被你問用途時的回答一次配好。提示、單子、電腦、廣播都讀同一筆，不要各自再算。需要保護的人不會配到罵人的話，在掉眼淚的不會講「你們最刁難」。
+- **同一班**：同一件事只來一次（`cas`），同一類不連著來、有上限（`LIMIT`）。
+- **看出問題是玩家的事**（`faults.js`、`inspect.js`、`paper.js`，參考 Papers, Please）：單子 6 種（戶名、日期、金額寫錯、國字和數字不一樣、劃掉重寫、修正帶）、證件 6 種。點單子或證件就拿到眼前並排看，跟螢幕對。
+  - 電腦只給資料（`facts()`），正常的客人也有同樣幾行；提示對每一位都一樣，不圈答案。每一種（單子、證件、詐騙）第一次遇到會教一遍（`taught()`／`teach()`，記在 localStorage 的 `guiyuan.taught`）。
+  - 判對：他當場承認，珮珮姐看你一眼點個頭。判錯：當下不講，過 3～6 分鐘他拿原來的號碼回來排隊（`#missed()`，事件簿 `flaw_back`）；來不及回來的，軋帳時傳票被打回來。
+  - 一輪用完才會重複（`deal()`），再上一班接著排。連著兩位都沒什麼事，下一位就會有問題（`trouble()`）。
+  - 要自己選的那一步，`autoTarget` 會多一個 `pick`：［辦、不辦］兩個位置。黃圈不出現；試玩機器人看到它要自己選一邊。
+- **拖到警察進門**（`stall.js`）：攔下詐騙、電話也打了，跟他說三句話留住他，講完人就到了。趕走他兩次他就自己走掉，之後派出所打來。只用已經錄好的句子。
+- 一次帶好幾張的（`sheets`）一張一張蓋。
+- **該不該辦**（`verdict.js`）：借帳戶、警示帳戶、沒帶證件、繼承缺件、正在被騙的，退件才對；照樣核准，過一陣子後果會找上門。沒帶證件的會回去拿再回來。對手戲的客人用 `plain()`，不抽假單子。
+- **日期**：`today.js` 一處，時鐘、監視器、日曆、單子、日報都讀它。
+- **稱呼**：一律用 `who.js` 的 `whoIs(c)`，有名字的叫名字，沒有的叫號碼。
+- 檢查：不開瀏覽器的 `node tools/case-test.mjs`、`node tools/verdict-test.mjs`、`node tools/flaw-test.mjs`（一班有幾位要自己判斷、會不會重複）；遊戲裡的 `node tools/decide-test.mjs [url]`。
+- TODO（待真櫃員校對）：哪一種塗改可以蓋章更正、哪一種要整張重寫（遊戲裡一律請他重寫）；`verdict.js` 裡婉拒開戶要不要當場照會主管、警示帳戶實際找哪個單位、繼承缺件的清單。
 
 ## 奧客發作（src/game/rage.js，延後載入）
 - 誰會：一般客人裡扣掉長輩、事件庫標 `protected` 的、快哭的（`Rage.can`）。大約一半。弱勢的人走原本的反應表。

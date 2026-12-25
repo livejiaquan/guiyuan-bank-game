@@ -4,13 +4,14 @@
 // 抽屜裡有兩片蘇打餅、一包果凍、一罐胃藥。沒吃東西肚子會叫。
 // 這裡不顯示任何數值；做過什麼都記到 ledger，後果由別人（珮珮姐、襄理、軋帳）接。
 import * as THREE from 'three';
+import { whoIs } from './who.js';
 import { makeLunchBento, makeMicrowave, makeCrackers, makeStomachMeds, makeBentoBox } from './props.js';
 import { fmtClock } from './ledger.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const HOT = /聲音越來越大|理直氣壯|一臉不耐煩/;
-const SOFT = /眼眶紅紅的|快哭出來/;
+const SOFT = /眼眶紅紅的|快哭出來|^(開心|客氣)$/; // 心情好、客氣的人也會叫你先去吃
 const BITES = 5, HEAT_SEC = 6.5, HOT_SEC = 55;
 
 const kindOf = (c) => (c.event?.arch === 'grandma' || c.event?.protected || SOFT.test(c.event?.emo ?? '') ? 'kind' : HOT.test(c.event?.emo ?? '') ? 'hot' : 'mild');
@@ -70,6 +71,8 @@ export class Lunch {
     this.lastSvc = null; this.lastStep = 0; this.heading = 0; this.wasNear = false; this.handT = 0;
     this.#rebuild();
   }
+
+  full() { this.hungry = false; } // 吃過東西了：這一班肚子不再叫（便當吃兩口、客人給的飯糰芭樂、珮珮姐的蝦餅）
 
   // ---------- 位置 ----------
   get nearPantry() { const p = this.s.player.pos, q = this.P.spot; return Math.hypot(p.x - q.x, p.z - q.z) < 1.5 && p.z > 2.3; }
@@ -183,7 +186,7 @@ export class Lunch {
     s.player.playHands('grab', 0.45);
     s.audio.play('chew');
     this.greasy = 80; this.rice = 70; this.mouth = 7;
-    if (this.bites >= 2) this.hungry = false;
+    if (this.bites >= 2) this.full();
     s.witness('eat', s.player.pos, { radius: 9 });
     s.ledger.log('bento_bite', this.bites === 1 ? `${fmtClock(s.minutes)} 才吃到中午的便當` : '', { n: this.bites });
     if (this.bites >= BITES) {
@@ -259,15 +262,16 @@ export class Lunch {
     const kind = kindOf(c);
     const it = { c, kind, t: 0, stage: 0, bill: null, hit: null };
     this.intruder = it;
+    s.hud.toast(`你沒有叫號，是 ${whoIs(c)} 自己走過來的`);
     c.goTo(s.crowd.pathToWindow(c.pos, a.custSpot), () => {
       if (this.intruder !== it) return;
       c.state = 'waiting'; // 站在窗口前：你按叫號，叫到的就是他
       c.face(0); it.stage = 1; it.t = 0;
       c.person.lookAt(s.camera.position);
-      s.talk.say(c, pickOne(L.intrude[kind]), { urgent: !s.voice.busy, ttl: 5 });
+      s.talk.say(c, kind === 'hot' && !this.intruded ? L.intrude.hot[3] : pickOne(L.intrude[kind]), { urgent: !s.voice.busy, ttl: 5 }); this.intruded = true; // 第一個先講到牌子：他看到了，還是要辦
       if (kind === 'kind') {
         // 體貼的人：講完就退到旁邊等
-        s.ledger.log('pause_wait', `A${c.number} 看到牌子，說不急、要你先吃`);
+        s.ledger.log('pause_wait', `${whoIs(c)} 看到牌子，說不急、要你先吃`);
         it.stage = 9; it.t = 0;
         return;
       }
@@ -283,7 +287,7 @@ export class Lunch {
       s.scene.add(bill, hit); s.dynamic.push(bill, hit);
       it.bill = bill; it.hit = hit;
       s.audio.play('paper', { at: bill.position });
-      s.ledger.log('pause_intrude', `牌子擺著，A${c.number} 還是把繳費單塞過來`, { who: `A${c.number}` });
+      s.ledger.log('pause_intrude', `牌子擺著，${whoIs(c)} 還是把繳費單塞過來`, { who: whoIs(c) });
     });
   }
 
@@ -312,7 +316,7 @@ export class Lunch {
   #stain(c) {
     const s = this.s;
     if (this.greasy <= 0) return;
-    s.ledger.log('grease_slip', `A${c.number} 的傳票沾到滷汁`, { who: `A${c.number}` });
+    s.ledger.log('grease_slip', `${whoIs(c)} 的傳票沾到滷汁`, { who: whoIs(c) });
     if (!this.stained) { this.stained = true; s.ledger.atAudit(() => '有一張傳票沾到滷汁'); }
     if (Math.random() < 0.6) s.talk.say(c, pickOne(L.grease), { delay: 1.4, ttl: 5 });
     const f = s.svc?.items?.form ?? this.intruder?.bill;
@@ -344,7 +348,7 @@ export class Lunch {
       if (it.t > 1.8) {
         s.talk.say(c, pickOne(L.served[it.kind]), { ttl: 5 });
         c.person.setExpression(it.kind === 'hot' ? 'smug' : 'happy');
-        s.ledger.log('pause_served', `牌子擺著，還是幫 A${c.number} 收了繳費單`, { who: `A${c.number}` });
+        s.ledger.log('pause_served', `牌子擺著，還是幫 ${whoIs(c)} 收了繳費單`, { who: whoIs(c) });
         c.standing = false;
         this.#clearIntruder();
         s.crowd.leave(c);
@@ -365,18 +369,18 @@ export class Lunch {
         const pp = s.peipei;
         if (pp?.present && !pp.busy && pp.mood === 'warm') {
           // 珮珮姐接過去
-          s.ledger.log('peipei_takeover', `你在吃飯，珮珮姐幫你收了 A${c.number} 的繳費單`);
+          s.ledger.log('peipei_takeover', `你在吃飯，珮珮姐幫你收了 ${whoIs(c)} 的繳費單`);
           this.#clearIntruder(); c.standing = false;
           pp.say('takeover', {}, { urgent: true }); pp.remember('took_over', -8, 30);
           pp.receive(c, { takeover: true });
         } else {
-          s.ledger.complaint('擺了暫停受理就沒人理', { who: `A${c.number}`, via: '意見表' });
+          s.ledger.complaint('擺了暫停受理就沒人理', { who: whoIs(c), via: '意見表' });
           c.person.setExpression('furious'); c.standing = false;
           this.#clearIntruder();
           s.crowd.leave(c, { angry: true });
         }
       } else {
-        s.ledger.log('pause_ignored', `A${c.number} 的繳費單沒人收，退到旁邊等`);
+        s.ledger.log('pause_ignored', `${whoIs(c)} 的繳費單沒人收，退到旁邊等`);
         stepAside(); this.#clearIntruder();
       }
     }
@@ -474,7 +478,7 @@ export class Lunch {
     if (svc?.arrived && svc !== this.lastSvc) {
       this.lastSvc = svc; this.lastStep = svc.stepIndex;
       if (this.mouth > 0) s.talk.say('you', pickOne(L.mouth), { delay: 2.4, ttl: 6 });
-      if (this.rice > 0) { this.rice = 0; this.#custSay(L.rice, { delay: 4.2 }); s.ledger.log('rice_face', `A${svc.customer.number} 看到你嘴角有飯粒`); }
+      if (this.rice > 0) { this.rice = 0; this.#custSay(L.rice, { delay: 4.2 }); s.ledger.log('rice_face', `${whoIs(svc.customer)} 看到你嘴角有飯粒`); }
     } else if (!svc) this.lastSvc = null;
     // 辦事時手上有油
     if (svc?.arrived && svc.stepIndex !== this.lastStep) {

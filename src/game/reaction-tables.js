@@ -262,6 +262,7 @@ export const REJECT = {
 // 被抓到單據／證件有問題
 export const CAUGHT = {
   supermarket: ['嘖，會員卡不行就不行，我回家拿身分證啦。', '啊上面也有我的名字啊……好啦好啦。', '別家都給過欸。算了我回去拿。'],
+  market: ['買菜會員卡也有我名字啊！別家銀行都給過啦！'],
   scribble: ['塗一下也不行喔？我去旁邊重寫一張總行了吧。', '就寫錯一個字而已……好啦我重寫。', '你們也太嚴格。單子再給我一張。'],
 };
 
@@ -325,7 +326,7 @@ export const ARRIVAL = [
   { id: 'saw_away', when: (c) => (c.saw?.away ?? 0) >= 1, line: ['你們是不是都在後面聊天？我看你走掉好幾次。', '終於有人了。'], face: 'bored', hurry: 0.8, log: '{n} 一到窗口就唸你剛剛人不在' },
   { id: 'saw_eat', when: (c) => c.saw?.eat, line: ['便當好吃嗎？我在外面等你吃完欸。'], face: 'bored', log: '{n} 問你便當好不好吃' },
   { id: 'saw_yelled', when: (c) => c.saw?.yelled, line: ['剛剛那個人很誇張齁，辛苦了。', '你們這行也不好做。'], face: 'happy', calm: 1.25, log: '{n} 看到你剛剛被罵，講話特別客氣' },
-  { id: 'saw_kind', when: (c) => c.saw?.kind, line: ['剛剛看你出去幫忙，人不錯耶。'], face: 'happy', calm: 1.25, log: '{n} 說看到你剛剛出去幫忙' },
+  { id: 'saw_kind', when: (c) => c.saw?.help, line: ['剛剛看你出去幫忙，人不錯耶。'], face: 'happy', calm: 1.25, log: '{n} 說看到你剛剛出去幫忙' },
 ];
 
 export const LINES = {

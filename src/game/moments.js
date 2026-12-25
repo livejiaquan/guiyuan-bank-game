@@ -47,7 +47,7 @@ export class Moments {
   show(who, sec = 2) {
     const s = this.s, P = s.player; if (s.eyes?.show) return s.eyes.show(who, sec);
     if (this.eye || !P.enabled || P.moving || s.sceneplay?.on || s.bail?.ui || s.police.chasing || s.react.rage?.hot || document.body.classList.contains('greeting')) return false;
-    P.guideT = 0; P.gaze?.(sec + 2.5);
+    if (P.guideT < 5) P.guideT = 0; P.gaze?.(sec + 2.5); // 正在自動走去哪裡：gaze 會記著，看完繼續走
     this.eye = { who, sec, t: 0, life: 0, yaw0: P.yaw, pitch0: P.pitch, yaw: P.yaw, pitch: P.pitch, back: false }; this.stats.show = (this.stats.show ?? 0) + 1; return true;
   }
   #eye(dt) {
@@ -186,6 +186,7 @@ export class Moments {
   #tour(dt) {
     const s = this.s, k = s.absurd?.rocket, pp = s.peipei, w = s.coworker;
     if (!k || this.toured && !this.tour) return;
+    if (!this.tour && ['等一下，我計時。', '還可以，襄理上次比你快。'].some((x) => s.director.stale(x))) { this.toured = true; return; } // 上一班才帶你參觀過
     const q = this.tour;
     if (!q) {
       if (s.phase !== 'shift' || this.t < 45 || k.riding || k.ext === 'held' || s.pace?.on || s.pace?.near || s.sceneplay?.on || s.police.job || s.police.chasing || s.react.rage?.busy || this.n.key || s.player.pos.z < 0.7 || s.bossState !== 'office' || flat(k.pos, V(5.3, 2.6)) > 0.8) return;

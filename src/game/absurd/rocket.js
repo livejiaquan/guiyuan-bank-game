@@ -402,6 +402,7 @@ export class Rocket {
       if (d > 3.2 || d < 0.2 || (dx * fwd.x + dz * fwd.z) / d < 0.86) continue;
       this.hitCd.set(o.person, 1.4);
       m.bodies?.react(o.person, { zone: 'head', power: 0.5, dir: fwd, by: { obj: 'extinguisher' } });
+      s.react.daily?.sprayed(o.c); // 被噴的人會不會翻臉，daily.js 決定
     }
   }
   // 別的事件問：現在有沒有在噴、噴哪裡（零錢）

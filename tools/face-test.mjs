@@ -15,7 +15,7 @@ async function open(opt, q = '&absurd=none') {
   const ctx = await browser.newContext(opt), page = await ctx.newPage(), cdp = await ctx.newCDPSession(page);
   page.on('pageerror', (e) => { if (!/Pointer Lock/.test(e.message)) errors.push(e.message); });
   await page.addInitScript(() => { window.requestAnimationFrame = () => 0; let a = 41; Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; });
-  await page.goto(`${base}?shot=play&quality=low${q}`, { waitUntil: 'networkidle' });
+  await page.goto(`${base}?shot=play&quality=low&new=1${q}`, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.__game?.shift?.react?.mayhem?.world?.ready && window.__game.shift.react.greet, null, { timeout: 90000, polling: 200 });
   await page.evaluate(() => {
     const g = window.__game, s = g.shift, P = g.player, V = P.pos.constructor, log = []; s.endNow = () => {};

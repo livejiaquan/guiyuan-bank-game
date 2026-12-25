@@ -94,7 +94,7 @@ const INSIDE = () => {
         if (this.held('fov', calm && !ch?.act?.again && cam.userData.fovOverride !== undefined) > 3) this.fail(2, 'cam:fov', `鏡頭視野沒還回來（停在 ${cam.fov.toFixed(0)}）`);
         if (this.held('far', calm && Math.hypot(cam.position.x - P.pos.x, cam.position.z - P.pos.z) > 0.8) > 3) this.fail(2, 'cam:far', `鏡頭離玩家 ${Math.hypot(cam.position.x - P.pos.x, cam.position.z - P.pos.z).toFixed(1)} 公尺`);
         if (this.held('mix', calm && (g.audio.sceneMix ?? [1, 1]).some((x) => x !== 1)) > 3) this.fail(2, 'vol:scene', `對手戲演完，環境音和音效沒還回來（${g.audio.sceneMix}）`);
-        if (this.held('cls', calm && (document.body.classList.contains('in-scene') || (!!document.getElementById('sceneSay') && !s.react.greet?.ui && !s.react.rage?.talk?.ui))) > 3) this.fail(2, 'cam:ui', '對手戲演完，選項或上下黑邊還留在畫面上');
+        if (this.held('cls', calm && (document.body.classList.contains('in-scene') || (!!document.getElementById('sceneSay') && !s.react.greet?.ui && !s.react.rage?.talk?.ui && !s.react.stall?.ui))) > 3) this.fail(2, 'cam:ui', '對手戲演完，選項或上下黑邊還留在畫面上');
         if (this.held('talkdown', !!s.react.rage?.talk?.ui) > 13) this.fail(2, 'talk:down', '奧客要衝進來時勸他的選項，7 秒沒選就該收掉，13 秒了還在'); // talkdown.js：等 7 秒，選了之後最多再講 4.5 秒
         if (this.held('hold', calm && !!s.director.hold) > 3) this.fail(2, 'talk:hold', '對手戲演完，說話權沒還回來，其他人都不能開口');
         if (this.held('slow', s.timeScale < 1) > 8) this.fail(2, 'cam:slow', '慢動作超過 8 秒');
@@ -127,7 +127,7 @@ const INSIDE = () => {
       if (this.held('cop', pol.officers.length > 0 && pol.present && s.phase !== 'ended') > (pol.chasing ? 190 : pol.job?.type === 'patrol' ? 130 : 100)) this.fail(3, 'cop:stay', `員警在場超過 ${pol.chasing ? 190 : pol.job?.type === 'patrol' ? 130 : 100} 秒沒有結果（${pol.job?.type ?? '沒有工作'}，在 ${pol.officers.map((o) => xz(o.group.position)).join(' / ')}）`);
       if (this.held('copwalk', pol.officers.length > 0 && !pol.present && s.phase !== 'ended') > 40) this.fail(3, 'cop:door', `員警進場 40 秒還沒進到門裡（${xz(pol.officers[0].group.position)}）`);
       if (this.held('copjob', !!pol.job && !pol.officers.length && s.phase !== 'ended') > 40) this.fail(3, 'cop:nobody', `派出所的事（${pol.job?.type}）掛著 40 秒，但一個員警都沒有`);
-      if (this.held('greet', !!s.react.greet?.on) > 6) this.fail(2, 'greet:ui', '開場招呼的泡泡超過 6 秒還沒選掉');
+      if (this.held('greet', !!s.react.greet?.on) > 28) this.fail(2, 'greet:ui', '開場招呼的泡泡超過 28 秒還沒收掉'); // 會等玩家選 25 秒（choices.js 的 WAIT）
       if (this.held('chase', !!pol.chasing && s.phase !== 'ended') > 130) this.fail(3, 'cop:chase', `追捕 130 秒還沒有結果（${pol.chase?.state}）`);
       if (this.held('arrest', pol.holding && !pol.chasing /* 追捕另外算 */ && s.phase !== 'ended') > 20) this.fail(3, 'cop:arrest', '員警說要帶走玩家，20 秒後還沒帶走');
       if (D.cops.state !== 'coming') this.dueAt = null; else if (pol.present && this.dueAt != null) this.dueAt = D.clock; /* 別件事的員警在場：等他辦完才開始算 */ else if (D.clock >= D.cops.eta - DT * 2) this.dueAt ??= D.clock; // 派出所在忙時遊戲會一直把 eta 往後延 3 秒，所以記第一次該到的時間
@@ -241,9 +241,9 @@ const INSIDE = () => {
       if (s.phase === 'audit' || s.phase === 'closing' && !s.svc) return this.run(1);
       const t = P.autoTarget, w = s.svc;
       if (!t || (w && !w.arrived) || (!w && !s.crowd.waiting.length && !s.errand)) return this.run(0.5);
-      if (this.feet) { if (!await this.walk(() => P.autoTarget?.pos)) return this.run(0.5); if (P.autoTarget?.look) this.look(P.autoTarget.look); }
+      if (this.feet) { if (!await this.walk(() => P.autoTarget?.pos)) return this.run(0.5); const q = P.autoTarget; if (q?.look) this.look(q.pick ? q.pick[+(!!(w?.flaw || w?.verdict) === Math.random() < 0.8)] : q.look); }
       else for (let h = 0, q = t; h < 16 && q; h++, q = P.autoTarget) { const d = Math.hypot(q.pos.x - P.pos.x, q.pos.z - P.pos.z); P.pos.x = q.pos.x; P.pos.z = q.pos.z; if (d < 0.3) break; await this.run(Math.min(3, d / 2.6)); }
-      if (t.look && !this.feet) this.look(t.look);
+      if (t.look && !this.feet) this.look(t.pick ? t.pick[+(!!(w?.flaw || w?.verdict) === Math.random() < 0.8)] : t.look); // pick：要自己決定的那一步，八成選對
       await this.run(DT); const id = s.hover?.id;
       const called = !s.svc && s.crowd.waiting.length > 0 && id === 'call' && s.phase === 'shift' && !s.sceneplay;
       P.onAction('use'); if (id === 'counter_machine' || id === 'cash') P.onAction('useRelease');

@@ -50,11 +50,12 @@ if (want('rules')) {
     const n0 = s.projectiles.list.length; s.player.onAction('throw'); adv(0.1); o.threw = s.projectiles.list.length > n0 || s.held === null; const w = s.crowd.waiting.length; s.player.onAction('quick:call'); adv(0.1); o.called = !!s.svc || s.crowd.waiting.length < w;
     // 因為你鬧事來的警察不擋
     s.police.lastVisitMin = -99; s.police.call('report', { text: '測試', delay: 0 }); idle(6); o.policeCame = s.police.job?.type;
+    if (s.react.rage) s.react.rage.off = true; // 接下來只量喘息：這時候有客人自己發作，就又是一件大事了
     s.police.reset(); s.police.patrols = []; if (!ev.over) s.absurd.finish(ev, 'test');
     let guard = 0; while (p.on && guard++ < 900) idle(0.1); const t0 = p.now; o.offAfter = guard / 10;
     // 喘息
     o.rest = +(p.restAt - p.now).toFixed(1); o.inRest = [s.ok('errand'), s.ok('patrol_boss'), s.ok('family')];
-    let first = null; while (p.now - t0 < 60 && first === null) { idle(0.5); if (s.ok('errand') > 0) first = +(p.now - t0).toFixed(1); } o.firstSmall = first; if (first === null) o.stuck = { on: p.on, small: p.small, hold: p.hold, run: p.run?.id, item: p.item && [p.item.id, p.item.at - p.now], rest: p.restAt - p.now, left: p.left };
+    let first = null; while (p.now - t0 < 60 && first === null) { idle(0.5); if (s.ok('errand') > 0) first = +(p.now - t0).toFixed(1); } o.firstSmall = first; if (first === null) o.stuck = { on: p.on, small: p.small, hold: p.hold, run: p.run?.id, item: p.item && [p.item.id, p.item.at - p.now], rest: p.restAt - p.now, left: p.left, log: p.log.slice(-5).map((l) => `${l.t} ${l.what}`) };
     return o;
   });
   // 演不了（同事在忙）：晚點再試，不算演過
@@ -85,7 +86,7 @@ if (want('rules')) {
   // 你在鬧也算大事
   await fresh();
   const c = await page.evaluate(() => {
-    const g = window.__game, s = g.shift, p = s.pace, adv = (t) => g.advance(t, 0.1), o = {}; s.police.patrols = []; p.plan = []; adv(1);
+    const g = window.__game, s = g.shift, p = s.pace, adv = (t) => g.advance(t, 0.1), o = {}; s.police.patrols = []; p.plan = []; if (s.react.rage) s.react.rage.off = true; adv(1); // 這裡只量你自己鬧：客人跟著發作的話，要等他鬧完才算結束（那種喘息在下面整班的檢查裡量）
     for (let i = 0; i < 3; i++) { s.ledger.log('throw_hit', '測試', { who: 'x' }); adv(1); } o.on = p.on; o.errand = s.ok('errand');
     let n = 0; while (p.on === 'riot' && n++ < 400) { p.plan = []; adv(0.1); } o.end = n / 10; o.rest = +(p.restAt - p.now).toFixed(1); return o;
   });
@@ -93,13 +94,14 @@ if (want('rules')) {
   // 襄理巡視是墊檔的：還沒湊到 3 段對手戲，時間剛剛好就不排，寬裕才排
   await fresh();
   const bp = await page.evaluate(() => {
-    const g = window.__game, s = g.shift, p = s.pace, o = {}; g.advance(1, 0.1); s.police.patrols = [];
+    const g = window.__game, s = g.shift, p = s.pace, o = {}; if (s.react.daily?.help) s.react.daily.help.aceOff = true; g.advance(1, 0.1); s.police.patrols = []; // 珮珮姐迴光返照會訂走一分鐘，墊檔的巡視本來就要讓：這裡只量時間夠不夠
     const clock = s.absurd.names.includes('clock') ? 34 : 0, need = 17 + 35 + 60 + 45 + 60; // 巡視＋喘息＋兩段對手戲
     for (const [k, more] of [['tight', 10], ['roomy', 60]]) {
       const sc = (id, final) => ({ type: 'scene', id, sec: 60, w: 1, heat: 1, got: true, final });
       s.minutes = 15 * 60 + 30 - (need + 24 + clock + more) / s.secPerMin; p.restAt = 0; p.on = null; p.hold = null; p.played = ['演過一段']; p.item = null; p.plan = [{ type: 'boss', id: '襄理巡視', sec: 17, heat: 1.5 }, sc('甲'), sc('乙', true)];
       g.advance(0.1, 0.1); o[k] = p.plan.some((x) => x.type === 'boss'); o[k + 'Scenes'] = p.plan.filter((x) => x.type === 'scene').length; o[k + 'On'] = p.on;
     }
+    if (!o.roomy) o.why = { log: p.log.map((x) => `${x.t} ${x.what}`), item: p.item?.id, rest: +(p.restAt - p.now).toFixed(1), left: +p.left.toFixed(1), clock, small: p.small, hold: p.hold?.k, rage: s.react.rage?.list.map((r) => r.mode), ace: !!s.react.daily?.help?.ace }; // 沒排到：印出是誰把它拿掉
     return o;
   });
   check('只演過 1 段、時間剛好：巡視讓給對手戲；時間寬裕：巡視照排', !bp.tight && bp.roomy && bp.tightScenes === 2 && bp.roomyScenes === 2, bp);

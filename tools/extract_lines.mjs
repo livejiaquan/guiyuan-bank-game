@@ -19,7 +19,7 @@ import { castings } from './castings.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GAME = path.join(ROOT, 'src', 'game');
-const FILES = ['peipei.js', 'lunch.js', 'reactions.js', 'reaction-tables.js', 'police.js', 'errands.js', 'shift.js', 'events.js'];
+const FILES = ['peipei.js', 'lunch.js', 'reactions.js', 'reaction-tables.js', 'police.js', 'errands.js', 'shift.js', 'events.js', 'verdict.js'];
 const VERBOSE = process.argv.includes('--verbose');
 const LINES_JSON = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'data', 'lines.json'), 'utf8'));
 
@@ -466,6 +466,21 @@ for (const [k, L] of Object.entries(RAGE)) for (const t of L) add(t, /^(sneak|wo
 for (const [k, L] of Object.entries(STAFF_SAY)) for (const t of L) add(t, [k.replace('_far', '')], 'rage-lines.js');
 for (const [, text, key] of Object.values(GREET).flatMap((g) => (Array.isArray(g[0]) ? g : [g]))) if (!key) add(text, ['self'], 'rage-lines.js', 2);
 
+// 日常的客人（game/daily-people.js）和同事好的時候（game/peipei-help.js）：誰講的寫在表裡，直接收
+const { PEOPLE, NICE, BOSS_GIFT } = await import(pathToFileURL(path.join(GAME, 'daily-people.js')));
+for (const e of PEOPLE) for (const t of [e.open, e.mid, e.done, e.wait, ...e.hit, e.dm]) if (t) add(t, [e.arch === 'grandma' ? 'grandma' : e.look.female ? 'f' : 'm'], 'daily-people.js', 3);
+{ const V = { m: 'm', f: 'f', g: 'grandma' }, walk = (o, mad) => { for (const [k, v] of Object.entries(o)) if (Array.isArray(v)) for (const t of v) add(t, [mad ? `${V[k]}_mad` : V[k]], 'daily-people.js', 3); else walk(v, mad || /^(hothead|stand|butt)$/.test(k)); }; walk(NICE, false); }
+for (const t of BOSS_GIFT) add(t, ['boss'], 'daily-people.js');
+// 不能辦的退件之後他怎麼說、辦完走的時候怎麼說（game/verdict.js）
+const { VERDICTS, FAREWELL } = await import(pathToFileURL(path.join(GAME, 'verdict.js')));
+for (const v of Object.values(VERDICTS)) for (const o of [v.say, v.again]) for (const [k, l] of Object.entries(o ?? {})) for (const t of [l].flat()) add(t, [k], 'verdict.js', 3);
+for (const [k, l] of Object.entries(FAREWELL)) for (const t of l) add(t, k === 'care' ? ['m', 'f', 'grandma'] : ['m', 'f'], 'verdict.js', 3);
+const { HELP } = await import(pathToFileURL(path.join(GAME, 'peipei-help.js')));
+for (const [k, L] of Object.entries(HELP)) {
+  if (/^(shoo|boss)$/.test(k)) for (const [a, b] of L) { add(a, ['coworker'], 'peipei-help.js'); add(b, k === 'boss' ? ['boss'] : CUSTOMER, 'peipei-help.js'); }
+  else for (const t of [L].flat().flatMap((x) => (typeof x === 'string' ? x : Object.values(x)))) add(t, { aceCust: CUSTOMER, aceGuard: ['guard'], guardNice: ['guard'], bossNice: ['boss'] }[k] ?? ['coworker'], 'peipei-help.js');
+}
+
 // 罵人的（src/talk/swears.js）：聲音是 m_mad／f_mad，音檔照「唸的字」錄，字幕另外一份
 const { SWEARS, spoken } = await import(pathToFileURL(path.join(ROOT, 'src', 'talk', 'swears.js')));
 const mute = new Map(); // 唸的字 → 要能消音的詞，錄音時順便記下時間
@@ -474,7 +489,8 @@ for (const l of Object.values(SWEARS).flat()) add(spoken(l), [`${l[0]}_mad`], 't
 
 // ---------- 3. 開場白、問用途的回嘴：事件庫每一筆實際跑一次 ----------
 const ev_ = await import(pathToFileURL(path.join(GAME, 'events.js')));
-const events = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'events.json'), 'utf8')).events;
+const { dressAll } = await import(pathToFileURL(path.join(GAME, 'casebook.js'))), { warmUp } = await import(pathToFileURL(path.join(GAME, 'daily-people.js'))); // 遊戲載入時配好的樣子
+const events = dressAll(warmUp(JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'events.json'), 'utf8')).events));
 for (const { e, voice } of castings(events)) {
   const open = ev_.openingLineFor(e), ask = ev_.askReplyFor(e, voice);
   // 帶金額的開場白每個金額一句，數量多，排最後

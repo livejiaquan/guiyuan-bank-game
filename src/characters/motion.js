@@ -45,6 +45,9 @@ export const GAITS = {
   stroll: { ...NORMAL, stride: 0.86, arm: 0.75, sway: 0.055 },
   heavy: { ...NORMAL, stride: 0.96, bounce: 1.2, arm: 0.85, sway: 0.05, spread: 0.04 },
   boss: { ...NORMAL, stride: 0.9, bounce: 0.8, arm: 0.2, lean: -0.06, sway: 0.04, behind: true },
+  // 心情好的客人：步子有彈性、手甩開、頭跟著點；緊張的客人：步子小、手貼著身體、低頭看路
+  light: { ...NORMAL, stride: 1.02, bounce: 1.5, arm: 1.3, lean: 0.01, sway: 0.045, twist: 1.35, lift: 1.25, nod: -0.05 },
+  timid: { ...NORMAL, stride: 0.74, bounce: 0.6, arm: 0.28, lean: 0.075, sway: 0.012, twist: 0.4, lift: 0.7, nod: 0.16 },
   // 行員。襄理：小碎步、身體往前衝、手肘彎起來用力擺（pump），慢慢巡的時候（每秒 1.5 公尺以下）手背在後面；
   // 珮珮姐：拖著腳、屁股晃、邊走邊滑手機；警衛：挺直、步子平穩
   manager: { ...NORMAL, stride: 0.80, bounce: 1.15, arm: 1.5, lean: 0.14, sway: 0.022, twist: 0.8, lift: 0.85, behind: 1.5, pump: 0.09 },
@@ -232,7 +235,7 @@ const motions = {
 // 延後載入的動作自己報到，坐著也能做（sit_ 開頭）
 export function addMotions(more) { Object.assign(motions, more); for (const k in more) supported.add(k).add('sit_' + k); }
 
-const SEATED = ['scroll', 'ticket', 'peek', 'rummage', 'check_watch', 'phone', 'sigh', 'talk', 'arms_crossed', 'desk_type'];
+const SEATED = ['scroll', 'ticket', 'peek', 'rummage', 'check_watch', 'phone', 'sigh', 'talk', 'arms_crossed', 'desk_type', 'eat', 'drink', 'idle'];
 // Keep the public action list aligned with callers' existing labels.
 export const ACTIONS = Object.freeze([...('idle walk run scroll ticket peek rummage angry_point scold slam_counter phone arms_crossed wave cheer stunned flattened hit_react nose_pick clap beg shrug dance faint check_watch tap_counter sigh lean_in hands_hips write eat drink talk sit_type bow pick_up cower film hands_up salute point_down whisper catch_reach catch_hold windup throw_fwd aim_gun aim_warn aim_hide climb rage_sweep rage_perch rage_vault rage_grab rage_shove rage_strike rage_lie rage_kick hand_cup pull_cord').split(' '), ...SEATED.map(name => 'sit_' + name)]);
 

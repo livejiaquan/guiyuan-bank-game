@@ -22,12 +22,14 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const MAX_IN = 3;       // 櫃檯裡同時最多幾位，其他的在外面叫囂
 const MERCY = 4.5;      // 打到你一次之後，全部的人至少隔幾秒才會再打到
 const STUN = 1.2;       // 一次最多站不穩幾秒
+const RIOT = { gap: 9, max: 6 }; // 你在大廳亂丟的時候，跟著發作的人：隔幾秒一位、一班最多幾位
+const ITCH = { wait: [50, 95], gap: 85, max: 3 }; // 本來就在生氣的人，坐著等也會自己發作：等幾秒開始坐不住、兩個之間隔幾秒、一班最多幾個
 const FED_UP = [26, 38]; // 闖進來鬧幾秒沒人處理，阿龍或襄理就會出面
 const HELP = [2.5, 4.5]; // 你真的挨打了：阿龍幾秒後就動身過來拉人
 const ENOUGH = { bomb: 8 }, QUIT = 6; // 衝進來之後被你丟中幾下就自己退出去（大的東西一下算兩下）
 const WILD = 20; // 鬧完這麼多秒內按警鈴都算按對了
 const TOO_LONG = 65;    // 再怎樣也不會鬧超過這麼久
-// 每種人鬧到哪裡：[衝進來, 留在外面叫囂錄影告狀]，剩下的撂一句話就走。再被你丟（第三下起）誰都會衝進來
+// 每種人鬧到哪裡：[衝進來, 留在外面叫囂錄影告狀]，剩下的撂一句話就走。留在外面叫囂的，再被你丟一次（跟罵、廣播唸一樣，第二次）就衝進來；只敢撂話的要第三次
 const ODDS = { bomb: [0.82, 0.06], sly: [0.57, 0.27], victim: [0.67, 0.16], leader: [0.71, 0.12], flop: [0.78, 0.05], runner: [0.6, 0.06] };
 const DOOR = V(0.4, -12.3), GUARD_HOME = V(3.3, -12.7);
 // 個性。bomb 一上來就爆、sly 陰的、victim 裝可憐、leader 吆喝大家、flop 賴著躺、runner 打了就跑
@@ -49,10 +51,7 @@ export class Rage {
     this.off = /[?&]rage=off/.test(location.search); // 測別的東西時關掉
     this.only = null; // 測試、拍片用：指定個性
   }
-  clear() { this.talk.end(); this.selfR = this.wild = null; document.body.classList.remove('raging'); this.wasHot = false; this.turn = null; this.due = 0; this.shooed = false; this.sore = this.ran = 0; for (const r of this.list) { r.acts.stop(); r.c.rage = null; } this.list.length = 0; this.later.length = 0; this.#fixScreen(); }
-
-  // 換班：砸壞的螢幕換新、他搶在手上的東西收掉（分行整場只有一間，不收會留到下一班）
-  dispose() { this.#fixScreen(); for (const r of this.list) { r.loot?.mesh.removeFromParent(); r.loot = null; } this.clear(); }
+  clear() { this.talk.end(); this.selfR = this.wild = null; document.body.classList.remove('raging'); this.wasHot = false; this.turn = null; this.due = 0; this.itched = 0; this.itchCd = 30; this.cried = 0; this.criedAt = -99; this.rioted = 0; this.riotAt = 0; this.shooed = false; this.sore = this.ran = 0; for (const r of this.list) { r.acts.stop(); r.c.rage = null; } this.list.length = 0; this.later.length = 0; this.#fixScreen(); }
 
   // 換班：砸壞的螢幕換新、他搶在手上的東西收掉（分行整場只有一間，不收會留到下一班）
   dispose() { this.#fixScreen(); for (const r of this.list) { r.loot?.mesh.removeFromParent(); r.loot = null; } this.clear(); }
@@ -63,7 +62,7 @@ export class Rage {
   // ---------- 誰會被惹毛 ----------
   can(c) {
     const e = c?.event;
-    return !this.off && !!e && !c.dead && !c.staff && !c.abOwner && !c.kin && !e.protected && c.voice !== 'grandma' && c !== this.s.rusher && !this.r.isFragileCust(c) && !/leaving/.test(c.state) && this.s.crowd.list.includes(c);
+    return !this.off && !!e && (!e.kind || c.turned) /* 日常的好人不會，除非看不下去你欺負人（daily.js） */ && !c.dead && !c.staff && !c.abOwner && !c.kin && !e.protected && c.voice !== 'grandma' && c !== this.s.rusher && !this.r.isFragileCust(c) && !/leaving/.test(c.state) && this.s.crowd.list.includes(c);
   }
   #name(c) { return this.r.nameOf(c); }
   #start(c, lvl = 1) {
@@ -84,11 +83,13 @@ export class Rage {
 
   // 惹到他（被唸、被退件、被晾著、開場就被兇）
   // mild：只是一句話不中聽，嘴上唸、拍拍桌就好，不會為了這個衝進來
-  add(c, n = 1, { mild = false } = {}) {
+  // prov：是你先惹他的（罵、廣播唸、拿東西指著他）。不受「自己衝進來一班最多一位」限制，再惹一次一定往上一級
+  add(c, n = 1, { mild = false, prov = false } = {}) {
     if (!this.can(c) || c.calmed) return false; // 你剛剛講到他坐回去了：沒有再丟他就不會又來一次
-    if (mild && !c.rage) { const r = this.#start(c, 1); r.next = 3.2; if (r.cap === 'war' && !this.only) r.cap = 'out'; return true; }
-    if (!c.rage) { this.#start(c, n > 1 ? 2 : 1).next = 3.2; return true; }
-    c.rage.next = Math.min(c.rage.next, 0.8); if (n > 1 || Math.random() < 0.5) this.#to(c.rage, c.rage.lvl + 1);
+    if (mild && !c.rage) { const r = this.#start(c, 1); r.next = 3.2; r.prov = prov; if (r.cap === 'war' && !this.only) r.cap = 'out'; return true; }
+    if (!c.rage) { const r = this.#start(c, n > 1 ? 2 : 1); r.next = 3.2; r.prov = prov; return true; }
+    if (prov) { const r = c.rage; if (r.mode === 'exit') return true; if (r.prov && r.cap === 'out') { r.cap = 'war'; if (r.mode === 'out') r.mode = 'stew'; } r.prov = true; }
+    c.rage.next = Math.min(c.rage.next, 0.8); if (n > 1 || prov || Math.random() < 0.5) this.#to(c.rage, c.rage.lvl + 1);
     return true;
   }
   // 被你丟到、蓋到。回傳 true 表示這裡接手，不用再走原本的反應表
@@ -100,7 +101,7 @@ export class Rage {
     if (r.mode === 'exit') return true;
     if (r.mode === 'warn') { this.talk.end(); r.mode = 'stew'; r.prov = true; r.next = 0.3; } // 他還在撂話你就丟他：不用談了
     if ((r.mode === 'war' || r.in) && !r.climb && !r.jump && (r.took = (r.took ?? 0) + (hard ? 2 : 1)) >= (ENOUGH[r.type] ?? QUIT)) { this.#exit(r, 'beaten'); return true; } // 丟夠多下，他一定會退
-    if (r.hits >= 3 && r.cap !== 'war') { r.cap = 'war'; if (r.mode === 'out') r.mode = 'stew'; }
+    if (r.hits >= (r.cap === 'out' ? 2 : 3) && r.cap !== 'war') { r.cap = 'war'; if (r.mode === 'out') r.mode = 'stew'; }
     if (r.mode === 'war' && !r.climb && !r.jump) this.#daze(r);
     if (r.loot) this.#dropLoot(r);
     if (first && !hard) { r.next = 3.4; return false; } // 第一下先照每種人自己的反應，然後開始算帳
@@ -136,8 +137,25 @@ export class Rage {
     if (this.crack && (this.crack.t -= dt) <= 0) this.#fixScreen();
     if (s.phase === 'audit' && this.gate.length) this.#atGate();
     this.#mood(dt); if (this.shooed && !this.law) this.shooed = false;
+    this.#itch(dt);
     if (!this.list.length) return;
     for (const r of [...this.list]) { try { this.#one(r, dt); } catch (e) { console.error(e); this.#drop(r); if (s.crowd.list.includes(r.c)) s.crowd.leave(r.c, { angry: true }); } }
+  }
+  // 你把大廳鬧起來了：本來就一肚子火的人跟著發作。要你先亂丟才會有，好好辦業務遇不到
+  #riot() {
+    const s = this.s, P = s.pace; if (!P || !(P.now < P.riotUntil) || this.time < (this.riotAt ?? 0) || (this.rioted ?? 0) >= RIOT.max || s.sceneplay?.on || s.police?.chasing || this.list.filter((r) => r.mode !== 'exit').length >= 3) return;
+    const c = s.crowd.list.find((x) => x.state === 'waiting' && !x.event?.kind && !x.path.length && !x.rage && !/眼眶|快哭/.test(x.event?.emo ?? '') && x.event?.cat !== '關懷提問與阻詐' && this.can(x)); if (!c || !this.add(c, 2)) return;
+    this.rioted = (this.rioted ?? 0) + 1; this.riotAt = this.time + RIOT.gap; s.ledger.log('rage_riot', `大廳被你鬧起來，${this.#name(c)} 也不排了，過來找你`, { who: this.#name(c) });
+  }
+  // 大廳裡等到自己火大的：不用你惹他。對手戲、喘息的時候不來，一次一個
+  #itch(dt) {
+    const s = this.s; this.itchCd = (this.itchCd ?? 30) - dt; if ((this.itchT = (this.itchT ?? 0) - dt) > 0) return; this.itchT = 1;
+    if (s.phase !== 'shift') return;
+    this.#riot();
+    for (const c of s.crowd.list) if (c.state === 'waiting' && !c.event?.kind && /聲音越來越大|理直氣壯|一臉不耐煩/.test(c.event?.emo ?? '')) { c.itch ??= rnd(...ITCH.wait); c.itch -= 1; }
+    if (this.itchCd > 0 || (this.itched ?? 0) >= ITCH.max || this.busy || s.sceneplay?.on || s.police?.chasing || s.pace?.resting || !(s.pace?.room(24) ?? true) || !(s.pace?.spare(40) ?? true)) return;
+    const c = s.crowd.list.find((x) => x.itch <= 0 && x.state === 'waiting' && !x.path.length && !x.rage && this.can(x)); if (!c || !this.add(c, 2)) return;
+    this.itched = (this.itched ?? 0) + 1; this.itchCd = ITCH.gap; s.ledger.log('rage_itch', `${this.#name(c)} 等到自己火大，在大廳開始大小聲`, { who: this.#name(c) });
   }
   // 有人衝進來了：叫號那排鍵收起來，同事不聊天了，改成對現場講話
   get hot() { return this.list.some((r) => r.lvl >= 3 && r.mode === 'war'); }
@@ -150,7 +168,9 @@ export class Rage {
     }
     if (!hot || s.sceneplay?.on || (this.staffT -= dt) > 0) return;
     this.staffT = rnd(8, 13);
-    const who = this.staffN++ % 3 === 2 ? (s.bossAway ? 'coworker' : 'boss') : this.staffN % 3 === 2 && !this.r.guardBusy ? 'guard' : 'coworker';
+    let who = this.staffN++ % 3 === 2 ? (s.bossAway ? 'coworker' : 'boss') : this.staffN % 3 === 2 && !this.r.guardBusy ? 'guard' : 'coworker';
+    if (who === 'coworker' && (this.cried ?? 0) >= 2) { who = !this.r.guardBusy ? 'guard' : 'boss'; if (who === 'boss' && s.bossAway) return; } // 珮珮姐一班最多喊兩次，再來換別人喊
+    if (who === 'coworker') { this.cried = (this.cried ?? 0) + 1; this.criedAt = this.time; }
     const p = { coworker: s.coworker, boss: s.boss, guard: s.guard }[who]; if (!p) return;
     this.r.say(p, { coworker: '珮珮姐', boss: '襄理', guard: '警衛阿龍' }[who], pick(STAFF_SAY[who + '_far']), { interrupt: false, tier: 'A', mood: 'scared' });
   }
@@ -452,7 +472,7 @@ export class Rage {
     const s = this.s, P = s.player, { c } = r, dx = P.pos.x - c.pos.x, dz = P.pos.z - c.pos.z, d = Math.hypot(dx, dz) || 1, snd = this.r.mayhem.sound;
     if (d > 1.4 || this.cd > 0) { snd?.one?.('揮空', 'whoosh_heavy', c.pos, { volume: 0.7 }); r.next = Math.min(r.next, 1); return; } // 躲掉了
     this.cd = MERCY; r.landed++; r.landT = this.time; this.stats.hits++;
-    if (r.landed === 1 && !r.help) { r.help = true; this.r.later(rnd(...HELP), () => this.#rescue(r)); } // 真的動手了：阿龍不能只在門口看
+    if (r.landed >= (r.prov || r.hits > 0 ? 4 : 1) && !r.help) { r.help = true; this.r.later(rnd(...HELP), () => this.#rescue(r)); } // 真的動手了：阿龍不能只在門口看。你先惹他的，挨到第四下他才過來
     const back = kind === 'grab' ? -0.9 : kind === 'shove' ? 5 : 2.8, stun = (kind === 'grab' ? 1.1 : kind === 'shove' ? 0.7 : 0.6) * (this.ran > 0 ? 0.55 : 1); // 邊跑邊被打到的比較快站穩
     this.sore = (this.sore ?? 0) + stun;
     P.knock?.({ x: dx / d, z: dz / d }, back, Math.min(STUN, stun)); s.eyes?.glance(r.p); // 從背後動手的：帶你看一眼是誰
@@ -506,8 +526,10 @@ export class Rage {
     r.limit += 6;
   }
   #boss(why, line) { return this.r.bossComes(why, line); }
-  // 你真的挨打了：阿龍馬上過來。他在忙（報案、搬人、被打倒）就等 #ending
-  #rescue(r) { const g = this.s.guard; if (r.c.rage !== r || r.mode !== 'war' || this.law || this.s.police?.chasing || this.s.police?.job?.right /* 你按了警鈴，員警在路上：交給他們，不然員警進門時人正被阿龍架著走，還說「人咧？」 */ || this.r.guardBusy || this.r.mayhem.bodies?.busy?.(g)) return; this.stats.rescue = (this.stats.rescue ?? 0) + 1; this.#guard(r); }
+  // 你真的挨打了：阿龍馬上過來。被打倒了就等 #ending
+  #rescue(r) { const g = this.s.guard; if (r.c.rage !== r || r.mode !== 'war' || this.law || this.s.police?.chasing || this.s.police?.job?.right /* 你按了警鈴，員警在路上：交給他們，不然員警進門時人正被阿龍架著走，還說「人咧？」 */ ) return;
+    if (this.r.guardBusy || this.r.mayhem.bodies?.busy?.(g)) { if (!g.dead) this.r.later(1.2, () => this.#rescue(r)); return; } // 正在扶紅龍、送別人出去：忙完就來，不能這一聲就算了
+    this.stats.rescue = (this.stats.rescue ?? 0) + 1; this.#guard(r); }
   // ---------- 衝進來之前：先撂話，你有一次機會用說的 ----------
   #warn(r) {
     const { c, p } = r, s = this.s, P = s.player.pos, at = P.z > INSIDE && c.pos.z < INSIDE && c.pos.z > -2.8 && flat(c.pos, P) < 3.6; // 人在他面前才談得起來

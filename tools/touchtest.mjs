@@ -60,7 +60,11 @@ for (let i = 0; i < 400; i++) { // 請派出所來的那種要等警察，會久
   s = await state();
   if (s.phase !== 'shift') break;
   if (s.served >= served0 + 2) break;
-  const g = await page.evaluate(() => ({ m: window.__game.shift.markScreen, goal: document.getElementById('goalText').textContent }));
+  // 要自己決定的那一步（核准章還是退件章）不畫黃圈：跟真的玩家一樣，用手指點桌上對的那顆章；泡泡在等你選就點第一個
+  const g = await page.evaluate(() => { const G = window.__game, s = G.shift, goal = document.getElementById('goalText').textContent; if (s.markScreen) return { m: s.markScreen, goal };
+    if (s.react.stall?.open) { const r = document.querySelector('#sceneSay .say')?.getBoundingClientRect(); if (r) return { m: { x: r.x + r.width / 2, y: r.y + r.height / 2, onScreen: true }, goal }; }
+    const q = G.player.autoTarget?.pick?.[+!!(s.svc?.flaw || s.svc?.verdict)]?.clone().project(G.camera); if (!q) return { m: null, goal };
+    return { m: { x: (q.x * 0.5 + 0.5) * innerWidth, y: (-q.y * 0.5 + 0.5) * innerHeight, onScreen: q.z < 1 && Math.abs(q.x) < 0.95 && Math.abs(q.y) < 0.95 }, goal }; });
   if (goalLog[goalLog.length - 1] !== g.goal) goalLog.push(g.goal);
   if (g.m?.onScreen) {
     await touch('touchStart', [[g.m.x, g.m.y]]); await wait(70); await touch('touchEnd', []); taps++;
@@ -84,12 +88,14 @@ if (serveOnly) { console.log('ERRORS', errors.length ? errors.join('\n') : 'none
 await page.evaluate(() => window.__game.shift.debugErrand('grandma_pb'));
 await page.evaluate(() => window.__game.advance(0.3));
 const e0 = await page.evaluate(() => window.__game.shift.s.errands);
+// 路上誰把「自動走過去」清掉：沒走到的時候印出來
+await page.evaluate(() => { const P = window.__game.player; let v = P.guideT; window.__cut = []; Object.defineProperty(P, 'guideT', { configurable: true, get: () => v, set: (x) => { if (v > 5 && x < v - 1) window.__cut.push(`x=${P.pos.x.toFixed(1)} 從 ${v.toFixed(1)} 到 ${x}：${new Error().stack.split('\n').slice(2, 4).map((l) => l.trim().slice(0, 90)).join(' ← ')}`); v = x; } }); });
 await tap(...(await center('#goal')));
 let outMax = 0;
 for (let i = 0; i < 60; i++) { await page.evaluate(() => window.__game.advance(0.4)); const z = await page.evaluate(() => window.__game.player.pos.z); outMax = Math.min(outMax, z); if (await page.evaluate((e) => window.__game.shift.s.errands > e, e0)) break; }
 s = await state();
 const e1 = await page.evaluate(() => window.__game.shift.s.errands);
-const why = e1 > e0 ? '' : await page.evaluate(() => { const g = window.__game, q = g.shift, P = g.player; return `；提示「${document.getElementById('goalText').textContent}」、${q.svc ? '窗口有客人' : '窗口沒人'}、${q.sceneplay ? '對手戲中' : q.police.chasing ? '被追' : q.react.rage?.hot ? '有人在鬧' : q.absurd?.plan?.some((x) => x.on) ? '荒唐事件中' : '平常'}、任務 ${q.errand?.def?.id ?? q.errand?.id ?? '沒有'}、帶路 ${P.guideT.toFixed(1)}、能動 ${P.enabled}、目標 ${P.autoTarget ? `${P.autoTarget.pos.x.toFixed(1)},${P.autoTarget.pos.z.toFixed(1)}` : '沒有'}`; });
+const why = e1 > e0 ? '' : await page.evaluate(() => { const g = window.__game, q = g.shift, P = g.player; return `；中斷 ${JSON.stringify(window.__cut)}；提示「${document.getElementById('goalText').textContent}」、${q.svc ? '窗口有客人' : '窗口沒人'}、${q.sceneplay ? '對手戲中' : q.police.chasing ? '被追' : q.react.rage?.hot ? '有人在鬧' : q.absurd?.plan?.some((x) => x.on) ? '荒唐事件中' : '平常'}、任務 ${q.errand?.def?.id ?? q.errand?.id ?? '沒有'}、帶路 ${P.guideT.toFixed(1)}、能動 ${P.enabled}、目標 ${P.autoTarget ? `${P.autoTarget.pos.x.toFixed(1)},${P.autoTarget.pos.z.toFixed(1)}` : '沒有'}`; });
 check('點提示條自動走出櫃檯處理外場任務', e1 > e0, `外場支援 ${e0} → ${e1}，走到 z=${outMax.toFixed(2)}，位置 ${s.pos}${why}`);
 if (out) await page.screenshot({ path: `${out}/touch-errand.png` });
 await page.evaluate(() => window.__game.advance(0.5));

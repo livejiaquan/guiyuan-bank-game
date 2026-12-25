@@ -16,7 +16,7 @@ for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
   };
   for (const at of new Set([d.start, ...(d.starts ?? []).map((x) => x[1])])) walk(at, 0); ways.sort((a, b) => a - b);
   out.push(Object.fromEntries(Object.entries({
-    id: d.id, w: d.weight ?? 1, sec: Math.round(ways[Math.floor(ways.length * 0.6)]), arc: d.arc ?? undefined, needs: d.needs?.length ? d.needs : undefined, slot: d.slot, with: d.with, kind: d.kind,
+    id: d.id, w: d.weight ?? 1, sec: Math.round(ways[Math.floor(ways.length * 0.6)]), arc: d.arc ?? undefined, needs: d.needs?.length ? d.needs : undefined, slot: d.slot, with: d.with, kind: d.kind, new: fs.existsSync(`public/voices/scenes/${d.id}.json`) ? undefined : 1,
   }).filter(([, v]) => v !== undefined)));
 }
 fs.writeFileSync('src/data/scene-plan.json', '[\n' + out.map((o) => '  ' + JSON.stringify(o)).join(',\n') + '\n]\n');

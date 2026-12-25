@@ -7,8 +7,8 @@
 //   pos 是底部正中央的位置，size 是長寬高（公尺）
 //   branch.breakables.mesh 是合併後的那個 mesh。
 //   take() 把這一件從合併的 mesh 裡拿掉，回傳一個獨立的 Mesh（原點在底部正中央），之後要丟、要砸都用它
-import * as THREE from 'three';
 import { TODAY } from '../game/today.js';
+import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTexture, BRAND, FONT } from './textures.js';
 import { walnut } from './surfaces.js';

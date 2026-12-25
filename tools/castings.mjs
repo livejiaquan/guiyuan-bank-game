@@ -4,8 +4,8 @@ const FEMALE = /阿嬤|阿姨|老闆娘|媽媽|會計姐|護理師/, MALE = /大
 const DELIVERY_CATS = ['硬幣換鈔與現金', '存提匯款與票據', '奧客台詞與排隊', '證件印章與密碼'];
 export function castings(events) {
   return events.flatMap((e) => {
-    const voices = e.arch === 'grandma' ? ['grandma'] : FEMALE.test(e.who) ? ['f'] : MALE.test(e.who) ? ['m'] : ['m', 'f'];
-    const recast = !e.protected && ['student', 'uncle', 'office'].includes(e.arch) && DELIVERY_CATS.includes(e.cat) && !/眼眶|快哭/.test(e.emo ?? '');
+    const voices = e.arch === 'grandma' ? ['grandma'] : e.look?.female ? ['f'] : FEMALE.test(e.who) ? ['f'] : MALE.test(e.who) ? ['m'] : ['m', 'f'];
+    const recast = !e.protected && e.cas !== 'slipper' && !e.kind && ['student', 'uncle', 'office'].includes(e.arch) && DELIVERY_CATS.includes(e.cat) && !/眼眶|快哭/.test(e.emo ?? '');
     return [...voices.map((voice) => ({ e, voice })), ...(recast ? ['m', 'f'].map((voice) => ({ e: { ...e, arch: 'delivery', who: '外送員' }, voice })) : [])];
   });
 }

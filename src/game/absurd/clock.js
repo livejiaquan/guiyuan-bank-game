@@ -1,8 +1,8 @@
 // 15:29 永遠關不了門：襄理業績沒到，拿掃把把牆上的鐘往回撥。全分行都照那個鐘上班。
 // 玩家可以：把鐘撥回來、跟著撥得更早、拿東西把鐘打下來（鐘壞了，就當作下班）。放著不管：撥到大家都看得出天色不對為止。
 // 整局最多多出 6 分鐘（約 40 秒）。
-import * as THREE from 'three';
 import { TODAY } from '../today.js';
+import * as THREE from 'three';
 import { V, mat, mesh } from './util.js';
 
 const AT = new THREE.Vector3(-3.4, 2.6, 4.5), SPOT = V(-3.75, 3.55);

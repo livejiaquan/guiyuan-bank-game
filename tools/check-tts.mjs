@@ -14,7 +14,7 @@ await Promise.all(['tts', 'broken', 'none'].map(async (mode) => {
     Object.defineProperty(window, 'speechSynthesis', { value: mode === 'none' ? undefined : fake, configurable: true });
     if (mode === 'none') delete window.SpeechSynthesisUtterance;
   }, mode);
-  await page.goto(base + '?shot=play&absurd=none', { waitUntil: 'networkidle' });
+  await page.goto(base + '?shot=play&absurd=none&new=1', { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.__game?.shift?.absurd && window.__game.shift.director, null, { timeout: 60000 });
   const r = await page.evaluate(async (lines) => {
     const g = window.__game, s = g.shift, D = s.director, V = D.pack.view, out = [];

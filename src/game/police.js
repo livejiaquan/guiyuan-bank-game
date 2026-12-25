@@ -9,6 +9,7 @@ import { prepPerson } from './quality.js';
 import { grab } from '../load.js';
 import { Stage, act, faceTo } from './stage.js';
 import { OBJ_NAME } from './reaction-tables.js';
+import { FAREWELL } from './verdict.js';
 
 const V = (x, z) => new THREE.Vector3(x, 0, z);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -57,7 +58,7 @@ export class Police {
     this.struck = false; // 今天有沒有對人動手（見 PROPERTY_MAX_LEVEL）
     this.job = null; this.calls = [];
     this.present = false; this.holding = false; this.holdSvc = null;
-    this.time = 0; this.lastEsc = -99; this.visits = 0; this.alarms = 0; this.hits = 0;
+    this.time = 0; this.lastEsc = -99; this.visits = 0; this.assists = 0; this.alarms = 0; this.hits = 0;
     this.frozen = []; this.remarked = {}; this.mule = null;
     this.forged = false; this.boxLooks = 0; this.signs = ['10:05　陳○成', '12:10　吳○廷'];
     this.patrols = [START + rnd(15, 24)];
@@ -71,7 +72,7 @@ export class Police {
 
   // ---------- 小工具 ----------
   #head(p) { return p.getHeadPosition(new THREE.Vector3()); }
-  #say(person, name, text, interrupt = true) { return this.s.voice.say({ name, text, person, interrupt }); }
+  #say(person, name, text, interrupt = true, flow) { return this.s.voice.say({ name, text, person, interrupt, flow }); } // flow：這句一定要講到
   #osay(i, text) { const o = this.officers[i]; if (o) { act(o, 'talk', 'idle'); this.#say(o, NAMES[i], text); } }
   #guardSay(text) { this.#say(this.s.guard, '警衛阿龍', text, false); }
   #nearDoor() {
@@ -622,6 +623,7 @@ export class Police {
     const rowdy = !scam && !this.r.isFragileCust(c) && ((svc.warned ?? 0) >= 4 || (c.pokes ?? 0) >= 4 || c.rowdy);
     if (!scam && !rowdy) return false;
     if (rowdy && this.job && this.job.type !== 'patrol') { s.hud.toast('派出所：「員警已經在你們那邊了。」'); return true; } // 詐騙案照樣排進去，現場的事處理完就換這一件
+    if (scam && this.assists >= 2) return false; // 同一班第三位起：165 在電話裡就處理掉了，不再請人跑一趟（舞台留給對手戲）
     svc.policeAsked = true;
     this.holdSvc = svc;
     s.audio.play('phone_dial');
@@ -639,6 +641,12 @@ export class Police {
 
   #stillHere(svc) { return this.s.svc === svc && svc.arrived && svc.customer.state === 'at_window'; }
 
+  // 這位在等警察嗎；他的事都辦完了就快一點到，不要讓他一直站著
+  waitingFor(svc) { return !!svc && this.holdSvc === svc && (this.job?.type === 'assist' || this.calls.some((c) => c.type === 'assist' && c.svc === svc)); }
+  hold(svc, min) { const c = this.calls.find((x) => x.svc === svc); if (c) c.at = this.s.minutes + min; return !!c; } // 還在跟他說話：晚一點進門
+  cancel(svc) { this.calls = this.calls.filter((x) => x.svc !== svc); if (this.holdSvc === svc) this.holdSvc = null; }
+  hurry(svc, min = 0.4) { const c = this.calls.find((x) => x.svc === svc); if (c) c.at = Math.min(c.at, this.s.minutes + min); }
+
   // 臨櫃阻詐：員警到場，耐心解說、舉最近的案例，陪客人當場打電話給家人確認
   #assist(svc) {
     const s = this.s, c = svc.customer, p = c.person, name = this.r.nameOf(c);
@@ -654,8 +662,9 @@ export class Police {
       this.stage.later(3, () => this.#leave());
       return true;
     };
-    job.seq = this.stage.seq([
-      (next) => this.#walkIn([V(0.95, -1.25)], { speed: 1.9 }, next),
+    const hush = (next) => { let n = 0; const t = () => (s.voice.busy && n++ < 12 ? this.stage.later(0.4, t) : next()); t(); }; // 等上一句講完：最後那句道謝不能被擠掉
+    const again = this.assists++ > 0, walk = (next) => this.#walkIn([V(0.95, -1.25)], { speed: 1.9 }, next);
+    const full = [
       () => {
         if (gone()) return;
         this.visits++;
@@ -664,14 +673,27 @@ export class Police {
         this.#osay(0, '您好，我是派出所的。聽說您今天要領比較大筆的現金，我們過來陪您一下。');
       },
       4.8,
-      () => { if (gone()) return; this.#osay(0, '電話裡那位，是不是叫您不要跟銀行的人講？會這樣交代的，十個有十個是假的。上禮拜隔壁里才一件，一模一樣。'); },
-      6.4,
+      ...(svc.talked ? [] : [() => { if (gone()) return; this.#osay(0, '電話裡那位，是不是叫您不要跟銀行的人講？會這樣交代的，十個有十個是假的。上禮拜隔壁里才一件，一模一樣。'); }, 6.4]), // 你已經問過他了，就不再問一次
       () => { if (gone()) return; act(o, 'talk', 'idle'); this.#say(o, NAMES[0], '不然這樣，您現在打給家裡的人問一聲，我在旁邊陪您。'); },
-      3.8,
-      () => { if (gone()) return; o.setAction('idle'); p.setAction('phone'); s.audio.play('phone_dial', { at: this.#head(p), volume: 0.6 }); this.#say(p, name, '……喂？你沒事喔？你人在家？……好，好，沒事就好。'); },
-      5.0,
-      () => { if (gone()) return; p.setAction('idle'); p.setExpression('happy'); this.#say(p, name, '那我不領了。……差一點。謝謝你們。'); },
-      3.6,
+      3.4, hush,
+      () => { if (gone()) return; o.setAction('idle'); p.setAction('phone'); s.audio.play('phone_dial', { at: this.#head(p), volume: 0.6 }); this.#say(p, name, '……喂？你沒事喔？你人在家？……好，好，沒事就好。', true, true); },
+      4.4, hush,
+      () => { if (gone()) return; p.setAction('idle'); p.setExpression('happy'); this.#say(p, name, '那我不領了。……差一點。謝謝你們。', true, true); },
+      2.6, hush,
+    ];
+    // 同一班第二位起：一樣的話不再講一遍，他看到制服就懂了
+    const brief = [
+      () => { if (gone()) return; this.visits++; svc.phoneSmashed = true; faceTo(o, c.pos); act(o, 'talk', 'idle'); p.setAction('idle'); p.setExpression('shocked'); },
+      2.2,
+      () => { if (gone()) return; o.setAction('idle'); p.setAction('phone'); s.audio.play('phone_dial', { at: this.#head(p), volume: 0.6 }); },
+      2.8,
+      () => { if (gone()) return; const l = FAREWELL.care.find((t) => !s.director.heard.has(t)); p.setAction('idle'); p.setExpression('sad'); if (l) this.#say(p, name, l); },
+      2.6,
+    ];
+    job.seq = this.stage.seq([
+      walk, ...(again ? brief : full),
+      () => { if (gone()) return; p.setExpression('polite'); act(p, 'bow', 'nice_nod'); },
+      1.8,
       () => {
         if (gone()) return;
         const amt = svc.event?.amount ? ` ${svc.event.amount}` : '錢';
@@ -681,7 +703,7 @@ export class Police {
         this.holdSvc = null;
         this.k.endService({});
         act(o, 'salute', 'wave');
-        this.#say(o, NAMES[0], '辛苦了。以後有這種的，一樣打給我們。', false);
+        if (!again) this.#say(o, NAMES[0], '辛苦了。以後有這種的，一樣打給我們。', false);
       },
       3.0,
       () => this.#leave(),

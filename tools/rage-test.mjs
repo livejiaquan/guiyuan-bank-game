@@ -16,7 +16,7 @@ async function open(q = '') {
     const g = window.__game; g.renderer.render = () => {};
     window.T = {
       sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
-      async fresh() { g.startShift(); for (let i = 0; i < 200 && !(g.shift.react.greet && g.shift.pace && g.shift.react.mayhem.world?.ready); i++) await T.sleep(20); await T.go(1); g.player.keys = {}; return g.shift; },
+      async fresh() { g.startShift(); for (let i = 0; i < 200 && !(g.shift.deck?.events?.length && g.shift.react.greet && g.shift.pace && g.shift.react.mayhem.world?.ready); i++) await T.sleep(20); await T.go(1); g.player.keys = {}; return g.shift; },
       // each 回傳 true 就停；計時器跟真的時間走，每秒讓它跑一下
       async go(sec, each) { let t = 0; while (t < sec) { g.advance(0.1, 1 / 20); t += 0.1; if (each?.(t)) break; if (Math.round(t * 10) % 10 === 0) await T.sleep(12); } return t; },
     };
@@ -47,7 +47,7 @@ const G = {
   type: () => types(['bomb', 'sly', 'victim']), type2: () => types(['leader', 'flop', 'runner']),
   async rule() {
     const page = await open('&greet=off'), run = (f) => page.evaluate(f);
-    let r = await run(async () => { let s = await T.fresh(), R = s.react.rage; for (let i = 0; i < 6 && s.crowd.list.filter((c) => R.can(c)).length < 6; i++) { s = await T.fresh(); R = s.react.rage; } const L = s.crowd.list.filter((c) => R.can(c)).slice(0, 6); for (const c of L) { R.only = 'bomb'; c.path = []; c.state = 'waiting'; R.add(c, 2); c.rage.lvl = 3; c.rage.next = 0.2; } let m = 0; await T.go(30, () => { m = Math.max(m, R.inside, s.crowd.list.filter((c) => c.pos.z > 0.68 && c.rage?.mode !== 'exit' && !/leaving/.test(c.state)).length); return false; }); return { n: L.length, m }; });
+    let r = await run(async () => { const s = await T.fresh(), R = s.react.rage; /* 大廳現在多半是好人：湊不到六個就從事件庫叫人來坐 */ for (const e of s.deck.events) { if (s.crowd.list.filter((c) => R.can(c)).length >= 6) break; if (e.protected || !/理直氣壯/.test(e.emo) || e.cat === '關懷提問與阻詐') continue; const c = s.crowd.arrive(e); c.path = []; c.onArrive = null; c.state = 'waiting'; c.pos.copy(c.seat.pos); } const L = s.crowd.list.filter((c) => R.can(c)).slice(0, 6); for (const c of L) { R.only = 'bomb'; c.path = []; c.state = 'waiting'; R.add(c, 2); c.rage.lvl = 3; c.rage.next = 0.2; } let m = 0; await T.go(30, () => { m = Math.max(m, R.inside, s.crowd.list.filter((c) => c.pos.z > 0.68 && c.rage?.mode !== 'exit' && !/leaving/.test(c.state)).length); return false; }); return { n: L.length, m }; });
     check('六個人一起鬧，櫃檯裡同時最多 3 位', r.n >= 5 && r.m <= 3 && r.m >= 2, r);
     r = await run(async () => { const s = await T.fresh(), R = s.react.rage, out = []; for (const a of ['grandma', 'uncle']) { const c = s.debugArch(a, { fragile: true }); if (!c) continue; await T.go(1); s.debugHit('ticket', c); s.debugHit('stamp', c); await T.go(4); out.push([a, R.can(c), !!c.rage]); } return out; });
     check('長輩、弱勢的人不會變成奧客', r.length && r.every((x) => !x[1] && !x[2]), r);
@@ -55,7 +55,7 @@ const G = {
     check('一直打：真的打倒或嚇跑', /scared|beaten/.test(r.end), r);
     r = await run(async () => { const s = await T.fresh(), R = s.react.rage, g = window.__game, P = g.player; R.only = 'bomb'; const c = s.debugArch('uncle'); await T.go(1); R.add(c, 2); c.rage.lvl = 3; c.rage.vault = false; c.rage.next = 0; c.rage.limit = 80; c.rage.help = true; await T.go(9); P.pos.set(6, 0, -5); const t = await T.go(25, () => Math.hypot(c.pos.x - P.pos.x, c.pos.z - P.pos.z) < 1.1 && c.pos.z < 0); P.pos.set(-3, 0, 2.2); const t2 = await T.go(25, () => Math.hypot(c.pos.x - P.pos.x, c.pos.z - P.pos.z) < 1.1 && c.pos.z > 0.68); return { t, t2, mode: c.rage?.mode, end: c.rageEnd }; }); // help：這一項只看他追不追得到，先不讓阿龍來架人（rush-test 另外查）
     check('你跑到大廳、再跑回來，他都追得到', r.t < 24 && r.t2 < 24, r);
-    r = await run(async () => { const s = await T.fresh(), R = s.react.rage; const c = s.debugArch('uncle'); await T.go(1); s.react.k.endService({ stay: true }); R.war(c, '高先生'); await T.go(12); const lvl = c.rage?.lvl; R.promise(c, '高先生'); const n = s.ledger.queue.filter((q) => q.label === 'rage_back').length; await T.go(70, () => s.crowd.list.some((x) => x.label === '一起來的朋友' && x.rage)); return { lvl, n, back: s.crowd.list.filter((x) => /高先生/.test(x.label)).length, log: s.ledger.count('rage_back') }; });
+    r = await run(async () => { const s = await T.fresh(), R = s.react.rage; const c = s.debugArch('uncle'); await T.go(1); s.react.k.endService({ stay: true }); R.war(c, '高先生'); await T.go(12); const lvl = c.rage?.lvl; R.promise(c, '高先生'); R.back = 2; /* 他等一下被架走時可能自己再撂一次話：這裡只看這一次 */ const n = s.ledger.queue.filter((q) => q.label === 'rage_back').length; await T.go(70, () => s.crowd.list.some((x) => x.label === '一起來的朋友' && x.rage)); return { lvl, n, back: s.crowd.list.filter((x) => /高先生/.test(x.label)).length, log: s.ledger.count('rage_back') }; });
     check('對手戲談崩 war_ 馬上動手、back_ 過幾分鐘帶人回來', r.lvl >= 3 && r.n >= 1 && r.log === 1, r);
     r = await run(async () => { const s = await T.fresh(), R = s.react.rage; const c = s.debugArch('uncle'); await T.go(1); R.add(c, 2); c.rage.cap = 'war'; /* 有一種是撂狠話就閃的，打烊前自己走了就不會來門口等：這裡要的是真的鬧到打烊的那種 */ await T.go(10); s.debugAudit(); await T.go(35, () => s.ledger.count('rage_gate') > 0 && !R.list.length); return { gate: s.ledger.count('rage_gate'), left: R.list.length, phase: s.phase }; });
     check('打烊：鬧到一半的出去，在鐵門外等', r.gate === 1 && r.left === 0, r);
