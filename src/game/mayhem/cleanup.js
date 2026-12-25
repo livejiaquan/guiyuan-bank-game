@@ -8,6 +8,8 @@ import { LOW } from '../quality.js';
 import { WEAPON_LINES as L } from './weapon-lines.js';
 import { wetFloorSign } from './breakables.js';
 import { WEAPONS } from './weapon-table.js';
+import { guardedLook, guardedName } from '../guarded.js';
+import { Fear } from './fear.js';
 
 // ---------- 數字都在這裡（時間單位：遊戲秒，一班 594 秒） ----------
 const HP = 2; // 客人幾格：拆信刀一下一格、手槍打身體一格打頭兩格、霰彈槍近距離兩格
@@ -16,6 +18,7 @@ const WHIP_RESET = 6; // 幾秒沒被抽就重算
 const STAFF_DOWN = 3.2; // 襄理、珮珮姐、警衛被打倒躺幾秒
 const CONFISCATE_SEC = 25; // 被阿嬤沒收多久
 const JAM_SEC = 1.2; // 卡彈／打結要弄多久
+const SHOT_DELAY = [2, 3.5], SHOT_ETA = [12, 17]; // 開了槍：整條街都聽到，第一聲之後 30 秒內員警要進門（含跑進來那幾秒）
 const REPORT_DELAY = [4, 8]; // 開槍或有人倒下之後，多久有人報警
 // 報警到員警進門：倒得越多來得越快。只倒一位還有時間叫警衛收乾淨，倒一整排就沒有了
 const policeEta = (n) => (n >= 5 ? [10, 15] : n >= 3 ? [16, 24] : n === 2 ? [24, 32] : [30, 40]);
@@ -27,9 +30,6 @@ const LOAD_SEC = 0.9, COVER_SEC = 0.5, MOP_SEC = 1.0;
 const DRAG_HOLD = 0.3; // 按住互動多久變成拖著走
 const HIDE_PLANTS = [[8.2, -13.2], [-8.2, -2], [8.2, -2]], HIDE_R = 1.4; // 大廳三盆發財樹；櫃檯後面（z > 0.7）也算藏好
 const REFILL_BELOW = 5, REFILL = [4, 8]; // 動過手之後，等候的人少於幾位就加快補人（幾秒來一位）
-// 武器一律打不到的人（事件資料的 protected 沒有涵蓋長輩和抱小孩的人，所以照稱呼和長相再擋一次）
-const GUARDED_WHO = /阿嬤|阿公|阿伯|老師|抱小孩|移工/;
-const GUARDED_ARCH = new Set(['grandma', 'scam_victim']);
 const BOSS_GAP = 90; // 襄理出來看一次之後隔多久才會再出來
 const MAX_WET = 4; // 「小心地滑」最多留幾個
 const LOBBY = { minX: -8.2, maxX: 8.2, minZ: -13.2, maxZ: -1.25 };
@@ -100,7 +100,7 @@ function makeFaceTicket(number) {
 
 export class Aftermath {
   constructor(mayhem, weapons) {
-    this.m = mayhem; this.w = weapons; this.logN = {};
+    this.m = mayhem; this.w = weapons; this.logN = {}; this.fear = new Fear(this);
     this.corpses = []; this.wet = []; this.cart = null; this.proxyGeo = new THREE.BoxGeometry(0.8, 0.5, 1.2);
     this.proxyMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
   }
@@ -112,7 +112,7 @@ export class Aftermath {
     for (const w of this.wet) w.parent?.remove(w);
     this.wet.length = 0;
     if (this.cart) { this.cart.parent?.remove(this.cart); this.cart.visible = false; }
-    this.job = null; this.press = null; this.drag = null; this.timers = []; this.clock = 0; this.fleeing = [];
+    this.fear.reset(); this.job = null; this.press = null; this.drag = null; this.timers = []; this.clock = 0; this.fleeing = [];
     this.cops = { state: 'idle', t: 0, eta: 0, left: -999, siren: 0, late: false, seen: 0 };
     this.count = { names: [], ended: 0, kept: 0, hid: 0, shots: 0, visits: 0 };
     this.haulI = Math.floor(Math.random() * 8); this.bossI = 0; this.bossCd = 0; this.sayCd = 0; this.panicCd = 0; this.propCd = {}; this.newT = 0; this.refused = 0;
@@ -120,8 +120,9 @@ export class Aftermath {
     this.grannyProp?.parent?.remove(this.grannyProp); this.grannyProp = null;
   }
 
+  later(t, fn) { this.#later(t, fn); } // fear.js 用
   #later(t, fn) { this.timers.push({ t, fn }); }
-  #say(person, name, text, speaker, interrupt = true, o) { if (!person?.group?.parent) return; this.s.voice.say({ name, text, person, speaker, interrupt, ...o }); }
+  #say(person, name, text, speaker, interrupt = true, o) { if (!person?.group?.parent) return; this.s.voice.say({ name, text, person, speaker, interrupt, fear: true, ...o }); } // fear：嚇到了也講得出來的話（fear.js）
   #name(c) { return c.abName ?? this.m.react.nameOf?.(c) ?? `A${c.number}`; }
   // 同一種事記到第三筆以後種類加 _more：事件簿照記，日報「今天幹的好事」只把前兩筆排在最上面，才不會整排都是同一件事
   #log(kind, text, extra) { const n = this.logN[kind] = (this.logN[kind] ?? 0) + 1; this.s.ledger.log(n > 2 && REPEATS.has(kind) ? kind + '_more' : kind, text, extra); }
@@ -129,11 +130,10 @@ export class Aftermath {
   // ---------- 誰打不下去 ----------
   protects(t) {
     if (t.kind !== 'customer' && t.kind !== 'errand') return false;
-    const c = t.customer, def = this.s.errand?.def, look = t.person._look;
-    if (c?.abOwner) return false; // 荒唐事件帶來的人（稱呼有「阿伯」的也是壯年）：打得到，收場由那個事件接（absurd/index.js 的 #watchDead）
-    if (look?.feature === 'elder' || look?.build === 'elder' || GUARDED_ARCH.has(look?.kind)) return true; // 長相是長輩、阿嬤、被騙的人（大廳訪客、外場任務也一樣）
-    if (t.kind === 'errand') return !def?.canHit || !!def.scam || GUARDED_WHO.test(def.npc?.who ?? '');
-    return !!c.flattened || GUARDED_WHO.test(`${c.event?.who ?? ''}${c.label ?? ''}`) || GUARDED_ARCH.has(c.event?.arch) || !!c.event?.protected || !!this.m.react.isFragileCust(c);
+    const c = t.customer, def = this.s.errand?.def;
+    if (t.kind === 'errand') return !def?.canHit || !!def.scam || guardedLook(t.person._look) || guardedName(def.npc?.who);
+    if (c.abOwner) return false; // 荒唐事件帶來的人：打得到，收場由那個事件接（absurd/index.js 的 #watchDead）
+    return !!c.flattened || this.m.react.isFragileCust(c); // 誰是弱勢只有 guarded.js 說了算；已經被鐵門壓扁的也不用再補
   }
   // 對著弱勢的人按下去：打不出去。阿嬤、退休老師在旁邊就直接沒收。回傳要卡幾秒
   refuse(t, weapon) {
@@ -398,7 +398,7 @@ export class Aftermath {
       this.#later(rnd(0.15, 0.6), () => {
         if (c.dead || m.bodies.busy(p) || c.state === 'leaving' || c.state === 'leaving_out') return;
         p.setAction(act); if (act !== 'film') p.setExpression('shocked');
-        this.#later(act === 'film' ? 6 : rnd(3.5, 6), () => { if (!c.dead && p.action === act) { p.setAction(c.state === 'at_window' ? 'idle' : c.idleAction ?? 'idle'); p.setExpression('neutral'); } });
+        this.#later(act === 'film' ? 6 : rnd(3.5, 6), () => { if (!c.dead && !this.fear.scared(c) && p.action === act) { p.setAction(c.state === 'at_window' ? 'idle' : c.idleAction ?? 'idle'); p.setExpression('neutral'); } });
       });
       if (act === 'film' && !talker && r > 0.62) talker = c;
     }
@@ -435,7 +435,7 @@ export class Aftermath {
       c.wpNew = true; c.wpSeen = true;
       const r = Math.random();
       if (r < 0.2) { this.#later(0.6, () => this.#flee(c)); continue; }
-      if (r < 0.6 && this.clock >= this.sayCd) { this.sayCd = this.clock + 6; this.#say(c.person, this.#name(c), pick(lines('newcomer')), c.voice, false); }
+      if (r < 0.6 && this.clock >= this.sayCd) { this.sayCd = this.clock + 6; this.#say(c.person, this.#name(c), pick(lines('newcomer')), c.voice, false, { fear: false }); }
     }
   }
 
@@ -460,7 +460,7 @@ export class Aftermath {
   }
   // 開了一槍（很大聲）
   shot(weapon, at) {
-    this.count.shots++; this.shotAt = this.clock; if (this.count.shots === 1) this.#log('wp_fire', `行員在營業廳開了一槍（${WEAPONS[weapon]?.name ?? '防身用品'}）`);
+    this.count.shots++; this.shotAt = this.clock; this.fear.shot(); if (this.count.shots === 1) this.#log('wp_fire', `行員在營業廳開了一槍（${WEAPONS[weapon]?.name ?? '防身用品'}）`);
     this.#adopt();
     this.#panic(at, { loud: true });
     this.m.react.notice?.shot();
@@ -470,13 +470,14 @@ export class Aftermath {
   }
 
   // ---------- 報警、員警到場 ----------
+  #fired() { return (this.shotAt ?? -1e4) > this.cops.left; } // 員警上次離開之後又開過槍
   #report() {
     const s = this.s, k = this.cops;
     this.#adopt();
     if (s.police.chasing) return;
     if (s.police.present) return this.#caught('saw');
     if (k.state !== 'idle' || s.phase !== 'shift') return;
-    k.state = 'called'; k.t = rnd(...REPORT_DELAY);
+    k.state = 'called'; k.t = rnd(...(this.#fired() ? SHOT_DELAY : REPORT_DELAY));
   }
   // 在員警面前開槍、對員警開槍
   #caught(why) {
@@ -511,7 +512,7 @@ export class Aftermath {
         2.8,
         () => { if (wet) this.#say(g, '警衛阿龍', lines('guardCover')[1], 'guard'); this.#say(s.coworker, '珮珮姐', lines('peipeiCover')[this.count.visits % 2], 'coworker'); },
         3.4,
-        () => { if (this.visible() > 0) return found(); P.say(0, this.w.cur ? '' : lines('copOk')[0]); this.#log('wp_police_clean', '員警到場巡視，查無異狀（地板剛拖過）'); if (!this.job && g.action === 'salute') g.setAction('arms_crossed'); },
+        () => { if (this.visible() > 0) return found(); P.say(0, this.w.cur || P.ran ? '' : lines('copOk')[0]); this.#log('wp_police_clean', '員警到場巡視，查無異狀（地板剛拖過）'); if (!this.job && g.action === 'salute') g.setAction('arms_crossed'); },
         3,
         () => P.leave(),
       ]);
@@ -691,6 +692,7 @@ export class Aftermath {
     const s = this.s, m = this.m;
     this.clock += dt;
     for (let i = this.timers.length - 1; i >= 0; i--) { const q = this.timers[i]; q.t -= dt; if (q.t <= 0) { this.timers.splice(i, 1); try { q.fn(); } catch (e) { console.error(e); } } }
+    this.fear.tick(dt);
     // 逃跑的人：等他開始往外走再讓他用跑的
     for (let i = this.fleeing.length - 1; i >= 0; i--) {
       const c = this.fleeing[i];
@@ -746,7 +748,8 @@ export class Aftermath {
     else if (k.state === 'called') {
       if ((k.t -= dt) <= 0) {
         k.state = 'coming'; k.siren = 0; k.late = false; k.lateT = 0;
-        k.eta = Math.max(this.clock + (this.tired ?? 0) + rnd(...policeEta(this.count.ended - (k.seen ?? 0))), this.count.ended > (k.seen ?? 0) ? 0 : k.left + POLICE_REVISIT);
+        const n = this.count.ended - (k.seen ?? 0), base = policeEta(n);
+        k.eta = this.#fired() ? this.clock + (this.tired ?? 0) + rnd(...(base[1] < SHOT_ETA[1] ? base : SHOT_ETA)) : Math.max(this.clock + (this.tired ?? 0) + rnd(...base), n > 0 ? 0 : k.left + POLICE_REVISIT);
         this.#log('wp_report', '民眾於騎樓撥打 110：銀行裡有槍聲', { who: '民眾' });
       }
     } else if (k.state === 'coming') {

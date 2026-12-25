@@ -6,7 +6,7 @@
   "weight": 1,
   "start": "open",
   "cast": {
-    "npc": {"name": "什麼都怪政府阿伯", "look": {"arch":"uncle","outfit":"計程車背心、毛巾掛脖子","prop":"保溫瓶"}, "voice": "Charon", "persona": "六十二歲男性，開計程車三十年。聲音低、沙，國語帶自然台灣國語，像廣播節目主持人，自問自答，越講越大聲。"},
+    "npc": {"name": "什麼都怪政府大哥", "look": {"arch":"uncle","outfit":"計程車背心、毛巾掛脖子","prop":"保溫瓶"}, "voice": "Charon", "persona": "六十二歲男性，開計程車三十年。聲音低、沙，國語帶自然台灣國語，像廣播節目主持人，自問自答，越講越大聲。"},
     "crowd": {"name": "排隊的阿姨", "voice": "Vindemiatrix", "persona": "五十多歲女性，等候區的客人。國語帶自然台灣腔，嗓門亮，愛接話，看熱鬧不嫌事大。"}
   },
   "nodes": {
@@ -22,7 +22,7 @@
     "a": {
       "lines": [
         {"id": "a_1", "who": "npc", "text": "利率降了？都是政府害的！", "how": "對著利率牌罵，毛巾往肩上一甩", "mood": "angry", "vol": "loud", "cam": "push", "act": "jab"},
-        {"id": "a_2", "who": "crowd", "text": "阿伯，那是升欸。", "how": "瞇眼看牌子，提醒他", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "a_4", "who": "crowd", "text": "那是升欸。", "how": "瞇眼看牌子，提醒他", "mood": "neutral", "vol": "normal", "cam": "two"},
         {"id": "a_3", "who": "npc", "text": "升了？那也是政府害的！", "how": "零秒銜接，毫無障礙", "mood": "angry", "vol": "loud", "cam": "two"}
       ],
       "choices": [

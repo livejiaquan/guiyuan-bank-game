@@ -31,7 +31,7 @@ const AIM = () => {
     cross() {
       RC ??= new K.s.ray.constructor(); g.scene.updateMatrixWorld(); const cam = g.camera, o = new V().setFromMatrixPosition(cam.matrixWorld), d = new V(0, 0, -1).transformDirection(cam.matrixWorld);
       RC.set(o, d); RC.far = 60; RC.camera = cam; if (K.k - (this.listK ?? -99) > 8) { this.listK = K.k; this.list = []; g.scene.traverseVisible((x) => { if (x.isMesh && this.solid(x)) { if (x.isSkinnedMesh) x.computeBoundingSphere?.(); this.list.push(x); } }); } const list = this.list;
-      const hits = RC.intersectObjects(list, false), h = hits[0], pane = (q) => !!q && !!q.object.material.transparent && (q.object.material.opacity ?? 1) < 0.6, behind = []; if (pane(h)) for (const q of hits.slice(1)) { behind.push(q.distance); if (!pane(q)) break; } return { o, d, behind, at: h ? h.point.clone() : null, dist: h?.distance ?? null, what: h ? label(h.object) : '沒有東西', glass: !!h && (h.object.material.transparent ?? false), person: h ? this.person(h.object) : null, no: !!h?.object.userData.noCollide };
+      const hits = RC.intersectObjects(list, false), h = hits[0], pane = (q) => !!q && !!q.object.material.transparent && (q.object.material.opacity ?? 1) < 0.6, behind = []; if (pane(h)) for (const q of hits.slice(1)) { behind.push(q.distance); if (!pane(q)) break; } return { o, d, behind, pane: pane(h) ? K.W.panes.at(h.point) : null, at: h ? h.point.clone() : null, dist: h?.distance ?? null, what: h ? label(h.object) : '沒有東西', glass: !!h && (h.object.material.transparent ?? false), person: h ? this.person(h.object) : null, no: !!h?.object.userData.noCollide };
     },
     near(p) { return this.everyone().some((q) => { const g = q.group.position; return Math.hypot(p.x - g.x, p.z - g.z) < 0.5 && p.y < g.y + 2; }); },
     tracer() { const W = K.W; if (W.lastShot) return { from: W.lastShot.from.clone(), to: W.lastShot.to.map((p) => p.clone()) }; const l = this.lines; if (!l?.length) return null; return { from: l[0].p.clone().sub(l[0].h), to: l.map((q) => q.p.clone().add(q.h)) }; },
@@ -51,8 +51,8 @@ const AIM = () => {
     const pellets = key === 'shotgun' && !W.lastShot && B.lines.length < 8, t = pellets ? null : B.tracer(), model = W.models[key], muzzle = model.localToWorld(model.userData.muzzle.clone()); if (!t) { B.hitWho = null; B.shots.push({ key, near: true, what: c.what, dist: c.dist }); return out; }
     const ang = (p) => Math.acos(Math.min(1, p.clone().sub(c.o).normalize().dot(c.d))) * D, to = t.to[0]; // 第一條是中間那一發
     const at = c.at ?? c.o.clone().addScaledVector(c.d, 40), hit = B.hitWho; B.hitWho = null;
-    // 玻璃第一槍一定要擋住，打裂的地方第二槍可以穿過去（武器組的設計）。哪裡打過由測試自己記，不問遊戲
-    if (B.holesOf !== K.s) { B.holesOf = K.s; B.holes = []; } const again = !!c.behind.length && B.holes.some((p) => p.distanceTo(at) < 0.4), got = to.distanceTo(c.o), passed = again && c.behind.some((d) => Math.abs(d - got) < 0.12); if (c.glass) B.holes.push(at.clone()); B.holes.push(to.clone());
+    // 玻璃第一槍一定要擋住；同一片打裂了，第二槍打哪裡都穿得過去（panes.js）。哪裡打過由測試自己記，只問遊戲這一點是哪一片
+    if (B.holesOf !== K.s) { B.holesOf = K.s; B.holes = []; B.panes = new Set(); } const slab = c.glass ? c.pane : null, again = !!c.glass && ((slab && B.panes.has(slab)) || (!!c.behind.length && B.holes.some((p) => p.distanceTo(at) < 0.4))), got = to.distanceTo(c.o), passed = again && (c.behind.some((d) => Math.abs(d - got) < 0.12) || (!c.behind.length && got > 39)); /* 後面什麼都沒有：飛到街上去了 */ const stop = K.W.panes.at(to); if (stop) B.panes.add(stop); /* 穿過前面那片、停在這片：這片也裂了 */ if (c.glass) B.holes.push(at.clone()); if (slab) B.panes.add(slab); B.holes.push(to.clone());
     B.shots.push({ key, what: c.what, no: c.no, glass: c.glass, again, passed, dist: +(c.dist ?? 40).toFixed(2), got: +to.distanceTo(c.o).toFixed(2), cm: +(to.distanceTo(at) * 100).toFixed(1), deg: +ang(to).toFixed(2), sky: !c.at, muzzle: +(t.from.distanceTo(muzzle) * 100).toFixed(1), tip: +(B.tip(model, muzzle, c.d) * 100).toFixed(1), person: !!c.person, same: hit ? hit === c.person : null, hitWho: !!hit || (!c.person && B.near(to)) });
     return out;
   };
@@ -117,7 +117,7 @@ async function people(G) { // 人：正中間、頭、旁邊一點點
 // 長輩打不下去：準星停在胸口一秒再開槍，子彈不能少、人不能倒
 async function elders(G) {
   for (const [arch, who] of [['uncle', '退休阿伯'], ['grandma', null]]) {
-    const at = await G.page.evaluate(async ([arch, who]) => { await K.fresh(); K.W.debug('equip', null); await K.guest(arch, who ? { who } : {}); const c = window.__elder = K.s.svc?.customer; if (!c) return null; K.W.debug('equip', 'pistol'); K.W.debug('ready'); for (let i = 0; i < 20; i++) { const h = K.head(c.person); h.y -= 0.3; K.look(h); await K.run(0.05); } return { who: c.event?.who, ammo: K.W.ammo.pistol, shots: K.W.shots, guarded: K.W.after.protects({ kind: 'customer', customer: c, person: c.person }) }; }, [arch, who]);
+    const at = await G.page.evaluate(async ([arch, who]) => { await K.fresh(); K.W.debug('equip', null); await K.guest(arch, who ? { who, fragile: true } : {}); const c = window.__elder = K.s.svc?.customer; if (!c) return null; K.W.debug('equip', 'pistol'); K.W.debug('ready'); for (let i = 0; i < 20; i++) { const h = K.head(c.person); h.y -= 0.3; K.look(h); await K.run(0.05); } return { who: c.event?.who, ammo: K.W.ammo.pistol, shots: K.W.shots, guarded: K.W.after.protects({ kind: 'customer', customer: c, person: c.person }) }; }, [arch, who]);
     if (!at) { bad(G, '長輩：叫不到人，沒測到', who ?? arch); continue; }
     if (G.touch) await G.I.fire(); else await G.I.fire('f'); await G.run(0.4);
     const r = await G.page.evaluate(() => ({ ammo: K.W.ammo.pistol, shots: K.W.shots, dead: !!__elder.dead, last: K.W.last })); G.elders = (G.elders ?? 0) + 1;

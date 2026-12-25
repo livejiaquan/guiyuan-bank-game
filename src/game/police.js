@@ -55,7 +55,7 @@ export class Police {
     this.#removeAll();
     this.stage.reset();
     this.bell?.stop?.(0.1); this.bell = null;
-    this.met = 0; this.vowed = false; this.idTaken = false; this.rights = 0; // 今天為了你來過幾趟、有沒有說過「再有下一次就請你回所裡」、抄過資料沒
+    this.met = 0; this.ran = false; this.vowed = false; this.idTaken = false; this.rights = 0; // 今天為了你來過幾趟、有沒有說過「再有下一次就請你回所裡」、抄過資料沒
     this.level = 0; this.lastVisitMin = -99; // 0 沒事、1 口頭勸導過、2 抄過資料、3 帶回派出所
     this.struck = false; // 今天有沒有對人動手（見 PROPERTY_MAX_LEVEL）
     this.job = null; this.calls = [];
@@ -104,6 +104,8 @@ export class Police {
     this.#say(o, this.nameOf(o) ?? '員警', this.fresh(...this.chase.asideLines));
     this.ledger.log('police_aside', `員警叫${this.r.nameOf(c)}放手、退後`, { who: this.r.nameOf(c) });
   }
+  // 你從他們手上跑掉過（chase.js calledOff）：之後再來，不會跟你說沒事就好
+  gotAway() { this.ran = true; }
   takeOver() { this.#cancelJob(); this.#unfreeze(); this.bell?.stop?.(0.2); this.bell = null; this.holdSvc = null; this.calls = []; }
   removeOfficer(o) { this.#remove(o); if (!this.officers.length) this.present = false; }
   // 今天已經處理過你一次，之後又對人動手：不再用講的
@@ -596,7 +598,7 @@ export class Police {
           this.stage.later(2.2, next);
         });
       },
-      () => { const a = this.officers[0]; if (!a) return; faceTo(a, s.camera.position); this.#osay(0, this.armed ? '' : this.fresh('好，沒事就好。有狀況再打來。', '辛苦了。以後有這種的，一樣打給我們。')); this.#unfreeze(); }, // 你手上還拿著武器：不可能沒事，指著你
+      () => { const a = this.officers[0]; if (!a) return; faceTo(a, s.camera.position); this.#osay(0, this.armed || this.ran ? '' : this.fresh('好，沒事就好。有狀況再打來。', '辛苦了。以後有這種的，一樣打給我們。')); this.#unfreeze(); }, // 你手上還拿著武器：不可能沒事，指著你
       3.4,
       () => {
         s.witness('police', s.player.pos, { loud: true });
@@ -684,7 +686,7 @@ export class Police {
     const gone = () => {
       if (this.#stillHere(svc)) return false;
       job.seq?.cancel(); this.holdSvc = null;
-      this.#say(o, NAMES[0], this.armed ? '' : this.fresh('客人已經離開了？好，沒事就好。有狀況再打。', '人走了？好，那我巡一下就離開。'), false);
+      this.#say(o, NAMES[0], this.armed || this.ran ? '' : this.fresh('客人已經離開了？好，沒事就好。有狀況再打。', '人走了？好，那我巡一下就離開。'), false);
       this.ledger.log('police_visit', '員警到場時客人已經離開');
       this.stage.later(3, () => this.#leave());
       return true;
@@ -747,7 +749,7 @@ export class Police {
     const gone = () => {
       if (this.#stillHere(svc)) return false;
       job.seq?.cancel(); this.holdSvc = null;
-      this.#say(o, NAMES[0], this.armed ? '' : this.fresh('人走了？好，那我巡一下就離開。', '客人已經離開了？好，沒事就好。有狀況再打。'), false);
+      this.#say(o, NAMES[0], this.armed || this.ran ? '' : this.fresh('人走了？好，那我巡一下就離開。', '客人已經離開了？好，沒事就好。有狀況再打。'), false);
       this.ledger.log('police_visit', '員警到場時鬧事的客人已經走了');
       this.stage.later(3, () => this.#leave());
       return true;

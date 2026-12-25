@@ -62,7 +62,7 @@ export function pickAt(s, x = 0, y = 0, fat = false) {
   s.camera.updateMatrixWorld();
   const L = { objs: [...s.branch.interact, ...s.dynamic, ...(s.errand?.hits ?? []), ...(s.react.mayhem.loose?.() ?? []), ...(s.react.pranks?.objs() ?? [])], men: [['coworker', s.coworker]] };
   if (s.svc?.customer.state === 'at_window') L.men.unshift(['customer', s.svc.customer.person]);
-  if (!s.bossAway) L.men.push(['boss', s.boss]);
+  if (!s.bossAway && !(s.lunch.nearPantry && !s.lunch.done && !s.lunch.boxTaken)) L.men.push(['boss', s.boss]); // 在弄便當：襄理擋在前面，按 E 還是微波、吃
   if (s.errand?.npc) L.men.push(['errand', s.errand.npc.person]);
   const want = s.want; let hit = probe(s, L, x, y); if (hit && hit.id !== want && hidden(s, hit, x, y)) hit = null;
   if (hit?.id === want && want) return hit;

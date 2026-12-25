@@ -89,6 +89,17 @@ export class World {
     return this;
   }
 
+  // 一片玻璃碎了：這個框裡的玻璃三角形壓成一個點，之後什麼都穿得過去。回傳補回來的函式
+  cut(box) {
+    const T = this.tri, keep = [], own = T; if (!this.ready) return () => {};
+    for (let i = 0; i < this.count; i++) {
+      if (this.surf[i] !== S.glass) continue; const k = i * 9; let all = true;
+      for (let j = 0; j < 9 && all; j += 3) all = T[k + j] >= box.min.x && T[k + j] <= box.max.x && T[k + j + 1] >= box.min.y && T[k + j + 1] <= box.max.y && T[k + j + 2] >= box.min.z && T[k + j + 2] <= box.max.z;
+      if (!all) continue; keep.push([k, T.slice(k, k + 9)]); for (let j = 3; j < 9; j++) T[k + j] = T[k + j % 3];
+    }
+    return () => { if (this.tri === own) for (const [k, v] of keep) T.set(v, k); };
+  }
+
   // 這個材質算哪一種面（門、鐵門這種不在靜態碰撞裡的東西，子彈打到時用）
   nameOf(material) { return SURFACES[surfaceOf(material, this.known ?? new Map())]; }
 

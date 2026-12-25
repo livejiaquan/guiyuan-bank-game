@@ -114,7 +114,7 @@ for (const [view, opt] of Object.entries(views)) {
 
   // 退休老師沒收
   await scene('teacher', async () => {
-    await ev(() => { const c = T.cust('office', { who: '退休老師', fragile: false }); T.stand(0, 1.05); T.W.debug('equip', 'pistol'); T.look(T.head(c)); T.adv(0.2); });
+    await ev(() => { const c = T.cust('office', { who: '退休老師', fragile: true }); T.stand(0, 1.05); T.W.debug('equip', 'pistol'); T.look(T.head(c)); T.adv(0.2); });
     await wait(5000); // 等叫號廣播念完，字幕才不會被蓋掉
     await ev(() => { T.fire(); T.adv(0.9); });
     await snap('42-teacher-confiscate');
@@ -134,7 +134,7 @@ for (const [view, opt] of Object.entries(views)) {
     await snap('51-scold-shot');
     await ev(() => { T.adv(0.75); T.stand(0, 1.05); const p = T.target.pos; T.look({ x: p.x, y: 0.9, z: p.z - 0.6 }); T.adv(0.05); });
     await snap('52-scold-down');
-    await ev(() => { const c = T.cust('office', { who: '退休老師', fragile: false }); T.stand(0, 1.05); T.W.debug('equip', 'pistol'); T.look(T.head(c)); T.adv(0.2); T.fire(); T.adv(2); T.hold(false); window.__game.shift.endNow('overnight'); });
+    await ev(() => { const c = T.cust('office', { who: '退休老師', fragile: true }); T.stand(0, 1.05); T.W.debug('equip', 'pistol'); T.look(T.head(c)); T.adv(0.2); T.fire(); T.adv(2); T.hold(false); window.__game.shift.endNow('overnight'); });
     await page.waitForFunction(() => window.__game.state() === 'ending', null, { timeout: 20000 });
     await wait(3000);
     await snap('53-report');

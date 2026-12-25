@@ -66,6 +66,7 @@ export class Director {
     o.must = !!o.flow || o.tier === 'A' && (role === 'police' || role === 'boss' || role === 'call'); // 流程和重大事件：不能被擠掉
     o.state = 'wait'; o.wait = 0; o.seq = this.seq++;
     if (s.police?.chasing && (role === 'call' || role === 'boss' && !o.chase)) { o.state = 'dropped'; return o; } // 追捕中：不叫號，襄理不講業績
+    if (s.react?.mayhem?.weapons?.after?.fear.mutes(o) === 'drop') { o.state = 'dropped'; return o; } // 剛開過槍，他還抱著頭：不講平常的話（mayhem/fear.js）
     if (s.pace?.hush(o)) { o.state = 'dropped'; return o; } // 有大事在演：閒聊先收聲
     if (s.audio?.hush && !o.scene && !o.cust && role === 'crowd' && this.now - this.acted > 8) { o.state = 'dropped'; return o; } // 感人的段落（habits.js）：大廳連吵架的都先閉嘴。你剛動手的那幾秒例外
     if (!firstWords(s, o) || !gate(s, o)) { o.state = 'dropped'; return o; } // 剛翻臉的人：第一句要對得上他在氣什麼；跟現在的心情相反的不講（mood.js）
@@ -123,10 +124,12 @@ export class Director {
   }
 
   #drop(o) { o.state = 'dropped'; return false; }
+  #fear(o) { return !!this.s.react?.mayhem?.weapons?.after?.fear.mutes(o); }
 
   #can(o) {
     const { cur, now } = this;
     if (this.#gone(o) || (this.hold && !this.hold.allows(o))) return false;
+    if (this.#fear(o)) return false;
     if (!o.cut && o.person && now < (this.reeling.get(o.person) ?? 0)) return false;
     if (o.flow && !o.scene && o.person?.huff && now - o.person.huff.t < 8) return false; // 剛被你惹到：先回你這一句，再講他要辦什麼
     if (o.tier === 'A' && cur && cur.tier !== 'A' && !o.cut && cur.left < 1.5) return false; // 快講完了，讓他講完
@@ -220,6 +223,7 @@ export class Director {
       this.q = this.q.filter((o) => {
         if (this.#gone(o)) return this.#drop(o);
         if (this.hold && o.must && !this.hold.allows(o)) return true; // 重要的話留到戲演完
+        if (this.#fear(o)) return o.flow ? true : this.#drop(o); // 嚇到了：要答的話等他緩過來再答
         if ((o.wait += dt) <= (o.must ? 20 : o.cust ? 16 : o.ttl ? Math.min(o.ttl, TTL[o.tier]) : TTL[o.tier])) return true;
         this.stats.expired[o.tier]++; if (o.tier === 'A') this.stats.lost.push(`${o.flow ? '【流程】' : ''}${o.name}：${o.text}`);
         return this.#drop(o);

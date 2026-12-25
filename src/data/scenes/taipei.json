@@ -7,7 +7,7 @@
   "start": "open",
   "cast": {
     "npc": {"prop": "sprayer", "name": "天龍人", "look": {"arch":"rich","outfit":"風衣、絲巾、隨身酒精","prop":"酒精噴瓶"}, "voice": "Erinome", "persona": "四十歲女性。聲音細、輕、有教養，標準國語，咬字講究。用最客氣的語氣講最傷人的話，把行員當傭人使喚。真的生氣時聲音不會變大，會變冷，最後才破音。"},
-    "crowd": {"name": "什麼都怪政府阿伯", "look": {"arch":"uncle","outfit":"計程車背心、毛巾掛脖子","prop":"保溫瓶"}, "voice": "Charon", "persona": "六十二歲男性，開計程車三十年。聲音低、沙，國語帶自然台灣國語，像廣播節目主持人，自問自答，越講越大聲。"}
+    "crowd": {"name": "什麼都怪政府大哥", "look": {"arch":"uncle","outfit":"計程車背心、毛巾掛脖子","prop":"保溫瓶"}, "voice": "Charon", "persona": "六十二歲男性，開計程車三十年。聲音低、沙，國語帶自然台灣國語，像廣播節目主持人，自問自答，越講越大聲。"}
   },
   "nodes": {
     "open": {

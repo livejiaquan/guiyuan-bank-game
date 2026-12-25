@@ -145,6 +145,7 @@ export class Notice {
     const s = this.s, c = st.c, m = this.r.mayhem;
     if (st.mute > this.clock || m.bodies?.busy?.(st.person) || s.sceneplay?.p === st.person) return false;
     if (!c) return true;
+    if (st.lvl < 2 && m.weapons?.after.fear.scared(c)) return false; // 剛開過槍：抱頭蹲著（mayhem/fear.js），不會站起來看熱鬧
     return !c.path.length && !c.informing && !c.abOwner && !c.kin && !c.staff && !(c.rage && c.rage.mode !== 'stew') && ['waiting', 'at_window'].includes(c.state) && !m.catches?.acts?.some((x) => x.c === c);
   }
   #rest(st) { const c = st.c; return c.state === 'at_window' ? 'idle' : c.idleAction ?? 'idle'; }
@@ -156,7 +157,7 @@ export class Notice {
     const ready = L.map((t) => { const k = find(t); return [k, t[0] === '@' ? M[k]?.text : t]; }).filter(([k, t]) => k && M[k] && t && !s.director.heard.has(t)); // 這個聲音有錄、這一班還沒講過
     if (!ready.length) return false;
     const [k, t] = ready[Math.floor(Math.random() * ready.length)], name = st.c ? this.r.nameOf(st.c) : st.kind === 'coworker' ? '珮珮姐' : st.kind === 'boss' ? '林襄理' : '警衛阿龍';
-    s.voice.say({ name, key: k, text: t, person: st.person, speaker, interrupt: false, tier: tier ?? (now ? 'A' : 'B'), force: true, cut: now, mood: mood ?? (voice === 'mad' ? 'smug' : voice === 'soft' ? 'neutral' : 'scared'), gone: () => !st.person.group.parent || !!off?.(), ...(voice === 'cust' && /^aim/.test(key) && { tone: 'fear' }) }); // 槍口下說「你慢慢來，我不趕」是在怕
+    s.voice.say({ name, key: k, text: t, person: st.person, speaker, interrupt: false, tier: tier ?? (now ? 'A' : 'B'), force: true, fear: now, cut: now, mood: mood ?? (voice === 'mad' ? 'smug' : voice === 'soft' ? 'neutral' : 'scared'), gone: () => !st.person.group.parent || !!off?.(), ...(voice === 'cust' && /^aim/.test(key) && { tone: 'fear' }) }); // 槍口下說「你慢慢來，我不趕」是在怕
     this.sayCd = now ? 2.6 : 5; return true;
   }
 

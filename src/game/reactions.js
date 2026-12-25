@@ -9,6 +9,7 @@ import { grab } from '../load.js';
 import { WINDOWS_X } from '../scene/branch.js';
 import { Stage, act, faceTo } from './stage.js';
 import { whoIs } from './who.js';
+import { guarded } from './guarded.js';
 import { huff } from './first-words.js';
 import { feel, fits } from './mood.js';
 import { OBJ, OBJ_NAME, HIT, HURT, ROAST, REJECT, CAUGHT, DM, STAFF, ARRIVAL, LINES } from './reaction-tables.js';
@@ -91,7 +92,7 @@ export class Reactions {
     return t;
   }
   custTraits(c) { return this.traitsOf(c.person, { arch: c.event?.arch, emo: c.event?.emo, protected: c.event?.protected }); }
-  isFragileCust(c) { return this.custTraits(c).fragile >= 0.6; }
+  isFragileCust(c) { return guarded(c, this.custTraits(c).fragile); } // 規則在 guarded.js，全遊戲同一套
   archOf(c) { const a = c.event?.arch; return HIT[a] ? a : 'uncle'; }
 
   // ---------- 小工具 ----------

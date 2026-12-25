@@ -64,7 +64,7 @@ export class Rage {
   // ---------- 誰會被惹毛 ----------
   can(c) {
     const e = c?.event;
-    return !this.off && !!e && (!e.kind || c.turned) /* 日常的好人不會，除非看不下去你欺負人（daily.js） */ && !c.dead && !c.staff && !c.abOwner && !c.kin && !e.protected && c.voice !== 'grandma' && c !== this.s.rusher && !this.r.isFragileCust(c) && !/leaving/.test(c.state) && this.s.crowd.list.includes(c);
+    return !this.off && !!e && (!e.kind || c.turned) /* 日常的好人不會，除非看不下去你欺負人（daily.js） */ && !c.dead && !c.staff && !c.abOwner && !c.kin && !c.flattened && c !== this.s.rusher && !this.r.isFragileCust(c) && !/leaving/.test(c.state) && this.s.crowd.list.includes(c);
   }
   #name(c) { return this.r.nameOf(c); }
   #start(c, lvl = 1) {

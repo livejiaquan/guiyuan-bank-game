@@ -150,7 +150,7 @@ node tools/touchtest.mjs                 # 模擬手機觸控
 node tools/gone-test.mjs                 # 按下去時客人還在、放開時他剛好走了（電腦、手機，第一班和第二班）：不能出錯
 node tools/monkey.mjs                    # 整班隨機亂玩，連玩三班（PHONE=1 用手指）
 node tools/chill-test.mjs                # 「襄理今天請假」：亂玩 3 種玩法都玩到打烊、襄理沒出現、警察最多抄資料
-node tools/weapons-test.mjs              # 防身用品：拿用收、弱勢打不死、警衛收屍、員警到場、亂玩能撐多久（約一分鐘）
+node tools/weapons-test.mjs              # 防身用品：拿用收、弱勢打不死、警衛收屍、員警到場、亂玩能撐多久（約一分鐘）；PAR=1 一次只開一頁
 node tools/right-hand-test.mjs           # 右手：每樣東西各點一次、按鍵、被收走、換班，手上的東西看不看得到（ONLY=click,keys,lose,hold,phone）
 node tools/desk-test.mjs                 # 櫃檯手感：蓋章、點鈔、丟東西的準星圈（PHONE=1 用手機尺寸，約 10 秒）
 node tools/catch-test.mjs                # 客人接住你丟的東西丟回來（約一分鐘）；跟武器接在一起的部分在 weapons-test 的 catch
@@ -159,7 +159,11 @@ node tools/notice-test.mjs              # 手上拿著武器：四把武器 × �
 node tools/moments-test.mjs             # 連丟升級、丟歪、跟襄理報告、偽鈔、廣播、辦公椅、開槍後多久來警察（約一分鐘）
 node tools/rush-test.mjs                # 奧客衝進來之前的警告和勸說、一班最多一次、警鈴按對按錯、阿龍來拉人、收班資料「幫了誰」（約一分鐘）
 node tools/cross-test.mjs               # 奧客發作和警察追捕碰在一起：警察優先、奧客放手看戲、喘息時間（約半分鐘）
-node tools/police-stuck.mjs              # 放倒 1、5、10、全部客人，員警都不會卡住；保釋回來再做到打烊
+node tools/police-stuck.mjs              # 放倒 1、5、10、全部客人，員警都不會卡住；保釋回來再做到打烊；PAR=1 一次一頁、CAP 調時間上限（預設 900 秒）
+node tools/chase-test.mjs --runs=20      # 會跑的機器人被追 20 場：平均撐幾秒、有沒有卡住；--each=5 每一種躲法各做 5 次（桌底、茶水間、金庫、坐進大廳、翻櫃檯、紅龍、鐵門、大門、後門）
+node tools/guard-test.mjs                # 不開瀏覽器：200 班的客人，會動手的一定打得到；長輩、移工、身障、小孩打不死
+node tools/aim-test.mjs                  # 右鍵瞄準、玻璃第三槍碎、隔著玻璃打人、軋帳開槍打長腳的 1 元
+node tools/turn-test.mjs                 # 自己轉頭後 2.5 秒鏡頭不搶、選項剛跳出來不收數字鍵、椅子繞得過去、大門會說為什麼出不去、開槍後大廳怕 20 秒（--only=camera,keys,lunch,skirt,door,cash,hint,fear）
 node tools/bail-test.mjs                # 保釋過場：回來乾不乾淨、略過、暫停、轉向、重新開始、太晚被抓、第二次被抓
 node tools/bail-fps.mjs                 # 保釋過場每一段的畫格數
 node tools/shoot-v5.mjs docs/v5          # 五段對手戲從頭演到 war_／win_／back_，手機直式影片（DRY=1 只檢查不拍）
@@ -212,6 +216,15 @@ node tools/build-motion-stage.mjs        # 動作展示頁包成一個 html（di
 - 襄理送贈品送到一半警察來了：不算他贏。警察追你的時候襄理不會再跑出來。
 - 警察的事結束，看戲的人撂一句就走，不會接著打你。帶人回來算帳的（`back_`）等警察走了才來。
 - 節奏總管：追捕、員警撤了但還會再來、奧客在鬧，都算同一段大事，全部結束才開始算 20～35 秒喘息。
+
+## 被警察追（chase.js、chase-run.js，被追時才下載）
+
+- **有用的做法**：翻櫃檯（往櫃檯跑就翻，員警落地多半步）、坐進大廳空位裝客人（盯著員警看會被認出來）、弄倒紅龍絆人、拉鐵門、推椅子、桌底／茶水間／金庫。每一種都不是一定有用。
+- **多半被抓**：抓到以前員警會飛撲、撲空、互相絆倒。大門、後門一次追捕各有兩成機會跑得掉，跑掉八分鐘後自己回來上班，日報寫一筆，下一班員警認得你、牆上貼協尋單（localStorage `guiyuan.wanted`）。
+- **收槍逃跑不是配合**：真的舉手或站著不動才寫配合；舉手到一半又跑，日報寫「手舉到一半，又跑了」。開過槍的，員警 12～17 秒內到（`cleanup.js` 的 `SHOT_ETA`）。
+- **開槍以後**（`mayhem/fear.js`）：最後一槍起 20 秒，大廳和窗口的人維持蹲著、舉手或往外跑。平常的話不講；你問了他一定要答的，等他緩過來再答。在鬧的奧客照鬧。長輩和要保護的人不演抱頭，只擔心地看你。
+- **玻璃**（`mayhem/panes.js`）：整間分行的玻璃合成一個模型，開槍時才拆成一片一片記中幾槍。第一槍裂、之後子彈穿得過去、第三槍碎，下一班換新。
+- **鏡頭**：玩家自己轉過頭後 2.5 秒內（`player.js` 的 `MINE`），guide、eyes、moments 都不能把鏡頭帶走。對手戲開始、被抓例外。
 
 ## 第一次被抓：保釋過場（src/game/bail.js，被追時才下載）
 - 第一次被帶走 → `bail.js` 演完回櫃檯；第二次 → `endNow('arrested')`。請假模式照舊關會議室。次數在 `chase.arrests`。

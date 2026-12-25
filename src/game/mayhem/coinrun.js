@@ -38,7 +38,7 @@ function model() {
   const limb = (x, y, L, r, color, tip) => { // 掛在上端轉的手腳
     const g = new THREE.Group(); g.position.set(x, y, 0);
     const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 6), mat(color)); m.position.y = -L / 2;
-    const f = new THREE.Mesh(new THREE.SphereGeometry(tip, 8, 6), mat(tip > 0.03 ? 0xc92a1c : 0xffffff)); f.position.set(0, -L, tip > 0.03 ? 0.02 : 0); if (tip > 0.03) f.scale.set(0.8, 0.6, 1.4);
+    const f = g.userData.foot = new THREE.Mesh(new THREE.SphereGeometry(tip, 8, 6), mat(tip > 0.03 ? 0xc92a1c : 0xffffff)); f.position.set(0, -L, tip > 0.03 ? 0.02 : 0); if (tip > 0.03) f.scale.set(0.8, 0.6, 1.4);
     g.add(m, f); body.add(g); return g;
   };
   const legs = [-0.055, 0.055].map((x) => limb(x, -0.13, 0.15, 0.012, 0x3a2c10, 0.036));
@@ -68,14 +68,29 @@ export class CoinRun {
     this.to = this.#pick();
     this.mesh.position.copy(this.pos).setY(Y);
     this.mark = this.mesh.position.clone(); // 標示圈浮在頭上，不蓋住臉
+    this.hop = 0; this.vy = 0; this.boost = 0; this.shots = 0; this.shoes = []; // 被槍打到（struck）：跳多高、多跑幾秒、中幾槍、掉在地上的鞋
+    const W = m.weapons;
     this.coin = {
       mesh: this.mesh, glint: this.glint, ping: 1, run: this, spot: { where: '大廳' },
-      goal: '那 1 元長腳跑了！追上去抓，或丟東西打它', hint: '它跑一陣子就會累',
+      goal: '那 1 元長腳跑了！追上去抓，或丟東西打它', get hint() { return W?.unlocked && !m.player.isTouch ? '它跑一陣子就會累。按 H 可以拔槍' : '它跑一陣子就會累'; },
       note: '那 1 元長腳在大廳亂跑，被你抓回來', log: '差的 1 元長腳在大廳亂跑，被你抓了回來',
     };
   }
 
   #clear(p, r) { return !this.cols.some((c) => p.x > c.minX - r && p.x < c.maxX + r && p.z > c.minZ - r && p.z < c.maxZ + r); }
+  // 槍打它：打不死。跳起來、嚇得跑更快，前兩槍各掉一隻鞋；兩隻都掉了，光腳踩磁磚反而跑不快
+  thing() { return { at: this.mesh.position, r: 0.2, obj: this.mesh, aim: true }; }
+  struck({ dir }) {
+    const m = this.m, at = this.mesh.position; this.shots++;
+    this.vy = 3.4; this.boost = 2.6; this.rest = 0; this.sinceRest = 0; this.t = Math.max(0, this.t - 2); this.to = this.#pick();
+    m.sparks(at, dir, 8, [0xffe788, 0xffc94b, 0xffffff], 2.8); m.flash(at, 0.4); m.sound.hit('metal', 'metal', 6, at, { why: '打中 1 元' }); m.s.audio.play('coin_single', { at, volume: 1 });
+    const foot = this.M.legs[this.shoes.length]?.userData.foot; if (!foot) return;
+    const shoe = foot.clone(); foot.getWorldPosition(shoe.position); shoe.scale.copy(foot.scale); shoe.userData.noCollide = true; shoe.raycast = () => {}; foot.visible = false; m.s.scene.add(shoe);
+    this.shoes.push({ o: shoe, v: new THREE.Vector3(dir.x * 1.2 + Math.random() - 0.5, 2.6, dir.z * 1.2 + Math.random() - 0.5) });
+    if (this.shoes.length === 1) m.s.ledger.log('coin_shot', '你對著 1 元開槍，它跳起來，掉了一隻鞋，跑得更快');
+    if (this.shoes.length === 2) m.s.ledger.log('coin_shot', '1 元的另一隻鞋也掉了，光腳在磁磚上跑');
+  }
+  clean() { for (const q of this.shoes) q.o.removeFromParent(); this.shoes = []; }
   get tired() { return Math.min(1, Math.max(0, (this.t - TIRED) / EASE)); }
 
   // 下一個要跑去的點：你在附近就挑離你遠、又不會從你身邊經過的
@@ -102,7 +117,9 @@ export class CoinRun {
     this.sinceRest += dt;
     if ((!near || k >= 1) && this.sinceRest > REST.every) { this.sinceRest = 0; this.rest = REST.sec; }
     this.rest -= dt;
-    let speed = this.rest > 0 ? 0 : (near ? FLEE : JOG) * (1 - k) + SLOW * k;
+    this.boost -= dt; this.hop += this.vy * dt; this.vy -= 12 * dt; if (this.hop <= 0) { this.hop = 0; this.vy = 0; }
+    for (const q of this.shoes) if (q.o.position.y > 0.02) { q.v.y -= 9.8 * dt; q.o.position.addScaledVector(q.v, dt); q.o.rotation.x += 9 * dt; if (q.o.position.y <= 0.02) { q.o.position.y = 0.02; q.o.rotation.set(0, q.o.rotation.y, 1.4); } }
+    let speed = this.rest > 0 ? 0 : this.boost > 0 ? FLEE * 1.35 : ((near ? FLEE : JOG) * (1 - k) + SLOW * k) * (this.shoes.length > 1 ? 0.8 : 1);
     if (this.pos.distanceTo(this.to) < 0.2) this.to = this.#pick();
     v.copy(wayAround(this.cols, this.pos, this.to)).sub(this.pos).setY(0);
     const d = v.length();
@@ -116,7 +133,7 @@ export class CoinRun {
     const { root, body, legs, arms } = this.M;
     this.step += speed * dt * 7;
     const s = Math.sin(this.step), run = Math.min(1, speed / 1.5);
-    root.position.copy(this.pos).setY(Y + Math.abs(s) * 0.09 * run);
+    root.position.copy(this.pos).setY(Y + Math.abs(s) * 0.09 * run + this.hop);
     this.mark.copy(root.position).y += 0.42;
     let dy = this.heading - root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     root.rotation.y += dy * Math.min(1, dt * 12);

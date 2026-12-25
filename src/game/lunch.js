@@ -80,6 +80,12 @@ export class Lunch {
   get nearPantry() { const p = this.s.player.pos, q = this.P.spot; return Math.hypot(p.x - q.x, p.z - q.z) < 1.5 && p.z > 2.3; }
   get inPantry() { return this.nearPantry && (this.opened || this.where === 'microwave'); }
   get atDesk() { const p = this.s.player.pos, q = this.s.branch.anchors.playerSpot; return Math.hypot(p.x - q.x, p.z - q.z) < 1.3; }
+  // 你在弄便當，襄理站到你面前：他自己讓開一步，還是在旁邊看著你
+  #makeRoom() {
+    const s = this.s, b = s.boss, W = s.bossWalker, g = b.group.position, P = s.player.pos;
+    if (!this.nearPantry || this.done || s.bossAway || W.moving || W.path.length || !/^(patrol_wait|ladder|summoned)$/.test(s.bossState) || Math.hypot(g.x - P.x, g.z - P.z) > 1.35) return;
+    W.go([new THREE.Vector3(-1.15, 0, 2.35)], () => { W.yaw = Math.atan2(P.x - g.x, P.z - g.z); b.lookAt(s.camera.position); }, 'arms_crossed');
+  }
   #bossNear() { const s = this.s; return (s.bossState ?? 'office') !== 'office' && s.boss.group.position.distanceTo(s.player.pos) < 4.5; }
   #cust() { const svc = this.s.svc; return svc?.arrived ? svc.customer : null; }
   #custSay(table, { delay = 1.2, chance = 1, c = this.#cust() } = {}) {
@@ -426,6 +432,7 @@ export class Lunch {
     if (this.rice > 0) this.rice -= dt;
     if (this.mouth > 0) this.mouth -= dt;
     if (this.heading > 0) { this.heading -= dt; if (this.nearPantry) this.heading = 0; }
+    this.#makeRoom();
     if (this.handT > 0) { this.handT -= dt; if (this.handT <= 0 && !s.held) s.player.setHeld(null); }
     if (s.phase === 'closing' && this.sign.up) { this.sign.up = false; const a = s.branch.anchors; a.pauseSign.position.copy(a.pauseHome.pos); a.pauseSign.rotation.y = a.pauseHome.ry; }
 

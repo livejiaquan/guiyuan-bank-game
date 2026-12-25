@@ -144,7 +144,7 @@ export class Bail {
   tap() { if (this.t > TAP) { this.log.push(`skip:${this.shot}`); this.#next(); } }
 
   #next() {
-    const s = this.s; if (this.i >= 0) this.#hush(); this.ui?.dispose(); this.ui = null; this.i++; this.t = this.over = 0; this.cues = new Set();
+    const s = this.s; if (this.i >= 0) this.#hush(); this.ui?.dispose(); this.ui = null; this.spent = (this.spent ?? 0) + (this.i >= 0 ? this.t : 0); this.i++; this.t = this.over = 0; this.cues = new Set();
     this.log.push(this.shot ?? 'end'); this.dark = this.i !== 2 && this.shot ? 1 : 0; this.#fade(0); // 派出所到襄理進門是同一個鏡頭；最後一段直接接回遊戲
     if (this.i === 0) this.#carIn(); else if (this.i === 1) { this.#tidy(); this.#stationIn(); } else if (this.i === 2) this.#bossIn(); else if (this.i === 3) this.#doorIn(); else if (this.i === 4) this.#deskIn(); else this.#end();
   }
@@ -222,7 +222,7 @@ export class Bail {
     const s = this.s; this.glare = pick(L.crowd.bandage); this.h = this.hurt ? 0.2 + this.#sec(this.glare, this.sit, this.sit.voiceId) : 0.5; this.at = 0; DESK.on = true; s.audio.setScene?.(0, 1, 0.1); s.boss.group.visible = false;
     this.#put(this.u.p, 0.16, -0.7, 0, 'sit_desk_type', 0.455); this.u.p.setExpression('bored'); this.#put(this.sit, 1.25, 0.25, -0.91, this.hurt ? 'sit_arms_crossed' : 'sit_scroll', 0.455); this.sit.setExpression(this.hurt ? 'angry' : 'neutral');
     this.room.userData.set(this.m0); this.room.userData.door.rotation.y = 0; this.room.userData.seal.visible = false;
-    this.q = Math.random() < 0.5 ? 0 : 1; this.keys = 0; this.len = this.h + 0.9 + this.#sec(L.cop.ask[this.q], this.u.p);
+    this.q = Math.random() < 0.5 ? 0 : 1; this.keys = 0; this.len = this.h + 0.6 + this.#sec(L.cop.ask[this.q], this.u.p);
   }
   #station(dt) {
     const s = this.s, t = this.t, h = this.h, cop = this.u.p, eye = V(AT.x + 0.02, 1.24, AT.z + 1.2), side = 1 - smooth((t - h + 0.1) / 0.45), q = this.picked ? t - this.at : -1; // 先看到旁邊那位（被你打過的會瞪你、酸你一句），再轉回來回話
@@ -273,7 +273,9 @@ export class Bail {
     this.fans = s.crowd.waiting.filter((c) => !s.react.isFragileCust(c) && c.voice !== 'grandma').slice(0, 4);
     this.fans.forEach((c, i) => { c.sit = 0; c.fresh = false; c.pos.set(spots[i][0], 0, spots[i][1]); c.person.group.rotation.y = c.targetYaw = Math.atan2(0.2 - spots[i][0], -14.5 - spots[i][1]); c.person.lookAt(s.camera.position); act(c.person, ['clap', 'cheer', 'film', 'clap'][i]); c.person.setExpression('happy'); });
     // 襄理唸你，或大廳的人虧你：一次一個人講，講完
-    const f = Math.random() < 0.5 && this.fans[0], line = f ? pick(L.crowd.back) : L.boss.nag[2]; this.len = Math.max(2.6, 0.2 + this.#sec(line, f ? f.person : b, f?.voice));
+    // 前面幾鏡都抽到長句子的話，這裡挑短的：整段過場不超過 26 秒
+    const left = 25.5 - this.spent - Math.max(2.7, 0.2 + this.#sec(L.peipei.water[0], s.coworker)), back = L.crowd.back.filter((l) => this.fans[0] && 0.2 + this.#sec(l, this.fans[0].person, this.fans[0].voice) <= left);
+    const f = Math.random() < 0.5 && back.length && this.fans[0], line = f ? pick(back) : L.boss.nag[2]; this.len = Math.max(2.6, 0.2 + this.#sec(line, f ? f.person : b, f?.voice));
     if (f) this.#say(s.react.nameOf(f), f.person, line, { speaker: f.voice, mood: 'smug' }); else this.#say('林襄理', b, line, POSE);
     s.audio.play('door_chime', { volume: 0.7 }); s.audio.play('claps_few', { volume: 0.9 }); s.audio.play('laugh_small', { volume: 0.9 });
   }

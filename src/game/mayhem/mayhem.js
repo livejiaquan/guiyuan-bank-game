@@ -298,7 +298,7 @@ export class Mayhem {
   // 客人丟回來、掉在桌上地上的東西：準星對得到的那些模型；撿起來回 { kind, mesh, name }
   loose() { return this.catches.looseMeshes; }
   // 軋帳：會跑的 1 元。回傳 shift.coin 要的那包
-  runCoin(found) { this.coinRun = new CoinRun(this, found); return this.coinRun.coin; }
+  runCoin(found) { this.coinRun?.clean(); this.coinRun = new CoinRun(this, found); return this.coinRun.coin; }
   takeLoose(obj) { return this.catches.takeLoose(obj); }
 
   // 武器那一包（weapons.js）：shift.js 的 #onAction、#use、提示條、日報各問一次

@@ -68,7 +68,8 @@ async function phone(W = PHONE, L = '手機') {
   await t.touch('touchStart', 200, 400); await t.touch('touchMove', 230, 400);
   const y0 = await ev(() => window.__game.player.yaw), a = await ev(() => { const r = T.arrive(); return { ...r, yaw: window.__game.player.yaw }; });
   await t.touch('touchEnd'); check('手機：他走過來的時候我自己在轉視角，鏡頭不搶', a.ok && Math.abs(a.yaw - y0) < 0.01, `${y0.toFixed(2)} → ${a.yaw.toFixed(2)}`);
-  const f2 = await ev(() => { T.go(2.4); return T.face(); }); check('　放手之後才帶過去', good(f2), tell(f2));
+  const y2 = await ev(() => { T.go(2); return window.__game.player.yaw; }); check('　放手 2 秒內還是不動（player.js 的 MINE 是 2.5 秒）', Math.abs(y2 - a.yaw) < 0.01, `${a.yaw.toFixed(2)} → ${y2.toFixed(2)}`);
+  const f2 = await ev(() => { T.go(2.4); return T.face(); }); check('　再過一下才帶過去', good(f2), tell(f2));
   // 辦完：道謝看得到臉，之後不會低頭看叫號機
   const bye = await ev(() => {
     const g = window.__game, s = g.shift, P = g.player; T.clear(); T.go(0.3); T.look(0, 1.05, 0, -0.1); s.debugCall({ safe: true }); s.react.greet.end(); s.svc.steps = ['id', 'give']; s.svc.stepIndex = 1; T.go(3);

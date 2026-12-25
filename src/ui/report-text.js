@@ -38,7 +38,7 @@ const SPICY = [
   [126, /^police_(down|hit)$/], // 打員警
   [122, /^wp_staff/], // 轟襄理、打珮珮姐
   [118, /^gate_early$/], // 還沒三點半就拉鐵門
-  [116, /^police_arrest$/], [114, /^wp_fire$/], [112, /^gate_flatten$/],
+  [116, /^police_(arrest|escape)$/], [114, /^wp_fire$/], [112, /^gate_flatten$/],
   [108, /^(wp_hide|wp_whip_down|absurd_rocket|absurd_temple_turn)/],
   [106, /^(stamp_boss|stamp_coworker|wig_shred|wig_on|wig_gone)$/], [104, /^(viral|hurt|knockdown|rice_face|phone_smash|police_slip|police_hide)$/],
   [102, /^(wig_wear|wig_take|absurd_goat_dm|wp_whip|wp_property)/], [100, /^(boss_glass|stamp_glass|vault_push|dm_shred)$/],
@@ -189,6 +189,7 @@ const DAYS = [
 // 上一班最重的那件事，群組裡會有人提（[誰, 說什麼] 兩三則）。只講日報上真的有的
 export function recall(key, f) {
   const thanks = f.scams ? [m(B, '派出所問感謝狀要寫誰的名字'), m(B, '我先寫「全體同仁」'), m(P, '@3號 你攔的，我有跟他們講')] : null;
+  if (key !== 'arrested' && f.timeline?.some((t) => t.kind === 'police_escape')) return [m(B, '@3號 派出所打來，問你上一班跑去哪裡'), m(P, '我說你去上廁所'), m(G, '他們說那間廁所在兩個路口外')];
   if (key === 'arrested') return [m(B, '@3號 上一班派出所那件事，總行知道了。今天請低調'), m(G, '警車停過的那格我有掃'), ...(f.scams ? [m(P, `他上一班也攔下 ${f.scams} 筆，這個總行知道嗎`)] : [])];
   if (key === 'fired') return [m(B, '人資說補不到人。@3號 你先回來'), m(P, '你抽屜的東西在紙箱裡，便當筷我拿走了')];
   if (key === 'quit') return [m(P, '@3號 你上一班不是從後門走了'), m(B, '我先寫「外出洽公」。人回來就好，後門記得關')];

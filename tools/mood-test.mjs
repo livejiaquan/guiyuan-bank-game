@@ -122,7 +122,7 @@ if (PART.includes('people')) {
 if (PART.includes('police')) {
   const CASES = {
     '丟人 → 又丟人': ['throw', 'throw', 'throw'], '開槍 → 又開槍': ['gun', 'gun', 'gun'], '開槍 → 丟人': ['gun', 'throw'], '丟人 → 開槍': ['throw', 'gun'],
-    '只砸東西，三趟': ['smash', 'smash', 'smash'], '亂按警鈴三次': ['bell', 'bell', 'bell'], '巡簽兩趟': ['patrol', 'patrol'], '警察在場一直拿著槍': ['hold'], '警察在場又去告狀': ['tell'],
+    '只砸東西，三趟': ['smash', 'smash', 'smash'], '亂按警鈴三次': ['bell', 'bell', 'bell'], '巡簽兩趟': ['patrol', 'patrol'], '警察在場一直拿著槍': ['hold'], '警察在場又去告狀': ['tell'], '躲過兩趟 → 又丟人 → 又跑 → 按警鈴': ['escape', 'throw', 'escape', 'bell'],
   };
   const names = Object.keys(CASES).filter((k) => !process.env.CASE || k.includes(process.env.CASE)), out = [], next = names.slice();
   const lane = async () => {
@@ -131,7 +131,7 @@ if (PART.includes('police')) {
       await T.fresh(); const g = window.__game, s = T.s, P = s.police, R = s.react, W = R.mayhem.weapons, trips = [], calls = [], fine = []; let trip = null;
       const play = s.voice.play; s.voice.play = function (o) {
         const text = o.text ?? s.voice.manifest[o.key]?.text ?? '';
-        if (P.officers.includes(o.person)) { trip?.said.push(text); if (/沒事就好|大家都輕鬆/.test(text) && W.cur) fine.push(text); }
+        if (P.officers.includes(o.person)) { trip?.said.push(text); if (/沒事就好|大家都輕鬆/.test(text) && (W.cur || trips.some((t) => t.what === 'escape'))) fine.push(text); }
         else if (/麻煩派人過來|110 嗎|我要報案|喂警察局|派出所嗎/.test(text) && (P.present || P.job && P.job.type !== 'patrol')) calls.push(`${o.name ?? '？'}「${text}」（${P.present ? '人在現場' : `在路上：${P.job?.type}`}）`);
         return play.call(this, o); };
       const quiet = () => !P.present && !P.job && !P.chasing && !s.bail, cust = () => s.crowd.list.find((c) => c.state === 'waiting' && !R.isFragileCust(c) && !c.path.length);
@@ -140,12 +140,13 @@ if (PART.includes('police')) {
         await T.go(200, () => quiet()); await T.go(2); trip = { what, said: [], lv0: P.level }; trips.push(trip);
         g.player.pos.set(0, 0, 1.05); const c = cust();
         if (what === 'throw' || what === 'tell') { if (c) s.debugHit('stamp', c); await T.go(1); P.struckPerson(); P.call('report', {}); }
+        else if (what === 'escape') { await T.go(60, () => P.pursue(2, '測試')); await T.go(30, () => P.chase.inside); if (P.chase.act) { trip.bail = true; } else P.chase.run.escape('hid'); trip.escaped = P.chase.run.escaped; } // 從員警手上跑掉（chase-run.js）
         else if (what === 'smash') P.call('report', {});
         else if (what === 'gun') { W.unlocked = true; W.after.shot('pistol', g.player.pos.clone().setY(1.4)); await T.go(1); W.after.debug('eta', 3); }
         else if (what === 'bell') P.alarm();
         else if (what === 'patrol') { P.patrols = [s.minutes]; s.pace && (s.pace.busyT = 0); }
         else if (what === 'hold') P.alarm();
-        const start = await T.go(170, () => P.present); trip.came = !!start;
+        const start = what === 'escape' || await T.go(170, () => P.present); trip.came = !!start;
         if (what === 'hold') { await T.go(4); W.unlocked = true; W.debug('equip', 'pistol'); }
         if (what === 'tell') { await T.go(3); const from = R.guardHeat; R.guardHeat = 5; R.guardReport(cust() ?? c, {}); R.guardHeat = from; }
         await T.go(90, () => quiet() || s.phase !== 'shift' || !!s.bail); if (s.bail) { trip.bail = true; break; }
@@ -163,7 +164,7 @@ if (PART.includes('police')) {
     console.log(`${notes.length ? '  ✗' : '   '} ${r.n}：${r.trips.map((t) => `${t.came ? '' : '（沒來）'}${t.bail ? '（帶走）' : ''}${t.said.slice(0, process.env.SHOW ? 9 : 2).join('／') || '（只有動作）'}`).join('　→　')}${notes.length ? '　' + notes.join('、') : ''}`);
   }
   check('同一班再來一趟，開場兩句沒有講過', !rep && out.every((r) => r.trips.every((t) => t.came)), `${trips} 趟、重複 ${rep} 趟；整趟裡講過第二次的句子 ${twice} 句`);
-  check('手上拿著武器，警察沒有說沒事', !out.some((r) => r.fine.length), `${out.reduce((a, r) => a + r.fine.length, 0)} 句`);
+  check('手上拿著武器、或從他們手上跑掉過，警察沒有說沒事', !out.some((r) => r.fine.length), `${out.reduce((a, r) => a + r.fine.length, 0)} 句`);
   check('警察在場或在路上，沒有人再打電話叫警察', !out.some((r) => r.calls.length), `${out.reduce((a, r) => a + r.calls.length, 0)} 次${out.flatMap((r) => r.calls.map((c) => `\n      ${r.n}：${c}`)).join('')}`);
 }
 if (browser) await browser.close();
