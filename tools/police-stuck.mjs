@@ -95,7 +95,7 @@ const RUN = async (cs) => {
   else if (cs.sp === 'late') { s.minutes = 15 * 60 + 25; kill(cs.n); eta(); }
   // 之後沒有人動手，看它自己走到哪：帶走、打烊，或一直卡著
   let noOne = 0, maxNoOne = 0;
-  go(700, () => {
+  go(900, () => { // 一班約 600 秒；打烊前衝進來的那位會自己被叫到窗口，這裡沒有人幫他辦，要等他等到不耐煩（最多兩分多鐘）才軋帳
     if (s.phase === 'shift' && !s.crowd.list.some((c) => ['waiting', 'entering', 'at_window', 'called'].includes(c.state))) { noOne += TICK; maxNoOne = Math.max(maxNoOne, noOne); } else noOne = 0;
     return s.phase === 'audit';
   });

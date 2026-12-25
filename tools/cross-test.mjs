@@ -31,7 +31,7 @@ const G = {
     check('他在櫃檯裡打你，員警進門：放手、退開，之後不再打到你', r.before === 'war' && r.mode === 'watch' && r.stun <= 0 && r.hits === 0 && r.aside === 1 && r.y === 0, r);
   },
   async nonew(run) {
-    const r = await run(async () => { const s = await T.fresh(), R = s.react.rage, g = window.__game; s.police.pursue(2, '測試'); await T.go(0.5); const L = s.crowd.list.filter((c) => R.can(c)).slice(0, 3); for (const c of L) { R.only = 'bomb'; R.add(c, 2); if (c.rage) { c.rage.lvl = 3; c.rage.next = 0; } } let war = 0, inn = 0; await T.go(30, (t) => { g.player.keys = t % 6 < 3 ? { d: true } : { a: true }; war = Math.max(war, R.list.filter((x) => x.mode === 'war').length); inn = Math.max(inn, L.filter((c) => c.pos.z > 0.68).length); }); g.player.keys = {}; return { n: L.length, war, inn, modes: L.map((c) => c.rage?.mode ?? c.rageEnd ?? c.state) }; });
+    const r = await run(async () => { const s = await T.fresh(), R = s.react.rage, g = window.__game; /* 場上現在多半是不會發作的好人：自己放三位惹得起的進來 */ const hot = s.deck.events.filter((e) => !e.kind && !e.protected && e.arch === 'uncle' && e.cat !== '關懷提問與阻詐' && !/眼眶|快哭/.test(e.emo ?? '')); for (let i = 0; i < 3; i++) s.crowd.arrive({ ...hot[i] }); await T.go(12); s.police.pursue(2, '測試'); await T.go(0.5); const L = s.crowd.list.filter((c) => hot.slice(0, 3).some((e) => e.id === c.event.id) && R.can(c)); for (const c of L) { R.only = 'bomb'; R.add(c, 2); if (c.rage) { c.rage.lvl = 3; c.rage.next = 0; } } let war = 0, inn = 0; await T.go(30, (t) => { g.player.keys = t % 6 < 3 ? { d: true } : { a: true }; war = Math.max(war, R.list.filter((x) => x.mode === 'war').length); inn = Math.max(inn, L.filter((c) => c.pos.z > 0.68).length); }); g.player.keys = {}; return { n: L.length, war, inn, modes: L.map((c) => c.rage?.mode ?? c.rageEnd ?? c.state) }; });
     check('你被警察追的時候，沒有新的奧客衝進櫃檯', r.n >= 2 && r.war === 0 && r.inn === 0, r);
   },
   async cuff(run) {
@@ -39,9 +39,9 @@ const G = {
     check('你被銬走：正在打你的人停手看戲，照樣被帶走（進保釋過場）', r.swing === 0 && r.hits === 0 && r.phase === 'bail' && r.sec < 25, r);
   },
   async war(run) {
-    const r = await run(async () => { const s = await T.fresh(), R = s.react.rage; const c = s.debugArch('uncle'); await T.go(1); s.react.k.endService({ stay: true }); s.police.pursue(2, '測試'); await T.go(20, () => s.police.chase.inside); R.war(c, '高先生'); let war = 0; await T.go(6, () => { if (c.rage?.mode === 'war') war++; }); return { war, mode: c.rage?.mode ?? c.rageEnd, z: +c.pos.z.toFixed(1) }; });
+    const r = await run(async () => { const s = await T.fresh(), R = s.react.rage; const c = s.debugArch('uncle'); await T.go(1); s.react.k.endService({ stay: true }); s.police.pursue(2, '測試'); await T.go(20, () => s.police.chase.inside); R.only = 'bomb'; R.war(c, '高先生'); R.only = null; let war = 0; await T.go(6, () => { if (c.rage?.mode === 'war') war++; }); return { war, mode: c.rage?.mode ?? c.rageEnd, z: +c.pos.z.toFixed(1) }; });
     check('對手戲 war_ 收場，警察正好在場：他不動手，退開看', r.war === 0 && /watch|police/.test(r.mode), r);
-    const q = await run(async () => { const s = await T.fresh(), R = s.react.rage; const c = s.debugArch('uncle'); await T.go(1); s.react.k.endService({ stay: true }); R.war(c, '高先生'); await T.go(9); const was = c.rage?.mode; s.police.pursue(2, '測試'); await T.go(20, () => s.police.chase.inside); await T.go(0.4); return { was, mode: c.rage?.mode ?? c.rageEnd }; });
+    const q = await run(async () => { const s = await T.fresh(), R = s.react.rage; const c = s.debugArch('uncle'); await T.go(1); s.react.k.endService({ stay: true }); R.only = 'bomb'; /* 不指定會抽到「打了就跑」那種：他看到警察就溜，不留下來看 */ R.war(c, '高先生'); R.only = null; await T.go(9); const was = c.rage?.mode; s.police.pursue(2, '測試'); await T.go(20, () => s.police.chase.inside); await T.go(0.4); return { was, mode: c.rage?.mode ?? c.rageEnd }; });
     check('對手戲 war_ 收場先動手，警察才到：一樣放手', q.was === 'war' && /watch|police/.test(q.mode), q);
   },
   async grab(run) {
@@ -55,7 +55,7 @@ const G = {
     check('襄理送贈品送到一半，警察到：他不算贏，襄理有地方去', r.gift && !r.won && r.complaint === 0, r);
   },
   async chill(run) {
-    const r = await run(async () => { const s = await T.fresh(); s.bossAway = true; const [R, c, r] = await T.mad(s), C = s.police.chase; s.police.pursue(2, '測試'); await T.go(30, () => C.locked); const hits = R.stats.hits; const sec = await T.go(60, () => !C.on && !C.locked && !R.list.includes(r)); await T.go(5); return { sec, hits: R.stats.hits - hits, end: c.rageEnd, left: R.list.length, enabled: s.player.enabled, pace: s.player.pace, holding: s.police.holding, phase: s.phase, stuck: s.crowd.list.filter((x) => x.pos.z > 0.68).length }; });
+    const r = await run(async () => { const s = await T.fresh(); s.bossAway = true; const [R, c, r] = await T.mad(s), C = s.police.chase; s.police.pursue(2, '測試'); await T.go(30, () => C.locked); const hits = R.stats.hits; const sec = await T.go(60, () => !C.on && !C.locked && !R.list.includes(r)); await T.go(5); return { sec, hits: R.stats.hits - hits, end: c.rageEnd, left: R.list.filter((x) => x === r).length, others: R.list.filter((x) => x !== r).map((x) => [x.mode, x.lvl, +x.t.toFixed(0)]), /* 放出來以後別的客人照樣可能發作，那是新的 */ enabled: s.player.enabled, pace: s.player.pace, holding: s.police.holding, phase: s.phase, stuck: s.crowd.list.filter((x) => x.pos.z > 0.68).length }; });
     check('襄理請假：關完會議室放出來，看戲的人自己走掉，可以繼續上班', r.end === 'police' && r.hits === 0 && r.left === 0 && r.enabled && !r.holding && r.phase === 'shift' && r.stuck === 0, r);
   },
   async rest(run) {
