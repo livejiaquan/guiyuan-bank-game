@@ -3,6 +3,7 @@
 // node tools/ending-play.mjs [url] [輸出資料夾] [good,wild,mix] [pc,phone]
 import fs from 'node:fs';
 import { launch, openGame } from './play-kit.mjs';
+import { voiceLine, watchVoices } from './voice-watch.mjs';
 const base = process.argv[2] ?? 'http://localhost:5173/', out = process.argv[3] ?? 'shots', whos = (process.argv[4] ?? 'good,mix,wild').split(','), devs = (process.argv[5] ?? 'pc,phone').split(',');
 fs.mkdirSync(out, { recursive: true });
 const BOT = () => {
@@ -51,13 +52,14 @@ const browser = await launch(); let bad = 0;
 for (const dev of devs) for (const who of whos) {
   const t0 = Date.now(), G = await openGame(browser, { base, seed: who === 'good' ? 3 : 5, touch: dev === 'phone', query: 'greet=off' });
   try {
-    await G.page.evaluate(BOT); const r = await G.page.evaluate((w) => window.BOT.play(w), who), name = `${out}/${who}-${dev}`;
+    const voices = await watchVoices(G.page); await G.page.evaluate(BOT); const r = await G.page.evaluate((w) => window.BOT.play(w), who), name = `${out}/${who}-${dev}`;
     for (const [g, sc, cap, url] of r.all) fs.writeFileSync(`${name}-cctv-${g}.jpg`, Buffer.from(url.split(',')[1], 'base64')), console.log(`　照片 ${g} ${sc}　${cap}`);
     await G.page.screenshot({ path: `${name}.png` });
     const scroll = await G.page.evaluate(() => { const e = [...document.querySelectorAll('#panel, #panel *')].find((x) => x.scrollHeight > x.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(x).overflowY)); if (!e) return 0; e.scrollTop = 1e5; return e.scrollTop; });
     if (scroll) { await G.page.waitForTimeout(150); await G.page.screenshot({ path: `${name}-2.png` }); }
     delete r.all; console.log(`【${who}／${dev}】${Math.round((Date.now() - t0) / 1000)} 秒　${JSON.stringify(r)}`); if (r.served && new Set([r.served, r.hud, r.screen, r.paper]).size > 1) { bad++; console.log(`✗ 人數不一致：左上角 ${r.hud}、電腦 ${r.screen}、日報 ${r.paper}、實際 ${r.served}`); }
     if (r.state !== 'ending' || G.page.jsErrors.length || r.errors.length) { bad++; console.log('✗', G.page.jsErrors.slice(0, 3)); }
+    { const v = await voices.end(); console.log(`【${who}／${dev}】${voiceLine(v)}`); if (v.bad.length) { bad++; console.log(`✗ 有沒錄音的句子：${v.bad.length} 種`); } }
   } catch (e) { bad++; console.log(`✗ ${who}／${dev}：${e.message.slice(0, 400)}`); }
   await G.ctx.close();
 }

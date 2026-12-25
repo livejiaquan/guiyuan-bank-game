@@ -181,6 +181,13 @@ export class Temple {
     return false;
   }
 
+  // 該擲筊的時候，便利貼、黃圈和自動看過去都指著那對筊；不然會一直叫人蓋章，蓋又蓋不下去
+  goal() {
+    if (this.s.step !== 'stamp' || this.yes >= 3 || this.over || this.ended || this.s.held?.kind === 'reject_stamp') return null;
+    const m = new THREE.Vector3(BX, 1.125, BZ + 0.05);
+    return { goal: this.casts ? `繼續擲筊，三個聖筊才算同意（${this.yes} / 3）` : '本人不方便簽名：點那對紅色的筊，請祂確認', icon: '🙏', kind: '', mark: m, tgt: { pos: this.s.branch.anchors.playerSpot, look: m } };
+  }
+
   // 擲筊：一平一凸是聖筊
   #cast(force = null) {
     const s = this.s; if (this.throwT !== undefined && this.throwT < 1.5) return;

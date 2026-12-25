@@ -167,6 +167,8 @@ node tools/combo-test.mjs               # 武器 × 荒唐事件 × 對打接在
 node tools/talk-report.mjs               # 一班講幾句、被打斷、重複、插嘴、珮珮姐佔幾成（正常和亂玩各 3 局，約 40 秒）
 node tools/check-tts.mjs                 # 沒錄音的台詞：瀏覽器代唸、唸不出來、沒有語音功能，字幕和時間都要正常
 node tools/voice-coverage.mjs            # 每一句會講出來的話都有錄音：掃整個 src（含現場組字、直接上字幕），有缺就列出來。加了台詞一定要跑
+# monkey、shift-sim、ending-play 會順便記下整班真的講出口的每一句（tools/voice-watch.mjs），有一句沒錄音就算沒過；網址加 ?new=1 只列出來
+NEW=1 ONLY=new node tools/scene-test.mjs 網址   # 還沒錄音、預設不排的新對手戲（scene-plan.json 標 new 的），每條路都演到收場
 node tools/voice-keep.mjs                # 跟 v6 比，舊句子的錄音一句都不能掉；新寫還沒錄的只數有幾句（--base=版本）
 node tools/chaos-test.mjs --voices       # 亂玩時真的講到的句子有沒有錄音（加 --only 和 --seed 指定劇本、種子）；辨識核對結果在 docs/voices/語音核對.md
 node tools/check-casting.mjs             # 客人講的話跟年紀、性別、身分對不對得上（事件庫全部跑過，不用開瀏覽器）；改開場白或事件庫之後要跑

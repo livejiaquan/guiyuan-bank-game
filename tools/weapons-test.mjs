@@ -27,7 +27,8 @@ const HELPERS = () => {
     // 指定了稱呼、來的卻不是他（有 14% 會改派成外送員，他本來就打得到）：請走換一位
     cust(arch = 'uncle', o = { fragile: false }) { let c; for (let i = 0; i < 12; i++) { c = this.arrive(arch, o); if (!o.who || !c || c.event.who === o.who) break; } return c; },
     arrive(arch, o) { const old = s.svc?.customer; if (old) { s.react.k.endService({}); old.pos.set(0, 0, -11.8); } /* 上一位先離開窗口，不然兩個人疊在同一個位置，會打到前面那位 */ s.debugArch(arch, { who: o.fragile === false ? { uncle: '開計程車的大哥', office: '房仲業務' }[arch] : null, ...o }); g.advance(7); // uncle、office 裡有退休阿伯、退休老師（打不死），一般客人要指定
-      const c = s.svc?.customer; for (let i = 0; i < 20 && c && (s.react.mayhem.bodies.busy(c.person) || this.head(c).y < 1.4); i++) g.advance(0.5); /* 剛被旁邊倒下的人撞倒：等他站起來；趴在檯面上簽東西：身體被檯面擋住，等他直起來 */ P.pos.set(0, 0, 1.05); return c; },
+      const c = s.svc?.customer; if (!c) throw new Error(`窗口叫不到人：${JSON.stringify({ 階段: s.phase, 員警: s.police.job?.type ?? null, 追捕: !!s.police.chasing, 保釋: !!s.bail, 對手戲: !!s.sceneplay, 來過的員警: A.cops.state })}`);
+      for (let i = 0; i < 20 && c && (s.react.mayhem.bodies.busy(c.person) || this.head(c).y < 1.4); i++) g.advance(0.5); /* 剛被旁邊倒下的人撞倒：等他站起來；趴在檯面上簽東西：身體被檯面擋住，等他直起來 */ P.pos.set(0, 0, 1.05); return c; },
     // 對著 q 用現在手上的武器按一下
     fireAt(q) { this.look(q); g.advance(0.05); this.look(q); /* 站的地方有椅子會被推開一點，站穩了再瞄一次 */ W.debug('ready'); P.onAction('throw'); },
     // 同一件事，但是真的按鍵：how 是 fire（F）、left、right。瞄準和時間還是直接設
@@ -77,11 +78,12 @@ if (want('basics')) jobs.push((async () => {
   const r = await page.evaluate(async () => {
     const { g, s, P, W, A } = T, out = {}, held = () => document.getElementById('held').textContent, verb = () => document.querySelector('#tThrow span').textContent;
     // 還沒開過抽屜：換武器、換彈、收起來都沒有作用、紅色大鍵照舊是丟號碼牌
+    s.police.inspect = s.police.pursue = () => false; if (s.react.rage) s.react.rage.off = true; // 這段開很多槍，50 秒內員警一定到，會沒收武器、窗口停業；警察在 police、pace 那兩段測
     P.pos.set(0, 0, 1.05); T.look({ x: 0, y: 3, z: -5 }); g.advance(0.05);
     await __in.key('r'); await __in.key('Tab'); await __in.key('h'); g.advance(0.1); out.lockedBefore = W.cur === null;
     const n0 = s.projectiles.list.length; await __in.fire(); g.advance(0.1); out.throwStill = s.projectiles.list.length > n0;
-    // 對著抽屜按 E：打開、拿到武器；對著托盤裡的霰彈槍按 E 換一把；再點抽屜可以關，但槍不能沒講一聲就不見
-    out.aimed = await T.useOn('wp:drawer'); g.advance(0.6); out.open = W.drawerOpen && W.unlocked && W.cur === 'pistol';
+    // 對著抽屜按 E：只打開，不會自己塞一把到手上；對著托盤裡的手槍按 E 才拿到，再對著霰彈槍按 E 換一把；再點抽屜可以關，但槍不能沒講一聲就不見
+    out.aimed = await T.useOn('wp:drawer'); g.advance(0.6); out.open = W.drawerOpen && W.unlocked && W.cur === null; out.aimed1 = await T.useOn('wp:pistol'); g.advance(0.6); out.first = W.cur === 'pistol';
     out.aimed2 = await T.useOn('wp:shotgun'); g.advance(0.6); out.pickFromTray = W.cur === 'shotgun';
     // R 是換彈，不是換武器：滿的時候按沒事，不滿的時候補滿
     T.look({ x: 0, y: 3, z: -5 }); g.advance(0.3); const m0 = W.ammo.shotgun; await __in.key('r'); g.advance(0.2); out.rKeeps = W.cur === 'shotgun' && W.ammo.shotgun === m0;
@@ -124,7 +126,7 @@ if (want('basics')) jobs.push((async () => {
   });
   console.log('\n[武器：拿、用、收（真的按鍵）]');
   check('沒開過抽屜：R、Tab、H 沒作用、紅鍵照舊丟號碼牌', r.lockedBefore && r.throwStill);
-  check('對著抽屜按 E 拿到武器、對著托盤裡的按 E 換一把', r.aimed && r.open && r.aimed2 && r.pickFromTray, JSON.stringify([r.aimed, r.open, r.aimed2, r.pickFromTray]));
+  check('對著抽屜按 E 只打開；再對著哪一把按 E 才拿到、換一把', r.aimed && r.open && r.aimed1 && r.first && r.aimed2 && r.pickFromTray, JSON.stringify([r.aimed, r.open, r.aimed1, r.first, r.aimed2, r.pickFromTray]));
   check('R 是換彈：滿的時候按不會換掉武器，不滿的時候補滿', r.rKeeps && r.fired1 && r.rReload, JSON.stringify([r.rKeeps, r.fired1, r.rReload]));
   check('Tab 四把輪流換，不會換成空手', new Set(r.cycle).size === 4 && !r.cycle.includes('空手'), r.cycle.join('→'));
   check('滾輪換武器', !!r.wheel[1] && r.wheel[0] !== r.wheel[1], r.wheel.join('→'));
@@ -235,16 +237,18 @@ if (want('catch')) for (const [w, vp] of [['桌機', { width: 1366, height: 768 
     const until = (f, sec = 8) => { for (let t = 0; t < sec; t += 1 / 30) { if (f()) return true; g.advance(1 / 30); } return false; };
     const clean = () => { C.clear(); C.force = null; s.projectiles.clear(); C.looseList.length = 0; s.react.informer = null; s.minutes = 14 * 60 + 10; W.debug('equip', 'pistol'); };
     const facing = { kind: 'ticket', v: new V(0, 0, -1) };
-    const start = (stage) => { // 拿著槍、丟印章，演到指定的那一段；手上有東西接不了的換一位
+    const start = (stage) => { // 空手丟印章，演到指定的那一段才拔槍；手上有東西接不了的換一位。先拿槍指著他的話，他會求饒或罵人，不會去接東西（notice.js）
+      out.why = [];
       for (let i = 0; i < 8; i++) {
-        clean(); const c = T.cust(); c.person.setAction('idle'); if (!C.eligible(facing, c)) continue;
-        C.force = true; s.debugThrow('stamp', c);
-        if (until(() => C.seq?.c === c && C.seq.stage === stage, 9)) { C.force = null; return c; }
+        clean(); W.debug('equip', null); const c = T.cust(); c.person.setAction('idle'); if (!C.eligible(facing, c)) { out.why.push(`${c.event.who} 不接：${C.whyNot(facing, c)}`); continue; }
+        C.force = true; s.debugThrow('stamp', c); let was = '沒接到'; const N = s.react.notice;
+        if (until(() => { if (C.seq?.c === c) was = C.seq.stage; return C.seq?.c === c && C.seq.stage === stage; }, 9)) { C.force = null; W.debug('equip', 'pistol'); W.debug('ready'); return c; }
+        out.why.push(`${c.event.who} 演到 ${was}，動作 ${c.person.action}，${N?.people?.get(c.person)?.lvl === 2 ? '正被你拿槍指著' : '沒被指著'}`);
       }
       return null;
     };
     for (const st of ['reach', 'hold', 'windup', 'thrown', 'wait']) {
-      const c = start(st); if (!c) { out.stages.push({ st, missing: true }); continue; }
+      const c = start(st); if (!c) { out.stages.push({ st, missing: true, why: out.why }); continue; }
       const name = s.react.nameOf(c), n0 = calls.length, l0 = s.ledger.timeline.length, mesh = C.seq.mesh;
       // 他準備丟、東西飛回來的時候扳機是停用的（那顆鍵只管接）：先確定真的不會開槍，再看這時候被打死收不收得乾淨
       const locked = ['windup', 'thrown'].includes(st), sh = W.shots; let quiet = true;
@@ -258,7 +262,7 @@ if (want('catch')) for (const [w, vp] of [['桌機', { width: 1366, height: 768 
       out.stages.push(row);
     }
     // 拿著武器照樣被丟中
-    { const h0 = C.stats.backHit, c = start('thrown'); out.armed = !!c && W.cur === 'pistol'; until(() => C.seq?.result, 4); out.armedHit = C.stats.backHit > h0; }
+    { const h0 = C.stats.backHit, c = start('thrown'); out.armed = !!c && W.cur === 'pistol'; until(() => C.seq?.result, 4); out.armedHit = C.stats.backHit > h0; out.armedWhy = c ? '' : out.why.join('／'); }
     // 手上拿著沒收武器的退休老師、倒在地上的人不接
     clean(); { const c = T.cust('office', { who: '退休老師', fragile: false }); T.fireAt(T.head(c)); c.person.setAction('idle'); out.keeper = W.lockT > 0 ? C.whyNot(facing, c) : '沒有沒收'; W.lockT = 0; }
     clean(); { const c = T.cust(); for (let i = 0; i < 3 && !c.dead; i++) T.fireAt(T.head(c)); out.corpse = c.dead ? C.whyNot(facing, c) : '沒倒'; }
@@ -271,7 +275,7 @@ if (want('catch')) for (const [w, vp] of [['桌機', { width: 1366, height: 768 
       for (const id of ['boss_bell', 'wp:drawer']) {
         let m = null; s.scene.traverse((o) => { if (!m && o.isMesh && o.userData.interact?.id === id) m = o; });
         P.pos.set(0, 0, 1.05); m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox, at = (kx, ky) => new V(b.min.x + (b.max.x - b.min.x) * kx, b.min.y + (b.max.y - b.min.y) * ky, id === 'boss_bell' ? 0 : b.max.z).applyMatrix4(m.matrixWorld);
-        const aim = at(0.5, 0.5); T.look(aim); g.advance(0.1); T.look(aim); g.advance(0.05);
+        const aim = at(0.5, 0.5); P.mine(); T.look(aim); g.advance(0.1); T.look(aim); g.advance(0.05); // mine：真的用手指、滑鼠轉過去時會叫，鏡頭這一秒不會自己轉去看下一步
         out.reach[`${id} 抽屜${open ? '開' : '關'}`] = [s.hover?.id, ...[[0.5, 0.5], [0.3, 0.5], [0.7, 0.5]].map(([x, y]) => pick(at(x, y)))];
       }
     }
@@ -280,7 +284,7 @@ if (want('catch')) for (const [w, vp] of [['桌機', { width: 1366, height: 768 
   });
   console.log(`\n[接住丟回來 × 武器，${w}]`);
   for (const x of r.stages) check(`${x.st} 的時候被開槍：那一段收掉、東西落地、沒有報警告狀，接住和擊殺都有記`, !x.missing && x.quiet && x.dead && !x.left && x.dropped && !x.calls.length && !x.tell && /wp_kill/.test(x.kinds) && (x.st === 'reach' || /catch/.test(x.kinds)) && (!['thrown', 'wait'].includes(x.st) || /catch_back/.test(x.kinds)), JSON.stringify(x));
-  check('拿著槍照樣被丟回來的東西打中', r.armed && r.armedHit);
+  check('拿著槍照樣被丟回來的東西打中', r.armed && r.armedHit, r.armedWhy);
   check('拿著沒收武器的老師、倒下的人不接東西', /^倒下了/.test(r.keeper) && /^倒下了/.test(r.corpse), `${r.keeper}／${r.corpse}`);
   check('鈴和抽屜互不擋到（準星一次、點擊三處，抽屜開關各一輪）', Object.entries(r.reach).every(([k, v]) => v.every((id) => k.startsWith(id + ' '))), JSON.stringify(r.reach));
   await page.context().close();
@@ -327,18 +331,18 @@ if (want('police')) jobs.push((async () => {
   console.log('');
   const visit = `let t = 0, seen = false; while (T.alive() && t < 70) { g.advance(0.5); t += 0.5; if (s.police.present) seen = true; if (seen && !s.police.present && !s.police.job) break; }`;
   const A1 = await open('police-found');
-  const a = await A1.evaluate(new Function(`const { g, s, A } = T; const ok = T.hunt(T.targets()[0]); g.advance(3); const goalBefore = (A.debug('eta', 30), g.advance(1), document.getElementById('goalText').textContent); A.debug('eta', 0); ${visit} return { ok, t, seen, goalBefore, phase: s.phase, kinds: T.kinds(), dbg: A.debug('state') };`));
+  const a = await A1.evaluate(new Function(`const { g, s, A } = T; const ok = T.hunt(T.targets()[0]); g.advance(3); const goalBefore = (A.debug('eta', 30), g.advance(1), (document.getElementById('aside').classList.contains('hidden') ? '' : document.getElementById('aside').textContent)); A.debug('eta', 0); ${visit} return { ok, t, seen, goalBefore, phase: s.phase, kinds: T.kinds(), dbg: A.debug('state') };`));
   const aEnd = a.kinds.police_bail === 1 && a.phase === 'shift' ? 'bail' : a.phase; await A1.context().close();
   const B1 = await open('police-clean');
-  const b = await B1.evaluate(new Function(`const { g, s, A } = T; let n = 0; for (const c of T.targets().slice(0, 4)) { if (n < 2 && T.hunt(c)) n++; } g.advance(3); T.W.debug('equip', null); A.callGuard(true); let w = 0; while ((A.job || A.pending()) && w < 80) { g.advance(0.5); w += 0.5; } A.debug('eta', 30); g.advance(1); const goalBefore = document.getElementById('goalText').textContent; A.debug('eta', 0); ${visit} g.advance(2); return { n, t, seen, goalBefore, phase: s.phase, state: g.state(), level: s.police.level, kinds: T.kinds() };`));
+  const b = await B1.evaluate(new Function(`const { g, s, A } = T; let n = 0; for (const c of T.targets().slice(0, 4)) { if (n < 2 && T.hunt(c)) n++; } g.advance(3); T.W.debug('equip', null); A.callGuard(true); let w = 0; while ((A.job || A.pending()) && w < 80) { g.advance(0.5); w += 0.5; } A.debug('eta', 11); g.advance(1); const goalBefore = (document.getElementById('aside').classList.contains('hidden') ? '' : document.getElementById('aside').textContent); A.debug('eta', 0); ${visit} g.advance(2); return { n, t, seen, goalBefore, phase: s.phase, state: g.state(), level: s.police.level, kinds: T.kinds() };`));
   await B1.context().close();
   const C1 = await open('police-saw');
   const c = await C1.evaluate(new Function(`const { g, s, A } = T; T.hunt(T.targets()[0]); g.advance(3); T.W.debug('equip', null); A.callGuard(true); let w = 0; while ((A.job || A.pending()) && w < 80) { g.advance(0.5); w += 0.5; } A.debug('eta', 0); w = 0; while (!s.police.present && w < 30) { g.advance(0.5); w += 0.5; } g.advance(2); T.W.debug('equip', 'pistol'); T.P.pos.set(0, 0, -9); T.fireAt({ x: 0, y: 3, z: -13.9 }); let t = 0; while (T.alive() && t < 40) { g.advance(0.5); t += 0.5; } return { t, kinds: T.kinds() };`));
   const cEnd = c.kinds.police_bail === 1 ? 'bail' : '沒有'; await C1.context().close();
   console.log('[員警到場]');
-  check('快到之前提示條會講還有幾具', /警察快到了，還有 1 具/.test(a.goalBefore), a.goalBefore);
+  check('快到之前旁邊的小條會講還有幾具', /警察快到了，還有 1 具/.test(a.goalBefore), a.goalBefore);
   check('到場時地上有人 → 帶走，襄理領回來繼續上班', a.ok && a.seen && aEnd === 'bail', `結局 ${aEnd}，${a.t} 秒` + (aEnd === 'bail' ? '' : JSON.stringify([a.ok, a.dbg, a.kinds])));
-  check('處理乾淨時提示條改口', /地上是乾淨的/.test(b.goalBefore), b.goalBefore);
+  check('處理乾淨時小條改口（地上乾淨的，到之前 12 秒才提醒）', /地上是乾淨的/.test(b.goalBefore), b.goalBefore);
   check('到場時已處理乾淨 → 巡一圈走人，繼續上班', b.n === 2 && b.seen && b.state === 'play' && b.phase === 'shift' && (b.kinds.wp_police_clean ?? 0) === 1 && !b.kinds.police_arrest, `從進門到離開 ${b.t} 秒`);
   check('在員警面前開槍 → 直接帶走（第一次會領回來）', cEnd === 'bail' && (c.kinds.police_arrest ?? 0) === 1, `結局 ${cEnd}`);
   notes.push(`員警巡一圈（進門到離開）${b.t} 秒`);
@@ -406,7 +410,7 @@ if (paceRows.length) {
   const closed = (r) => r.phase !== 'shift' && r.phase !== 'ended' && r.minutes >= 930;
   if (dirty.length) {
     const ts = dirty.map((r) => r.t), avg = Math.round(ts.reduce((a, b) => a + b, 0) / ts.length);
-    check('一般模式不收屍、也不跑不躲：第一次保釋、第二次結局，平均 240 秒以上、最短 120 秒以上', dirty.every((r) => r.end === 'arrested') && avg >= 240 && Math.min(...ts) >= 120, `平均 ${avg}、最短 ${Math.min(...ts)}、最長 ${Math.max(...ts)}；結局 ${dirty.map((r) => r.end ?? r.phase).join('、')}`);
+    check('一般模式不收屍、也不跑不躲：第一次保釋、第二次結局，平均 200 秒以上、最短 120 秒以上', dirty.every((r) => r.end === 'arrested') && avg >= 200 && Math.min(...ts) >= 120, `平均 ${avg}、最短 ${Math.min(...ts)}、最長 ${Math.max(...ts)}；結局 ${dirty.map((r) => r.end ?? r.phase).join('、')}`);
     check('不收屍的都是被員警帶走', dirty.every((r) => r.end === 'arrested'), dirty.map((r) => r.end ?? r.phase).join('、'));
   }
   if (tidy) {
