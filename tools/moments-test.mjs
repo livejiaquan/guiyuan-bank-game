@@ -71,6 +71,13 @@ const G = {
     });
     check('襄理撥鐘、鐵捲門壓到人：鏡頭帶過去約 2 秒再轉回來', r.clock[0] >= 1.8 && r.clock[1] < 0.05 && !r.clock[2] && r.gate[0] >= 1.5 && r.gate[1] < 0.05 && !r.gate[2], r);
     check('玩家自己轉視角：馬上放手', !r.mine[0] && Math.abs(r.mine[1]) < 0.01, r.mine);
+    r = await run(async () => { // 真的走一遍：開一槍、收起來、你在看電腦，員警進門問，阿龍說「剛剛是氣球」
+      const s = await T.fresh(), P = s.player, M = T.N.more; T.at(0, 1.05); T.hold('pistol'); T.W.after.shot('pistol', P.pos.clone()); T.hold(null); await T.go(1); P.yaw = -1.2; P.pitch = -0.3; T.said.length = 0;
+      const off = () => { const g = s.guard.group.position, a = Math.atan2(-(g.x - P.pos.x), -(g.z - P.pos.z)) - P.yaw; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); };
+      let t0 = 0, first = 0, see = 0, early = 0, before = off(); await T.go(75, (t) => { if (!t0 && T.said.some((x) => /氣球/.test(x[1] ?? ''))) t0 = t; if (off() < 0.3) { if (!t0 && !M.eye) early++; first ||= t; see += 0.1; } });
+      return { before: +before.toFixed(2), said: +t0.toFixed(1), first: +first.toFixed(1), see: +see.toFixed(1), yaw: +P.yaw.toFixed(2), pitch: +P.pitch.toFixed(2), early, eye: !!M.eye };
+    });
+    check('阿龍跟員警說「剛剛是氣球」：鏡頭帶過去看他約 2 秒，再轉回你原本看的地方', r.before > 0.5 && r.said > 0 && Math.abs(r.first - r.said) < 1.5 && r.see >= 1.8 && r.see <= 4 && !r.early && Math.abs(r.yaw + 1.2) < 0.05 && Math.abs(r.pitch + 0.3) < 0.05 && !r.eye, r);
     check('帶鏡頭：沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();
   },
   async stage() {
