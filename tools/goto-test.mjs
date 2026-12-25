@@ -46,6 +46,11 @@ async function all(phone) {
     if (no && sec === null) { slow.push(`${x},${z}：${no}`); continue; } if (sec === null) slow.push(`${x},${z} 停在 ${await ev(() => { const s = window.__game.shift, P = window.__game.player, t = P.autoTarget; return JSON.stringify([T.xz(), P.guideT, t?.pos.x, t?.pos.z, t?.pos.via, T.note().text, P.enabled, !!s.svc]); })}`);
   }
   check(`${L}：從 ${from.length} 個地方回 3 號座位`, !slow.length, slow.join('；'));
+  // 拿存摺去後面的補登機：心急的人會一直點便利貼，也要走得到
+  await ev(() => { const s = window.__game.shift, of = s.deck.stepsFor; T.put(0, 1.05); s.deck.stepsFor = () => ['passbook', 'give']; try { s.debugArch('office', { cat: null }) ?? s.debugCall({ safe: true }); } finally { s.deck.stepsFor = of; } const v = s.svc; v.steps = ['passbook', 'give']; v.stepIndex = 0; v.flaw = null; v.flawState = 'none'; T.go(0.3); s.react.greet?.end?.(); T.go(4); s.hover = { id: 'passbook', obj: v.items.passbook }; window.__game.player.onAction('use'); T.go(0.3); });
+  { const held = await ev(() => window.__game.shift.held?.kind), notes = []; let sec = null; for (let i = 0; i < 16 && sec === null; i++) { if (phone || !i) await t.start(); const r = await ev(() => ({ sec: T.go(0.6, () => T.far(2.6, 3.45) < 0.35), note: T.note().text })); notes.push(r.note); if (r.sec !== null) sec = +(i * 0.6 + r.sec).toFixed(1); } await t.stop();
+    check(`${L}：拿存摺去補登機，一直點也走得到`, held === 'passbook' && sec !== null && !notes.some((x) => /走回/.test(x)), `${held}、${sec} 秒；提示 ${[...new Set(notes)].join('→')}；人在 ${await ev(() => T.xz())}`);
+    await ev(() => { const s = window.__game.shift; if (s.held) s.react.k.drop(); if (s.svc) s.react.k.endService({}); T.go(0.5); }); }
   // 外場任務
   const lost = [];
   for (const id of ['grandma_pb', 'ticket_jam', 'atm_scam']) {

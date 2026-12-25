@@ -86,12 +86,14 @@ async function phone(W = PHONE, L = '手機') {
   check('手機：打倒客人的瞬間鏡頭不會跑掉', hit.moved < 6, `1.8 秒內轉了 ${hit.moved} 度`);
   // 有人衝進櫃檯從背後推你：看得到是誰；自己正在轉視角就不搶；他倒了提示就收
   for (const mine of [false, true]) {
-    const r = await ev((mine) => { const g = window.__game, s = g.shift, P = g.player, R = s.react.rage; for (const r of [...R.list]) s.crowd.remove(r.c); R.only = 'bomb'; T.clear(); T.go(3); const c = s.debugArch('uncle'); T.go(1); if (s.react.greet?.on) s.react.greet.end(); R.war(c, '高先生');
+    const q = mine ? await open(PHONE) : t; // 第二輪開新的一班：同一個人剛鬧過會被架走
+    const r = await q.ev((mine) => { const g = window.__game, s = g.shift, P = g.player, R = s.react.rage; s.introT = 0; R.only = 'bomb'; T.clear(); T.go(3); const c = s.debugArch('uncle'); T.go(1); if (s.react.greet?.on) s.react.greet.end(); R.war(c, '高先生');
       const away = () => { P.yaw = Math.atan2(-(c.pos.x - P.pos.x), -(c.pos.z - P.pos.z)) + Math.PI; P.pitch = -0.1; P.guideT = P.guideLater = 0; P.watch = null; if (mine) P.gazeT = 1.5; };
       let k = 0; for (; k < 450 && !(P.stunT > 0); k++) { away(); T.go(0.1); } if (!(P.stunT > 0)) return { none: true, type: c.rage?.type,  mode: c.rage?.mode };
       const y0 = P.yaw; let seen = 0; for (let i = 0; i < 18; i++) { if (mine) P.gazeT = 1.5; T.go(0.1); if (T.face(c.person).in) seen++; }
       const turn = P.yaw - y0, rg = c.rage; let on = null, off = null; if (rg) { rg.mode = 'war'; rg.down = false; on = R.goal()?.goal; rg.down = true; off = R.goal(); }
       R.only = null; return { seen, turn: Math.abs(T.deg(Math.atan2(Math.sin(turn), Math.cos(turn)))), on, off, at: +(k / 10).toFixed(1) }; }, mine);
+    if (mine) await q.ctx.close();
     if (mine) check('　自己正在轉視角的時候不搶', !r.none && r.at > 0 && r.turn < 6, JSON.stringify(r)); else { check('手機：從背後被推，鏡頭轉過去看得到是誰', !r.none && r.at > 0 && r.seen >= 5, JSON.stringify(r)); check('　他倒在地上，「他衝進來了」就收掉', !!r.on && !r.off, JSON.stringify(r)); }
   }
   await t.ctx.close();

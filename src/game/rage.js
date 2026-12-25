@@ -359,7 +359,7 @@ export class Rage {
     if (k < 1) return;
     r.jump = null; g.y = 0; r.acts.cur = null; p.setAction('idle'); r.chaseT = 0;
     this.r.mayhem.sound?.one?.('跳進櫃檯', 'thud_body', g, { volume: 1, force: true }); this.s.player.shake?.(0.25, 0.04);
-    const P = this.s.player; if (flat(P.pos, c.pos) < 1.1) P.knock?.({ x: 0, z: 1 }, 5.5, 0.4);
+    const P = this.s.player; if (flat(P.pos, c.pos) < 1.1) { P.knock?.({ x: 0, z: 1 }, 5.5, 0.4); this.s.eyes?.glance(c.person); }
     this.#yell(r, 'face');
   }
 

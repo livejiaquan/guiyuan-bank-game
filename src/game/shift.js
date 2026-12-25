@@ -1814,7 +1814,7 @@ export class Shift {
       goal = out ? er.def.goal + (er.npc ? '，點他' : '，點它') : '外場：' + er.def.goal; icon = er.def.icon; kind = 'alert';
       mark = out || this.camera.position.distanceTo(ep) < 6 ? ep : new THREE.Vector3(STAFF_PASS.minX + 0.5, 1.0, 0.2);
       tgt = { pos: er.stop, look: ep };
-    } else if (this.#outside() || (p.guideT > 5 && p.pos.distanceTo(desk) > 0.3)) {
+    } else if (this.#outside() || (p.guideT > 5 && p.pos.distanceTo(desk) > 0.3 && !(tgt && tgt.pos !== desk))) { // 正要去補登機的不算：不然走一步就被叫回來
       goal = this.#outside() ? '回 3 號櫃檯（走 5 號旁邊的員工通道）' : '走回 3 號座位'; icon = '↩️'; kind = 'wait';
       mark = this.#outside() ? new THREE.Vector3(STAFF_PASS.minX + 0.2, 1.0, 0.2) : null; tgt = { pos: desk, look: a.callButton ? at(a.callButton) : null };
     }
