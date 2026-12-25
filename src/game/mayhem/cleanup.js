@@ -503,6 +503,7 @@ export class Aftermath {
       P.seq([
         () => P.say(0, lines('copIn')[0]),
         3.6,
+        (next) => { let n = 0; const t = () => (s.voice.busy && n++ < 10 ? this.#later(0.4, t) : next()); t(); }, // 前一句還沒講完：鏡頭先不要轉過去
         () => { this.m.react.notice?.more.show(g, 2.4); if (!this.job) { g.setAction('idle'); g.setAction('salute'); } this.#say(g, '警衛阿龍', lines('guardCover')[0], 'guard'); },
         (next) => P.walk(0, [new THREE.Vector3(-2.6, 0, -4.2), new THREE.Vector3(2.4, 0, -6.4)], next),
         () => { if (this.visible() > 0) found(); },
