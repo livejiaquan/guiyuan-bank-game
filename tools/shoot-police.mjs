@@ -51,7 +51,7 @@ const SETUP = (name) => {
     for (let k = 0; k < 2; k++) { const f = C.act ? null : B.plan[B.i]; if (f?.(dt / 2)) { B.i++; B.wait = 0; } g.advance(dt / 2, dt / 2); B.t += dt / 2; }
     if (B.i >= B.plan.length || s.phase === 'ended') B.done = true;
     const cam = g.camera; cam.fov = cam.userData.fovOverride ?? (innerWidth < innerHeight ? 78 : 70); cam.updateProjectionMatrix();
-    g.renderer.render(g.scene, cam); s.afterRender?.(g.renderer.domElement);
+    g.renderer.render(g.scene, cam); s.afterRender?.(g.renderer);
     return { done: B.done, t: B.t, i: B.i, st: C.state, log: C.log.join(' '), phase: s.phase };
   };
 };

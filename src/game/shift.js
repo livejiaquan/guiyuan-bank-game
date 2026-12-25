@@ -24,6 +24,7 @@ export async function warm() {
   for (const get of [() => import('./mayhem/mayhem.js'), () => import('./pacing.js'), () => import('./greet.js'), () => import('./rage.js'), () => import('./absurd/index.js'), () => import('./chase.js'), () => import('./bail.js'), () => import('../scene-play/index.js')]) await grab(get);
 }
 import { TODAY } from './today.js';
+import { Cctv } from './cctv.js';
 import { collect, judge, tell } from './endings.js';
 export * as report from '../ui/report.js'; // 日報跟這一包一起載入，不佔首屏
 import { makeCoinBag, makeOrangeBag, makeSeal, makeInkPad } from './props.js';
@@ -193,6 +194,7 @@ export class Shift {
     this.bossListener ??= (e) => this.#bossHears(e);
     this.ledger.listeners = (this.ledger.listeners ?? []).filter((f) => f !== this.bossListener);
     this.ledger.on(this.bossListener);
+    this.cctv?.dispose(); this.cctv = new Cctv(this);
     this.react.reset(); this.combo = 0; this.stepIdle = 0; this.lastGoalKey = ''; this.fakeIntro = false; this.tutorialPicked = false;
     this.#clearErrand(); this.errandCd = 40; this.errandsDone = new Set(); this.s.errands = 0;
     this.minutes = START;
@@ -207,7 +209,6 @@ export class Shift {
     this.micCd = 0;
     this.coworkerBusy = 0;
     this.shoveCount = 0;
-    this.pendingSnap = null;
     this.afterTimers = [];
     this.nextArrival = 6;
     this.nagTimer = 18;
@@ -294,7 +295,7 @@ export class Shift {
   // ---------- 每幀 ----------
   update(rawDt, t) {
     if (this.bail) return this.bail.tick(rawDt, t); // 保釋過場（bail.js）：分行先停住
-    if (this.pendingSnap && this.pendingSnap.t > 0) this.pendingSnap.t -= rawDt;
+    this.cctv?.tick(rawDt);
     if (this.afterTimers?.length) {
       for (let i = this.afterTimers.length - 1; i >= 0; i--) {
         this.afterTimers[i].t -= rawDt;
@@ -1638,54 +1639,11 @@ export class Shift {
     }
   }
 
-  #scheduleSnap(caption, delay = 0.22) {
-    this.pendingSnap = { t: delay, caption };
-  }
+  // 沒有記在事件簿、但值得拍的（點鈔機噴鈔票、拉鐵門、全行廣播）。丟到人、開槍、上銬這些 cctv.js 自己會聽
+  #scheduleSnap(caption, delay = 0.22) { if (!/丟中|額頭|壓到/.test(caption)) this.cctv?.ask({ group: 'odd', score: 50, caption, who: this.svc ? this.react.nameOf(this.svc.customer) : null, delay, pose: 'talk' }); }
 
-  // 在 renderer.render 之後立刻擷取畫面，轉成黑白高反差 CCTV 監視器外流照
-  afterRender(srcCanvas) {
-    if (!this.pendingSnap || this.pendingSnap.t > 0) return;
-    const { caption } = this.pendingSnap;
-    this.pendingSnap = null;
-    try {
-      const w = 640, h = 360;
-      const c = document.createElement('canvas'); c.width = w; c.height = h;
-      const g = c.getContext('2d');
-      const sw = srcCanvas.width, sh = srcCanvas.height;
-      const targetAspect = w / h, srcAspect = sw / Math.max(1, sh);
-      let sx = 0, sy = 0, cw = sw, ch = sh;
-      if (srcAspect > targetAspect) { cw = sh * targetAspect; sx = (sw - cw) / 2; }
-      else { ch = sw / targetAspect; sy = (sh - ch) / 2; }
-      g.filter = 'grayscale(100%) contrast(145%) brightness(92%)';
-      g.drawImage(srcCanvas, sx, sy, cw, ch, 0, 0, w, h);
-      g.filter = 'none';
-      // 監視器綠灰暗角與掃描線
-      g.fillStyle = 'rgba(16, 38, 26, 0.18)';
-      g.fillRect(0, 0, w, h);
-      g.fillStyle = 'rgba(0, 0, 0, 0.22)';
-      for (let y = 0; y < h; y += 4) g.fillRect(0, y, w, 2);
-      // 四角準星框
-      g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 3;
-      for (const [bx, by, dx, dy] of [[16, 16, 1, 1], [w - 16, 16, -1, 1], [16, h - 16, 1, -1], [w - 16, h - 16, -1, -1]]) {
-        g.beginPath(); g.moveTo(bx, by + dy * 22); g.lineTo(bx, by); g.lineTo(bx + dx * 22, by); g.stroke();
-      }
-      // REC 與時間戳
-      g.fillStyle = 'rgba(0,0,0,0.62)'; g.fillRect(24, 22, 228, 30); g.fillRect(w - 252, 22, 228, 30);
-      g.fillStyle = '#ff2a2a'; g.beginPath(); g.arc(38, 37, 6, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#fff'; g.font = '900 17px monospace'; g.textBaseline = 'middle';
-      g.fillText('REC  CAM-03 3號櫃檯', 52, 37);
-      const m = Math.min(this.minutes, CLOSE);
-      const ts = `${TODAY.roc} ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}:${String(Math.floor((m * 60) % 60)).padStart(2, '0')}`;
-      g.fillText(ts, w - 242, 37);
-      if (caption) {
-        g.fillStyle = 'rgba(0,0,0,0.78)'; g.fillRect(0, h - 46, w, 46);
-        g.fillStyle = '#ffd21f'; g.font = '900 20px sans-serif'; g.textAlign = 'center';
-        g.fillText(`【監視器外流】${caption}`, w / 2, h - 22);
-      }
-      this.s.cctvUrl = c.toDataURL('image/jpeg', 0.84);
-      this.s.cctvCaption = caption;
-    } catch { /* WebGL context lost 等極端狀況略過 */ }
-  }
+  // 畫面畫完之後：該拍監視器照片就拍一張（cctv.js）
+  afterRender(renderer) { this.cctv?.after(renderer); }
 
   // 收班：整理今天的事實，選結局（endings.js）。key 只有半路收班才給：arrested、fired、quit
   #end(forced) {
@@ -1698,7 +1656,8 @@ export class Shift {
     const L = this.ledger, s = this.s;
     s.facts = collect(L, s, { bossLevel: this.bossLevel, bossAway: this.bossAway, minutes: this.minutes, weapons: this.react.mayhem.facts?.() ?? null }); // weapons：服務提前終止幾位、警衛代為保管幾位（mayhem/cleanup.js）
     const key = judge(s.facts, forced); s.story = tell(key, s.facts, key === forced);
-    setTimeout(() => this.onEnd?.(key, this.s), 1200);
+    this.cctv?.last();
+    setTimeout(() => { Object.assign(s, this.cctv?.pick(key)); this.cctv?.dispose(); this.onEnd?.(key, s); }, 1200);
   }
 
   // ---------- 小工具 ----------

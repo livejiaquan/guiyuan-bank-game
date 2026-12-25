@@ -200,7 +200,7 @@ function frame() {
   }
   audio.update?.(dt);
   renderer.render(scene, camera);
-  shift?.afterRender?.(canvas);
+  shift?.afterRender?.(renderer);
   requestAnimationFrame(frame);
 }
 
