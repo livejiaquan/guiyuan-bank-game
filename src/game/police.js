@@ -346,7 +346,7 @@ export class Police {
   hit(person, kind, dir, direct = true) {
     const i = Math.max(0, this.officers.indexOf(person));
     person.hit?.(dir, 0.8);
-    if (this.chase?.on) { if (direct) { this.hits++; this.chase.hit(person, ['stamp', 'coinbag', 'reject_stamp', 'orange'].includes(kind) ? 1.6 : 1); } return; }
+    if (this.chase?.on) { if (direct) { this.hits++; this.chase.hit(person, ['stamp', 'coinbag', 'reject_stamp', 'orange'].includes(kind) ? 1.6 : 1, false, true); } return; }
     if (!direct) { // 彈過去的不算故意丟警察：當成他人在現場看到你亂丟
       this.ledger.log('throw_hit', `丟出去的${OBJ_NAME[kind] ?? '東西'}彈到${NAMES[i]}身上`, { who: 'police', obj: kind, boss: 1 });
       this.s.witness('throw_hit', person.group.position, { radius: 10 });

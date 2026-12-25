@@ -44,7 +44,7 @@ export class ScenePlay {
   #begin() {
     const s = this.s, P = s.player;
     this.on = true; this.t = 0;
-    this.home = P.pos.clone(); this.gun = s.react.mayhem.weapons?.cur ?? null;
+    this.home = P.pos.clone(); this.gun = !!s.react.mayhem.weapons?.cur;
     this.c.label = this.name;
     const K = this.k.parts ?? { Rig, Mix, Choices, Craft }; // 測試只走邏輯時換成空的（tools/scene-logic.mjs）
     this.rig = new K.Rig(s, this.p); this.mix = new K.Mix(s, this.p); this.choices = new K.Choices(s, this);
@@ -151,9 +151,8 @@ export class ScenePlay {
       return;
     }
     if (!this.free) {
-      const m = s.react.mayhem, gun = m.weapons?.cur ?? null;
-      if (!gun) this.gun = null;
-      if (this.struck || m.bodies.busy(this.p) || this.p._reel || m.catches.acts.some((q) => q.person === this.p) || this.guest?.struck || (gun && gun !== this.gun)) return this.#break('hit');
+      const m = s.react.mayhem, gun = !!m.weapons?.cur, drew = gun && !this.gun; this.gun = gun; // 空手拔出武器會嚇到他；本來就拿著的換彈、換一把、收起來都不算
+      if (this.struck || m.bodies.busy(this.p) || this.p._reel || m.catches.acts.some((q) => q.person === this.p) || this.guest?.struck || drew) return this.#break('hit');
       if (Math.hypot(P.pos.x - this.home.x, P.pos.z - this.home.z) > WALK) return this.#break('leave');
     }
     this.acts.tick(dt); this.craft?.tick(dt);

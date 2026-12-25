@@ -1152,7 +1152,7 @@ export class Shift {
     if (kind === 'reject_stamp') this.branch.anchors.rejectStamp.visible = false;
   }
 
-  #drop() { this.hand.to(null); }
+  #drop() { if (this.hand.item) this.hand.to(null); } // 只放下桌上拿來的東西；手上是武器就不動（別的事件叫你放手，槍不會無聲不見）
 
   // 放回原位：hand.js 在東西離手時叫
   #putBack({ kind }) {
@@ -1199,8 +1199,6 @@ export class Shift {
       if (kind === 'orange') return makeOrangeBag();
       const t = makeTicket(); t.scale.setScalar(1.6); return t;
     };
-    if (kind === 'stamp') this.#after(() => { this.branch.anchors.stamp.visible = true; }, 2500);
-    if (kind === 'reject_stamp') this.#after(() => { this.branch.anchors.rejectStamp.visible = true; }, 2500);
     if (kind === 'bento') this.#after(() => { if (this.branch.anchors.bento) this.branch.anchors.bento.visible = true; }, 3500);
     if (kind !== 'ticket' || this.hand.slung) this.#clearHeld(); // 號碼牌整捲丟不完；武器插在腰間的話，丟一張就拔回來
     const dir = this.player.forward();
@@ -1209,6 +1207,9 @@ export class Shift {
     { let best = null, bestA = 0.25; const eye = this.camera.position;
       const cands = [this.svc?.customer.person, this.errand?.npc?.person, this.coworker, this.bossAway ? null : this.boss, this.guard, ...this.police.officers, ...this.crowd.list.filter((c) => c.state === 'waiting' || c.state === 'visitor').map((c) => c.person)].filter(Boolean);
       for (const pp of cands) { const h = pp.getHeadPosition(new THREE.Vector3()); const v = h.clone().sub(eye); const d = v.length(); if (d > 14) continue; const ang = v.normalize().angleTo(dir); if (ang < bestA) { bestA = ang; best = v.clone(); aim = h; } }
+      // 準星就在某個人身上（胸口、腿也算）：丟最近的那個，不要挑到他後面、頭剛好離準星比較近的人
+      const fl = Math.hypot(dir.x, dir.z) || 1e-3; let front = 14;
+      for (const pp of cands) { const h = pp.getHeadPosition(new THREE.Vector3()), dx = h.x - eye.x, dz = h.z - eye.z, t = (dx * dir.x + dz * dir.z) / fl, y = eye.y + dir.y / fl * t; if (t > 0.2 && t < front && Math.abs(dx * dir.z - dz * dir.x) / fl < 0.3 && y < h.y + 0.2 && y > h.y - 1.5) { front = t; best = h.clone().sub(eye).normalize(); aim = h; } }
       if (best) dir.copy(best).add(new THREE.Vector3(0, 0.04, 0)).normalize(); }
     const from = this.camera.position.clone().addScaledVector(dir, 0.35).add(new THREE.Vector3(0, -0.12, 0));
     // 東西真正的起點在鏡頭正前方 35 公分，照實畫的話丟出去第一格會把畫面中間整個蓋住。
@@ -1217,6 +1218,8 @@ export class Shift {
     // 物理會讀、會改 proj.mesh 的旋轉和縮放：模型原本帶的都搬到外層，內層歸零，飛起來才跟沒包這一層時一模一樣
     holder.rotation.copy(inner.rotation); holder.scale.copy(inner.scale); inner.rotation.set(0, 0, 0); inner.scale.set(1, 1, 1);
     const proj = this.projectiles.throw(holder, from, dir, { kind, aim }); // 速度、重量、聲音看東西（mayhem/kinds.js）；撞到什麼由真的碰撞決定
+    const home = { stamp: 'stamp', reject_stamp: 'rejectStamp' }[kind]; // 丟出去的章自己回桌上：地上那顆同時收走，不會變兩顆；人已經又拿在手上就等放回去
+    if (home) this.#after(() => { this.projectiles.remove(proj); if (this.held?.kind !== kind) this.branch.anchors[home].visible = true; }, 2500);
     this.thrownFx.push({ proj, inner, from: from.clone(), off: from0.sub(from) });
     this.#thrownFx();
     // 把客人自己的東西（存摺、零錢袋）丟出去：他會急著去撿，撿回來放回櫃檯

@@ -87,6 +87,21 @@ export class Player {
   setHeld(mesh) {
     this.holdSlot.clear(); this.holdLeft.clear();
     if (mesh?.isObject3D) (this.offhand ? this.holdLeft : this.holdSlot).add(mesh);
+    this.fitAt = null;
+  }
+  // 手上的東西要整個在畫面裡：照它的外框和視窗比例，算手要往內、往上挪多少。東西或畫面變了才重算
+  #fitHeld() {
+    const C = this.camera, R = this.handR, key = `${C.aspect.toFixed(2)} ${C.fov.toFixed(0)}`; if (this.fitAt === key) return this.fit;
+    this.fitAt = key; const H = Math.tan(C.fov * Math.PI / 360), W = H * C.aspect, tall = C.aspect < 1, v = new THREE.Vector3(), M = new THREE.Matrix4(); let dx = 0, dy = 0, top = 1;
+    R.updateWorldMatrix(true, true); M.copy(C.matrixWorld).invert();
+    this.holdSlot.traverse((o) => {
+      if (!o.isMesh) return; const b = o.geometry.boundingBox ?? (o.geometry.computeBoundingBox(), o.geometry.boundingBox);
+      for (let i = 0; i < 8; i++) {
+        v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(o.matrixWorld).applyMatrix4(M); const d = Math.max(0.15, -v.z);
+        dx = Math.min(dx, 0.92 * W * d - v.x); dy = Math.max(dy, (tall ? -0.5 : -0.72) * H * d - v.y); top = Math.min(top, -0.04 * H * d - v.y); // 底下留給按鍵，上面不要蓋到準星
+      }
+    });
+    return this.fit = [Math.max(-0.3, dx), Math.min(0.3, Math.max(0, Math.min(dy, Math.max(top, 0.05))))];
   }
   // 左手正在忙（按東西、拿著零食）：雙手武器先讓它離開護木
   get leftBusy() { return this.offhand && (!!this.anim.name || this.holdLeft.children.length > 0); }
@@ -211,6 +226,11 @@ export class Player {
     return target.set(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch));
   }
 
+  // 準星現在指的方向：就是畫面正中央（被推、被拉、站不穩時鏡頭會歪，也算進去）。剛轉了頭、鏡頭還沒跟上的那一下用最新的方向
+  aim(target = new THREE.Vector3()) {
+    return this.yaw === this.shownYaw && this.pitch === this.shownPitch ? this.camera.getWorldDirection(target) : this.forward(target);
+  }
+
   // 可以走的區域：櫃員區、右邊員工通道、大廳
   #inside(x, z) {
     for (const r of [TELLER, STAFF_PASS, LOBBY]) if (x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ) return true;
@@ -278,6 +298,8 @@ export class Player {
     [this.pos.x, this.pos.z] = this.#collide(this.pos.x + vx * dt, this.pos.z + vz * dt);
     this.bob += this.moving ? dt * 9 : 0;
 
+    // 後座力自己壓回來。要在擺鏡頭之前做：不然這一格的準星跟下一槍的方向會差一格
+    if (this.recoil > 0) { const k = this.recoil < 0.0005 ? this.recoil : this.recoil * (1 - Math.exp(-dt * 9)); this.recoil -= k; this.pitch -= k; }
     this.camera.position.set(this.pos.x, EYE + Math.sin(this.bob) * 0.025, this.pos.z);
     if (this.shakeT > 0) { this.shakeT -= dt; const a = this.shakeAmp * Math.min(1, this.shakeT * 4); this.camera.position.x += (Math.random() - 0.5) * a; this.camera.position.y += (Math.random() - 0.5) * a; }
     this.camera.rotation.order = 'YXZ';
@@ -288,6 +310,7 @@ export class Player {
       C.rotation.x += y.pitch * k; C.rotation.y += y.yaw * k; C.rotation.z += y.roll * k; C.position.x += y.x * k; C.position.y += y.y * k; C.position.z += y.z * k;
       if (k < 0.01 && y.t > y.hold) this.yk = null;
     }
+    this.shownYaw = this.yaw; this.shownPitch = this.pitch;
     this.#animateHands(dt, t);
   }
 
@@ -296,8 +319,7 @@ export class Player {
     for (const h of [this.handL, this.handR]) h.position.copy(h.userData.base);
     this.handL.position.y += sway; this.handR.position.y -= sway;
     this.handR.rotation.set(-0.15, -0.12, 0); this.handL.rotation.set(-0.15, 0.12, 0); // 兩隻都要歸位：上過手銬、握過槍之後左手才不會歪在畫面邊邊
-    // 手機直式畫面窄：手上有東西時往中間、往上帶，不然整個在畫面外
-    if (this.camera.aspect < 1 && this.holdSlot.visible && this.holdSlot.children.length) { this.handR.position.x -= Math.max(0, 0.13 + this.holdSlot.children[0].position.x); this.handR.position.y += 0.08; }
+    if (this.holdSlot.visible && this.holdSlot.children.length) { const f = this.#fitHeld(); this.handR.position.x += f[0]; this.handR.position.y += f[1]; }
     const a = this.anim;
     if (!a.name) return;
     a.t += dt;

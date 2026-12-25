@@ -31,7 +31,7 @@ export const OUT = {
 // 手槍換彈：退掉空的硬幣捲 → 左手拿一捲新的從下面推進去 → 拉滑套。時間對音效組的檔（0／0.65／1.4 秒）
 const MAG_LEFT = [[0, -0.1, -0.36, 0.12, 0.3, 0, 0], [0.22, -0.1, -0.36, 0.12, 0.3, 0, 0], [0.5, -0.01, -0.17, 0.06, 0.1, 0, 0], [0.65, 0, -0.09, 0.034, 0, 0, 0], [0.72, 0, -0.1, 0.036, 0, 0, 0], [0.9, -0.2, -0.36, 0.2, 0.2, 0.2, 0.2]];
 // 拉滑套：同一隻手翻過來（上下鏡射），從左邊伸過來蓋在滑套上往後拉
-const RACK_AT = 0.9, RACK_LEFT = [[RACK_AT, -0.36, -0.12, 0.22, 0, 0.3, 0.8], [1.13, 0, 0.0625, 0.024, 0, 0.1, 0.5], [1.24, 0, 0.0625, 0.024, 0, 0.1, 0.5], [1.4, 0, 0.0625, 0.066, 0, 0.1, 0.5], [1.6, -0.36, -0.06, 0.24, 0, 0.3, 0.8]];
+const RACK_AT = 0.9, RACK_LEFT = [[RACK_AT, -0.4, -0.36, 0.06, 0, -0.45, 1.2], [1.13, -0.016, 0.05, 0.02, 0, -0.45, 1.2], [1.24, -0.016, 0.05, 0.02, 0, -0.45, 1.2], [1.4, -0.016, 0.05, 0.062, 0, -0.45, 1.2], [1.6, -0.4, -0.36, 0.08, 0, -0.45, 1.2]]; // 前臂往左下方出畫面，不能對著鏡頭，也不要橫過準星
 const LOAD = [0, 0.0, -0.09], PICK = [-0.07, -0.24, 0.02]; // 桂圓乾：從哪裡拿、塞到哪裡
 const PUMP = 0.026, PUMP_Z = -0.27;
 // 手上的東西永遠畫在最前面：壓在最近的那一小段深度裡，貼著柱子、櫃檯也不會被切掉，自己前後還是分得出來
@@ -134,7 +134,7 @@ export class Rig {
 
     // 左手：右手有武器時，按東西是左手去按（player.js 演），那時候先離開武器
     const busy = p.leftBusy, on = !!left && !busy && !(q.out && !H.left); this.left.visible = on; p.handL.visible = !on;
-    if (on) { const s = H.size; this.left.scale.set(s, over ? -s : s, s); this.left.position.set(left[0] * s, left[1] * s, left[2] * s); this.left.rotation.set(left[3], left[4], left[5]); this.shell.visible = hold === this.shell; this.roll.visible = hold === this.roll; }
+    if (on) { const s = H.size; this.left.scale.set(s, over ? -s : s, s); this.left.position.set(left[0] * s, left[1] * s, left[2] * s); this.left.rotation.set(left[3], left[4], left[5], over ? 'ZYX' : 'XYZ'); this.shell.visible = hold === this.shell; this.roll.visible = hold === this.roll; }
   }
 
   // 槍口火光：前面一朵星、旁邊兩片往前噴的，貼在槍口上

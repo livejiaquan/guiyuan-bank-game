@@ -146,6 +146,7 @@ node tools/touchtest.mjs                 # 模擬手機觸控
 node tools/monkey.mjs                    # 整班隨機亂玩，連玩三班（PHONE=1 用手指）
 node tools/chill-test.mjs                # 「襄理今天請假」：亂玩 3 種玩法都玩到打烊、襄理沒出現、警察最多抄資料
 node tools/weapons-test.mjs              # 防身用品：拿用收、弱勢打不死、警衛收屍、員警到場、亂玩能撐多久（約一分鐘）
+node tools/right-hand-test.mjs           # 右手：每樣東西各點一次、按鍵、被收走、換班，手上的東西看不看得到（ONLY=click,keys,lose,hold,phone）
 node tools/catch-test.mjs                # 客人接住你丟的東西丟回來（約一分鐘）；跟武器接在一起的部分在 weapons-test 的 catch
 node tools/coin-test.mjs                # 會跑的 1 元
 node tools/notice-test.mjs              # 手上拿著武器：四把武器 × 每種人的反應、員警喝令、業務停住（約一分鐘；SHOTS=資料夾 改成截圖）
