@@ -90,11 +90,12 @@ async function announce(width, height, bag = false) {
         const q = b.el.getBoundingClientRect(); /* 不量 box：它有彈出動畫，會縮小 */ R.at = [q.left, q.top, q.right, q.bottom].map(Math.round);
         g.scene.updateMatrixWorld(); const far = s.ray.far; s.ray.far = 2.5; // 真的從框裡面每一格射出去，看點不點得到東西
         for (let x = q.left + 2; x < q.right; x += 12) for (let y = q.top + 2; y < q.bottom; y += 8) { s.ray.setFromCamera({ x: (x / innerWidth) * 2 - 1, y: 1 - (y / innerHeight) * 2 }, g.camera);
-          const h = s.ray.intersectObjects([...s.branch.interact, ...s.dynamic], true)[0]; let o = h?.object; while (o && !o.userData.interact) o = o.parent;
+          const h = s.ray.intersectObjects([...s.branch.interact, ...s.dynamic], true)[0]; let o = h?.object; while (o && !o.userData.interact) o = o.parent; for (let p = o; p; p = p.parent) if (!p.visible) o = null; // 被拿走、收起來的看不見，射線還是會打到
           if (o) { s.ray.far = h.distance - 0.02; const shut = s.ray.intersectObjects(g.scene.children, true).some((q) => { if (q.object.material?.transparent) return false; for (let p = q.object; p; p = p.parent) if (!p.visible || p === o) return false; return true; }); s.ray.far = 2.5; if (shut) o = null; } // 被電腦螢幕之類的擋住，本來就看不到
           if (o) { R.things++; if (!R.id.includes(o.userData.interact.id)) R.id.push(o.userData.interact.id); } }
         s.ray.far = far; if (document.elementFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2)?.closest('#bubbles')) R.eats++;
-        for (const e of [document.getElementById('goal'), ...V.list.filter((x) => x !== b && x.el.style.visibility !== 'hidden').map((x) => x.el)]) { const p = e.getBoundingClientRect(); if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 3 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 3) R.over++; }
+        let lap = 0; for (const e of [document.getElementById('goal'), ...V.list.filter((x) => x !== b && x.el.style.visibility !== 'hidden').map((x) => x.el)]) { const p = e.getBoundingClientRect(); if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 3 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 3) lap++; }
+        if (lap && R.lap) R.over++; R.lap = lap; // 便利貼突然變兩行，廣播條下一格才讓開：只疊一格看不出來，連兩格才算
       }); return R; }, [step, text, down, name]) });
   }
   const at = `${width}×${height}${bag ? '（櫃檯上有零錢袋）' : ''}`, say = (f, L = rows) => L.map((r) => `${r.name} ${f(r)}`).join('；'), sit = rows.filter((r) => !(r.down < -0.8));

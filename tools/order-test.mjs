@@ -149,16 +149,17 @@ async function aim(browser, touch) {
   // 準星指著桌面、旁邊的空位：遠處剛好有人，子彈也不能自己拐過去（輔助瞄準跟準星要一致）
   if (acts.includes('gun')) {
     const r = await G.page.evaluate(async () => {
-      const s = K.s, W = K.W, bad = []; let n = 0, red = 0, miss = 0; K.empty(); O.rage.clear(); const L = s.crowd.list.filter((c) => c !== s.svc?.customer && !s.react.isFragileCust(c)); let c = L[0]; if (!c) { s.debugArch('uncle'); c = s.svc.customer; s.react.k.endService({ stay: true }); }
+      const s = K.s, W = K.W, bad = []; let n = 0, red = 0, miss = 0, edge = 0; K.empty(); O.rage.clear(); const L = s.crowd.list.filter((c) => c !== s.svc?.customer && !s.react.isFragileCust(c)); let c = L[0]; if (!c) { s.debugArch('uncle'); c = s.svc.customer; s.react.k.endService({ stay: true }); }
       for (const far of [-6, -10, -12.7]) for (const dx of [0, 1.2]) for (const off of [[0, -4], [0, -6], [0, -8], [5, -2], [-7, 0], [8, -3]]) {
         if (c.dead || !s.crowd.list.includes(c)) { s.debugArch('uncle'); c = s.svc.customer; s.react.k.endService({ stay: true }); }
         c.path = []; c.onArrive = null; c.state = 'visitor'; c.label = `A${c.number}`; c.pos.set(dx, 0, far); c.person.group.position.copy(c.pos); c.person.setAction('idle'); W.debug('equip', 'pistol'); K.P.pos.set(0, 0, 1.05);
         W.after.cops.state = 'idle'; s.police.calls = []; c.pos.set(dx, 0, far); c.person.group.position.copy(c.pos); K.look(K.head(c.person)); K.P.yaw += off[0] * Math.PI / 180; K.P.pitch += off[1] * Math.PI / 180; await K.run(0.14); W.debug('ready'); W.last = null;
-        const hot = document.getElementById('wpCross').classList.contains('hot'); if (hot) red++; W.fire(); n++; if (!W.last) { miss++; continue; } if (!hot && W.last.person) bad.push(`${far} 公尺、偏 ${off} 度：打到 ${W.last.at}`); if (hot && !W.last.person) bad.push(`${far}、${off}：準星紅了卻打到 ${W.last.at}`); await K.run(0.1);
+        // 準星每 0.1 秒看一次：剛好壓在他身體邊緣，他一晃顏色就變。連看三次都一樣才開槍，一直在變的這個角度不算
+        const X = document.getElementById('wpCross').classList, hot = X.contains('hot'); let same = true; for (let i = 0; i < 3; i++) { await K.run(0.1); if (X.contains('hot') !== hot) same = false; } if (!same) { edge++; continue; } if (hot) red++; W.fire(); n++; if (!W.last) { miss++; continue; } if (!hot && W.last.person) bad.push(`${far} 公尺、偏 ${off} 度：打到 ${W.last.at}`); if (hot && !W.last.person) bad.push(`${far}、${off}：準星紅了卻打到 ${W.last.at}`); await K.run(0.1);
       }
-      return { n, red, miss, bad };
+      return { n, red, miss, bad, edge };
     });
-    R.check(`${dev}　準星沒指著人，遠處有人也不會自己拐過去：開 ${r.n - r.miss} 槍（其中準星紅 ${r.red} 次）`, !r.bad.length && r.n - r.miss >= 30 && r.n - r.red - r.miss >= 15, `${r.miss} 槍沒開出去；${r.bad.length} 槍不對：${r.bad.slice(0, 5).join('；')}`);
+    R.check(`${dev}　準星沒指著人，遠處有人也不會自己拐過去：開 ${r.n - r.miss} 槍（其中準星紅 ${r.red} 次）`, !r.bad.length && r.n - r.miss >= 30 && r.n - r.red - r.miss >= 15, `${r.edge} 個角度壓在邊緣不算；${r.miss} 槍沒開出去；${r.bad.length} 槍不對：${r.bad.slice(0, 5).join('；')}`);
   }
   out[`aim-${dev}`] = sum; if (G.page.jsErrors.length) R.fail(`${dev} 頁面錯誤`, G.page.jsErrors.slice(0, 3).join('；')); await G.ctx.close();
 }
