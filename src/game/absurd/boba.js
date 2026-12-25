@@ -69,7 +69,7 @@ export class Boba {
     if (c?.state === 'waiting' && c.pos.distanceTo(V(-7.1, -8.5)) < 1) {
       s.react.mayhem.bodies?.react(c.person, { zone: 'body', power: 0.7, dir: V(1, 0), type: 'stagger', by: { obj: 'boba' } });
       a.later(1.6, () => a.say(c, 'boba.first'));
-      a.later(4.6, () => { if (c.state === 'waiting') { this.#drink(c); a.say(c, 'boba.sip', { delay: 1.2 }); } });
+      a.later(4.6, () => { if (c.state === 'waiting') { this.#drink(c); a.say(c, 'boba.sip', { delay: 1.2 }); a.later(3.6, () => { c.abSure = false; if (c.state === 'waiting') s.crowd.sendHome(c); }); } }); // 喝完回去坐：站著不走會擋住出口，你和後面的人都接不到
     }
     a.later(3.2, () => { const n = this.#pick(V(-6, -8.5)); if (n) a.say(n, 'boba.free'); });
     a.later(9, () => { if (this.on) a.say('guard', 'boba.guard', { urgent: false }); });

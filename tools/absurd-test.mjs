@@ -216,7 +216,7 @@ if (want('boba')) {
   await page.keyboard.press('1'); await adv(0.5);
   check('珍奶：噴的時候照樣可以叫號', await ev(() => !!window.__game.shift.svc && !window.__game.shift.svc.customer.abOwner));
   check('珍奶：客人拿杯子排隊，喝得到', await until(() => window.__t.E('boba')?.served >= 1, 30));
-  let cup; for (let i = 0; i < 6; i++) { cup = await ev(() => { const g = window.__game; g.player.pos.set(-6.2, 0, -8.5); return [window.__t.pick('ab:cup'), g.shift.held?.kind ?? null]; }); if (cup[1]) break; await adv(1); } // 排隊接飲料的客人會剛好擋在杯子前面：等他讓開再按，5 秒內要接得到
+  let cup; for (let i = 0; i < 6; i++) { cup = await ev(() => { const g = window.__game; g.player.pos.set(-6.2, 0, -8.5); return [window.__t.pick('ab:cup'), g.shift.held?.kind ?? null]; }); if (cup[1]) break; await adv(1); } // 有人剛好走過去會擋一下，5 秒內要接得到。站在出口前面不走的（插卡那位以前喝了就不走）會一直擋住，那就是錯
   check('珍奶：自己也接得到一杯', cup[1] === 'drink', cup);
   check('珍奶：地上會滑，走過去的人會滑倒', await until(() => window.__t.E('boba')?.puddles.some((p) => p.patch.falls > 0), 40));
   check('珍奶：受保護的客人不會滑倒', await ev(() => { const s = window.__game.shift; return s.crowd.list.filter((c) => c.event?.protected || s.react.isFragileCust(c)).every((c) => !s.react.mayhem.bodies.busy(c.person)); }));
