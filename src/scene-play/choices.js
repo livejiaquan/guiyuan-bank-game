@@ -21,8 +21,8 @@ export class Choices {
     // 跳過這一句
     document.getElementById('sceneSkip')?.remove();
     const sk = this.sk = document.createElement('button'); sk.type = 'button'; sk.id = 'sceneSkip'; sk.innerHTML = '<kbd>空白鍵</kbd><span>跳過這句</span>'; document.getElementById('hud').append(sk);
-    s.player.touch.button(sk, () => { if (s.player.enabled) play.skip(); });
-    on('keydown', (e) => { if (e.code !== 'Space' || !s.player.enabled || !play.on || play.over || play.free) return; eat(e); if (!e.repeat) play.skip(); });
+    s.player.touch.button(sk, () => { if (s.player.enabled) play.skip?.(); });
+    on('keydown', (e) => { if (e.code !== 'Space' || !play.skip || !s.player.enabled || !play.on || play.over || play.free) return; eat(e); if (!e.repeat) play.skip(); });
     on('wheel', (e) => { if (!live()) return; eat(e); const n = this.list.length; this.#mark(this.cur < 0 ? (e.deltaY > 0 ? 0 : n - 1) : (this.cur + Math.sign(e.deltaY) + n) % n); });
     on('mousedown', (e) => { if (live() && e.button === 0 && this.cur >= 0 && document.pointerLockElement) { eat(e); this.play.pick(this.cur); } });
   }
@@ -66,7 +66,7 @@ export class Choices {
   clear() { this.open = false; this.mine = this.line = null; this.list = []; this.el.replaceChildren(); this.el.className = ''; }
 
   tick(dt) {
-    this.sk.classList.toggle('on', this.play.skippable);
+    this.sk.classList.toggle('on', !!this.play.skippable); // 打招呼、襄理唸你那種只有一兩句的沒有「跳過」（skippable 是 undefined，不轉成 false 的話每一格開開關關）
     if (this.line && !this.list.length && this.line.state !== 'wait' && this.s.director.cur !== this.line) { this.clear(); return; }
     if (this.line) { const T = this.line.text, n = this.s.director.cur === this.line ? typed(this.line) : this.line.state === 'wait' ? 0 : T.length; if (n !== this.n) { this.n = n; this.a.textContent = T.slice(0, n); this.b.textContent = T.slice(n); } }
     if (this.el.firstChild) this.place();
