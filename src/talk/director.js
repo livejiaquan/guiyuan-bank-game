@@ -63,10 +63,13 @@ export class Director {
     o.state = 'wait'; o.wait = 0; o.seq = this.seq++;
     if (s.police?.chasing && (role === 'call' || role === 'boss' && !o.chase)) { o.state = 'dropped'; return o; } // 追捕中：不叫號，襄理不講業績
     if (s.pace?.hush(o)) { o.state = 'dropped'; return o; } // 有大事在演：閒聊先收聲
-    if (!firstWords(s, o) || (o.first && this.q.some((x) => x.first === o.first && x.person === o.person))) { o.state = 'dropped'; return o; } // 剛翻臉的人：第一句要對得上他在氣什麼；已經在排隊就不要重排
+    if (!firstWords(s, o)) { o.state = 'dropped'; return o; } // 剛翻臉的人：第一句要對得上他在氣什麼
+    const dup = o.first && this.q.find((x) => x.first === o.first && x.person === o.person);
+    if (dup) { o.state = 'dropped'; if (o.cut && !dup.cut) { dup.hurry = true; this.#pump(); } return o; } // 已經在排隊就不要重排；這次比較急（又被丟一下）就讓排著的那句先講
     if (o.first) o.must = o.tier === 'A';
     if (!o.key && o.group && !(o = this.#fresh(o))) return null;
     if (role !== 'call' && role !== 'police' && !o.flow && o.text && this.heard.has(o.text) && !o.spice) { this.stats.repeat++; o.state = 'dropped'; return o; }
+    if (o.person && this.q.some((x) => x.person === o.person && (x.cut || x.hurry))) o.hurry = true; // 換掉的那句本來可以插嘴：新的這句也可以，不然又要等別人唸完
     if (o.person) this.q = this.q.filter((x) => x.person !== o.person || x.tier < o.tier || x.flow || role === 'police' || this.#drop(x)); // 同一個人改口：只講最新的
     this.q.push(o);
     this.#pump();
@@ -121,7 +124,7 @@ export class Director {
     if (this.#gone(o) || (this.hold && !this.hold.allows(o))) return false;
     if (!o.cut && o.person && now < (this.reeling.get(o.person) ?? 0)) return false;
     if (o.tier === 'A' && cur && cur.tier !== 'A' && !o.cut && cur.left < 1.5) return false; // 快講完了，讓他講完
-    if (o.tier === 'A') return !cur || cur.tier !== 'A' || (o.cut && (cur.person === o.person || now - cur.t0 > 0.8)) || (o.must && !cur.must && o.wait > 2.5);
+    if (o.tier === 'A') return !cur || cur.tier !== 'A' || ((o.cut || o.hurry) && (cur.person === o.person || now - cur.t0 > 0.8)) || (o.must && !cur.must && o.wait > 2.5);
     if (cur || this.s.react?.mayhem.catches?.tense) return false; // 對丟的時候大家都屏住氣
     if (!o.hit && !o.force && now < (this.cool[o.role] ?? 0)) return false;
     if (o.tier === 'B') return now - this.end >= 0.5;

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { SAY, MIC } from '../src/game/moment-lines.js';
 import { textKey } from '../src/audio/voice-id.js';
 import { check, done, launch } from './notice-lib.mjs';
-const url = process.argv[2] ?? 'http://127.0.0.1:5391/', only = (process.env.ONLY ?? 'lines,cold,mic,stage,law,show').split(',');
+const url = process.argv[2] ?? 'http://127.0.0.1:5391/', only = (process.env.ONLY ?? 'lines,cold,hits,mic,stage,law,show').split(',');
 
 if (only.includes('lines')) {
   const man = JSON.parse(readFileSync(new URL('../public/voices/manifest.json', import.meta.url))), has = (v, t) => !!(t[0] === '@' ? man[t.slice(1)] ?? man[`${t.slice(1)}_${v}`] : man[textKey(v, t)]);
@@ -15,6 +15,17 @@ if (only.includes('lines')) {
 }
 const { open, close } = await launch(url);
 const G = {
+  // 換 6 種客人各丟 4 下：第 2 下起，他自己 2 秒內要出聲（曾經要等叫號廣播唸完，或整下都沒聲音）
+  async hits() {
+    const page = await open(), rows = await page.evaluate(async () => { const out = [];
+      for (const arch of ['uncle', 'auntie', 'office', 'rich', 'student', 'delivery']) {
+        const s = await T.fresh(), c = s.debugArch(arch); if (!c) continue; await T.go(1.5); const row = [], play = s.voice.play; let t = 0, at = null; s.voice.play = (o) => { if (o.person === c.person) at ??= t; return play.call(s.voice, o); };
+        for (let i = 1; i <= 4 && s.crowd.list.includes(c); i++) { t = 0; at = null; s.debugHit('stamp', c); await T.go(3.2, () => { t += 0.1; }); row.push(at === null ? null : +at.toFixed(1)); }
+        s.voice.play = play; out.push([arch, ...row]);
+      } return out; });
+    const L = rows.flatMap((r) => r.slice(2)); check('換 6 種客人各丟 4 下：第 2 下起他自己 2 秒內出聲', L.length >= 12 && L.every((x) => x !== null && x <= 2), rows);
+    check('連續丟：沒有錯誤', !page.errs.length, page.errs); await page.close();
+  },
   async cold() {
     const page = await open(), run = (f) => page.evaluate(f); let r;
     r = await run(async () => {
