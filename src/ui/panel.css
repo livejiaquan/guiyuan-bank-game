@@ -14,6 +14,20 @@
 .panel label { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 10px; min-height: 48px; font: 800 15px/1.3 var(--font); }
 .panel input[type="range"] { width: 100%; height: 32px; accent-color: var(--form-line); touch-action: pan-x; }
 
+/* 怎麼玩：三步＋按鍵表 */
+.how-steps { list-style: none; counter-reset: n; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 4px; padding: 0; }
+.panel .how-steps li { counter-increment: n; margin: 0; padding: 10px 6px 9px; text-align: center; font: 700 14px/1.4 var(--font); background: #fff; border: 1.5px solid var(--form-line); border-radius: 3px; }
+.how-steps li::before { content: counter(n); display: block; width: 26px; margin: 0 auto 5px; font: 900 15px/26px var(--mono); color: #fff; background: var(--form-line); border-radius: 50%; }
+.how-steps b { display: block; font: 900 17px/1.35 var(--font); color: var(--form-line); }
+.how-keys { margin: 6px 0; display: grid; }
+.how-keys div { display: grid; grid-template-columns: 148px 1fr; align-items: center; gap: 12px; padding: 6px 2px; border-bottom: 1px dotted rgba(29,106,80,.45); }
+.how-keys dt { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font: 800 15px/1.3 var(--font); white-space: nowrap; }
+.how-keys dd { margin: 0; font: 700 16px/1.4 var(--font); color: #26332e; }
+.how-keys kbd { font: 800 13px/1 var(--mono); color: #fff; background: #121212; padding: 6px 8px; border-radius: 3px; min-width: 12px; text-align: center; box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+.how-keys .red { width: 15px; height: 15px; border-radius: 50%; background: #c4161c; }
+
+@media (min-width: 741px) { .panel.howto { width: min(820px, 94vw); } .how-cols { display: grid; grid-template-columns: 1.35fr 1fr; gap: 0 28px; } .how-cols section + section .how-keys div { grid-template-columns: 96px 1fr; } }
+
 /* 暫停：小小一張 */
 .panel.slim { width: min(420px, 92vw); text-align: center; }
 .panel.slim h1 { letter-spacing: .5em; text-indent: .5em; }
@@ -42,9 +56,18 @@
 @media (max-width: 740px) {
   .panel { padding: 16px 16px 14px; }
   .panel label { grid-template-columns: 84px 1fr; }
+  .how-keys div { grid-template-columns: 104px 1fr; }
+  .panel .how-steps li { font-size: 13px; } .how-steps b { font-size: 16px; }
 }
 @media (max-height: 700px) {
   .panel { max-height: 94vh; }
   .panel p, .panel li { font-size: 14px; line-height: 1.55; margin: 5px 0; }
+  .how-keys div { padding: 4px 2px; } .panel .how-steps li { padding: 6px; }
 }
 .pb td small { display: block; margin-top: 2px; font: 700 13px/1.45 var(--font); letter-spacing: 0; color: #6b675c; }
+/* 手機橫著拿：三步排成一行字，按鍵表不用捲 */
+@media (max-height: 420px) {
+  .panel.howto { padding: 8px 18px; } .howto h1 { font-size: 18px; margin-bottom: 4px; padding-bottom: 3px; } .howto h3 { margin: 4px 0 0; }
+  .howto .how-steps { margin: 6px 0 2px; } .panel .how-steps li { padding: 4px 6px; } .how-steps li::before { display: inline-block; width: 20px; margin: 0 5px 0 0; font-size: 12px; line-height: 20px; } .how-steps b { display: inline; margin-right: 6px; }
+  .how-steps li { font-size: 12.5px !important; } .howto p { margin: 3px 0; font-size: 13px; line-height: 1.4; } .how-keys { margin: 2px 0; } .how-keys div { padding: 2px; } .how-keys dt, .how-keys dd { font-size: 14px; line-height: 1.35; } .howto .row { margin-top: 6px; } .howto .row button { min-height: 44px; }
+}
