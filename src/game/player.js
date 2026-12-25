@@ -6,6 +6,10 @@ import { Touch } from './touch.js';
 const EYE = 1.62;
 const RADIUS = 0.28;
 
+// 東西在手上的位置；蓋章的時候：手在章底上面多高、手肘在鏡頭的哪裡、沿著視線拉近幾成
+const HOLD = new THREE.Vector3(0, 0.04, -0.1), GRIP = new THREE.Vector3(0.05, 0.105, 0.07), ELBOW = new THREE.Vector3(0.55, -0.48, 0.0), NEAR = 0.78, UP = new THREE.Vector3(0, 1, 0);
+const rq = new THREE.Quaternion(), rq2 = new THREE.Quaternion(), rv = new THREE.Vector3(), rv2 = new THREE.Vector3(), rm = new THREE.Matrix4();
+
 export class Player {
   constructor(camera, dom, colliders) {
     this.camera = camera;
@@ -91,6 +95,17 @@ export class Player {
     this.fitAt = null;
   }
   // 手上的東西要整個在畫面裡：照它的外框和視窗比例，算手要往內、往上挪多少。東西或畫面變了才重算
+  // 右手伸到世界裡的某一點（蓋章）：k 0＝平常拿著、1＝到那一點；up 離那一點多高。
+  // 手在上面握著、東西直直朝下；前臂從右下角斜斜伸過去，不然順著視線伸直會把紙整個蓋住。
+  // 真的伸到一公尺外的話手會太小，沿著視線拉近一點（NEAR），畫面上落的還是同一個位置
+  #reachTo({ at, k, up }) {
+    const C = this.camera, to = C.worldToLocal(rv.copy(at).setY(at.y + up)).multiplyScalar(NEAR);
+    const upright = rq.copy(C.quaternion).invert().multiply(rq2.setFromAxisAngle(UP, this.yaw));
+    const hand = rv2.copy(GRIP).applyQuaternion(upright).add(to), q = rq2.setFromRotationMatrix(rm.lookAt(ELBOW, hand, UP));
+    this.handR.position.lerp(hand, k); this.handR.quaternion.slerp(q, k);
+    q.invert(); this.holdSlot.position.lerpVectors(HOLD, to.sub(hand).applyQuaternion(q), k); this.holdSlot.quaternion.identity().slerp(q.multiply(upright), k);
+  }
+
   #fitHeld() {
     const C = this.camera, R = this.handR, key = `${C.aspect.toFixed(2)} ${C.fov.toFixed(0)}`; if (this.fitAt === key) return this.fit;
     this.fitAt = key; const H = Math.tan(C.fov * Math.PI / 360), W = H * C.aspect, tall = C.aspect < 1, v = new THREE.Vector3(), M = new THREE.Matrix4(); let dx = 0, dy = 0, top = 1;
@@ -296,6 +311,8 @@ export class Player {
     this.handL.position.y += sway; this.handR.position.y -= sway;
     this.handR.rotation.set(-0.15, -0.12, 0); this.handL.rotation.set(-0.15, 0.12, 0); // 兩隻都要歸位：上過手銬、握過槍之後左手才不會歪在畫面邊邊
     if (this.holdSlot.visible && this.holdSlot.children.length) { const f = this.#fitHeld(); this.handR.position.x += f[0]; this.handR.position.y += f[1]; }
+    if (this.reach) { this.#reachTo(this.reach); return; }
+    this.holdSlot.position.copy(HOLD); this.holdSlot.quaternion.identity();
     const a = this.anim;
     if (!a.name) return;
     a.t += dt;

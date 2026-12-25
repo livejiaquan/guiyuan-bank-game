@@ -33,13 +33,13 @@ export class World {
   build(branch, skip = new Set()) {
     const t0 = performance.now();
     const M = branch.materials ?? {};
-    const known = this.known = new Map(); this.has = new WeakSet(); // has：已經算進靜態碰撞的模型，子彈另外看的時候不用再看一次
+    const known = this.known = new Map(); this.out = []; this.has = new WeakSet(); // out：有一部分超出範圍、被切掉的模型（馬路對面），子彈飛出範圍時照模型本身看。 has：已經算進靜態碰撞的模型，子彈另外看的時候不用再看一次
     const tag = (keys, s) => { for (const k of keys) if (M[k]) known.set(M[k], s); };
     tag(['glass'], S.glass); tag(['steel', 'darkSteel'], S.metal); tag(['wood'], S.wood);
     tag(['redFabric'], S.soft); tag(['floor'], S.tile);
-    for (const o of [branch.doors?.left, branch.doors?.right, branch.anchors?.gate?.group]) if (o) skip.add(o);
+    for (const o of [branch.doors?.left, branch.doors?.right, branch.anchors?.gate?.group, branch.anchors?.peipeiStool]) if (o) skip.add(o); // 會動的：珮珮姐的椅子會滑走
 
-    const tris = [], surf = [];
+    const tris = [], surf = [], one = []; // one：只有正面看得到的面（單面的牌子）。子彈從背後過去不算打到
     const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
     branch.root.updateMatrixWorld(true);
     branch.root.traverse((o) => {
@@ -51,21 +51,21 @@ export class World {
       if (!pos) return;
       this.has.add(o);
       const s = surfaceOf(o.material, known), mw = o.matrixWorld;
-      const n = idx ? idx.count : pos.count;
+      const n = idx ? idx.count : pos.count, single = m0.side === THREE.FrontSide ? 1 : 0, flip = mw.determinant() < 0; let cut = false;
       for (let i = 0; i < n; i += 3) {
         a.fromBufferAttribute(pos, idx ? idx.getX(i) : i).applyMatrix4(mw);
         b.fromBufferAttribute(pos, idx ? idx.getX(i + 1) : i + 1).applyMatrix4(mw);
         if (a.x === b.x && a.y === b.y && a.z === b.z) continue; // 被挖掉的三角形（紅龍暫時版本）
         c.fromBufferAttribute(pos, idx ? idx.getX(i + 2) : i + 2).applyMatrix4(mw);
-        if (Math.max(a.x, b.x, c.x) < MIN_X || Math.min(a.x, b.x, c.x) > MAX_X) continue;
-        if (Math.max(a.z, b.z, c.z) < MIN_Z || Math.min(a.z, b.z, c.z) > MAX_Z) continue;
-        if (Math.max(a.y, b.y, c.y) < MIN_Y || Math.min(a.y, b.y, c.y) > MAX_Y) continue;
-        tris.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z); surf.push(s);
+        if (Math.max(a.x, b.x, c.x) < MIN_X || Math.min(a.x, b.x, c.x) > MAX_X || Math.max(a.z, b.z, c.z) < MIN_Z || Math.min(a.z, b.z, c.z) > MAX_Z || Math.max(a.y, b.y, c.y) < MIN_Y || Math.min(a.y, b.y, c.y) > MAX_Y) { cut = true; continue; }
+        if (flip) tris.push(a.x, a.y, a.z, c.x, c.y, c.z, b.x, b.y, b.z); else tris.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+        surf.push(s); one.push(single);
       }
+      if (cut) this.out.push(o);
     });
     this.count = surf.length;
     this.tri = new Float32Array(tris);
-    this.surf = new Uint8Array(surf);
+    this.surf = new Uint8Array(surf); this.one = new Uint8Array(one);
     this.stamp = new Uint32Array(this.count); this.tick = 0;
     // 兩趟：先數每格幾片，再填
     const cnt = new Uint32Array(NX * NZ + 1);
@@ -95,8 +95,12 @@ export class World {
   #cx(x) { return Math.max(0, Math.min(NX - 1, Math.floor((x - MIN_X) / CELL))); }
   #cz(z) { return Math.max(0, Math.min(NZ - 1, Math.floor((z - MIN_Z) / CELL))); }
 
+  // 這一點在不在碰撞範圍裡
+  inside(x, z) { return x > MIN_X && x < MAX_X && z > MIN_Z && z < MAX_Z; }
+
   // 線段 a→b 最先撞到哪。有撞到回傳 this.hit（t 是 0～1），沒有回傳 null。
-  segment(ax, ay, az, bx, by, bz) {
+  // seen：只算畫面上看得到的面（子彈用）；丟出去的東西兩面都算，才不會從背後穿牆
+  segment(ax, ay, az, bx, by, bz, seen = false) {
     if (!this.ready) return null;
     const dx = bx - ax, dy = by - ay, dz = bz - az;
     const x0 = this.#cx(Math.min(ax, bx)), x1 = this.#cx(Math.max(ax, bx));
@@ -109,12 +113,12 @@ export class World {
         const i = this.items[p];
         if (st[i] === tk) continue; st[i] = tk;
         const k = i * 9;
-        // Möller–Trumbore，兩面都算
+        // Möller–Trumbore
         const e1x = T[k + 3] - T[k], e1y = T[k + 4] - T[k + 1], e1z = T[k + 5] - T[k + 2];
         const e2x = T[k + 6] - T[k], e2y = T[k + 7] - T[k + 1], e2z = T[k + 8] - T[k + 2];
         const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x;
         const det = e1x * px + e1y * py + e1z * pz;
-        if (det > -1e-10 && det < 1e-10) continue;
+        if (det > -1e-10 && det < 1e-10 || seen && det < 0 && this.one[i]) continue;
         const inv = 1 / det;
         const tx = ax - T[k], ty = ay - T[k + 1], tz = az - T[k + 2];
         const u = (tx * px + ty * py + tz * pz) * inv;
