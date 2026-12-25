@@ -50,6 +50,7 @@ if (want('rules')) {
     const n0 = s.projectiles.list.length; s.player.onAction('throw'); adv(0.1); o.threw = s.projectiles.list.length > n0 || s.held === null; const w = s.crowd.waiting.length; s.player.onAction('quick:call'); adv(0.1); o.called = !!s.svc || s.crowd.waiting.length < w;
     // 因為你鬧事來的警察不擋
     s.police.lastVisitMin = -99; s.police.call('report', { text: '測試', delay: 0 }); idle(6); o.policeCame = s.police.job?.type;
+    if (s.react.rage) s.react.rage.off = true; // 接下來只量喘息：這時候有客人自己發作，就又是一件大事了
     s.police.reset(); s.police.patrols = []; if (!ev.over) s.absurd.finish(ev, 'test');
     let guard = 0; while (p.on && guard++ < 900) idle(0.1); const t0 = p.now; o.offAfter = guard / 10;
     // 喘息
