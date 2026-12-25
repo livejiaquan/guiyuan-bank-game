@@ -24,6 +24,7 @@ export class Eyes {
 
   // 手機：他的臉和下一個要點的東西，一個畫面裝得下就一起看，不用等他講完才轉。盡量少離開他的臉，不夠寬就把視野放大一點（fov）。
   // 真的裝不下（電話、長手機的點鈔機）回 null。key＝哪一位的哪一步：同一步用同一種擺法，他晃一下鏡頭不會跟著跳
+  // item 可以是一個位置，也可以是好幾個（例如 [核准章, 退件章]）：全部跟臉一起裝進來
   frame(item, face, key) {
     const tall = innerWidth < innerHeight, tries = tall ? TALL : WIDE, d = this.s.branch.anchors.playerSpot, P = this.s.player.pos;
     if (Math.hypot(P.x - d.x, P.z - d.z) > 0.3) { this.fit = null; return null; } // 還沒站回位子：到了再算
@@ -34,12 +35,13 @@ export class Eyes {
   }
   #solve(item, face, tall, fov, mx, up, say) {
     const P = this.s.player, W = innerWidth, H = innerHeight, f = H / 2 / Math.tan(fov / 114.592), C = THREE.MathUtils.clamp;
-    const I = [item.x - P.pos.x, item.y - EYE, item.z - P.pos.z], F = [face.x - P.pos.x, face.y - EYE, face.z - P.pos.z], R = 0.15 / Math.hypot(...F) * f;
+    const L = [item].flat().map((m) => [m.x - P.pos.x, m.y - EYE, m.z - P.pos.z]), F = [face.x - P.pos.x, face.y - EYE, face.z - P.pos.z], R = 0.15 / Math.hypot(...F) * f;
     const boxI = [mx, W - mx, 48 + Math.min(120, H * 0.2), H - Math.min(178, H * 0.32) - up], boxF = [R + 6, W - R - 6, (tall ? 138 : 84) + say + R, H * 0.62]; // 上面是便利貼、下面是按鍵
     let yaw = Math.atan2(-F[0], -F[2]), pitch = Math.atan2(F[1], Math.hypot(F[0], F[2])) - (tall ? 0.14 : 0.04);
     for (let i = 0; i < 40; i++) {
       let ok = true;
-      for (const [q, b] of [[I, boxI], [F, boxF]]) {
+      for (const q of [...L, F]) {
+        const b = q === F ? boxF : boxI;
         const c = Math.cos(yaw), s = Math.sin(yaw), go = -q[0] * s - q[2] * c, cp = Math.cos(pitch), sp = Math.sin(pitch), dep = go * cp + q[1] * sp; if (dep < 0.1) return null;
         const x = W / 2 + f * (q[0] * c - q[2] * s) / dep, y = H / 2 - f * (q[1] * cp - go * sp) / dep, ex = x - C(x, b[0], b[1]), ey = y - C(y, b[2], b[3]);
         if (Math.abs(ex) > 1.5 || Math.abs(ey) > 1.5) ok = false;
@@ -87,7 +89,7 @@ export class Eyes {
       if (this.mine) return null;
       const ask = s.react.greet?.on, talk = s.director.cur?.person === svc.customer.person && this.t < 5;
       if (ask || svc.stepIndex > 0) this.asked = true; // 打過招呼、或已經辦到下一步了，臉和東西又裝得進同一個畫面：不用再單獨看他
-      return ask || (this.t < (touch ? STAY : 1) && !(s.both && this.asked)) || (touch && talk && !s.both) ? svc.customer.person : null;
+      return ask || (this.t < (touch ? STAY : 1) && !(s.both && this.asked)) || (touch && talk && !s.both && !this.asked) ? svc.customer.person : null; // 之後他再講話：等這一句就好（shift.js 的 #hearing）
     }
     const h = this.held; if (!h) return null;
     if (h.person && s.director.cur?.person === h.person) h.t = Math.max(h.t, 0.5); // 話還沒講完

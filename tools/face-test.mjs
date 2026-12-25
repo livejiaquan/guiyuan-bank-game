@@ -181,6 +181,12 @@ async function look(W, H, items = ['證件', '鍵盤', '印章', '單據', '退�
     if (r.fit) check(`${L}，他一邊講，1 秒內臉和東西都在畫面裡`, r.said && r.talk > 1.2 && r.face > 0.97 && r.first !== null && r.first <= 1 && !r.late && r.stay && r.f.in, `${r.said ? '' : '他沒開口；'}講了 ${r.talk} 秒，第 ${r.first?.toFixed(2)} 秒看得到；${at}，${tell(r.f)}；「${r.note}」`);
     else check(`${L}離他太遠，講話時看臉、這句講完 1 秒內帶到`, (/點鈔機|電話/.test(name) || name === '抽屜' && H < 700) && r.said && r.talk > 1.2 && r.face > 0.97 && r.turn < 8 && r.after !== null && r.after <= 1 && r.stay, `${r.said ? '' : '他沒開口；'}講了 ${r.talk} 秒，臉在畫面裡 ${Math.round(r.face * 100)}%；講完 ${r.after} 秒看得到；${at}；「${r.note}」`);
   }
+  if (items.includes('退件章')) { // 兩樣一起看（日常組：核准章、退件章自己選一個）
+    const r = await ev(() => { const g = window.__game, s = g.shift, P = g.player, V = P.pos.constructor, a = s.branch.anchors, p = s.svc.customer.person; P.guideT = P.gazeT = 0; P.watch = null; P.pos.set(a.playerSpot.x, 0, a.playerSpot.z);
+      const at = [a.stamp, a.rejectStamp].map((o) => o.getWorldPosition(new V())), F = s.eyes.frame(at, p.getHeadPosition(new V()), 'pair'); if (!F) return { F };
+      const cam = g.camera, keep = cam.fov; cam.position.set(P.pos.x, 1.62, P.pos.z); cam.rotation.order = 'YXZ'; cam.rotation.set(F.pitch, F.yaw, 0); cam.fov = F.fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); const xy = [...at, p.getHeadPosition(new V())].map((v) => { v.project(cam); return [Math.round((v.x + 1) / 2 * innerWidth), Math.round((1 - v.y) / 2 * innerHeight)]; }); cam.fov = keep; cam.updateProjectionMatrix(); return { F, xy }; });
+    check(`${W}×${H}：核准章、退件章和他的臉一起裝得下`, !!r.F && r.xy.every(([x, y]) => x > 30 && x < W - 30 && y > 130 && y < H - 170), r.F ? `${JSON.stringify(r.xy)}，視野 ${r.F.fov}` : '裝不下');
+  }
   await t.ctx.close();
 }
 const looks = async () => { await Promise.all([look(390, 844), look(360, 640), look(412, 915)]); await look(844, 390, ['證件', '鍵盤', '印章', '單據']); };

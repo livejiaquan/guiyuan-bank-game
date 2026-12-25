@@ -1754,9 +1754,10 @@ export class Shift {
     if (this.phase === 'closing' && !svc) { goal = '鐵門拉下了，等抓帳…'; icon = '🔒'; kind = 'wait'; mark = null; }
     { const rg = !this.police.chasing && this.react.rage?.goal(); if (rg) ({ goal, icon, kind, mark, tgt } = rg); if (this.react.greet?.on) { mark = null; if (!rg) { goal = '跟他打個招呼，或直接開始辦'; icon = '💬'; kind = 'wait'; } } } // 有人衝進來了（rage.js）
     this.both = false; // 他的臉和要點的東西，一個畫面看得到
-    if (tgt && this.isTouch && svc?.arrived && mark) {
+    const see = tgt?.pick ?? (mark && mark === step && st !== 'ask' && st !== 'give' ? mark : null); // pick：[位置, 位置]，幾樣東西要一起看、不指是哪一個
+    if (tgt && this.isTouch && svc?.arrived && (mark || tgt.pick)) {
       tgt.face = this.#head(svc.customer);
-      if (mark === step && tgt.pos === desk && st !== 'ask' && st !== 'give') { tgt.frame = this.eyes.frame(mark, tgt.face, `${svc.customer.number}:${st}:${held ?? ''}:${svc.fake ?? ''}:${svc.flawState ?? ''}`); this.both = !!tgt.frame; }
+      if (see && tgt.pos === desk) { tgt.frame = this.eyes.frame(see, tgt.face, `${svc.customer.number}:${st}:${held ?? ''}:${svc.fake ?? ''}:${svc.flawState ?? ''}:${tgt.pick ? 'pick' : ''}`); this.both = !!tgt.frame; }
     }
     let wg = this.react.mayhem.goal?.(); const side = wg?.corner ? wg : null; if (side) wg = null; // 警察快到了、還有幾具：放旁邊的小條，便利貼永遠留給下一步（mayhem/cleanup.js）
     this.hud.aside(side && `${side.goal}${side.onTap ? (this.isTouch ? '，點這裡叫警衛' : '（按 G 叫警衛）') : ''}`, side?.onTap);
