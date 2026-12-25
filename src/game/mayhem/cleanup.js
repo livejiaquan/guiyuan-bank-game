@@ -17,6 +17,7 @@ const WHIP_RESET = 6; // 幾秒沒被抽就重算
 const STAFF_DOWN = 3.2; // 襄理、珮珮姐、警衛被打倒躺幾秒
 const CONFISCATE_SEC = 25; // 被阿嬤沒收多久
 const JAM_SEC = 1.2; // 卡彈／打結要弄多久
+const SHOT_DELAY = [2, 3.5], SHOT_ETA = [12, 17]; // 開了槍：整條街都聽到，第一聲之後 30 秒內員警要進門（含跑進來那幾秒）
 const REPORT_DELAY = [4, 8]; // 開槍或有人倒下之後，多久有人報警
 // 報警到員警進門：倒得越多來得越快。只倒一位還有時間叫警衛收乾淨，倒一整排就沒有了
 const policeEta = (n) => (n >= 5 ? [10, 15] : n >= 3 ? [16, 24] : n === 2 ? [24, 32] : [30, 40]);
@@ -467,13 +468,14 @@ export class Aftermath {
   }
 
   // ---------- 報警、員警到場 ----------
+  #fired() { return (this.shotAt ?? -1e4) > this.cops.left; } // 員警上次離開之後又開過槍
   #report() {
     const s = this.s, k = this.cops;
     this.#adopt();
     if (s.police.chasing) return;
     if (s.police.present) return this.#caught('saw');
     if (k.state !== 'idle' || s.phase !== 'shift') return;
-    k.state = 'called'; k.t = rnd(...REPORT_DELAY);
+    k.state = 'called'; k.t = rnd(...(this.#fired() ? SHOT_DELAY : REPORT_DELAY));
   }
   // 在員警面前開槍、對員警開槍
   #caught(why) {
@@ -741,7 +743,8 @@ export class Aftermath {
     else if (k.state === 'called') {
       if ((k.t -= dt) <= 0) {
         k.state = 'coming'; k.siren = 0; k.late = false; k.lateT = 0;
-        k.eta = Math.max(this.clock + (this.tired ?? 0) + rnd(...policeEta(this.count.ended - (k.seen ?? 0))), this.count.ended > (k.seen ?? 0) ? 0 : k.left + POLICE_REVISIT);
+        const n = this.count.ended - (k.seen ?? 0), base = policeEta(n);
+        k.eta = this.#fired() ? this.clock + (this.tired ?? 0) + rnd(...(base[1] < SHOT_ETA[1] ? base : SHOT_ETA)) : Math.max(this.clock + (this.tired ?? 0) + rnd(...base), n > 0 ? 0 : k.left + POLICE_REVISIT);
         this.#log('wp_report', '民眾於騎樓撥打 110：銀行裡有槍聲', { who: '民眾' });
       }
     } else if (k.state === 'coming') {

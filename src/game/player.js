@@ -26,7 +26,7 @@ export class Player {
     this.onTap = null; // (ndcX, ndcY, clientX, clientY) => 是否點到東西
     this.enabled = false;
     this.bob = 0;
-    this.moving = false;
+    this.moving = false; this.wx = this.wz = 0; // 這一格想往哪走（公尺／秒，還沒算碰撞）：翻櫃檯、員警飛撲要看（chase-run.js）
     this.onAction = null; // (type: 'primary'|'use'|'useRelease'|'throw'|'pause'|'quick:*')；primary＝滑鼠左鍵，拿著武器是開火、其他時候是拿
     this.#buildHands();
     this.#bindInput();
@@ -269,7 +269,7 @@ export class Player {
       } else if (this.watch && this.enabled && !still && !(this.gazeT > 0)) [vx, vz] = this.#watch(dt, speed);
       else this.watchK = 0;
     }
-    this.moving = Math.hypot(vx, vz) > 0.1;
+    this.moving = Math.hypot(vx, vz) > 0.1; this.wx = vx; this.wz = vz;
     if (this.stunT > 0) { this.stunT -= dt; vx = vx * 0.35 + this.kx; vz = vz * 0.35 + this.kz; const f = Math.exp(-6 * dt); this.kx *= f; this.kz *= f; }
     [this.pos.x, this.pos.z] = this.#collide(this.pos.x + vx * dt, this.pos.z + vz * dt);
     this.bob += this.moving ? dt * 9 : 0;

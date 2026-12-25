@@ -228,7 +228,7 @@ export class Weapons {
     const s = this.s, h = s.hand; if (!this.unlocked) return;
     if (this.lockT > 0) { s.hud.toast(`${this.after.keeper}還在保管，再等 ${Math.ceil(this.lockT)} 秒`); this.m.sound.one('武器:沒收中', 'o_click', undefined, { volume: 0.6 }); return; }
     if (s.phase === 'audit') { s.hud.toast('軋帳中，防身用品收在抽屜裡'); return; }
-    if (!s.police.chase?.btn?.classList.contains('hidden') && s.police.chase?.btn && !s.player.isTouch) return; // 這時候 H 是舉手（chase.js）
+    if (!this.cur && s.police.chase?.btn && !s.police.chase.btn.classList.contains('hidden') && !s.player.isTouch) return; // 空手被瞄準：H 是舉手（chase.js）。手上有武器就是收起來，收起來跑不算配合
     h.to(this.cur ? null : { weapon: h.slung ?? this.prev });
   }
   // R：換彈。空手的話是拔出來

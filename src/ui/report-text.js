@@ -35,6 +35,7 @@ const SPICY = [
   [96, /^wp_(kill|cart|hide|police_clean|confiscate|staff)$/], // 防身用品（同一種只有前兩筆叫這個名字，見 mayhem/cleanup.js）
   [100, /^(police_arrest|viral|hurt|knockdown|rice_face|gate_flatten|phone_smash)$/], // knockdown：有人被打倒在地上
   [95, /^absurd_/], // 荒唐事件：一班最多三件，各一兩筆
+  [97, /^police_escape$/], // 員警來抓你，你跑掉了（chase-run.js）
   [98, /^catch_back$/], // 客人接住你丟的東西丟回來（有沒有打中你）
   [92, /^(obj_monitor|obj_glass|obj_atm|obj_kiosk|obj_water|guard_tidy)$/], // 砸到東西、紅龍被撞倒由警衛扶起來
   [90, /^(throw_hit|throw_owned|poke|reject_spite|mic_roast|mic_peipei|jelly|grease_slip|alarm_false)$/],
@@ -167,6 +168,7 @@ const DAYS = [
 // 上一班最重的那件事，群組裡會有人提（[誰, 說什麼] 兩三則）。只講日報上真的有的
 export function recall(key, f) {
   const thanks = f.scams ? [m(B, '派出所問感謝狀要寫誰的名字'), m(B, '我先寫「全體同仁」'), m(P, '@3號 你攔的，我有跟他們講')] : null;
+  if (key !== 'arrested' && f.timeline?.some((t) => t.kind === 'police_escape')) return [m(B, '@3號 派出所打來，問你上一班跑去哪裡'), m(P, '我說你去上廁所'), m(G, '他們說那間廁所在兩個路口外')];
   if (key === 'arrested') return [m(B, '@3號 上一班派出所那件事，總行知道了。今天請低調'), m(G, '警車停過的那格我有掃'), ...(f.scams ? [m(P, `他上一班也攔下 ${f.scams} 筆，這個總行知道嗎`)] : [])];
   if (key === 'fired') return [m(B, '人資說補不到人。@3號 你先回來'), m(P, '你抽屜的東西在紙箱裡，便當筷我拿走了')];
   if (key === 'quit') return [m(P, '@3號 你上一班不是從後門走了'), m(B, '我先寫「外出洽公」。人回來就好，後門記得關')];
