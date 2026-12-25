@@ -186,7 +186,7 @@ export class Bail {
     const may = (x) => x && !x.abOwner && W && !W.after.protects({ kind: 'customer', customer: Object.create(x, { flattened: { value: false } }), person: x.person });
     const down = W?.after.corpses.map((o) => o.c).filter(may).at(-1), beat = [this.rival, ...C.list].find((x) => x && !x.dead && x.hits && may(x));
     this.hurt = down ?? beat ?? null; const born = this.hurt?.born ?? { seed: 7301, role: 'customer', archetype: 'uncle' };
-    if (s.sceneplay) s.sceneplay.abort(); if (s.svc) k.endService({ stay: true }); if (s.held) k.drop(); if (s.errand) s.clearErrand(); s.clearDesk();
+    if (s.sceneplay) s.sceneplay.abort(); const left = s.svc?.customer, odd = !!left && !!(left.rage || left.abOwner || left.kin || left === s.rusher), sit2 = pp.present && !/^(closed|scene)$/.test(pp.state); if (s.svc) k.endService({ stay: true }); if (s.held) k.drop(); if (s.errand) s.clearErrand(); s.clearDesk();
     if (s.absurd) { const a = s.absurd; for (const e of [...a.active]) { a.finish(e, 'bail'); try { e.dispose?.(); } catch (err) { console.error(err); } } a.active = []; a.stage.reset(); for (const p of [...a.actors]) a.dismiss(p); }
     const keep = { viral: s.react.viral, micUses: s.react.micUses }; s.react.reset(); Object.assign(s.react, keep);
     if (W) { const A = W.after, was = { ...A.count, kept: A.count.kept + A.corpses.length }, logN = A.logN; m.rebind(s, s.react); A.count = was; A.logN = logN; A.cops.seen = was.ended; W.confiscate(LOCK); A.keeper = '警衛阿龍'; A.tired = TIRED; }
@@ -208,6 +208,9 @@ export class Bail {
     // 時間跳過去；還沒發生的後果跟著往後延，不要一回來全部一起找上門
     for (const q of s.ledger.queue) q.at += this.m1 - s.minutes; s.minutes = this.m1; k.leds();
     s.ledger.log('police_bail', '由襄理具保領回', { who: '林襄理', boss: 3 });
+    // 你被帶走的時候窗口那位：珮珮姐在位子上就由她接過去；她不在，或那位正在發火，就等不到先走。不是你晾著他，不算客訴
+    if (left && !left.dead) { const n = s.react.nameOf(left), e = left.event ?? {}, take = sit2 && !odd;
+      s.ledger.log(take ? 'peipei_takeover' : 'left_waiting', !take ? `你被帶走之後，${n} 等不到人，先走了` : `你被帶走之後，珮珮姐把 ${n} 接去 2 號${e.cat === '關懷提問與阻詐' ? '，繼續問清楚那筆錢' : '辦完了'}`, { who: n }); }
     if (s.pace) { s.pace.heat = []; s.pace.riotUntil = -1; s.pace.hold = null; s.pace.item = null; s.pace.restAt = Math.max(s.pace.restAt, s.pace.now + 25); }
     s.nextArrival = 10; s.gateAnim = null; s.branch.anchors.gate.set(1); s.camera.userData.fovOverride = undefined; s.onStaticChange?.(); s.refreshTargets?.();
     // 派出所裡的人
