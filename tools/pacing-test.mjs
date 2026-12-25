@@ -85,7 +85,7 @@ if (want('rules')) {
   // 你在鬧也算大事
   await fresh();
   const c = await page.evaluate(() => {
-    const g = window.__game, s = g.shift, p = s.pace, adv = (t) => g.advance(t, 0.1), o = {}; s.police.patrols = []; p.plan = []; adv(1);
+    const g = window.__game, s = g.shift, p = s.pace, adv = (t) => g.advance(t, 0.1), o = {}; s.police.patrols = []; p.plan = []; if (s.react.rage) s.react.rage.off = true; adv(1); // 這裡只量你自己鬧：客人跟著發作的話，要等他鬧完才算結束（那種喘息在下面整班的檢查裡量）
     for (let i = 0; i < 3; i++) { s.ledger.log('throw_hit', '測試', { who: 'x' }); adv(1); } o.on = p.on; o.errand = s.ok('errand');
     let n = 0; while (p.on === 'riot' && n++ < 400) { p.plan = []; adv(0.1); } o.end = n / 10; o.rest = +(p.restAt - p.now).toFixed(1); return o;
   });
