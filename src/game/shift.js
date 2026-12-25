@@ -1,7 +1,7 @@
 import { RightHand } from './hand.js';
 import { DeskFeel } from './desk-feel.js';
 import { prepPerson } from './quality.js';
-import { pickAt, idOf } from './aim.js';
+import { pickAt, idOf, belowFace, CHEST } from './aim.js';
 import { Eyes } from './eyes.js';
 // 一班的遊戲邏輯：14:00 → 15:30 叫號辦業務、反擊、同事主管、鐵門、抓帳、結局。
 import * as THREE from 'three';
@@ -717,7 +717,7 @@ export class Shift {
       }
     } else {
       if (svc.stuckAt === svc.stepIndex) this.react.daily?.snap(c, 'idle'); // 從他開始催到現在，你一步都沒動：正常的客人也會翻臉
-      if (this.react.rage?.add(c, 2)) return; // 奧客等到沒耐心：不走，開始鬧（rage.js）
+      if (this.react.rage?.add(c, 2, { by: 'idle' })) return; // 奧客等到沒耐心：不走，開始鬧（rage.js）
       // 等到走人。會不會客訴看人：有人摸摸鼻子走了，有人出門就打 0800
       this.#applyFx(svc.event.choices.lazy_or_risky?.fx);
       if (soft) {
@@ -804,7 +804,9 @@ export class Shift {
   #hover(ndc, fat = false) {
     this.hover = pickAt(this, ndc?.x, ndc?.y, fat);
     if (this.hover?.id === 'call' && this.away) this.hover = null; // 人不在位子上：隔著櫃檯按不到叫號
-    this.hud.hint(this.hover ? this.#labelFor(this.hover) : null);
+    const man = this.hover?.obj?.getHeadPosition ? this.hover.obj : null; // 對著人：「E 說話」放到下巴下面
+    this.hintY = man && !this.isTouch ? Math.min(innerHeight - 190, Math.max(innerHeight / 2 + 20, belowFace(this.camera, man).chin + 8)) : 0;
+    this.hud.hint(this.hover ? this.#labelFor(this.hover) : null, 'E', this.hintY);
   }
 
   // 不在 3 號座位（伸手按不到桌上的東西）
@@ -1795,6 +1797,7 @@ export class Shift {
   witness(act, pos, opts) { return witness(this.crowd, act, pos ?? this.player.pos, opts); }
 
   #head(c) { return c.person.getHeadPosition(new THREE.Vector3()); }
+  #chest(c) { const v = this.#head(c); v.y -= CHEST; v.man = c; return v; } // 指引的圈：指著人的時候放在胸口，不蓋住臉
 
   #monitor(lines) { drawMonitor(this.branch.anchors.monitor.tex, lines.filter((l) => l !== undefined)); }
 
@@ -1829,15 +1832,15 @@ export class Shift {
       goal = `${whoIs(svc.customer)} 走過來了…`; icon = '🚶'; kind = 'wait';
       tgt = { pos: desk, look: this.#head(svc.customer) };
     } else if (svc.waitPolice) {
-      goal = this.react.stall?.on ? '派出所的人在路上，跟他說說話，不要讓他走' : '錢留住了。派出所的人快到了，陪他等一下'; icon = '🚓'; kind = 'wait'; mark = this.#head(svc.customer); tgt = { pos: desk, look: mark };
+      goal = this.react.stall?.on ? '派出所的人在路上，跟他說說話，不要讓他走' : '錢留住了。派出所的人快到了，陪他等一下'; icon = '🚓'; kind = 'wait'; mark = this.#chest(svc.customer); tgt = { pos: desk, look: this.#head(svc.customer) };
     } else if (this.police.helping?.(svc)) { // 話機打過了：等人來，不要再叫玩家打一次
       goal = this.police.helping(svc) === 'here' ? '員警在跟他說，先等一下' : '警察在路上，先陪客人聊'; icon = '🚓'; kind = 'wait'; want = null;
-      mark = this.police.helping(svc) === 'here' ? null : this.#head(svc.customer); tgt = { pos: desk, look: this.#head(svc.customer) };
+      mark = this.police.helping(svc) === 'here' ? null : this.#chest(svc.customer); tgt = { pos: desk, look: this.#head(svc.customer) };
     } else if (st === 'phone' && svc.verdict?.id === 'scam' && this.deck.paper?.taught('scam') && !held) { // 教過一次就不指了：打電話、退件、核准都做得到
       goal = svc.scamPhone && !svc.phoneSmashed ? '電話那頭一直在催他。這筆要讓他辦嗎？' : '這筆要讓他辦嗎？印章、電話都在桌上'; icon = '🤔'; tgt = { pos: desk, look: at(a.stamp).lerp(at(a.phone ?? a.rejectStamp), 0.5), pick: [at(a.stamp), at(a.phone ?? a.rejectStamp)] };
     } else if (svc.scamPhone && !svc.phoneSmashed && this.police.canCall(svc) && (st === 'phone' || !svc.steps.includes('phone', svc.stepIndex))) { // 工作單走到「電話」才帶去打；便利貼、黃圈、Q 和工作單永遠指同一步
       goal = '他邊辦邊講電話，對方一直催。拿話機請派出所來'; icon = '☎️'; kind = 'alert';
-      mark = a.phone ? at(a.phone) : this.#head(svc.customer); tgt = { pos: desk, look: mark };
+      mark = a.phone ? at(a.phone) : this.#chest(svc.customer); tgt = { pos: desk, look: a.phone ? mark : this.#head(svc.customer) };
     } else if (svc.fake === 'shown' && this.fakeBill) {
       goal = '嗶！點紅色偽鈔挑出來'; icon = '🚨'; kind = 'alert';
       mark = at(this.fakeBill); tgt = { pos: desk, look: mark };
@@ -1853,8 +1856,8 @@ export class Shift {
     } else if (st === 'passbook') {
       if (held === 'passbook') { goal = '拿去後面的補登機'; mark = new THREE.Vector3(2.6, 0.95, 4.1); tgt = { pos: new THREE.Vector3(2.6, 0, 3.45), look: mark }; }
       else { goal = '拿起客人的存摺'; mark = at(svc.items.passbook ?? a.docSpot); tgt = { pos: desk, look: mark }; }
-    } else if (st === 'ask') { goal = '點客人，問清楚錢要做什麼'; icon = '💬'; mark = this.#head(svc.customer); tgt = { pos: desk, look: mark }; }
-    else if (st === 'give') { goal = '點客人，把東西交還'; icon = '🤝'; mark = this.#head(svc.customer); tgt = { pos: desk, look: mark }; }
+    } else if (st === 'ask') { goal = '點客人，問清楚錢要做什麼'; icon = '💬'; mark = this.#chest(svc.customer); tgt = { pos: desk, look: this.#head(svc.customer) }; }
+    else if (st === 'give') { goal = '點客人，把東西交還'; icon = '🤝'; mark = this.#chest(svc.customer); tgt = { pos: desk, look: this.#head(svc.customer) }; }
     else if (st === 'id') { goal = '點證件，拿起來看'; icon = '🪪'; mark = at(svc.items.idcard); tgt = { pos: desk, look: mark }; }
     else if (st === 'count') { goal = '按點鈔機數錢'; icon = '💵'; mark = at(a.countingMachine).add(new THREE.Vector3(0, 0.12, 0)); tgt = { pos: desk, look: mark }; }
     else if (st === 'computer') { goal = '點鍵盤，電腦查詢'; icon = '⌨️'; mark = at(kb()); tgt = { pos: desk, look: mark }; }
@@ -2070,7 +2073,8 @@ export class Shift {
       this.hud.pointer(this.markScreen, hand && r.width > 0); return;
     }
     const t = performance.now() / 1000;
-    this.ring.visible = true;
+    const man = pos.man; // 指著人：他正在發作、已經有「E 說話」、或丟東西的圈已經套在他身上，就不要再圈一次
+    this.ring.visible = !man || !man.rage && this.desk.at !== man.person && (this.isTouch || this.hover?.obj !== man.person); hand &&= this.ring.visible;
     this.ring.position.copy(pos);
     const d = this.camera.position.distanceTo(pos);
     this.ring.scale.setScalar(Math.max(0.16, d * 0.12) * (1 + Math.sin(t * 6) * 0.15));

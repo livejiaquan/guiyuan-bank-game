@@ -8,6 +8,14 @@ const EASY = 2;                // 不是這一步要的，只幫忙找到第幾�
 const STRICT = /^(call|mic|shove_sign|pause_sign|gate_switch|alarm_btn|back_door|boss_bell|dm_rack|wp:.*)$/; // 點錯會出事的：要真的點在上面
 const v = new THREE.Vector3(), oc = new THREE.Vector3(), nd = new THREE.Vector2();
 
+// 這個人在畫面上的下巴和胸口（px）：準星的圈、「E 說話」都放在臉的下面，不要蓋到他的表情
+export const CHIN = 0.21, CHEST = 0.36; // 從頭的中心往下幾公尺
+const w = new THREE.Vector3();
+export function belowFace(camera, person) {
+  const at = person.getHeadPosition(w), y = at.y, px = (h) => { const q = v.set(at.x, y - h, at.z).project(camera); return [(q.x * 0.5 + 0.5) * innerWidth, (-q.y * 0.5 + 0.5) * innerHeight]; };
+  camera.updateMatrixWorld(); const [x, chest] = px(CHEST); return { x, chest, chin: px(CHIN)[1] };
+}
+
 export const idOf = (o) => { for (let q = o; q; q = q.parent) if (q.userData?.interact) return q.userData.interact.id; let id = null; o?.traverse?.((q) => { id ??= q.userData.interact?.id ?? null; }); return id; };
 const shown = (o) => { for (let q = o; q; q = q.parent) if (q.visible === false) return false; return true; }; // 拿在手上而藏起來的（印章）不能再點到
 

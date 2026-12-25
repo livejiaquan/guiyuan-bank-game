@@ -170,7 +170,7 @@ export class Notice {
       if (st.bold) {
         if (st.step === 0) { st.step = 1; this.#mark(st, 'bold'); if (free) this.#act(st, 'hands_hips', 'smug'); if (st.times < 3) this.#later(0.5, () => { if (st.lvl === 2) this.#say(st, 'bold', { now: true }); }); }
         else if (st.step === 1 && st.t > 3) { st.step = 2; if (free) this.#act(st, win ? 'lean_in' : 'arms_crossed', 'angry'); }
-        else if (st.step === 2 && st.t > 5) { st.step = 3; if (free) this.#act(st, 'scold', 'furious'); this.#say(st, 'boldMore', { now: true }); if (win && s.svc?.arrived) { this.r.daily?.snap(c, 'aim'); this.r.rage?.add(c, 1, { prov: true }); } }
+        else if (st.step === 2 && st.t > 5) { st.step = 3; if (free) this.#act(st, 'scold', 'furious'); if (win && s.svc?.arrived) { this.r.daily?.snap(c, 'aim'); this.r.rage?.add(c, 1, { prov: true, by: 'aim' }); } this.#say(st, 'boldMore', { now: true }); }
       } else {
         if (st.step === 0) {
           st.step = 1; st.shock = rnd(...CALM); this.#mark(st, 'hands_up'); this.#leaveSpot(st);
@@ -201,7 +201,7 @@ export class Notice {
       return;
     }
     // 收起來了：指著的時候不敢動，放下來才發火（只有日常正常的客人，daily.js 決定）
-    if (st.pointed) { st.pointed = false; this.#later(1.4, () => { if (this.r.daily?.snap(c, 'aim')) this.r.rage?.add(c, 1, { prov: true }); }); }
+    if (st.pointed) { st.pointed = false; this.#later(1.4, () => { if (this.r.daily?.snap(c, 'aim')) this.r.rage?.add(c, 1, { prov: true, by: 'aim' }); }); }
     if (st.shock > 0) { st.look = true; if (free && st.act && p.action !== st.act) p.setAction(st.act); return; }
     if (!st.glance && (st.act || st.hiding || st.was)) {
       const held = p.action === st.act; st.glance = st.was || st.act ? GLANCE : 0;

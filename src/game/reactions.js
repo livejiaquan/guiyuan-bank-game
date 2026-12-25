@@ -9,6 +9,7 @@ import { grab } from '../load.js';
 import { WINDOWS_X } from '../scene/branch.js';
 import { Stage, act, faceTo } from './stage.js';
 import { whoIs } from './who.js';
+import { huff } from './first-words.js';
 import { OBJ, OBJ_NAME, HIT, HURT, ROAST, REJECT, CAUGHT, DM, STAFF, ARRIVAL, LINES } from './reaction-tables.js';
 
 export { OBJ_NAME, HIT };
@@ -177,7 +178,7 @@ export class Reactions {
     if (kind === 'coinbag') this.#coinsSpill(c);
     this.notice?.more.pelt(c); // 連續丟同一個人：一次比一次大
     const nice = this.daily?.wrong(c, { atWindow, kind, heavy: hard }); if (nice === true) return; // 日常的好人：先替你找理由，再來才是受傷（daily.js）
-    if (this.rage?.hit(c, { hard })) return; // 惹毛了：不走下面的反應表
+    if (this.rage?.hit(c, { hard, by: stampFace ? 'face' : 'throw' })) return; // 惹毛了：不走下面的反應表
     if (this.mayhem.catches?.hitAgain(c)) return; // 剛接住丟回來、還在氣頭上又被丟：這次真的報警
     if (c.informing) return this.#informerHit(c);
     if (fragile) return this.#hurt(c, atWindow, cls, nice?.say);
@@ -956,7 +957,7 @@ export class Reactions {
 
   // ---------- 全行廣播 ----------
   roast(c) {
-    const s = this.s, name = this.#name(c), arch = this.archOf(c); c.roasted = true; this.#later(3.5, () => this.rage?.add(c, 1, { prov: true }));
+    const s = this.s, name = this.#name(c), arch = this.archOf(c); c.roasted = true; this.#later(3.5, () => this.rage?.add(c, 1, { prov: true, by: 'mic' }));
     this.ledger.log('mic_roast', `用全行廣播唸了 ${name}`, { who: name, ...this.#again('mic_roast') });
     this.k.snap?.(`全行廣播唸 ${name}`);
     const seen = s.witness('mic_roast', c.pos, { loud: true, except: c });
@@ -976,7 +977,7 @@ export class Reactions {
     });
     const frown = seen.find((o) => o.state === 'waiting' && this.custTraits(o).humor <= 0.55 && this.custTraits(o).temper > 0.6);
     if (frown) this.#later(5.6, () => this.#say(frown.person, this.#name(frown), pickOne(['這樣廣播人家不好吧。', '等一下會不會換廣播我？']), { interrupt: false }));
-    this.#later(2.6, () => { if (this.#atWindow(c) && !this.daily?.wrong(c, { by: 'mic' })) this.#verb(ROAST[arch] ?? ROAST.uncle, c, { atWindow: true, kind: 'ticket' }); });
+    this.#later(2.6, () => { if (this.#atWindow(c) && !this.daily?.wrong(c, { by: 'mic' })) { if (this.rage?.can(c)) huff(s, c, 'mic'); this.#verb(ROAST[arch] ?? ROAST.uncle, c, { atWindow: true, kind: 'ticket' }); } });
     s.police?.incident({ roast: true, who: name });
   }
 

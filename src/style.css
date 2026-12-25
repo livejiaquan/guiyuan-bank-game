@@ -102,6 +102,7 @@ button { font-family: var(--font); font-weight: 800; cursor: pointer; border: 0;
 
 #cross { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: rgba(255,255,255,.85); box-shadow: 0 0 0 2px rgba(0,0,0,.45); pointer-events: none; transition: transform .12s, background .12s; }
 #cross.on { transform: scale(1.75); background: #ffd21f; box-shadow: 0 0 0 2px #111, 0 0 10px #ffd21f; }
+#cross.on.man { transform: none; box-shadow: 0 0 0 1.5px rgba(0,0,0,.5); } /* 對著人：只留小點，不蓋住臉 */
 body.touch #cross { display: none; }
 
 /* 準星對到東西時的說明：一張小標籤 */
