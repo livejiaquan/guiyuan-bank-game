@@ -11,7 +11,7 @@ const HOT = /聲音越來越大|理直氣壯|一臉不耐煩/;
 // 隔多久幫一次（秒），看她現在對你的態度；ACE：那一班會不會迴光返照
 const EVERY = { warm: [42, 60], flat: [58, 84], cold: [150, 210] }, ACE = { warm: 1, flat: 0.7, cold: 0.25 };
 const DUE = [14, 32, 54], TALK = 3; // 開門後幾分鐘以前要幫到第幾次（鬧到被警察追會提早收班，不能排太後面）；幫忙最多講幾句，再來只用動作
-const MAX = { queue: 2, shoo: 1, step: 2, treat: 1, boss: 1, tip: 1, rescue: 1 }; // 每一種一班最多幾次；warm 各多一次
+const MAX = { queue: 2, shoo: 1, step: 2, treat: 1, boss: 1, tip: 1, rescue: 2 }; // 每一種一班最多幾次；warm 各多一次
 const STALL = 13; // 同一步卡住幾秒，她才開口提醒
 
 export const HELP = {
@@ -58,7 +58,7 @@ export class Help {
   clear() {
     this.next = rnd(66, 84); this.n = {}; this.last = null; this.poll = 0; this.stall = { key: null, t: 0 }; this.ace = null;
     this.aceAt = 14 * 60 + rnd(16, 58); this.aceOdds = Math.random();
-    this.bossAt = 14 * 60 + rnd(22, 66); this.guardAt = 14 * 60 + rnd(10, 60); this.used = new Set();
+    this.bossAt = 14 * 60 + rnd(22, 66); this.guardAt = 14 * 60 + rnd(10, 60); this.used = new Set(); this.talked = 0; this.savedAt = -99;
   }
   get P() { return this.s.peipei; }
   get count() { return Object.values(this.n).reduce((a, b) => a + b, 0); }
@@ -71,6 +71,8 @@ export class Help {
     const s = this.s, P = this.P;
     return s.phase === 'shift' && P.present && !P.busy && !P.offer && P.flinch <= 0 && P.hold <= 0 && ['phone', 'line', 'snack', 'makeup'].includes(P.state) && !s.sceneplay?.on && !this.r.rage?.hot && !s.police?.chasing && (s.pace?.room(12) ?? true);
   }
+  // 太久沒幫忙了：你還沒完全閒下來也可以，只要沒有人在追你、沒有在演對手戲
+  get #soft() { const s = this.s, P = this.P; return s.phase === 'shift' && P.present && !P.busy && !P.offer && P.flinch <= 0 && ['phone', 'line', 'snack', 'makeup'].includes(P.state) && !s.sceneplay?.on && !this.r.rage?.hot && !s.police?.chasing; }
   // 大廳裡可以請過去 2 號的人：第一位留給你
   #queue() { return this.s.crowd.list.filter((c) => c.state === 'waiting' && !c.path.length && c !== this.s.rusher && !c.standing && !c.rage && !c.dead && !c.abOwner && !c.wronged && !c.event?.protected && c !== this.d.job?.c).sort((a, b) => a.number - b.number); }
   #done(k, text, who = '珮珮姐') { this.n[k] = (this.n[k] ?? 0) + 1; this.last = k; const e = EVERY[this.P.mood] ?? EVERY.flat; this.next = rnd(...e); this.s.ledger.log(`pp_help_${k}`, text, { who }); return true; }
@@ -83,9 +85,10 @@ export class Help {
     if (this.#boss()) return; // 襄理正走過來：不等間隔
     this.#others();
     this.#rescue();
-    if (this.ace || !this.free) return;
-    if (this.#startAce()) return;
-    if (this.count < DUE.filter((x) => s.minutes - 14 * 60 > x).length) this.next = Math.min(this.next, 2); // 一班至少幫三次：太久沒幫就別再等了
+    const late = this.count < DUE.filter((x) => s.minutes - 14 * 60 > x).length;
+    if (this.ace || !(this.free || late && this.#soft)) return;
+    if (this.free && this.#startAce()) return;
+    if (late) this.next = Math.min(this.next, 2); // 一班至少幫三次：太久沒幫就別再等了
     if (this.next > 34) return; // 剛幫過
     if (this.#shoo() || this.#step() || this.#take()) return;
     if (this.next <= 0 && s.director.cur?.tier !== 'A') (this.last === 'treat' ? this.#tip() || this.#treat() : this.#treat() || this.#tip()) || this.#take(2) || this.#step(5);
@@ -112,10 +115,10 @@ export class Help {
 
   // 有人衝進櫃檯追著你打：她抓起手邊那包蝦餅丟過去，讓你有幾秒可以跑。跟你交惡的時候慢一點才出手
   #rescue() {
-    const s = this.s, P = this.P, R = this.r.rage; if (!R?.hot || !P.present || P.flinch > 0 || s.sceneplay?.on || s.police?.chasing || !this.#can('rescue')) return;
+    const s = this.s, P = this.P, R = this.r.rage; if (!R?.hot || !P.present || P.flinch > 0 || s.sceneplay?.on || s.police?.chasing || !this.#can('rescue') || R.time - (this.savedAt ?? -99) < 45) return; // 同一次追逐只救一次
     const me = P.p.group.position, d = (q) => Math.hypot(q.c.pos.x - me.x, q.c.pos.z - me.z);
     const hit = R.need, x = hit ? R.list.find((q) => q.c === hit) : R.list.filter((q) => q.mode === 'war' && q.close && !q.climb && !q.jump && !(q.daze > 0) && q.warT > (P.mood === 'cold' ? 11 : 5) && d(q) < 7).sort((a, b) => d(a) - d(b))[0]; if (!x) return;
-    const c = x.c, name = this.r.nameOf(c), V = THREE.Vector3;
+    this.savedAt = R.time; const c = x.c, name = this.r.nameOf(c), V = THREE.Vector3;
     P.hold = Math.max(P.hold, 3); P.p.lookAt?.(c.person.getHeadPosition(new V())); P.p.setAction('idle'); P.p.setAction('windup'); P.p.setExpression('shocked');
     if (R.time - (R.criedAt ?? -99) > 15) this.#say(this.#line(HELP.rescue), { mood: 'scared' }); // 剛喊過就直接丟
     this.r.later(0.45, () => {

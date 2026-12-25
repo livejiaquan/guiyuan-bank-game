@@ -119,7 +119,9 @@ export class Daily {
     const R = this.r.rage; if (!R) return;
     this.r.later(wait, () => {
       const calm = (x) => /^(normal|invest)$/.test(x.event?.kind ?? '') && x.event.emo !== '有點緊張' && !x.wounded && !this.r.isFragileCust(x);
-      const o = this.s.crowd.list.filter((x) => x !== c && !x.rage && !x.dead && x.state === 'waiting' && flat(x.pos, c.pos) < 14 && (R.can(x) || (!onlyBad && calm(x))))
+      const able = (x) => { const was = x.turned; x.turned = true; const ok = R.can(x); x.turned = was; return ok; }; // 長輩、需要保護的人不能發作：先濾掉，不然最近的剛好是他就沒人站出來
+      if (R.list.filter((q) => q.mode !== 'exit').length >= 4) return;
+      const o = this.s.crowd.list.filter((x) => x !== c && !x.rage && !x.dead && x.state === 'waiting' && flat(x.pos, c.pos) < 14 && able(x) && (R.can(x) || (!onlyBad && calm(x))))
         .sort((a, b) => !!a.event.kind - !!b.event.kind || HOT.test(b.event.emo) - HOT.test(a.event.emo) || flat(a.pos, c.pos) - flat(b.pos, c.pos))[0];
       if (!o) return;
       const bad = !o.event.kind, n = this.#who(o), t = this.#line(bad ? NICE.hothead : NICE.stand, o); o.turned = true; if (!R.can(o)) return void (o.turned = false);
