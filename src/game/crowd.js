@@ -114,7 +114,8 @@ export class Customer {
   #behind(dt, g) {
     if (this.state !== 'called' || !this.crowd || (this.heldT ?? 0) > 5) return false;
     const w = this.crowd.branch.anchors.custSpot, d = Math.hypot(g.position.x - w.x, g.position.z - w.z);
-    if (d > 2.1 || d < 0.9 || !this.crowd.list.some((o) => o !== this && !o.dead && /^(leaving|leaving_out|at_window)$/.test(o.state) && Math.hypot(o.pos.x - w.x, o.pos.z - w.z) < 0.8)) return false;
+    const at = (o) => Math.hypot(o.pos.x - w.x, o.pos.z - w.z), L = this.crowd.list, man = d < 1.02 && d > 0.6 && L.find((o) => o !== this && !o.dead && o.rage && o.state === 'visitor' && at(o) < 0.62); // 鬧事的擋在正中間：走到他背後，把他擠開（front.js）
+    if (!man && (d > 2.1 || d < 0.9 || !L.some((o) => o !== this && !o.dead && /^(leaving|leaving_out|at_window)$/.test(o.state) && at(o) < 0.8))) return false;
     this.heldT = (this.heldT ?? 0) + dt; return true;
   }
 

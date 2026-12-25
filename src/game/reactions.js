@@ -1171,7 +1171,7 @@ export class Reactions {
     s.voice.say({ name: '叫號廣播', text: '來賓……A1……A1……請到……來賓……' });
     const pool = s.crowd.list.filter((c) => c.state === 'waiting' && c !== s.svc?.customer && !c.informing).sort(() => Math.random() - 0.5).slice(0, 3);
     pool.forEach((c, i) => {
-      c.goTo(s.crowd.route(c.pos, V(-1.2 + i * 1.2 + rnd(-0.2, 0.2), -1.6 - Math.random() * 0.4)), () => {
+      c.goTo(s.crowd.route(c.pos, V([-1.0, 0.95, 0][i] + rnd(-0.1, 0.1), i === 2 ? -2.75 : -2.1)), () => {
         if (c.state !== 'waiting') return;
         c.face(0); c.person.setAction('angry_point'); c.person.setExpression('angry');
         this.#later(0.4 + i * 0.9, () => this.#say(c.person, this.#name(c), pickOne(LINES.spamArgue), { interrupt: false }));

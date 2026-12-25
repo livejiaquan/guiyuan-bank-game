@@ -67,7 +67,8 @@ export class Projectiles {
 
   // aim：瞄準的點（自動瞄準時是對方的頭），有給就算好拋物線
   // back：客人丟回來的（會打到你、不算你丟的）；skip：剛出手時不要撞到丟的人自己
-  throw(mesh, from, dir, { speed, kind = 'ticket', spin, aim = null, back = false, skip = null } = {}) {
+  // mark：你瞄的那個人。路上只有真的擋到別人的身體才算別人，擦過去不算
+  throw(mesh, from, dir, { speed, kind = 'ticket', spin, aim = null, back = false, skip = null, mark = null } = {}) {
     const K = kindOf(kind);
     mesh.position.copy(from);
     this.scene.add(mesh);
@@ -79,7 +80,7 @@ export class Projectiles {
     } else v.y += K.up;
     const s = spin ?? K.spin;
     const p = this.#make(mesh, v, kind, new THREE.Vector3(rnd(-s, s), rnd(-s, s), rnd(-s, s)));
-    p.mine = !back; p.back = back; p.skip = skip;
+    p.mine = !back; p.back = back; p.skip = skip; p.mark = mark;
     this.fx?.thrown(p);
     return p;
   }
@@ -267,7 +268,7 @@ export class Projectiles {
       const g = person.group.position, rx = g.x - pos.x, rz = g.z - pos.z;
       const tt = (rx * v.x + rz * v.z) / hs2;
       if (tt <= 0 || tt > bestT) continue;
-      const mx = rx - v.x * tt, mz = rz - v.z * tt, rr = (person.radius ?? 0.3) + 0.12;
+      const mx = rx - v.x * tt, mz = rz - v.z * tt, rr = p.mark && p.mark !== person ? (person.radius ?? 0.3) * 0.8 : (person.radius ?? 0.3) + 0.12;
       if (mx * mx + mz * mz > rr * rr) continue;
       const y = pos.y + v.y * tt - 0.5 * G * tt * tt;
       if (y < g.y + 0.45 || y > g.y + (person.height ?? 1.65) + 0.2) continue;
@@ -316,12 +317,16 @@ export class Projectiles {
   }
 
   #people(p, bx, by, bz, sp) {
-    for (const t of this.targets) {
+    // 一次可能碰到好幾個人（站在一起）：先算你瞄的那個，再來是離東西最近的，不是名單上排前面的
+    const L = this.near ??= []; L.length = 0;
+    for (const t of this.targets) { const g = t.person.group; if (!g.visible) continue; const d = Math.hypot(bx - g.position.x, bz - g.position.z); if (d < 2.4) L.push([t.person === p.mark ? d - 0.4 : d, t]); }
+    if (L.length > 1) L.sort((a, b) => a[0] - b[0]);
+    for (const [, t] of L) {
       const person = t.person;
       if (!person.group.visible || (person === p.skip && p.life < 0.7)) continue;
       let g = this.fx?.bodies.at(person, tmp2) ?? person.group.position;
       const height = person.height ?? 1.65;
-      let rr = (person.radius ?? 0.3) + 0.05 + p.r * 0.6;
+      let rr = p.mark && p.mark !== person && !p.bounces ? (person.radius ?? 0.3) * 0.8 + p.r * 0.5 : (person.radius ?? 0.3) + 0.05 + p.r * 0.6;
       let dx = bx - g.x, dz = bz - g.z, d = Math.hypot(dx, dz);
       // 坐著、彎腰的人比較矮：頭在哪裡照他現在真正的位置算（倒在地上的照站著算，才打得到）
       let top = g.y + height + 0.12, headY = g.y + height * 0.84;
