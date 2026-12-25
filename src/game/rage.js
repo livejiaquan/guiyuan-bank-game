@@ -472,7 +472,7 @@ export class Rage {
     const s = this.s, P = s.player, { c } = r, dx = P.pos.x - c.pos.x, dz = P.pos.z - c.pos.z, d = Math.hypot(dx, dz) || 1, snd = this.r.mayhem.sound;
     if (d > 1.4 || this.cd > 0) { snd?.one?.('揮空', 'whoosh_heavy', c.pos, { volume: 0.7 }); r.next = Math.min(r.next, 1); return; } // 躲掉了
     this.cd = MERCY; r.landed++; r.landT = this.time; this.stats.hits++;
-    if (r.landed === 1 && !r.help) { r.help = true; this.r.later(rnd(...HELP), () => this.#rescue(r)); } // 真的動手了：阿龍不能只在門口看
+    if (r.landed >= (r.prov || r.hits > 0 ? 4 : 1) && !r.help) { r.help = true; this.r.later(rnd(...HELP), () => this.#rescue(r)); } // 真的動手了：阿龍不能只在門口看。你先惹他的，挨到第四下他才過來
     const back = kind === 'grab' ? -0.9 : kind === 'shove' ? 5 : 2.8, stun = (kind === 'grab' ? 1.1 : kind === 'shove' ? 0.7 : 0.6) * (this.ran > 0 ? 0.55 : 1); // 邊跑邊被打到的比較快站穩
     this.sore = (this.sore ?? 0) + stun;
     P.knock?.({ x: dx / d, z: dz / d }, back, Math.min(STUN, stun)); s.eyes?.glance(r.p); // 從背後動手的：帶你看一眼是誰
