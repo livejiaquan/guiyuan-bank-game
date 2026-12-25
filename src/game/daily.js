@@ -169,7 +169,7 @@ export class Daily {
     const s = this.s; if (dt <= 0) return;
     if (s.phase === 'shift' || s.phase === 'closing') { this.#window(dt); this.#hold(); }
     this.help.tick(dt); // 珮珮姐、襄理、阿龍好的時候
-    if (this.job) { this.job.t += dt; const j = this.job; if (j.t > 32 || j.c.state !== 'waiting' || !this.#here(j.c) || j.c.wronged || s.police?.chasing) { this.job = null; j.off?.(); if (this.#here(j.c) && j.c.state === 'waiting') s.crowd.sendHome(j.c); } else j.tick?.(dt); return; }
+    if (this.job) { this.job.t += dt; const j = this.job; if (j.t > 32 || j.c.state !== 'waiting' || !this.#here(j.c) || j.c.wronged || s.police?.chasing) { this.lost = { what: j.what, t: +j.t.toFixed(1), st: j.c.state, wronged: j.c.wronged ?? 0, here: this.#here(j.c), chase: !!s.police?.chasing }; this.job = null; j.off?.(); if (this.#here(j.c) && j.c.state === 'waiting') s.crowd.sendHome(j.c); } else j.tick?.(dt); return; }
     if (s.phase === 'shift') this.#lobby(dt);
   }
 

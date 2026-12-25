@@ -22,7 +22,7 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const MAX_IN = 3;       // 櫃檯裡同時最多幾位，其他的在外面叫囂
 const MERCY = 4.5;      // 打到你一次之後，全部的人至少隔幾秒才會再打到
 const STUN = 1.2;       // 一次最多站不穩幾秒
-const RIOT = { gap: 20, max: 5 }; // 你在大廳亂丟的時候，跟著發作的人：隔幾秒一位、一班最多幾位
+const RIOT = { gap: 9, max: 6 }; // 你在大廳亂丟的時候，跟著發作的人：隔幾秒一位、一班最多幾位
 const ITCH = { wait: [50, 95], gap: 85, max: 3 }; // 本來就在生氣的人，坐著等也會自己發作：等幾秒開始坐不住、兩個之間隔幾秒、一班最多幾個
 const FED_UP = [26, 38]; // 闖進來鬧幾秒沒人處理，阿龍或襄理就會出面
 const HELP = [2.5, 4.5]; // 你真的挨打了：阿龍幾秒後就動身過來拉人
@@ -139,7 +139,7 @@ export class Rage {
   // 你把大廳鬧起來了：本來就一肚子火的人跟著發作。要你先亂丟才會有，好好辦業務遇不到
   #riot() {
     const s = this.s, P = s.pace; if (!P || !(P.now < P.riotUntil) || this.time < (this.riotAt ?? 0) || (this.rioted ?? 0) >= RIOT.max || s.sceneplay?.on || s.police?.chasing || this.list.filter((r) => r.mode !== 'exit').length >= 3) return;
-    const c = s.crowd.list.find((x) => x.state === 'waiting' && !x.event?.kind && !x.path.length && !x.rage && /聲音越來越大|理直氣壯|一臉不耐煩/.test(x.event?.emo ?? '') && this.can(x)); if (!c || !this.add(c, 2)) return;
+    const c = s.crowd.list.find((x) => x.state === 'waiting' && !x.event?.kind && !x.path.length && !x.rage && !/眼眶|快哭/.test(x.event?.emo ?? '') && x.event?.cat !== '關懷提問與阻詐' && this.can(x)); if (!c || !this.add(c, 2)) return;
     this.rioted = (this.rioted ?? 0) + 1; this.riotAt = this.time + RIOT.gap; s.ledger.log('rage_riot', `大廳被你鬧起來，${this.#name(c)} 也不排了，過來找你`, { who: this.#name(c) });
   }
   // 大廳裡等到自己火大的：不用你惹他。對手戲、喘息的時候不來，一次一個
