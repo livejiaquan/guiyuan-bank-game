@@ -55,7 +55,7 @@ export function collect(L, s, { bossLevel = 0, bossAway = false, weapons = null,
     patrol: n('police_patrol'),
   };
   cops.other = visits.filter((e) => !aboutYou(e) && !/客人已經離開|ATM/.test(e.text)).length;
-  const scenes = T.filter((e) => e.kind === 'scene');
+  const scenes = T.filter((e) => e.kind === 'scene'), sour = new Set(has(/^(throw_hit|hurt|knockdown|mic_roast|reject_spite|wp_aim|talk_rude)$/).map((e) => e.who)); // 被你丟過、唸過的人，辦完不會跟你揮手
   return {
     served: s.served ?? 0, min: minutes,
     complaints: L.complaints.map((c) => ({ min: c.min, who: c.who, via: c.via, text: c.text })),
@@ -71,8 +71,8 @@ export function collect(L, s, { bossLevel = 0, bossAway = false, weapons = null,
     errands: n('errand'), declined: n('declined'),
     bento: n('bento_bite'), microwave: n('microwave'), cracker: n('cracker'),
     weapons, ended: weapons?.ended ?? 0, shots: weapons?.shots ?? 0,
-    gone: has(/^wp_/).map((e) => /^(.+?) 服務提前終止/.exec(e.text)?.[1]).filter(Boolean), // 後來服務提前終止的是哪幾位
-    lastWho: has(/^served$/).at(-1)?.who ?? '',
+    gone: weapons?.names?.length ? weapons.names : has(/^wp_/).map((e) => /^(.+?) 服務提前終止/.exec(e.text)?.[1]).filter(Boolean), // 後來服務提前終止的是哪幾位
+    lastWho: has(/^served$/).filter((e) => !sour.has(e.who)).at(-1)?.who ?? '',
     // 事件簿：同一件事短時間內一直重複，收成一條「×N」；肚子叫這類小事不列
     timeline: T.filter((e) => e.text && !['served', 'growl', 'w2_served'].includes(e.kind)).reduce((out, e) => {
       const prev = out.slice(-6).find((o) => o.text === e.text);

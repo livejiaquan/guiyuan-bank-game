@@ -325,7 +325,7 @@ export class Bail {
     this.c.grace = this.c.clock + CALM; s.camera.userData.fovOverride = undefined; s.audio.setScene?.(1, 1, 0.2); document.body.classList.remove('cuffed'); this.tip.remove(); this.veil.remove();
     toss(this.cab); toss(this.room); this.cab = this.room = null; s.bail = null; s.lastGoalKey = ''; s.introT = 0;
     s.hud.clock(Math.min(CLOSE, s.minutes), s.minutes >= 15 * 60 + 15); s.hud.queue(s.s.served, s.crowd.waiting.length);
-    if (s.phase === 'closing') { for (const c of s.crowd.waiting) s.crowd.leave(c, { angry: true }); s.closingT = 2.5; }
+    if (s.phase === 'closing') { for (const c of s.crowd.waiting) s.crowd.leave(c, { angry: true }); s.closingT = 2.5; } else s.react.notice?.more.back(); // 坐回位子：大廳的人都在看你
   }
   // chase.js 每格叫：打烊了還沒撕，就當作有人幫你收走
   watch() { if (this.paper && this.s.phase !== 'shift') this.peel(); }

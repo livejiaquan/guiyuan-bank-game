@@ -1,5 +1,5 @@
 // 下班日報上的字：哪些事放哪一段、怎麼合併成一句。純邏輯，不碰畫面，Node 可以直接測（tools/ending-test.mjs）。
-// 順序參考 Papers, Please 的一天結算（先講今天做了什麼，再講欠了什麼）和《手搖飲》那類經營遊戲的日結：好事先講，出包後講。
+// 做法參考 Papers, Please 的一天結算畫面（數字、當天的事、家人的狀況放在同一張）：我們把「家人」換成「今天對你好的人」，每班固定一格。
 import { fmtClock } from '../game/ledger.js';
 import { helpTag, niceWeight, aboutYou } from '../game/endings.js';
 import { TODAY } from '../game/today.js';
