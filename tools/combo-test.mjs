@@ -56,12 +56,22 @@ const HELPERS = () => {
     },
     logs(re) { return this.s.ledger.timeline.filter((e) => re.test(e.kind)).map((e) => e.text); },
     out(n) { return this.s.absurd.history.filter((h) => h.name === n).map((h) => h.outcome).join(); },
+    // 叫得到下一位嗎。叫到的那位可能剛好被槍聲嚇跑：再叫下一位。叫不到就把當時的樣子一起回報
+    async callNext(not = null) {
+      const s = this.s, p = s.police, ok = () => !!s.svc?.arrived && s.svc.customer !== not; let next = false; const log = [];
+      for (let i = 0; i < 4 && !next; i++) {
+        if (s.away) this.P.pos.set(0, 0, 1.05); // 奧客翻進櫃檯會把你推離座位（rage.js）：跟玩家一樣先走回來，不在座位按不到叫號
+        if (!s.svc) this.P.onAction('quick:call'); next = await this.until(() => ok() || !s.svc, 30) && ok(); if (next) break;
+        log.push({ 窗口: s.svc && [s.svc.customer.number, s.svc.customer.state, s.svc.customer.path.length], 階段: s.phase, 離開座位: s.away && [this.P.pos.x, this.P.pos.z].map((v) => +v.toFixed(2)), 奧客: s.ledger.timeline.filter((e) => /^rage/.test(e.kind)).map((e) => e.text).slice(-3), 字條: !!s.note?.name, 警察: [p.chasing, p.job?.type, p.officers.length, !!s.bail], 戲: s.sceneplay?.def?.id, 大廳: s.crowd.list.map((c) => c.number + c.state).join(' ') }); await this.adv(3);
+      }
+      return [next, next ? null : log];
+    },
     // 事件清乾淨了、還能叫下一位
     async after(n) {
       const s = this.s; this.A.cops.state = 'idle'; this.A.cops.t = 1e9; // 這裡只看事件收場，不讓報警的員警來打斷
       const gone = await this.until(() => { this.A.cops.state = 'idle'; return !this.E(n); }, 90);
-      let next = false; for (let i = 0; i < 4 && !next; i++) { if (!s.svc) this.P.onAction('quick:call'); next = await this.until(() => !!s.svc?.arrived || !s.svc, 30) && !!s.svc?.arrived; if (!next) await this.adv(3); } // 叫到的那位可能剛好被槍聲嚇跑：再叫下一位
-      return { out: this.out(n), gone, next, phase: s.phase, ...(this.killLog?.length > 1 && { shots: this.killLog }) };
+      const [next, stuck] = await this.callNext();
+      return { out: this.out(n), gone, next, ...(stuck && { stuck }), phase: s.phase, ...(this.killLog?.length > 1 && { shots: this.killLog }) };
     },
     good(r) { return r.out === 'dead' && r.gone && r.next && r.phase === 'shift'; },
     // 大廳裡的人換成一般客人、站到指定的位置
@@ -255,8 +265,8 @@ group('boba', '珍奶工程師', async (page, check) => {
     let e = await call(); const c = e.engC, dead = await T.kill(c), log0 = T.logs(/wp_kill/); T.g.advance(3, 0.05); const body = T.A.corpses.some((k) => k.p === c.person); T.A.callGuard(true);
     const carted = await T.until(() => { T.A.cops.state = 'idle'; return T.A.corpses.length === 0 && !T.A.job; }, 90);
     out.kill = { dead, body, carted, log0, actors: T.s.absurd.actors.size, ended: await T.until(() => { T.A.cops.state = 'idle'; return !!T.out('boba'); }, 120), out: T.out('boba'), log: T.logs(/absurd_boba/), ...(await T.after('boba')) };
-    e = await call(); const h = e.engC; T.P.pos.set(h.pos.x + 0.8, 0, h.pos.z + 0.8); const ch = h.person.getHeadPosition(new T.V()); ch.y -= 0.4; T.fire(ch, 'pistol'); T.W.debug('equip', null); T.P.pos.set(0, 0, 1.05);
-    out.hurt = { hp: h.wpHp, dead: !!h.dead, left: await T.until(() => !e.eng, 40), ...(await T.after('boba')) };
+    e = await call(); const h = e.engC, shots = []; for (let i = 0; i < 4 && h.wpHp === undefined; i++) { T.P.pos.set(h.pos.x + 0.8, 0, h.pos.z + 0.8); const ch = h.person.getHeadPosition(new T.V()); ch.y -= 0.4; T.fire(ch, 'pistol'); shots.push(T.shot()); if (h.wpHp === undefined) await T.adv(0.6); } /* 他在走路，路過的人可能替他擋下來：沒打到他就再瞄一次 */ T.W.debug('equip', null); T.P.pos.set(0, 0, 1.05);
+    out.hurt = { hp: h.wpHp, shots, dead: !!h.dead, left: await T.until(() => !e.eng, 40), ...(await T.after('boba')) };
     return out;
   });
   check('工程師被打死：有屍體、警衛收得走、機器噴到珍珠用完就收場', r.kill.dead && r.kill.body && r.kill.carted && r.kill.actors === 0 && r.kill.ended && r.kill.out === 'dry' && r.kill.gone && r.kill.next && /工程師服務提前終止/.test(r.kill.log.join()), r.kill);
@@ -295,8 +305,8 @@ group('rally', '對打 × 武器', async (page, check) => {
     for (const st of ['returned', 'reach', 'hold', 'windup']) {
       c = await start(); step(() => T.C.seq?.rally >= 1 && T.C.seq.stage === st, 6, () => { T.W.debug('ready'); if (span() === '接！') T.P.onAction('throw'); });
       const at = T.C.seq?.stage; T.A.hit({ kind: 'customer', customer: c, person: c.person }, { weapon: 'pistol', zone: 'head', dir: new T.V(0, 0, -1), at: c.person.getHeadPosition(new T.V()), dmg: 2, power: 1.3 });
-      const left = T.C.acts.length; T.g.advance(3, 1 / 60); T.A.cops.state = 'idle'; T.P.onAction('quick:call'); const next = await T.until(() => T.s.svc?.arrived && T.s.svc.customer !== c, 30);
-      out.cut[st] = { at, dead: !!c.dead, left, acts: T.C.acts.filter((q) => q.c === c).length, label: span(), cue: document.getElementById('catchCue')?.style.display, log: T.logs(/^catch_back$/).filter((x) => x.includes(T.s.react.nameOf(c))), next }; // 只看他的：轟回去的印章還在飛，後面的人可能接住、另外記一筆
+      const left = T.C.acts.length; T.g.advance(3, 1 / 60); T.A.cops.state = 'idle'; const [next, stuck] = await T.callNext(c);
+      out.cut[st] = { at, dead: !!c.dead, left, acts: T.C.acts.filter((q) => q.c === c).length, label: span(), cue: document.getElementById('catchCue')?.style.display, log: T.logs(/^catch_back$/).filter((x) => x.includes(T.s.react.nameOf(c))), next, ...(stuck && { stuck }) }; // 只看他的：轟回去的印章還在飛，後面的人可能接住、另外記一筆
     }
     return out;
   });
