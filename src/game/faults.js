@@ -1,5 +1,6 @@
 // 單子和證件會出的問題。電腦只給資料、不講結論：拿起來看、跟螢幕對一對，自己決定核准或退件（參考 Papers, Please）。
-// 第一次遇到會教一遍（taught），之後不圈答案。看不出來照樣辦得完，過幾分鐘他會回來找你。
+// 蓋章以前什麼都不講；選了章才講對錯，把不對的地方圈起來。看不出來照樣辦得完，過幾分鐘他會回來找你。
+// 一位最多錯一個地方（Papers, Please 的做法：錯越多反而越好認），而且只看得到的地方錯：照片、期限、出生年、戶名、金額、日期。
 // 證件上的字都是編的。TODO(待真櫃員校對)：哪一種塗改可以請客人蓋章更正、哪一種要整張重寫；這裡一律請他重寫。
 import { TODAY } from './today.js';
 
@@ -11,21 +12,25 @@ export const FORM = [
   { id: 'white', sum: true, wrong: '單子的金額貼了修正帶，改成 {x}' },
   { id: 'sum', sum: true, wrong: '單子的金額寫成 {x}，跟他要辦的不一樣' },
   { id: 'date', wrong: '單子的日期寫成 {x}' },
+  { id: 'someone', wrong: '單子的戶名是「{x}」，跟證件不是同一個人', who: true },
 ];
 // own：上面寫的是他自己的名字，只是那張東西不能當證件
 export const CARD = [
   { id: 'market', wrong: '拿超市會員卡當證件', own: true },
-  { id: 'other', wrong: '拿別人的身分證來辦，上面是「陳阿財」' },
+  { id: 'other', wrong: '拿別人的身分證來辦，上面是「{x}」' },
   { id: 'pet', wrong: '拿寵物登記證當證件，照片是一隻狗' },
   { id: 'drawn', wrong: '拿原子筆畫的身分證來辦', own: true },
   { id: 'gym', wrong: '拿健身房會員卡當證件', own: true },
-  { id: 'school', wrong: '拿民國 78 年的學生證當證件', own: true },
+  { id: 'school', wrong: '拿小學的學生證當證件', own: true },
+  { id: 'photo', wrong: '證件上的照片是別人', own: true },
+  { id: 'expired', wrong: '證件過期了，期限只到 {x}' },
+  { id: 'year', wrong: '證件上的出生年是民國 {x} 年，跟本人差太多' },
 ];
 
 // 一種用完才會再出現，再上一班接著排，所以連玩幾班都不一樣。seen：這一班出過的，不再出
 const bag = { form: [], card: [] }, LIST = { form: FORM, card: CARD };
-export function deal(kind, sum = false, seen = new Set()) {
-  const fits = (f) => (sum || !f.sum) && !seen.has(f.id);
+export function deal(kind, sum = false, seen = new Set(), id = true) {
+  const fits = (f) => (sum || !f.sum) && (id || !f.who) && !seen.has(f.id);
   if (!bag[kind].some(fits)) bag[kind].push(...LIST[kind].filter((f) => !bag[kind].includes(f)).sort(() => Math.random() - 0.5));
   const i = bag[kind].findIndex(fits); if (i < 0) return null; // 這一班都出過了
   const [f] = bag[kind].splice(i, 1); seen.add(f.id);
@@ -38,11 +43,11 @@ export const fault = (kind, id) => ({ kind, ...LIST[kind].find((f) => f.id === i
 export function trouble(run, { e, steps, verdict, vip = false, served = 1, sum = false }) {
   const plain = !verdict && !e.scene && e.kind !== 'angel', sad = /眼眶|快哭/.test(e.emo ?? '') || e.type === 'estate';
   const ok = plain && served >= 1 && !e.back && !sad && !e.sheets && (!e.protected || !!e.kind);
-  const card = ok && !vip && !e.protected && steps.includes('id'), form = ok && steps.includes('stamp');
+  const card = ok && !vip && !e.protected && !/移工/.test(e.who ?? '') && steps.includes('id'), form = ok && steps.includes('stamp');
   let f = null;
   if ((card || form) && Math.random() < (run.dull >= 2 ? 1 : 0.35)) {
     const seen = (run.troubles ??= new Set()), first = card && (!form || Math.random() < 0.45) ? 'card' : 'form';
-    f = deal(first, sum, seen) ?? (card && form ? deal(first === 'card' ? 'form' : 'card', sum, seen) : null);
+    f = deal(first, sum, seen, steps.includes('id')) ?? (card && form ? deal(first === 'card' ? 'form' : 'card', sum, seen, steps.includes('id')) : null);
   }
   run.dull = plain && !f ? (run.dull ?? 0) + 1 : 0;
   return f;
@@ -51,7 +56,7 @@ export function trouble(run, { e, steps, verdict, vip = false, served = 1, sum =
 const roc = TODAY.roc.split('/'), OLD = `${roc[0] - 10}/${roc[1]}/${roc[2]}`;
 export const oldDate = OLD;
 
-// 教過了沒：form、card、scam 各教一次
+// 教過了沒：look（怎麼比對）只教一次
 const KEY = 'guiyuan.taught', read = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } };
 let known = null;
 export const taught = (kind) => !!(known ??= read())[kind];

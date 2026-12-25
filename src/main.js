@@ -204,6 +204,7 @@ function frame() {
     zoom(dt);
   }
   audio.update?.(dt);
+  shift?.beforeRender?.(renderer);
   renderer.render(scene, camera);
   shift?.afterRender?.(renderer);
   requestAnimationFrame(frame);

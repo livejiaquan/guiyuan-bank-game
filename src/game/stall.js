@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import '../scene-play/scene.css';
 import { Choices } from '../scene-play/choices.js';
+export { Halt } from './halt.js';
 
 const WAIT = 10, TURNS = [[0, 2], [1]];
 // [泡泡上的字, 講出口的話, 錄音, 秒數, 會把人趕走]

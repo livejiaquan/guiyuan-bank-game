@@ -29,6 +29,7 @@ export class DeskFeel {
     // 鈔票：模型和數字板整頁共用一份，換班不重做
     this.notes = cm.userData.notes ??= this.#makeNotes(cm);
     for (const n of this.notes) n.visible = false;
+    if (cm.userData.ledCanvas) this.#led('0'); // 上一班抓到的「偽鈔?」不要留到這一班
   }
 
   get calm() { return !!this.s.player.calm?.(); }
@@ -101,7 +102,7 @@ export class DeskFeel {
 
   #led(text, fg = '#52ffb8') {
     const led = this.cm.userData.led; if (!led) return;
-    let c = this.cm.userData.ledCanvas;
+    let c = this.cm.userData.ledCanvas; this.cm.userData.ledText = text;
     if (!c) {
       c = this.cm.userData.ledCanvas = Object.assign(document.createElement('canvas'), { width: 160, height: 56 });
       const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;

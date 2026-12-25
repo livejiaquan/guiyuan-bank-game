@@ -44,8 +44,8 @@ export class Reactions {
       }).catch((e) => console.warn('[mayhem] 載入失敗，維持簡單版', e));
     }
     // 奧客的怒氣、你先開口、日常的好人：一樣延後載入
-    this.rage = this.greet = this.daily = this.stall = null;
-    grab(() => Promise.all([import('./rage.js'), import('./greet.js'), import('./daily.js'), import('./stall.js')])).then(([a, b, d, w]) => { if (shift.projectiles.latest !== this) return; this.rage = new a.Rage(this); this.greet = new b.Greet(this); this.daily = new d.Daily(this); this.stall = new w.Stall(this); });
+    this.rage = this.greet = this.daily = this.stall = this.halt = null;
+    grab(() => Promise.all([import('./rage.js'), import('./greet.js'), import('./daily.js'), import('./stall.js')])).then(([a, b, d, w]) => { if (shift.projectiles.latest !== this) return; this.rage = new a.Rage(this); this.greet = new b.Greet(this); this.daily = new d.Daily(this); this.stall = new w.Stall(this); this.halt = new w.Halt(this); });
     // 大家看到你手上拿著武器（notice.js）
     this.notice = null;
     grab(() => import('./notice.js')).then((m) => { if (shift.projectiles.latest === this) this.notice = new m.Notice(this); });
@@ -53,7 +53,7 @@ export class Reactions {
   }
 
   reset() {
-    this.rage?.clear(); this.greet?.end(); this.stall?.end(); this.daily?.clear(); this.notice?.clear();
+    this.rage?.clear(); this.greet?.end(); this.stall?.end(); this.halt?.end(); this.daily?.clear(); this.notice?.clear();
     this.stage.reset();
     this.time = 0; this.presses = []; this.spamCd = 0;
     this.lobbyTick = 0; this.lobbyCd = 2;
@@ -126,7 +126,7 @@ export class Reactions {
     if (this.spamCd > 0) this.spamCd -= dt;
     if (this.informCd > 0) this.informCd -= dt;
     this.stage.tick(dt, this.s.camera.position);
-    this.rage?.tick(dt); this.greet?.tick(dt); this.stall?.tick(dt); this.daily?.tick(dt); this.notice?.tick(dt);
+    this.rage?.tick(dt); this.greet?.tick(dt); this.stall?.tick(dt); this.halt?.tick(dt); this.daily?.tick(dt); this.notice?.tick(dt);
     if (this.s.phase !== 'shift' && this.s.phase !== 'closing') return;
     this.#tickAway(dt);
     this.#tickInformer(dt);
@@ -1021,7 +1021,7 @@ export class Reactions {
     const name = this.#name(c);
     c.person.setExpression('shocked');
     this.ledger.log('reject', `${name} ${f.wrong}，被你看出來，退回去`, { who: name });
-    this.#say(c.person, name, this.daily?.caught(c, f) ?? pickOne(f.id === 'market' ? [...CAUGHT.market, CAUGHT.supermarket[0]] : f.kind === 'card' ? CAUGHT.supermarket.slice(f.own ? 1 : 2) : /name|date/.test(f.id) ? CAUGHT.scribble.slice(1, 2) : CAUGHT.scribble));
+    this.#say(c.person, name, this.daily?.caught(c, f) ?? pickOne(f.id === 'market' ? [...CAUGHT.market, CAUGHT.supermarket[0]] : f.kind === 'card' ? CAUGHT.supermarket.slice(f.own ? 1 : 2) : f.id === 'someone' ? CAUGHT.scribble.slice(2) : /name|date/.test(f.id) ? CAUGHT.scribble.slice(1, 2) : CAUGHT.scribble));
     act(c.person, 'sigh', 'shrug');
   }
 

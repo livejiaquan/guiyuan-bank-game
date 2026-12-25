@@ -5,6 +5,8 @@
 // TODO(待真櫃員校對)：各業務的名稱和步驟順序是遊戲化簡化版。
 import { FORM, oldDate } from './faults.js';
 import { TODAY } from './today.js';
+import { typo, stranger } from './identity.js';
+export { regular, seedOf, roleSeed } from './identity.js';
 import { openingLineFor, askReplyFor } from './events.js';
 
 const LOUD = '聲音越來越大', SURE = '理直氣壯', BORED = '一臉不耐煩', RUSH = '小聲但很急', FIRM = '笑得很客氣但很堅持', COOL = '裝沒事', TEAR = '眼眶紅紅的', CRY = '快哭出來';
@@ -63,13 +65,16 @@ const pick = (arr, key) => { let h = 2166136261; for (let i = 0; i < key.length;
 export const dollars = (t) => { const m = /([\d,.]+)\s*(萬)?/.exec(t ?? ''); return m ? parseFloat(m[1].replace(/,/g, '')) * (m[2] ? 10000 : 1) : 0; };
 const comma = (n) => Math.round(n).toLocaleString('en-US');
 
+// 他嘴上講到的錢（「標會標到十萬」「基金幫我扣十萬」）：戶頭裡至少要有這麼多
+const HAN = '一二三四五六七八九';
+export const spoken = (e) => Math.max(e.kind === 'invest' ? 1e5 : 0, ...[e.open, e.mid, e.done].join('　').match(/十萬|[一二三四五六七八九]萬|[一二三四五六七八九]千/g)?.map((t) => (t === '十萬' ? 1e5 : (HAN.indexOf(t[0]) + 1) * (t[1] === '萬' ? 1e4 : 1e3))) ?? [0]);
 // 戶頭：領錢、匯款一定夠；零頭看人，同一個人每次看都一樣
 function account(c, amount, e) {
-  const n = dollars(amount), k = `${e.id}:bal`;
+  const n = Math.max(dollars(amount), spoken(e)), k = `${e.id}:bal`;
   if (c.fresh) return { balance: '－（還沒有開戶）', tag: '往來等級：新客戶', vip: false, brokeBully: false };
   if (c.broke) { const bal = pick(['NT$ 368', 'NT$ 142', 'NT$ 87', 'NT$ 520'], k); return { balance: `${bal}（含活存息 $1）`, tag: '往來等級：一般戶', vip: false, brokeBully: true, rawBal: bal }; }
   if (c.rich || e.who === '真・大戶') return { balance: `NT$ ${pick(['84,260,000', '128,500,000', '56,900,000'], k)}`, tag: '往來等級：VIP', vip: true, brokeBully: false };
-  const room = pick([1.35, 1.8, 2.6, 4.2], k), base = pick([18640, 42950, 61200, 91230, 186450], `${k}2`);
+  const room = pick([1.35, 1.8, 2.6, 4.2], k), base = pick(e.arch === 'rich' ? [386450, 742950, 1286400] : [18640, 42950, 61200, 91230, 186450], `${k}2`); // 老闆也會被你勸到「基金幫我扣十萬」
   return { balance: `NT$ ${comma(Math.max(base, n * room + (base % 7919)))}`, tag: c.tag ?? (e.cat === '關懷提問與阻詐' ? `近 30 天大額提匯：${pick([2, 3, 4], `${k}3`)} 次` : e.arch === 'grandma' ? '往來等級：定存戶' : '往來等級：一般戶'), vip: false, brokeBully: false };
 }
 
@@ -98,8 +103,6 @@ const PLAIN = new Set(['normal', 'angel', 'invest']);
 export const dressAll = (events) => events.map(dress);
 
 // ---------- 單子上寫什麼（畫在 paper.js）----------
-export const NAME = '林大明'; // 證件、存摺上印的（characters/atlas.js 那張圖）
-const WRONG = ['林太明', '林大朋', '休大明', '林大明明'];
 const DIGIT = '零壹貳參肆伍陸柒捌玖', UNIT = ['', '拾', '佰', '仟'];
 // 28400 → 貳萬捌仟肆佰圓整
 export function words(n) {
@@ -111,11 +114,12 @@ export function words(n) {
 }
 const swap = (n) => { const s = String(n), i = [...s].findIndex((ch, k) => k + 1 < s.length && ch !== s[k + 1] && (k || s[k + 1] !== '0')); return i < 0 ? n * 10 : +(s.slice(0, i) + s[i + 1] + s[i] + s.slice(i + 2)); }; // 28400 → 82400
 
-// 這位的單子寫什麼。flaw 是 faults.js 的 FORM 其中一種：國字（words）、數字（num）、戶名、日期哪一格不對
-export function paperOf({ biz, amount, flaw = null }) {
-  const n = dollars(amount), p = { biz, name: NAME, date: TODAY.roc, sum: n, words: n ? words(n) : '', num: n ? n.toLocaleString('en-US') : '', wrong: null };
+// 這位的單子寫什麼。who 是他的身分資料（identity.js）。flaw 是 faults.js 的 FORM 其中一種：國字（words）、數字（num）、戶名、日期哪一格不對
+export function paperOf({ biz, amount, flaw = null, who }) {
+  const n = dollars(amount), p = { biz, name: who.name, flaw, date: TODAY.roc, sum: n, words: n ? words(n) : '', num: n ? n.toLocaleString('en-US') : '', wrong: null };
   let x = '';
-  if (flaw === 'name') x = p.name = WRONG[Math.floor(Math.random() * WRONG.length)];
+  if (flaw === 'name') x = p.name = typo(who.name);
+  else if (flaw === 'someone') x = p.name = stranger(who).name;
   else if (flaw === 'date') x = p.date = oldDate;
   else if (flaw === 'digits') x = p.num = swap(n).toLocaleString('en-US');
   else if (flaw === 'sum') { p.sum = swap(n); p.words = words(p.sum); x = p.num = p.sum.toLocaleString('en-US'); }
@@ -126,7 +130,20 @@ export function paperOf({ biz, amount, flaw = null }) {
 }
 
 // 對手戲演完，人還在窗口：他演的那件事已經講完了，單子上不要冒出別的金額和開場白
-export const plain = (e) => ({ ...e, scene: true, open: undefined, ask: undefined, steps: ['id', 'computer', 'stamp'], roast: undefined, cas: undefined, type: undefined, biz: '臨櫃業務', amount: '', calm: false, acct: { balance: 'NT$ 1,268,400', tag: '往來等級：一般戶', vip: false, brokeBully: false } });
+// 他要辦什麼照那一段戲（SCENE）：說要領三十萬的，單子就是三十萬，要點鈔、要把錢給他。沒寫的就是一般臨櫃業務。
+// [業務, 金額, 步驟, 餘額]；end：收場那句紀錄（劇本的 log）對到的話改成別件事
+// TODO(待真櫃員校對)：大額提領要不要先約、關懷提問單哪時候填；存兒童帳戶、改通訊地址的步驟。
+const TAKE = 'id count stamp give', KEEP = 'id computer stamp';
+const SCENE = {
+  ama_300k: ['提款', '300,000', TAKE, '1,268,400', { 定期存款: ['定期存款', '300,000', KEEP, '1,268,400'] }], yu_2: ['提款', '300,000', TAKE, '1,268,400'], same_fiance: ['帳戶查詢', '', KEEP, '652,300'],
+  hao_2: ['提款', '300', TAKE, '8,412'], mule_4: ['存款', '12,000', TAKE, '3,150'], piggy: ['存款', '637', 'count stamp give', '1,205', { 八百三十七: ['存款', '837', 'count stamp give', '1,205'] }],
+  nurse_sleep: ['變更地址', '', KEEP, '86,420'], couple: ['開戶', '', KEEP, ''], dad_book: ['繼承', '', KEEP, '214,500'], first_pay: ['風險問卷', '', KEEP, '31,200'], slippers: ['風險問卷', '', KEEP, '2,105,000'], teacher_notes: ['風險問卷', '', KEEP, '1,846,000'],
+};
+export function sceneJob(id, log = '') {
+  const own = SCENE[id] ?? ['臨櫃業務', '', KEEP, '268,400'], [biz, amount, steps, bal] = Object.entries(own[4] ?? {}).find(([k]) => log.includes(k))?.[1] ?? own;
+  return { biz, amount, steps: steps.split(' '), acct: { balance: bal ? `NT$ ${bal}` : '－（還沒有開戶）', tag: bal ? '往來等級：一般戶' : '往來等級：新客戶', vip: false, brokeBully: false } };
+}
+export const plain = (e) => ({ ...e, scene: true, open: undefined, ask: undefined, roast: undefined, cas: undefined, type: undefined, calm: false, ...sceneJob(e.sceneId) });
 
 // 同一班同一類最多幾位（開戶的已經含第一次開戶的學生）
 export const LIMIT = { acct: 2, id: 2, fee: 1, coin: 2, estate: 1, care: 4 };

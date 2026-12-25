@@ -60,10 +60,10 @@ export function lookOf({ name = '', persona = '', look = {} }) {
   if (out.female !== undefined && !['grandma', 'auntie', 'uncle'].includes(arch)) out.build = out.female ? 'f' : 'm';
   return { ...out, ...own };
 }
-const eventFor = (s, npc) => {
+const eventFor = (s, npc, sceneId) => {
   const arch = npc.look?.arch ?? 'uncle', pool = s.deck.events.filter((e) => e.arch === arch && !e.protected && e.cat !== '關懷提問與阻詐');
   const e = pool[Math.floor(Math.random() * pool.length)] ?? s.deck.events.find((x) => !x.protected);
-  return { ...e, arch, who: '', look: lookOf(npc), ...(npc.safe && { protected: true }) }; // safe：長輩、帶小孩的，武器打不到、警察不找
+  return { ...e, arch, who: '', npc: npc.name, sceneId, seed: s.deck.book?.roleSeed(npc.name), look: lookOf(npc), ...(npc.safe && { protected: true }) }; // safe：長輩、帶小孩的，武器打不到、警察不找
 };
 
 // 對手是同事（with）：請他走到你旁邊。回 null 表示現在不行
@@ -115,7 +115,7 @@ export function callTrainee(s, k, def, place) {
 export function cast(s, k, def, who) {
   if (who) return who.person ? who : s.crowd.list.find((c) => c.person === who) ?? { person: who };
   if (s.svc) k.endService({});
-  const c = s.crowd.arrive(eventFor(s, def.cast.npc));
+  const c = s.crowd.arrive(eventFor(s, def.cast.npc, def.id));
   if (c.seat) { c.seat.taken = null; c.seat = null; }
   c.path = []; c.onArrive = null; c.state = 'waiting';
   const keep = c.number; c.number = -1; // 插隊到最前面

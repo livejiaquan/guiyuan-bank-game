@@ -296,7 +296,7 @@ export class ScenePlay {
       if (out.startsWith('back') && !c.staff) s.react.rage?.promise(c, this.name);
       if (war && s.react.rage) { if (svc?.customer === c) this.k.endService({ angry, stay: true }); this.war = true; }
       else if (inside && !go && c.goTo) { this.home2 = true; if (svc) { svc.patience = 1; svc.warned = 0; } } // 衝進來過、談好了：走回窗口外面
-      else if (svc?.customer === c) { if (go) { this.k.endService({ angry, stay: back }); if (back) s.crowd.requeue(c); } else { svc.patience = 1; svc.warned = 0; } } else if (go && c.state === 'visitor') s.crowd.leave(c, { angry });
+      else if (svc?.customer === c) { if (go) { this.k.endService({ angry, stay: back }); if (back) s.crowd.requeue(c); } else { svc.patience = 1; svc.warned = 0; s.afterScene(this.def.id, end.log); } } else if (go && c.state === 'visitor') s.crowd.leave(c, { angry });
     }
     this.#calm(); this.#close(out); this.#resume();
     if (this.war) s.react.rage.war(c, this.name);

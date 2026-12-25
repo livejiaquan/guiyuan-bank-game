@@ -20,7 +20,7 @@ import { SOUND_NAMES } from '../audio/sfx.js';
 import { Peipei, Talk } from './peipei.js';
 import { Walker } from './walk.js';
 import { Lunch } from './lunch.js';
-import { makeTicket, makeStampProp, makePassbook, makeIdCard, makeForm, makeCash, makeCoin, makeStampMark, makeDmFlyer, makeBentoBox } from './props.js';
+import { ticketFrom, makeTicket, makeStampProp, makePassbook, makeIdCard, makeForm, makeCash, makeCoin, makeStampMark, makeDmFlyer, makeBentoBox } from './props.js';
 import { routeTo } from '../scene/nav.js';
 import { grab } from '../load.js';
 import { foresee, stockOpening } from '../audio/stock.js';
@@ -39,6 +39,9 @@ const START = 14 * 60, CLOSE = 15 * 60 + 30;
 
 const SEC_PER_MIN = 6.6; // 90 遊戲分鐘 ≈ 10 分鐘
 const REACH = 2.5;
+// 收走的單子、證件、印章：形狀也還給顯示卡，不然一班幾十張一直疊上去。共用的（keep，documents.js）留著；萬一之後又拿出來用，three.js 會自己再傳一次
+const scrap = (m) => m.traverse((o) => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); });
+const outOf = (svc) => (/匯/.test(bizOf(svc.event)) ? '匯出去' : '領出去'); // 錢是怎麼出去的：匯款、還是他自己領走
 const hasWarning = (svc) => svc.event.cat === '關懷提問與阻詐' || svc.flaw; // 查出來有紅字的
 const LOBBY_VIEW = new THREE.Vector3(0, 1.0, -4.6); // 坐在位子上平常看出去的地方
 
@@ -119,6 +122,7 @@ export class Shift {
     this.desk = new DeskFeel(this); // 蓋章、點鈔、丟東西的準星
     this.react = new Reactions(this, kit);
     this.police = new Police(this, this.react, kit); // 巡簽、報案、警民連線、阻詐護鈔
+    ticketFrom(() => [this.crowd.nextNumber, this.crowd.waiting.length]); // 號碼牌上印的：下一張幾號、前面還有幾個人
     this.projectiles.onHit = (p, t, dir) => this.#onHit(p, t, dir);
     this.eyes = new Eyes(this); // 鏡頭什麼時候帶到誰臉上（eyes.js）
     this.player.onAction = (a, key) => this.#onAction(a, key);
@@ -373,6 +377,7 @@ export class Shift {
     this.#tickArrivals(dt);
     this.#tickHold(t); this.desk.tick(dt);
     if (this.look) this.deck.paper.tickHold(this, dt); // 拿起來看的單子
+    if (this.deck.paper) (this.choose ??= new this.deck.paper.Choose(this, (id) => { this.hover = { id, obj: id === 'stamp' ? this.branch.anchors.stamp : this.branch.anchors.rejectStamp }; this.#use(); })).tick(); // 兩顆章上面的牌子
     this.#hover(); if (this.hover) { this.lastHover = this.hover; this.missT = 0; } else this.missT = (this.missT ?? 1) + dt;
     if (this.svc?.arrived) this.svc.hereT = (this.svc.hereT ?? 0) + dt;
     this.eyes.tick(dt);
@@ -435,11 +440,13 @@ export class Shift {
     const acct = accountInfoFor(c.event, c.number);
     // 單子或證件有沒有問題（faults.js）
     const fault = c.event === RUSHER_EVENT ? null : this.deck.paper?.trouble(this, { e: c.event, steps, verdict, vip: acct.vip, served: this.s.served, sum: !!amountOf(c.event) }) ?? null;
+    const who = this.deck.paper?.identify(c, this) ?? null; if (who) this.ledger.names[whoIs(c)] = who.name; // 這位是誰（identity.js）：證件、單子、螢幕、日報都用這一份
     this.svc = {
-      customer: c, event: c.event, steps, stepIndex: 0, patience: 1, arrived: false, items: {}, warned: 0,
+      customer: c, event: c.event, who, docs: null, steps, stepIndex: 0, patience: 1, arrived: false, items: {}, warned: 0,
       scamPhone: c.event.protected && c.event.cat === '關懷提問與阻詐', phoneSmashed: false,
       acct, fault, flaw: fault?.kind ?? null, flawState: fault ? 'hidden' : 'none', dmPushed: false, verdict, paper: null, sheets: c.event.sheets ?? 1,
     };
+    this.#papers(this.svc);
     c.onAtWindow = () => this.#customerArrived();
     this.hud.task(this.svc);
     foresee(this, c, EMO_GROUP[c.event.emo] ?? 'cust_angry');
@@ -453,9 +460,8 @@ export class Shift {
     svc.patienceMax = (PATIENCE[e.emo] ?? 50) * (this.minutes > 15 * 60 ? 0.8 : 1) * (this.s.chill ? 1.6 : 1) * (e.calm ? 1.6 : 1);
     c.person.setExpression(EMO_FACE[e.emo] ?? 'neutral');
     c.person.setAction(svc.scamPhone ? 'phone' : 'idle');
-    svc.paper = this.deck.paper && this.deck.book ? this.deck.book.paperOf({ biz: bizOf(e), amount: amountOf(e), flaw: svc.flaw === 'form' ? svc.fault.id : null }) : null;
-    if (svc.fault) svc.fault.wrong = svc.paper?.wrong ?? svc.fault.wrong; // 事件簿、回來找你的時候都講這一句
-    if (svc.verdict?.id === 'scam' && this.deck.paper?.taught('scam')) svc.labels = { phone: '你決定' };
+    if (svc.docs?.who !== svc.who || svc.docs?.biz !== bizOf(e)) this.#papers(svc);
+    if (svc.verdict?.id === 'scam') svc.labels = { phone: '你決定' }; // 兩個選項在 halt.js
     this.#placeItems();
     if (/零錢|硬幣/.test(bizOf(e))) svc.items.coinbag = this.#placeOwned('coinbag'); // 換零錢的人會拎一袋硬幣來
     this.hud.task(svc);
@@ -479,7 +485,7 @@ export class Shift {
     } else opening();
     this.#monitor([
       `${whoIs(c)}　${bizOf(e)}${amountOf(e) ? '・' + amountOf(e) : ''}`,
-      ...(svc.paper ? [`戶名：${this.deck.book.NAME}`] : []),
+      ...this.#owner(svc),
       `存款餘額：${svc.acct.balance}`,
       svc.acct.tag,
       `今日協銷業績：${this.s.perf} / 3`,
@@ -516,20 +522,46 @@ export class Shift {
     this.gift = null;
   }
 
+  // 這位的單子和證件寫什麼（casebook.js 的 paperOf、documents.js 的 cardOf）。叫到號就先配好，照片在他走過來的路上拍（beforeRender）
+  #papers(svc) {
+    const F = this.deck.paper, c = svc.customer, e = svc.event, biz = bizOf(e); svc.paper = null; svc.docs = null; if (!F || !this.deck.book || !svc.who) return;
+    svc.paper = this.deck.book.paperOf({ biz, amount: amountOf(e), flaw: svc.flaw === 'form' ? svc.fault.id : null, who: svc.who });
+    const card = F.cardOf(svc.who, c.person, c.born, svc.fault);
+    svc.docs = { who: svc.who, biz, card, nhi: /開戶|變更/.test(biz) && !svc.who.foreign ? F.cardOf(svc.who, c.person, c.born) : null, shot: false, onDesk: false, ring: false }; // TODO(待真櫃員校對)：開戶、變更資料的第二張證件收哪幾種
+    if (svc.fault) svc.fault.wrong = card.wrong ?? svc.paper.wrong ?? svc.fault.wrong; // 事件簿、回來找你的時候都講這一句
+  }
+  #owner(svc) { const w = svc.who; return w && svc.paper ? [`戶名：${w.name}　${w.birth} 生`] : []; } // 螢幕上的是銀行留的資料，永遠是對的
   #form(svc) { const m = makeForm(); if (svc.paper) this.deck.paper.fillForm(m, svc.paper); return m; }
-  #card(svc) { const m = makeIdCard(); if (svc.flaw === 'card') this.deck.paper.fillCard(m, svc.fault.id); return m; }
+  #card(svc, nhi = false) {
+    const m = makeIdCard(), F = this.deck.paper, d = svc.docs; if (!d) return m;
+    if (d.card.photo && !d.shot) F.sketch(d.card.photo.look ?? {}); // 照片還沒拍好：先放剪影，拍好會換掉
+    nhi ? F.fillNhi(m, d.nhi) : F.fillCard(m, d.card); d.onDesk = true; return m;
+  }
+  #book(svc, open = false) { const m = makePassbook({ open }); if (svc?.who && this.deck.paper) { this.deck.paper.paintBook(svc.who, svc.acct.balance, svc.event.who); this.deck.paper.fillBook(m, open); } return m; }
+  // 畫面畫出來之前：這位的證件照還沒拍就拍一張（portrait.js）
+  beforeRender(renderer) { if (this.svc?.docs && !this.svc.docs.shot) this.deck.paper.develop(this, renderer); }
 
-  // 把單子和證件拿起來並排看（inspect.js）。哪裡不對自己看；第一次遇到這一種才告訴你答案
+  // 對手戲演完、人還在窗口：接著辦他要辦的那件事（casebook.js 的 SCENE），單子、步驟、桌上的東西一起換
+  afterScene(id, log) {
+    const svc = this.svc, job = svc && this.deck.book?.sceneJob(id, log); if (!job || (job.biz === bizOf(svc.event) && job.amount === amountOf(svc.event))) return;
+    svc.event = { ...svc.event, ...job }; svc.steps = [...job.steps]; svc.stepIndex = 0; svc.acct = job.acct; svc.looked = false;
+    this.#clearItems(); svc.items = {}; this.#papers(svc); this.#placeItems(); this.hud.task(svc);
+    this.#monitor([`${whoIs(svc.customer)}　${job.biz}${job.amount ? '・' + job.amount : ''}`, ...this.#owner(svc), `存款餘額：${svc.acct.balance}`, svc.acct.tag]);
+  }
+
+  // 把單子和證件拿起來看（inspect.js）。哪裡不對自己看：蓋章以前什麼都不講，第一次只教要比哪幾個地方
   #look(svc) {
     this.audio.play('paper'); this.player.playHands('grab');
     const F = this.deck.paper; if (!svc?.paper) return this.hud.toast('先拿印章（點鈔機旁邊）');
     F.hold(this, svc); svc.looked = true;
-    if (!svc.flaw || svc.flawState !== 'hidden' || F.taught(svc.flaw)) return;
-    this.afterTimers.push({ t: 1.6, fn: () => {
-      if (this.svc !== svc || svc.flawState !== 'hidden') return;
-      F.teach(svc.flaw); svc.flawState = 'shown'; this.audio.play('complaint_alarm', { volume: 0.35 });
-      this.#pop('🔍 這裡不對', 'bad'); this.#monitor([`${whoIs(svc.customer)}　先別蓋核准`, svc.fault.wrong, '這種要蓋【退件章】，請他回去弄好', '下次就要自己看出來了']);
-    } });
+    if (this.step === 'stamp' && !F.taught('look')) { F.teach('look'); this.hud.toast('比一比：照片是不是他？名字、生日、金額、日期對不對？', '', 5200); }
+  }
+
+  // 蓋了章才講對錯：把單子和證件舉起來，不對的地方圈起來，寫清楚是哪裡不對
+  #tell(svc, good, text) {
+    const F = this.deck.paper; this.hud.toast(`${good ? '✓' : '✗'} ${text}`, good ? 'good' : 'bad', 4600);
+    if (!F || !svc.docs || !svc.fault) return;
+    svc.docs.ring = true; svc.fault.kind === 'card' ? F.paintCard(svc.docs.card, true) : F.paintForm(svc.paper, true); F.hold(this, svc, { mark: true, t: 2.4 });
   }
 
   // 有問題你還是辦了：當下沒事。過幾分鐘他會回來，軋帳也會被翻出來
@@ -552,11 +584,7 @@ export class Shift {
     const items = deskItemsFor(svc.steps);
     const offs = { form: [0, 0, 0], idcard: [-0.2, 0.004, -0.05], passbook: [0.22, 0.006, -0.05], cash: [-0.36, 0, 0.02] };
     for (const it of items) {
-      const m = it === 'idcard'
-        ? this.#card(svc)
-        : it === 'form'
-          ? this.#form(svc)
-          : { passbook: makePassbook, cash: makeCash }[it]();
+      const m = { idcard: () => this.#card(svc), form: () => this.#form(svc), passbook: () => this.#book(svc, true), cash: makeCash }[it]();
       const o = offs[it];
       m.position.set(base.x + o[0], base.y + o[1], base.z + o[2]);
       m.rotation.y = (Math.random() - 0.5) * 0.3;
@@ -572,6 +600,10 @@ export class Shift {
       this.dynamic.push(m);
       svc.items[it] = m;
     }
+    if (items.includes('idcard') && svc.docs?.nhi) { // 開戶、改資料的多帶一張健保卡：跟身分證同一個人
+      const m = this.#card(svc, true); m.position.set(base.x - 0.2, base.y + 0.004, base.z + 0.075); m.traverse((o) => { if (o.isMesh) o.userData.interact = { id: 'idcard', label: '看證件' }; });
+      this.scene.add(m); this.dynamic.push(m); svc.items.nhi = m;
+    }
     // 要蓋章的業務：客人自己的印章和印泥也擺在單子旁邊（只是擺著，不能點）
     if (svc.steps.includes('stamp')) for (const [make, x, z] of [[makeSeal, 0.115, 0.14], [makeInkPad, 0.2, 0.15]]) {
       const m = make();
@@ -582,7 +614,7 @@ export class Shift {
   }
 
   #clearItems(list = this.dynamic) {
-    for (const m of list) this.scene.remove(m);
+    for (const m of list) { this.scene.remove(m); scrap(m); }
     if (list === this.dynamic) this.dynamic = [];
   }
 
@@ -594,7 +626,7 @@ export class Shift {
   clearDesk() { this.#clearItems(); this.#clearItems([...this.leaving]); this.leaving.clear(); }
   // 換班（main.js）：這一班放進場景的東西全部收走。「幾秒後再收」的計時器跟著這一班停了，不能靠它
   sweep() {
-    this.clearDesk();
+    this.clearDesk(); if (this.look) this.deck.paper.drop(this); this.choose?.dispose();
     this.#clearErrand(); this.#clearGift(); this.dropStaff(); this.peipei?.sweep(); this.react.rage?.habits?.dispose();
   }
 
@@ -634,7 +666,7 @@ export class Shift {
     const svc = this.svc, c = svc.customer, e = svc.event;
     if (svc.flaw) this.#missed(svc);
     if (!svc.waitPolice && e.cat === '關懷提問與阻詐' && this.police.waitingFor(svc)) { // 派出所的人在路上：錢留住了，陪他等一下
-      svc.waitPolice = true; svc.stepIndex = svc.steps.length; this.deck.paper?.teach('scam'); this.hud.task(svc); if (!this.react.stall?.start(svc)) this.police.hurry(svc); // 用幾句話留住他（stall.js），講完人就到了
+      svc.waitPolice = true; svc.stepIndex = svc.steps.length; this.hud.task(svc); if (!this.react.stall?.start(svc)) this.police.hurry(svc); // 用幾句話留住他（stall.js），講完人就到了
       c.person.setExpression('nervous'); this.#pop('✓ 錢留住了，先陪他等派出所的人', 'good'); return;
     }
     {
@@ -642,7 +674,6 @@ export class Shift {
       this.#applyFx(fx && {
         ...fx,
         accuracy: fx.accuracy > 0 ? fx.accuracy * 0.5 : fx.accuracy, // 一班辦二十位上下，加太快的話人人滿分、抓帳永遠不會發生
-        performance: 0, // 協銷只有你自己塞 DM 塞成了才算，不會辦一辦自己跳
       });
     }
     this.s.served++;
@@ -652,7 +683,7 @@ export class Shift {
     this.audio.play(svc.steps.includes('passbook') ? 'passbook_printer' : 'paper');
     if (e.cat === '關懷提問與阻詐') {
       this.s.scamsStopped++;
-      this.ledger.log('scam_stopped', `${who} 那筆${e.amount ? ' ' + e.amount : '錢'}沒有匯出去`, { who });
+      this.ledger.log('scam_stopped', `${who} 那筆${e.amount ? ' ' + e.amount : '錢'}沒有${outOf(svc)}`, { who });
     } else if (svc.verdict) this.#badOk(svc);
     this.#farewell(svc, who);
     this.#endService({});
@@ -754,7 +785,7 @@ export class Shift {
       if (svc.scamTimer <= 0 && !this.voice.busy) { svc.scamTimer = 11; this.voice.say({ group: 'scammer_phone', name: '（客人手機傳來）', at: this.#head(c), interrupt: false }); }
     }
     if (svc.waitPolice) { if (!this.police.waitingFor(svc) && !svc.walked) this.#finishProfessional(); return; } // 警察來不了（被別的事叫走）就照平常道別
-    if (!this.react.greet?.on) { svc.patience -= dt / svc.patienceMax; this.#tickWaiting(svc); } // 在等你選第一句話：不耐煩歸 greet.js 管
+    if (!this.react.greet?.on && !this.react.halt?.on) { svc.patience -= dt / svc.patienceMax; this.#tickWaiting(svc); } // 在等你選第一句話：不耐煩歸 greet.js 管
     // 珮珮姐被丟中後幫忙
     if (this.helpTimer > 0) {
       this.helpTimer -= dt; this.helpTick -= dt;
@@ -775,7 +806,7 @@ export class Shift {
   #onAction(a, key = false) {
     if (this.phase === 'ended') return;
     if (key && !this.away && this.talkKeys) return;
-    if ((this.react.greet?.on || this.react.rage?.talk?.on) && a.startsWith('quick:')) return; // 等你開口的時候，櫃檯那幾顆是灰的（scene.css）
+    if ((this.react.greet?.on || this.react.halt?.on || this.react.rage?.talk?.on) && a.startsWith('quick:')) return; // 等你開口的時候，櫃檯那幾顆是灰的（scene.css）
     if (a === 'pause' || a === 'unlocked') { this.onPause?.(); return; }
     if (a === 'primary') a = this.hand.fires ? 'throw' : 'use'; // 滑鼠左鍵：拿著武器是開火，其他時候是拿、用
     if (this.bail) return a === 'useRelease' || this.bail.tap();
@@ -802,11 +833,12 @@ export class Shift {
   }
 
   #hover(ndc, fat = false) {
-    this.hover = pickAt(this, ndc?.x, ndc?.y, fat);
+    this.hover = pickAt(this, ndc?.x, ndc?.y, fat) ?? (ndc ? null : this.choose?.near() ?? null); // 選章的時候：靠近哪一顆就對到哪一顆（choose.js）
     if (this.hover?.id === 'call' && this.away) this.hover = null; // 人不在位子上：隔著櫃檯按不到叫號
     const man = this.hover?.obj?.getHeadPosition ? this.hover.obj : null; // 對著人：「E 說話」放到下巴下面
     this.hintY = man && !this.isTouch ? Math.min(innerHeight - 190, Math.max(innerHeight / 2 + 20, belowFace(this.camera, man).chin + 8)) : 0;
-    this.hud.hint(this.hover ? this.#labelFor(this.hover) : null, 'E', this.hintY);
+    if (this.look && !this.look.mark && !this.isTouch) { this.hintY = 0; this.hud.hint('放回去', 'E'); } // 拿著單子看：標籤放到最下面，不壓在紙上
+    else this.hud.hint(this.hover ? this.#labelFor(this.hover) : null, 'E', this.hintY);
   }
 
   // 不在 3 號座位（伸手按不到桌上的東西）
@@ -843,9 +875,10 @@ export class Shift {
 
   #use() {
     const h = this.hover;
-    if (this.look && this.deck.paper.drop(this) && ['form', 'idcard', undefined].includes(h?.id) && !this.held) return this.audio.play('paper'); // 看完放回去
+    const look = this.look && !this.look.mark; if (this.look && this.deck.paper.drop(this) && look && ['form', 'idcard', 'customer', undefined].includes(h?.id) && !this.held) return this.audio.play('paper'); // 看完放回去
     if (this.absurd?.use(h)) return;
     if (!h && this.react.daily?.use()) return; // 客人請的飲料：喝掉
+    if (!h && this.choose?.ask()) return; // 準星停在兩顆章中間
     if (!h) { if (this.held) this.hud.toast(this.isTouch ? '按紅色大鍵把手上的東西丟出去' : '右鍵／F 把手上的東西丟出去'); return; }
     if (this.desk.busy) return; // 章還沒落下去、點鈔機還在跑
     this.desk.hurry();
@@ -884,11 +917,11 @@ export class Shift {
         this.player.playHands('grab');
         this.#look(svc);
         if (st !== 'id') return;
-        this.#monitor([`身分核對：${whoIs(svc.customer)}`, `戶名：${this.deck.book?.NAME ?? ''}`, `存款餘額：${svc.acct.balance}`, svc.acct.tag]);
+        this.#monitor([`身分核對：${whoIs(svc.customer)}`, ...this.#owner(svc), ...(svc.who ? [`證號：${svc.who.no}`] : []), `存款餘額：${svc.acct.balance}`, svc.acct.tag]);
         return this.#advance('看過證件了');
       case 'passbook':
         this.scene.remove(h.obj); this.dynamic = this.dynamic.filter((m) => m !== h.obj);
-        return this.#pick('passbook', makePassbook(), '存摺');
+        return this.#pick('passbook', this.#book(svc), '存摺');
       case 'passbook_printer':
         if (held !== 'passbook') { this.hud.toast('補登機：請放入存摺'); return; }
         this.audio.play('passbook_printer', { at: { x: 2.6, y: 1, z: 4 } });
@@ -903,7 +936,7 @@ export class Shift {
           const e = svc.event;
           this.#monitor([
             `${whoIs(svc.customer)}　${bizOf(e)}${amountOf(e) ? '・' + amountOf(e) : ''}`,
-            `戶名：${this.deck.book?.NAME ?? ''}`,
+            ...this.#owner(svc),
             `可用餘額：${svc.acct.balance}`,
             svc.acct.tag,
             ...(svc.verdict?.screen ?? this.deck.paper?.facts({ ...e, biz: bizOf(e) }) ?? ['帳戶狀態：正常']), // 只有資料，辦不辦你決定
@@ -1027,7 +1060,7 @@ export class Shift {
   #stampMark(held, svc, spot) {
     this.audio.play('stamp');
     if (this.svc !== svc || !svc?.items.form) return;
-    const mark = makeStampMark(held === 'reject_stamp' ? '退件' : this.step === 'stamp' ? '已核章' : '桂圓');
+    const mark = svc.mark = makeStampMark(held === 'reject_stamp' ? '退件' : this.step === 'stamp' ? '已核章' : '桂圓');
     mark.position.copy(spot); this.scene.add(mark); this.dynamic.push(mark);
   }
 
@@ -1038,6 +1071,8 @@ export class Shift {
     if (held === 'reject_stamp') return this.#handleRejectForm();
     if (svc?.verdict?.id === 'scam') return this.#paidScam(svc); // 正在被騙的那筆，你蓋了核准
     if (st === 'stamp' && svc.sheets > 1) { svc.sheets--; svc.again = true; this.#pop(`還有 ${svc.sheets} 張`, 'good'); return; } // 一次帶好幾張的：一張一張蓋
+    if (st === 'stamp' && svc.flaw) this.#tell(svc, false, `沒看出來：${svc.fault.wrong}。等一下會被退回來`);
+    else if (st === 'stamp' && svc.verdict) this.#tell(svc, false, `這筆不該辦：${svc.verdict.why}`);
     if (st === 'stamp') this.#advance('蓋好了');
     else { this.s.accuracy -= 2; this.hud.toast('蓋了一個不用蓋的章', 'bad'); }
   }
@@ -1050,13 +1085,15 @@ export class Shift {
     if (svc.flaw) {
       // 真的有問題：退件，他回去重寫／回家拿證件
       this.s.flawsCaught++;
-      this.react.caught(c, svc.fault); this.deck.paper.teach(svc.flaw); this.peipei.saw?.(); this.#pop('✓ 看得真仔細', 'good');
+      this.react.caught(c, svc.fault); this.peipei.saw?.(); this.#pop('✓ 看得真仔細', 'good'); this.#tell(svc, true, `退得對：${svc.fault.wrong}`);
       svc.flaw = null; svc.flawState = 'done'; this.#sentBack(svc);
       this.afterTimers.push({ t: 2.6, fn: () => { if (this.svc === svc) this.#endService({}); } });
       return;
     }
     // 單子沒問題卻蓋退件
-    this.react.rejectSpite(c);
+    const how = this.react.rejectSpite(c), stamp = this.step === 'stamp', mark = svc.mark; if (how === 'leave') return;
+    svc.redo = stamp; this.#tell(svc, false, stamp ? '單子沒有問題，是你蓋錯了' : '單子沒有問題，是你蓋錯了。照原來的步驟辦下去就好');
+    this.afterTimers.push({ t: 1.6, fn: () => { if (this.svc !== svc || !mark) return; this.scene.remove(mark); this.dynamic = this.dynamic.filter((m) => m !== mark); this.audio.play('paper'); } }); // 他重寫了一張
   }
 
   // 退件也是辦了一位
@@ -1064,7 +1101,7 @@ export class Shift {
 
   // 不能辦的退件（verdict.js）：講清楚、請他找對的人
   #decline(svc) {
-    if (svc.judged) return; svc.judged = true;
+    if (svc.judged) return; svc.judged = true; this.#tell(svc, true, `擋對了：${svc.verdict.why}`);
     const c = svc.customer, v = svc.verdict, who = whoIs(c), p = c.person, e = svc.event;
     this.ledger.log('declined', v.log.replace('{n}', who), { who, verdict: v.id });
     this.#applyFx({ conscience: 4, accuracy: 2 });
@@ -1082,13 +1119,20 @@ export class Shift {
 
   // 不能辦的你核准了：當下沒事，過一陣子後果找上門
   #badOk(svc) {
-    const who = whoIs(svc.customer), v = svc.verdict, amt = amountOf(svc.event), text = (t) => t.replace('{n}', who).replace('{amt}', amt ? ` ${amt}` : '錢');
+    const who = whoIs(svc.customer), v = svc.verdict, amt = amountOf(svc.event), text = (t) => t.replace('{n}', who).replace('{amt}', amt ? ` ${amt}` : '錢').replace('{out}', outOf(svc));
     this.ledger.log('bad_ok', text(v.bad), { who, verdict: v.id }); this.#applyFx({ accuracy: -14, conscience: -10 });
     const [a, b] = v.late[0], hit = () => { if (svc.sued) return; svc.sued = true; this.audio.play('phone_notify'); this.ledger.log('bad_ok_late', text(v.late[1]), { who, boss: 2 }); };
     this.ledger.later(a + Math.random() * (b - a), hit, 'bad_ok_late'); this.ledger.atAudit(() => { hit(); }); // 太晚核准的，抓帳的時候才接到電話
   }
+  // 「這筆要讓他辦嗎？」選好了（halt.js）：跟自己拿章蓋下去、拿話機打出去是同一件事
+  settle(svc, pay) {
+    if (!svc || this.svc !== svc || this.step !== 'phone') return;
+    if (this.held && this.held.kind !== 'ticket') this.#drop();
+    if (!pay) { this.hover = { id: 'phone', obj: this.branch.anchors.phone }; return void this.#use(); }
+    this.player.playHands('press'); this.audio.play('stamp'); this.#paidScam(svc);
+  }
   #paidScam(svc) {
-    const c = svc.customer; this.#badOk(svc); c.person.setAction('idle');
+    const c = svc.customer; this.#tell(svc, false, `不該讓他辦：${svc.verdict.why}`); this.#badOk(svc); c.person.setAction('idle');
     this.voice.say({ tier: 'B', group: 'cust_thanks', speaker: c.voice, person: c.person, name: whoIs(c), at: this.#head(c) });
     this.#endService({});
   }
@@ -1172,7 +1216,7 @@ export class Shift {
     if (this.desk.busy) return; // 還在跑
     const svc = this.svc, amount = svc?.event.amount || '';
     // 14:20 以後：點鈔機偶爾抓到疑似偽鈔，要先把那張挑出來
-    if (this.step === 'count' && svc && svc.fake === undefined) svc.fake = this.minutes >= 14 * 60 + 20 && Math.random() < 0.35 ? 'pending' : 'none';
+    if (this.step === 'count' && svc && svc.fake === undefined) svc.fake = this.minutes >= 14 * 60 + 20 && /存款|繳|換/.test(bizOf(svc.event)) && !/硬幣/.test(bizOf(svc.event)) && Math.random() < 0.35 ? 'pending' : 'none'; // 只有客人拿鈔票進來的業務：領錢的鈔票是銀行自己的
     const wan = parseFloat(String(amount).replace(/[^\d.]/g, '')) * (/萬/.test(amount) ? 10000 : 1); // 一疊幾張：用千元鈔算，最多一百張一把
     this.desk.count(Math.min(100, Math.max(5, Math.round((wan || 1e5) / 1000))), this.step === 'count' && svc?.fake === 'pending', () => this.#counted(svc, amount));
   }
@@ -1267,10 +1311,10 @@ export class Shift {
     if (kind === 'bento' && this.branch.anchors.bento) this.branch.anchors.bento.visible = true;
     if (kind === 'passbook' && this.svc?.items.passbook) {
       // 放回櫃檯
-      const m = makePassbook(); const b = this.branch.anchors.docSpot;
+      const m = this.#book(this.svc, true); const b = this.branch.anchors.docSpot;
       m.position.set(b.x + 0.22, b.y + 0.006, b.z - 0.05);
-      m.userData.interact = { id: 'passbook', label: '拿存摺' };
-      this.scene.add(m); this.dynamic.push(m);
+      m.traverse((o) => { o.userData.interact = { id: 'passbook', label: '拿存摺' }; });
+      this.scene.add(m); this.dynamic.push(m); this.svc.items.passbook = m;
     }
   }
 
@@ -1316,7 +1360,7 @@ export class Shift {
       const own = this.react.mayhem.meshFor(kind); if (own) return own;
       if (kind === 'stamp') return makeStampProp();
       if (kind === 'reject_stamp') return makeStampProp({ reject: true });
-      if (kind === 'passbook') return makePassbook();
+      if (kind === 'passbook') return this.#book(this.svc);
       if (kind === 'dm') return makeDmFlyer();
       if (kind === 'bento' || kind === 'lunch') return makeBentoBox({ empty: true });
       if (kind === 'coinbag') return makeCoinBag();
@@ -1350,9 +1394,9 @@ export class Shift {
   #returnOwned(svc, kind) {
     if (this.svc !== svc) return;
     if (kind === 'coinbag') { svc.items.coinbag = this.#placeOwned('coinbag'); return; }
-    const m = makePassbook(); const b = this.branch.anchors.docSpot;
+    const m = this.#book(svc, true); const b = this.branch.anchors.docSpot;
     m.position.set(b.x + 0.22, b.y + 0.006, b.z - 0.05);
-    m.userData.interact = { id: 'passbook', label: '拿存摺' };
+    m.traverse((o) => { o.userData.interact = { id: 'passbook', label: '拿存摺' }; });
     this.scene.add(m); this.dynamic.push(m); svc.items.passbook = m;
   }
 
@@ -1765,10 +1809,7 @@ export class Shift {
     const s = this.s;
     const add = (k, v) => { s[k] = THREE.MathUtils.clamp(s[k] + (v || 0), 0, 100); };
     add('boss', fx.boss); add('accuracy', fx.accuracy); add('conscience', fx.conscience);
-    if (fx.performance) {
-      s.perf += fx.performance;
-      if (this.branch.anchors.memoTex) drawMemo(this.branch.anchors.memoTex, s.perf);
-    }
+    // 協銷不從這裡加：只有你自己塞 DM 塞成了才算（#pushDm）。以前客人等不下去走人、被趕走，也會莫名其妙 +2
   }
 
   // 沒有記在事件簿、但值得拍的（點鈔機噴鈔票、拉鐵門、全行廣播）。丟到人、開槍、上銬這些 cctv.js 自己會聽
@@ -1836,20 +1877,17 @@ export class Shift {
     } else if (this.police.helping?.(svc)) { // 話機打過了：等人來，不要再叫玩家打一次
       goal = this.police.helping(svc) === 'here' ? '員警在跟他說，先等一下' : '警察在路上，先陪客人聊'; icon = '🚓'; kind = 'wait'; want = null;
       mark = this.police.helping(svc) === 'here' ? null : this.#chest(svc.customer); tgt = { pos: desk, look: this.#head(svc.customer) };
-    } else if (st === 'phone' && svc.verdict?.id === 'scam' && this.deck.paper?.taught('scam') && !held) { // 教過一次就不指了：打電話、退件、核准都做得到
-      goal = svc.scamPhone && !svc.phoneSmashed ? '電話那頭一直在催他。這筆要讓他辦嗎？' : '這筆要讓他辦嗎？印章、電話都在桌上'; icon = '🤔'; tgt = { pos: desk, look: at(a.stamp).lerp(at(a.phone ?? a.rejectStamp), 0.5), pick: [at(a.stamp), at(a.phone ?? a.rejectStamp)] };
+    } else if (st === 'phone' && svc.verdict?.id === 'scam' && !held) { // 不指哪一個：兩個選項在他旁邊（halt.js），自己去拿話機、拿章也可以
+      goal = svc.scamPhone && !svc.phoneSmashed ? '電話那頭一直在催他。這筆要讓他辦嗎？' : '這筆要讓他辦嗎？選一個'; icon = '🤔'; tgt = { pos: desk, look: this.#head(svc.customer), pick: [at(a.stamp), at(a.phone ?? a.rejectStamp)] };
     } else if (svc.scamPhone && !svc.phoneSmashed && this.police.canCall(svc) && (st === 'phone' || !svc.steps.includes('phone', svc.stepIndex))) { // 工作單走到「電話」才帶去打；便利貼、黃圈、Q 和工作單永遠指同一步
       goal = '他邊辦邊講電話，對方一直催。拿話機請派出所來'; icon = '☎️'; kind = 'alert';
       mark = a.phone ? at(a.phone) : this.#chest(svc.customer); tgt = { pos: desk, look: a.phone ? mark : this.#head(svc.customer) };
     } else if (svc.fake === 'shown' && this.fakeBill) {
       goal = '嗶！點紅色偽鈔挑出來'; icon = '🚨'; kind = 'alert';
       mark = at(this.fakeBill); tgt = { pos: desk, look: mark };
-    } else if (svc.flawState === 'shown') {
-      if (held === 'reject_stamp') { goal = '點單據蓋【退件】'; icon = '🔴'; kind = 'alert'; mark = at(svc.items.form); }
-      else { goal = '這張不能收，拿紅色【退件章】'; icon = '🚨'; kind = 'alert'; mark = at(a.rejectStamp); }
-      tgt = { pos: desk, look: mark };
     } else if (st === 'stamp') { // 每一位都一樣：看單子，再自己選章。不指哪一個
       if (held === 'stamp' || held === 'reject_stamp') { goal = '點單據，蓋章'; mark = at(svc.items.form); tgt = { pos: desk, look: mark }; }
+      else if (svc.redo) { goal = '單子沒問題，拿【核准章】再蓋一次'; mark = at(a.stamp); tgt = { pos: desk, look: mark }; } // 剛剛蓋錯了：告訴他怎麼補救
       else if (!this.s.served && !svc.verdict) { goal = '先拿起印章'; mark = at(a.stamp); tgt = { pos: desk, look: mark }; }
       else if (svc.paper && !svc.looked) { goal = '點單子，跟證件、螢幕對一對'; icon = '🔍'; mark = at(svc.items.form); tgt = { pos: desk, look: mark }; }
       else { goal = svc.verdict ? '他講的可以辦嗎？蓋核准或退件' /* 短到小手機一行放得下，廣播才有位子 */ : '都對得起來嗎？蓋核准或退件'; icon = '🤔'; tgt = { pos: desk, look: at(a.stamp).lerp(at(a.rejectStamp), 0.5), pick: [at(a.stamp), at(a.rejectStamp)] }; } // pick：[辦, 不辦]，試玩機器人選的時候用
@@ -1880,7 +1918,8 @@ export class Shift {
     { const rg = !this.police.chasing && this.react.rage?.goal(); if (rg) ({ goal, icon, kind, mark, tgt } = rg); if (this.react.greet?.on) { mark = null; if (!rg) { goal = '跟他打個招呼，或直接開始辦'; icon = '💬'; kind = 'wait'; } } if (this.look) mark = null; } // 有人衝進來了（rage.js）；拿單子起來看的時候不畫圈
     this.both = false; // 他的臉和要點的東西，一個畫面看得到
     const see = tgt?.pick ?? (mark && mark === step && st !== 'ask' && st !== 'give' ? mark : null); // pick：[位置, 位置]，幾樣東西要一起看、不指是哪一個
-    if (tgt && this.isTouch && svc?.arrived && (mark || tgt.pick)) {
+    if (this.look && this.isTouch) { if (tgt) tgt = { pos: tgt.pos, look: tgt.look, pick: tgt.pick }; } // 手機拿著證件：鏡頭歸 eyes.js 管
+    else if (tgt && this.isTouch && svc?.arrived && (mark || tgt.pick)) {
       tgt.face = this.#head(svc.customer);
       if (see && tgt.pos === desk) { tgt.frame = this.eyes.frame(see, tgt.face, `${svc.customer.number}:${st}:${held ?? ''}:${svc.fake ?? ''}:${svc.flawState ?? ''}:${tgt.pick ? 'pick' : ''}`); this.both = !!tgt.frame; }
     }
@@ -2104,6 +2143,12 @@ export class Shift {
     c.path = []; c.pos.copy(this.branch.anchors.custSpot); c.person.group.rotation.y = 0; c.targetYaw = 0;
     c.state = 'at_window'; this.#customerArrived();
   }
+  // 測試用：把窗口這位換成有某一種瑕疵的（id 空的就是沒問題），桌上的東西照著重擺
+  debugFault(kind, id) {
+    const svc = this.svc, F = this.deck.paper; if (!svc) return null;
+    svc.fault = id ? F.fault(kind, id) : null; svc.flaw = svc.fault?.kind ?? null; svc.flawState = svc.fault ? 'hidden' : 'none';
+    this.#clearItems(); svc.items = {}; this.#papers(svc); this.#placeItems(); return svc;
+  }
   debugFantasy() { const c = this.svc?.customer; if (c) this.#onHit({ kind: 'ticket' }, { kind: 'customer', person: c.person, customer: c }, new THREE.Vector3(0, 0, -1)); }
   debugOverdrive() { this.#overdrive(); }
   debugFake() { const svc = this.svc; if (!svc) return; const i = svc.steps.indexOf('count'); if (i < 0) svc.steps.splice(svc.stepIndex, 0, 'count'); else svc.stepIndex = i; svc.fake = 'shown'; this.#spawnFakeBill(); this.hud.task(svc); }
@@ -2120,13 +2165,14 @@ export class Shift {
       && (fragile === !!(x.protected || x.arch === 'grandma' || /眼眶|快哭/.test(x.emo ?? ''))) && (cat || fragile || x.cat !== '關懷提問與阻詐'));
     if (pool.length) { const x = pool[Math.floor(Math.random() * pool.length)]; e = recast ? recastDelivery(x, true) : x; }
     if (!e) return null;
+    e = this.deck.book?.regular(e, this.deck.met) ?? e;
     const c = this.crowd.arrive(e); c.path = []; c.onArrive = null; c.state = 'waiting';
     const keep = c.number; c.number = -1;
     this.tutorialPicked = true; this.react.presses = [];
     this.#callNext();
     c.number = keep; this.crowd.calledNumber = keep; this.#leds();
     if (this.svc?.customer !== c) return null;
-    this.svc.flaw = null; this.svc.flawState = 'none';
+    this.svc.fault = this.svc.flaw = this.svc.docs = null; this.svc.flawState = 'none'; // 測試叫來的先當沒問題，要有問題用 debugFault
     c.path = []; c.pos.copy(this.branch.anchors.custSpot); c.person.group.rotation.y = 0; c.targetYaw = 0;
     c.state = 'at_window'; this.#customerArrived();
     return c;

@@ -73,6 +73,8 @@ export class Daily {
   #v(c) { return c.voice === 'grandma' ? 'g' : c.voice === 'f' ? 'f' : 'm'; }
   // 同一句一班只講一次（talk/director.js）：先挑還沒講過的
   #line(set, c, speaker = c.voice) { const L = set[this.#v(c)] ?? set.m, l = this.s.director.fresh(this.s.spoken.list(L, { speaker })); return l.length ? pick(l) : null; }
+  // 單子沒問題卻被退：一定要當場開口，今天別人講過了也照講
+  #redo(c) { const L = ['我、我哪裡寫錯嗎？', '是不是我哪裡寫錯了？', '歹勢，我再寫一張。', '……對不起，我再寫一張。', '阿嬤再寫一張，你不要生氣。'].filter((t) => this.s.spoken.has(t, { speaker: c.voice })); return this.s.director.fresh(L)[0] ?? L[0]; }
   #own(text, c) { return this.s.spoken.one(text, { speaker: c.voice }); }
   #say(c, text, o = {}) { if (text) this.r.say(c.person, this.#who(c), text, { interrupt: false, ...o }); return !!text; }
   #free(c) { return c.state === 'waiting' && !c.path.length && !c.informing && !c.rage && !c.dead && !c.wronged && FREE.test(c.person.action) && !c.person._reel && !c.person._fall; }
@@ -109,7 +111,7 @@ export class Daily {
     const hurt = e.hit?.[1] ? this.#own(e.hit[1], c) : this.#line(NICE.hurt, c);
     if (r.isFragileCust(c) && by === 'throw' && (c.wronged > 1 || heavy)) { c.wronged = 2; return { say: hurt }; }
     if (c.wronged === 1) {
-      const line = by === 'rude' ? this.#line(NICE.rude, c) ?? this.#line(NICE.excuse, c) : by === 'throw' && e.hit ? this.#own(e.hit[0], c) : this.#line(NICE.excuse, c) ?? e.hit?.[0];
+      const line = by === 'reject' ? this.#redo(c) : by === 'rude' ? this.#line(NICE.rude, c) ?? this.#line(NICE.excuse, c) : by === 'throw' && e.hit ? this.#own(e.hit[0], c) : this.#line(NICE.excuse, c) ?? e.hit?.[0];
       r.later(by === 'rude' ? 0.2 : 0.7, () => { if (!this.#here(c)) return; p.setExpression(e.emo === '有點緊張' ? 'nervous' : 'polite'); this.#say(c, line, { mood: 'polite', hit: true, tier: atWindow ? 'A' : 'B' }); });
       if (by === 'throw') act(p, 'shrug', 'idle');
       r.later(3.6, () => { if (atWindow && s.svc?.customer === c) p.setAction('idle'); else this.#rest(c); });
