@@ -166,7 +166,7 @@ export class Help {
     this.r.later(40, () => { this.asked = null; });
     const [a, b] = this.#line(HELP.boss, 'coworker', 'boss'); if (!a) return false; s.bossState = 'returning'; s.bossWalker.path = []; s.boss.setAction('idle'); P.p.lookAt?.(s.boss.getHeadPosition(new THREE.Vector3())); this.r.later(3, () => P.p.lookAt?.(null));
     this.#say(a, { mood: 'polite' });
-    this.r.later(2.8, () => { s.boss.setExpression('shocked'); if (b) this.r.say(s.boss, '林襄理', b, { tier: 'A', mood: 'scared' }); });
+    this.r.later(2.8, () => { s.boss.setExpression('shocked'); if (b && !s.director.stale(b)) this.r.say(s.boss, '林襄理', b, { tier: 'A', mood: 'scared' }); });
     this.r.later(4.8, () => this.r.k.bossReturn(0));
     return this.#done('boss', `襄理往你這邊走，珮珮姐一句「${a}」把他支開`);
   }
