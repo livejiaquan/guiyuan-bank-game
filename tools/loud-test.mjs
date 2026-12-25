@@ -1,12 +1,13 @@
 // 說話聽不聽得到：每一種說話放一句真的錄音，量說話那一路和背景那一路（環境音、音樂、音效）進到壓縮器之前各多大聲，差幾 dB。
 // node tools/loud-test.mjs [vite 網址]   標準：說話比背景至少高 6 dB
 import { chromium } from 'playwright-core';
+import { fromSrc } from './from-src.mjs';
 const url = process.argv[2] ?? 'http://127.0.0.1:5391/';
 const b = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const KINDS = ['窗口客人', '叫號廣播', '襄理辦公室', '珮珮姐', '警衛', '大廳 5 公尺', '大廳 9 公尺', '大廳 13 公尺', '你自己', '對手戲悄悄話', '對手戲小聲', '對手戲平常', '對手戲大吼', '對手戲電話', '警車過場', '派出所', '大廳鼓譟時客人'];
 const out = [];
 async function one(kinds) {
-  const p = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage(); await p.goto(`${url}?shot=play&quality=low&absurd=none`);
+  const p = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage(); await fromSrc(p, url); await p.goto(`${url}?shot=play&quality=low&absurd=none`);
   await p.waitForFunction(() => window.__game?.shift?.react?.mayhem?.world?.ready && window.__game.shift.pace, null, { timeout: 90000, polling: 200 });
   out.push(...await p.evaluate(async (kinds) => {
     const g = __game, s = g.shift, a = g.audio, v = s.voice, d = s.director, w = (ms) => new Promise((r) => setTimeout(r, ms)), res = []; g.renderer.render = () => {}; await a.unlock(); await a.samplesReady; a.setListener(g.camera);

@@ -3,6 +3,7 @@
 // 員警、推車不踩過地上的人；時鐘撥回去不會重複巡簽。每組自己一頁、同時跑。
 // node tools/combo-test.mjs [url]    ONLY=robber,robwait,officers,goat,aim,coins,temple,boba,rocket,rally,clock,path,coinrun
 import { chromium } from 'playwright-core';
+import { fromSrc } from './from-src.mjs';
 const base = process.argv[2] ?? 'http://localhost:5173/', only = process.env.ONLY?.split(',');
 const t0 = Date.now(), checks = [], errors = [];
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -77,7 +78,7 @@ const group = (name, title, fn) => {
     const page = await (await browser.newContext({ viewport: { width: 420, height: 260 } })).newPage(), rows = [];
     page.on('pageerror', (e) => { if (!/Pointer Lock/.test(e.message)) errors.push(`${name}: ${e.message} ${(e.stack ?? '').split('\n')[1] ?? ''}`); });
     page.on('console', (m) => { if (m.type() === 'error' && !/favicon|Failed to load|AudioContext/.test(m.text())) errors.push(`${name}: ${m.text()}`); });
-    await page.goto(base + '?shot=play&quality=low&absurd=none', { waitUntil: 'networkidle' });
+    await fromSrc(page, base); await page.goto(base + '?shot=play&quality=low&absurd=none', { waitUntil: 'networkidle' });
     await page.waitForFunction(() => window.__game?.shift?.react?.mayhem?.weapons && window.__game.shift.absurd, null, { timeout: 90000 });
     await page.evaluate(HELPERS);
     try { await fn(page, (n, ok, info) => rows.push([n, !!ok, info])); } catch (e) { rows.push(['跑完', false, e.message.slice(0, 300)]); }
