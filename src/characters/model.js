@@ -434,6 +434,40 @@ function panel(key, rows, x0, x1, lift) {
   return geo;
 }
 
+// 貼著身體的一片：每一點自己落在衣服表面外 lift 的地方，彎腰、胖瘦都不會陷進衣服裡。at(u) 給左右兩邊的 x、y；四邊往內折，側面看不到縫
+function drape(key, rows, ys, half, lift, x = 0) {
+  if (shapes.has(key)) return shapes.get(key);
+  const cols = [[-1, 0], [-1, 1], [-0.5, 1], [0, 1], [0.5, 1], [1, 1], [1, 0]], pos = [], index = [], n = cols.length;
+  ys.forEach((y) => { const w = half(y); for (const [k, up] of cols) { const at = (typeof x === 'function' ? x(y) : x) + k * w; pos.push(at, y, surface(rows, y, at) + (up ? lift : -0.004)); } });
+  for (let j = 0; j < ys.length - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, c = a + n; index.push(a, a + 1, c + 1, a, c + 1, c); }
+  return finish(key, pos, index);
+}
+
+// 斜背的背帶：一個斜的平面切過身體，繞一整圈（右肩上面到左腰），不會一段一段斷開
+function sash(key, rows, mid, slope, width, lift) {
+  if (shapes.has(key)) return shapes.get(key);
+  const N = 28, pos = [], index = [], q = Math.hypot(1, slope) * width / 2;
+  const half = (y) => { let i = 1; while (i < rows.length - 2 && rows[i + 1][0] < y) i++; const a = rows[i], b = rows[i + 1], t = Math.min(1, Math.max(0, (y - a[0]) / (b[0] - a[0] || 1))); return [1, 2, 3].map((k) => a[k] + (b[k] - a[k]) * t); };
+  const point = (angle, off, out) => {
+    let lo = rows[1][0], hi = 0.547;
+    for (let i = 0; i < 22; i++) { const y = (lo + hi) / 2; if (mid + off + slope * half(y)[0] * Math.sin(angle) > y) lo = y; else hi = y; }
+    const y = (lo + hi) / 2, on = (h) => { const [rx, rz, z0] = half(h); return [rx * Math.sin(angle), h, z0 + rz * Math.cos(angle)]; }, a = on(y), [rx, rz, z0] = half(y), up = half(y + 0.002), dn = half(y - 0.002);
+    const f = ([r, d, c]) => (a[0] / r) ** 2 + ((a[2] - c) / d) ** 2, g = [2 * a[0] / rx ** 2, (f(up) - f(dn)) / 0.004, 2 * (a[2] - z0) / rz ** 2], len = Math.hypot(...g) || 1;
+    return a.map((v, i) => v + g[i] / len * out);
+  };
+  for (let i = 0; i <= N; i++) { const angle = i / N * Math.PI * 2; for (const [off, out] of [[-q, -0.004], [-q, lift], [q, lift], [q, -0.004]]) pos.push(...point(angle, off, out)); }
+  for (let i = 0; i < N; i++) for (let k = 0; k < 3; k++) { const a = i * 4 + k, b = a + 4; index.push(a, b, b + 1, a, b + 1, a + 1); }
+  return finish(key, pos, index);
+}
+
+function finish(key, pos, index) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+  geo.setIndex(index); geo.computeVertexNormals(); shapes.set(key, geo);
+  return geo;
+}
+
 // 平貼在衣服上的印花（貼圖集裡的一塊）
 function decal(mesh, parent, print, x, y, z, w, h, turn = 0) {
   const patch = mesh(parent, 'plane', '#ffffff', x, y, z, w, h, 1);
@@ -553,10 +587,11 @@ function addClothes(mesh, torso, look) {
     }
   }
   if (accessories.has('apron')) {
-    // 市場攤商的圍裙：胸前一片加一個大口袋
-    mesh(torso, 'rounded', '#7c2f38', 0, 0.180, z(0.18) - 0.040, 0.250, 0.560, 0.100);
-    mesh(torso, 'box', '#632630', 0, 0.060, z(0.06) + 0.016, 0.150, 0.080, 0.006);
-    for (const side of [-1, 1]) strap(mesh, torso, [side * 0.060, 0.44, z(0.44, 0.06) + 0.012], [side * 0.070, 0.535, 0.02], 0.014, 0.008, '#632630');
+    // 市場攤商的圍裙：胸前一片加一個大口袋，照每種體型貼著衣服
+    const id = `${build}-${tucked}`;
+    mesh(torso, drape(`apron-${id}`, rows, [-0.100, -0.04, 0.02, 0.08, 0.14, 0.20, 0.27, 0.34, 0.40, 0.44], (y) => (y > 0.24 ? 0.092 : 0.128), 0.022), '#7c2f38', 0, 0, 0, 1, 1, 1);
+    mesh(torso, drape(`apron-pocket-${id}`, rows, [0.020, 0.06, 0.100], () => 0.075, 0.027), '#632630', 0, 0, 0, 1, 1, 1);
+    for (const side of [-1, 1]) mesh(torso, drape(`apron-strap-${id}-${side}`, rows, [0.430, 0.46, 0.485, 0.505, 0.520, 0.534], () => 0.008, 0.014, (y) => side * (0.078 - 0.10 * Math.max(0, y - 0.43))), '#632630', 0, 0, 0, 1, 1, 1);
   }
 
   if (kind === 'guard' || kind === 'police' || kind === 'armored') {
@@ -600,16 +635,8 @@ function addClothes(mesh, torso, look) {
       strap(mesh, torso, [side * 0.128, 0.500, z(0.50, 0.128) + 0.004], [side * 0.132, 0.220, z(0.22, 0.132) + 0.006], 0.028, 0.014, '#3f3a48');
     }
   } else if (accessories.has('bag')) {
-    // 斜背包：背帶貼著身體從右肩繞到左腰
-    for (const back of [false, true]) {
-      let last = null;
-      for (let i = 0; i <= 4; i++) {
-        const x = 0.125 - i * 0.075, y = 0.525 - i * 0.108;
-        const point = [x, y, surface(rows, y, x, back) + (back ? -0.008 : 0.008)];
-        if (last) strap(mesh, torso, last, point, 0.022, 0.010, '#664b44');
-        last = point;
-      }
-    }
+    // 斜背包：背帶貼著身體從右肩繞到左腰，前後連成一圈
+    mesh(torso, sash(`sash-${build}-${tucked}`, rows, 0.355, 1.5, 0.022, 0.011), '#664b44', 0, 0, 0, 1, 1, 1);
     mesh(torso, 'rounded', '#956f58', -0.205, 0.060, 0.010, 0.090, 0.170, 0.180).rotation.z = -0.10;
     mesh(torso, 'box', '#c9a27a', -0.253, 0.080, 0.010, 0.006, 0.030, 0.040);
   }
