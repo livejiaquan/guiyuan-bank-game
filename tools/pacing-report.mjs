@@ -4,7 +4,7 @@
 //   小事：外場跑腿、巡簽、珮珮姐離座／把客人推過來、下午茶團購和外送、2 號叫號、閒聊
 // 時間是虛擬的（rAF 和 setTimeout 都換掉），跟機器快慢無關；亂數有固定種子。
 // node tools/pacing-report.mjs [url] [--runs 10] [--json 存檔] [--svg 時間軸圖] [--title 圖的標題] [--query absurd=none] [--jobs 2]
-// 一半照正常玩（calm），一半邊辦邊亂丟（wild）。
+// 一半照正常玩（calm），一半邊辦邊亂丟（wild）。整班對帳另外有 spam：每隔十幾秒把每個鍵亂按一輪。
 import fs from 'node:fs';
 import { chromium } from 'playwright-core';
 
@@ -114,6 +114,12 @@ async function play(ctx, beat, base, mode, seed, { query = '', store = null, set
             const h = c.person.getHeadPosition(new V()); P.pos.set(Math.max(-6, Math.min(6, h.x + 1)), 0, Math.min(-1.3, h.z + 2.5)); look(h); T.step(0.07); P.onAction('throw'); T.step(2);
           }
           P.pos.set(0, 0, 1.05); continue;
+        }
+        // 狂按的人：每隔十幾秒把叫號、廣播、暫停、抽屜、2 號、拿、丟全部亂按一輪，其他時間正常辦
+        if (mode === 'spam' && T.now > (T.next ??= 12) && s.phase === 'shift') {
+          T.next = T.now + 10 + Math.random() * 14;
+          for (let n = 0; n < 14; n++) { const k = ['quick:call', 'quick:call', 'quick:call', 'quick:mic', 'quick:pause', 'quick:drawer', 'quick:shove', 'use', 'throw'][Math.floor(Math.random() * 9)]; P.onAction(k); if (k === 'use') P.onAction('useRelease'); T.step(0.12); }
+          if (s.paused) P.onAction('quick:pause'); P.pos.set(0, 0, 1.05); continue;
         }
         const svc = s.svc, t = P.autoTarget;
         if (!t || (svc && !svc.arrived) || (!svc && !s.crowd.waiting.length && !s.errand)) { T.step(0.5); continue; }

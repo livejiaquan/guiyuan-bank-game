@@ -344,7 +344,7 @@ async function arrest(browser, touch) {
 
 // ---------- 整班對帳：現場發生的跟事件簿、日報一筆一筆比（shift-audit.mjs） ----------
 async function shift(browser, touch) {
-  if (touch) return; const seeds = (opt.seeds ?? 'calm:1,calm:3,calm:5,wild:2,wild:4,wild:6').split(','), todo = [...seeds], L = [];
+  if (touch) return; const seeds = (opt.seeds ?? 'calm:1,calm:3,calm:5,wild:2,wild:4,wild:6,spam:1,spam:3').split(','), todo = [...seeds], L = [];
   await Promise.all(Array.from({ length: Math.min(+(opt.jobs ?? 1), 3) }, async () => { while (todo.length) { const [m, n] = todo.shift().split(':'), r = await audit(browser, base, m, +n); L.push(r); const F = r.F;
     R.check(`整班 ${m} #${n}：現場跟事件簿、日報不一致 ${r.bad.length} 筆，被晾著走掉但有寫原因、不算客訴 ${F.excused?.length ?? 0} 筆${F.excused?.length ? `（${F.excused.join('；')}）` : ''}`, !r.bad.length && !r.errors.length, [`打到 ${F.hits?.length} 倒下 ${F.dead?.length} 走掉 ${F.left?.length} 哭 ${F.cry?.length} 警察 ${F.cops?.length} 槍 ${F.shots?.length} 客人 ${r.served} 位`, ...r.bad, ...r.errors.slice(0, 3)].join('；')); } }));
   console.log(`  整班對帳 ${L.length} 局合計：不一致 ${L.reduce((n, r) => n + r.bad.length, 0)} 筆，有寫原因、不算客訴 ${L.reduce((n, r) => n + (r.F.excused?.length ?? 0), 0)} 筆`); out.shift = L;
