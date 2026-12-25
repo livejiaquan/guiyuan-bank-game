@@ -269,7 +269,7 @@ export class Notice {
   }
   #peipei(st, dt) {
     const s = this.s, pp = s.peipei, p = st.person, g = p.group.position, free = this.#free(st) && !['scene', 'closed'].includes(pp.state) && !pp.mv.moving && !s.sceneplay?.on;
-    if (!free) { if (st.slid) { this.#stool(st, 0); p.sitHeight = undefined; } st.look = undefined; if (!st.lvl) this.people.delete(p); return; }
+    if (!free) { if (st.slid) { pp.slide = false; this.#stool(st, 0); p.sitHeight = undefined; } st.look = undefined; if (!st.lvl) this.people.delete(p); return; }
     const home = s.branch.anchors.peipeiStool ? -3 : g.x;
     if (st.lvl) {
       pp.hold = Math.max(pp.hold, 1.5); pp.flinch = Math.max(pp.flinch, 0.5);
@@ -281,7 +281,7 @@ export class Notice {
       }
       if (st.was === 2 && st.t < 1.5) return;
       if (st.step || pp.busy || (!GUN[st.kindOf] && st.d > 4)) { if (pp.busy) st.look = st.t < 1.2; return; }
-      st.step = 1; st.look = false; this.#mark(st, 'slide'); st.slid = 1;
+      st.step = 1; st.look = false; this.#mark(st, 'slide'); st.slid = 1; pp.slide = true; // 連人帶椅滑開：還算坐在位子上（peipei.js 的 home）
       p.sitHeight = 0.58; g.z = 1.25; pp.mv.yaw = Math.PI - 0.5; this.#act(st, 'sit_scroll', 'forced_smile'); st.goal = home - 0.95;
       this.#say(st, 'peipei');
       st.move ??= (q) => { // 眼睛黏在手機上，椅子一下一下往旁邊滑
@@ -295,7 +295,7 @@ export class Notice {
     // 收起來：先瞄一眼，再滑回來
     if (st.t < 1.6) { st.look = st.t > 0.6; if (p.action === 'hands_up' && st.t > 1.2) { this.#act(st, st.slid ? 'sit_scroll' : 'phone', 'bored'); } return; }
     if (st.slid && Math.abs(g.x - home) > 0.02) { pp.hold = Math.max(pp.hold, 1); st.goal = home; st.look = false; if (p.action !== 'sit_scroll') this.#act(st, 'sit_scroll', 'bored'); return; }
-    if (st.slid) { this.#stool(st, 0); g.x = home; g.z = 1.15; pp.mv.yaw = Math.PI - 0.9; }
+    if (st.slid) { pp.slide = false; this.#stool(st, 0); g.x = home; g.z = 1.15; pp.mv.yaw = Math.PI - 0.9; }
     if (p.action === st.act && pp.state !== 'serve') { p.setAction('phone'); p.setExpression('bored'); }
     st.look = undefined; this.people.delete(p);
   }

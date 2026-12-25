@@ -232,7 +232,7 @@ export class Peipei {
     };
   }
   // 人在自己的位子那一塊、沒有在走路、也沒有被對手戲借走
-  get home() { const g = this.p.group.position; return this.p.group.visible && !this.p._fall && !this.mv.path.length && !/^(scene|toilet|gone)$/.test(this.state) && Math.abs(g.x - SEAT.x) < 0.2 && g.z > 0.7 && g.z < 1.5; }
+  get home() { const g = this.p.group.position; return this.p.group.visible && !this.p._fall && !this.mv.path.length && !/^(scene|toilet|gone)$/.test(this.state) && Math.abs(g.x - SEAT.x) < (this.slide ? 1.3 : 0.2) && g.z > 0.7 && g.z < 1.5; }
   #settle(dt) { if (!this.home) { if (this.sitting) this.p.setAction('idle'); return; } const g = this.p.group.position, z = this.sitting ? STOOL.z : STOOL.z - 0.42; g.z += (z - g.z) * Math.min(1, dt * 6); }
 
   // start() 裡 ledger.reset() 之後呼叫（ledger.reset 會清掉訂閱）
