@@ -7,6 +7,8 @@ import { FORM, CARD, deal, facts } from '../src/game/faults.js';
 import { makeIdentity } from '../src/game/identity.js';
 import { PEOPLE, warmUp } from '../src/game/daily-people.js';
 import { castings } from './castings.mjs';
+import { tune } from '../src/game/mood.js';
+import { grown, guarded } from '../src/game/guarded.js';
 const book = dressAll(warmUp(JSON.parse(fs.readFileSync(new URL('../public/data/events.json', import.meta.url), 'utf8')).events)), all = [...book, ...dressAll(PEOPLE)];
 let bad = 0; const row = all.map((e) => ({ e, say: openingLineFor(e), biz: bizOf(e), amt: amountOf(e), n: dollars(amountOf(e)), acct: accountInfoFor(e, 101), steps: e.steps ?? ['ask', 'computer', 'phone'] }));
 const check = (name, wrong) => { const l = row.filter(wrong); if (l.length) bad++; console.log(`${l.length ? '✗' : '✓'} ${name}${l.length ? `　${l.length} 筆：${l.slice(0, 3).map((x) => `${x.e.id} ${x.biz} ${x.amt} 餘額 ${x.acct.balance}「${x.say.slice(0, 24)}」`).join('；')}` : ''}`); };
@@ -21,6 +23,9 @@ check('說要刷本子的，拿出來的是存摺，不用點鈔', (x) => /刷�
 check('沒帶證件的人，桌上沒有證件', (x) => /不用帶證件/.test(x.say) && x.e.core !== 'back' && has('id')(x));
 check('長輩、移工、帶小孩的不會來罵人', (x) => x.e.protected && isHot(x.e.emo));
 check('講難過的事的人不是一臉得意', (x) => /過世/.test(x.say) && /理直氣壯|客氣/.test(x.e.emo));
+{ const live = (x) => { const e = grown(x.e); return tune(e, openingLineFor(e)); }, sad = /眼眶|快哭/; // 走進來的時候的樣子（crowd.js：先換人、再照第一句話調臉色）
+  check('快哭出來的人，走進來還是快哭出來（不會變成一臉不耐煩）', (x) => sad.test(x.e.emo) && !sad.test(live(x).emo));
+  check('辦過世家人繼承、在難過的人都受保護：打不死、警察不找、不會發作', (x) => /過世/.test(x.say) && !guarded({ event: live(x) }, sad.test(live(x).emo) ? 0.7 : 0.15)); } // 0.7、0.15：reactions.js 照臉色給的脆弱程度，取最低和中間
 check('說自己不急的人不會等一下又來催', (x) => /不急|慢慢來|不趕時間/.test(x.say) && !x.e.calm && !x.e.wait && !x.e.kind);
 check('受害者自己不會說「交給車手」', (x) => /車手/.test(x.say) || ['m', 'f', 'grandma'].some((v) => /車手/.test(askReplyFor(x.e, v))));
 const said = { 28400: '貳萬捌仟肆佰圓整', 5000: '伍仟圓整', 300000: '參拾萬圓整', 2500000: '貳佰伍拾萬圓整', 860: '捌佰陸拾圓整', 30050: '參萬零伍拾圓整', 12600: '壹萬貳仟陸佰圓整', 100000: '壹拾萬圓整' }, off = Object.entries(said).filter(([n, t]) => words(+n) !== t); if (off.length) bad++; console.log(`${off.length ? '✗' : '✓'} 單子上的國字金額寫對　${off.map(([n]) => `${n} 寫成 ${words(+n)}`).join('、')}`);

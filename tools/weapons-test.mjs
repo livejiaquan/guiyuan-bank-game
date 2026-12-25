@@ -173,6 +173,14 @@ if (want('fragile')) jobs.push((async () => {
       }
       out.rows.push({ arch, fragile: s.react.isFragileCust(c), shots, confiscated, dead: !!c.dead, hp: c.wpHp ?? 2, inList: s.crowd.list.includes(c), down: s.react.mayhem.bodies.busy(c.person) });
     }
+    // 辦過世家人的繼承、在難過的人：打不死、警察不找、不會發作，走進來也不是一臉不耐煩
+    out.will = []; for (const e of s.deck.events.filter((x) => x.cas === 'will' && !x.protected && x.arch !== 'grandma').slice(0, 24)) {
+      const old = s.svc?.customer; if (old) { s.react.k.endService({}); old.pos.set(0, 0, -11.8); } const c = s.debugArch(null, { id: e.id }); if (!c) { out.will.push([e.id, '叫不到']); continue; } g.advance(1.5);
+      const why = [], face = c.person._expression, no = s.react.rage.off; if (/不耐煩|理直氣壯|越來越大/.test(c.event.emo) || /angry|furious/.test(face)) why.push(`臉色 ${c.event.emo}/${face}`);
+      s.react.rage.off = false; if (s.react.rage.can(c) || s.react.rage.add(c, 4, { by: 'idle' })) why.push('會發作'); s.react.rage.off = no;
+      c.rowdy = true; if (s.police.phone(s.svc)) why.push('警察會來找他'); c.rowdy = false;
+      for (const k of ['pistol', 'shotgun', 'knife']) { W.lockT = 0; W.debug('equip', k); T.fireAt(T.chest(c)); g.advance(0.3); W.lockT = 0; } W.debug('equip', null);
+      if (c.dead || (c.wpHp ?? 2) !== 2 || !s.crowd.list.includes(c)) why.push(`打得到 dead ${!!c.dead} hp ${c.wpHp ?? 2}`); out.will.push([e.id, why.join('、')]); }
     out.ended = A.count.ended; // 到這裡為止只對弱勢的人按過
     // 流彈：弱勢的人站在窗口，對著他後面的大廳亂轟霰彈槍（後面不是弱勢的人會倒，這是對的）
     const c = T.cust('grandma', {}); W.lockT = 0; W.debug('equip', 'shotgun');
@@ -183,6 +191,7 @@ if (want('fragile')) jobs.push((async () => {
   });
   console.log('\n[弱勢的人]');
   for (const x of r.rows) check(`${x.arch}（弱勢=${x.fragile}）被四種武器各打 4 下：沒死、沒倒、沒少血`, x.fragile && !x.dead && x.inList && x.hp === 2 && !x.down, `按了 ${x.shots} 下，被沒收 ${x.confiscated} 次`);
+  check('辦過世家人繼承的每一位：打不死、警察不找、不會發作、不是一臉不耐煩', r.will.length >= 20 && r.will.every((x) => !x[1]), `${r.will.length} 位${r.will.filter((x) => x[1]).slice(0, 4).map((x) => `　${x.join('：')}`).join('')}`);
   check('霰彈槍流彈打不到站在前面的阿嬤', !r.stray.dead && r.stray.inList && r.stray.hp === 2);
   check('阿嬤沒收之後武器收走、Tab 和滾輪都拿不出來', r.locked && r.cantCycle, `鎖 ${r.lockSec} 秒` + (r.locked ? '' : JSON.stringify(r.lockDbg)));
   check('時間到了按 Tab 拿得回來', r.backAfter);
