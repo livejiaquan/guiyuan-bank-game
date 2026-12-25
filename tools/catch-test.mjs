@@ -1,7 +1,7 @@
 // 客人接住東西丟回來（src/game/mayhem/catch.js）的檢查，約一分鐘。亂數固定種子。
 // 1. 一般模式，一段一段演：弱勢和阿嬤不接、接住的是同一個東西、站著會被打中、走開躲得掉、掉在桌上可以再撿、
 //    坐著的也會接、反應表的 throwBack 走同一套；四種後續都走得到（按鈴、繼續做事、又丟他、20 秒不理）。
-// 2. 襄理請假模式：按鈴由珮珮姐代答、他改口說要報警、沒有襄理出場；再照平常那樣亂丟 6 分鐘（同時開五班，合起來算），量接住的比例、
+// 2. 襄理請假模式：按鈴由珮珮姐代答、他改口說要報警、沒有襄理出場；再照平常那樣亂丟 6 分鐘（十班合起來算，一次開五班），量接住的比例、
 //    不連續接兩次、連七次沒人接下一個合格的一定接。
 // node tools/catch-test.mjs [baseUrl=http://localhost:5173/]　（SEED=2 換一組亂數；ONLY=chill 只跑請假模式和接住比例）
 import { chromium } from 'playwright-core';
@@ -344,15 +344,15 @@ async function chillShift(n) {
   return r;
 }
 
-// 接不接是抽籤：只丟 120 次的話，同樣的遊戲量出來會在 0.10～0.24 之間跳（標準差約 0.034），所以開五班、合起來算 600 次（標準差約 0.015）
-const [shifts] = await Promise.all([Promise.all([0, 1, 2, 3, 4].map(chillShift)), process.env.ONLY !== 'chill' && normal()]);
+// 接不接是抽籤：只丟 120 次的話，同樣的遊戲量出來會在 0.10～0.24 之間跳（標準差約 0.034），所以開十班（一次五班）合起來算。好人不接、要扣掉，實際算進去的約 620 次，標準差約 0.014；只開五班的話是 0.02，真的比例是 0.14 時，光靠運氣就有 16% 會低於 0.12，十班降到 8%
+const [shifts] = await Promise.all([Promise.all([0, 1, 2, 3, 4].map(async (i) => [await chillShift(i), await chillShift(i + 5)])).then((l) => l.flat()), process.env.ONLY !== 'chill' && normal()]);
 {
   const all = (f) => shifts.every(f), sum = (k) => shifts.reduce((a, r) => a + r.rate[k], 0), r = shifts[0], asked = sum('asked'), caught = sum('caught'), good = shifts.reduce((a, r) => a + (r.rate.why['好人'] ?? 0) + (r.rate.why['好人（窗口）'] ?? 0), 0), rate = +(caught / (asked - good)).toFixed(3); // 日常的好人照設計不接，分開算
   console.log('襄理請假', JSON.stringify(shifts, null, 1));
   check('請假：按鈴由珮珮姐代答、他改口說要報警', all((r) => r.bell.ok && r.bell.peipei.length === 1 && r.bell.threat.length === 1 && r.bell.calls === 0 && r.bell.talk.length === 1), `${r.bell.peipei[0] ?? ''}／${r.bell.threat[0] ?? ''}`);
   check('請假：襄理沒有出場', all((r) => !r.bell.bossIn && r.bell.bossSaid === 0), '');
   check('請假：再丟他才真的報警', all((r) => r.again.calls.length === 1 && /丟/.test(r.again.calls[0])), r.again.calls[0] ?? '沒報案');
-  check(`接住的比例在 ${RATE[0]}～${RATE[1]}`, all((r) => r.rate.asked >= 60) && rate >= RATE[0] && rate <= RATE[1], `五班共丟 ${sum('throws')} 次、飛到客人身上 ${asked} 次，扣掉好人 ${good} 次、接住 ${caught} 次＝${rate}（連好人一起算 ${(caught / asked).toFixed(3)}；各班 ${shifts.map((r) => r.rate.rate).join('、')}）`);
+  check(`接住的比例在 ${RATE[0]}～${RATE[1]}`, all((r) => r.rate.asked >= 60) && rate >= RATE[0] && rate <= RATE[1], `十班共丟 ${sum('throws')} 次、飛到客人身上 ${asked} 次，扣掉好人 ${good} 次、接住 ${caught} 次＝${rate}（連好人一起算 ${(caught / asked).toFixed(3)}；各班 ${shifts.map((r) => r.rate.rate).join('、')}）`);
   check('不連續接兩次', sum('twice') === 0, `${sum('twice')} 次`);
   check('連七次沒人接，下一個合格的一定接', sum('pityMiss') === 0, `保底接住 ${sum('pityHit')} 次、漏掉 ${sum('pityMiss')} 次`);
   check('請假：亂丟六分鐘還在上班、員警最多到抄資料', all((r) => r.end.phase === 'shift' && r.end.level <= 2), shifts.map((r) => `${r.end.phase}、員警第 ${r.end.level} 級`).join('；'));
