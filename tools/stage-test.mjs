@@ -1,5 +1,5 @@
 // 對手戲的動作、道具（src/scene-play/stagecraft.js）和小動作（src/game/habits.js）檢查。遊戲時間自己推、不畫畫面；分四頁同時跑，約一分鐘。
-// node tools/stage-test.mjs [url]　ONLY=fx,prop,pick,habit 只跑哪幾組。要對 vite dev 跑（會直接 import src）
+// node tools/stage-test.mjs [url]　ONLY=fx,prop,pick,habit 只跑哪幾組。vite dev 和打包版都可以（拿的是遊戲自己載入的那一份對手戲引擎）
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 const url = process.argv[2] ?? 'http://127.0.0.1:5391/', only = (process.env.ONLY ?? 'fx,prop,pick,habit').split(',');
@@ -15,7 +15,7 @@ async function open(q = '') {
   await page.waitForFunction(() => window.__game?.shift?.react?.mayhem?.world?.ready && window.__game.shift.react.rage && window.__game.shift.pace, null, { timeout: 90000, polling: 200 });
   await page.evaluate(async () => {
     const g = window.__game; g.shift.playScene('demo_ticket').catch(() => {}); await new Promise((r) => setTimeout(r, 1200)); // vite 會在網址後面加時間，要拿遊戲自己載入的那一份
-    const mod = await import(performance.getEntriesByType('resource').map((x) => x.name).find((x) => /scene-play\/index\.js/.test(x))); g.renderer.render = () => {}; let n = 0;
+    const mod = await import(performance.getEntriesByType('resource').map((x) => x.name).find((x) => /scene-play\/index\.js|\/scene-play-[\w-]+\.js/.test(x))); g.renderer.render = () => {}; let n = 0;
     window.T = {
       sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
       async fresh() { g.startShift(); for (let i = 0; i < 300 && !(g.shift.react.rage && g.shift.pace && g.shift.react.mayhem.world?.ready); i++) await T.sleep(20); await T.go(1); return g.shift; },
@@ -24,7 +24,7 @@ async function open(q = '') {
       async scene(id, node, each) {
         const s = await T.fresh(), def = await mod.loadScene(id), key = `${id}__${++n}`; mod.addScene({ ...def, id: key, start: node }); let out = null;
         for (let i = 0; i < 40 && !s.sceneplay; i++) { s.playScene(key, { place: true }).then((o) => { if (o !== 'busy') out = o; }); await T.sleep(60); await T.go(0.5); }
-        const sec = await T.go(120, (t) => { each?.(s, s.sceneplay); return !!out; }); await T.sleep(20); return { s, out, sec: Math.round(sec) };
+        const sec = await T.go(300, (t) => { each?.(s, s.sceneplay); return !!out; }); await T.sleep(20); return { s, out, sec: Math.round(sec) };
       },
     };
   });

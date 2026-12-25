@@ -303,6 +303,10 @@ if (want('temple')) {
   await ev(() => window.__t.finish()); await adv(3);
   check('土地公：核章開戶完成', (await outcome('temple')).join() === 'served', await logs(/absurd_temple$/));
   check('土地公：廟公抱著神像離開，事件清乾淨', await until(() => !window.__t.E('temple'), 90));
+  // 什麼都不知道、只照便利貼和黃圈指的點，也要辦得完（之前一直叫人蓋章，蓋又蓋不下去）
+  await arrive(); const led = [];
+  for (let i = 0; i < 40 && !(await outcome('temple')).length; i++) { led.push(await ev(() => { const g = window.__game, t = g.player.autoTarget, goal = document.getElementById('goalText').textContent; if (t?.look) window.__t.useAt([t.look.x, t.look.y, t.look.z]); return goal; })); await adv(1.2, 1 / 30); }
+  check('土地公：只照便利貼指的做也辦得完', (await outcome('temple')).join() === 'served' && led.some((x) => /筊/.test(x)), [...new Set(led)]);
   // 丟東西會轉彎打到襄理
   await arrive();
   await ev(() => { const g = window.__game, s = g.shift, e = window.__t.E('temple'), V = g.camera.position.constructor; const to = e.statue.position.clone(); to.y += 0.25; const from = new V(to.x, 1.6, 0.7); const mesh = e.pair[0].clone(); s.scene.add(mesh); s.projectiles.throw(mesh, from, to.clone().sub(from).normalize(), { kind: 'stamp', speed: 9 }); });

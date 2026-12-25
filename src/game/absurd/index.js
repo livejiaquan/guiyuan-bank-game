@@ -193,6 +193,11 @@ class Absurd {
     }
     return false;
   }
+  // 這一位的流程跟平常不一樣時，由事件自己指路（土地公要先擲筊）
+  goal(svc) {
+    for (const e of this.active) if (e.goal && e.svc && e.svc === svc) return e.goal();
+    return null;
+  }
   release() {
     for (const e of [...this.toys, ...this.active]) if (e.release?.()) return true;
     return false;

@@ -60,7 +60,8 @@ const play = async (device, wild) => {
   const G = await openGame(browser, { base, seed: SEED, touch: device === 'phone', query: 'absurd=none' }); await G.page.evaluate(SNAP);
   const first = await G.page.evaluate(() => { return SNAP(); }), log = [], was = []; if (wild) await G.shot(join(OUT, `${device}-第1班.png`));
   for (const n of [2, 1]) { if (wild) log.push(await G.page.evaluate(`(${ROW.toString()})(${n})`)); else await G.run(6); was.push(await G.page.evaluate(SUB)); await G.nextShift(); }
-  const third = await G.page.evaluate(async () => { await K.wait(600); return SNAP(); }); // 提示字淡出走的是真的時間，等它淡完 if (wild) await G.shot(join(OUT, `${device}-第3班.png`));
+  const third = await G.page.evaluate(async () => { await K.wait(600); return SNAP(); }); // 提示字淡出走的是真的時間，等它淡完
+  if (wild) await G.shot(join(OUT, `${device}-第3班.png`));
   const sub = await G.page.evaluate(SUB);
   // 每班重建的東西 uuid 會變：同一個名字、同樣的樣子和位置就算同一個，兩邊抵銷掉；藏著的多一個少一個也不算（看不到）
   const diff = {}, bare = (k) => k.replace(/#[0-9a-f]{8}$/, ''), gone = [], more = new Map();
