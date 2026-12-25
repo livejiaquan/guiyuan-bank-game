@@ -132,7 +132,7 @@ MVP 可先做 14:32–15:30 的尖峰段（原型現況），再往前擴。
 ```bash
 npm install
 npm run dev                              # http://localhost:5173
-node tools/accept.mjs http://127.0.0.1:5218/   # 整套驗收：每一支從第一班跑一次、再從第三班跑一次，最後印一張表（--list 看有哪些、--only=hand,state 只跑幾支）
+node tools/accept.mjs http://127.0.0.1:5218/   # 整套驗收：每一支從第一班跑一次、再從第三班跑一次，最後印一張表（--list 看有哪些、--only=hand,state 只跑幾支）。開跑前會自己打包一次，核對網址上的就是現在這份原始碼，不一樣就停：同一台機器有好幾個工作樹，埠可能被別人佔著
 node tools/hand-test.mjs                 # 手上的東西：手裡的模型、右下角的字、紅鍵的字、按下去的事要一致；真的按鍵盤滑鼠和手指，連玩三班（--only=known,world,all,random）
 node tools/bullet-test.mjs               # 準星指的點和子彈打到的點差多少、彈道從哪裡開始（--people 只測打人）
 node tools/state-test.mjs                # 同一件事記在兩個地方會不會對不上：換班、客人位置、櫃檯、誰在講話、鏡頭（清單在 docs/state/README.md）

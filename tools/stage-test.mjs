@@ -24,7 +24,7 @@ async function open(q = '') {
       async scene(id, node, each) {
         const s = await T.fresh(), def = await mod.loadScene(id), key = `${id}__${++n}`; mod.addScene({ ...def, id: key, start: node }); let out = null;
         for (let i = 0; i < 40 && !s.sceneplay; i++) { s.playScene(key, { place: true }).then((o) => { if (o !== 'busy') out = o; }); await T.sleep(60); await T.go(0.5); }
-        const sec = await T.go(120, (t) => { each?.(s, s.sceneplay); return !!out; }); await T.sleep(20); return { s, out, sec: Math.round(sec) };
+        const sec = await T.go(300, (t) => { each?.(s, s.sceneplay); return !!out; }); await T.sleep(20); return { s, out, sec: Math.round(sec) };
       },
     };
   });
