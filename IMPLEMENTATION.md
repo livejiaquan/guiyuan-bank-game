@@ -65,7 +65,8 @@ MVP 可先做 14:32–15:30 的尖峰段（原型現況），再往前擴。
 ### 4.5 結局（9 種，只看今天真的發生的事）
 考績甲等、準時下班、自己買基金、派出所送來感謝狀、抓帳抓到半夜、上了爆料社團、襄理叫你先回家、去派出所做筆錄、不幹了。
 結算是「3 號櫃檯營業日報」，可存成 9:16 圖片（1:1 還沒做）。
-門檻寫在 `src/game/shift.js` 的 `#judge()`，用 `tools/shift-sim.mjs` 量過：照流程辦，一班約 12～25 位、攔下 3～7 筆詐騙；攔 5 筆以上是感謝狀，18 位以上零客訴是甲等。改客人流量後要重新量。
+選哪一個、內文怎麼寫都在 `src/game/endings.js`（純邏輯）：`collect()` 把事件簿整理成事實，`judge()` 看這班最重的一件事，`tell()` 寫內文，沒發生的事不寫。順序：被捕 → 影片爆紅 → 救了三個人以上（攔詐騙＋溫情）→ 鬧大或一元沒找到 → 協銷沒到 → 甲等（12 位以上、零客訴、沒動手）→ 準時；被趕回家和自己走人是半路收班，直接用那個結局。改門檻或內文後跑 `node tools/ending-test.mjs`（不開瀏覽器，幾秒），它會印出九種結局的比例，也會抓「有人死了卻寫沒出大事」這種矛盾。
+日報的字在 `src/ui/report-text.js`，畫面和分享圖在 `src/ui/report.js`，跟著上班那一包載入。監視器照片在 `src/game/cctv.js`：聽事件簿，當下就拍，收班時照結局挑一張。遊戲裡的今天只有一個：`src/game/today.js`（115/12/10）。
 
 ## 5. 事件庫 schema（events.json）
 頂層 `{meta, events[]}`，每筆：
@@ -138,6 +139,8 @@ node tools/state-test.mjs                # 同一件事記在兩個地方會不�
 node tools/finger-test.mjs               # 手機手指：從客人和東西上面開始滑、輕點、叫號時鏡頭、選項留多久；直式和橫式
 node tools/prop-test.mjs                 # 穿幫：客人蓋的印在不在單子上、桌上東西飛出去會不會換樣子或變兩個、大廳有沒有人疊在一起（--only=蓋章,桌上,大廳）
 node tools/fresh-test.mjs                # 換班清不清得乾淨：第一班開場對第三班開場，東西、手上、按鈕、鏡頭要一樣；前兩班先開槍、砸螢幕、被捕（--device=pc,phone）
+node tools/ending-test.mjs               # 結局、內文、日報跟這班發生的事對不對得上（純 Node，SHOW=1 印出每一班的內文）
+node tools/ending-play.mjs               # 好人、混合、亂來三種玩家真的玩到結局：截日報、存監視器照片，檢查左上角、電腦、日報的人數一樣
 node tools/judge-test.mjs                # 評審的過關標準：連玩三班四把武器都看得到（算畫面上的像素）；對手戲每一句亂按 R 和 1～5 不會斷（--only=guns,mash --part=1/4）
 NTH=3 node --import ./tools/nth-shift.mjs tools/某支測試.mjs 網址   # 讓任何一支測試從第三班開始跑
 node tools/shift-sim.mjs                 # 真的按鍵辦完整班，連上三班：沒人過號、走得到窗口、結局數字（DEVICE=pc 或 phone）

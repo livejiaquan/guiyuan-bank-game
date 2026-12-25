@@ -22,13 +22,15 @@ import { Lunch } from './lunch.js';
 import { makeTicket, makeStampProp, makePassbook, makeIdCard, makeForm, makeCash, makeCoin, makeStampMark, makeDmFlyer, makeBentoBox } from './props.js';
 import { routeTo } from '../scene/nav.js';
 import { grab } from '../load.js';
-import { helpedList, copForYou } from './helped.js';
 import { foresee, stockOpening } from '../audio/stock.js';
 
 // 上班中第一次用到才需要的分塊：標題畫面閒著的時候先抓好，用到時就不用等、斷網也照演。一個一個來，不跟畫面搶
 export async function warm() {
   for (const get of [() => import('./mayhem/mayhem.js'), () => import('./pacing.js'), () => import('./greet.js'), () => import('./rage.js'), () => import('./notice.js'), () => import('./daily.js'), () => import('./stall.js'), () => import('./absurd/index.js'), () => import('./chase.js'), () => import('./bail.js'), () => import('../scene-play/index.js')]) await grab(get);
 }
+import { Cctv } from './cctv.js';
+import { collect, judge, tell } from './endings.js';
+export * as report from '../ui/report.js'; // 日報跟這一包一起載入，不佔首屏
 import { makeCoinBag, makeOrangeBag, makeSeal, makeInkPad } from './props.js';
 
 const START = 14 * 60, CLOSE = 15 * 60 + 30;
@@ -214,6 +216,7 @@ export class Shift {
     this.bossListener ??= (e) => this.#bossHears(e);
     this.ledger.listeners = (this.ledger.listeners ?? []).filter((f) => f !== this.bossListener);
     this.ledger.on(this.bossListener);
+    this.cctv?.dispose(); this.cctv = new Cctv(this);
     this.react.reset(); this.combo = 0; this.stepIdle = 0; this.lastGoalKey = ''; this.fakeIntro = false; this.tutorialPicked = false;
     this.#clearErrand(); this.errandCd = 40; this.errandsDone = new Set(); this.s.errands = 0;
     this.minutes = START;
@@ -228,7 +231,6 @@ export class Shift {
     this.micCd = 0;
     this.coworkerBusy = 0;
     this.shoveCount = 0;
-    this.pendingSnap = null;
     this.afterTimers = [];
     this.nextArrival = 6;
     this.nagTimer = 18;
@@ -315,7 +317,7 @@ export class Shift {
   // ---------- 每幀 ----------
   update(rawDt, t) {
     if (this.bail) return this.bail.tick(rawDt, t); // 保釋過場（bail.js）：分行先停住
-    if (this.pendingSnap && this.pendingSnap.t > 0) this.pendingSnap.t -= rawDt;
+    this.cctv?.tick(rawDt);
     if (this.afterTimers?.length) {
       for (let i = this.afterTimers.length - 1; i >= 0; i--) {
         this.afterTimers[i].t -= rawDt;
@@ -393,6 +395,7 @@ export class Shift {
   }
 
   #tickArrivals(dt) {
+    this.hud.queue(this.s.served, this.crowd.waiting.length); // 鐵門拉下來之後辦完的也要算進左上角，跟電腦、日報同一個數字
     if (this.phase !== 'shift') return;
     this.nextArrival -= dt;
     if (this.nextArrival <= 0) {
@@ -403,8 +406,7 @@ export class Shift {
         this.audio.play('door_chime', { at: { x: 0, y: 2.5, z: -13.8 }, volume: 0.6 });
       }
     }
-    const w = this.crowd.waiting.length; this.hud.queue(this.s.served, w);
-    if (w !== this.ledW) { this.ledW = w; this.#leds(); } // 窗口上的燈跟左上角寫同一個數字
+    const w = this.crowd.waiting.length; if (w !== this.ledW) { this.ledW = w; this.#leds(); } // 窗口上的燈跟左上角寫同一個數字
   }
 
   // ---------- 叫號與服務 ----------
@@ -1410,10 +1412,12 @@ export class Shift {
     } });
   }
 
-  #gate() {
+  // auto：三點半系統自己放的門。等要離開的人走出去才降，降到一半門口有人就停住，不會壓到人；玩家自己按的才會壓到
+  #gate(auto = false) {
     const g = this.branch.anchors.gate;
-    if (this.gateAnim) return;
+    if (this.gateAnim && (auto || !this.gateAnim.auto)) return;
     const down = g.state.open > 0.5;
+    if (auto) { if (down) this.gateAnim = { from: g.state.open, to: 0, t: 0, dur: 1.8, down, auto, wait: 0 }; return; }
     this.audio.play(down ? 'gate_down' : 'gate_up', { at: { x: 0, y: 2.5, z: -13.8 } });
     this.player.playHands('press');
     const from = g.state.open, to = down ? 0 : 1, dur = down ? 1.8 : 2.0;
@@ -1434,11 +1438,16 @@ export class Shift {
   #tickGate(dt) {
     const a = this.gateAnim; if (!a) return;
     const g = this.branch.anchors.gate;
+    if (a.auto) {
+      const near = (c) => !c.dead && !c.flattened && Math.abs(c.pos.x) < 2.6 && Math.abs(c.pos.z + 14) < 1.6, out = (c) => !c.dead && !c.flattened && /^leaving/.test(c.state) && c.pos.z > -15.6;
+      if (this.crowd.list.some(a.t ? near : (c) => near(c) || out(c)) && (a.wait += dt) < 30) return;
+      if (!a.t) this.audio.play('gate_down', { at: { x: 0, y: 2.5, z: -13.8 } });
+    }
     a.t += dt;
     g.set(THREE.MathUtils.lerp(a.from, a.to, Math.min(1, a.t / a.dur)));
     this.onStaticChange?.();
     // 鐵門壓到人
-    if (a.down) for (const c of this.crowd.list) {
+    if (a.down && !a.auto) for (const c of this.crowd.list) {
       if (c.flattened) continue;
       // 判定放寬：門降到頭的高度、人在門口前後 1.4 公尺內就算（衝刺哥跑很快，太嚴格根本壓不到）
       if (Math.abs(c.pos.z + 14) < 1.4 && Math.abs(c.pos.x) < 2.4 && g.state.open < 0.75) this.#flatten(c);
@@ -1576,7 +1585,7 @@ export class Shift {
     this.phase = 'closing';
     this.hud.clock(CLOSE, true);
     this.voice.say({ group: 'guard_gate', person: this.guard, name: '警衛阿龍' });
-    if (this.branch.anchors.gate.state.open > 0.5) this.#after(() => this.#gate(), 1500);
+    if (this.branch.anchors.gate.state.open > 0.5) this.#after(() => this.#gate(true), 1500);
     // 還在等的人：衝刺哥進來了就讓他當最後一位，其他人散場
     for (const c of [...this.crowd.list]) {
       if (c === this.rusher && !c.flattened && c.pos.z > -13) continue;
@@ -1605,7 +1614,7 @@ export class Shift {
       this.hud.toast('帳平了', '', 2600);
       this.voice.say({ name: '珮珮姐', text: '蛤？你今天帳一次就平了喔？', person: this.coworker, key: null });
       this.hud.task(null);
-      this.#after(() => this.#end(this.#judge()), 2500);
+      this.#after(() => this.#end(), 2500);
       return;
     }
     this.auditT = 75;
@@ -1683,7 +1692,7 @@ export class Shift {
       this.lastAuditToast = Math.floor(this.auditT);
       this.hud.toast(`還剩 ${Math.floor(this.auditT)} 秒`);
     }
-    if (this.auditT <= 0) { this.s.cashNote = '沒找到'; this.ledger.log('cash_lost', `差的 ${this.s.cashDiff} 元到下班都沒找到`); this.#end('overnight'); }
+    if (this.auditT <= 0) { this.s.cashNote = '沒找到'; this.ledger.log('cash_lost', `差的 ${this.s.cashDiff} 元到下班都沒找到`); this.#end(); }
   }
 
   #foundCoin() {
@@ -1702,24 +1711,8 @@ export class Shift {
     this.scene.remove(this.coin.mesh);
     this.coin = null;
     this.hud.task(null);
-    this.#after(() => this.#end(this.#judge()), 2200);
+    this.#after(() => this.#end(), 2200);
   }
-
-  // 結局只看今天真的發生的事
-  #judge() {
-    const s = this.s, L = this.ledger;
-    if (L.count('filmed') >= 2 || L.count('viral') > 0) return 'viral';
-    // 門檻是用 tools/shift-sim.mjs 量的：照流程辦，一班約 16～26 位、攔下 2～6 筆
-    if (Math.max(s.scamsStopped, L.count('scam_stopped')) >= 5) return 'guardian';
-    if (s.served >= 18 && L.complaints.length === 0 && this.#hitCount() === 0 && this.#hurtCount() === 0) return 'legend';
-    if (L.count('police_arrest') > 0) return 'bailed'; // 今天上過銬：不會是「自己買基金」或「沒出大事」
-    if (s.perf < 3 && (this.bossLevel >= 1 || s.boss < 30)) return 'fund';
-    return 'normal';
-  }
-
-  // 丟中人、弄哭人的次數。只數這兩種紀錄：襄理走出來唸你（boss_talk）、警衛過來看（guard_report）不是你打人
-  #hitCount() { return this.ledger.count('throw_hit'); }
-  #hurtCount() { return this.ledger.count('hurt'); }
 
   // 給別的系統直接收班：endNow('arrested')、endNow('fired')
   endNow(key) { this.#end(key); }
@@ -1738,56 +1731,14 @@ export class Shift {
     }
   }
 
-  #scheduleSnap(caption, delay = 0.22) {
-    this.pendingSnap = { t: delay, caption };
-  }
+  // 沒有記在事件簿、但值得拍的（點鈔機噴鈔票、拉鐵門、全行廣播）。丟到人、開槍、上銬這些 cctv.js 自己會聽
+  #scheduleSnap(caption, delay = 0.22) { if (!/丟中|額頭|壓到/.test(caption)) this.cctv?.ask({ group: 'odd', score: 50, caption, who: this.svc ? this.react.nameOf(this.svc.customer) : null, delay, pose: 'talk' }); }
 
-  // 在 renderer.render 之後立刻擷取畫面，轉成黑白高反差 CCTV 監視器外流照
-  afterRender(srcCanvas) {
-    if (!this.pendingSnap || this.pendingSnap.t > 0) return;
-    const { caption } = this.pendingSnap;
-    this.pendingSnap = null;
-    try {
-      const w = 640, h = 360;
-      const c = document.createElement('canvas'); c.width = w; c.height = h;
-      const g = c.getContext('2d');
-      const sw = srcCanvas.width, sh = srcCanvas.height;
-      const targetAspect = w / h, srcAspect = sw / Math.max(1, sh);
-      let sx = 0, sy = 0, cw = sw, ch = sh;
-      if (srcAspect > targetAspect) { cw = sh * targetAspect; sx = (sw - cw) / 2; }
-      else { ch = sw / targetAspect; sy = (sh - ch) / 2; }
-      g.filter = 'grayscale(100%) contrast(145%) brightness(92%)';
-      g.drawImage(srcCanvas, sx, sy, cw, ch, 0, 0, w, h);
-      g.filter = 'none';
-      // 監視器綠灰暗角與掃描線
-      g.fillStyle = 'rgba(16, 38, 26, 0.18)';
-      g.fillRect(0, 0, w, h);
-      g.fillStyle = 'rgba(0, 0, 0, 0.22)';
-      for (let y = 0; y < h; y += 4) g.fillRect(0, y, w, 2);
-      // 四角準星框
-      g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 3;
-      for (const [bx, by, dx, dy] of [[16, 16, 1, 1], [w - 16, 16, -1, 1], [16, h - 16, 1, -1], [w - 16, h - 16, -1, -1]]) {
-        g.beginPath(); g.moveTo(bx, by + dy * 22); g.lineTo(bx, by); g.lineTo(bx + dx * 22, by); g.stroke();
-      }
-      // REC 與時間戳
-      g.fillStyle = 'rgba(0,0,0,0.62)'; g.fillRect(24, 22, 228, 30); g.fillRect(w - 252, 22, 228, 30);
-      g.fillStyle = '#ff2a2a'; g.beginPath(); g.arc(38, 37, 6, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#fff'; g.font = '900 17px monospace'; g.textBaseline = 'middle';
-      g.fillText('REC  CAM-03 3號櫃檯', 52, 37);
-      const m = Math.min(this.minutes, CLOSE);
-      const ts = `${TODAY.roc} ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}:${String(Math.floor((m * 60) % 60)).padStart(2, '0')}`;
-      g.fillText(ts, w - 242, 37);
-      if (caption) {
-        g.fillStyle = 'rgba(0,0,0,0.78)'; g.fillRect(0, h - 46, w, 46);
-        g.fillStyle = '#ffd21f'; g.font = '900 20px sans-serif'; g.textAlign = 'center';
-        g.fillText(`【監視器外流】${caption}`, w / 2, h - 22);
-      }
-      this.s.cctvUrl = c.toDataURL('image/jpeg', 0.84);
-      this.s.cctvCaption = caption;
-    } catch { /* WebGL context lost 等極端狀況略過 */ }
-  }
+  // 畫面畫完之後：該拍監視器照片就拍一張（cctv.js）
+  afterRender(renderer) { this.cctv?.after(renderer); }
 
-  #end(key) {
+  // 收班：整理今天的事實，選結局（endings.js）。key 只有半路收班才給：arrested、fired、quit
+  #end(forced) {
     if (this.phase === 'ended') return;
     this.phase = 'ended';
     this.player.enabled = false;
@@ -1795,27 +1746,10 @@ export class Shift {
     this.ambience?.stop?.(1); this.street?.stop?.(1);
     this.audio.play('stamp'); // 日報蓋章
     const L = this.ledger, s = this.s;
-    s.facts = {
-      served: s.served,
-      complaints: L.complaints.map((c) => ({ min: c.min, who: c.who, via: c.via, text: c.text })),
-      cashDiff: s.cashDiff, cashNote: s.cashNote, auditNotes: s.auditNotes ?? [],
-      perf: s.perf,
-      bossTalks: L.count('boss_talk'), bossLevel: this.bossLevel, bossAway: this.bossAway,
-      police: L.count('police_visit'), alarms: L.count('alarm_false'),
-      hits: this.#hitCount(), hurt: this.#hurtCount(), filmed: L.count('filmed'),
-      scams: Math.max(s.scamsStopped, L.count('scam_stopped')),
-      bento: L.count('bento_bite'), microwave: L.count('microwave'), cracker: L.count('cracker'),
-      copsHelped: L.timeline.filter(copForYou).length, // 你請來幫忙的那幾趟，日報不用紅字
-      helped: helpedList(L.timeline), // 今天幫了誰（日報第一段）
-      weapons: this.react.mayhem.facts?.() ?? null, // 服務提前終止幾位、警衛代為保管幾位（mayhem/cleanup.js）
-      // 事件簿：同一件事短時間內一直重複，收成一條「×N」；肚子叫這類小事不列
-      timeline: L.report.filter((e) => e.text && !['served', 'growl', 'w2_served'].includes(e.kind)).reduce((out, e) => {
-        const prev = out.slice(-6).find((o) => o.text === e.text);
-        if (prev) prev.n = (prev.n ?? 1) + 1; else out.push({ min: e.min, text: e.text, kind: e.kind });
-        return out;
-      }, []).map((o) => (o.n ? { ...o, text: `${o.text}（×${o.n}）` } : o)),
-    };
-    setTimeout(() => this.onEnd?.(key, this.s), 1200);
+    s.facts = collect(L, s, { bossLevel: this.bossLevel, bossAway: this.bossAway, minutes: this.minutes, weapons: this.react.mayhem.facts?.() ?? null }); // weapons：服務提前終止幾位、警衛代為保管幾位（mayhem/cleanup.js）
+    const key = judge(s.facts, forced); s.story = tell(key, s.facts, key === forced);
+    this.cctv?.last();
+    setTimeout(() => { Object.assign(s, this.cctv?.pick(key)); this.cctv?.dispose(); this.onEnd?.(key, s); }, 1200);
   }
 
   // ---------- 小工具 ----------
@@ -2157,6 +2091,7 @@ export class Shift {
     proj.hit = true;
     this.#onHit(proj, { kind: 'customer', person: c.person, customer: c }, new THREE.Vector3(0, 0, -1));
   }
+  debugGate() { this.#gate(); } // 測試用：玩家按鐵捲門開關
   debugAudit() { this.minutes = CLOSE; this.#closeShop(); this.#startAudit(); }
   // 測試用：真的從你手上朝某個人丟一樣東西（會飛、會被接住、會彈開）。kind 同 debugHit
   debugThrow(kind = 'ticket', c = this.svc?.customer) {

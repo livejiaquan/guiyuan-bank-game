@@ -124,7 +124,7 @@
         {"id": "points_2", "who": "peipei", "text": "剛來的時候，沒有人幫我講這句。", "how": "手指停了一下，沒有看你", "mood": "neutral", "vol": "low"},
         {"id": "points_3", "who": "peipei", "text": "走開啦。你也擋到了。", "how": "馬上揮手趕你，像趕蚊子", "mood": "complain", "vol": "normal"}
       ],
-      "end": {"outcome": "left_done", "log": "客訴一件，經二號櫃檯行員自承後結案。該員表示動機為網路訊號，與同事情誼無關。"}
+      "end": {"outcome": "left_done", "paper": "kind_to_me", "log": "客訴一件，經二號櫃檯行員自承後結案。該員表示動機為網路訊號，與同事情誼無關。"}
     },
     "crooked": {
       "lines": [
@@ -133,7 +133,7 @@
         {"id": "crooked_3", "who": "you", "text": "……你剛剛有看到？", "how": "後背發涼", "mood": "scared", "vol": "low"},
         {"id": "crooked_4", "who": "peipei", "text": "我只是不抬頭，又不是沒眼睛。", "how": "繼續滑手機", "mood": "neutral", "vol": "normal"}
       ],
-      "end": {"outcome": "left_done", "log": "客訴一件結案。二號櫃檯行員對印章角度表示不滿，並要求三號櫃檯加強練習。"}
+      "end": {"outcome": "left_done", "paper": "kind_to_me", "log": "客訴一件結案。二號櫃檯行員對印章角度表示不滿，並要求三號櫃檯加強練習。"}
     },
     "milk": {
       "lines": [
@@ -142,14 +142,14 @@
         {"id": "milk_3", "who": "peipei", "text": "一個月。", "how": "補得很輕，跟剛剛念報帳單一樣", "mood": "neutral", "vol": "normal"},
         {"id": "milk_4", "who": "you", "text": "……我還是，去跟襄理自首好了。", "how": "認真在算薪水", "mood": "scared", "vol": "low"}
       ],
-      "end": {"outcome": "left_done", "log": "客訴一件結案。三號櫃檯自即日起，負擔二號櫃檯珍珠奶茶一個月，半糖少冰。"}
+      "end": {"outcome": "left_done", "paper": "kind_to_me", "log": "客訴一件結案。三號櫃檯自即日起，負擔二號櫃檯珍珠奶茶一個月，半糖少冰。"}
     },
     "silent": {
       "lines": [
         {"id": "silent_1", "who": "peipei", "text": "……不要用那種眼睛看我。", "how": "感覺到你在看，把螢幕舉高擋住臉", "mood": "complain", "vol": "low"},
         {"id": "silent_2", "who": "peipei", "text": "噁心。去叫號。", "how": "耳朵有一點紅", "mood": "complain", "vol": "normal"}
       ],
-      "end": {"outcome": "left_done", "log": "客訴一件結案。三號櫃檯以目光致謝，遭二號櫃檯以「噁心」為由退回。"}
+      "end": {"outcome": "left_done", "paper": "kind_to_me", "log": "客訴一件結案。三號櫃檯以目光致謝，遭二號櫃檯以「噁心」為由退回。"}
     }
   },
   "hit": {
@@ -157,13 +157,13 @@
       {"id": "hit_1", "who": "boss", "text": "你、你連我也丟！", "how": "客訴單擋在臉前面，單子破一個洞", "mood": "angry", "vol": "loud"},
       {"id": "hit_2", "who": "peipei", "text": "那也是我丟的。", "how": "頭也沒抬", "mood": "neutral", "vol": "normal"}
     ],
-    "end": {"outcome": "left_hit", "log": "物品擊中襄理手持之客訴單。二號櫃檯行員表示，該物品亦為其所丟。"}
+    "end": {"outcome": "left_hit", "paper": "none", "log": "物品擊中襄理手持之客訴單。二號櫃檯行員表示，該物品亦為其所丟。"}
   },
   "leave": {
     "lines": [
       {"id": "leave_1", "who": "boss", "text": "你給我回來！還沒扣完！", "how": "舉著單子追兩步，走不動了", "mood": "angry", "vol": "loud"},
       {"id": "leave_2", "who": "peipei", "text": "他去幫我買珍奶。", "how": "頭也沒抬，連你的去向都幫你編好了", "mood": "neutral", "vol": "normal"}
     ],
-    "end": {"outcome": "left_ignored", "log": "三號櫃檯離席。二號櫃檯證實其為公出，事由為珍珠奶茶。"}
+    "end": {"outcome": "left_ignored", "paper": "kind_to_me", "log": "三號櫃檯離席。二號櫃檯證實其為公出，事由為珍珠奶茶。"}
   }
 }

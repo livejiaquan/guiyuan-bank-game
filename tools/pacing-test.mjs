@@ -93,7 +93,7 @@ if (want('rules')) {
   // 襄理巡視是墊檔的：還沒湊到 3 段對手戲，時間剛剛好就不排，寬裕才排
   await fresh();
   const bp = await page.evaluate(() => {
-    const g = window.__game, s = g.shift, p = s.pace, o = {}; g.advance(1, 0.1); s.police.patrols = [];
+    const g = window.__game, s = g.shift, p = s.pace, o = {}; if (s.react.daily?.help) s.react.daily.help.aceOff = true; g.advance(1, 0.1); s.police.patrols = []; // 珮珮姐迴光返照會訂走一分鐘，墊檔的巡視本來就要讓：這裡只量時間夠不夠
     const clock = s.absurd.names.includes('clock') ? 34 : 0, need = 17 + 35 + 60 + 45 + 60; // 巡視＋喘息＋兩段對手戲
     for (const [k, more] of [['tight', 10], ['roomy', 60]]) {
       const sc = (id, final) => ({ type: 'scene', id, sec: 60, w: 1, heat: 1, got: true, final });

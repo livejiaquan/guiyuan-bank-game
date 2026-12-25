@@ -115,7 +115,7 @@
         {"id": "smile_4", "who": "guard", "text": "先生，警察說你先不要走，微笑也可以。", "how": "擋在門口，老實轉達", "mood": "neutral", "vol": "normal", "cam": "two"},
         {"id": "smile_5", "who": "npc", "text": "放開！我出來，第一個找你！", "how": "被阿龍夾在腋下，手還指著你", "mood": "furious", "vol": "shout", "cam": "wide"}
       ],
-      "end": {"outcome": "left_arrested", "log": "蔡姓男子因無法維持微笑而放棄提領，於門口與員警相遇。臨行恐嚇一句，併案處理。", "set": ["mule_3_done"]}
+      "end": {"outcome": "left_arrested", "paper": "caught", "log": "蔡姓男子因無法維持微笑而放棄提領，於門口與員警相遇。臨行恐嚇一句，併案處理。", "set": ["mule_3_done"]}
     },
     "chase": {
       "lines": [
@@ -127,7 +127,7 @@
         {"id": "chase_6", "who": "you", "text": "警察來了。要微笑喔。", "how": "對著趴在地上的他，很溫柔", "mood": "neutral", "vol": "low"},
         {"id": "chase_7", "who": "npc", "text": "笑屁啊！我三天就出來！", "how": "臉貼著地板，還在吼", "mood": "furious", "vol": "shout", "cam": "wide"}
       ],
-      "end": {"outcome": "left_arrested", "log": "蔡姓男子於大廳奔跑兩圈後，自行要求本行報警。民眾鼓掌。本行配合辦理。", "set": ["hao_hero","mule_3_done"]}
+      "end": {"outcome": "left_arrested", "paper": "caught", "log": "蔡姓男子於大廳奔跑兩圈後，自行要求本行報警。民眾鼓掌。本行配合辦理。", "set": ["hao_hero","mule_3_done"]}
     },
     "brawl": {
       "lines": [
@@ -138,7 +138,7 @@
         {"id": "brawl_r5", "who": "you", "text": "先生，您後面那位，也有抽號。", "how": "下巴往他背後指，制服那位", "mood": "neutral", "vol": "low"},
         {"id": "brawl_5", "who": "guard", "text": "好了啦，警察抽到A136。", "how": "攤手，慢慢說，門口站著兩個人影", "mood": "complain", "vol": "normal"}
       ],
-      "end": {"outcome": "left_arrested", "log": "兩位來賓依號碼順序爭執。員警為下一號，現場秩序良好。", "set": ["hao_hero","mule_3_done"]}
+      "end": {"outcome": "left_arrested", "paper": "caught", "log": "兩位來賓依號碼順序爭執。員警為下一號，現場秩序良好。", "set": ["hao_hero","mule_3_done"]}
     },
     "rob": {
       "lines": [

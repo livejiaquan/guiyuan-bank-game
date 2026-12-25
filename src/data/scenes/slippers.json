@@ -118,7 +118,7 @@
         {"id": "end_3", "who": "boss", "text": "大哥，也可以找我……", "how": "蛋捲盒的蓋子還拿在手上", "mood": "plead", "vol": "low", "cam": "two"},
         {"id": "end_4", "who": "npc", "text": "好啊。我要上廁所，再找你。", "how": "很有禮貌地點頭，拖鞋啪嗒啪嗒走了", "mood": "polite", "vol": "normal"}
       ],
-      "end": {"outcome": "left_happy", "log": "來賓填妥風險問卷，指定由三號櫃檯承辦。襄理獲指定負責洗手間業務。"}
+      "end": {"outcome": "left_happy", "paper": "with", "log": "來賓填妥風險問卷，指定由三號櫃檯承辦。襄理獲指定負責洗手間業務。"}
     },
     "clean": {
       "lines": [
@@ -126,7 +126,7 @@
         {"id": "clean_2", "who": "boss", "text": "……謝謝大哥。", "how": "眼眶紅了，不知道是哪一種紅", "mood": "scared", "vol": "low", "cam": "two"},
         {"id": "clean_3", "who": "you", "text": "這是他今年，第一次被客人稱讚。", "how": "小聲補充", "mood": "neutral", "vol": "low"}
       ],
-      "end": {"outcome": "stay_served", "log": "來賓填妥風險問卷，投資與否將自行考慮。襄理獲頒今年度首次客戶讚美，項目為洗手間。"}
+      "end": {"outcome": "stay_served", "paper": "done", "log": "來賓填妥風險問卷，投資與否將自行考慮。襄理獲頒今年度首次客戶讚美，項目為洗手間。"}
     },
     "best": {
       "lines": [
@@ -135,7 +135,7 @@
         {"id": "best_3", "who": "boss", "text": "大哥！我們的還很新鮮！", "how": "話已經收不回來了", "mood": "plead", "vol": "loud", "cam": "two"},
         {"id": "best_4", "who": "npc", "text": "沒關係，我再想一下。謝謝你喔。", "how": "橡皮筋綁好，拖鞋啪嗒啪嗒走遠", "mood": "polite", "vol": "normal"}
       ],
-      "end": {"outcome": "left_lost", "log": "來賓聽聞「最好的」一詞後，依其務農經驗，判斷商品即將腐壞，攜存摺離去。襄理原地站立三分鐘。"}
+      "end": {"outcome": "left_lost", "paper": "none", "log": "來賓聽聞「最好的」一詞後，依其務農經驗，判斷商品即將腐壞，攜存摺離去。襄理原地站立三分鐘。"}
     }
   },
   "hit": {
@@ -144,13 +144,13 @@
       {"id": "hit_2", "who": "boss", "text": "你丟誰！你知道他是誰嗎！", "how": "衝過來，用身體擋", "mood": "scared", "vol": "loud"},
       {"id": "hit_3", "who": "npc", "text": "我是，剛剛坐角落的那個。", "how": "很認真地回答襄理", "mood": "polite", "vol": "normal"}
     ],
-    "end": {"outcome": "stay_hit", "log": "物品擊中來賓。來賓判斷係中暑所致，並建議承辦行員多喝水。"}
+    "end": {"outcome": "stay_hit", "paper": "none", "log": "物品擊中來賓。來賓判斷係中暑所致，並建議承辦行員多喝水。"}
   },
   "leave": {
     "lines": [
       {"id": "leave_1", "who": "npc", "text": "小姐去忙，我等。我很會等。", "how": "塑膠袋抱在腿上", "mood": "polite", "vol": "normal"},
       {"id": "leave_2", "who": "boss", "text": "先生，等候區，在那邊。", "how": "指指角落，還不知道自己在跟誰講話", "mood": "complain", "vol": "normal"}
     ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員離席。來賓經襄理引導，返回未設冷氣之座位。"}
+    "end": {"outcome": "wait_ignored", "paper": "none", "log": "承辦行員離席。來賓經襄理引導，返回未設冷氣之座位。"}
   }
 }

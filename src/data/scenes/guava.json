@@ -105,21 +105,21 @@
         {"id": "keep_2", "who": "boss", "text": "阿嬤，明年到期，也帶芭樂嗎？", "how": "嘴巴還在咬", "mood": "cheerful", "vol": "normal", "cam": "two"},
         {"id": "keep_3", "who": "npc", "text": "你先把這顆吃完！", "how": "手一指，像在管孫子", "mood": "neutral", "vol": "loud"}
       ],
-      "end": {"outcome": "left_happy", "log": "你幫送芭樂的阿嬤，念完一封她冰了三天不敢看的信。是好消息。"}
+      "end": {"outcome": "left_happy", "paper": "with", "log": "你幫送芭樂的阿嬤，念完一封她冰了三天不敢看的信。是好消息。"}
     },
     "next": {
       "lines": [
         {"id": "next_1", "who": "npc", "text": "好！這張我貼冰箱。下次帶蓮霧！", "how": "大字條摺好，袋子留給你", "mood": "cheerful", "vol": "normal"},
         {"id": "next_2", "who": "boss", "text": "蓮霧票？那是什麼票！", "how": "又從後面衝出來", "mood": "scared", "vol": "loud", "cam": "two"}
       ],
-      "end": {"outcome": "left_happy", "log": "你幫送芭樂的阿嬤寫了一張大字條：沒事，錢還在。她說要貼冰箱。"}
+      "end": {"outcome": "left_happy", "paper": "with", "log": "你幫送芭樂的阿嬤寫了一張大字條：沒事，錢還在。她說要貼冰箱。"}
     },
     "win": {
       "lines": [
         {"id": "win_1", "who": "npc", "text": "夭壽喔！你跟他，念得一模一樣！", "how": "笑到拍檯面，眼睛瞇起來", "mood": "cheerful", "vol": "loud"},
         {"id": "win_2", "who": "npc", "text": "……那我明天，再拿一張來給你念。", "how": "把紙摺好，這次摺得很小心", "mood": "cheerful", "vol": "low"}
       ],
-      "end": {"outcome": "left_happy", "log": "你幫送芭樂的阿嬤念信，內容念錯三百萬。她很滿意，明天還要來。"}
+      "end": {"outcome": "left_happy", "paper": "with", "log": "你幫送芭樂的阿嬤念信，內容念錯三百萬。她很滿意，明天還要來。"}
     }
   },
   "hit": {
@@ -127,13 +127,13 @@
       {"id": "hit_1", "who": "npc", "text": "你是不是沒吃飯？丟得沒力。", "how": "撿起來看一看，還給你", "mood": "neutral", "vol": "normal"},
       {"id": "hit_2", "who": "npc", "text": "來，先吃！要丟，丟這顆，比較硬！", "how": "挑一顆最大的推過來", "mood": "cheerful", "vol": "loud"}
     ],
-    "end": {"outcome": "stay_hit", "log": "你丟到送芭樂的阿嬤。她認為你是餓到了，並提供比較好丟的芭樂。"}
+    "end": {"outcome": "stay_hit", "paper": "kind_to_me", "log": "你丟到送芭樂的阿嬤。她認為你是餓到了，並提供比較好丟的芭樂。"}
   },
   "leave": {
     "lines": [
       {"id": "leave_1", "who": "npc", "text": "芭樂我放這裡，要洗過再吃喔！", "how": "對著你的背影喊", "mood": "neutral", "vol": "normal"},
       {"id": "leave_2", "who": "npc", "text": "……那這張，我再拿回去冰。", "how": "把信摺回去", "mood": "scared", "vol": "low"}
     ],
-    "end": {"outcome": "wait_ignored", "log": "送芭樂的阿嬤有一封信想請你念，你走開了。芭樂留在檯面上。"}
+    "end": {"outcome": "wait_ignored", "paper": "none", "log": "送芭樂的阿嬤有一封信想請你念，你走開了。芭樂留在檯面上。"}
   }
 }

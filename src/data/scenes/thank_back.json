@@ -143,7 +143,7 @@
         {"id": "thin_2", "who": "npc", "text": "明天，我拿十條來！", "say": "明仔載，我提十條來！", "gloss": "明仔載，我提十條來！", "how": "這是懲罰，也是決定", "mood": "neutral", "vol": "loud"},
         {"id": "thin_3", "who": "you", "text": "……阿嬤，那我現在開始吃。", "how": "看著蘿蔔，吞口水", "mood": "scared", "vol": "low"}
       ],
-      "end": {"outcome": "left_happy", "log": "來賓致贈白蘿蔔一條。因承辦行員表示不吃，數量將自明日起調整為十條。"}
+      "end": {"outcome": "left_happy", "paper": "both", "log": "來賓致贈白蘿蔔一條。因承辦行員表示不吃，數量將自明日起調整為十條。"}
     },
     "boss": {
       "lines": [
@@ -152,7 +152,7 @@
         {"id": "boss_3", "who": "boss", "text": "……最近，比較不熟。", "how": "想了很久，看著地板，領帶垂下來", "mood": "neutral", "vol": "low", "cam": "two"},
         {"id": "boss_4", "who": "npc", "text": "……可憐。蘿蔔，分你半條。", "say": "……可憐。菜頭，分你半條。", "gloss": "……可憐。菜頭，分你半條。", "how": "拍拍他的手，是真的可憐他", "mood": "neutral", "vol": "low"}
       ],
-      "end": {"outcome": "left_happy", "log": "來賓以本行關懷提問五題，自行阻擋詐騙一件。襄理作答第一題時未能確認本人身分，獲分白蘿蔔半條。"}
+      "end": {"outcome": "left_happy", "paper": "both", "log": "來賓以本行關懷提問五題，自行阻擋詐騙一件。襄理作答第一題時未能確認本人身分，獲分白蘿蔔半條。"}
     }
   },
   "hit": {
@@ -160,13 +160,13 @@
       {"id": "hit_1", "who": "npc", "text": "你是不是沒睡飽！臉色這麼難看！", "say": "你是毋是無睏飽！面色遮爾歹看！", "gloss": "你是毋是無睏飽！面色遮爾歹看！", "how": "被丟到，先罵你沒照顧自己", "mood": "angry", "vol": "normal"},
       {"id": "hit_2", "who": "npc", "text": "蘿蔔不給你了！等你睡飽再說！", "say": "菜頭無欲予你矣！等你睏飽才講！", "gloss": "菜頭無欲予你矣！等你睏飽才講！", "how": "抱著蘿蔔轉身，走兩步又回頭看你一眼", "mood": "angry", "vol": "normal"}
     ],
-    "end": {"outcome": "left_hit", "log": "物品飛出。來賓認定係睡眠不足所致，白蘿蔔一條暫緩發放。"}
+    "end": {"outcome": "left_hit", "paper": "none", "log": "物品飛出。來賓認定係睡眠不足所致，白蘿蔔一條暫緩發放。"}
   },
   "leave": {
     "lines": [
       {"id": "leave_1", "who": "npc", "text": "又跑！第六題！你要跑去哪？", "say": "閣走！第六題！你欲走去佗位？", "gloss": "閣走！第六題！你欲走去佗位？", "how": "對著你的背影喊，已經自己加題了", "mood": "neutral", "vol": "loud"},
       {"id": "leave_2", "who": "npc", "text": "……蘿蔔我放這裡喔。", "say": "……菜頭我囥佇遮喔。", "gloss": "……菜頭我囥佇遮喔。", "how": "咚一聲，放在檯面上，自己去找位子坐", "mood": "neutral", "vol": "normal"}
     ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員離席。來賓將關懷提問擴充至六題，並留置白蘿蔔一條。"}
+    "end": {"outcome": "wait_ignored", "paper": "none", "log": "承辦行員離席。來賓將關懷提問擴充至六題，並留置白蘿蔔一條。"}
   }
 }

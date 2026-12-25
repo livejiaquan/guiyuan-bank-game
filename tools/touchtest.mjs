@@ -123,13 +123,12 @@ if (out) await page.screenshot({ path: `${out}/touch-ending.png` });
 // 結局「再上一班」
 const again = await page.$('#overlay button.primary');
 if (again) { await again.scrollIntoViewIfNeeded(); // 日報比手機畫面長，要捲下去才點得到
-  const r = await again.boundingBox(); await tap(r.x + r.width / 2, r.y + r.height / 2); await wait(2500);
-  if ((await state()).view === 'opening') await tap(...(await center('#skip'))); // 第二班起也先看群組訊息：略過之後要真的回到上班畫面、時間從頭算
-  await page.waitForFunction(() => window.__game.shift.minutes < 14 * 60 + 5, null, { timeout: 20000 }).catch(() => {});
-  await wait(300);
-}
+  const r = await again.boundingBox(); await tap(r.x + r.width / 2, r.y + r.height / 2); await wait(2500); }
+// 先跳群組訊息（提到上一班），再點「略過」開工
+const chat = await page.evaluate(() => document.getElementById('chatBody')?.innerText.replace(/\s+/g, ' ').slice(0, 60) ?? ''), sk = (await state()).view === 'opening' ? await page.$('#skip') : null;
+if (sk) { const r = await sk.boundingBox(); await tap(r.x + r.width / 2, r.y + r.height / 2); await page.waitForFunction(() => window.__game.shift.minutes < 14 * 60 + 5, null, { timeout: 20000 }).catch(() => {}); }
 s = await state();
-check('點「再上一班」可以重開', s.view === 'play' && s.minutes < 14 * 60 + 5, `${s.view} ${Math.floor(s.minutes / 60)}:${String(Math.floor(s.minutes % 60)).padStart(2, '0')}`);
+check('點「再上一班」可以重開', !!sk && s.view === 'play' && s.minutes < 14 * 60 + 5, `${s.view} ${Math.floor(s.minutes / 60)}:${String(Math.floor(s.minutes % 60)).padStart(2, '0')}　訊息：${chat}`);
 console.log('ERRORS', errors.length ? errors.join('\n') : 'none');
 console.log(`SUMMARY ${checks.filter((c) => c.ok).length}/${checks.length} passed`);
 process.exitCode = checks.some((c) => !c.ok) || errors.length ? 1 : 0; // 有沒過的要回報失敗，不然驗收會當成過

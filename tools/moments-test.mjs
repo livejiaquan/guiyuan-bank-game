@@ -123,8 +123,8 @@ const G = {
     check('報案電話打第二次：不會變成團購專線', r.t.length > 0 && !r.t.some((x) => /團購/.test(x)) && r.asked, r);
     r = await run(async () => { const s = await T.fresh(); T.at(-1.6, 1.4); const w = s.coworker; let far = 0; const y0 = w.getHeadPosition(new w.group.position.constructor()).y; let low = 9; T.W.after.hit({ kind: 'coworker', person: w }, { weapon: 'shotgun', zone: 'body', power: 2.4, dir: new w.group.position.constructor(-1, 0, 0), at: w.group.position.clone() }); await T.go(4, () => { low = Math.min(low, w.getHeadPosition(new w.group.position.constructor()).y); }); T.said.length = 0; await T.go(8); return { y0: +y0.toFixed(2), low: +low.toFixed(2), after: +w.getHeadPosition(new w.group.position.constructor()).y.toFixed(2) }; });
     check('珮珮姐吃霰彈：真的倒下，過一下爬起來', r.low < r.y0 - 0.5 && r.after > r.y0 - 0.25, r);
-    r = await run(async () => { const s = await T.fresh(); s.ledger.log('police_arrest', '你被員警開槍打中，倒地後上銬，架出大廳，回派出所做筆錄'); s.s.perf = 0; s.s.boss = 10; T.W.after.count.ended = 2; T.W.after.count.names.push('A101 高先生', 'A102 陳小姐'); s.endNow('bailed'); await T.go(1); return s.s.facts.weapons; });
-    check('日報：列出被打倒的是誰', r?.names?.length === 2, r);
+    r = await run(async () => { const s = await T.fresh(); s.ledger.log('police_arrest', '你被員警開槍打中，倒地後上銬，架出大廳，回派出所做筆錄'); s.s.perf = 0; s.s.boss = 10; T.W.after.count.ended = 2; T.W.after.count.names.push('A101 高先生', 'A102 陳小姐'); s.endNow(); await T.go(1); return { names: s.s.facts.gone, key: window.__game.ending }; });
+    check('日報：列出被打倒的是誰', r?.names?.length === 2, r); check('上過一次銬、保釋回來下班：結局是派出所那個', !r?.key || r.key === 'arrested', r);
     check('警察：沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();
   },
 };

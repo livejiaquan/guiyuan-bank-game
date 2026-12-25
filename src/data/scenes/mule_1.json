@@ -157,7 +157,7 @@
         {"id": "design_3", "who": "phone", "text": "……你給我回來。", "how": "完全放棄，只剩氣音", "mood": "plead", "vol": "low"},
         {"id": "design_4", "who": "phone", "text": "小姐，我知道你幾點下班。", "how": "突然變得很有禮貌，慢慢講", "mood": "furious", "vol": "low", "cam": "close"}
       ],
-      "end": {"outcome": "left_caught", "log": "來賓欲提領八十萬元裝潢柬埔寨，設計圖亦在柬埔寨。對方出言恐嚇，已錄音。未付款，已依規定通報。", "set": ["mule_met"], "later": {"after":240,"scene":"mule_2"}}
+      "end": {"outcome": "left_caught", "paper": "caught", "log": "來賓欲提領八十萬元裝潢柬埔寨，設計圖亦在柬埔寨。對方出言恐嚇，已錄音。未付款，已依規定通報。", "set": ["mule_met"], "later": {"after":240,"scene":"mule_2"}}
     },
     "name": {
       "lines": [
@@ -166,7 +166,7 @@
         {"id": "name_3", "who": "npc", "text": "我叫阿凱啦。", "how": "停很久，對著手機說，但比較像說給你聽", "mood": "neutral", "vol": "low", "cam": "hold"},
         {"id": "name_4", "who": "phone", "text": "誰管你叫什麼。沒領到，就別回來。", "how": "一點都不在乎，像在講一件東西", "mood": "furious", "vol": "low"}
       ],
-      "end": {"outcome": "left_quiet", "log": "來賓之「設計師」不知其姓名，亦不在意。來賓未領款，把小抄留在櫃檯。已依規定通報。", "set": ["mule_met","mule_named"], "later": {"after":240,"scene":"mule_2"}}
+      "end": {"outcome": "left_quiet", "paper": "caught", "log": "來賓之「設計師」不知其姓名，亦不在意。來賓未領款，把小抄留在櫃檯。已依規定通報。", "set": ["mule_met","mule_named"], "later": {"after":240,"scene":"mule_2"}}
     },
     "hang": {
       "lines": [
@@ -174,7 +174,7 @@
         {"id": "hang_2", "who": "npc", "text": "……他平常都罵我的。", "how": "看著黑掉的螢幕，很驚訝", "mood": "neutral", "vol": "low", "cam": "close"},
         {"id": "hang_3", "who": "npc", "text": "你不講話，就贏了喔？", "how": "湊近，氣音，是真的在請教", "mood": "whisper", "vol": "whisper"}
       ],
-      "end": {"outcome": "left_quiet", "log": "承辦行員接聽後未發一語，對方自行掛斷。未付款，已依規定通報。", "later": {"after":240,"scene":"mule_2"}, "set": ["mule_met"]}
+      "end": {"outcome": "left_quiet", "paper": "caught", "log": "承辦行員接聽後未發一語，對方自行掛斷。未付款，已依規定通報。", "later": {"after":240,"scene":"mule_2"}, "set": ["mule_met"]}
     },
     "young": {
       "lines": [
@@ -194,7 +194,7 @@
         {"id": "door_3", "who": "you", "text": "……這句演得不錯。", "how": "嘴角動一下，小聲說", "mood": "neutral", "vol": "low"},
         {"id": "door_4", "who": "npc", "text": "真的喔？", "how": "氣音，眼睛亮起來，像考試及格", "mood": "cheerful", "vol": "whisper", "cam": "close"}
       ],
-      "end": {"outcome": "left_thinking", "log": "來賓未領款離去，帶走一張寫有 165 之便條。已依規定通報。", "later": {"after":240,"scene":"mule_2"}, "set": ["mule_met","mule_trust"]}
+      "end": {"outcome": "left_thinking", "paper": "caught", "log": "來賓未領款離去，帶走一張寫有 165 之便條。已依規定通報。", "later": {"after":240,"scene":"mule_2"}, "set": ["mule_met","mule_trust"]}
     },
     "learn": {
       "lines": [
@@ -202,14 +202,14 @@
         {"id": "learn_2", "who": "npc", "text": "……裝潢要考試嗎？", "how": "身體往前靠，認真要記下來", "mood": "neutral", "vol": "low"},
         {"id": "learn_3", "who": "phone", "text": "你不要給我問這個！", "how": "終於爆炸，聽筒破音", "mood": "furious", "vol": "shout"}
       ],
-      "end": {"outcome": "left_thinking", "log": "來賓詢問裝潢證照報考方式，電話中之友人表示反對。未付款，已依規定通報。", "later": {"after":240,"scene":"mule_2"}, "set": ["mule_met","mule_trust"]}
+      "end": {"outcome": "left_thinking", "paper": "caught", "log": "來賓詢問裝潢證照報考方式，電話中之友人表示反對。未付款，已依規定通報。", "later": {"after":240,"scene":"mule_2"}, "set": ["mule_met","mule_trust"]}
     },
     "think": {
       "lines": [
         {"id": "think_1", "who": "npc", "text": "你不要不講話，我會想到我媽。", "how": "受不了你的眼神，聲音有點啞", "mood": "plead", "vol": "low", "cam": "close"},
         {"id": "think_2", "who": "npc", "text": "……我不領了。你當作我沒來。", "how": "把那張紙慢慢摺小，做了決定", "mood": "neutral", "vol": "low", "cam": "hold"}
       ],
-      "end": {"outcome": "left_quiet", "log": "來賓主動取消提領，請承辦行員當作其未曾到行。仍依規定通報。", "later": {"after":240,"scene":"mule_2"}, "set": ["mule_met","mule_trust"]}
+      "end": {"outcome": "left_quiet", "paper": "caught", "log": "來賓主動取消提領，請承辦行員當作其未曾到行。仍依規定通報。", "later": {"after":240,"scene":"mule_2"}, "set": ["mule_met","mule_trust"]}
     },
     "wait": {
       "lines": [
@@ -228,7 +228,7 @@
         {"id": "eat_3", "who": "npc", "text": "吃紙啊，你寫的。", "how": "嘴裡有東西，含糊，理所當然", "mood": "polite", "vol": "normal"},
         {"id": "eat_r4", "who": "phone", "text": "吐出來！下一個還要用！", "how": "完全不管他會不會噎到，只心疼那張紙", "mood": "furious", "vol": "shout"}
       ],
-      "end": {"outcome": "left_caught", "log": "來賓將書面資料當場食用，致本行無法留存。對方表示該份資料尚有後續使用者。已依規定通報。", "set": ["mule_met"], "later": {"after":240,"scene":"mule_2"}}
+      "end": {"outcome": "left_caught", "paper": "caught", "log": "來賓將書面資料當場食用，致本行無法留存。對方表示該份資料尚有後續使用者。已依規定通報。", "set": ["mule_met"], "later": {"after":240,"scene":"mule_2"}}
     },
     "melt": {
       "lines": [
@@ -238,7 +238,7 @@
         {"id": "melt_4", "who": "npc", "text": "小姐，那我先回去，微笑。", "say": "小姐，那我先回去，<short pause> 微笑。", "how": "照稿子的口氣鞠躬，最後兩個字又唸出來了", "mood": "polite", "vol": "normal"},
         {"id": "melt_5", "who": "phone", "text": "小姐，壞我的事。我記住你了。", "how": "電話還沒掛，笑笑地講", "mood": "furious", "vol": "low", "cam": "close"}
       ],
-      "end": {"outcome": "left_quiet", "log": "來賓要求重新臨櫃一次，未獲同意，微笑離去。電話中男子未微笑。未付款，已依規定通報。", "set": ["mule_met"], "later": {"after":240,"scene":"mule_2"}}
+      "end": {"outcome": "left_quiet", "paper": "caught", "log": "來賓要求重新臨櫃一次，未獲同意，微笑離去。電話中男子未微笑。未付款，已依規定通報。", "set": ["mule_met"], "later": {"after":240,"scene":"mule_2"}}
     }
   },
   "hit": {

@@ -113,7 +113,7 @@
         {"id": "rule_4", "who": "you", "text": "商品請理專說明，您聽完自己決定。", "how": "照規矩轉介，不多講一句", "mood": "neutral", "vol": "normal"},
         {"id": "rule_5", "who": "npc", "text": "好！我上一個，根本沒填問卷！", "how": "人生突然通了，整個大廳都聽到", "mood": "cheerful", "vol": "loud"}
       ],
-      "end": {"outcome": "stay_served", "log": "來賓完成風險問卷，並比照評估前一段感情。商品說明轉由理專辦理，投資與否由來賓自行決定。"}
+      "end": {"outcome": "stay_served", "paper": "done", "log": "來賓完成風險問卷，並比照評估前一段感情。商品說明轉由理專辦理，投資與否由來賓自行決定。"}
     },
     "treat": {
       "lines": [
@@ -121,7 +121,7 @@
         {"id": "treat_2", "who": "npc", "text": "我要加滷蛋！還要雞腿！", "how": "宣布人生第一筆投資", "mood": "cheerful", "vol": "loud"},
         {"id": "treat_3", "who": "boss", "text": "……雞腿，我也想吃。", "how": "從背後幽幽地說，手終於放下來", "mood": "complain", "vol": "normal", "fx": "sign:ceiling", "cam": "two"}
       ],
-      "end": {"outcome": "left_happy", "log": "來賓決議以雞腿便當一個慶祝首份薪資，其餘款項暫存活期。襄理於大廳表達相同需求。"}
+      "end": {"outcome": "left_happy", "paper": "with", "log": "來賓決議以雞腿便當一個慶祝首份薪資，其餘款項暫存活期。襄理於大廳表達相同需求。"}
     },
     "push": {
       "lines": [
@@ -144,7 +144,7 @@
         {"id": "lie_5", "who": "npc", "text": "她現在過來，叫你們都不要動。", "how": "自己找位子坐好，也沒有生氣", "mood": "polite", "vol": "low"},
         {"id": "lie_6", "who": "boss", "text": "……我可以，先請假嗎？", "how": "臉白了，雙手合十", "mood": "scared", "vol": "whisper", "fx": "sign:pray", "cam": "two"}
       ],
-      "end": {"outcome": "wait_mother", "log": "來賓家長（前稽核人員）得知「保證不虧」一詞，正趕赴本行。承辦行員及襄理依指示未移動。"}
+      "end": {"outcome": "wait_mother", "paper": "none", "log": "來賓家長（前稽核人員）得知「保證不虧」一詞，正趕赴本行。承辦行員及襄理依指示未移動。"}
     }
   },
   "hit": {
@@ -153,13 +153,13 @@
       {"id": "hit_2", "who": "boss", "text": "新鮮人你也丟！她才第一天有錢！", "how": "從背後衝出來擋，忘記自己在躲", "mood": "scared", "vol": "loud"},
       {"id": "hit_3", "who": "npc", "text": "沒關係。我上班，也有人丟我。", "how": "把東西撿起來，擺回你桌上", "mood": "neutral", "vol": "low"}
     ],
-    "end": {"outcome": "stay_hit", "log": "物品擊中來賓。來賓表示職場常見，並將該物品歸還。襄理於掩護來賓時暴露位置。"}
+    "end": {"outcome": "stay_hit", "paper": "none", "log": "物品擊中來賓。來賓表示職場常見，並將該物品歸還。襄理於掩護來賓時暴露位置。"}
   },
   "leave": {
     "lines": [
       {"id": "leave_1", "who": "boss", "text": "小姐，我來為您服務！", "how": "等這一刻等很久了", "mood": "cheerful", "vol": "normal"},
       {"id": "leave_2", "who": "npc", "text": "你是剛剛，在後面跳舞的那位？", "how": "記得很清楚", "mood": "polite", "vol": "normal"}
     ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員離席。襄理主動接手，惟來賓要求先說明舞蹈內容。"}
+    "end": {"outcome": "wait_ignored", "paper": "none", "log": "承辦行員離席。襄理主動接手，惟來賓要求先說明舞蹈內容。"}
   }
 }
