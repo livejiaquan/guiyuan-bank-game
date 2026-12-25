@@ -1,8 +1,8 @@
 // 日常的客人、天使、珮珮姐幫忙的檢查。遊戲時間自己推；兩頁同時跑。
-// node tools/nice-test.mjs [url]　ONLY=people,lobby,staff 只跑哪幾組　SHOTS=資料夾 順便拍照（手機直式）
+// node tools/nice-test.mjs [url]　ONLY=people,after,cast,lobby,staff 只跑哪幾組　SHOTS=資料夾 順便拍照（手機直式）
 import fs from 'node:fs';
 import { chromium } from 'playwright-core';
-const url = process.argv[2] ?? 'http://127.0.0.1:5391/', only = (process.env.ONLY ?? 'people,lobby,staff').split(','), shots = process.env.SHOTS;
+const url = process.argv[2] ?? 'http://127.0.0.1:5391/', only = (process.env.ONLY ?? 'people,after,cast,lobby,staff').split(','), shots = process.env.SHOTS;
 if (shots) fs.mkdirSync(shots, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let ok = 0, bad = 0;
@@ -76,6 +76,34 @@ const G = {
       await run(async (id) => { const s = await T.fresh(), g = window.__game, c = s.debugArch(null, { id }); g.player.pos.set(0, 0, 1.0); await T.go(5); const h = c.person.getHeadPosition(s.tmp.clone()); T.look(h.x, h.y - 0.32, h.z); g.advance(0.05, 1 / 20); T.look(h.x, h.y - 0.32, h.z); g.advance(0.02); }, id); await page.shot(f);
     }
     check('people：沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();
+  },
+  // 對手戲裡的好人，戲演完以後跟日常的好人同一套：第一次替你找理由，第二次難過、走人，不會變成來吵架的。戲演到一半被丟的那一下算第一次
+  async after() {
+    const page = await open(), run = (f, a) => page.evaluate(f, a), defs = fs.readdirSync('src/data/scenes').map((f) => JSON.parse(fs.readFileSync(`src/data/scenes/${f}`, 'utf8'))).filter((d) => d.kind === 'nice' && d.cast.npc && !d.cast.npc.staff && !d.cast.npc.rude && !d.with && d.weight !== 0), must = defs.filter((d) => /^stay/.test(d.hit?.end?.outcome ?? '') && !d.cast.npc.safe).map((d) => d.id), ids = defs.map((d) => d.id); // must：劇本寫被丟了還留在窗口、又不是弱勢的，每一段都要量到
+    const rows = []; for (const [i, id] of ids.entries()) rows.push(...await run(async ([i, id]) => { const out = [];
+      const see = (s, c) => ({ rage: !!c.rage || s.react.rage.list.some((x) => x.c === c), gone: !s.crowd.list.includes(c) || /leaving/.test(c.state), sorry: T.led(/^nice_excuse/).length, sad: T.led(/^(nice_hurt|hurt)/).length });
+      for (const mid of i < 3 ? [true, false] : [true]) { // 每一段都在演到一半丟一下；前三段再各演一次完整的
+        const s = await T.fresh(); s.nextArrival = 1e9; s.police.patrols = []; let end = null; s.playScene(id, { place: true }).then((x) => { end = x; }); for (let k = 0; k < 200 && !s.sceneplay?.on; k++) await T.sleep(20); const c = s.sceneplay?.c; if (!c) { out.push({ id, mid, none: true }); continue; }
+        await T.go(4); if (mid) s.debugHit('ticket', c); await T.go(200, () => !s.sceneplay); await T.go(0.5); s.ledger.timeline.length = 0;
+        await T.sleep(5); const row = { id, mid, end, left: see(s, c).gone, now: `${c.state}${s.crowd.list.includes(c) ? '' : '（已經不在大廳）'}，被弄 ${c.wronged ?? 0} 次${c.wounded ? '，難過' : ''}${c.dead ? '，死了' : ''}${s.svc?.customer === c ? '' : '，不在窗口'}` }; if (!row.left && !mid) { s.debugHit('ticket', c); await T.go(4); row.first = see(s, c); s.ledger.timeline.length = 0; }
+        s.debugHit('ticket', c); await T.go(5); row.second = see(s, c); row.weak = !!c.event?.protected || s.react.isFragileCust(c); out.push(row);
+      } return out; }, [i, id]));
+    const show = (l) => l.map((x) => `${x.id}${x.mid ? '' : '（演完整段）'}`), stay = rows.filter((x) => !x.left && !x.none);
+    check(`對手戲的好人 ${ids.length} 段都演得起來`, !rows.some((x) => x.none), show(rows.filter((x) => x.none)));
+    check('對手戲演完後再丟他：不會變成來吵架的', !rows.some((x) => x.first?.rage || x.second?.rage), show(rows.filter((x) => x.first?.rage || x.second?.rage)));
+    check('演完整段才丟第一次：先替你找理由，不走', stay.filter((x) => !x.mid).every((x) => x.first.sorry === 1 && !x.first.gone), stay.filter((x) => !x.mid));
+    check(`演完還留在窗口的 ${stay.length} 位：第二次會難過；不是長輩弱勢的就走了`, must.length > 2 && must.every((id) => stay.some((x) => x.id === id && x.mid)) && stay.every((x) => x.second.sad >= 1 && (x.weak || x.second.gone)), { 一定要量到: must, 量到: show(stay), 沒留下的: rows.filter((x) => must.includes(x.id) && x.left).map((x) => `${x.id} ${x.end} ${x.now}`), 不對的: stay.filter((x) => !(x.second.sad >= 1 && (x.weak || x.second.gone))) });
+    check('after：沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();
+  },
+  async cast() {
+    const page = await open(), run = (f, a) => page.evaluate(f, a);
+    const cry = await run(async () => { const out = {}, D = () => window.__game.shift.deck.events; // 對手戲的人底下墊的那張單子抽到別人的「快哭」：不能因此變成弱勢（長輩、帶小孩的劇本自己有寫）
+      for (const id of ['first_pay', 'couple', 'know_who_i_am']) for (let k = 0; k < 3; k++) { const s = await T.fresh(), was = D().map((e) => e.emo); D().forEach((e, i) => { if (i % 4) e.emo = '快哭出來'; }); s.nextArrival = 1e9; s.police.patrols = []; let c = null;
+        try { s.playScene(id, { place: true }); for (let j = 0; j < 200 && !s.sceneplay?.on; j++) await T.sleep(20); c = s.sceneplay?.c; } finally { D().forEach((e, i) => { e.emo = was[i]; }); }
+        const row = out[id] ??= { 弱勢: 0, 走了: 0, 別的反應: 0 }; if (!c || s.react.isFragileCust(c)) { row.弱勢++; continue; } if (id === 'know_who_i_am') continue;
+        await T.go(4); s.debugHit('ticket', c); await T.go(60, () => !s.sceneplay); await T.go(1); if (/leaving/.test(c.state) || !s.crowd.list.includes(c)) row.走了++; if (T.led(/^react$/).length) row.別的反應++; } return out; });
+    check('對手戲的人不會因為底下抽到快哭的單子變成弱勢；戲裡被丟只演自己那幾句，演完人還在', Object.values(cry).every((r) => !r.弱勢 && !r.走了 && !r.別的反應), cry);
+    check('cast：沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();
   },
   async lobby() {
     const page = await open(), run = (f, a) => page.evaluate(f, a);

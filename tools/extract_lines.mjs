@@ -288,6 +288,7 @@ function ev1(node, ctx, depth) {
       const c = node.callee;
       if (c.type === 'MemberExpression' && PASS.has(propName(c))) return ev(c.object, ctx, depth + 1); // 沒有 {n}／{o} 的句子 replace 完還是原句
       if (c.type === 'MemberExpression' && propName(c) === 'filter') return ev(c.object, ctx, depth + 1);
+      if (c.type === 'MemberExpression' && propName(c) === 'fresh') return node.arguments.flatMap((x) => ev(x, ctx, depth + 1)); // 挑還沒講過的（police.js、director.js）：每一句都可能講到
       return calleeFns(node, ctx, depth).flatMap((fn) => returnsOf(fn).flatMap((r) => ev(r, new Map(ctx).set(fn, node), depth + 1)));
     }
     default: return [];

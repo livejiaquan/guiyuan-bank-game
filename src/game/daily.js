@@ -31,6 +31,11 @@ function makeBottle() {
   part(g, new THREE.CylinderGeometry(0.014, 0.014, 0.018, 12), mat(0xf4f4ee), 0, 0.168);
   return g;
 }
+function makeOrange() {
+  const g = new THREE.Group(); part(g, new THREE.SphereGeometry(0.036, 18, 14), mat(0xf28a1c, { roughness: 0.62 }), 0, 0.034).scale.y = 0.9;
+  part(g, new THREE.CylinderGeometry(0.004, 0.006, 0.008, 6), mat(0x5b7a34), 0, 0.068); const l = part(g, new THREE.SphereGeometry(0.014, 8, 6), mat(0x4c8a3a), 0.013, 0.069); l.scale.set(1, 0.16, 0.5); l.rotation.z = 0.3; return g;
+}
+function makeOranges() { const g = new THREE.Group(); for (const [x, z, r] of [[-0.04, 0, 0], [0.042, 0.014, 1.7]]) { const o = makeOrange(); o.position.set(x, 0, z); o.rotation.y = r; g.add(o); } return g; } // 常客阿嬤放在櫃檯上的兩顆
 function makeFriedBag() {
   const g = new THREE.Group(), paper = mat(0xe8d3a8, { roughness: 0.9 });
   part(g, new THREE.CylinderGeometry(0.05, 0.038, 0.12, 4, 1, true), Object.assign(paper, { side: THREE.DoubleSide }), 0, 0.06).rotation.y = 0.6;
@@ -51,7 +56,7 @@ function makeCactus() {
 export const GIFTS = {
   drink: { kind: 'drink', name: '飲料', gave: '請你喝飲料', use: '喝了', snd: 'slurp', make: makeDrinkCup },
   water: { kind: 'drink', name: '水', gave: '請你喝水', use: '喝了', snd: 'slurp', make: makeBottle },
-  orange: { kind: 'orange', name: '橘子', gave: '拿了一袋自己種的橘子給你', make: makeOrangeBag },
+  orange: { kind: 'orange', name: '橘子', gave: '拿了一袋自己種的橘子給你', use: '剝來吃了', eat: '剝一顆', snd: 'chew', yum: '很甜', n: 3, make: makeOrangeBag, one: makeOrange },
   snack: { kind: 'snack', name: '鹹酥雞', gave: '塞了一包鹹酥雞給你', use: '偷吃了', snd: 'chew', make: makeFriedBag },
   cactus: { kind: 'cactus', name: '仙人掌', gave: '送你一盆仙人掌', make: makeCactus },
 };
@@ -73,6 +78,8 @@ export class Daily {
   #v(c) { return c.voice === 'grandma' ? 'g' : c.voice === 'f' ? 'f' : 'm'; }
   // 同一句一班只講一次（talk/director.js）：先挑還沒講過的
   #line(set, c, speaker = c.voice) { const L = set[this.#v(c)] ?? set.m, l = this.s.director.fresh(this.s.spoken.list(L, { speaker })); return l.length ? pick(l) : null; }
+  // 單子沒問題卻被退：一定要當場開口，今天別人講過了也照講
+  #redo(c) { const L = ['我、我哪裡寫錯嗎？', '是不是我哪裡寫錯了？', '歹勢，我再寫一張。', '……對不起，我再寫一張。', '阿嬤再寫一張，你不要生氣。'].filter((t) => this.s.spoken.has(t, { speaker: c.voice })); return this.s.director.fresh(L)[0] ?? L[0]; }
   #own(text, c) { return this.s.spoken.one(text, { speaker: c.voice }); }
   #say(c, text, o = {}) { if (text) this.r.say(c.person, this.#who(c), text, { interrupt: false, ...o }); return !!text; }
   #free(c) { return c.state === 'waiting' && !c.path.length && !c.informing && !c.rage && !c.dead && !c.wronged && FREE.test(c.person.action) && !c.person._reel && !c.person._fall; }
@@ -109,7 +116,7 @@ export class Daily {
     const hurt = e.hit?.[1] ? this.#own(e.hit[1], c) : this.#line(NICE.hurt, c);
     if (r.isFragileCust(c) && by === 'throw' && (c.wronged > 1 || heavy)) { c.wronged = 2; return { say: hurt }; }
     if (c.wronged === 1) {
-      const line = by === 'rude' ? this.#line(NICE.rude, c) ?? this.#line(NICE.excuse, c) : by === 'throw' && e.hit ? this.#own(e.hit[0], c) : this.#line(NICE.excuse, c) ?? e.hit?.[0];
+      const line = by === 'reject' ? this.#redo(c) : by === 'rude' ? this.#line(NICE.rude, c) ?? this.#line(NICE.excuse, c) : by === 'throw' && e.hit ? this.#own(e.hit[0], c) : this.#line(NICE.excuse, c) ?? e.hit?.[0];
       r.later(by === 'rude' ? 0.2 : 0.7, () => { if (!this.#here(c)) return; p.setExpression(e.emo === '有點緊張' ? 'nervous' : 'polite'); this.#say(c, line, { mood: 'polite', hit: true, tier: atWindow ? 'A' : 'B' }); });
       if (by === 'throw') act(p, 'shrug', 'idle');
       r.later(3.6, () => { if (atWindow && s.svc?.customer === c) p.setAction('idle'); else this.#rest(c); });
@@ -171,7 +178,10 @@ export class Daily {
   }
 
   // 單子真的有問題被你抓到。回傳那一句
-  caught(c, f) { const k = f.id === 'market' ? 'supermarket' : f.kind === 'card' ? null : /name|date/.test(f.id) ? 'typo' : 'scribble'; return k && this.is(c) ? this.#line(NICE.caught[k], c) : null; }
+  caught(c, f) {
+    if (f.id === 'someone' && this.is(c)) return c.voice === 'grandma' ? '阿嬤再寫一張，你不要生氣。' : '……對不起，我再寫一張。'; // 戶名寫成別人：不是塗改，也不是寫錯一個字
+    const k = f.id === 'market' ? 'supermarket' : f.kind === 'card' ? null : /name|date/.test(f.id) ? 'typo' : 'scribble'; return k && this.is(c) ? this.#line(NICE.caught[k], c) : null;
+  }
 
   // 塞傳單。來問理財的人：你什麼都沒問就塞最貴的，他不會買
   dm(c) {
@@ -230,8 +240,8 @@ export class Daily {
   // 放一樣東西在你桌上。c：誰給的（客人才有，同事是 null）
   place(g, name, c = null, how = '請你的') {
     this.s.audio.play('paper', { volume: 0.5 });
-    const own = { ...g, label: `${name}${c ? ' ' : ''}${how}${g.name}`, hint: g.use ? `對著空的地方再按一下：${g.use.replace('了', '')}掉。丟出去也可以` : null };
-    this.gift = { c, g, own, took: false, name, how }; this.r.k.gift(own);
+    const own = { ...g, label: `${name}${c ? ' ' : ''}${how}${g.name}`, hint: g.use ? `對著空的地方再按一下：${g.eat ?? `${g.use.replace('了', '')}掉`}。拿給珮珮姐、襄理也可以` : null };
+    this.gift = { c, g, own, took: false, name, how, left: g.n ?? 1 }; this.r.k.gift(own);
   }
   // 常客阿嬤辦完要走：桌上空著才給。回傳她講第幾句，沒東西給就是 null
   granny(c, name) {
@@ -244,10 +254,13 @@ export class Daily {
   // 手上拿著人家請的東西，對著空的地方再按一下：喝掉、吃掉。回傳 true 表示這裡接手
   use() {
     const q = this.gift, s = this.s; if (!q?.took || s.held?.kind !== q.g.kind || !q.g.use) return false;
-    s.audio.play(q.g.snd); s.player.playHands('grab'); this.gift = null; this.r.k.drop();
+    s.audio.play(q.g.snd); s.player.playHands('grab'); this.spend();
     if (q.g.kind === 'snack') s.lunch?.full?.(); s.ledger.log('gift_used', `你${q.g.use}${q.own.label}`, { who: q.name });
-    s.hud.toast(q.g.yum ?? (q.g.kind === 'drink' ? '活過來了' : '指頭油油的，值得')); return true;
+    s.hud.toast((q.g.yum ?? (q.g.kind === 'drink' ? '活過來了' : '指頭油油的，值得')) + (q.left > 0 && q.g.n ? `，還有 ${q.left} 顆` : '')); return true;
   }
+  // 用掉一份（吃掉、分給同事）：還有剩就留在手上
+  spend() { const q = this.gift; if (q && --q.left <= 0) { this.gift = null; this.r.k.clearHeld(); } }
+  oranges(name, n) { this.place({ ...GIFTS.orange, n, make: makeOranges }, name, null, '留給你的'); this.gift.left = n; }
   // 拿在手上的東西不見了：丟出去的記一筆；被別的事打斷放掉的，放回桌上
   #hold() {
     const q = this.gift, s = this.s; if (!q?.took) return;

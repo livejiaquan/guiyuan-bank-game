@@ -7,6 +7,7 @@
 // 測試快轉（main.js 的 advance）沒有真的時間，就照遊戲時間算；快轉過的那一句會一直照遊戲時間（o.loose）。
 import { speakable } from '../audio/voice-id.js';
 import { firstWords, firstSaid } from '../game/first-words.js';
+import { gate, spoke, frame } from '../game/mood.js';
 const COOL = { peipei: 45, guard: 18, boss: 20, crowd: 5 }; // 同一種人兩句之間至少隔幾秒（A 級和回應你的不受限）
 export const LATE = 0.35; // 音檔要抓一下：對話框和動作最多等這麼久
 const WAIT = 1.5, GIVE = 12; // 音檔還沒到：最多等 1.5 秒才先出字；再等到 12 秒真的沒有就放棄。到了一律從頭播，字重新對時
@@ -29,6 +30,7 @@ try { last = new Set(JSON.parse(localStorage.getItem(KEEP) || '[]')); } catch { 
 const save = () => { try { localStorage.setItem(KEEP, JSON.stringify([...last].slice(-400))); } catch { /* 同上 */ } };
 globalThis.addEventListener?.('pagehide', () => { if (live?.size > 20) { last = live; save(); } });
 
+const CALLS = /^(少年仔|妹妹(?=啊|你|，我的|，那台))/;
 export class Director {
   constructor(shift) {
     this.s = shift; this.v = shift.voice; this.v.stop(); shift.hud.subtitleOff(); this.v.director = this; // 上一班還沒講完的：聲音和字幕一起停
@@ -41,13 +43,15 @@ export class Director {
     if (this.cur) this.#end(true);
     this.q = []; this.hold = null; this.now = 0; this.seq = 0; this.end = -9; this.lastA = -9; this.nextC = 0; this.acted = -99;
     if (live?.size) { last = live; save(); }
-    this.heard = live = new Set(); this.cool = {}; this.reeling = new Map(); // 被打到站不穩的人 → 幾秒以後才講得出話
+    this.you = null; this.heard = live = new Set(); this.cool = {}; this.reeling = new Map(); // 被打到站不穩的人 → 幾秒以後才講得出話
     this.stats = { said: 0, cut: 0, repeat: 0, expired: { A: 0, B: 0, C: 0 }, lost: [] };
     this.pack?.clear();
   }
 
   // 還沒講過的（of：從一筆裡拿出那句話）。上一班講過的先不用
-  fresh(list, of = (x) => x) { const a = list.filter((x) => !this.heard.has(of(x))), b = a.filter((x) => !last.has(of(x))); return b.length ? b : a; }
+  fresh(list, of = (x) => x) { const a = list.filter((x) => !this.heard.has(of(x)) && !this.odd(of(x))), b = a.filter((x) => !last.has(of(x))); return b.length ? b : a; }
+  // 長輩怎麼叫你：這一班先聽到「少年仔」就都是少年仔，不會下一句又變妹妹
+  odd(text) { const m = CALLS.exec(text ?? ''); return !!m && !!this.you && this.you !== m[1]; }
   stale(text) { return last.has(text); }
 
   get pref() { return PREF; }
@@ -62,8 +66,10 @@ export class Director {
     o.must = !!o.flow || o.tier === 'A' && (role === 'police' || role === 'boss' || role === 'call'); // 流程和重大事件：不能被擠掉
     o.state = 'wait'; o.wait = 0; o.seq = this.seq++;
     if (s.police?.chasing && (role === 'call' || role === 'boss' && !o.chase)) { o.state = 'dropped'; return o; } // 追捕中：不叫號，襄理不講業績
+    if (s.react?.mayhem?.weapons?.after?.fear.mutes(o) === 'drop') { o.state = 'dropped'; return o; } // 剛開過槍，他還抱著頭：不講平常的話（mayhem/fear.js）
     if (s.pace?.hush(o)) { o.state = 'dropped'; return o; } // 有大事在演：閒聊先收聲
-    if (!firstWords(s, o)) { o.state = 'dropped'; return o; } // 剛翻臉的人：第一句要對得上他在氣什麼
+    if (s.audio?.hush && !o.scene && !o.cust && role === 'crowd' && this.now - this.acted > 8) { o.state = 'dropped'; return o; } // 感人的段落（habits.js）：大廳連吵架的都先閉嘴。你剛動手的那幾秒例外
+    if (!firstWords(s, o) || !gate(s, o)) { o.state = 'dropped'; return o; } // 剛翻臉的人：第一句要對得上他在氣什麼；跟現在的心情相反的不講（mood.js）
     const dup = o.first && this.q.find((x) => x.first === o.first && x.person === o.person);
     if (dup) { o.state = 'dropped'; if (o.cut && !dup.cut) { dup.hurry = true; this.#pump(); } return o; } // 已經在排隊就不要重排；這次比較急（又被丟一下）就讓排著的那句先講
     if (o.first) o.must = o.tier === 'A';
@@ -101,7 +107,7 @@ export class Director {
     const o = this.cur;
     if (o?.person !== person) return;
     this.stats.cut++; this.#end(true);
-    if (o.flow || o.role === 'police') { o.state = 'wait'; o.wait = 0; this.q.push(o); }
+    if ((o.flow && !o.again) || o.role === 'police') { o.again = true; o.state = 'wait'; o.wait = 0; this.q.push(o); } // 只重講一次：一直被噴的人不會一直從頭講他要辦什麼
   }
 
   // 對手戲（src/scene-play/）把場子接過去：其他人先不講，戲演完再輪到他們
@@ -118,11 +124,14 @@ export class Director {
   }
 
   #drop(o) { o.state = 'dropped'; return false; }
+  #fear(o) { return !!this.s.react?.mayhem?.weapons?.after?.fear.mutes(o); }
 
   #can(o) {
     const { cur, now } = this;
     if (this.#gone(o) || (this.hold && !this.hold.allows(o))) return false;
+    if (this.#fear(o)) return false;
     if (!o.cut && o.person && now < (this.reeling.get(o.person) ?? 0)) return false;
+    if (o.flow && !o.scene && o.person?.huff && now - o.person.huff.t < 8) return false; // 剛被你惹到：先回你這一句，再講他要辦什麼
     if (o.tier === 'A' && cur && cur.tier !== 'A' && !o.cut && cur.left < 1.5) return false; // 快講完了，讓他講完
     if (o.tier === 'A') return !cur || cur.tier !== 'A' || ((o.cut || o.hurry) && (cur.person === o.person || now - cur.t0 > 0.8)) || (o.must && !cur.must && o.wait > 2.5);
     if (cur || this.s.react?.mayhem.catches?.tense) return false; // 對丟的時候大家都屏住氣
@@ -139,14 +148,14 @@ export class Director {
   }
 
   #start(o) {
-    if (!firstWords(this.s, o)) return void (o.state = 'dropped');
+    if (!firstWords(this.s, o) || !gate(this.s, o)) return void (o.state = 'dropped'); // 排隊的時候心情可能又變了
     if (this.cur) { this.stats.cut++; this.#end(true); }
     if (o.spice) this.pack?.spice(o, this.heard);
     if (!o.text && !o.key) { o.state = 'dropped'; return; }
     if (o.role !== 'call' && o.role !== 'police' && !o.flow && this.heard.has(o.text)) { this.stats.repeat++; o.state = 'dropped'; return; }
-    if (o.role !== 'call') this.heard.add(o.text);
+    if (o.role !== 'call') this.heard.add(o.text); this.you ??= CALLS.exec(o.text ?? '')?.[1] ?? null;
     Object.assign(o, { sounding: false, over: false, loose: false, acted: false, lead: 0, hang: 0, stall: 0, pos: -1 }); // pos -1：還沒開口，一個字都不露
-    o.state = 'said'; o.t0 = this.now; o.mood ??= this.#mood(o); firstSaid(o);
+    o.state = 'said'; o.t0 = this.now; o.mood ??= this.#mood(o); o.mood = frame(o); spoke(this.s, o); firstSaid(o);
     const p = o.person;
     if (p) o.at = p.getHeadPosition?.(this.s.tmp.clone());
     // 「……」：只出對話框和動作，不佔住說話的位置（對手戲的停頓照舊等它）
@@ -214,6 +223,7 @@ export class Director {
       this.q = this.q.filter((o) => {
         if (this.#gone(o)) return this.#drop(o);
         if (this.hold && o.must && !this.hold.allows(o)) return true; // 重要的話留到戲演完
+        if (this.#fear(o)) return o.flow ? true : this.#drop(o); // 嚇到了：要答的話等他緩過來再答
         if ((o.wait += dt) <= (o.must ? 20 : o.cust ? 16 : o.ttl ? Math.min(o.ttl, TTL[o.tier]) : TTL[o.tier])) return true;
         this.stats.expired[o.tier]++; if (o.tier === 'A') this.stats.lost.push(`${o.flow ? '【流程】' : ''}${o.name}：${o.text}`);
         return this.#drop(o);

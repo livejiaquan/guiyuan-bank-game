@@ -112,8 +112,8 @@ export class Catches {
   whyNot(p, c) {
     const person = c.person, r = this.m.react, s = this.m.s;
     if (p.owned || !OBJ[p.kind] || NO_CATCH.has(p.kind)) return '這樣東西不能接';
-    if (c.event?.arch === 'grandma' || c.event?.protected || r.isFragileCust(c)) return '弱勢長輩'; // 長輩、弱勢的人不走這一段
-    if (c.event?.kind) return '好人'; // 日常的好人不會丟回來（daily.js）
+    if (r.isFragileCust(c)) return '弱勢長輩'; // 長輩、弱勢的人不走這一段
+    if (c.event?.kind || (s.sceneplay?.c === c && s.sceneplay.warm)) return '好人'; // 日常的好人、溫暖的對手戲裡那位不會丟回來（daily.js）
     if (this.#gone(c.person)) return '倒下了、手上拿著沒收的武器，或正在逃';
     if (this.#of(c)) return '他自己還沒收場';
     if (this.showing) return '別人正在接或正要丟';
@@ -243,7 +243,7 @@ export class Catches {
 
   // ---------- 來回對打 ----------
   // 現在按下去接得到的那一段；沒有就 null
-  #canRally(q) { return !!q.c && !!OBJ[q.kind] && q.c.event?.arch !== 'grandma' && !q.c.event?.protected && !this.m.react.isFragileCust(q.c); } // 弱勢、長輩不對打
+  #canRally(q) { return !!q.c && !!OBJ[q.kind] && !this.m.react.isFragileCust(q.c); } // 弱勢、長輩不對打
   // 正要丟、或已經往你這邊飛（還沒落地、沒打中）
   #incoming(q) { const p = q.back; return this.#canRally(q) && (q.stage === 'windup' || (q.stage === 'thrown' && !q.result && !!p && !p.dead && !p.hit && !p.bounces)); }
   // 武器那邊問：現在紅鍵是「接」不是「開槍」（weapons.js 的 act、update）
@@ -590,7 +590,11 @@ export class Catches {
     const person = q.person;
     person.setExpression('furious');
     r.ledger.log('catch_end', `${q.name} 又被你丟，這次真的打了 110`, { who: q.name });
-    q.todo.push(
+    if (m.s.police?.present) q.todo.push( // 警察就在旁邊：當面告狀，不用打電話
+      { at: 0.7, fn: () => { this.#pose(q, 'angry_point'); r.say(person, q.name, '是他先拿東西丟我的！你問他！'); } },
+      { at: 1.6, fn: () => m.s.police.call('report', { who: q.name, text: `${q.name} 當面跟員警說行員一直拿東西丟他` }) },
+      { at: 5, fn: () => this.#end(q) },
+    ); else q.todo.push(
       { at: 0.7, fn: () => { this.#pose(q, 'phone'); m.s.audio.play('phone_dial', { at: person.getHeadPosition(tmp2), volume: 0.6 }); } },
       { at: 1.5, fn: () => r.say(person, q.name, CATCH.call110[0]) },
       { at: 1.6, fn: () => m.s.police?.call('report', { who: q.name, text: `${q.name} 報警說行員一直拿東西丟他` }) },

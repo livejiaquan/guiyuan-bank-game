@@ -16,8 +16,8 @@ function track(keys, t, out) {
 
 // at 電腦、tall 手機直式：握把在鏡頭前面的位置；rot 平常的角度；back 開火往後頂幾公尺；size 放大（看得清楚）；len 握把到最前端
 const HOME = {
-  pistol: { at: [0.132, -0.13, -0.41], tall: [0.07, -0.165, -0.47], rot: [0.015, 0.055, 0], size: 1.2, len: 0.24, back: 0.055, hand: 'gun' },
-  shotgun: { at: [0.13, -0.135, -0.33], tall: [0.075, -0.17, -0.4], rot: [0.02, 0.05, 0], size: 1.05, len: 0.6, back: 0.085, hand: 'gun', left: true },
+  pistol: { at: [0.132, -0.13, -0.41], tall: [0.07, -0.165, -0.47], rot: [0.015, 0.055, 0], size: 1.2, len: 0.24, back: 0.055, hand: 'gun', sight: [0.004, -0.15, -0.5, 0.02] },
+  shotgun: { at: [0.13, -0.135, -0.33], tall: [0.075, -0.17, -0.4], rot: [0.02, 0.05, 0], size: 1.05, len: 0.6, back: 0.085, hand: 'gun', left: true, sight: [0.012, -0.215, -0.42, 0.045] },
   knife: { at: [0.17, -0.15, -0.36], tall: [0.085, -0.17, -0.42], rot: [0.16, 0.2, -0.25], size: 1.1, len: 0.3, hand: 'fist' },
   whip: { at: [0.17, -0.13, -0.38], tall: [0.085, -0.16, -0.44], rot: [0.3, 0.06, 0], size: 1, len: 0.2, hand: 'fist' },
 };
@@ -75,6 +75,8 @@ export class Rig {
     // 轉頭時武器慢半拍跟上、走路晃、站著呼吸
     const L = this.lag; if (L.yaw === null) { L.yaw = p.yaw; L.pitch = p.pitch; }
     const dy = Math.atan2(Math.sin(p.yaw - L.yaw), Math.cos(p.yaw - L.yaw)), dp = p.pitch - L.pitch; L.yaw = p.yaw; L.pitch = p.pitch;
+    // 右鍵瞄準：槍移到準星正下方。霰彈槍粗，再往下、往前一點，不擋人
+    const S = H.sight, ads = sm(q.sight ?? 0); if (S && ads > 0) { x += (S[0] - x) * ads; y += (S[1] - y) * ads; z += (S[2] - z) * ads; rx += (S[3] - rx) * ads; ry += (0 - ry) * ads; }
     const ease = Math.exp(-dt * 11), lim = (n) => Math.max(-0.035, Math.min(0.035, n)); L.x = lim(L.x * ease + dy * 0.16); L.y = lim(L.y * ease - dp * 0.16);
     x += L.x; y += L.y; ry += L.x * 1.6; rx -= L.y * 1.6; rz += L.x * 1.2;
     if (p.moving) { x += Math.sin(p.bob * 0.5) * 0.007; y -= Math.abs(Math.cos(p.bob * 0.5)) * 0.009; rz += Math.sin(p.bob * 0.5) * 0.015; } else y += Math.sin(this.t * 1.7) * 0.0016;

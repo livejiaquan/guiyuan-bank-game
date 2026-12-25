@@ -418,7 +418,7 @@ export class Bodies {
     const p = this.m.projectiles.spawn('hat', mesh.position.clone(), vel, { mesh, spin: 9, ttl: real ? 45 : undefined });
     if (real) {
       p.K = { ...p.K, ...HEADWEAR[mesh.userData.headwear], lie: FLAT };
-      this.pickups.push({ person, hat: true, back: true, p, at: this.m.clock + rnd(3, 5), t: -1 });
+      this.pickups.push({ person, hat: true, back: true, p, at: this.m.clock + (mesh.userData.headwear === 'wig' ? rnd(9, 12) : rnd(3, 5)), t: -1 }); // 假髮：慢一點才撿，你來得及拿走（pranks.js）
     }
     this.m.sound.one('帽子飛掉', 'slide_whistle_up', head, { volume: 0.32, rate: 1.5, gap: 0.6 });
   }
@@ -500,6 +500,10 @@ export class Bodies {
     if (hard) this.m.sound.one('手上的東西掉了', 'clatter_small', from, { volume: 0.5 }); // 紙和布袋落地自己有聲音，不用這一聲
     return n;
   }
+
+  // 你把掉在地上的假髮拿走（pranks.js）：他就不自己撿了。戴回去走 rehat()
+  claimHat(mesh) { const i = this.pickups.findIndex((k) => k.hat && k.t < 0 && k.p.mesh === mesh); if (i < 0) return null; const [k] = this.pickups.splice(i, 1); this.m.projectiles.detach(k.p); mesh.removeFromParent(); return k; }
+  rehat(p) { if (p.attachHeadwear?.()) this.#memo(p).hatGone = false; }
 
   // 掉的東西回到他身上：帽子假髮戴回去、手上的拿回來
   #giveBack(k) {

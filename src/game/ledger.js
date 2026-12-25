@@ -14,6 +14,7 @@ export class Ledger {
     this.timeline = []; // { min, kind, text, who }
     this.dead = new Set(); // 倒下不會再起來的人（號碼）：之後不會再有他說的話、他的客訴
     this.counts = {}; // kind -> 次數
+    this.names = {}; // A108 → 證件上的名字，日報用
     this.complaints = []; // { min, text, who, via }
     this.queue = []; // 延後的後果 { at, fn, label }
     this.nextCustomer = []; // 下一位客人到窗口時觸發

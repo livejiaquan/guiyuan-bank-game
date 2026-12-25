@@ -55,6 +55,7 @@ export class Eyes {
   // 手機：電腦螢幕、螢幕上貼的便條字太小，拉近讓你讀 sec 秒。滑一下、換了客人就放掉
   peek(what = 'monitor', sec = 3) {
     const s = this.s, mon = s.branch.anchors.monitor.mesh; if (!s.isTouch || s.away || s.inScene || s.bail || s.react.rage?.hot) return;
+    s.player.gazeT = 0; // 你自己點的：剛剛有轉過頭也照樣拉近
     const cam = s.camera, memo = what === 'memo', o = memo ? s.branch.anchors.memo : mon;
     this.zoom = { t: sec, svc: s.svc, at: o.getWorldPosition(new THREE.Vector3()), w: memo ? 0.17 : cam.aspect < 1 ? 0.35 : 0.6 }; // 直式：整台螢幕本來就快塞滿了，拉近中間有字的那一塊
   }
@@ -85,7 +86,7 @@ export class Eyes {
       if (!svc.arrived) return touch || svc.customer.pos.distanceTo(s.branch.anchors.custSpot) < NEAR ? svc.customer.person : null;
       this.held = null; this.t += dt;
       if (!this.seen) { svc.customer.person.getHeadPosition(v).project(s.camera); this.seen = v.z < 1 && Math.abs(v.x) < 0.75; }
-      if (this.t > 0.6 && this.seen && P.gazeT > 0) this.mine = true; // 看到他了、你又自己轉開：這位就不再帶
+      if (this.t > 0.6 && this.seen && P.turnT < 1) this.mine = true; // 看到他了、你又自己轉開：這位就不再帶
       if (this.mine) return null;
       const ask = s.react.greet?.on, talk = s.director.cur?.person === svc.customer.person && this.t < 5;
       if (ask || svc.stepIndex > 0) this.asked = true;
@@ -101,6 +102,10 @@ export class Eyes {
   tick(dt) {
     if (this.zoom && this.#peek(dt)) return;
     const s = this.s, P = s.player, g = this.who;
+    if (s.look && s.isTouch && s.svc?.arrived && !this.#off()) { // 手機拿著證件：他的臉放在畫面上面四分之一，下面留給證件和單子，才能比是不是同一個人
+      this.busy = true; if (P.guideT > 0 && P.guideT < 5) P.guideT = 0;
+      P.watch = (this.lw ??= { at: new THREE.Vector3(), desk: s.branch.anchors.playerSpot, drop: 0.38 }); s.svc.customer.person.getHeadPosition(P.watch.at); return;
+    }
     if (g) {
       if ((g.t -= dt) <= 0 || !g.person.group.parent || s.inScene || s.bail || s.police?.holding) { this.who = null; P.watch = null; } else {
         if (P.guideT > 0 && P.guideT < 5) P.guideT = 0;

@@ -3,6 +3,7 @@
 // TODO(待真櫃員校對)：各類業務的步驟順序是遊戲化簡化版，不代表實際作業規範。
 
 import { grab } from '../load.js';
+import { grown } from './guarded.js';
 
 export const STEP_DEFS = {
   ask: { label: '問清楚用途', short: '問用途', target: 'customer', icon: '💬' },
@@ -60,14 +61,14 @@ export class EventDeck {
   }
 
   // 新的一班（crowd.js 開班時叫）：比例和「連續幾個在生氣」重新算
-  newShift() { this.got = { normal: 0, angel: 0, invest: 0 }; this.today = new Set(); this.angry = 0; this.types = {}; this.lastType = null; this.careNext = false; this.n = 0; this.cares = 0; this.careAt = -99; }
+  newShift() { this.got = { normal: 0, angel: 0, invest: 0 }; this.today = new Set(); this.angry = 0; this.types = {}; this.lastType = null; this.careNext = false; this.n = 0; this.cares = 0; this.careAt = -99; this.met = new Set(); }
 
   async load(url) {
     const [r, daily, book, paper] = await Promise.all([fetch(url), grab(() => import('./daily-people.js'), { tries: 6 }).catch(() => null), grab(() => import('./casebook.js'), { tries: 6 }).catch(() => null), grab(() => import('./paper.js'), { tries: 6 }).catch(() => null)]);
     if (!r.ok) throw new Error(`事件庫 ${r.status}`);
     const dress = book?.dressAll ?? ((l) => l), events = (await r.json()).events, all = dress(daily ? daily.warmUp(events) : events);
     this.book = book; this.paper = paper;
-    this.events = all.filter((e) => !e.kind); // 只留難搞的和關懷提問：對手戲、測試從這裡挑人，不會挑到好人
+    this.events = all.filter((e) => !e.kind).map(grown); // 只留難搞的和關懷提問：對手戲、測試從這裡挑人，不會挑到好人。會吵架的一律壯年（guarded.js）
     this.people = daily ? [...dress(daily.PEOPLE), ...all.filter((e) => e.kind)] : []; // 抓不到就照以前的樣子開門
   }
 
@@ -90,7 +91,7 @@ export class EventDeck {
   }
 
   // 同一件事一班只來一次、同一類的不連著來也不超過上限（casebook.js 的 LIMIT）
-  #came(e) { if (isCare(e)) { this.cares++; this.careAt = this.n; } if (e.cas) this.today.add(e.cas); this.lastType = e.type ?? null; if (e.type) this.types[e.type] = (this.types[e.type] ?? 0) + 1; return e; }
+  #came(e) { if (isCare(e)) { this.cares++; this.careAt = this.n; } if (e.cas) this.today.add(e.cas); this.lastType = e.type ?? null; if (e.type) this.types[e.type] = (this.types[e.type] ?? 0) + 1; return this.book?.regular(e, this.met) ?? e; } // regular：常客每一班同一個名字、同一張臉
   #again(e) { return this.today.has(e.cas) || !!e.type && (e.type === this.lastType || (this.types[e.type] ?? 0) >= (this.book?.LIMIT[e.type] ?? 99)) || isCare(e) && this.cares >= CARE_MAX; }
 
   // 開門叫的第一位當教學：三個步驟以內、要看證件、不是需要保護的人（shift.js 用）。原本那位合用就不換

@@ -28,6 +28,8 @@ export class Clock {
   #shift(min) {
     const s = this.s; if (min < 0) min = -Math.min(-min, MAX - this.used); if (!min) return 0;
     this.used = (this.used ?? 0) + Math.max(0, -min); if (min < 0) this.#notice(s.minutes, min); s.minutes += min; this.ext -= min;
+    // 已經排好「幾點幾分發生」的事跟著撥：不然派出所的人會晚到最多 6 分鐘，窗口那位被騙的客人一直站著等
+    for (const x of [...(s.police?.calls ?? []), ...s.ledger.queue]) x.at += min; if (s.police?.lastVisitMin > 0) s.police.lastVisitMin += min;
     s.audio.play('coin_counter', { at: AT, volume: 0.4 }); s.audio.play('o_click', { at: AT }); this.spin = 0.6; return min;
   }
   used = 0;

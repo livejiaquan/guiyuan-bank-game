@@ -13,6 +13,7 @@
 import { Habits } from './habits.js';
 import * as THREE from 'three';
 import { huff } from './first-words.js';
+import { feel } from './mood.js';
 import { Acts, beside, INSIDE, way } from './rage-acts.js';
 import { RAGE, STAFF_SAY } from './rage-lines.js';
 import { TalkDown } from './talkdown.js';
@@ -66,14 +67,14 @@ export class Rage {
   // ---------- 誰會被惹毛 ----------
   can(c) {
     const e = c?.event;
-    return !this.off && !!e && (!e.kind || c.turned) /* 日常的好人不會，除非看不下去你欺負人（daily.js） */ && !c.dead && !c.staff && !c.abOwner && !c.kin && !e.protected && c.voice !== 'grandma' && c !== this.s.rusher && !this.r.isFragileCust(c) && !/leaving/.test(c.state) && this.s.crowd.list.includes(c);
+    return !this.off && !!e && (!e.kind || c.turned) /* 日常的好人不會，除非看不下去你欺負人（daily.js） */ && !c.dead && !c.staff && !c.abOwner && !c.kin && !c.flattened && c !== this.s.rusher && !this.r.isFragileCust(c) && !/leaving/.test(c.state) && this.s.crowd.list.includes(c);
   }
   #name(c) { return this.r.nameOf(c); }
   #start(c, lvl = 1) {
     const type = this.only ?? draw(BY_ARCH[c.event.arch] ?? BY_ARCH.uncle);
     const r = c.rage = { c, p: c.person, type, lvl: 0, did: 0, next: 1.2, t: 0, warT: 0, hits: 0, downs: 0, landed: 0, acts: new Acts(this.s), mode: 'stew', limit: rnd(...FED_UP) };
     { const [a, b] = ODDS[type], x = Math.random(); r.cap = this.only || lvl > 2 || x < a ? 'war' : x < a + b ? 'out' : 'bluff'; }
-    this.list.push(r); this.#to(r, lvl);
+    this.list.push(r); feel(this.s, c.person, 'rage'); this.#to(r, lvl);
     return r;
   }
   #to(r, lvl) {
@@ -624,7 +625,7 @@ export class Rage {
     let told = false; const alive = () => !c.dead && s.crowd.list.includes(c), bye = (go) => { if (told || !alive()) return; told = true; this.r.say(p, name, pick([...SOFTEN[keep ? 'win' : 'off'], ...(!keep && /繳/.test(bizOf(c.event)) ? SOFTEN.pay : [])]), { speaker: c.voice, tier: 'A', force: true, cut: true }); go?.(); };
     const came = how === 'boss' && this.#boss(asked ? '客人在窗口旁邊鬧' : '客人說要衝進櫃檯', line, undefined, () => (r.mode === 'listen' ? r.heard?.() : bye()));
     if (how === 'boss' && !came && !s.bossAway) this.r.say(s.boss, '林襄理', line, { interrupt: false }); // 他走不開：至少在辦公室門口喊一聲
-    this.stats.calm = (this.stats.calm ?? 0) + 1; c.calmed = true; p.setAction('arms_crossed'); p.setExpression('bored');
+    this.stats.calm = (this.stats.calm ?? 0) + 1; c.calmed = true; feel(s, p, came ? 'boss' : 'sorry'); p.setAction('arms_crossed'); p.setExpression('bored');
     { const was = asked ? '在窗口旁邊鬧' : '本來要衝進櫃檯'; s.ledger.log('calm_down', came ? `${name} ${was}，你請襄理出來，他就消氣了` : `${name} ${was}，被你好好講到${keep ? '坐回去' : '自己走了'}`, { who: name, help: asked ? `把在窗口旁邊鬧的 ${name} 勸下來` : `把要衝進櫃檯的 ${name} 勸下來` }); }
     if (!came) this.r.later(0.4, () => bye()); else this.r.later(12, () => (r.mode === 'listen' ? r.heard?.() : bye())); // 你講完他一定要回一句，叫號廣播讓開；襄理半路被叫走就不等了
     if (svc) { svc.patience = Math.max(svc.patience, 0.75); svc.warned = 0; }

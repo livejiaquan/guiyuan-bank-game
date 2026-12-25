@@ -29,6 +29,7 @@ const sat = (e) => ['with', 'both'].includes(paperOf(e)); // 陪了誰
 const HELP = [
   [/^(scam_stopped|declined|scam_found)$/, '攔下'],
   [/^(errand|cover_peipei|share_snack)$/, '幫忙'],
+  [/^share_(boss|peipei)$/, '分享'],
   [/^(mic_kind|pause_served|invest_done)$/, '照顧'],
   [/^calm_down$/, '安撫'],
 ];
@@ -37,7 +38,7 @@ export function helpTag(e) {
   return HELP.find(([re]) => re.test(e.kind ?? ''))?.[1] ?? '';
 }
 // 誰對你好：數字大的先講
-const NICE = [[/^gift$/, 9], [/^(pp_help_rescue|pp_help_shoo|pp_help_boss|peipei_cover)/, 8], [/^nice_excuse$/, 7], [/^(pp_help|pp_ace|boss_nice|guard_nice)/, 6], [/^pause_wait$/, 5], [/^peipei_takeover$/, 4]];
+const NICE = [[/^gift$/, 9], [/^boss_coin$/, 8.6], [/^(pp_help_rescue|pp_help_shoo|pp_help_boss|peipei_cover)/, 8], [/^nice_excuse$/, 7], [/^(pp_help|pp_ace|boss_nice|guard_nice)/, 6], [/^pause_wait$/, 5], [/^peipei_takeover$/, 4]];
 export function niceWeight(e) {
   if (e.kind === 'scene') return { kind_to_me: 8.5, both: 7.5 }[paperOf(e)] ?? 0;
   if (e.nice) return 6.5; // 看到你幫忙、看到你被罵，對你特別客氣
@@ -58,11 +59,12 @@ export function collect(L, s, { bossLevel = 0, bossAway = false, weapons = null,
   const gateAuto = has(/^gate_flatten$/).filter((e) => e.min >= OPEN).length, gripeAuto = L.complaints.filter((c) => c.min >= OPEN && c.gate).length;
   const scenes = T.filter((e) => e.kind === 'scene'), sour = new Set(has(/^(throw_hit|hurt|knockdown|mic_roast|reject_spite|wp_aim|talk_rude)$/).map((e) => e.who)); // 被你丟過、唸過的人，辦完不會跟你揮手
   return {
-    served: s.served ?? 0, min: minutes,
+    served: s.served ?? 0, min: minutes, names: { ...L.names }, passed: has(/^(bad_ok|flaw_missed)$/).map((e) => e.text), // passed：不該辦、你還是讓它過的那幾筆
     complaints: L.complaints.map((c) => ({ min: c.min, who: c.who, via: c.via, text: c.text })),
     cashDiff: s.cashDiff ?? null, cashNote: s.cashNote ?? '', auditNotes: s.auditNotes ?? [], cashLost: !!s.cashDiff && s.cashNote === '沒找到',
     perf: s.perf ?? 0, bossMood: s.boss ?? 50, bossTalks: n('boss_talk'), bossOut: n('boss_talk') + n('boss_out') + n('boss_summon'), bossLevel, bossAway,
     police: cops.you + cops.care + cops.patrol + cops.other, cops, alarms: n('alarm_false'),
+    letGo: has(/^bad_ok$/).filter((e) => e.verdict === 'scam').length, // 被騙的那筆你蓋了核准
     arrests: n('police_arrest'), room: n('police_room') + n('police_catch') > 0, warned: n('police_warn') + n('police_id'),
     hits: n('throw_hit'), hurt: n('hurt'), knocked: n('knockdown'), flattened: has(/^gate_flatten$/).filter((e) => e.min < OPEN).length, gateAuto, yours: L.complaints.length - gripeAuto, raids: n('rage_3'), // yours：真的是客訴你的
     odd: [...new Set(has(/^absurd_/).map((e) => /^absurd_([a-z]+)/.exec(e.kind)[1]))],

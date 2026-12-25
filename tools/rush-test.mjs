@@ -45,7 +45,7 @@ const G = {
       T.said.length = 0; const boss0 = L.count('boss_talk'); s.police.alarm(); let job = s.police.job?.right ?? false, tin = 0;
       const out = () => !c || !s.crowd.list.includes(c) || /leaving/.test(c.state); let goneT = 0, leftT = 0; // 他要真的走掉、員警也要真的離開
       await T.go(60, (t) => { if (s.police.present && !tin) tin = t; if (!goneT && out()) goneT = +t.toFixed(0); if (tin && !leftT && !s.police.officers.length) leftT = +t.toFixed(0); return !!(goneT && leftT); });
-      return { mode, job, tin: +tin.toFixed(0), goneT, leftT, said: T.said.map((x) => x.join('：')), logs: T.logs(/alarm|police_visit/), falseN: L.count('alarm_false'), boss: L.count('boss_talk') - boss0, cp: L.complaints.length - cp0, gone: !c || !s.crowd.list.includes(c) || /leaving/.test(c.state), left: s.police.officers.length, end: c?.rageEnd };
+      return { mode, job, tin: +tin.toFixed(0), goneT, leftT, said: T.said.map((x) => x.join('：')), logs: T.logs(/alarm|police_visit/), falseN: L.count('alarm_false'), boss: L.count('boss_talk') - boss0, cp: L.complaints.slice(cp0).filter((x) => !c || x.who === s.react.nameOf(c) || /警鈴|警察/.test(x.text)).length /* 別的客人剛好在這一分鐘為了別的事客訴，不算這一鈴的 */, why: L.complaints.slice(cp0).map((x) => `${x.who}：${x.text}`), gone: !c || !s.crowd.list.includes(c) || /leaving/.test(c.state), left: s.police.officers.length, end: c?.rageEnd };
     };
     for (const [k, name] of [['in', '有人在櫃檯裡打你'], ['after', '剛鬧完 8 秒']]) {
       r = await run(press, k);

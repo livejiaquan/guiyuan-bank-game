@@ -60,7 +60,7 @@ export class RightHand {
     const el = document.getElementById('keys'); if (!el) return;
     const spare = this.gear?.spare(); // 收起來的、插在腰間的那一把叫什麼（還沒開過抽屜就沒有）
     const html = W
-      ? KEY(['左鍵', 'F'], W.verb) + KEY(['E'], '拿、用') + (W.gun ? KEY(['R'], '換彈') : '') + KEY(['滾輪', 'Tab'], '換武器') + KEY(['H'], '收起來') + NEXT + ESC
+      ? KEY(['左鍵', 'F'], W.verb) + (W.gun ? KEY(['右鍵'], '瞄準') : '') + KEY(['E'], '拿、用') + (W.gun ? KEY(['R'], '換彈') : '') + KEY(['滾輪', 'Tab'], '換武器') + KEY(['H'], '收起來') + NEXT + ESC
       : WALK + KEY(['左鍵', 'E'], '拿、用') + KEY(['右鍵', 'F'], `丟${this.item?.name ?? ''}`) + (spare ? KEY(['H'], `拔${spare}`) : '') + DESK + NEXT + ESC;
     if (html !== this.shown) { this.shown = html; el.innerHTML = html; }
   }

@@ -10,7 +10,7 @@ export const OBJ = { ticket: 'light', dm: 'light', stamp: 'heavy', reject_stamp:
 export const OBJ_NAME = { ticket: '號碼牌', dm: 'DM', stamp: '印章', reject_stamp: '退件章', coinbag: '零錢袋', passbook: '客人的存摺', bento: '便當盒', lunch: '便當', orange: '橘子', drink: '飲料',
   calculator: '計算機', folder: '文件夾', vouchers: '一整疊傳票', sign: '「小心地滑」立牌', pen: '原子筆',
   sanitizer: '乾洗手', mug: '馬克杯', cactus: '仙人掌盆栽', stapler: '釘書機', inkpad: '印泥', invoicebox: '發票箱', clipboard: '板夾', coinroll: '硬幣捲', tray: '文件盤',
-  glasses: '老花眼鏡', tissue: '面紙盒', deskcal: '桌曆', plush: '娃娃', flyers: '一疊傳單', snack: '餅乾' };
+  wig: '假髮', glasses: '老花眼鏡', tissue: '面紙盒', deskcal: '桌曆', plush: '娃娃', flyers: '一疊傳單', snack: '餅乾' };
 
 export const HIT = {
   uncle: {
@@ -251,7 +251,7 @@ export const REJECT = {
   uncle: { v: 'slam', say: '我寫三遍了！哪裡錯你指給我看！', log: '{n} 的單子沒錯卻被退件，拍桌' },
   auntie: { v: 'gossip', say: '他說我寫錯捏，妳幫我看哪裡錯？', log: '{n} 把單子拿給旁邊的人看' },
   student: { v: 'film', say: '所以是哪裡錯？……你自己也不知道對不對。', log: '{n} 拍下被退件的單子' },
-  office: { v: 'note', say: '請在退件原因欄簽名。全名。', log: '{n} 要你在退件原因簽全名', call0800: [4, 7] },
+  office: { v: 'note', say: '請在退件原因欄簽名。全名。', log: '{n} 要你在退件原因簽全名', call0800: [4, 7], gripe: '單據填寫無誤卻被退件' },
   rich: { v: 'callMgr', say: '王經理，我的單子被你們 3 號退了，你來寫好了。', log: '{n} 叫經理下來幫他寫單子', boss: 2 },
   delivery: { v: 'leave', say: '我沒時間重寫啦！', log: '{n} 被退件，直接走人' },
   accountant: { v: 'tidy', say: '這張沒有錯。大寫金額、日期、印鑑，你對一次給我看。', log: '{n} 把單子攤平，一欄一欄指給你看' },

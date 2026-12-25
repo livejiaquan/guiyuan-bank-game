@@ -363,7 +363,7 @@ export function buildBranch(scene) {
 
   // 現金抽屜（含鑰匙孔與金屬把手）
   const drawer = mk(new THREE.BoxGeometry(0.52, 0.13, 0.045), M.darkSteel, 0.15, COUNTER_TOP - 0.11, 0.61, 'drawer', '拉開出納現金抽屜');
-  mk(new THREE.BoxGeometry(0.16, 0.022, 0.025), M.steel, 0.15, COUNTER_TOP - 0.11, 0.64);
+  anchors.drawerGrip = mk(new THREE.BoxGeometry(0.16, 0.022, 0.025), M.steel, 0.15, COUNTER_TOP - 0.11, 0.64);
   anchors.drawer = drawer;
   // 自己的小抽屜（蘇打餅、胃藥）
   const snackDrawer = mk(new THREE.BoxGeometry(0.3, 0.11, 0.045), M.wood, -0.42, COUNTER_TOP - 0.11, 0.61, 'snack_drawer', '自己的抽屜');

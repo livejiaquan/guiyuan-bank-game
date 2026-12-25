@@ -1,5 +1,6 @@
 // 找人來演。有指定人就用他；沒有的話從街上帶一個長相對的人，走幾步到窗口。
 import * as THREE from 'three';
+import { glassesOn } from '../characters/head.js';
 
 // 劇本裡寫給人看的打扮 → 模型做得到的樣子（characters/looks.js 的欄位）。上面的先套，下面的蓋過去
 const c1 = (c, o = {}) => ({ topColor: c, topColors: [c], fabric: 'cloth', trim: null, ...o });
@@ -7,6 +8,7 @@ const WEAR = [
   [/過大的西裝/, c1('#4a4650', { top: 'suit', bottomColor: '#3a3740', hair: 'combover', width: 1.22, accessories: ['tie', 'watch'] })],
   [/訂做西裝/, c1('#2b3242', { top: 'suit', bottomColor: '#2b3242', hair: 'short', hairColor: '#6f6a66', accessories: ['tie', 'watch'] })],
   [/合身西裝/, c1('#31466b', { top: 'suit', bottomColor: '#31466b', hair: 'short', shoes: 'leather', expression: 'happy', accessories: ['tie', 'lanyard'] })],
+  [/皮外套/, c1('#2b2a30', { top: 'jacket', hair: 'long', hairColor: '#3a2a26', bottomColor: '#2f3440', shoes: 'sneaker', female: true, accessories: ['bag'] })],
   [/舊夾克/, c1('#6d6552', { top: 'jacket', feature: 'elder', hair: 'short', hairColor: '#8d8a84' })],
   [/新買的襯衫/, c1('#f4f3ee', { skin: '#edb696', top: 'shirt', tucked: true, hair: 'flat', bottomColor: '#28314a', pants: 'slacks', accessories: [] })],
   [/油漆的工作服/, c1('#7d8791', { skin: '#edb696', top: 'jacket', hair: 'helmet', helmetColor: '#e0b13a', bottomColor: '#4a5058', shoes: 'boot', accessories: [] })],
@@ -22,7 +24,7 @@ const WEAR = [
   [/皮外套/, c1('#3a2f33', { top: 'jacket', hair: 'bob', accessories: ['bag'] })],
   [/迷彩帽/, c1('#66704c', { top: 'vest', innerColor: '#e6e0d0', hair: 'cap', plainCapColor: '#5c6844', accessories: [] })],
   [/印著台灣的帽子/, c1('#e6e3da', { top: 'polo', hair: 'cap', plainCapColor: '#3b7a57', accessories: ['lanyard'] })],
-  [/計程車背心/, c1('#6b6a52', { top: 'vest', innerColor: '#d9d5c8', innerFabric: 'plaid', hair: 'short', hairColor: '#8d8a84', accessories: [] })],
+  [/計程車背心/, c1('#6b6a52', { top: 'vest', innerColor: '#d9d5c8', innerFabric: 'plaid', hair: 'short', hairColor: '#3f3a36', accessories: [] })], // 談崩會動手：壯年的樣子，不是長輩（game/guarded.js）
   [/宮廟背心/, c1('#b5452c', { top: 'vest', innerColor: '#f0e6d0', hair: 'short', shoes: 'slipper', accessories: [] })],
   [/風衣/, c1('#c9b28c', { top: 'jacket', hair: 'bob', expression: 'bored', accessories: ['bag'] })],
   [/整套名牌/, c1('#efe6d8', { top: 'cardigan', innerColor: '#2c2b2f', hair: 'long', accessories: ['sunglasses', 'bag'] })],
@@ -39,7 +41,7 @@ const WEAR = [
   [/三支紅筆/, c1('#7c5a3c', { top: 'vest', innerColor: '#f3efe4', innerFabric: 'cloth', feature: 'elder', hair: 'short', hairColor: '#c3c0b8', bottomColor: '#4b4a46', shoes: 'leather', accessories: ['glasses'] })],
   [/運動外套、頭髮沒梳/, c1('#4f7f8c', { top: 'jacket', feature: 'tired', hair: 'flat', bottomColor: '#3d434c', shoes: 'sneaker', accessories: [] })],
   [/情侶裝/, c1('#f1a7b5', { top: 'tshirt', bottomColor: '#5b7596', shoes: 'sneaker', expression: 'happy', accessories: [] })],
-  [/藍白拖/, c1('#efece2', { top: 'tshirt', skin: '#c98f66', feature: 'elder', hair: 'short', hairColor: '#9b978f', bottomColor: '#6d6a5e', pants: 'shorts', shoes: 'slipper', expression: 'happy', accessories: [] })],
+  [/^(?!.*宮廟).*藍白拖/, c1('#efece2', { top: 'tshirt', skin: '#c98f66', feature: 'elder', hair: 'short', hairColor: '#9b978f', bottomColor: '#6d6a5e', pants: 'shorts', shoes: 'slipper', expression: 'happy', accessories: [] })],
   [/花店圍裙/, c1('#5f8f62', { top: 'vest', innerColor: '#efe7da', innerFabric: 'cloth', hair: 'bob', bottomColor: '#4c5562', shoes: 'sneaker', expression: 'happy', accessories: [] })],
   [/很舊的便當袋/, c1('#3f4348', { top: 'jacket', hair: 'short', hairColor: '#4a4643', feature: 'tired', bottomColor: '#33373d', shoes: 'leather', accessories: ['tote'] })],
   [/碎花袖套/, c1('#7d5f95', { top: 'cardigan', innerColor: '#f3e9d8', hair: 'perm', hairColor: '#d6d2ca', accessories: ['sleevelets'] })],
@@ -53,6 +55,7 @@ const hash = (s) => [...s].reduce((h, c) => (h * 31 + c.codePointAt(0)) >>> 0, 7
 export function lookOf({ name = '', persona = '', look = {} }) {
   const { arch, outfit = '', prop, ...own } = look, h = hash(/阿凱|車手/.test(name) ? '阿凱' : name), out = { expression: 'neutral', skin: SKIN[h % SKIN.length], hairColor: undefined };
   for (const [re, w] of WEAR) if (re.test(outfit)) Object.assign(out, w);
+  if (/戴著老花眼鏡/.test(outfit)) out.accessories = [...(out.accessories ?? []), 'glasses'];
   if (!out.hairColor) delete out.hairColor;
   out.wig = false;
   const sex = persona.match(/([男女])性/)?.[1];
@@ -60,10 +63,11 @@ export function lookOf({ name = '', persona = '', look = {} }) {
   if (out.female !== undefined && !['grandma', 'auntie', 'uncle'].includes(arch)) out.build = out.female ? 'f' : 'm';
   return { ...out, ...own };
 }
-const eventFor = (s, npc) => {
-  const arch = npc.look?.arch ?? 'uncle', pool = s.deck.events.filter((e) => e.arch === arch && !e.protected && e.cat !== '關懷提問與阻詐');
-  const e = pool[Math.floor(Math.random() * pool.length)] ?? s.deck.events.find((x) => !x.protected);
-  return { ...e, arch, who: '', look: lookOf(npc), ...(npc.safe && { protected: true }) }; // safe：長輩、帶小孩的，武器打不到、警察不找
+// 不抽到快哭的單子：那是別人的心情，會讓演戲的人（連奧客也是）被當成弱勢，丟他一下警察就來、戲演到一半人走掉。要保護的人劇本自己寫 safe
+const eventFor = (s, npc, sceneId) => {
+  const arch = npc.look?.arch ?? 'uncle', ok = (e) => !e.protected && !/眼眶|快哭/.test(e.emo ?? ''), pool = s.deck.events.filter((e) => e.arch === arch && ok(e) && e.cat !== '關懷提問與阻詐');
+  const e = pool[Math.floor(Math.random() * pool.length)] ?? s.deck.events.find(ok);
+  return { ...e, arch, who: '', npc: npc.name, sceneId, seed: s.deck.book?.roleSeed(npc.name), look: lookOf(npc), ...(npc.safe && { protected: true }) }; // safe：長輩、帶小孩的，武器打不到、警察不找
 };
 
 // 對手是同事（with）：請他走到你旁邊。回 null 表示現在不行
@@ -115,7 +119,8 @@ export function callTrainee(s, k, def, place) {
 export function cast(s, k, def, who) {
   if (who) return who.person ? who : s.crowd.list.find((c) => c.person === who) ?? { person: who };
   if (s.svc) k.endService({});
-  const c = s.crowd.arrive(eventFor(s, def.cast.npc));
+  const c = s.crowd.arrive(eventFor(s, def.cast.npc, def.id));
+  if (/頭上推著老花眼鏡/.test(def.cast.npc.look?.outfit ?? '')) c.specs = glassesOn(c.person);
   if (c.seat) { c.seat.taken = null; c.seat = null; }
   c.path = []; c.onArrive = null; c.state = 'waiting';
   const keep = c.number; c.number = -1; // 插隊到最前面

@@ -6,13 +6,14 @@ import * as THREE from 'three';
 import '../scene-play/scene.css';
 import { Choices } from '../scene-play/choices.js';
 import { scamSet } from './scam-talk.js';
+export { Halt } from './halt.js';
 
 const WAIT = 10, TURNS = [[0, 2], [1]];
 // [泡泡上的字, 講出口的話, 錄音, 秒數, 會把人趕走, 只對誰講（cash 來領現金的／other 其他的／someone 他提過別人、或正在跟誰講電話）]
 const ROUNDS = [
   { say: [['那個人是誰？', '他？他是誰？', 'sc_mule_1_stare_c1', 2.31, false, 'someone'], ['我去拿一張表格', '請稍等，我去拿一張表格。', 'sc_mule_2_a_c2', 2.89], ['下一位，快一點', '下一位，快一點。', null, 0, true]], back: 0 },
   { say: [['坐下，慢慢想', '沒關係，坐下，慢慢想。', 'sc_mule_3_stare_c2', 2.53], ['您坐這邊，有冷氣', '您坐我這邊吧，這邊有冷氣。', 'sc_regular_grandma_quiet_c2', 3.37], ['等很久了嗎', '等很久了嗎？我也是。', null, 0, true]], back: 1 },
-  { say: [['有人打電話教您嗎？', '有沒有人打電話，教您來領錢？', 'sc_ama_300k_stare_c1', 3.73, false, 'cash'], ['您慢慢來，不急', '您慢慢來，不急。', null, 0, false, 'other'], ['沒關係，慢慢想', '……沒關係。慢慢想。', 'sc_nurse_sleep_form_c1', 2.67], ['您哪位？', '不好意思，請問您是哪位？', 'sc_know_who_i_am_a_c1', 3.18, true]] },
+  { say: [['有人打電話教您嗎？', '有沒有人打電話，教您來領錢？', 'sc_ama_300k_stare_c1', 3.73, false, 'cash'], ['您慢慢來，不急', '您慢慢來，不急。', null, 0, false, 'other'], ['沒關係，慢慢想', '……沒關係。慢慢想。', 'sc_nurse_sleep_form_c1', 2.67], ['請問您哪位？', '不好意思，請問您是哪位？', 'sc_know_who_i_am_a_c1', 3.18, true]] },
 ];
 
 export class Stall {
@@ -39,7 +40,7 @@ export class Stall {
     const [, text, key, seconds, rude] = this.list[i], s = this.s;
     this.open = false; this.ui.chosen(i);
     if (key) s.voice.manifest[key] ??= { text, seconds };
-    s.voice.say({ name: '你', speaker: 'self', key: key ?? undefined, text, own: true, tier: 'A', flow: true, mood: rude ? 'complain' : 'polite' });
+    s.voice.say({ name: '你', speaker: 'self', key: key ?? undefined, text, own: true, tier: 'A', flow: true, mood: rude && !/不好意思/.test(text) ? 'complain' : 'polite' });
     this.#after(rude ? 1 : 0);
   }
 

@@ -7,6 +7,8 @@ import { LOBBY, WINDOWS_X, STAFF_PASS } from '../scene/branch.js';
 import { walkStep, startWalk, turn } from './walk.js';
 import { COUNTER_TOP } from '../scene/branch.js';
 import { wayAround } from '../scene/nav.js';
+import { heartOf, tune } from './mood.js';
+import { openingLineFor } from './events.js';
 
 let seedCounter = 1000;
 if (LOW) setAtlasScale(0.75); // 省電模式：人物貼圖 2048 → 1536，顯示記憶體少一半
@@ -32,13 +34,14 @@ const ease = (v) => v * v * (3 - 2 * v);
 
 export class Customer {
   constructor(event, number, colliders) {
-    this.event = event;
+    this.event = event = tune(event, openingLineFor(event)); // 臉色跟他要講的第一句是同一種心情
     this.number = number;
     this.colliders = colliders;
-    const female = event?.look?.female ?? (/阿嬤|阿姨|老闆娘|媽媽|會計姐|護理師/.test(event?.who ?? '') || (!/大叔|阿伯|大哥|老闆|業務/.test(event?.who ?? '') && Math.random() < 0.45));
+    const female = event?.look?.female ?? (/阿嬤|阿姨|老闆娘|媽媽|會計姐|護理師/.test(event?.who ?? '') || (!/大叔|阿伯|大哥|大戶|老闆|業務/.test(event?.who ?? '') && Math.random() < 0.45));
     this.voice = event?.arch === 'grandma' ? 'grandma' : female ? 'f' : 'm';
     this.person = prepPerson(createPerson(this.born = { seed: event?.seed ?? seedCounter++, role: 'customer', archetype: event?.arch ?? 'uncle', who: event?.who, look: { ...event?.look, female, ...(event?.protected && { wig: false }) } }));
     this.person.voiceId = this.voice; // 直接給文字的台詞用這個人的聲音（audio/voice-id.js）
+    this.person.heart = heartOf(this); // 他現在的心情（mood.js）
     this.state = 'outside';
     this.path = [];
     this.speed = (1.25 + Math.random() * 0.35) * (PACE[this.person.gait] ?? 1);
@@ -321,9 +324,9 @@ export class Crowd {
     const a = this.branch.anchors;
     const pre = from.z < a.entrance.z - 0.7 ? [a.entrance.clone()] : []; // 還在門牆外面
     const p = pre[0] ?? from;
-    const lane = a.queueLanes?.[WINDOWS_X.findIndex((x) => Math.abs(x - spot.x) < 0.6) + 1];
+    const lane = a.queueLanes?.[WINDOWS_X.findIndex((x) => Math.abs(x - spot.x) < 1.3) + 1]; // 1.3：站在那個窗口後面排隊的（往旁邊、往後錯開一點）也走同一條車道，不然會斜斜切過去、中途點壓在紅龍上
     const via = lane
-      ? lane.filter((q, i) => i === lane.length - 1 || q.z > p.z + 0.3)
+      ? lane.filter((q, i) => (i === lane.length - 1 || q.z > p.z + 0.3) && q.z < spot.z + 0.3) // 排在後面的不用先走到窗口前再退回來
       : [new THREE.Vector3(p.x * 0.6 + spot.x * 0.4, 0, Math.max(p.z, -4.2)), new THREE.Vector3(spot.x, 0, -2.2)];
     const path = [...pre];
     let at = p;

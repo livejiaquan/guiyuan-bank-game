@@ -128,6 +128,7 @@ const HAND = () => {
       if (shot && a.ammo[a.cur] === 0) this.fail('沒子彈還打得出去', zh(a.cur), `${zh(a.cur)}剩 0 發，按${where}照樣開槍，彈數變成 ${W.ammo[a.cur]}`);
       if (a.verb === '接！') return did;
       if (a.how === 'left') { if (!gun) return did; if ((K.s.held?.kind ?? null) !== a.held) this.fail('左鍵誤拿', '拿著武器時', `拿著${zh(t)}按左鍵，結果拿起了${zh(K.s.held?.kind ?? 'none')}`); if (did === 'nothing' && !a.busy && !a.lock && a.text.n !== 0) this.fail('左鍵沒開火', '拿著武器時', `拿著${zh(t)}按左鍵${a.hover ? `（準星在 ${a.hover}）` : '（準星前面沒有東西）'}，沒有開火`); return did; }
+      if (a.how === 'right' && gun && t !== 'whip' && t !== 'knife') { if (did !== 'nothing') this.fail('右鍵不是瞄準', '拿著槍時', `拿著${zh(t)}按右鍵，結果${say}`); return did; } // 拿槍的右鍵是瞄準，不開火
       const right = gun ? [t, 'jam'] : [`丟${t === 'none' ? 'ticket' : t}`];
       if (did === 'nothing' && gun && (a.busy || a.text.n === 0 || a.text.n === '換彈')) return did;
       if (did === 'nothing' && a.lock) { this.fail('按了沒反應', '東西正飛過來', `有東西正飛過來，紅鍵寫「${a.verb}」，按${where}什麼都沒發生`); return did; }

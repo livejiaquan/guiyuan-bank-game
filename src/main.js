@@ -204,6 +204,7 @@ function frame() {
     zoom(dt);
   }
   audio.update?.(dt);
+  shift?.beforeRender?.(renderer);
   renderer.render(scene, camera);
   shift?.afterRender?.(renderer);
   requestAnimationFrame(frame);
@@ -211,7 +212,8 @@ function frame() {
 
 function zoom(dt) {
   const baseFov = camera.userData.fovOverride ?? shift?.player.autoTarget?.frame?.fov ?? (innerWidth < innerHeight ? 78 : 70); // 直向手機用廣一點；frame：臉和要點的東西要一起看得到，再廣一點（eyes.js）
-  camera.fov = THREE.MathUtils.damp(camera.fov, baseFov, 8, dt);
+  const sight = shift?.player.sight ?? 0; // 舉槍瞄準：拉近（weapons.js）
+  camera.fov = THREE.MathUtils.damp(camera.fov, baseFov * (1 - 0.36 * sight), sight > 0 ? 16 : 8, dt);
   camera.updateProjectionMatrix();
 }
 

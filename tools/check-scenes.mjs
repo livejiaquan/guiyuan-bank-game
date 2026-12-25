@@ -60,9 +60,11 @@ const files = fs.readdirSync(DIR).filter((f) => f.endsWith('.json')).sort(), ids
 const voices = new Map(), keys = new Map(), flagsSet = new Set(), flagsNeed = [];
 let errors = 0, warns = 0, chars = 0;
 const blank = () => ({ hot: 0, grump: 0, soft: 0, win: 0, war: 0, back: 0, n: 0 }), all = [], tally = blank(), nice = blank(), voice = { keep: 0, redo: 0, fresh: 0, chars: 0, rows: [] }, npcLines = { n: 0, short: 0 };
+// 只改了畫面上的稱呼、人和聲音都沒換的：新稱呼 → 錄音那時候叫什麼。這樣才不會被當成換了一個人要重錄
+const SPOKE = { 什麼都怪政府大哥: '什麼都怪政府阿伯' };
 // 跟錄音那一版比：字、演法、角色設定都沒變才能沿用；字沒變、只改演法的 id 不換，錄音工具會認出來重錄
 const clips = (s) => new Map([...Object.entries(s.nodes ?? {}), ['hit', s.hit], ['leave', s.leave]].flatMap(([at, n]) => [...(n?.lines ?? []).map((l) => [`${l.id}`, l]), ...(n?.choices ?? []).map((c, i) => [`${at}_c${i + 1}`, c])])
-  .map(([k, l]) => [k, { text: l.say ?? l.text, same: JSON.stringify([l.who, l.say ?? l.text, s.cast?.[l.who]?.name]), sig: JSON.stringify([l.who, l.say ?? l.text, l.how, l.vol ?? 'normal', !!l.gloss, s.cast?.[l.who]?.persona, s.cast?.[l.who]?.voice, s.cast?.[l.who]?.name]) }]));
+  .map(([k, l]) => [k, { text: l.say ?? l.text, same: JSON.stringify([l.who, l.say ?? l.text, SPOKE[s.cast?.[l.who]?.name] ?? s.cast?.[l.who]?.name]), sig: JSON.stringify([l.who, l.say ?? l.text, l.how, l.vol ?? 'normal', !!l.gloss, s.cast?.[l.who]?.persona, s.cast?.[l.who]?.voice, s.cast?.[l.who]?.name]) }]));
 function recorded(id) { try { return clips(JSON.parse(execFileSync('git', ['show', `${RECORDED}:src/data/scenes/${id}.json`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1e8, stdio: ['ignore', 'pipe', 'ignore'] }))); } catch { return null; } }
 for (const f of files) {
   const id = f.slice(0, -5), bad = [], warn = [];

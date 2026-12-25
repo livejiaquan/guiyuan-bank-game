@@ -7,7 +7,7 @@ import { Choices, WAIT } from '../scene-play/choices.js';
 import { GREET } from './rage-lines.js';
 
 const pick = (L) => L[Math.floor(Math.random() * L.length)];
-const { hi: HI, sir: [SIR], warm: WARM, rude: RUDE, wait: LONG, cash: CASH } = GREET, NONE = ['（不理他，繼續蓋章）', null];
+const { hi: HI, sir: [SIR], warm: WARM, rude: RUDE, cold: COLD, wait: LONG, cash: CASH } = GREET, NONE = ['（不理他，繼續蓋章）', null];
 
 const svcMoved = (g) => g.svc.stepIndex > 0 || !!g.c.rage; // 已經辦下去了、或他自己也翻臉了：不用再問
 export class Greet {
@@ -19,8 +19,8 @@ export class Greet {
     if (this.off || c === s.rusher || c.event?.arch === 'rusher' || s.sceneplay || c.rage || s.phase !== 'shift' || svc.scamPhone || s.police?.chasing || s.away) return false; // 人不在位子上：他對著空椅子講他的
     this.end();
     const nice = !this.r.rage?.can(c), hi = c.voice === 'm' && Math.random() < 0.5 ? SIR : pick(HI);
-    this.list = nice && c.event.kind && !this.r.isFragileCust(c) ? [hi, pick(WARM.filter((w) => w[1] !== hi[1])), pick(RUDE)] // 好人你也可以兇，他會先替你找理由
-      : nice ? [hi, pick(WARM.filter((w) => w[1] !== hi[1]))] : [hi, svc.steps.includes('count') && Math.random() < 0.6 ? CASH : s.minutes > 14 * 60 + 20 && Math.random() < 0.5 ? LONG : pick(RUDE), NONE];
+    this.list = nice && c.event.kind && !this.r.isFragileCust(c) ? [hi, pick(WARM.filter((w) => w[1] !== hi[1])), pick([...RUDE, ...COLD])] // 好人你也可以兇，他會先替你找理由
+      : nice ? [hi, pick(WARM.filter((w) => w[1] !== hi[1]))] : [hi, svc.steps.includes('count') && Math.random() < 0.6 ? CASH : s.minutes > 14 * 60 + 20 && Math.random() < 0.5 ? LONG : pick([...RUDE, ...COLD]), NONE];
     Object.assign(this, { on: true, svc, c, opening, seen, t: 0, n: 0 });
     s.voice.prefetch(this.list.map(([, text, key, seconds]) => { if (key) s.voice.manifest[key] ??= { text, seconds }; return text && (key ?? s.voice.keyForText(text, { speaker: 'self' })); })); // 你能選的都先抓
     this.ui = new Choices(s, this); this.ui.show(this.list.map(([label]) => ({ label })));
@@ -51,6 +51,7 @@ export class Greet {
     } else s.audio.play('stamp', { at: { x: 0.4, y: 1, z: 0.3 }, volume: 0.8 });
     const who = this.r.nameOf(c);
     if (rude || !text) { s.ledger.log('greet_rude', rude ? `你對 ${who} 說：「${text}」` : `${who} 站在窗口，你頭也沒抬，繼續蓋章`, { who }); if (rude && this.r.daily?.is(c) && !this.r.daily.snap(c, 'rude')) this.scold = true; else this.r.rage?.add(c, 1, { mild: true, prov: true, by: rude ? 'rude' : 'cold' }); }
+    if (COLD.includes(this.list[i])) { s.ledger.log('greet_cold', `你問 ${who}：「${text}」`, { who }); c.person.setExpression('bored'); c.person.setAction('shrug'); s.afterTimers.push({ t: 2.2, fn: () => { if (s.svc === svc && !c.dead && c.person.action === 'shrug') c.person.setAction('idle'); } }); }
     if (this.scold) { this.scold = false; s.afterTimers.push({ t: 1.6, fn: () => { if (s.svc === svc) this.r.daily.wrong(c, { by: 'rude' }); } }); return void s.afterTimers.push({ t: 5, fn: () => { if (s.svc === svc && svc.stepIndex === 0 && c.wronged === 1) this.opening(); } }); }
     if (c.rage && c.person.huff) return this.#back(); // 被你惹到：先回你這一句，才講他要辦什麼
     this.#his();

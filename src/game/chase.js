@@ -12,9 +12,10 @@ import { CHASE_LINES as L } from './chase-lines.js';
 import { grab } from '../load.js';
 import { BAIL_LINES as B } from './bail-lines.js';
 import { ChaseFx } from './chase-fx.js';
+import { Getaway, PATROL_LOBBY } from './chase-run.js';
 
 export const STATES = {
-  come: { name: '來的路上', max: 9, next: 'close' }, //   街上 → 門內。鐵門關著先等警衛拉起來，最多等 4 秒
+  come: { name: '來的路上', max: 13, next: 'close' }, //  街上 → 門內。鐵門關著先拍門，警衛走過來拉起來才進得來
   close: { name: '靠近', max: 9, next: 'chase' }, //      往你這邊跑，還沒開始抓
   chase: { name: '追', max: 30, next: 'rush' }, //         翻櫃檯、繞員工通道、近身抓
   aim: { name: '瞄準', max: 7, next: 'chase' }, //         舉槍喊話；你有武器不放 → 鳴槍 → 開槍
@@ -30,15 +31,18 @@ const CAP = 80; // 從第一位進門算起，追到這麼久就全速撲上去�
 const NEAR = 0.62; // 帶走的時候，離鏡頭這麼近的客人先不畫
 const HIDE_OK = 25; // 這麼久沒看到你就撤
 const COMEBACK = [38, 55]; // 撤了之後多久再來
-const TOUCH = 0.85, RUN = [0, 0, 3.85, 4]; // 碰到你的距離；第二、第三段的跑速。玩家逃跑 3.5：直線跑一定被追上，要靠轉彎、推椅子、丟東西、躲
+const TRIES = 2; // 找了幾趟都沒找到就不再來了
+const FACE = { come: 'angry', close: 'angry', chase: 'furious', rush: 'furious', aim: 'angry', search: 'neutral', post: 'bored', leave: 'bored', down: 'dizzy' }; // 每一格的臉：追你、舉槍的時候不會笑
+const TOUCH = 0.85, PACE = 3.1, FASTER = 0.03, FASTEST = 4.1; // 碰到你的距離；員警剛進門的跑速、每追一秒快多少、最快多少。玩家逃跑 3.5：剛開始甩得開，拖越久越難，要靠翻櫃檯、轉彎、紅龍、椅子、躲
+const GATE_HOLD = 3.6; // 鐵門關著：拍幾秒門，警衛才去拉
 const SPAWN = [[-0.3, -18.6], [0.9, -19.4], [-1.5, -19.6], [2.0, -18.8]], DOOR = [-0.3, -12.9];
 const COVER = [[-4.2, -6.4, 1.15], [4.4, -8.6, 1.2], [0, -9.8, 1.0], [5.8, -3.2, 0.95]]; // 大廳裡能擋的東西：填單桌、理財桌、排椅、沙發 [x, z, 站多遠]
 export const HIDES = {
-  desk: { at: [0, 1.05], eye: [0.1, 0.62, 1.0], yaw: 0, label: '躲到櫃檯底下' },
-  pantry: { at: [0.2, 3.1], eye: [0.55, 0.52, 3.72], yaw: 0.25, label: '躲進茶水間桌子底下' },
+  desk: { at: [0, 1.05], eye: [0, 0.42, 0.72], yaw: Math.PI, label: '躲到櫃檯底下', low: true },
+  pantry: { at: [0.2, 3.1], eye: [0.55, 0.52, 3.72], yaw: 0.25, label: '躲進茶水間桌子底下', low: true },
   vault: { at: [6.6, 3.7], eye: [6.6, 1.25, 4.15], yaw: 0.35, label: '躲進金庫，把門關上', slit: true },
 };
-const LOOK_AT = [[-1.8, 1.6], [5.5, 2.3], [0.2, 2.7], [6.4, 3.3], [-4.6, 1.6], [3.8, 2.6], [-6, -8], [5.6, -9.5]];
+const LOOK_AT = [[-1.8, 1.6], [5.5, 2.3], PATROL_LOBBY[0], [0.2, 2.7], PATROL_LOBBY[1], [6.4, 3.3], [-4.6, 1.6], PATROL_LOBBY[2], [3.8, 2.6], [-6, -8], PATROL_LOBBY[3], [5.6, -9.5]]; // 一位先找櫃檯裡，一位先看大廳
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -50,8 +54,8 @@ const back = (z) => z > 0.35; // 櫃檯後面
 
 export class Chase {
   constructor(police) {
-    this.pol = police; this.s = police.s; this.units = []; this.on = false; this.burned = new Set();
-    this.fx = new ChaseFx(this); this.reset(); this.#dom(); this.#hideouts();
+    this.pol = police; this.s = police.s; this.units = []; this.on = false; this.burned = new Map(); // 躲過、被發現的地方 → 在哪
+    this.fx = new ChaseFx(this); this.run = new Getaway(this); this.P.edge = () => this.run.edge(); this.reset(); this.#dom(); this.#hideouts();
   }
   get P() { return this.s.player; }
   get asideLines() { return L.cop.aside.map((x) => x[0]); }
@@ -62,36 +66,40 @@ export class Chase {
 
   reset() {
     this.#clearNear(null); for (const u of this.units) this.#gunOff(u);
-    this.units = []; this.on = false; this.act = null; this.hidden = null; this.hands = 0; this.lv = 0; this.T = 0; this.comeback = null; this.rounds = 0;
+    this.units = []; this.on = false; this.act = null; this.hidden = null; this.hands = 0; this.lv = 0; this.T = 0; this.comeback = null; this.rounds = 0; this.empty = 0; this.run.reset();
     this.burned.clear(); this.log = []; if (this.chair) { this.chair.position.set(5.2, 0, 1.75); this.chair.userData.v.set(0, 0, 0); } this.sayCd = 0; this.locked = null; this.grace = -99; this.clock = 0; this.scared = [];
     if (this.P) { this.P.pace = 1; this.P.shotDown = false; }
     this.car?.parent?.remove(this.car); this.#cuffs(false); this.#slit(false); this.btn?.classList.add('hidden'); document.body.classList.remove('cuffed', 'hiding', 'chased'); this.fx.off(); this.fx.duck = false;
   }
 
-  dispose() { if (this.act?.again) this.s.camera.userData.fovOverride = undefined; this.bail?.dispose(); this.blinds?.userData.toss(); removeEventListener('keydown', this.key); for (const o of [...(this.fx.arm ?? []), ...(this.cuff ?? []), this.chain]) o?.removeFromParent(); this.btn?.parentElement?.remove(); this.sl?.remove(); }
+  dispose() { this.run.dispose(); if (this.act?.again) this.s.camera.userData.fovOverride = undefined; this.bail?.dispose(); this.blinds?.userData.toss(); removeEventListener('keydown', this.key); for (const o of [...(this.fx.arm ?? []), ...(this.cuff ?? []), this.chain]) o?.removeFromParent(); this.btn?.parentElement?.remove(); this.sl?.remove(); }
 
   // ---------- 開始 ----------
   // lv 2：空手追；3：拔槍。已經在追就只會往上升，不會重來
   start(lv, why = '', { again = false } = {}) {
     const s = this.s, pol = this.pol;
-    if (this.act || s.phase === 'ended' || s.phase === 'audit' || this.clock < this.grace) return false;
+    if (this.act || this.run.out || s.phase === 'ended' || s.phase === 'audit' || this.clock < this.grace) return false;
     if (this.on) { this.#raise(lv); return true; }
     { const d = s.director; if (d?.q) d.q = d.q.filter((o) => !['police', 'call', 'boss'].includes(o.role)); if (['call', 'boss'].includes(d?.cur?.role)) d.cutOff(d.cur); } // 還沒講出口的勸導、叫號、業績都不講了
     pol.takeOver(); // 手上原本的事（簽名、陪客人、勸導）先放下
-    this.on = true; this.lv = lv; this.T = 0; this.unseen = 0; this.inside = false; this.warned = 0; this.armedT = 0; this.stillT = 0; this.shotAt = 0; this.ordered = false; this.asked = false; this.told = false; this.fought = false; this.slips = lv > 2 ? 1 : 2; this.backup = 0; this.comeback = null; this.rounds++;
+    this.on = true; this.lv = lv; this.T = 0; this.unseen = 0; this.inside = false; this.warned = 0; this.armedT = 0; this.stillT = 0; this.shotAt = 0; this.firedAt = -99; this.runT = 0; this.bolts = 0; this.hid = null; this.hadGun = this.armed; this.ordered = false; this.asked = false; this.told = false; this.fought = false; this.slips = lv > 2 ? 2 : 3; this.backup = 0; this.comeback = null; this.rounds++;
     this.lastSeen = this.P.pos.clone(); this.enterAt = null;
-    pol.holding = true; pol.job = { type: 'chase' }; pol.visits++; pol.level = 3; pol.lastVisitMin = s.minutes;
+    pol.holding = true; pol.job = { type: 'chase' }; pol.visits++; this.known = pol.met++ > 0; pol.level = 3; pol.lastVisitMin = s.minutes;
     s.ledger.log('police_visit', why || (lv > 2 ? '員警拔槍衝進大廳' : '員警跑進來找 3 號櫃檯'), { who: 'police', level: lv, about: 'you' });
+    this.run.begin(); again ||= this.run.known(); // 上一班跑掉過：員警一進門就認得你
     if (!pol.officers.length) this.#siren();
     while (pol.officers.length < 2) this.#spawn();
     this.units = pol.officers.map((p, i) => this.#unit(p, i));
     for (const u of this.units) pol.stage.stop(u.p);
+    for (const u of this.units) u.p.setExpression(FACE.come);
     if (this.units.some((u) => u.g.z > -13.4)) { this.inside = true; this.enterAt = 0; this.#arrived(again); }
-    this.again = again; this.preload();
+    this.again = again; this.preload(); this.#teach();
     this.P.pace = 1.35; // 腎上腺素：跑得比平常快
     this.log.push(`start${lv}`);
     return true;
   }
+  // 第一次被追：講一次有哪些事可以做
+  #teach() { if (this.taught) return; this.taught = true; this.s.hud.toast(this.P.isTouch ? '往櫃檯跑會翻過去。藍色牌子點了可以躲、可以坐' : '往櫃檯跑會翻過去。藍色牌子按 E 可以躲、可以坐', '', 5200); }
   #raise(lv) {
     if (lv <= this.lv) return;
     this.lv = lv; this.#scare();
@@ -106,10 +114,11 @@ export class Chase {
     this.s.scene.add(o.group); pol.officers.push(o); this.s.refreshTargets?.();
     return o;
   }
-  #unit(p, i) { return { p, i, g: p.group.position, st: 'come', t: 0, v: 0, hurt: 0, mad: 0, way: null, wayT: 0, stuck: 0, last: null, ghost: 0, climb: null, seen: new Set(), flank: i % 2 === 1, gun: null, goal: null, delay: i * 0.35 }; }
+  #unit(p, i) { return { p, i, g: p.group.position, st: 'come', t: 0, v: 0, hurt: 0, mad: 0, way: null, wayT: 0, stuck: 0, last: null, ghost: 0, climb: null, looked: false, seen: new Set(), flank: i % 2 === 1, gun: null, goal: null, delay: i * 0.35 }; }
   #set(u, st) {
     if (u.st === st) return;
     if (!u.climb && u.g.y < 0) u.g.y = 0;
+    u.leap = null; u.eye = 0; u.p.setExpression(FACE[st] ?? 'neutral');
     u.cover = null; u.st = st; u.t = 0; u.goal = null; u.last = null; u.stuck = 0; u.seen.clear(); u.way = null;
     if (st === 'aim' || st === 'close' && this.lv > 2) this.#gunOn(u); else if (!['chase', 'close', 'down'].includes(st) || this.lv < 3) this.#gunOff(u);
   }
@@ -130,6 +139,7 @@ export class Chase {
     this.#rollChair(dt);
     if (this.locked) this.#roomTick(dt);
     if (this.hidden) this.#hideTick(dt);
+    if (this.run.away(dt)) return;
     this.showSpots(!this.act && !this.locked && s.phase !== 'ended' && (this.on || this.comeback !== null || !!s.react.mayhem?.weapons?.after?.expecting));
     if (s.phase === 'ended') { if (this.act) { this.#cuffs(true, 1, 0); if (this.car?.parent) this.#blink(); } return; } // 結局畫面後面：手銬和警燈留著
     if (this.comeback !== null && !this.on) {
@@ -147,7 +157,7 @@ export class Chase {
     if (this.act) return this.#actTick(dt);
     if (this.inside) this.T += dt;
     this.#player(dt);
-    if (this.act) return;
+    if (this.act || !this.on) return;
     for (const u of [...this.units]) { this.#step(u, dt); if (this.act || !this.on) return; }
     if (this.inside) this.#sight(dt);
     if (this.T > CAP) for (const u of this.units) if (u.st !== 'rush' && u.st !== 'leave' && u.st !== 'post') this.#set(u, this.hidden ? 'leave' : 'rush');
@@ -156,24 +166,36 @@ export class Chase {
       this.#siren(); this.#say(this.units.at(-1), 'backup');
     }
     this.btn.classList.toggle('hidden', !(this.units.some((u) => u.st === 'aim') && !this.hands && !this.hidden));
+    if (!this.P.isTouch) { const t = this.armed ? '收起武器 [H]' : '舉手 [H]'; if (this.btn.textContent !== t) this.btn.textContent = t; }
     if (!this.units.some((u) => !['leave', 'post'].includes(u.st))) this.#over();
   }
 
   // 你在幹嘛：拿著武器、站著不動、舉手
   #player(dt) {
     const P = this.P, near = Math.min(...this.units.map((u) => flat(u.g, P.pos)));
+    if (this.run.climb || (!this.hidden && !this.hands && !P.shotDown && P.enabled)) { if (this.run.vault(dt)) { this.stillT = 0; return; } if (this.run.doors()) return; }
+    this.hadGun = this.armed; this.runT = P.moving && !this.hidden ? this.runT + dt : Math.max(0, this.runT - dt * 2);
     if (P.shotDown) { P.pace = 0; this.s.camera.position.y = THREE.MathUtils.lerp(1.62, 0.72, smooth((this.clock - this.shotAt) / 0.5)); return; }
     const aimed = this.units.some((u) => u.st === 'aim');
     this.stillT = !P.moving && !this.armed && this.inside && !this.hidden && near < 9 ? this.stillT + dt : 0;
     if (this.hands) {
       this.hands += dt; P.pace = 0;
+      this.bolt = this.hands > 0.7 && this.#pushing() ? (this.bolt ?? 0) + dt : 0; if (this.bolt > 0.35) return this.#bolt();
       const k = smooth(this.hands / 0.5);
       for (const [h, x] of [[P.handL, -0.2], [P.handR, 0.2]]) { h.position.set(x * (this.s.camera.aspect < 1 ? 0.75 : 1.2), -0.27 + 0.3 * k, -0.5); h.rotation.set(1.2 * k, 0, 0); }
     } else if (aimed && this.stillT > 3.2) this.surrender();
     this.armedT = this.armed && aimed ? this.armedT + dt : Math.max(0, this.armedT - dt);
   }
+  // 搖桿或 WASD 正在推
+  #pushing() { const P = this.P, k = P.keys; return Math.hypot(P.stick.x, P.stick.y) > 0.6 || k.w || k.a || k.s || k.d || k.arrowup || k.arrowdown || k.arrowleft || k.arrowright; }
+  // 手舉到一半又跑：不算配合
+  #bolt() {
+    this.hands = 0; this.bolt = 0; this.bolts++; this.stillT = 0; this.fought = true; this.P.pace = 1.35; this.log.push('bolt');
+    if (this.bolts === 1) this.s.ledger.log('police_bolt', '你手舉到一半，又跑了');
+    this.#say(this.units[0], 'stop', 2);
+  }
   surrender() {
-    if (!this.on || this.act || this.hands) return;
+    if (!this.on || this.act || this.hands || this.run.climb) return;
     this.W?.lose('hands');
     this.hands = 0.01; this.log.push('hands'); this.s.audio.play('cloth_rustle');
     this.s.ledger.log('police_hands', '你把手舉起來了');
@@ -197,12 +219,12 @@ export class Chase {
       if (u.st === 'search' && this.hidden) return this.#giveUp();
       this.#set(u, D.next); return;
     }
-    const run = RUN[this.lv] * (1 + 0.06 * u.mad);
+    const run = Math.min(FASTEST, PACE + FASTER * this.T + (this.lv > 2 ? 0.08 : 0)) * (1 + 0.03 * Math.min(3, u.mad));
     switch (u.st) {
       case 'come': {
         if (u.t < u.delay) return;
         const gate = s.branch.anchors.gate.state;
-        if (u.g.z < -14.6 && gate.open < 0.5 && u.t < 4) { if (!s.gateAnim && !this.gateAsked) { this.gateAsked = true; this.#gateUp(); } if (this.#go(u, V(SPAWN[u.i % 4][0] * 0.6, -15.2), run, dt)) act(u.p, 'pound', 'angry_point'); return; }
+        if (u.g.z < -14.6 && gate.open < 0.5 && u.t < 11) { this.gateT = (this.gateT ?? 0) + (u === this.units[0] ? dt : 0); if (!s.gateAnim && this.gateT > GATE_HOLD) { this.gateT = GATE_HOLD - 1.2; this.#gateUp(); } if (this.#go(u, V(SPAWN[u.i % 4][0] * 0.6, -15.2), run, dt)) act(u.p, 'pound', 'angry_point'); return; }
         if (this.#go(u, V(DOOR[0] + (u.i % 2) * 0.7, DOOR[1]), run, dt)) { this.#enter(u); this.#set(u, 'close'); }
         break;
       }
@@ -216,7 +238,8 @@ export class Chase {
       case 'aim': return this.#aim(u, dt);
       case 'chase': {
         if (this.hidden) return this.#set(u, 'search');
-        if (this.lv > 2 && this.armed && !this.hands && u.t > 0.6 && !u.climb && flat(u.g, P.pos) < 8) return this.#set(u, 'aim');
+        if (this.run.dive(u, dt)) return;
+        if (this.lv > 2 && this.armed && !this.hands && u.t > 0.6 && !u.climb && flat(u.g, P.pos) < 8 && (this.runT < 0.5 || this.clock - this.firedAt < 3)) return this.#set(u, 'aim'); // 你在跑就用追的；站著拿槍、或剛開過槍，才舉槍對著你
         this.#hunt(u, this.hands ? 1.9 : run, dt, false, this.hands && this.lv > 2 ? 'aim_gun' : null);
         if (!this.hands && this.sayCd < -1.5) this.#say(u, 'stop', -1, false);
         break;
@@ -234,7 +257,9 @@ export class Chase {
   #enter() { if (this.inside) return; this.inside = true; this.enterAt = this.clock; this.pol.present = true; this.s.witness('police', V(...DOOR), { loud: true }); this.#arrived(this.again); }
   #arrived(again) {
     const u = this.units[0];
-    if (again) this.#say(u, 'again'); else this.#say(u, this.lv > 2 ? 'enter3' : 'stop', this.lv > 2 ? 0 : 1);
+    // 今天見過你：不再從「通通趴下」那套開始。講過的不講第二次，都講過了就直接上
+    const L3 = L.cop.enter3.map((x) => x[0]), text = this.pol.fresh(...(again || this.known ? [this.lv > 2 || again ? L.cop.again[0][0] : L.cop.up[1][0], L.cop.up[1][0], L.cop.again[0][0]] : []), ...(this.lv > 2 ? L3 : [L.cop.stop[1][0], L.cop.stop[0][0]]));
+    if (text) { this.sayCd = 2.6; this.s.voice.say({ name: this.pol.nameOf(u.p) ?? '員警', text, person: u.p, interrupt: true }); }
     if (this.lv > 2) this.#scare();
   }
   #gateUp() { const g = this.s.branch.anchors.gate; this.s.audio.play('gate_up', { at: { x: 0, y: 2.5, z: -13.8 } }); this.s.gateAnim = { from: g.state.open, to: 1, t: 0, dur: 1.6, down: false }; }
@@ -252,12 +277,29 @@ export class Chase {
     if (u.mad > 0 || ghost) u.flank = false;
     if (ghost) u.ghost = 1;
     this.#go(u, P.pos, speed, dt, TOUCH * 0.6, pose);
-    if (!u.climb && back(u.g.z) === back(P.pos.z) && flat(u.g, P.pos) < TOUCH && !(P.pos.x > 8.1 && Math.abs(u.g.x - P.pos.x) > 0.7)) { if (!ghost && P.moving && !P.shotDown && !this.hands && this.slips > 0) this.#slip(u); else this.#caught(u); }
+    if (!u.climb && back(u.g.z) === back(P.pos.z) && flat(u.g, P.pos) < TOUCH && !(P.pos.x > 8.1 && Math.abs(u.g.x - P.pos.x) > 0.7)) this.touched(u, ghost);
+  }
+  touched(u, ghost = false) { const P = this.P; if (!ghost && (P.moving || this.run.climb) && !P.shotDown && !this.hands && this.slips > 0) this.#slip(u); else this.#caught(u); }
+  shove(g) { this.#push(g); }
+  // 自己跌倒（撲空、被紅龍絆到）：不是你打的，不叫支援
+  trip(u, type, yaw, lie) {
+    this.s.react.mayhem?.bodies.react(u.p, { zone: 'legs', power: 1.6, dir: V(Math.sin(yaw), Math.cos(yaw)), type, info: { quiet: true, lie } });
+    this.#set(u, 'down'); u.v = 0; this.slipped = { u, at: this.clock };
+  }
+  // 支援直接從大門進來
+  reinforce() {
+    if (this.pol.officers.length >= 4) return;
+    const u = this.#unit(this.#spawn(), this.pol.officers.length - 1); u.g.set(clamp(this.P.pos.x, -1.4, 1.4), 0, -14.7); u.delay = 0; this.units.push(u); u.st = 'chase'; u.p.setExpression(FACE.chase); u.stun = 0.5; this.#say(u, 'backup');
+  }
+  // 你跑掉了：這一趟結束，今天不再為這件事來
+  calledOff() {
+    if (this.hidden) this.unhide(); for (const u of [...this.units]) this.#gone(u);
+    this.fx.off(); this.btn.classList.add('hidden'); document.body.classList.remove('chased'); this.#close(); this.comeback = null; this.lastLv = null; this.grace = this.clock + 30; this.pol.gotAway(); this.pol.level = 1; this.pol.strikesSeen = this.pol.strikes;
   }
 
   // 還在跑的時候被拉住袖子：扯開一次，他踉蹌一下，你多跑兩步
   #slip(u) {
-    this.slips--; u.stun = 1.5; this.fought = true; this.log.push('slip');
+    this.slips--; u.stun = 1.7; this.fought = true; this.log.push('slip');
     this.fx.pull(); this.P.shake(0.35, 0.07); this.P.playHands('throw', 0.3); this.s.audio.play('cloth_rustle', { volume: 1 }); this.s.audio.play('grunt_m_1', { volume: 0.6 });
     act(u.p, 'catch_reach', 'stunned'); this.#say(u, 'grab', this.slips);
     this.s.ledger.log('police_slip', '員警拉住你的袖子，被你扯開');
@@ -276,6 +318,7 @@ export class Chase {
     if (!this.ordered) { this.ordered = true; this.#say(u, 'enter3', 1 + (this.armed ? 1 : 0)); }
     if (this.hands) return this.#set(u, 'chase');
     if (!this.armed) { if (u.t > (P.moving ? 0.7 : 2.6 + u.i * 0.6)) this.#set(u, 'chase'); return; }
+    if (this.runT > 0.7 && this.clock - this.firedAt > 3) return this.#set(u, 'chase'); // 拿著槍在跑、沒有再開：不打你，用追的
     u.t = Math.min(u.t, STATES.aim.max - 0.5); // 你手上還有武器：等 armedT 決定
     if (this.warned === 0 && this.armedT > 5) return this.#warn(u);
     if (this.warned === 1 && this.clock - this.warnT > 2.8) this.#shoot(u);
@@ -288,8 +331,9 @@ export class Chase {
   }
   #shoot(u) {
     if (this.P.shotDown || this.act) return;
-    const P = this.P, hit = !P.moving || Math.random() < 0.55, at = this.#muzzle(u), to = this.s.camera.position.clone();
-    this.warnT = this.clock - (hit ? 0 : 1.6); // 沒打中：再過一下補一槍
+    const P = this.P, hit = !P.moving || this.near > 0 && Math.random() < 0.35, at = this.#muzzle(u), to = this.s.camera.position.clone();
+    this.near = (this.near ?? 0) + 1; // 在跑的人，第一槍一定打不中
+    this.warnT = this.clock - (hit ? 0 : 1); // 沒打中：再過一下補一槍
     if (!hit) { to.x += rnd(0.5, 1) * (Math.random() < 0.5 ? -1 : 1); to.y += 0.3; }
     this.#bang(at, to.addScaledVector(to.clone().sub(at).normalize(), hit ? 0 : 2));
     if (!hit) return;
@@ -302,7 +346,7 @@ export class Chase {
   // 你又開了一槍（cleanup.js 叫）
   shotFired() {
     if (!this.on || this.act) return;
-    this.#raise(3); this.lastSeen.copy(this.P.pos); if (this.hidden) this.unhide(true);
+    this.firedAt = this.clock; this.#raise(3); this.lastSeen.copy(this.P.pos); if (this.hidden) this.unhide(true);
     const u = this.units.find((q) => q.st === 'aim'); if (!u) return;
     if (!this.warned) this.#warn(u); else this.warnT = Math.min(this.warnT, this.clock - 2.2);
   }
@@ -331,12 +375,13 @@ export class Chase {
   }
   #search(u, dt) {
     if (!this.hidden) return this.#set(u, 'chase');
+    if (u.eye > 0) { u.eye -= dt; u.v = 0; faceTo(u.p, this.P.pos); return; } // 停下來看你（chase-run.js）
     if (!u.goal) {
       if (u.i === 0 && !this.asked) { this.asked = true; u.goal = V(-3.2, -0.95); u.ask = true; this.#say(u, 'lost', 0); }
       else {
-        const burned = [...this.burned].find((k) => !u.seen.has(k)), told = this.told && !u.seen.has('told') ? this.hidden.key : null;
+        const burned = [...this.burned.keys()].find((k) => !u.seen.has(k)), told = this.told && !u.seen.has('told') ? this.hidden.key : null;
         const k = told ?? burned;
-        if (k) { u.seen.add(told ? 'told' : k); u.goal = V(HIDES[k].at[0] + 0.3, HIDES[k].at[1] - 0.1); u.sure = true; }
+        if (k) { u.seen.add(told ? 'told' : k); const at = told ? this.hidden.at : this.burned.get(k); u.goal = V(at[0] + 0.3, at[1] - 0.1); u.sure = true; if (!told && this.hidden.seat && k === 'seat') u.sure = at === this.hidden.at; }
         else { const i = LOOK_AT.findIndex((_, j) => !u.seen.has(j) && !this.units.some((q) => q !== u && q.seen.has(j))); if (i < 0) { u.seen.clear(); return; } u.seen.add(i); u.goal = V(...LOOK_AT[i]); u.sure = false; }
         this.#say(u, 'search', -1, false);
       }
@@ -361,16 +406,18 @@ export class Chase {
     }
     if (u.look < 1.2) return;
     const h = this.hidden, near = Math.hypot(u.g.x - h.at[0], u.g.z - h.at[1]) < 1.5;
-    if (near && !u.seen.has('try') && (u.sure || Math.random() < 0.3)) { this.log.push('found'); this.#say(u, 'found'); this.unhide(true); for (const q of this.units) if (q.st === 'search') this.#set(q, 'chase'); return; }
+    if (near && !u.seen.has('try') && (u.sure || !h.seat && Math.random() < 0.3)) return this.#found(u);
     if (near) u.seen.add('try');
     u.goal = null;
   }
+  #found(u) { this.log.push('found'); this.hid = this.hidden.key; this.#say(u, 'found'); this.unhide(true); for (const q of this.units) if (q.st === 'search') this.#set(q, 'chase'); }
   #giveUp() {
     const s = this.s;
     this.log.push('giveup'); this.#say(this.units[0], 'giveup');
     s.ledger.log('police_lost', '員警在行裡找了一圈，沒找到你，先撤，留一位在門口');
     this.units.forEach((u, i) => this.#set(u, i === this.units.length - 1 ? 'post' : 'leave'));
-    if (this.hidden) this.burned.add(this.hidden.key); // 這個地方下次第一個找
+    if (this.hidden) this.burned.set(this.hidden.key, this.hidden.at); // 這個地方下次第一個找
+    this.empty++;
   }
   // 沒抓到：收隊。留在門口那位還看得到你；之後會再來
   #over() {
@@ -381,11 +428,12 @@ export class Chase {
     }
     if (this.lastLv == null || this.calmed !== true) { this.calmed = true; this.lastLv = this.lv; this.#unscare(); s.nextArrival = 4; }
     if (this.units.length) return;
+    if (this.empty >= TRIES) return this.run.escape('hid'); // 兩趟都沒找到：算你躲過了
     this.#close(); this.comeback = s.phase === 'shift' ? rnd(...COMEBACK) : null;
   }
   #close() {
     const pol = this.pol;
-    this.on = false; this.calmed = false; this.units = []; pol.job = null; pol.present = pol.officers.length > 0; pol.holding = false; pol.lastVisitMin = this.s.minutes; this.gateAsked = false;
+    this.on = false; this.calmed = false; this.units = []; pol.job = null; pol.present = pol.officers.length > 0; pol.holding = false; pol.lastVisitMin = this.s.minutes; this.gateT = 0;
     this.P.pace = 1; this.P.shotDown = false; this.hands = 0; this.#unscare();
   }
   #gone(u) { this.#gunOff(u); this.units = this.units.filter((q) => q !== u); this.pol.removeOfficer(u.p); }
@@ -407,7 +455,8 @@ export class Chase {
     } else { u.stun = 0.8; this.#say(u, 'hurt', thrown ? -1 : 1, false); } // 「你丟我？」只有真的被東西丟到才說
   }
   #fell(u) {
-    if (u.climb) { u.climb = null; u.g.y = 0; u.g.z = u.g.z > 0 ? 1.0 : -0.95; }
+    const k = this.slipped; if (k && k.u !== u && this.clock - k.at < 1.5 && flat(k.u.g, u.g) < 1.6) { this.log.push('domino'); u.leap = null; return this.#set(u, 'down'); } // 被跌倒的同事帶倒：不是你打的
+    u.leap = null; if (u.climb) { u.climb = null; u.g.y = 0; u.g.z = u.g.z > 0 ? 1.0 : -0.95; }
     this.#set(u, 'down'); this.log.push('copdown');
     const mate = this.units.find((q) => q !== u && q.st !== 'down');
     this.s.ledger.log('police_down', `${this.pol.nameOf(u.p) ?? '員警'}被你放倒，過一下自己爬起來`);
@@ -418,7 +467,7 @@ export class Chase {
   // ---------- 走路 ----------
   // 回 true = 到了。兩邊隔著櫃檯：flank 的走員工通道，其他人翻過去。卡住 1 秒就直接穿過去，不會永遠到不了
   #go(u, to, speed, dt, stop = 0.25, pose = null) {
-    const g = u.g;
+    const g = u.g; if (this.run.stumble(u)) return false;
     if (u.climb) {
       const c = u.climb; c.t += dt / 1.15;
       const k = clamp(c.t, 0, 1); g.z = THREE.MathUtils.lerp(c.z0, c.z1, smooth(k)); g.y = Math.sin(Math.min(1, k * 1.15) * Math.PI) ** 0.6 * 1.02; if (!(g.y >= 0)) g.y = 0;
@@ -474,6 +523,9 @@ export class Chase {
       s.scene.add(m); s.branch.interact.push(m); (this.spots ??= []).push(m);
       const sp = new THREE.Sprite(this.signMat ??= sign('躲')); sp.scale.setScalar(0.34); sp.position.set(pos[0], (k === 'vault' ? 1.9 : 1.0) - 50, pos[2] - 0.15); sp.renderOrder = 19; s.scene.add(sp); this.spots.push(sp);
     }
+    // 大廳的空位：坐下來裝客人。每張椅子一個看不見的框，每一組椅子上面飄一塊牌子
+    this.chairs = s.branch.anchors.seats.map((q, i) => { const m = new THREE.Mesh(geo, mat); m.scale.set(0.5, 0.95, 0.6); m.position.set(q.pos.x - Math.sin(q.face) * 0.42, 0.5 - 50, q.pos.z - Math.cos(q.face) * 0.42); m.userData.interact = { id: `wp:hide:seat:${i}`, label: '坐下來裝客人' }; m.userData.noCollide = true; s.scene.add(m); s.branch.interact.push(m); return m; });
+    this.seatSigns = [0, 1, 2].map(() => { const sp = new THREE.Sprite(this.seatMat ??= sign('坐')); sp.scale.setScalar(0.34); sp.position.set(0, -50, 0); sp.renderOrder = 19; s.scene.add(sp); return sp; });
     // 備用椅：放在員工通道那一側，推出去會把追過來的人絆倒，停下來就擋在路上
     const c = this.chair = new THREE.Group(), M = (x) => new THREE.MeshStandardMaterial({ color: x, roughness: 0.6 }), black = M(0x22262a), green = M(0x1f6f54);
     const add = (g2, m, x, y, z, rx = 0) => { const o = new THREE.Mesh(g2, m); o.position.set(x, y, z); o.rotation.x = rx; c.add(o); };
@@ -481,20 +533,25 @@ export class Chase {
     for (let i = 0; i < 5; i++) { const o = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.27), black), a = i / 5 * Math.PI * 2; o.position.set(Math.sin(a) * 0.13, 0.08, Math.cos(a) * 0.13); o.rotation.y = a; c.add(o); }
     c.traverse((o) => { o.userData.interact = { id: 'wp:hide:chair', label: '把椅子推出去' }; o.userData.noCollide = true; if (o.isMesh) s.branch.interact.push(o); });
     c.position.set(5.2, 0, 1.75); c.userData.v = new THREE.Vector3(); s.scene.add(c);
-    s.branch.chaseKit = [...this.spots, c];
+    s.branch.chaseKit = [...this.spots, ...this.chairs, ...this.seatSigns, c];
   }
   // 平常不擋著別的東西，只有警察來的時候才點得到
-  showSpots(on) { if (this.shown === on) return; this.shown = on; for (const m of this.spots) { m.position.y += on ? 50 : -50; m.updateMatrixWorld(); } }
+  #seatSpots(on) {
+    const Q = this.s.branch.anchors.seats, best = [null, null, null], P = this.P.pos; this.seatT = 0.4;
+    this.chairs.forEach((m, i) => { const free = on && !Q[i].taken, y = 0.5 - (free ? 0 : 50); if (m.position.y !== y) { m.position.y = y; m.updateMatrixWorld(); } const g = i < 6 ? 0 : i < 12 ? 1 : 2; if (free && (best[g] === null || flat(Q[i].pos, P) < flat(Q[best[g]].pos, P))) best[g] = i; });
+    this.seatSigns.forEach((sp, g) => { const i = best[g]; if (i === null || this.hidden) sp.position.y = -50; else { const m = this.chairs[i].position; sp.position.set(m.x, 1.28, m.z); } });
+  }
+  showSpots(on) { if ((this.seatT = (this.seatT ?? 0) - 1 / 30) <= 0 || this.shown !== on) this.#seatSpots(on); if (this.shown === on) return; this.shown = on; for (const m of this.spots) { m.position.y += on ? 50 : -50; m.updateMatrixWorld(); } }
   hide(key) {
     if (key === 'chair') return this.#pushChair();
-    const h = HIDES[key]; if (!h || this.hidden || this.act || this.hands || this.P.shotDown) return;
+    const h = key.startsWith('seat:') ? this.run.spot(+key.slice(5)) : HIDES[key]; if (!h || this.hidden || this.act || this.hands || this.P.shotDown || this.run.climb) return;
     this.W?.lose('hide');
     const saw = this.on && this.inside && this.units.some((u) => u.climb || this.#sees(u, 6));
-    this.hidden = { key, ...h, t: 0, from: this.P.pos.clone() }; this.log.push(`hide:${key}${saw ? ':seen' : ''}`);
+    this.hidden = { key: h.seat ? 'seat' : key, ...h, t: 0, from: this.P.pos.clone() }; if (h.seat) this.run.sit(this.hidden); this.log.push(`hide:${key}${saw ? ':seen' : ''}`);
     if (saw) { this.told = true; this.asked = true; } // 有人看著你鑽進去：直接走過來拉你
-    this.P.yaw = h.yaw; this.P.pitch = 0;
+    this.P.yaw = h.yaw; this.P.pitch = h.seat ? -0.12 : 0;
     this.s.audio.play(h.slit ? 'door_slide' : 'cloth_rustle', { volume: 0.8 });
-    if (h.slit) this.#slit(true);
+    this.#slit(!!(h.slit || h.low), !!h.low);
     document.body.classList.add('hiding');
     this.s.ledger.log('police_hide', `你${h.label}`);
   }
@@ -519,6 +576,7 @@ export class Chase {
   }
   backDoor() {
     if (!this.on) return false;
+    if (this.run.behind()) return true; // 外面剛好沒有人
     this.s.audio.play('door_slide', { volume: 0.9 }); this.P.shake(0.25, 0.04);
     if (!this.backSaid) { this.backSaid = true; this.s.ledger.log('police_backdoor', '你推開後門，外面也站著員警，又把門關上'); }
     this.s.voice.say({ name: '後門的員警', text: L.cop.back[0][0], speaker: 'police', interrupt: true });
@@ -526,19 +584,20 @@ export class Chase {
   }
   unhide(found = false) {
     const h = this.hidden; if (!h) return;
-    this.hidden = null; this.#slit(false); document.body.classList.remove('hiding'); this.P.pos.set(h.at[0], 0, h.at[1]);
-    this.burned.add(h.key); this.unseen = 0;
+    this.hidden = null; if (h.seat) this.run.stand(h); this.#slit(false); document.body.classList.remove('hiding'); this.P.pos.set(h.at[0], 0, h.at[1]);
+    this.burned.set(h.key, h.at); this.unseen = 0;
     if (found) this.P.shake(0.4, 0.06); else this.s.audio.play('cloth_rustle', { volume: 0.6 });
   }
   #hideTick(dt) {
-    const h = this.hidden, P = this.P, cam = this.s.camera, k = P.keys;
+    const h = this.hidden, P = this.P, cam = this.s.camera;
     h.t += dt;
     if (this.act) return;
-    const push = Math.hypot(P.stick.x, P.stick.y) > 0.6 || k.w || k.a || k.s || k.d || k.arrowup || k.arrowdown || k.arrowleft || k.arrowright;
+    if (this.run.blend(dt) === 'found') return this.#found(this.run.eyeing ?? this.units[0]);
+    const push = this.#pushing();
     h.push = push && h.t > 0.8 ? (h.push ?? 0) + dt : 0;
     if (h.push > 0.35 || this.armed) return this.unhide();
     P.pos.set(h.at[0], 0, h.at[1]);
-    P.yaw = h.yaw + clamp(wrap(P.yaw - h.yaw), -0.7, 0.7); P.pitch = clamp(P.pitch, -0.3, 0.35);
+    { const w = h.seat ? 1.3 : 0.7; P.yaw = h.yaw + clamp(wrap(P.yaw - h.yaw), -w, w); P.pitch = clamp(P.pitch, h.seat ? -0.75 : -0.3, 0.35); }
     const e = smooth(h.t / 0.5); v2.set(h.eye[0], h.eye[1] + Math.sin(this.clock * 2.2) * 0.006, h.eye[2]);
     cam.position.lerp(v2, e); cam.rotation.set(P.pitch, P.yaw, 0);
     P.handL.position.y -= 0.4 * e; P.handR.position.y -= 0.4 * e;
@@ -564,8 +623,8 @@ export class Chase {
   // 撲上來 → 壓在櫃檯（或地上）→ 上銬 → 架起來 → 從大廳走出去 → 門口警車。整段 10～15 秒，時間照走
   #caught(u) {
     if (this.act) return;
-    const s = this.s, P = this.P, cam = s.camera, chill = s.bossAway, again = !chill && this.arrests > 0, polite = again || this.hands > 0 || (this.stillT > 1.5 && !P.shotDown && !this.fought); // again：第二次，員警認得你，不用撲
-    if (this.hidden) this.unhide(true);
+    const s = this.s, P = this.P, cam = s.camera, chill = s.bossAway, again = !chill && this.arrests > 0, coop = this.hands > 0 || (this.stillT > 1.5 && !P.shotDown && !this.fought), polite = again || coop; // again：第二次，員警認得你，不用撲。coop：真的舉了手、或站著等，才算配合
+    if (this.hidden) { this.hid = this.hidden.key; this.unhide(true); } this.run.climb = null;
     const behind = back(P.pos.z) && P.pos.x < 8.1;
     const mate = this.units.filter((q) => q !== u && !['come', 'down'].includes(q.st)).sort((a, b) => flat(a.g, P.pos) - flat(b.g, P.pos))[0] ?? this.units.find((q) => q !== u);
     this.catchAt = this.clock; this.log.push(polite ? 'polite' : 'tackle');
@@ -578,7 +637,7 @@ export class Chase {
     const shot = P.shotDown; this.act = { t: 0, stage: 'pin', u, mate, polite, again, behind, chill, from, press, yaw0, yaw1, pitch0: P.pitch, side: Math.random() < 0.5 ? 1 : -1, cues: new Set(), hurt: P.shotDown, spoke: 0,
       A: polite ? 0.6 : 0.8, B: polite ? 1.4 : 3.3, C: polite ? 3.2 : 5.1, D: polite ? 4.4 : 6.4 };
     this.act.over = behind && (u?.g.z ?? -2) < -0.5; P.shotDown = false; this.hands = 0; if (!chill) { this.arrests = (this.arrests ?? 0) + 1; if (this.arrests < 2) this.#loadBail(); }
-    pol_log(s, polite, shot);
+    pol_log(s, coop, shot, this.#how(coop)); this.hid = null;
     if (!polite) { P.shake(0.5, 0.12); s.audio.play('thud_body', { volume: 1 }); s.audio.play('oof_m', { volume: 0.8 }); this.#say(u, 'pin', 0); } else this.#say(u, again ? 'again2' : 'polite', again ? 0 : 1);
     if (again) this.#shutOut();
     // 聽到警笛進來看熱鬧的人：沿路才有人錄影
@@ -590,6 +649,12 @@ export class Chase {
     let len = 0; for (let i = 1; i < path.length; i++) len += flat(path[i], path[i - 1]);
     Object.assign(this.act, { path, len, sec: clamp(len / 2.1, again ? 5.2 : 3.5, 6.8) });
     if (s.branch.anchors.gate.state.open < 0.6 && !s.gateAnim) this.#gateUp();
+  }
+  // 事件簿、日報寫的那一句：你今天是怎麼被抓到的
+  #how(coop) {
+    const R = this.run, sec = Math.round(this.T); if (coop) return '';
+    return { seat: '你坐在大廳裝客人，雜誌拿反了，', desk: '你躲在櫃檯底下，鞋子露在外面，', pantry: '你躲在茶水間桌子底下，被便當味道出賣，', vault: '你把自己關進金庫，忘了裡面沒有別的門，' }[this.hid]
+      ?? (R.vaults > 2 ? `你翻了 ${R.vaults} 次櫃檯，最後一次腿軟，` : R.misses + R.posts > 1 ? `員警自己跌倒 ${R.misses + R.posts} 次之後，` : sec > 25 ? `你在大廳繞了 ${sec} 秒，` : '');
   }
   #cue(name, at, fn) { const a = this.act; if (a.t >= at && !a.cues.has(name)) { a.cues.add(name); fn(); } }
   #actTick(dt) {
@@ -768,6 +833,7 @@ export class Chase {
 #chaseUi button{position:absolute;left:50%;bottom:calc(30% + env(safe-area-inset-bottom));transform:translateX(-50%);min-width:132px;height:58px;border:3px solid #fff;border-radius:29px;background:#174f8f;color:#fff;font:800 21px/1 inherit;letter-spacing:.1em;pointer-events:auto;box-shadow:0 5px 0 #0c2d55;touch-action:manipulation}
 body:not(.touch) #chaseUi button{bottom:22px;height:46px;min-width:120px;font-size:18px} /* 電腦：靠下緣，準星下面要看得到人 */
 #chaseUi button:active{transform:translate(-50%,4px);box-shadow:0 1px 0 #0c2d55}
+.chaseSlit.low{background:linear-gradient(180deg,#0b0d0e 0 17%,rgba(11,13,14,.55) 19%,transparent 24%)}
 .chaseSlit.hidden,#chaseUi .hidden{display:none;opacity:0}
 body.chased #consoleDeck .deck-keys,body.chased #wpGuard,body.chased #wpSwitch,body.chased #keys{visibility:hidden!important}body.chased #consoleDeck .deck-keys *{visibility:hidden!important}
 body.hiding #consoleDeck,body.hiding #consoleDeck *,body.hiding #wpGuard,body.hiding #wpSwitch{visibility:hidden!important}
@@ -778,7 +844,7 @@ body.cuffed #touch,body.cuffed #consoleDeck,body.cuffed #goal,body.cuffed #wpGua
     if (!this.P?.isTouch) this.btn.textContent = '舉手 [H]';
     this.btn.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); this.surrender(); });
     if (this.key) removeEventListener('keydown', this.key);
-    addEventListener('keydown', this.key = (e) => { if (e.key.toLowerCase() === 'h' && !this.btn.classList.contains('hidden')) this.surrender(); });
+    addEventListener('keydown', this.key = (e) => { if (e.key.toLowerCase() === 'h' && !e.repeat && !this.btn.classList.contains('hidden') && !this.hadGun && !this.armed) this.surrender(); }); // 手上有武器：這一下是收起來（weapons.js），空手再按才是舉手
   }
   // 第一次被帶走：保釋過場（bail.js）；第二次：結局
   #jail(a) {
@@ -791,7 +857,7 @@ body.cuffed #touch,body.cuffed #consoleDeck,body.cuffed #goal,body.cuffed #wpGua
   #loadBail() { const go = () => { if (this.Bail && !this.pol.gone) this.bail ??= new this.Bail.Bail(this); }; go(); if (!this.bail) this.preload().then(go); }
   cuffs(on, k, sway) { this.#cuffs(on, k, sway); }
   flash(color, op) { this.#flash(color, op); }
-  #slit(on) { this.sl?.classList.toggle('hidden', !on); }
+  #slit(on, low = false) { this.sl?.classList.toggle('hidden', !on); this.sl?.classList.toggle('low', low); } // low：桌子底下，上面一條桌面
   #flash(color = 0xffffff, op = 0.85) { this.fl.style.background = '#' + color.toString(16).padStart(6, '0'); this.fl.animate([{ opacity: op }, { opacity: 0 }], { duration: color ? 420 : 900, easing: 'ease-out' }); }
   goal() {
     if (this.act || this.locked) return null;
@@ -811,4 +877,9 @@ function sign(text) {
 }
 const ORDER = ['leave', 'post', 'come', 'search', 'down', 'close', 'chase', 'aim', 'rush', 'pin', 'escort'];
 const v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
-function pol_log(s, polite, shot) { if (shot) return s.ledger.log(s.bossAway ? 'police_catch' : 'police_arrest', s.bossAway ? '你被員警開槍打中，拖去會議室' : '你被員警開槍打中，倒地後上銬，架出大廳，回派出所做筆錄'); if (s.bossAway) s.ledger.log('police_catch', polite ? '你配合員警，被帶去會議室' : '被員警壓制，拖去會議室'); else s.ledger.log('police_arrest', polite ? '你配合員警，上銬後走出大廳，回派出所做筆錄' : '被員警壓制上銬，架出大廳，回派出所做筆錄'); }
+function pol_log(s, coop, shot, how = '') { // coop：真的舉手或站著等；how：怎麼被抓到的（#how）
+  const room = !!s.bossAway, kind = room ? 'police_catch' : 'police_arrest';
+  if (shot) return s.ledger.log(kind, room ? '你被員警開槍打中，拖去會議室' : '你被員警開槍打中，倒地後上銬，架出大廳，回派出所做筆錄');
+  if (coop) return s.ledger.log(kind, room ? '你配合員警，被帶去會議室' : '你配合員警，上銬後走出大廳，回派出所做筆錄');
+  s.ledger.log(kind, how + (room ? '被員警壓制，拖去會議室' : '被員警壓制上銬，架出大廳，回派出所做筆錄'));
+}

@@ -36,13 +36,15 @@ const L = {
   mouth: ['（嚼嚼）唔……您好，請問今天辦什麼？', '（含著飯）不好意思，馬上好。'],
 };
 
+const empty = (g) => { for (const o of [...g.children]) { g.remove(o); o.traverse((m) => m.geometry?.dispose()); } }; // 換一個新的：舊的形狀還給顯示卡
+
 export class Lunch {
   constructor(shift, kit) {
     this.s = shift;
     this.k = kit; // { pick }：把東西拿到手上
     const P = shift.branch.anchors.pantry;
     this.P = P;
-    P.microwave.clear(); // 重新開一班時場景是共用的
+    empty(P.microwave); // 重新開一班時場景是共用的
     this.mw = makeMicrowave();
     P.microwave.add(this.mw);
     // 熱氣：三顆半透明小球往上飄
@@ -79,6 +81,12 @@ export class Lunch {
   get nearPantry() { const p = this.s.player.pos, q = this.P.spot; return Math.hypot(p.x - q.x, p.z - q.z) < 1.5 && p.z > 2.3; }
   get inPantry() { return this.nearPantry && (this.opened || this.where === 'microwave'); }
   get atDesk() { const p = this.s.player.pos, q = this.s.branch.anchors.playerSpot; return Math.hypot(p.x - q.x, p.z - q.z) < 1.3; }
+  // 你在弄便當，襄理站到你面前：他自己讓開一步，還是在旁邊看著你
+  #makeRoom() {
+    const s = this.s, b = s.boss, W = s.bossWalker, g = b.group.position, P = s.player.pos;
+    if (!this.nearPantry || this.done || s.bossAway || W.moving || W.path.length || !/^(patrol_wait|ladder|summoned)$/.test(s.bossState) || Math.hypot(g.x - P.x, g.z - P.z) > 1.35) return;
+    W.go([new THREE.Vector3(-1.15, 0, 2.35)], () => { W.yaw = Math.atan2(P.x - g.x, P.z - g.z); b.lookAt(s.camera.position); }, 'arms_crossed');
+  }
   #bossNear() { const s = this.s; return (s.bossState ?? 'office') !== 'office' && s.boss.group.position.distanceTo(s.player.pos) < 4.5; }
   #cust() { const svc = this.s.svc; return svc?.arrived ? svc.customer : null; }
   #custSay(table, { delay = 1.2, chance = 1, c = this.#cust() } = {}) {
@@ -89,7 +97,7 @@ export class Lunch {
 
   #rebuild() {
     const g = this.P.bento;
-    g.clear();
+    empty(g);
     g.visible = this.where === 'table' && !this.boxTaken;
     g.add(this.opened ? makeLunchBento({ open: true, bites: this.bites >= 3 ? 2 : this.bites >= 1 ? 1 : 0 }) : makeLunchBento({ open: false }));
   }
@@ -209,7 +217,7 @@ export class Lunch {
       this.crackers--;
       show(makeCrackers());
       s.audio.play('cracker_crunch');
-      this.growlT += 35; this.mouth = 3;
+      s.hud.toast(this.crackers ? '低頭塞了一片蘇打餅，還剩一片' : '最後一片蘇打餅，吃掉了', '', 2400); this.growlT += 35; this.mouth = 3;
       s.witness('eat', s.player.pos, { radius: 5 });
       s.ledger.log('cracker', this.crackers === 1 ? '在櫃檯偷塞一片蘇打餅' : '又塞了一片蘇打餅', { n: 2 - this.crackers });
       if (this.#bossNear()) {
@@ -282,7 +290,7 @@ export class Lunch {
       // 繳費單塞過牌子
       const bill = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.004, 0.09), new THREE.MeshStandardMaterial({ color: 0xfdf6e3, roughness: 0.8 }));
       const strip = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.0045, 0.02), new THREE.MeshStandardMaterial({ color: 0x2f7d5b, roughness: 0.8 })); strip.position.z = -0.03; bill.add(strip);
-      bill.position.set(a.pauseOut.pos.x + 0.02, a.docSpot.y + 0.003, a.pauseOut.pos.z + 0.17); bill.rotation.y = rnd(-0.4, 0.4);
+      bill.position.set(a.pauseOut.pos.x - 0.05, a.docSpot.y + 0.003, a.pauseOut.pos.z + 0.17); /* 從位子上看，再右邊一點就被退件章擋住 */ bill.rotation.y = rnd(-0.4, 0.4);
       bill.userData.interact = { id: 'lunch_bill', label: '收下繳費單' };
       const hit = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.3), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
       hit.position.copy(bill.position).setY(bill.position.y + 0.08); hit.userData.interact = bill.userData.interact;
@@ -425,6 +433,7 @@ export class Lunch {
     if (this.rice > 0) this.rice -= dt;
     if (this.mouth > 0) this.mouth -= dt;
     if (this.heading > 0) { this.heading -= dt; if (this.nearPantry) this.heading = 0; }
+    this.#makeRoom();
     if (this.handT > 0) { this.handT -= dt; if (this.handT <= 0 && !s.held) s.player.setHeld(null); }
     if (s.phase === 'closing' && this.sign.up) { this.sign.up = false; const a = s.branch.anchors; a.pauseSign.position.copy(a.pauseHome.pos); a.pauseSign.rotation.y = a.pauseHome.ry; }
 

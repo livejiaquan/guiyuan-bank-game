@@ -5,6 +5,8 @@
 import LINES from '../data/lines.json';
 import { NEW } from './new-lines.js';
 import { speakable, textKey } from '../audio/voice-id.js';
+import { fits, stead } from './mood.js';
+const TWIN = { '少年仔～這台機器怎麼都不吐出來，我的存摺被吃掉了啦……': '妹妹，那台補摺的機器我不會用……', '妹妹，那台補摺的機器我不會用……': '少年仔～這台機器怎麼都不吐出來，我的存摺被吃掉了啦……' }; // 同一件事的另一種叫法
 
 export const SAME = new Map(); // 新句子 → [[最像的…], [通用的…]]，前面的先用
 // 講「剛剛怎樣」的句子：真的發生過、而且還算剛剛（幾分鐘內，遊戲時間）才能講。act 是 shift.js witness() 記的
@@ -32,19 +34,19 @@ export class Recorded {
   ways(text, o) {
     if (this.has(text, o) && this.happened(text)) return [text];
     const D = this.s.director; if (!SAME.has(text)) return [];
-    for (const tier of SAME.get(text)) { const l = D.fresh(tier.filter((t) => this.has(t, o) && this.happened(t))); if (l.length) return l; }
+    for (const tier of SAME.get(text)) { const l = D.fresh(tier.filter((t) => this.has(t, o) && this.happened(t) && fits(this.s, o ?? {}, t))); if (l.length) return l; } // 換的那句也要合他現在的心情
     return [];
   }
   list(L, o) { return [...new Set(L.flatMap((t) => this.ways(t, o)))]; }
   one(text, o) { const l = this.ways(text, o); return l[Math.floor(Math.random() * l.length)] ?? null; }
   swap(o) {
     if (NEW || !o?.text || o.group || (o.key && (this.v.manifest[o.key] || /^sc_/.test(o.key)))) return o; // sc_：對手戲，整段錄好才會排進來
-    o.key = undefined;
+    o.key = undefined; if (this.s.director.odd?.(o.text)) { const x = TWIN[o.text] ?? this.one2('妹妹啊～幫阿嬤刷一下本子，看這個月老人年金進來了沒？', o); if (this.s.director.odd(x)) return null; o.text = x; if (!o.flow && !TWIN[o.text]) return null; }
     const was = o.text, again = o.flow && SAME.has(was) && this.s.director.heard.has(was); // 一定要講的開場白，今天別人講過了：換一句
     const t = again ? this.one2(was, o) : this.one(was, o); if (t === was) return this.#fix(o);
-    this.log.push([was, t]); if (!t) return null;
+    this.log.push([was, t]); if (!t) { const x = o.flow && stead(this.s, o); if (!x) return null; o.text = x; return this.#fix(o); }
     o.text = t; return this.#fix(o);
   }
-  one2(text, o) { for (const tier of SAME.get(text)) { const l = this.s.director.fresh(tier.filter((t) => this.has(t, o) && this.happened(t))); if (l.length) return l[Math.floor(Math.random() * l.length)]; } return text; }
+  one2(text, o) { if (!SAME.has(text)) return text; for (const tier of SAME.get(text)) { const l = this.s.director.fresh(tier.filter((t) => this.has(t, o) && this.happened(t) && fits(this.s, o, t))); if (l.length) return l[Math.floor(Math.random() * l.length)]; } return text; }
   #fix(o) { if (!this.v.keyForText(o.text, o)) { const k = this.key(o.text, o); if (typeof k === 'string') o.key = k; } return o; } // 錄在群組裡的：直接指那個檔
 }

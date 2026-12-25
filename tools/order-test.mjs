@@ -133,17 +133,31 @@ async function aim(browser, touch) {
   }, act).then((r) => ({ ...r, gun: undefined }));
   const acts = opt.acts?.split?.(',') ?? ['throw', 'tap', 'stamp', 'gun'];
   for (const act of acts.filter((x) => !touch || x !== 'stamp')) for (const who of ['now', 'left', 'right']) {
-    const o = { n: 0, right: 0, books: 0, red: 0, bad: [] };
+    const o = { n: 0, right: 0, books: 0, red: 0, shot: 0, bad: [] };
     for (let k = 0; k < N; k++) {
       const a = await set(who, k, act); if (!a || a.no) { o.bad.push(a?.no ?? '擺不出來'); continue; }
       if (act === 'throw' || act === 'gun') await G.I.fire(); else if (touch) await G.I.tap(a.x, a.y); else await G.I.use();
       const r = await get(act); o.n++; if (r.err.length) R.fail(`${dev} 錯誤`, r.err.join('；'));
-      if (r.red) o.red++; const okWho = act === 'gun' && !r.red ? true /* 準星沒變紅：可以打到後面的東西 */ : act === 'throw' ? r.hits.length === 1 && r.hits[0] === r.want : act === 'gun' ? r.gunWho === r.want : act === 'stamp' ? (r.hits.length === 1 && r.hits[0] === r.want) || (r.far && !r.hits.length) : who === 'now' ? !r.talk : r.talk === r.want;
+      if (r.red) o.red++; if (act === 'gun' && r.gunWho === r.want) o.shot++; const okWho = act === 'gun' && !r.red ? true /* 準星沒變紅：可以打到後面的東西 */ : act === 'throw' ? r.hits.length === 1 && r.hits[0] === r.want : act === 'gun' ? r.gunWho === r.want : act === 'stamp' ? (r.hits.length === 1 && r.hits[0] === r.want) || (r.far && !r.hits.length) : who === 'now' ? !r.talk : r.talk === r.want;
       const okBook = act === 'tap' || (r.wrote.every((w) => r.hits.includes(w) || w === r.gunWho) && r.hits.every((h) => r.wrote.includes(h) || act === 'gun') && (act === 'gun' || r.hits.every((h) => r.felt.includes(h))));
       if (okWho) o.right++; if (okBook) o.books++; if (!okWho || !okBook) o.bad.push(`看到 ${r.want}　打到 ${r.hits}／${r.gunWho}　有反應 ${r.felt}　寫 ${r.wrote}　講話 ${r.talk}${act === 'gun' ? `　準星${r.red ? '紅' : '沒紅'}　開了 ${r.shots} 槍 ${r.gunSt}` : ''}`);
     }
     sum[`${act}-${who}`] = o; const name = { throw: '丟', tap: '點', stamp: '蓋額頭', gun: '開槍' }[act], w = { now: '正在辦的', left: '左邊鬧的', right: '右邊鬧的' }[who];
-    R.check(`${dev}　${name}${w} ${o.n} 次：中 ${o.right} 次${act === 'gun' ? `（準星變紅 ${o.red} 次，紅的都要中）` : ''}，事件簿對得上 ${o.books} 次`, o.n === N && o.right === N && o.books === N, o.bad.slice(0, 3).join('；'));
+    R.check(`${dev}　${name}${w} ${o.n} 次：${act === 'gun' ? `打中 ${o.shot} 次；準星變紅 ${o.red} 次，紅的${o.right === o.n ? '全中' : `有 ${o.n - o.right} 次沒中`}` : `中 ${o.right} 次`}，事件簿對得上 ${o.books} 次`, o.n === N && o.right === N && o.books === N, o.bad.slice(0, 3).join('；'));
+  }
+  // 準星指著桌面、旁邊的空位：遠處剛好有人，子彈也不能自己拐過去（輔助瞄準跟準星要一致）
+  if (acts.includes('gun')) {
+    const r = await G.page.evaluate(async () => {
+      const s = K.s, W = K.W, bad = []; let n = 0, red = 0, miss = 0; K.empty(); O.rage.clear(); const L = s.crowd.list.filter((c) => c !== s.svc?.customer && !s.react.isFragileCust(c)); let c = L[0]; if (!c) { s.debugArch('uncle'); c = s.svc.customer; s.react.k.endService({ stay: true }); }
+      for (const far of [-6, -10, -12.7]) for (const dx of [0, 1.2]) for (const off of [[0, -4], [0, -6], [0, -8], [5, -2], [-7, 0], [8, -3]]) {
+        if (c.dead || !s.crowd.list.includes(c)) { s.debugArch('uncle'); c = s.svc.customer; s.react.k.endService({ stay: true }); }
+        c.path = []; c.onArrive = null; c.state = 'visitor'; c.label = `A${c.number}`; c.pos.set(dx, 0, far); c.person.group.position.copy(c.pos); c.person.setAction('idle'); W.debug('equip', 'pistol'); K.P.pos.set(0, 0, 1.05);
+        W.after.cops.state = 'idle'; s.police.calls = []; c.pos.set(dx, 0, far); c.person.group.position.copy(c.pos); K.look(K.head(c.person)); K.P.yaw += off[0] * Math.PI / 180; K.P.pitch += off[1] * Math.PI / 180; await K.run(0.14); W.debug('ready'); W.last = null;
+        const hot = document.getElementById('wpCross').classList.contains('hot'); if (hot) red++; W.fire(); n++; if (!W.last) { miss++; continue; } if (!hot && W.last.person) bad.push(`${far} 公尺、偏 ${off} 度：打到 ${W.last.at}`); if (hot && !W.last.person) bad.push(`${far}、${off}：準星紅了卻打到 ${W.last.at}`); await K.run(0.1);
+      }
+      return { n, red, miss, bad };
+    });
+    R.check(`${dev}　準星沒指著人，遠處有人也不會自己拐過去：開 ${r.n - r.miss} 槍（其中準星紅 ${r.red} 次）`, !r.bad.length && r.n - r.miss >= 30 && r.n - r.red - r.miss >= 15, `${r.miss} 槍沒開出去；${r.bad.length} 槍不對：${r.bad.slice(0, 5).join('；')}`);
   }
   out[`aim-${dev}`] = sum; if (G.page.jsErrors.length) R.fail(`${dev} 頁面錯誤`, G.page.jsErrors.slice(0, 3).join('；')); await G.ctx.close();
 }
@@ -193,7 +207,7 @@ async function stay(browser, touch) {
     const ends = {};
     for (const kind of ['nice', 'boss', 'rude']) {
       a = await put(side, 'out'); if (touch) await G.I.tap(a.x, a.y); else await G.I.use();
-      const ui = await G.page.evaluate(async () => { await K.run(0.3); const T = O.rage.talk; return { on: T.on, mine: T.r?.c === O.c, n: document.querySelectorAll('#sceneSay button').length, kind: T.kind, goal: O.rage.goal()?.goal }; });
+      const ui = await G.page.evaluate(async () => { await K.run(0.7); /* 剛跳出來 0.6 秒內不收數字鍵 */ const T = O.rage.talk; return { on: T.on, mine: T.r?.c === O.c, n: document.querySelectorAll('#sceneSay button').length, kind: T.kind, goal: O.rage.goal()?.goal }; });
       if (!ui.on || !ui.mine) { R.fail(`${dev}　${at}：按下去有得講`, JSON.stringify({ a, ui })); continue; }
       const i = ui.kind.indexOf(kind); if (i < 0) { ends[kind] = '沒有這個選項'; continue; }
       if (touch) await G.I.press(`#sceneSay .say:nth-child(${i + 1})`); else await G.I.key(String(i + 1));
