@@ -130,6 +130,10 @@ const G = {
   async chill(run) {
     const r = await run(async () => { const s = await T.fresh(); s.bossAway = true; T.kill(1); let bail = false, room = false; for (let i = 0; i < 2; i++) { s.police.pursue(2, '測試'); await T.go(90, () => { bail ||= !!s.bail; room ||= !!s.police.chase.locked; return room && !s.police.chase.locked && !s.police.chase.on; }); await T.go(30); } return { bail, room, phase: s.phase, arr: s.police.chase.arrests ?? 0 }; });
     check('襄理請假：照舊關會議室，不進保釋也不進結局', !r.bail && r.room && r.phase === 'shift' && !r.arr, r);
+    // 放你出來、員警正要走的時候被倒在地上的紅龍絆一跤：爬起來要繼續走。以前會回頭又撲倒你一次，可是追捕已經結束，沒有人往下演，手銬和「被抓」一直掛著，整班卡住（chaos-test chill-kill 種子 1）
+    const u = await run(async () => { const s = await T.fresh(), C = s.police.chase; s.bossAway = true; T.kill(1); s.police.pursue(2, '測試'); await T.go(90, () => C.locked?.out); const out = !!C.locked?.out, n0 = C.log.length; await T.go(1); const who = C.units.filter((q) => q.st === 'leave'); for (const q of who) C.trip(q, 'trip', 0, 0.6); const down = who.filter((q) => q.st === 'down').length; let again = false; const sec = await T.go(40, () => { again ||= !!C.act; return !C.locked && !C.on && !C.act; }); await T.go(2);
+      return { out, down, again, sec, log: C.log.slice(n0), act: C.act?.stage ?? null, on: C.on, left: s.police.officers.length, cuffed: document.body.classList.contains('cuffed'), move: window.__game.player.enabled && window.__game.player.pace === 1 }; });
+    check('襄理請假：放你出來之後員警被紅龍絆倒，爬起來繼續走，不會又抓你一次、卡住整班', u.out && u.down > 0 && !u.again && !u.act && !u.on && !u.left && !u.cuffed && u.move, u);
   },
 };
 const t0 = Date.now(), jobs = Object.keys(G).filter((k) => !only || only.includes(k)), queue = [...jobs];

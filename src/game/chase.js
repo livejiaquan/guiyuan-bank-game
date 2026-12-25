@@ -247,7 +247,7 @@ export class Chase {
       }
       case 'rush': this.#hunt(u, 6.4, dt, true); break;
       case 'search': this.#search(u, dt); break;
-      case 'down': if (!B?.busy(u.p)) { u.mad++; this.#set(u, 'chase'); this.#say(u, 'up'); } break;
+      case 'down': if (!B?.busy(u.p)) { if (this.locked) { this.#set(u, 'leave'); break; } u.mad++; this.#set(u, 'chase'); this.#say(u, 'up'); } break; // 會議室那段：追捕已經結束，被紅龍絆倒的爬起來繼續走，不回頭抓人（不然沒有人往下演，整班卡住）
       case 'post': {
         if (this.#go(u, V(1.35, -12.1), 2.2, dt)) { u.p.group.rotation.y = 0; act(u.p, 'hands_hips', 'arms_crossed'); }
         break;
