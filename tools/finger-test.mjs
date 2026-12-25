@@ -3,14 +3,14 @@
 //   點：輕輕點一下還是要拿得到、打得開（不能為了讓滑動能用就點不到）
 //   叫：連叫 7 位客人，每次先用手指把視線轉到別的地方；他開口讓你選的時候，鏡頭要看得到他
 //   選：選項出現之後完全不碰。20 秒內不能消失、不能自動替玩家選一句、最後 5 秒看得出來快沒了
-//   node tools/finger-test.mjs [網址]  --only=drag,tap,call,choice  --view=直,橫  --shifts=3  --seed=1  --calls=7  --shot=資料夾  --json=檔案
+//   node tools/finger-test.mjs [網址]  --only=drag,tap,mixup,call,choice  --view=直,橫  --shifts=3  --seed=1  --calls=7  --shot=資料夾  --json=檔案
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { args, launch, openGame } from './play-kit.mjs';
 
 const { opt, base } = args();
-const ONLY = (opt.only ?? 'drag,tap,call,choice').split(','), VIEWS = (opt.view ?? '直,橫').split(','), SHIFTS = +(opt.shifts ?? 3), CALLS = +(opt.calls ?? 7), SEED = +(opt.seed ?? 1);
+const ONLY = (opt.only ?? 'drag,tap,mixup,call,choice').split(','), VIEWS = (opt.view ?? '直,橫').split(','), SHIFTS = +(opt.shifts ?? 3), CALLS = +(opt.calls ?? 7), SEED = +(opt.seed ?? 1);
 const OUT = typeof opt.shot === 'string' ? opt.shot : mkdtempSync(join(tmpdir(), 'finger-test-')); mkdirSync(OUT, { recursive: true });
 const SIZE = { 直: { width: 390, height: 844 }, 橫: { width: 844, height: 390 } };
 // 選項的標準（跟操作組任務書一致）：20 秒內不能消失；消失的時候不能自動替玩家講一句；最後 5 秒要看得出來快沒了；在那之前要看得清楚（不透明度 0.6 以上）
@@ -45,6 +45,8 @@ const PAGE = (CLEAR) => {
       return { x: +q.x.toFixed(2), y: +q.y.toFixed(2), front: q.z < 1, by, dist: +h.distanceTo(cam.position).toFixed(1) }; },
     options() { const el = document.getElementById('sceneSay'), l = [...(el?.querySelectorAll('button.say') ?? [])]; if (!el || !l.length || l.some((b) => b.disabled)) return null; return { n: l.length, chars: l.reduce((n, b) => n + b.querySelector('span').textContent.length, 0), op: el.style.opacity === '' ? 1 : +el.style.opacity, el: l[0], text: l.map((b) => b.querySelector('span').textContent) }; },
     log: [], cur: null, picks: [],
+    // 遊戲把這一下當成點到誰（shift.#use 第一件事就是問 absurd.use）。dry＝只記下來，不真的做
+    listen(dry = false) { const A = K.s.absurd; A.__use ??= A.use.bind(A); this.got = null; const P = K.P; P.__tap ??= P.onTap; this.tap = '這一下沒有傳到遊戲'; const at0 = [P.yaw, P.pitch, P.pos.x, P.pos.z], toast0 = K.toasts.length; let why = ''; { const w = () => `帶路 ${(P.guideT ?? 0).toFixed(1)}、看人 ${(P.gazeT ?? 0).toFixed(1)}`; why = `按下時 ${w()}`; } P.onTap = (...a) => { const turn = `從按下到放開鏡頭轉了 ${(Math.hypot(P.yaw - at0[0], P.pitch - at0[1]) * 57.3).toFixed(1)} 度、走了 ${(Math.hypot(P.pos.x - at0[2], P.pos.z - at0[3]) * 100).toFixed(0)} 公分`, r = P.__tap(...a); this.tap = `遊戲收到了，準星底下是「${K.s.hover?.id ?? '沒有東西'}」${r ? '' : '，但沒有採用'}${K.s.react.greet?.on ? '（還在打招呼）' : ''}；${turn}，${why}；當成點到「${this.got ?? '沒有東西'}」，提示字「${K.toasts.slice(toast0).map((q) => q.text).join('／').slice(0, 60)}」`; return r; }; A.use = (h) => { this.got = h?.id ?? null; return dry ? true : A.__use(h); }; },
     // 每一格看一次：這組選項什麼時候出現、什麼時候淡到看不清楚、什麼時候不見
     watch() {
       const o = this.options(), c = this.cur, sig = o && `${o.el.parentElement.className}|${o.op}|${o.el.className}|${o.el.style.cssText}|${[...o.el.parentElement.attributes].map((x) => x.name + x.value).join().replace(/translate3d[^)]*\)/g, '')}`;
@@ -96,12 +98,25 @@ const PARTS = {
   async tap(G) {
     await guest(G);
     for (const [id, yaw, pitch, zh, done] of [['stamp', 0, -0.45, '核准章', () => K.s.held?.kind === 'stamp'], ['wp:drawer', -0.6, -0.95, '防身用品抽屜', () => K.W.drawerOpen], ['reject_stamp', 0.1, -0.5, '退件章', () => K.s.held?.kind === 'reject_stamp']]) {
-      await reset(G); const q = await find(G, id, yaw, pitch); if (!q) continue;
+      await reset(G); const q = await find(G, id, yaw, pitch); if (!q) continue; await P_(G, () => F.listen());
       // 手指輕點會晃一兩點，按住約 0.1 秒
       await G.I.send('touchStart', [q]); await G.run(1 / 30); await G.I.send('touchMove', [[q[0] + 2, q[1] + 1]]); await G.run(0.07); await G.I.send('touchEnd', []); await G.run(0.5);
-      const ok = await P_(G, `(${done})()`); rows.push({ view: G.v, shift: G.n, part: '點', what: zh, ok: +ok, n: 1 }); if (!ok) await bad(G, '點', `輕點「${zh}」沒有反應`, '點一下（晃 2 點、0.1 秒）沒有拿到、沒有打開');
+      const ok = await P_(G, `(${done})()`); rows.push({ view: G.v, shift: G.n, part: '點', what: zh, ok: +ok, n: 1 }); if (!ok) await bad(G, '點', `輕點「${zh}」沒有反應`, `點一下（晃 2 點、0.1 秒）沒有拿到、沒有打開；${await P_(G, () => F.tap)}`);
     }
     await reset(G);
+  },
+  // 點桌上每樣東西看得到的地方，點到的就要是它（四位模擬玩家都遇到點印章變成廣播）。辦到哪一步都一樣
+  async mixup(G) {
+    if (G.n > 1) return; let n = 0, ok = 0; const wrong = {};
+    for (const step of ['id', 'stamp', 'type']) {
+      await guest(G); const at = await P_(G, (x) => { const v = K.s.svc, i = v ? v.steps.indexOf(x) : -1; if (i >= 0) v.stepIndex = i; F.listen(true); return i >= 0 ? x : v?.steps[v.stepIndex] ?? null; }, step); if (at !== step) continue;
+      for (const [yaw, pitch] of [[0, -0.45], [0.3, -0.5], [-0.3, -0.5], [0, -0.7]]) for (const [id, zh] of [['stamp', '核准章'], ['reject_stamp', '退件章'], ['form', '單據'], ['idcard', '證件'], ['keyboard', '鍵盤'], ['ticket_roll', '號碼牌'], ['mh:0', '桌上的小東西']]) {
+        await P_(G, ([y, p]) => F.view(y, p), [yaw, pitch]); const q = await P_(G, (x) => { F.got = null; return F.spot(x); }, id); if (!q) continue;
+        await G.I.send('touchStart', [q]); await G.run(1 / 30); await G.I.send('touchMove', [[q[0] + 2, q[1] + 1]]); await G.run(0.07); await G.I.send('touchEnd', []); await G.run(0.1);
+        const got = await P_(G, () => F.got); n++; if (got === id) ok++; else { const k = `點${zh}變成 ${got ?? '沒有反應'}`; (wrong[k] ??= []).push(`步驟 ${step}`); await bad(G, '混', k, `辦到「${step}」這一步，視角 (${yaw}, ${pitch})，手指正中「${zh}」，遊戲當成「${got ?? '沒有點到'}」`); }
+      }
+    }
+    await P_(G, () => { K.s.absurd.use = K.s.absurd.__use; }); rows.push({ view: G.v, shift: G.n, part: '混', what: '點哪個就是哪個', ok, n, wrong }); await P_(G, () => K.fresh());
   },
   async call(G) {
     await reset(G); let n = 0, off = 0; const list = [], calls = G.n === 1 ? CALLS : 3;
@@ -146,7 +161,7 @@ await Promise.all(VIEWS.map(async (v) => {
 await browser.close();
 
 console.log('| 做什麼 | 對象 | 直式 | 橫式 |\n|---|---|---|---|');
-for (const part of ['滑', '點', '叫', '選']) for (const what of new Set(rows.filter((r) => r.part === part && !/^第/.test(r.what)).map((r) => r.what))) { const cell = (v) => { const l = rows.filter((r) => r.part === part && r.what === what && r.view === v && r.n); if (!l.length) return '沒測到'; const ok = l.reduce((n, r) => n + r.ok, 0), n = l.reduce((x, r) => x + r.n, 0); return part === '選' ? l.map((r) => `${r.gone ?? `${READ.cap} 以上`} 秒${r.auto ? '，自動選' : ''}`).join('、') : `${ok}/${n}${l.some((r) => r.took) ? '，動到東西' : ''}`; }; console.log(`| ${part} | ${what} | ${cell('直')} | ${cell('橫')} |`); }
+for (const part of ['滑', '點', '混', '叫', '選']) for (const what of new Set(rows.filter((r) => r.part === part && !/^第/.test(r.what)).map((r) => r.what))) { const cell = (v) => { const l = rows.filter((r) => r.part === part && r.what === what && r.view === v && r.n); if (!l.length) return '沒測到'; const ok = l.reduce((n, r) => n + r.ok, 0), n = l.reduce((x, r) => x + r.n, 0); return part === '選' ? l.map((r) => `${r.gone ?? `${READ.cap} 以上`} 秒${r.auto ? '，自動選' : ''}`).join('、') : `${ok}/${n}${l.some((r) => r.took) ? '，動到東西' : ''}`; }; console.log(`| ${part} | ${what} | ${cell('直')} | ${cell('橫')} |`); }
 console.log(`\n${((Date.now() - t0) / 1000).toFixed(0)} 秒，${fails.size} 種問題`);
 for (const [k, f] of fails) console.log(`✗ ${k}　${f.n} 次（${[...f.where].join('、')}）\n     ${f.text}\n     截圖：${f.shot}`);
 if (opt.json) writeFileSync(opt.json, JSON.stringify({ rows, fails: [...fails].map(([key, f]) => ({ key, ...f, where: [...f.where] })) }, null, 1));
