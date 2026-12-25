@@ -93,8 +93,8 @@ export function pickAt(s, x = 0, y = 0, fat = false, exact = fat) {
   const L = { objs: [...s.branch.interact, ...s.dynamic, ...(s.errand?.hits ?? []), ...(s.react.mayhem.loose?.() ?? []), ...(s.react.pranks?.objs() ?? [])], men: menOf(s), exact };
   const want = s.want; let hit = probe(s, L, x, y); if (hit && hit.id !== want && hidden(s, hit, x, y)) hit = null;
   if (hit?.id === want && want) return hit;
-  if (hit?.c) return hit; // 真的指著某個人：就是他，不要往旁邊找
   const ring = (n, fn) => { for (let i = 0; i < n; i++) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + i * 0.4, r = fn(x + Math.cos(a) * FAT[i] * 2 / innerWidth, y + Math.sin(a) * FAT[i] * 2 / innerHeight); if (r) return r; } return null; };
+  if (hit?.c) { const n = fat && want && ring(3, (a, b) => probe(s, L, a, b, want)); return n && n.obj.isObject3D ? n : hit; } // 真的指著某個人：就是他，不要往旁邊找。只有這一步要點的證件、單子、印章例外：它們在人前面，手指差一點點還是要點它
   if (want) { const w = probe(s, L, x, y, want), near = w ? null : ring(fat ? 3 : 2, (a, b) => probe(s, L, a, b, want)); if (w && !(want === 'customer' && /^(stamp|reject_stamp)$/.test(hit?.id))) return w; /* 客人站在章的後面：直接點章就是要拿章 */ if (near && !(hit?.obj.geometry && near.obj.geometry && off(s, hit, x, y) < off(s, near, x, y))) return near; } // 手指正中別的東西（單子和證件擺在一起）：點哪個就是哪個
   if (fat && hit?.id === 'mic') { const n = ring(EASY, (a, b) => { const h = probe(s, L, a, b); return h && /stamp$/.test(h.id) && h.obj.geometry && off(s, h, x, y) < 16 ? h : null; }); if (n) return n; } // 麥克風的桿子就在印章旁邊：手指離印章中心不到 16px，就是要點印章，不是要廣播
   return hit ?? (fat ? ring(EASY, (a, b) => { const h = probe(s, L, a, b); return h && !STRICT.test(h.id) && !hidden(s, h, a, b) ? h : null; }) : null);

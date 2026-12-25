@@ -117,7 +117,7 @@ async function taps() {
       if (!p.on) { miss.push('目標不在畫面上 ' + await ev(() => { const s = window.__game.shift, P = window.__game.player; return JSON.stringify({ hear: s.hearT, busy: s.eyes.busy, watch: !!P.watch, zoom: !!s.eyes.zoom, guide: P.guideT, yaw: P.yaw.toFixed(2), pitch: P.pitch.toFixed(2), talk: s.director.cur?.text, m: [s.markScreen?.x | 0, s.markScreen?.y | 0], note: document.getElementById('goalText').textContent }); })); continue; }
       const a = k * Math.PI / 4 + 0.2; await F.tap(p.x + Math.cos(a) * off, p.y + Math.sin(a) * off, { jitter: 5 });
       const got = await ev(() => T.log.find((x) => x.startsWith('tap:')) ?? '沒反應');
-      if (got === `tap:${id}`) hit++; else miss.push(got);
+      if (got === `tap:${id}` || (id === 'idcard' && got === 'tap:nhi')) hit++; else miss.push(got); // 開戶的多帶一張健保卡擺在旁邊：點哪一張都是看證件
     }
     check(`${step} 步驟點「${id}」${off ? `偏 ${off}px` : '正中'}`, hit === total, `${hit}/${total}${miss.length ? '，點到 ' + [...new Set(miss)] : ''}`);
   }
@@ -126,7 +126,7 @@ async function taps() {
     for (let k = 0; k < 8; k++) {
       const p = await ev((id) => { const s = window.__game.shift, P = window.__game.player; if (s.held) s.react.k.drop(); T.serve(['stamp', 'give']); s.s.served = 2; s.svc.looked = true; T.go(1.3); for (let i = 0, y = 9, n = 0; i < 200 && n < 6; i++) { T.go(0.05); n = Math.abs(P.yaw - y) < 0.002 && !P.watch && !(P.guideT > 0) ? n + 1 : 0; y = P.yaw; } T.log.length = 0; return { ...T.at(T.mesh(id)), want: s.want, mark: !!s.markScreen?.onScreen }; }, id);
       if (!p.on || p.mark) { miss.push(p.mark ? '還是有指' : `不在畫面上 (${p.x | 0}, ${p.y | 0})`); continue; }
-      const a = k * Math.PI / 4 + 0.2; await F.tap(p.x + Math.cos(a) * 13, p.y + Math.sin(a) * 13, { jitter: 5 }); const got = await ev(() => T.log.find((x) => x.startsWith('tap:')) ?? '沒反應'); if (got === `tap:${id}`) hit++; else miss.push(got);
+      const a = k * Math.PI / 4 + 0.2; await F.tap(p.x + Math.cos(a) * 13, p.y + Math.sin(a) * 13, { jitter: 5 }); const got = await ev(() => window.__game.shift.held?.kind ?? T.log.find((x) => x.startsWith('tap:')) ?? '沒反應'); /* 看手上拿到哪一顆：點到章、點到章上面寫字的小牌子都算 */ if (got === id) hit++; else miss.push(got);
     }
     check(`沒指是哪一顆的時候，點「${id}」偏 13px`, hit === 8, `${hit}/8${miss.length ? '，點到 ' + [...new Set(miss)] : ''}`);
   }
@@ -137,8 +137,8 @@ async function taps() {
     check('點電腦螢幕不會穿過去立起後面的「暫停受理」牌', r.on > 10 && !r.through && r.miss > 0, `螢幕擋著牌子的 ${r.on} 點，有 ${r.through} 點穿過去；露出來的 ${r.open} 點，${r.miss} 點點得到`); }
   // 窗口有客人時真的點到牌子：牌子立起來，人留在櫃檯，便利貼還是這位客人的下一步；辦完才叫你去吃便當
   { const p = await ev(() => { const s = window.__game.shift, P = window.__game.player; if (s.lunch.sign.up) s.lunch.togglePause(); T.serve(['phone', 'give']); T.go(1.3); T.ready(); T.go(0.3); T.log.length = 0; window.__game.scene.updateMatrixWorld(); window.__game.camera.updateMatrixWorld();
-      let x0 = 0, y0 = 0, n = 0; for (let y = 4; y < innerHeight; y += 4) for (let x = 4; x < innerWidth; x += 4) { if (document.elementFromPoint(x, y)?.id !== 'world') continue; P.holdable(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); if (s.downHit?.h?.id === 'pause_sign') { x0 += x; y0 += y; n++; } }
-      s.downHit = null; return { n, x: x0 / n, y: y0 / n, at: [P.pos.x, P.pos.z], goal: document.getElementById('goalText').textContent }; });
+      let x0 = 0, y0 = 0, n = 0; const L = []; for (let y = 4; y < innerHeight; y += 4) for (let x = 4; x < innerWidth; x += 4) { if (document.elementFromPoint(x, y)?.id !== 'world') continue; P.holdable(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); if (s.downHit?.h?.id === 'pause_sign') { x0 += x; y0 += y; n++; L.push([x, y]); } }
+      s.downHit = null; const [bx, by] = L.sort((a, b) => Math.hypot(a[0] - x0 / n, a[1] - y0 / n) - Math.hypot(b[0] - x0 / n, b[1] - y0 / n))[0] ?? []; /* 牌子可能被站著的人擋成兩塊，正中央不一定點得到：挑離中央最近、真的點得到的那一點 */ return { n, x: bx, y: by, at: [P.pos.x, P.pos.z], goal: document.getElementById('goalText').textContent }; });
     if (p.n) await F.tap(p.x, p.y);
     const q = await ev((at) => { const s = window.__game.shift, P = window.__game.player, up = s.lunch.sign.up, far = []; for (let i = 0; i < 100; i++) { T.go(0.1); far.push(Math.hypot(P.pos.x - at[0], P.pos.z - at[1])); } const out = { tap: T.log.find((x) => x.startsWith('tap:')), up, svc: !!s.svc, far: Math.max(...far), goal: document.getElementById('goalText').textContent }; if (s.lunch.sign.up) s.lunch.togglePause(); return out; }, p.at);
     check('窗口有客人時點到「暫停受理」牌：人留在櫃檯，便利貼還是這位的事', p.n > 0 && q.tap === 'tap:pause_sign' && q.up && q.svc && q.far < 0.3 && !/便當|微波|吃/.test(q.goal), `${q.tap}，10 秒內最遠離開 ${q.far.toFixed(2)} 公尺，便利貼「${q.goal}」`); }

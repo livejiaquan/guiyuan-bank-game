@@ -10,6 +10,7 @@ import { grab } from '../load.js';
 import { Stage, act, faceTo } from './stage.js';
 import { OBJ_NAME } from './reaction-tables.js';
 import { scamSet, endOf } from './scam-talk.js';
+import { feel } from './mood.js';
 
 const V = (x, z) => new THREE.Vector3(x, 0, z);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -697,7 +698,7 @@ export class Police {
       return true;
     };
     const hush = (next) => { let n = 0; const t = () => (s.voice.busy && n++ < 12 ? this.stage.later(0.4, t) : next()); t(); }; // 等上一句講完：最後那句道謝不能被擠掉
-    const bye = () => { const L = endOf(svc.event, c.voice), l = s.director.fresh(L)[0]; if (l) this.#say(p, name, l, true, true); }; // 領現金的說不領了，匯款的說改天再來
+    const bye = () => { feel(s, p, 'saved'); /* 打完電話醒過來了：不記的話他還在氣，道謝會被換成「這個要弄很久嗎」 */ const L = endOf(svc.event, c.voice), l = s.director.fresh(L)[0]; if (l) this.#say(p, name, l, true, true); }; // 領現金的說不領了，匯款的說改天再來
     job.seq = this.stage.seq([
       (next) => this.#walkIn([V(0.95, -1.25)], { speed: 3.3, run: true }, next),
       () => {

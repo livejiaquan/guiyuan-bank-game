@@ -1,10 +1,10 @@
 // 冷場、廣播、一次一件事、辦公椅、開槍後的警察（src/game/moments.js）的檢查。遊戲時間自己推；四頁同時跑，約一分鐘。
-// node tools/moments-test.mjs [url]　ONLY=lines,cold,hits,tour,mic,stage,law,show
+// node tools/moments-test.mjs [url]　ONLY=lines,cold,hits,tour,mic,stage,law,show,guide
 import { readFileSync } from 'node:fs';
 import { SAY, MIC } from '../src/game/moment-lines.js';
 import { textKey } from '../src/audio/voice-id.js';
 import { check, done, launch } from './notice-lib.mjs';
-const url = process.argv[2] ?? 'http://127.0.0.1:5391/', only = (process.env.ONLY ?? 'lines,cold,hits,tour,mic,stage,law,show').split(',');
+const url = process.argv[2] ?? 'http://127.0.0.1:5391/', only = (process.env.ONLY ?? 'lines,cold,hits,tour,mic,stage,law,show,guide').split(',');
 
 if (only.includes('lines')) {
   const man = JSON.parse(readFileSync(new URL('../public/voices/manifest.json', import.meta.url))), has = (v, t) => !!(t[0] === '@' ? man[t.slice(1)] ?? man[`${t.slice(1)}_${v}`] : man[textKey(v, t)]);
@@ -79,6 +79,16 @@ const G = {
     const gray = await run(() => window.__gray); check(`廣播：客人在等你選哪一句的時候，那排鍵是灰的（看了 ${gray.length} 次）`, gray.every((o) => o < 0.6), gray);
     check('廣播：沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();
   },
+  // 手機：剛換步驟、鏡頭正要帶你去看下一步，這時候珮珮姐插話把鏡頭帶走。看完她要再帶回來，不然要點的東西留在畫面外
+  async guide() {
+    const page = await open('&rage=off', { width: 390, height: 844 }), rows = await page.evaluate(async () => {
+      const s = await T.fresh(), P = s.player, out = []; delete P.guide; const go = (n) => T.go(n, () => { s.minutes = 14 * 60 + 5; s.nextArrival = 99; const H = s.react.daily?.help; if (H) for (const k of ['queue', 'shoo', 'step', 'treat', 'boss', 'tip', 'rescue']) H.n[k] = 9; }); // 不讓她自己再來插話
+      for (const step of ['phone', 'computer', 'count', 'stamp']) for (const at of [0.1, 0.3, 0.5]) {
+        s.debugArch('office') ?? s.debugCall({ safe: true }); const v = s.svc; v.steps = ['id', step, 'give']; v.stepIndex = 0; v.flaw = null; v.flawState = 'none'; s.s.served = 0; await go(4);
+        v.stepIndex = 1; await go(at); const cut = T.N.more.show(s.coworker, 2); await go(9); const m = s.markScreen; out.push([step, at, cut, !!m?.onScreen, m && [Math.round(m.x), Math.round(m.y)]]); s.react.k.endService({}); await go(1);
+      } return out; });
+    check('換步驟時珮珮姐插話：看完她，要點的東西回到畫面上', rows.length === 12 && rows.every((r) => r[3]) && rows.filter((r) => r[2]).length >= 8, rows); check('插話：沒有錯誤', !page.errs.length, page.errs); await page.close();
+  },
   async show() {
     const page = await open(), run = (f) => page.evaluate(f); let r;
     r = await run(async () => {
@@ -95,7 +105,7 @@ const G = {
       const s = await T.fresh(), P = s.player, M = T.N.more; T.at(0, 1.05); T.hold('pistol'); T.W.after.shot('pistol', P.pos.clone()); T.hold(null); await T.go(1); P.yaw = -1.2; P.pitch = -0.3; T.said.length = 0;
       const off = () => { const g = s.guard.group.position, a = Math.atan2(-(g.x - P.pos.x), -(g.z - P.pos.z)) - P.yaw; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); };
       let t0 = 0, first = 0, see = 0, early = 0, before = off(); await T.go(75, (t) => { if (!t0 && T.said.some((x) => /氣球/.test(x[1] ?? ''))) t0 = t; if (off() < 0.3) { if (!t0 && !M.eye) early++; first ||= t; see += 0.1; } });
-      return { before: +before.toFixed(2), said: +t0.toFixed(1), first: +first.toFixed(1), see: +see.toFixed(1), yaw: +P.yaw.toFixed(2), pitch: +P.pitch.toFixed(2), early, eye: !!M.eye };
+      return { before: +before.toFixed(2), said: +t0.toFixed(1), first: +first.toFixed(1), see: +see.toFixed(1), yaw: +P.yaw.toFixed(2), pitch: +P.pitch.toFixed(2), early, eye: !!M.eye, talk: T.said.slice(-6).map((x) => x.join('：').slice(0, 40)), q: s.director.q.map((o) => o.text?.slice(0, 20)) };
     });
     check('阿龍跟員警說「剛剛是氣球」：鏡頭帶過去看他約 2 秒，再轉回你原本看的地方', r.before > 0.5 && r.said > 0 && Math.abs(r.first - r.said) < 1.5 && r.see >= 1.8 && r.see <= 4 && !r.early && Math.abs(r.yaw + 1.2) < 0.05 && Math.abs(r.pitch + 0.3) < 0.05 && !r.eye, r);
     check('帶鏡頭：沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();

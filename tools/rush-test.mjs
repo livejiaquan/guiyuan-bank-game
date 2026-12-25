@@ -67,7 +67,7 @@ const G = {
     const page = await open(), run = (f, a) => page.evaluate(f, a); await run(setup); let r;
     r = await run(async () => {
       const s = await T.fresh(), L = s.ledger; L.log('scam_stopped', 'A101 那筆 30 萬沒有匯出去', { who: 'A101' }); L.log('calm_down', '一長句', { who: 'A102', help: '把要衝進櫃檯的 A102 勸下來' }); L.log('scene', '來賓未辦理任何變更。離去前向承辦行員致謝，事由為「聽這個」。', { outcome: 'left_soft' }); L.log('scene', '來賓邀請承辦行員徒手接壺鈴一顆', { outcome: 'war_kettle' });
-      for (const n of [103, 104, 105]) L.log('served', 'x', { who: `A${n}` }); L.log('police_visit', '員警到場時客人已經離開'); L.log('police_visit', '派出所員警到櫃檯前：有人報案', { level: 1 }); s.endNow('normal'); const f = s.s.facts; return { timeline: f.timeline.map((x) => x.help ?? x.text), scams: f.scams, warm: f.warm, served: L.count('served'), cops: f.cops.care, police: f.police };
+      for (const n of [103, 104, 105]) L.log('served', 'x', { who: `A${n}` }); L.log('police_visit', '員警到場時客人已經離開', { about: 'care' }); /* 這一趟為了誰，由寫紀錄的人標（endings.js） */ L.log('police_visit', '派出所員警到櫃檯前：有人報案', { level: 1 }); s.endNow('normal'); const f = s.s.facts; return { timeline: f.timeline.map((x) => x.help ?? x.text), scams: f.scams, warm: f.warm, served: L.count('served'), cops: f.cops.care, police: f.police };
     });
     check('收班的資料：幫了誰（攔下、勸住、劇情段、辦好的人），警察哪幾趟是來幫忙的', r.timeline.includes('把要衝進櫃檯的 A102 勸下來') && r.scams === 1 && r.warm === 1 && r.served === 3 && r.cops === 1 && r.police === 2, r);
     check('收班資料：沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();

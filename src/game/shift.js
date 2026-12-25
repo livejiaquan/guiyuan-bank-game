@@ -709,6 +709,7 @@ export class Shift {
     if (mood === 'fear') return;
     if (this.react.daily?.done(svc)) return;
     if (c.roasted || (c.hits ?? 0) > 0) { p.setExpression('angry'); p.setAction('arms_crossed'); return; } // 被你廣播唸過、丟過的人，走的時候不會說「下次還找你」
+    if (mood === 'care') feel(this, p, 'saved'); // 錢留住了，他也想通了
     const say = { tier: snack || mood === 'care' ? 'A' : 'B', speaker: c.voice, person: p, name: who, at: this.#head(c) }, first = mood === 'hot' && !this.director.heard.has(this.voice.textOf('cust_thanks', 1)), line = mood && this.director.fresh(mood === 'care' ? endOf(e, c.voice) : FAREWELL[mood])[0];
     if (first) this.voice.say({ ...say, group: 'cust_thanks', index: 1 });
     else if (mood) { if (line) this.voice.say({ ...say, text: line }); } // 都講過了就點個頭走
