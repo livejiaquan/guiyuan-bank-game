@@ -16,6 +16,7 @@ import { Police } from './police.js';
 import { recastDelivery } from './crowd.js';
 import { whoIs } from './who.js';
 import { Ledger, witness } from './ledger.js';
+import { feel } from './mood.js';
 import { SOUND_NAMES } from '../audio/sfx.js';
 import { Peipei, Talk } from './peipei.js';
 import { Walker } from './walk.js';
@@ -72,7 +73,6 @@ const EMO_FACE = {
   笑得很客氣但很堅持: 'forced_smile', 裝沒事: 'neutral', 眼眶紅紅的: 'sad', 快哭出來: 'crying',
   開心: 'happy', 平常: 'neutral', 客氣: 'polite', 有點緊張: 'nervous',
 };
-const isHot = (emo = '') => /聲音越來越大|理直氣壯|一臉不耐煩/.test(emo);
 const PATIENCE = { 聲音越來越大: 38, 理直氣壯: 42, 一臉不耐煩: 40, 小聲但很急: 46, 笑得很客氣但很堅持: 60, 裝沒事: 58, 眼眶紅紅的: 70, 快哭出來: 70, 開心: 76, 平常: 62, 客氣: 82, 有點緊張: 66 };
 
 const RUSHER_EVENT = {
@@ -658,11 +658,12 @@ export class Shift {
     this.#endService({});
   }
 
-  // 辦完怎麼走看他進來的時候是什麼脾氣：在氣的人不會突然揮手說辛苦了，剛講完爸爸過世的人不會笑著走
+  // 辦完怎麼走看他現在的心情（mood.js），不是看他進來的時候：在氣的人不會突然揮手說辛苦了；被你安慰到的人不會酸你；怕你的人拿了就走
   #farewell(svc, who) {
     const c = svc.customer, e = svc.event, p = c.person, snack = c.voice === 'grandma' && e.cat !== '關懷提問與阻詐';
-    const mood = e.cat === '關懷提問與阻詐' ? 'care' : isHot(e.emo) ? 'hot' : /眼眶|快哭/.test(e.emo ?? '') ? 'sad' : '';
-    p.setExpression({ care: 'nervous', hot: 'bored', sad: 'sad' }[mood] ?? 'happy'); p.setAction({ care: 'idle', hot: 'shrug', sad: 'idle' }[mood] ?? 'wave');
+    const now = p.heart.mood, mood = e.cat === '關懷提問與阻詐' ? 'care' : now === 'fear' ? 'fear' : now === 'cross' || now === 'mad' ? 'hot' : now === 'sad' ? 'sad' : '';
+    p.setExpression({ care: 'nervous', hot: 'bored', sad: 'sad', fear: 'nervous' }[mood] ?? 'happy'); p.setAction({ care: 'idle', hot: 'shrug', sad: 'idle', fear: 'idle' }[mood] ?? 'wave');
+    if (mood === 'fear') return;
     if (this.react.daily?.done(svc)) return;
     if (c.roasted || (c.hits ?? 0) > 0) { p.setExpression('angry'); p.setAction('arms_crossed'); return; } // 被你廣播唸過、丟過的人，走的時候不會說「下次還找你」
     const say = { tier: snack || mood === 'care' ? 'A' : 'B', speaker: c.voice, person: p, name: who, at: this.#head(c) }, first = mood === 'hot' && !this.director.heard.has(this.voice.textOf('cust_thanks', 1)), line = mood && this.director.fresh(FAREWELL[mood])[0];
@@ -691,7 +692,8 @@ export class Shift {
     const stage = svc.patience <= 0 ? 5 : svc.patience < 0.2 ? 4 : svc.patience < 0.4 ? 3 : svc.patience < 0.6 ? 2 : svc.patience < 0.8 ? 1 : 0;
     if (stage <= (svc.warned ?? 0) || c.rage) return;
     svc.warned = stage; if (stage <= 2) svc.stuckAt = svc.stepIndex;
-    const soft = /眼眶|快哭|客氣|裝沒事|小聲/.test(svc.event.emo ?? '') || svc.event.protected || !!svc.event.kind, own = svc.event.wait; // own：日常的客人自己的那一句
+    const soft = !/cross|mad/.test(p.heart.mood), own = svc.event.wait; // own：日常的客人自己的那一句
+    if (!soft) feel(this, p, 'wait');
     const act = (a, fb) => { if (svc.scamPhone && !svc.phoneSmashed) return; p.setAction(fb); p.setAction(a); };
     const say = (o) => this.voice.say({ speaker: c.voice, person: p, name: who, at: this.#head(c), interrupt: false, ...o });
     const one = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -1010,7 +1012,7 @@ export class Shift {
       return this.react.hitCustomer(c, { atWindow: true, kind: held, stampFace: true });
     }
     if (st === 'ask') {
-      this.voice.say({ name: whoIs(c), text: askReplyFor(e, c.voice), flow: true, gone: () => this.svc?.customer !== c, person: c.person, at: this.#head(c) });
+      this.voice.say({ name: whoIs(c), text: askReplyFor(e, c.voice), flow: 'ask', gone: () => this.svc?.customer !== c, person: c.person, at: this.#head(c) });
       return this.#advance('問完了');
     }
     if (st === 'give') {
@@ -1089,7 +1091,7 @@ export class Shift {
   }
   #paidScam(svc) {
     const c = svc.customer; this.#badOk(svc); c.person.setAction('idle');
-    this.voice.say({ tier: 'B', group: 'cust_thanks', speaker: c.voice, person: c.person, name: whoIs(c), at: this.#head(c) });
+    this.voice.say({ tier: 'B', group: 'cust_thanks', index: /cross|mad/.test(c.person.heart.mood) ? 1 : 0, speaker: c.voice, person: c.person, name: whoIs(c), at: this.#head(c) });
     this.#endService({});
   }
 
@@ -1794,7 +1796,7 @@ export class Shift {
 
   // ---------- 小工具 ----------
   // 誰看到了：在場客人記下 saw[act]，輪到他時態度會不一樣
-  witness(act, pos, opts) { return witness(this.crowd, act, pos ?? this.player.pos, opts); }
+  witness(act, pos, opts) { const seen = witness(this.crowd, act, pos ?? this.player.pos, opts); if (!/kind|help|yelled/.test(act)) for (const c of seen) feel(this, c.person, 'saw'); return seen; }
 
   #head(c) { return c.person.getHeadPosition(new THREE.Vector3()); }
   #chest(c) { const v = this.#head(c); v.y -= CHEST; v.man = c; return v; } // 指引的圈：指著人的時候放在胸口，不蓋住臉

@@ -9,6 +9,7 @@ import { SEE } from './notice-lines.js';
 import { turn } from './walk.js';
 import { addMotions } from '../characters/motion.js';
 import { Moments } from './moments.js';
+import { feel } from './mood.js';
 
 const V = (x, z) => new THREE.Vector3(x, 0, z);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -155,7 +156,7 @@ export class Notice {
     const ready = L.map((t) => { const k = find(t); return [k, t[0] === '@' ? M[k]?.text : t]; }).filter(([k, t]) => k && M[k] && t && !s.director.heard.has(t)); // 這個聲音有錄、這一班還沒講過
     if (!ready.length) return false;
     const [k, t] = ready[Math.floor(Math.random() * ready.length)], name = st.c ? this.r.nameOf(st.c) : st.kind === 'coworker' ? '珮珮姐' : st.kind === 'boss' ? '林襄理' : '警衛阿龍';
-    s.voice.say({ name, key: k, text: t, person: st.person, speaker, interrupt: false, tier: tier ?? (now ? 'A' : 'B'), force: true, cut: now, mood: mood ?? (voice === 'mad' ? 'smug' : voice === 'soft' ? 'neutral' : 'scared'), gone: () => !st.person.group.parent });
+    s.voice.say({ name, key: k, text: t, person: st.person, speaker, interrupt: false, tier: tier ?? (now ? 'A' : 'B'), force: true, cut: now, mood: mood ?? (voice === 'mad' ? 'smug' : voice === 'soft' ? 'neutral' : 'scared'), gone: () => !st.person.group.parent, ...(voice === 'cust' && /^aim/.test(key) && { tone: 'fear' }) }); // 槍口下說「你慢慢來，我不趕」是在怕
     this.sayCd = now ? 2.6 : 5; return true;
   }
 
@@ -168,12 +169,12 @@ export class Notice {
     if (st.lvl === 2) {
       st.look = true; if (st.t > 1) st.pointed = true; // 真的被指著超過 1 秒
       if (st.bold) {
-        if (st.step === 0) { st.step = 1; this.#mark(st, 'bold'); if (free) this.#act(st, 'hands_hips', 'smug'); if (st.times < 3) this.#later(0.5, () => { if (st.lvl === 2) this.#say(st, 'bold', { now: true }); }); }
+        if (st.step === 0) { st.step = 1; feel(s, p, 'aim', 'mad'); this.#mark(st, 'bold'); if (free) this.#act(st, 'hands_hips', 'smug'); if (st.times < 3) this.#later(0.5, () => { if (st.lvl === 2) this.#say(st, 'bold', { now: true }); }); }
         else if (st.step === 1 && st.t > 3) { st.step = 2; if (free) this.#act(st, win ? 'lean_in' : 'arms_crossed', 'angry'); }
         else if (st.step === 2 && st.t > 5) { st.step = 3; if (free) this.#act(st, 'scold', 'furious'); if (win && s.svc?.arrived) { this.r.daily?.snap(c, 'aim'); this.r.rage?.add(c, 1, { prov: true, by: 'aim' }); } this.#say(st, 'boldMore', { now: true }); }
       } else {
         if (st.step === 0) {
-          st.step = 1; st.shock = rnd(...CALM); this.#mark(st, 'hands_up'); this.#leaveSpot(st);
+          st.step = 1; feel(s, p, 'aim'); st.shock = rnd(...CALM); this.#mark(st, 'hands_up'); this.#leaveSpot(st);
           p.nudge?.('torso', -3.4, 0, 0); p.nudge?.('head', -4, 0, 0);
           if (free) { this.#act(st, 'hands_up', 'shocked'); if (gun && st.times < 2) this.r.mayhem.bodies?.fumble?.(p, V(0, -0.2)); }
           this.r.mayhem.sound?.vocal?.('gasp', !/^m/.test(c.voice), c.pos, { volume: 0.6 });
@@ -218,7 +219,7 @@ export class Notice {
   }
   // 看到了，但沒對著他：照個性
   #seen(st) {
-    const { c, person: p } = st, style = st.style; this.used[style] = (this.used[style] ?? 0) + 1; this.#mark(st, style);
+    const { c, person: p } = st, style = st.style; this.used[style] = (this.used[style] ?? 0) + 1; this.#mark(st, style); feel(this.s, p, 'saw');
     if (style === 'film') { this.#act(st, 'film', 'shocked'); this.#say(st, 'film'); }
     else if (style === 'gawk') { this.#act(st, 'peek', 'smug'); this.#say(st, 'gawk'); }
     else if (style === 'blind') { this.#act(st, c.seat ? 'sit_scroll' : 'scroll', 'forced_smile'); if (c.seat) c.face(c.seat.face + (c.number % 2 ? 0.5 : -0.5)); this.#say(st, 'blind'); }

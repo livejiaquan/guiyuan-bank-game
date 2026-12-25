@@ -5,6 +5,7 @@
 import LINES from '../data/lines.json';
 import { NEW } from './new-lines.js';
 import { speakable, textKey } from '../audio/voice-id.js';
+import { fits, stead } from './mood.js';
 
 export const SAME = new Map(); // 新句子 → [[最像的…], [通用的…]]，前面的先用
 const GROUP = new Map(Object.entries(LINES.lines).flatMap(([g, l]) => l.items.map((t, i) => [t, [g, i]])));
@@ -29,7 +30,7 @@ export class Recorded {
   ways(text, o) {
     if (this.has(text, o)) return [text];
     const D = this.s.director; if (!SAME.has(text)) return [];
-    for (const tier of SAME.get(text)) { const l = D.fresh(tier.filter((t) => this.has(t, o))); if (l.length) return l; }
+    for (const tier of SAME.get(text)) { const l = D.fresh(tier.filter((t) => this.has(t, o) && fits(this.s, o ?? {}, t))); if (l.length) return l; } // 換的那句也要合他現在的心情
     return [];
   }
   list(L, o) { return [...new Set(L.flatMap((t) => this.ways(t, o)))]; }
@@ -39,9 +40,9 @@ export class Recorded {
     o.key = undefined;
     const was = o.text, again = o.flow && SAME.has(was) && this.s.director.heard.has(was); // 一定要講的開場白，今天別人講過了：換一句
     const t = again ? this.one2(was, o) : this.one(was, o); if (t === was) return this.#fix(o);
-    this.log.push([was, t]); if (!t) return null;
+    this.log.push([was, t]); if (!t) { const x = o.flow && stead(this.s, o); if (!x) return null; o.text = x; return this.#fix(o); }
     o.text = t; return this.#fix(o);
   }
-  one2(text, o) { for (const tier of SAME.get(text)) { const l = this.s.director.fresh(tier.filter((t) => this.has(t, o))); if (l.length) return l[Math.floor(Math.random() * l.length)]; } return text; }
+  one2(text, o) { for (const tier of SAME.get(text)) { const l = this.s.director.fresh(tier.filter((t) => this.has(t, o) && fits(this.s, o, t))); if (l.length) return l[Math.floor(Math.random() * l.length)]; } return text; }
   #fix(o) { if (!this.v.keyForText(o.text, o)) { const k = this.key(o.text, o); if (typeof k === 'string') o.key = k; } return o; } // 錄在群組裡的：直接指那個檔
 }

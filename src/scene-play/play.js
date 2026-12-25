@@ -12,6 +12,7 @@ import { Acts, ACTS, way } from '../game/rage-acts.js';
 import { NEW } from '../game/new-lines.js';
 import { make } from './gear.js';
 import { COUNTER_TOP } from '../scene/branch.js';
+import { feel, nice } from '../game/mood.js';
 
 const WALK = 0.75; // 離開原位多遠算走掉
 const MOODS = { whisper: 'whisper' };
@@ -298,6 +299,7 @@ export class ScenePlay {
       else if (inside && !go && c.goTo) { this.home2 = true; if (svc) { svc.patience = 1; svc.warned = 0; } } // 衝進來過、談好了：走回窗口外面
       else if (svc?.customer === c) { if (go) { this.k.endService({ angry, stay: back }); if (back) s.crowd.requeue(c); } else { svc.patience = 1; svc.warned = 0; } } else if (go && c.state === 'visitor') s.crowd.leave(c, { angry });
     }
+    if (!c.staff) feel(s, this.p, 'scene', nice(this.def.kind, out)); // 演完是什麼心情，接下來就是什麼心情
     this.#calm(); this.#close(out); this.#resume();
     if (this.war) s.react.rage.war(c, this.name);
     if (this.home2) { const p = this.p, A = this.acts; c.state = 'visitor'; c.goTo(way(s, c.pos, s.branch.anchors.custSpot), () => { A.wall(p); c.face(0); if (s.svc?.customer === c) c.state = 'at_window'; }); }
