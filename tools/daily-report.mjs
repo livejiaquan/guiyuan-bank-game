@@ -16,7 +16,7 @@ const setup = () => {
     }
     for (const c of s.crowd.list) {
       if (!ids.has(c) && c.number > 0) { const e = c.event ?? {}; ids.set(c, D.cust.length); D.cust.push({ no: c.number, t: +T.now.toFixed(1), id: e.id, core: e.core, cat: e.cat, who: e.who, arch: e.arch, emo: e.emo, prot: !!e.protected, kind: e.kind ?? null, ab: !!c.abOwner, title: e.title }); }
-      if (c.rage) { let r = raged.get(c); if (!r) { r = { no: c.number, type: c.rage.type, lvl: 0, t: +T.now.toFixed(1), kind: c.event?.kind ?? null, emo: c.event?.emo }; raged.set(c, r); D.rage.push(r); } r.lvl = Math.max(r.lvl, c.rage.lvl); }
+      if (c.rage) { let r = raged.get(c); if (!r) { r = { no: c.number, type: c.rage.type, lvl: 0, t: +T.now.toFixed(1), kind: c.event?.kind ?? null, was: c.event?.was ?? null, emo: c.event?.emo }; raged.set(c, r); D.rage.push(r); } r.lvl = Math.max(r.lvl, c.rage.lvl); }
     }
     D.t = T.now; if (++n % 8 === 0 || s.phase !== 'shift') localStorage.setItem('__daily', JSON.stringify(D));
   };
@@ -39,7 +39,8 @@ export function daily(r) {
   // 正向互動：溫暖的客人在窗口（跟你打招呼、講一句好話算一次）、送你東西、天使在大廳做事、同事幫忙或稱讚、幫人把理財問清楚、溫暖的對手戲
   const kindOf = new Map(d.cust.map((c) => [`A${c.no}`, c.kind])), sweet = new Set(d.lines.filter((l) => /^(normal|angel|invest)$/.test(kindOf.get(l[1]) ?? '') && SWEET.test(l[2])).map((l) => l[1])), first = d.lines.find((l) => { const m = /(A\d+) 號，請到 3 號/.exec(l[2]); return m && kindOf.get(m[1]) === 'angel'; });
   const good = { '客人講一句好話': sweet.size, '送你東西': L(/^(gift|grandma_snack|snack)/).length, '天使在大廳幫忙': L(/^angel_/).length, '珮珮姐幫忙': L(/^pp_(help|ace)/).length, '襄理、阿龍': L(/^(boss|guard)_nice/).length, '理財問清楚': L(/^invest_done/).length, '溫暖的對手戲': shows.filter((x) => NICE_SCENE.has(x.k.slice(6))).length };
-  return { good, warmAt: first ? first[0] / 6.6 : null, mode: r.mode, seed: r.seed, n: cust.length, mix, streak, rage: d.rage.length, rage2: d.rage.filter((x) => x.lvl >= 2).length, rage3: d.rage.filter((x) => x.lvl >= 3).length, niceRage: d.rage.filter((x) => x.kind).length,
+  const bad = d.rage.filter((x) => !x.kind); // 奧客：本來就難搞的，加上被你直接弄到翻臉的（was）。旁邊看不下去站起來的好人另外算（kind）
+  return { good, warmAt: first ? first[0] / 6.6 : null, mode: r.mode, seed: r.seed, n: cust.length, mix, streak, rage: bad.length, rage3: bad.filter((x) => x.lvl >= 3).length, rage4: bad.filter((x) => x.lvl >= 4).length, snapped: bad.filter((x) => x.was).length, niceRage: d.rage.length - bad.length, hits: L(/^rage_hit/).length, called: L(/^boss_out/).length,
     lines: d.lines.length, peipei: pp.length, tone, unknown, help: L(/^pp_help|^peipei_(cover|takeover|gift|warn)|^coworker_help/).map(([k, t]) => `${k}　${t}`), ace: L(/^pp_ace/).length, angel: L(/^angel_/).map(([k, t]) => `${k}　${t}`), hurt: L(/^nice_/).length,
     boss: d.lines.filter((l) => /襄理/.test(l[1])).length, guard: d.lines.filter((l) => /阿龍/.test(l[1])).length, served: r.served, scenes: r.spans.filter((x) => /^scene:/.test(x.k)).map((x) => x.k.slice(6)), min: d.t / 60, errors: r.errors };
 }
@@ -47,7 +48,7 @@ const avg = (a) => a.reduce((n, x) => n + x, 0) / Math.max(1, a.length), f1 = (x
 export function summary(D) {
   const all = D.reduce((n, d) => n + d.n, 0), pct = (k) => `${(D.reduce((n, d) => n + (d.mix[k] ?? 0), 0) / all * 100).toFixed(0)}%`, S = (f) => D.reduce((n, d) => n + f(d), 0), sum = (k) => S((d) => d.tone[k] ?? 0), pp = S((d) => d.peipei);
   return { 局數: D.length, '每局來幾位客人': f1(all / D.length), ...Object.fromEntries(['正常', '天使、開心', '來理財', '關懷提問', '難搞：在生氣', '難搞：在哭', '難搞：其他'].map((k) => [k, pct(k)])),
-    '最長連續生氣幾位（最大／平均）': `${Math.max(...D.map((d) => d.streak))}／${f1(avg(D.map((d) => d.streak)))}`, '奧客發作（每局幾位）': f1(avg(D.map((d) => d.rage))), '鬧到拍桌以上': f1(avg(D.map((d) => d.rage2))), '衝進來或在外面叫囂': f1(avg(D.map((d) => d.rage3))),
+    '最長連續生氣幾位（最大／平均）': `${Math.max(...D.map((d) => d.streak))}／${f1(avg(D.map((d) => d.streak)))}`, '奧客發作（每局幾位）': f1(avg(D.map((d) => d.rage))), '　其中本來正常、被你弄到翻臉': f1(avg(D.map((d) => d.snapped))), '　衝進來（第 3 級以上）': `${f1(avg(D.map((d) => d.rage3)))}（${(S((d) => d.rage3) / Math.max(1, S((d) => d.rage)) * 100).toFixed(0)}%）`, '　到你面前動手（第 4 級）': `${f1(avg(D.map((d) => d.rage4)))}（${(S((d) => d.rage4) / Math.max(1, S((d) => d.rage)) * 100).toFixed(0)}%）`, '好人看不下去站出來': f1(avg(D.map((d) => d.niceRage))), '你被打到幾次': f1(avg(D.map((d) => d.hits))), '襄理被叫出來': f1(avg(D.map((d) => d.called))),
     '天使在大廳做事（每局）': f1(avg(D.map((d) => d.angel.length))), '珮珮姐幫忙（每局平均／最少）': `${f1(avg(D.map((d) => d.help.length)))}／${Math.min(...D.map((d) => d.help.length))}`, '小型迴光返照（局）': D.filter((d) => d.ace).length,
     '珮珮姐開口（每局，不含對手戲）': f1(pp / D.length), '珮珮姐：嫌你／中性／關心': ['嫌', '中', '關'].map((k) => `${sum(k)}（${(sum(k) / Math.max(1, pp) * 100).toFixed(0)}%）`).join('／') + (sum('沒分類') ? `，沒分類 ${sum('沒分類')}` : ''), '全場開口（每局）': f1(S((d) => d.lines) / D.length), '每分鐘幾句': f1(S((d) => d.lines) / S((d) => d.min)),
     '正向互動（每局）': f1(avg(D.map((d) => Object.values(d.good).reduce((a, b) => a + b, 0)))), ...Object.fromEntries(Object.keys(D[0].good).map((k) => [`　${k}`, f1(avg(D.map((d) => d.good[k])))])), '第一位溫暖的客人幾點到窗口（最晚）': ((m) => `14:${String(Math.floor(m)).padStart(2, '0')}`)(Math.max(...D.map((d) => d.warmAt ?? 99))), '14:15 前沒遇到的局數': D.filter((d) => !(d.warmAt <= 15)).length,

@@ -170,7 +170,7 @@ export class Notice {
       if (st.bold) {
         if (st.step === 0) { st.step = 1; this.#mark(st, 'bold'); if (free) this.#act(st, 'hands_hips', 'smug'); if (st.times < 3) this.#later(0.5, () => { if (st.lvl === 2) this.#say(st, 'bold', { now: true }); }); }
         else if (st.step === 1 && st.t > 3) { st.step = 2; if (free) this.#act(st, win ? 'lean_in' : 'arms_crossed', 'angry'); }
-        else if (st.step === 2 && st.t > 5) { st.step = 3; if (free) this.#act(st, 'scold', 'furious'); this.#say(st, 'boldMore', { now: true }); if (win && s.svc?.arrived) this.r.rage?.add(c); }
+        else if (st.step === 2 && st.t > 5) { st.step = 3; if (free) this.#act(st, 'scold', 'furious'); this.#say(st, 'boldMore', { now: true }); if (win && s.svc?.arrived) { this.r.daily?.snap(c, 'aim'); this.r.rage?.add(c, 1, { prov: true }); } }
       } else {
         if (st.step === 0) {
           st.step = 1; st.shock = rnd(...CALM); this.#mark(st, 'hands_up'); this.#leaveSpot(st);

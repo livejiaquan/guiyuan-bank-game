@@ -675,7 +675,7 @@ export class Shift {
     const c = svc.customer, p = c.person, who = whoIs(c);
     const stage = svc.patience <= 0 ? 5 : svc.patience < 0.2 ? 4 : svc.patience < 0.4 ? 3 : svc.patience < 0.6 ? 2 : svc.patience < 0.8 ? 1 : 0;
     if (stage <= (svc.warned ?? 0) || c.rage) return;
-    svc.warned = stage;
+    svc.warned = stage; if (stage <= 2) svc.stuckAt = svc.stepIndex;
     const soft = /眼眶|快哭|客氣|裝沒事|小聲/.test(svc.event.emo ?? '') || svc.event.protected || !!svc.event.kind, own = svc.event.wait; // own：日常的客人自己的那一句
     const act = (a, fb) => { if (svc.scamPhone && !svc.phoneSmashed) return; p.setAction(fb); p.setAction(a); };
     const say = (o) => this.voice.say({ speaker: c.voice, person: p, name: who, at: this.#head(c), interrupt: false, ...o });
@@ -701,6 +701,7 @@ export class Shift {
         say({ group: 'cust_slam', spice: 2, mood: 'furious', interrupt: true });
       }
     } else {
+      if (svc.stuckAt === svc.stepIndex) this.react.daily?.snap(c, 'idle'); // 從他開始催到現在，你一步都沒動：正常的客人也會翻臉
       if (this.react.rage?.add(c, 2)) return; // 奧客等到沒耐心：不走，開始鬧（rage.js）
       // 等到走人。會不會客訴看人：有人摸摸鼻子走了，有人出門就打 0800
       this.#applyFx(svc.event.choices.lazy_or_risky?.fx);

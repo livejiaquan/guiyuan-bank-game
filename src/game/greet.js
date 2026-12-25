@@ -45,7 +45,7 @@ export class Greet {
       s.voice.say({ name: '你', speaker: 'self', key, text, own: true, tier: 'A', flow: true, mood: rude ? 'complain' : 'polite' });
     } else s.audio.play('stamp', { at: { x: 0.4, y: 1, z: 0.3 }, volume: 0.8 });
     const who = this.r.nameOf(c);
-    if (rude || !text) { s.ledger.log('greet_rude', rude ? `你對 ${who} 說：「${text}」` : `${who} 站在窗口，你頭也沒抬，繼續蓋章`, { who }); if (rude && this.r.daily?.is(c)) this.scold = true; else this.r.rage?.add(c, 1, { mild: true }); }
+    if (rude || !text) { s.ledger.log('greet_rude', rude ? `你對 ${who} 說：「${text}」` : `${who} 站在窗口，你頭也沒抬，繼續蓋章`, { who }); if (rude && this.r.daily?.is(c) && !this.r.daily.snap(c, 'rude')) this.scold = true; else this.r.rage?.add(c, 1, { mild: true, prov: true }); }
     if (this.scold) { this.scold = false; s.afterTimers.push({ t: 1.6, fn: () => { if (s.svc === svc) this.r.daily.wrong(c, { by: 'rude' }); } }); return void s.afterTimers.push({ t: 5, fn: () => { if (s.svc === svc && svc.stepIndex === 0 && c.wronged === 1) this.opening(); } }); }
     this.#his();
   }

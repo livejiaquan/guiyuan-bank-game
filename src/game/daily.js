@@ -61,6 +61,8 @@ const GRANNY = [
   { kind: 'snack', name: '芭樂', gave: '拿了一袋芭樂給你', use: '啃了', snd: 'chew', yum: '很脆，籽有點多', make: makeGuavaBag },
 ];
 
+const SNAP = { throw: '被你丟中', rude: '被你兇', mic: '被你全行廣播唸了一頓', aim: '被你拿東西指著', idle: '在窗口被你晾著不理' };
+
 export class Daily {
   constructor(react) { this.r = react; this.s = react.s; this.help = new Help(this); this.clear(); }
   clear() { this.help.clear(); this.next = rnd(...FIRST); this.did = 0; this.victims = 0; this.job = null; this.at = null; this.gift = null; this.scolded = Math.random() < 0.5; this.stats = {}; this.owed = []; this.owedCd = 0; }
@@ -76,12 +78,25 @@ export class Daily {
   #here(c) { return this.s.crowd.list.includes(c) && !c.dead; }
   #rest(c) { if (this.#here(c) && c.state === 'waiting' && !c.path.length) c.person.setAction(c.idleAction ?? 'idle'); }
 
+  // ---------- 你直接弄到「正常」的客人 ----------
+  // 他不替你找理由：變成真的奧客，之後走 rage.js 原本那一套（再弄一次就往上一級）。天使、來問理財的、需要保護的人不會，照下面 wrong 的規則
+  // by：throw 丟中、rude 罵、mic 廣播唸、aim 拿東西指著他、idle 故意晾著。戳他、退他的單子不算
+  snap(c, by) {
+    const e = c?.event, s = this.s, R = this.r.rage; if (e?.kind !== 'normal' || !SNAP[by] || c.turned || c.wounded || e.protected || this.r.isFragileCust(c) || !R) return false;
+    c.event = { ...e, kind: undefined, was: 'normal', emo: '一臉不耐煩', wait: undefined }; if (!R.can(c)) { c.event = e; return false; }
+    if (s.svc?.customer === c) s.svc.event = c.event;
+    this.r.traits.delete(c.person); const n = this.#who(c); s.ledger.log('nice_snap', `${n} 本來好好在等，${SNAP[by]}，翻臉了`, { who: n, by });
+    this.victims++; if (by === 'throw' && Math.random() < 0.5) this.#hothead(c, 3.4, this.victims < 2); // 旁邊看不下去的人照樣會站起來，但他自己也在氣
+    return true;
+  }
+
   // ---------- 你對好人亂來 ----------
   // 回傳 false：不歸這裡管；{ say }：長輩這些需要保護的人第二次（或一開始就很重），走原本受傷的那一套，講自己的這一句；true：這裡處理完了
   wrong(c, { by = 'throw', kind = 'ticket', heavy = false, atWindow = this.s.svc?.customer === c && this.s.svc.arrived } = {}) {
     if (!this.is(c) || c.dead) return false;
     const r = this.r, s = this.s, e = c.event, p = c.person, name = this.#who(c), mine = this.gift, back = by === 'throw' && mine?.c === c && mine.took && kind === mine.g.kind;
     if (/leaving/.test(c.state)) return true;
+    if (this.snap(c, by)) return false;
     c.wronged = (c.wronged ?? 0) + (back ? 2 : 1); // 把人家請你的東西丟回去：不用找理由了
     if (back) { s.ledger.log('nice_giftback', `你把${mine.g.name}丟回 ${name} 身上，那是 ${name} 剛剛請你的`, { who: name, boss: 1 }); this.gift = null; }
     const hurt = e.hit?.[1] ? this.#own(e.hit[1], c) : this.#line(NICE.hurt, c);

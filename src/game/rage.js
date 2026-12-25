@@ -83,11 +83,13 @@ export class Rage {
 
   // 惹到他（被唸、被退件、被晾著、開場就被兇）
   // mild：只是一句話不中聽，嘴上唸、拍拍桌就好，不會為了這個衝進來
-  add(c, n = 1, { mild = false } = {}) {
+  // prov：是你先惹他的（罵、廣播唸、拿東西指著他）。不受「自己衝進來一班最多一位」限制，再惹一次一定往上一級
+  add(c, n = 1, { mild = false, prov = false } = {}) {
     if (!this.can(c) || c.calmed) return false; // 你剛剛講到他坐回去了：沒有再丟他就不會又來一次
-    if (mild && !c.rage) { const r = this.#start(c, 1); r.next = 3.2; if (r.cap === 'war' && !this.only) r.cap = 'out'; return true; }
-    if (!c.rage) { this.#start(c, n > 1 ? 2 : 1).next = 3.2; return true; }
-    c.rage.next = Math.min(c.rage.next, 0.8); if (n > 1 || Math.random() < 0.5) this.#to(c.rage, c.rage.lvl + 1);
+    if (mild && !c.rage) { const r = this.#start(c, 1); r.next = 3.2; r.prov = prov; if (r.cap === 'war' && !this.only) r.cap = 'out'; return true; }
+    if (!c.rage) { const r = this.#start(c, n > 1 ? 2 : 1); r.next = 3.2; r.prov = prov; return true; }
+    if (prov) { const r = c.rage; if (r.mode === 'exit') return true; if (r.prov && r.cap === 'out') { r.cap = 'war'; if (r.mode === 'out') r.mode = 'stew'; } r.prov = true; }
+    c.rage.next = Math.min(c.rage.next, 0.8); if (n > 1 || prov || Math.random() < 0.5) this.#to(c.rage, c.rage.lvl + 1);
     return true;
   }
   // 被你丟到、蓋到。回傳 true 表示這裡接手，不用再走原本的反應表
