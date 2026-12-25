@@ -35,13 +35,15 @@ const L = {
   mouth: ['（嚼嚼）唔……您好，請問今天辦什麼？', '（含著飯）不好意思，馬上好。'],
 };
 
+const empty = (g) => { for (const o of [...g.children]) { g.remove(o); o.traverse((m) => m.geometry?.dispose()); } }; // 換一個新的：舊的形狀還給顯示卡
+
 export class Lunch {
   constructor(shift, kit) {
     this.s = shift;
     this.k = kit; // { pick }：把東西拿到手上
     const P = shift.branch.anchors.pantry;
     this.P = P;
-    P.microwave.clear(); // 重新開一班時場景是共用的
+    empty(P.microwave); // 重新開一班時場景是共用的
     this.mw = makeMicrowave();
     P.microwave.add(this.mw);
     // 熱氣：三顆半透明小球往上飄
@@ -88,7 +90,7 @@ export class Lunch {
 
   #rebuild() {
     const g = this.P.bento;
-    g.clear();
+    empty(g);
     g.visible = this.where === 'table' && !this.boxTaken;
     g.add(this.opened ? makeLunchBento({ open: true, bites: this.bites >= 3 ? 2 : this.bites >= 1 ? 1 : 0 }) : makeLunchBento({ open: false }));
   }
