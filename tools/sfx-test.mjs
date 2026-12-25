@@ -22,14 +22,16 @@ const credits = ['CREDITS.md'].map((f) => new URL(`../public/sfx/${f}`, import.m
 for (const { file } of files) if (!credits.includes(file)) problems.push(`${file}：CREDITS.md 沒有記`);
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
-async function open(blocked) {
+// blocked：要擋掉的網址。title：停在標題畫面，不進遊戲
+async function open(blocked, title = false) {
   const page = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
   const requests = [], errors = [];
   page.on('pageerror', (e) => { if (!/Pointer Lock/.test(e.message)) errors.push(e.message); });
   page.on('request', (r) => { if (/\/sfx\/.*\.mp3/.test(r.url())) requests.push(r.url()); });
-  if (blocked) await page.route(/\/sfx\/|samples/, (r) => r.abort());
-  await page.goto(base + '?quality=low', { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => window.__game?.audio, null, { timeout: 60000 });
+  if (blocked) await page.route(blocked, (r) => r.abort());
+  // 要進遊戲再測：代打的名單（stand-in.js）跟武器一起延後載入，停在標題畫面的話斷網時一定沒聲音
+  await page.goto(base + (title ? '?quality=low' : '?shot=play&quality=low&absurd=none&greet=off'), { waitUntil: 'networkidle' });
+  await page.waitForFunction((t) => window.__game?.audio && (t || window.__game.shift?.react?.mayhem?.weapons), title, { timeout: 60000 });
   return { page, requests, errors };
 }
 // 每個音效 play 一次、loop 一次；拿到靜音把手就是沒聲音
@@ -42,7 +44,8 @@ const playAll = (page, names) => page.evaluate((list) => {
   return silent;
 }, names);
 
-const [on, off] = await Promise.all([open(false), open(true)]);
+// off：錄音檔抓不到（武器的程式要用到錄音清單，那個檔不能一起擋）。bare：連錄音清單的程式檔都抓不到，標題畫面的音效要退回合成音
+const [on, off, bare] = await Promise.all([open(null), open(/\/sfx\/.*\.mp3/), open(/\/sfx\/|samples/, true)]);
 try {
   if (on.requests.length) problems.push(`開始畫面就下載了 ${on.requests.length} 個音效`);
   const report = await on.page.evaluate(async () => { const a = window.__game.audio; await a.unlock(); const t = performance.now(); const r = await a.samplesReady; await a.lateReady; return { ...r, ms: Math.round(performance.now() - t) }; });
@@ -75,7 +78,10 @@ try {
   if (offline?.loaded) problems.push(`斷網測試沒擋住：載到 ${offline.loaded} 個`);
   const offSilent = await playAll(off.page, [...SOUND_NAMES, ...SUB]);
   if (offSilent.length) problems.push(`斷網時沒聲音：${offSilent.join('、')}`);
-  for (const [k, v] of [['有網路', on], ['斷網', off]]) if (v.errors.length) problems.push(`${k}時頁面錯誤：${v.errors.join('；')}`);
+  await bare.page.evaluate(async () => { const a = window.__game.audio; await a.unlock(); await a.lateReady; await a.samplesReady; });
+  const bareSilent = await playAll(bare.page, SOUND_NAMES);
+  if (bareSilent.length) problems.push(`連錄音清單都抓不到時沒聲音：${bareSilent.join('、')}`);
+  for (const [k, v] of [['有網路', on], ['斷網', off], ['連錄音清單都抓不到', bare]]) if (v.errors.length) problems.push(`${k}時頁面錯誤：${v.errors.join('；')}`);
   console.log(`錄音 ${Object.keys(SAMPLES).length} 個音效、${files.length} 個檔、${(bytes / 1024).toFixed(0)} KB，背景載完 ${report.ms} ms；斷網時 ${SOUND_NAMES.length + SUB.length - offSilent.length}/${SOUND_NAMES.length + SUB.length} 個用合成音有出聲`);
 } finally { await browser.close(); }
 if (problems.length) { console.error('✗ 有問題：\n' + problems.map((p) => '- ' + p).join('\n')); process.exit(1); }
