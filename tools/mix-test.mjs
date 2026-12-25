@@ -9,7 +9,12 @@ async function open({ start = {}, q = '&absurd=none' } = {}) {
   const page = await (await browser.newContext({ viewport: { width: 195, height: 422 }, hasTouch: true, isMobile: true })).newPage(); page.errs = [];
   page.on('pageerror', (e) => { if (!/Pointer Lock/.test(e.message)) page.errs.push(e.stack.slice(0, 400)); });
   page.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) page.errs.push(m.text().slice(0, 300)); });
-  for (const [id, node] of Object.entries(start)) await page.route(new RegExp(`/scenes/${id}\\.json`), async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()).replace(/(start\\?"?\s*[:=]\s*\\?")\w+/, `$1${node}`) }); });
+  // 戲直接從某一段開始演：開發伺服器是 scenes/名字.json，打包版是 assets/名字-雜湊.js（裡面寫 start:變數）
+  page.want = Object.keys(start); page.cut = new Set();
+  for (const [id, node] of Object.entries(start)) await page.route(new RegExp(`/scenes/${id}\\.json|/assets/${id}-[\\w-]+\\.js`), async (r) => {
+    const a = await r.fetch(), was = await a.text(); let body = was.replace(/(start\\?"?\s*[:=]\s*\\?")\w+/, `$1${node}`); if (body === was) body = was.replace(/\bstart:[\w$]+(?=[,}])/, `start:"${node}"`);
+    if (body !== was) page.cut.add(id); await r.fulfill({ response: a, body });
+  });
   await page.addInitScript(() => { window.requestAnimationFrame = () => 0; let a = 23; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; });
   await page.goto(`${url}?shot=play&quality=low&greet=off${q}`, { waitUntil: 'load' });
   await page.waitForFunction(() => { const s = window.__game?.shift; return s?.react?.mayhem?.world?.ready && s.react.rage && s.police.chase && s.pace; }, null, { timeout: 60000, polling: 200 });
@@ -78,5 +83,5 @@ const G = {
 };
 const START = { gift: { know_who_i_am: 'sorry' }, closing: { know_who_i_am: 'sorry' }, cash: { know_who_i_am: 'floor' }, skip: { foreigner: 'bag' }, drag: { know_who_i_am: 'floor' } };
 const jobs = Object.keys(G).filter((k) => !only || only.includes(k));
-await Promise.all([0, 1, 2].map(async () => { while (jobs.length) { const k = jobs.shift(), page = await open({ start: START[k], q: k === 'mess' ? '' : undefined }); try { await G[k](page); } catch (e) { check(`${k} 整組`, false, e.message.slice(0, 400)); } if (page.errs.length) check(`${k} 沒有錯誤`, false, [...new Set(page.errs)].slice(0, 3)); await page.context().close(); } }));
+await Promise.all([0, 1, 2].map(async () => { while (jobs.length) { const k = jobs.shift(), page = await open({ start: START[k], q: k === 'mess' ? '' : undefined }); try { await G[k](page); const miss = page.want.filter((id) => !page.cut.has(id)); if (miss.length) check(`${k}：戲要從指定的那一段開始（沒攔到劇本檔，這組不算數）`, false, miss); } catch (e) { check(`${k} 整組`, false, e.message.slice(0, 400)); } if (page.errs.length) check(`${k} 沒有錯誤`, false, [...new Set(page.errs)].slice(0, 3)); await page.context().close(); } }));
 await browser.close(); console.log(`${ok} 通過、${bad} 沒過，${Math.round((Date.now() - t0) / 1000)} 秒`); process.exit(bad ? 1 : 0);
