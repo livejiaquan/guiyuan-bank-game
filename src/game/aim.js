@@ -72,6 +72,7 @@ function probe(s, L, x, y, only) {
   const near = L.men.filter((m) => { if (only === 'customer' && m.id === 'someone') return false; const head = sphere(s.ray.ray, m.p.getHeadPosition(v), 0.34), body = sphere(s.ray.ray, v.copy(m.p.group.position).setY(1.0), 0.38); m.dist = Math.min(head ?? 99, body ?? 99); m.head = head !== null; return m.dist < m.reach && (m.id !== 'someone' || onMan(s.ray.ray, m.p)); });
   let m = near.length > 1 || (L.exact && near.length) ? manOn(s.ray.ray, near, { loose: 0.3, exact: L.exact }) ?? near.sort((x, y) => x.dist - y.dist)[0] : near[0];
   if (L.exact && !best && !m?.on) { const w = manOn(s.ray.ray, L.men, { exact: true }); if (w?.on && w.t < w.reach && (only !== 'customer' || w.id !== 'someone')) m = { ...w, dist: w.t, head: false }; } // 指著他伸出來的手、手肘：上面那兩顆球沒包到他，會算成隔壁那位或沒指到人。後面沒有桌上的東西才這樣找
+  if (m && best && !only && /^(boss|coworker)$/.test(m.id) && m.dist < best.dist) { const k = manOn(s.ray.ray, [m], { exact: true }); if (!(k?.on && k.t < best.dist)) m = null; } // 準星正對著桌上的東西，襄理、珮珮姐只是站在旁邊（人外面多留的那一圈碰到）：算東西，身體真的擋住才算他。不然襄理出來站你右手邊，防身用品抽屜看得到卻點不到
   if (m && (!only || only === m.id) && (!best || m.dist < best.dist)) best = { id: m.id, obj: m.p, c: m.c, dist: m.dist, head: m.head };
   return best;
 }
