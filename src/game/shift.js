@@ -844,7 +844,7 @@ export class Shift {
     if (a === 'quick:bento') return this.lunch.step(); // 舊鍵名：午餐的下一步
     if (a === 'quick:dm') return this.#pushDm();
     if (a === 'useRelease') return this.#release();
-    if (a === 'use') { if (this.hover?.c) this.#hover(null, false, true); if (!this.hover && this.missT < 0.2 && this.lastHover?.obj.parent) this.hover = this.lastHover; this.react.greet?.quick(this.hover?.id); return this.#use(); } // 準星剛滑開一點點（0.2 秒內）：還是算對準的那個
+    if (a === 'use') { if (!this.hover || this.hover.c) this.#hover(null, false, true); if (!this.hover && this.missT < 0.2 && this.lastHover?.obj.parent) this.hover = this.lastHover; this.react.greet?.quick(this.hover?.id); return this.#use(); } // 準星剛滑開一點點（0.2 秒內）：還是算對準的那個
   }
 
   #hover(ndc, fat = false, exact = fat) {

@@ -40,7 +40,7 @@ export function manOn(ray, men, { loose = 0, far = 14, exact = false } = {}) {
   const L = []; for (const m of men) { if (!m.p?.group.visible) continue; const k = onMan(ray, m.p, exact ? Math.max(loose, 0.35) : loose); if (k && k.t < far) L.push({ ...m, ...k }); }
   if (exact && L.length) {
     const rc = R_; rc.ray.copy(ray); rc.near = 0; rc.far = far; let best = null;
-    for (const m of L) { m.p.group.updateWorldMatrix(true, true); const h = rc.intersectObject(m.p.group, true).find((x) => !x.object.isSprite && x.object.material?.opacity !== 0 && shown(x.object)); if (h && (!best || h.distance < best.t)) best = { ...m, s: 0, t: h.distance }; }
+    for (const m of L) { m.p.group.updateWorldMatrix(true, true); const h = rc.intersectObject(m.p.group, true).find((x) => !x.object.isSprite && x.object.material?.opacity !== 0 && shown(x.object)); if (h && (!best || h.distance < best.t)) best = { ...m, s: 0, t: h.distance, on: true }; }
     if (best) return best;
   }
   const on = L.filter((m) => m.s < 1); return (on.length ? on.sort((x, y) => x.t - y.t) : L.sort((x, y) => x.s - y.s))[0] ?? null;
@@ -70,7 +70,8 @@ function probe(s, L, x, y, only) {
   }
   // 人：頭和胸口外面多留一圈比較好點；兩個人的圈疊在一起時，看線真的指著誰
   const near = L.men.filter((m) => { if (only === 'customer' && m.id === 'someone') return false; const head = sphere(s.ray.ray, m.p.getHeadPosition(v), 0.34), body = sphere(s.ray.ray, v.copy(m.p.group.position).setY(1.0), 0.38); m.dist = Math.min(head ?? 99, body ?? 99); m.head = head !== null; return m.dist < m.reach && (m.id !== 'someone' || onMan(s.ray.ray, m.p)); });
-  const m = near.length > 1 || (L.exact && near.length) ? manOn(s.ray.ray, near, { loose: 0.3, exact: L.exact }) ?? near.sort((x, y) => x.dist - y.dist)[0] : near[0];
+  let m = near.length > 1 || (L.exact && near.length) ? manOn(s.ray.ray, near, { loose: 0.3, exact: L.exact }) ?? near.sort((x, y) => x.dist - y.dist)[0] : near[0];
+  if (L.exact && !best && !m?.on) { const w = manOn(s.ray.ray, L.men, { exact: true }); if (w?.on && w.t < w.reach && (only !== 'customer' || w.id !== 'someone')) m = { ...w, dist: w.t, head: false }; } // 指著他伸出來的手、手肘：上面那兩顆球沒包到他，會算成隔壁那位或沒指到人。後面沒有桌上的東西才這樣找
   if (m && (!only || only === m.id) && (!best || m.dist < best.dist)) best = { id: m.id, obj: m.p, c: m.c, dist: m.dist, head: m.head };
   return best;
 }
