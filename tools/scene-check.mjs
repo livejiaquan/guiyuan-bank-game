@@ -27,8 +27,9 @@ async function scene(id) {
     const E = (n) => A.find(n);
     let drive = () => {}, done = () => true;
     if (id === 'rally') {
-      s.debugArch('uncle', {}); for (let i = 0; i < 60 && !s.svc?.arrived; i++) g.advance(0.5); g.advance(4); C.force = true; s.debugThrow('stamp');
-      const c = s.svc.customer; S.rally = 0; S.stages = [];
+      s.debugArch('uncle', {}); for (let i = 0; i < 60 && !s.svc?.arrived; i++) g.advance(0.5); g.advance(4);
+      const c = s.svc.customer; S.wait = 0; while (S.wait < 10 && !C.eligible({ kind: 'stamp', v: new V(0, 0, -1) }, c)) { g.advance(0.1); S.wait += 0.1; } // 他剛到窗口會先比手勢（拍桌、整理東西），手沒空就不會接：等他手空下來再丟，等超過 10 秒算沒過
+      C.force = true; s.debugThrow('stamp'); S.rally = 0; S.stages = [];
       drive = () => { const q = C.seq; if (q) { S.rally = Math.max(S.rally, q.rally ?? 0); if (S.stages.at(-1) !== q.stage) { S.stages.push(q.stage); if (/hold|windup|thrown|returned/.test(q.stage)) S.snap = 4; } } if (q?.rally >= 3) C.force = false; if (C.prompting) P.onAction('throw'); look(c.person.getHeadPosition(new V()), 1.35); }; done = () => S.rally >= 2 && (!C.seq || C.seq.stage === 'wait' || C.seq.stage === 'cool');
     } else if (id === 'karaoke') {
       globalThis.__absurdVault = 'karaoke'; A.begin('vault'); const ev = E('vault'); S.kind = ev.kind; P.pos.set(6.6, 0, 2.6);
@@ -57,7 +58,7 @@ async function scene(id) {
       }
       s.timeScale = 0; return { t: S.t };
     };
-    S.end = () => ({ kind: S.kind, rally: S.rally, stages: S.stages?.join('>'), sec: +S.t.toFixed(0), done: done(), lines: S.said.length, people: S.said.filter((l) => l.person?.speak).length, acts: S.acts,
+    S.end = () => ({ kind: S.kind, rally: S.rally, wait: S.wait === undefined ? undefined : +S.wait.toFixed(1), stages: S.stages?.join('>'), sec: +S.t.toFixed(0), done: done(), lines: S.said.length, people: S.said.filter((l) => l.person?.speak).length, acts: S.acts,
       twice: S.said.filter((l) => l.acts > 1).map((l) => l.text), none: S.said.filter((l) => l.person?.speak && !l.acts && l !== D.cur).map((l) => l.text), wrong: S.wrong, stuck: S.stuck, still: !!S.said.length && D.cur && D.cur.left < -0.1 });
   }, id);
   await page.waitForTimeout(500);
