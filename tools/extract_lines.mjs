@@ -474,7 +474,7 @@ for (const t of BOSS_GIFT) add(t, ['boss'], 'daily-people.js');
 // 不能辦的退件之後他怎麼說、辦完走的時候怎麼說（game/verdict.js）
 const { VERDICTS, FAREWELL } = await import(pathToFileURL(path.join(GAME, 'verdict.js')));
 for (const v of Object.values(VERDICTS)) for (const o of [v.say, v.again]) for (const [k, l] of Object.entries(o ?? {})) for (const t of [l].flat()) add(t, [k], 'verdict.js', 3);
-for (const [k, l] of Object.entries(FAREWELL)) for (const t of l) if (t !== FAREWELL.hot[0]) add(t, k === 'care' ? ['m', 'f', 'grandma'] : ['m', 'f'], 'verdict.js', 3); // 第一句是 lines.json 的 cust_thanks
+for (const [k, l] of Object.entries(FAREWELL)) for (const t of l) add(t, k === 'care' ? ['m', 'f', 'grandma'] : ['m', 'f'], 'verdict.js', 3);
 const { HELP } = await import(pathToFileURL(path.join(GAME, 'peipei-help.js')));
 for (const [k, L] of Object.entries(HELP)) {
   if (/^(shoo|boss)$/.test(k)) for (const [a, b] of L) { add(a, ['coworker'], 'peipei-help.js'); add(b, k === 'boss' ? ['boss'] : CUSTOMER, 'peipei-help.js'); }

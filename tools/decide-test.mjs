@@ -1,5 +1,5 @@
 // 不能辦的那幾種（verdict.js）在真的遊戲裡走一次：退件＝算對、算辦完一位；照樣核准＝之後有後果；沒帶證件的會拿著證件回來。
-// 三頁同時跑，大約一分鐘。node tools/decide-test.mjs [url]　ONLY=lend,frozen,noid,docs,scam,desk,queue 只跑哪幾樣
+// 三頁同時跑，大約一分鐘。node tools/decide-test.mjs [url]　ONLY=lend,frozen,noid,docs,scam,assist,again,desk,queue 只跑哪幾樣
 import { chromium } from 'playwright-core';
 const url = process.argv[2] ?? 'http://127.0.0.1:5391/';
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -17,13 +17,13 @@ await page.evaluate(() => {
     sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
     async go(sec, each) { let t = 0; while (t < sec) { g.advance(0.1, 1 / 20); t += 0.1; if (each?.()) break; if (Math.round(t * 10) % 10 === 0) await T.sleep(8); } return t; },
     async fresh() { g.startShift(); for (let i = 0; i < 300 && !(g.shift.react.daily && g.shift.pace); i++) await T.sleep(20); await T.go(1); g.shift.pace.off = true; const s = g.shift; s.bossTimer = 1e9; s.nextArrival = 1e9; for (const c of [...s.crowd.list]) s.crowd.remove(c); return s; }, // 只留這一位，別的事都先不要來
-    stamp(s, kind) { s.hover = { id: kind }; g.player.onAction('use'); s.hover = { id: 'form' }; g.player.onAction('use'); s.hover = null; },
+    stamp(s, kind) { if (s.held?.kind !== kind) { s.hover = { id: kind }; g.player.onAction('use'); } s.hover = { id: 'form' }; g.player.onAction('use'); s.hover = null; },
     led: (s, re) => s.ledger.timeline.filter((e) => re.test(e.kind)).map((e) => `${e.kind}｜${e.text}`),
   };
 });
 return page;
 }
-const PICK = { lend: /借他收網拍/, frozen: /變警示凍結/, noid: /不用帶證件/, docs: /全部兄弟姊妹簽名/, scam: /裝潢啦/ };
+const PICK = { lend: /借他收網拍/, frozen: /變警示凍結/, noid: /不用帶證件/, docs: /訃聞就可以領/, scam: /裝潢啦/ };
 const first = await open(), ids = await first.evaluate(async () => { const m = {}; for (const e of window.__game.shift.deck.events) if (!e.protected || e.cat === '關懷提問與阻詐') (m[e.cat] ??= []).push(e.id); return m; });
 const { openingLineFor } = await import('../src/game/events.js'); const fs = await import('node:fs');
 const { dressAll } = await import('../src/game/casebook.js'), { warmUp } = await import('../src/game/daily-people.js');
@@ -62,6 +62,42 @@ async function desk(page) {
   check('提示、單子、戶頭是同一份資料；協銷不會辦一辦自己跳', /28,400/.test(r.same.hud) && /28,400/.test(r.same.paper) && r.same.perf === r.same.perfAfter, r.same);
   check('珮珮姐在位子上是坐著的；要站起來的動作就站在凳子前面', r.pp.a === 'sit_phone' && r.pp.h > 0.5 && Math.abs(r.pp.z - 1.25) < 0.06 && r.pp2.a === 'clap' && !r.pp2.h && r.pp2.z < 0.95, r);
 }
+// 攔詐騙：提早打一次電話就算數；單子先辦完他留在窗口等警察；醒過來、道謝才走。同一班第二位不重複同一套話
+async function assist(page) {
+  const id = idFor('scam'); const r = await page.evaluate(async (id) => {
+    const s = await T.fresh(), out = [], g = window.__game;
+    for (let k = 0; k < 2; k++) {
+      s.debugArch(null, { id }); const c = s.svc.customer, v = s.svc; await T.go(2); const n0 = s.s.served, had = v.steps.includes('phone');
+      s.hover = { id: 'phone' }; g.player.onAction('use'); s.hover = null; const o = { had, left: v.steps.includes('phone'), called: !!v.policeAsked };
+      v.stepIndex = v.steps.indexOf('stamp'); T.stamp(s, 'reject_stamp'); await T.go(1); o.wait = !!v.waitPolice && s.svc === v;
+      let bow = false; o.t = Math.round(await T.go(60, () => { bow ||= c.person.action === 'bow'; return s.svc !== v; })); o.bow = bow; await T.go(6);
+      o.served = s.s.served - n0; o.gone = /leaving|gone/.test(c.state) || !s.crowd.list.includes(c); out.push(o); await T.go(8);
+    }
+    return { out, thanks: s.director.heard.has('那我不領了。……差一點。謝謝你們。'), led: T.led(s, /^(scam_stopped|police_visit)/) };
+  }, id).catch((e) => ({ err: String(e.message).slice(0, 500) }));
+  if (r.err) return check('攔詐騙跑完', false, r.err);
+  check('提早打一次電話就算數，不用再打第二次', r.out.every((o) => o.had && !o.left && o.called), r.out);
+  check('單子先辦完，他留在窗口等；警察到了他醒過來、道謝、鞠躬才走', r.out.every((o) => o.wait && o.bow && o.gone && o.served === 1) && r.thanks && !r.led.some((x) => /已經離開/.test(x)) && r.led.filter((x) => /^scam_stopped/.test(x)).length === 2, r);
+  check('等警察不會等太久；同一班第二位比較快', r.out[0].t <= 45 && r.out[1].t < r.out[0].t, r.out.map((o) => o.t));
+}
+// 再上一班：第一位、珮珮姐開頭講的都要換；點珮珮姐、點襄理一定有反應
+async function again(page) {
+  const r = await page.evaluate(async () => {
+    const g = window.__game, out = [], poke = {};
+    for (let k = 0; k < 4; k++) {
+      g.startShift(); for (let i = 0; i < 300 && !(g.shift.react.daily && g.shift.pace); i++) await T.sleep(20); const s = g.shift, said = [], sub = s.voice.subtitle; s.pace.off = true; s.nextArrival = 1e9;
+      s.voice.subtitle = (who, text, ...a) => { if (/珮珮|襄理/.test(who ?? '')) said.push(text); return sub(who, text, ...a); };
+      await T.go(3); g.player.onAction('quick:call'); await T.go(1); const e = s.svc?.event; await T.go(110); out.push({ first: e?.cas ?? e?.core, id: e?.id, said });
+      if (k === 0) { for (const id of ['coworker', 'boss']) { const p = s[id], look = []; const was = p.lookAt.bind(p); p.lookAt = (v) => { if (v) look.push(1); return was(v); }; const n = said.length, a0 = p.action; s.hover = { id }; g.player.onAction('use'); s.hover = null; poke[id] = { look: look.length, was: a0, now: p.action }; await T.go(4); poke[id].said = said.length - n; } }
+    }
+    return { out, poke };
+  }).catch((e) => ({ err: String(e.message).slice(0, 500) }));
+  if (r.err) return check('再上一班跑完', false, r.err);
+  const pairs = r.out.slice(1).map((o, i) => [r.out[i], o]);
+  check('再上一班：第一位跟上一班不一樣', pairs.every(([a, b]) => a.first && a.first !== b.first), r.out.map((o) => `${o.first}(${o.id})`));
+  check('再上一班：珮珮姐、襄理開頭講的跟上一班不重複', pairs.every(([a, b]) => !b.said.some((t) => a.said.includes(t))) && r.out.every((o) => o.said.length), r.out.map((o) => o.said));
+  check('點珮珮姐、點襄理一定有反應', ['coworker', 'boss'].every((k) => r.poke[k].look && (r.poke[k].said || r.poke[k].now !== r.poke[k].was)), r.poke);
+}
 async function queue(page) {
   const r = await page.evaluate(async () => { const out = {}; let s;
     const g = window.__game; g.startShift(); for (let i = 0; i < 300 && !(g.shift.react.daily && g.shift.pace); i++) await T.sleep(20); s = g.shift; s.pace.off = true; s.bossTimer = 1e9; await T.go(3);
@@ -74,7 +110,7 @@ async function queue(page) {
   const avg = r.wait.reduce((a, b) => a + b, 0) / r.wait.length; check(`叫號到走到窗口平均 ${avg.toFixed(1)} 秒（以前 8～10 秒）`, avg <= 6.5, r.wait);
   check('前一位還沒走，下一位不會疊上來', r.near > 0.55, r.near); check('窗口的燈跟左上角的等候人數一樣', r.led, r.led);
 }
-const JOBS = { ...Object.fromEntries(Object.keys(PICK).map((k) => [k, (p) => decide(p, k)])), desk, queue }, todo = (process.env.ONLY?.split(',') ?? ['queue', 'desk', ...Object.keys(PICK)]);
+const JOBS = { ...Object.fromEntries(Object.keys(PICK).map((k) => [k, (p) => decide(p, k)])), desk, assist, again, queue }, todo = (process.env.ONLY?.split(',') ?? ['queue', 'again', 'assist', 'desk', ...Object.keys(PICK)]);
 await Promise.all([0, 1, 2].map(async (i) => { const page = i ? await open() : first; while (todo.length) await JOBS[todo.shift()](page); }));
 check('沒有錯誤', !errs.length, errs.slice(0, 3));
 await browser.close(); console.log(`${ok} 過、${bad} 沒過`); process.exitCode = bad ? 1 : 0;

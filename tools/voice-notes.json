@@ -1261,6 +1261,8 @@
 "海關自己加我好友的，大頭貼就是一艘船，還會有錯嗎？":{"emotion":"neutral","intensity":2,"how":"講得很認真，真的這樣相信，不要演得好笑"},
 "檢察官說偵查不公開，叫我不能告訴你。……我是不是告訴你了？":{"emotion":"whisper","intensity":1,"how":"壓低聲音，左右看；停一下，後半句慌了"},
 "我要匯 30 萬 給我國外未婚夫買機票來台灣，我們雖然沒見過面但是真愛！":{"emotion":"cheerful","intensity":2,"how":"開心，害羞，真的在等一個人來"},
+"你肚子那個聲音，我以為是補摺機。便當在後面，牌子立著去吃。":{"emotion":"smug","intensity":1,"how":"眼睛沒離開手機，平平地講，聽得出來有在關心"},
+"後面有便當，襄理訂的，他說那個算福利。牌子擺著快去。":{"emotion":"complain","intensity":1,"how":"「算福利」三個字拖長，酸襄理，不是酸你；最後一句是真的催你去吃"},
 "我懂，今天大家都想丟東西。":{"emotion":"neutral","intensity":1,"how":"點頭，完全理解，沒有起伏","persona":"accountant"},
 "長尾夾給我。我去別家。":{"emotion":"angry","intensity":1,"how":"伸手，每句都很短，沒有商量","persona":"accountant"},
 "你好你好，辛苦了！我存一張支票，麻煩您。":{"emotion":"cheerful","intensity":1,"how":"業務的熱情，一口氣講完","persona":"office"},
