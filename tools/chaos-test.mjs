@@ -395,7 +395,7 @@ const INSIDE = () => {
   def('last-window', '打烊前最後一秒殺窗口這位', late(async (go) => { const c = await hittable(20); await go(); C.ok('殺窗口這位', !!c && await C.kill(c)); }));
   def('last-scene', '打烊前最後一秒開演對手戲，演到一半亂來', late(async (go) => { const P = await C.scene(pick(SOLO)); C.ok('開演', !!P); await go(); await C.run(rnd(1, 10)); if (P && rng() < 0.6) C.ok('殺對手', await C.kill(P.c)); }));
   def('last-cop', '打烊前最後一秒員警剛進門', late(async (go) => { await C.massacre(1); C.D.debug('eta', 0); C.ok('員警出發', await C.until(() => C.s.police.officers.length > 0, 20)); await C.run(rnd(0, 6)); await go(); const o = C.s.police.officers[0]; if (o && rng() < 0.6) { await C.shoot(o); C.ok('對員警開槍'); } }));
-  def('last-assist', '打烊前最後一秒打電話請警察來', late(async (go) => { const c = await C.customer(20); if (c) c.rowdy = true; await go(); C.ok('打電話', !!c && !!C.s.police.phone(C.s.svc)); }));
+  def('last-assist', '打烊前最後一秒打電話請警察來', late(async (go) => { const c = await hittable(20); /* 長輩、弱勢不會派警察來，換下一位 */ if (c) c.rowdy = true; await go(); C.ok('打電話', !!c && !!C.s.police.phone(C.s.svc)); }));
   def('last-gate', '打烊前最後一秒拉鐵門', late(async (go) => { await go(); C.ok('拉鐵門', await C.gate()); await C.run(2.5); await C.gate(); }));
   def('last-cart', '打烊前最後一秒叫警衛收屍，順便打他', late(async (go) => { await C.massacre(3); C.D.callGuard(true); await C.until(() => C.D.job && C.D.job.state !== 'wait', 12); await go(); await C.shoot(C.s.guard); C.ok('打推車的警衛', !!C.D.job); }));
   def('last-absurd', '打烊前最後一秒荒唐事件還在演', late(async (go) => { const n = pick(['robber', 'goat', 'coins', 'vault', 'boba', 'temple']); C.ok(`觸發 ${n}`, !!(await C.event(n))); await go(); await C.massacre(2); }));
