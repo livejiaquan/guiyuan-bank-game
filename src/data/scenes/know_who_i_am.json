@@ -224,6 +224,13 @@
         {"id": "stand_1", "who": "crowd", "text": "先生，最後一張，在您鞋子底下。", "how": "從等候區慢慢站起來，很客氣，像在提醒人家鞋帶掉了", "mood": "polite", "vol": "normal", "cam": "two"},
         {"id": "stand_2", "who": "npc", "text": "你誰啊！我跟他們董事長，吃過飯的！", "how": "鞋子沒有移開，轉頭先兇再說", "mood": "angry", "vol": "loud", "cam": "two"}
       ],
+      "quiet": {
+        "stage": "pick_bill",
+        "lines": [
+          {"id": "a_2", "who": "npc", "text": "你知不知道我是誰！", "how": "挺胸，速度放慢，「我是誰」拖長，等全大廳回頭", "mood": "furious", "vol": "loud", "act": "planted", "reuse": true},
+          {"id": "who_2", "who": "npc", "text": "我跟你們董事長，吃過飯！", "how": "宣布大事的音量，「董事長」加重，「吃過飯」一字一頓", "mood": "smug", "vol": "loud", "act": "thumb", "reuse": true}
+        ]
+      },
       "to": "shame"
     },
     "shame": {

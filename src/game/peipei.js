@@ -531,7 +531,7 @@ export class Peipei {
   // ---------- 2 號窗口 ----------
   #callOwn() {
     const s = this.s;
-    const q = s.crowd.list.filter((c) => c.state === 'waiting' && c !== s.rusher && !c.standing && !c.event?.protected && c !== s.react?.daily?.job?.c).sort((a, b) => a.number - b.number); // 正在幫你撿東西的人不叫
+    const q = s.crowd.list.filter((c) => c.state === 'waiting' && c !== s.rusher && !c.standing && !c.event?.protected && !c.event?.early && c !== s.react?.daily?.job?.c).sort((a, b) => a.number - b.number); // 正在幫你撿東西的人不叫
     const c = q[1]; // 最前面那位留給 3 號
     if (!c) return false;
     if (c.seat) { c.seat.taken = null; c.seat = null; }

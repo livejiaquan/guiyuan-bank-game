@@ -1,10 +1,11 @@
 // 只用錄好的句子（預設）。新台詞還沒錄音，iPhone 上等於沒聲音，所以講出口以前先過這一關：
-//   有錄音 → 照講；沒錄音 → 換成意思最接近、同一個人聲錄過、今天還沒講過的一句（recorded-lines.js）；都講過了 → 不開口，只做動作。
+//   有錄音 → 照講；沒錄音 → 換成意思最接近、同一個人聲錄過、今天還沒講過的一句（recorded-lines.js）；
+//   都講過了、或對照表裡沒有 → 不開口，只做動作。沒有例外：玩家聽不到的話就不要只出現字。
 // 錄好一句，那一句就自己上場，不用改程式。網址加 ?new=1：新句子和新對手戲全部上場（沒錄的由瀏覽器代唸）。
 import LINES from '../data/lines.json';
+import { NEW } from './new-lines.js';
 import { speakable, textKey } from '../audio/voice-id.js';
 
-export const NEW = /[?&]new=1(&|$)/.test(globalThis.location?.search ?? '');
 export const SAME = new Map(); // 新句子 → [[最像的…], [通用的…]]，前面的先用
 const GROUP = new Map(Object.entries(LINES.lines).flatMap(([g, l]) => l.items.map((t, i) => [t, [g, i]])));
 
@@ -27,14 +28,15 @@ export class Recorded {
   // 這句可以怎麼講：錄過的就是它自己，沒錄過的換成錄好的那幾句
   ways(text, o) {
     if (this.has(text, o)) return [text];
-    const D = this.s.director; if (!SAME.has(text)) return [text];
+    const D = this.s.director; if (!SAME.has(text)) return [];
     for (const tier of SAME.get(text)) { const l = D.fresh(tier.filter((t) => this.has(t, o))); if (l.length) return l; }
     return [];
   }
   list(L, o) { return [...new Set(L.flatMap((t) => this.ways(t, o)))]; }
   one(text, o) { const l = this.ways(text, o); return l[Math.floor(Math.random() * l.length)] ?? null; }
   swap(o) {
-    if (NEW || !o?.text || o.key || o.group) return o;
+    if (NEW || !o?.text || o.group || (o.key && (this.v.manifest[o.key] || /^sc_/.test(o.key)))) return o; // sc_：對手戲，整段錄好才會排進來
+    o.key = undefined;
     const was = o.text, again = o.flow && SAME.has(was) && this.s.director.heard.has(was); // 一定要講的開場白，今天別人講過了：換一句
     const t = again ? this.one2(was, o) : this.one(was, o); if (t === was) return this.#fix(o);
     this.log.push([was, t]); if (!t) return null;

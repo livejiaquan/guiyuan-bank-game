@@ -26,6 +26,8 @@ const setup = () => {
 };
 
 const HOT = /聲音越來越大|理直氣壯|一臉不耐煩/, CRY = /眼眶|快哭/, WARM_CORE = /投餵|送花|記得你生日|客氣等候|最後的溫暖|刷摺聊天/;
+const SWEET = /謝謝|辛苦|人不錯|先喝口水|下次還找你|不急|不趕|慢慢來|吃飯|不好做|好準|很棒|五顆星|沒關係/;
+const NICE_SCENE = new Set([...JSON.parse(fs.readFileSync(new URL('../src/data/scene-plan.json', import.meta.url))).filter((d) => d.kind === 'nice').map((d) => d.id), 'regular_grandma', 'nurse_sleep', 'peipei_lunch', 'last_one', 'memo_2', 'widow_phone']); // 後面六段跟 pacing.js 的 CALM 一樣
 export const classOf = (c) => (c.kind ? { normal: '正常', angel: '天使、開心', invest: '來理財' }[c.kind] : c.cat === '關懷提問與阻詐' ? '關懷提問' : HOT.test(c.emo ?? '') ? '難搞：在生氣' : CRY.test(c.emo ?? '') ? '難搞：在哭' : '難搞：其他');
 export function daily(r) {
   const d = JSON.parse(r.store.__daily), on = r.log.filter((l) => l.what.startsWith('▶ scene:')).map((l) => l.t), cast = new Set(on.map((t) => d.cust.filter((c) => !c.ab && !c.kind && c.t >= t - 1 && c.t <= t + 6).sort((a, b) => a.t - b.t)[0])), actor = (c) => cast.has(c), cust = d.cust.filter((c) => !c.ab && !actor(c)).sort((a, b) => a.no - b.no), mix = {}; // 對手戲的人直接上窗口，不算排隊的客人
@@ -34,7 +36,10 @@ export function daily(r) {
   const shows = r.spans.filter((x) => String(x.k).startsWith('scene')), pp = d.lines.filter((l) => /珮珮/.test(l[1]) && !shows.some((x) => l[0] >= x.a - 1 && l[0] <= x.b + 1)), tone = {}, unknown = [];
   for (const l of pp) { const t = toneOf(l[2]); tone[t ?? '沒分類'] = (tone[t ?? '沒分類'] ?? 0) + 1; if (!t) unknown.push(l[2]); }
   const L = (re) => r.ledger.filter(([k]) => re.test(k));
-  return { mode: r.mode, seed: r.seed, n: cust.length, mix, streak, rage: d.rage.length, rage2: d.rage.filter((x) => x.lvl >= 2).length, rage3: d.rage.filter((x) => x.lvl >= 3).length, niceRage: d.rage.filter((x) => x.kind).length,
+  // 正向互動：溫暖的客人在窗口（跟你打招呼、講一句好話算一次）、送你東西、天使在大廳做事、同事幫忙或稱讚、幫人把理財問清楚、溫暖的對手戲
+  const kindOf = new Map(d.cust.map((c) => [`A${c.no}`, c.kind])), sweet = new Set(d.lines.filter((l) => /^(normal|angel|invest)$/.test(kindOf.get(l[1]) ?? '') && SWEET.test(l[2])).map((l) => l[1])), first = d.lines.find((l) => { const m = /(A\d+) 號，請到 3 號/.exec(l[2]); return m && kindOf.get(m[1]) === 'angel'; });
+  const good = { '客人講一句好話': sweet.size, '送你東西': L(/^(gift|grandma_snack|snack)/).length, '天使在大廳幫忙': L(/^angel_/).length, '珮珮姐幫忙': L(/^pp_(help|ace)/).length, '襄理、阿龍': L(/^(boss|guard)_nice/).length, '理財問清楚': L(/^invest_done/).length, '溫暖的對手戲': shows.filter((x) => NICE_SCENE.has(x.k.slice(6))).length };
+  return { good, warmAt: first ? first[0] / 6.6 : null, mode: r.mode, seed: r.seed, n: cust.length, mix, streak, rage: d.rage.length, rage2: d.rage.filter((x) => x.lvl >= 2).length, rage3: d.rage.filter((x) => x.lvl >= 3).length, niceRage: d.rage.filter((x) => x.kind).length,
     lines: d.lines.length, peipei: pp.length, tone, unknown, help: L(/^pp_help|^peipei_(cover|takeover|gift|warn)|^coworker_help/).map(([k, t]) => `${k}　${t}`), ace: L(/^pp_ace/).length, angel: L(/^angel_/).map(([k, t]) => `${k}　${t}`), hurt: L(/^nice_/).length,
     boss: d.lines.filter((l) => /襄理/.test(l[1])).length, guard: d.lines.filter((l) => /阿龍/.test(l[1])).length, served: r.served, scenes: r.spans.filter((x) => /^scene:/.test(x.k)).map((x) => x.k.slice(6)), min: d.t / 60, errors: r.errors };
 }
@@ -45,6 +50,7 @@ export function summary(D) {
     '最長連續生氣幾位（最大／平均）': `${Math.max(...D.map((d) => d.streak))}／${f1(avg(D.map((d) => d.streak)))}`, '奧客發作（每局幾位）': f1(avg(D.map((d) => d.rage))), '鬧到拍桌以上': f1(avg(D.map((d) => d.rage2))), '衝進來或在外面叫囂': f1(avg(D.map((d) => d.rage3))),
     '天使在大廳做事（每局）': f1(avg(D.map((d) => d.angel.length))), '珮珮姐幫忙（每局平均／最少）': `${f1(avg(D.map((d) => d.help.length)))}／${Math.min(...D.map((d) => d.help.length))}`, '小型迴光返照（局）': D.filter((d) => d.ace).length,
     '珮珮姐開口（每局，不含對手戲）': f1(pp / D.length), '珮珮姐：嫌你／中性／關心': ['嫌', '中', '關'].map((k) => `${sum(k)}（${(sum(k) / Math.max(1, pp) * 100).toFixed(0)}%）`).join('／') + (sum('沒分類') ? `，沒分類 ${sum('沒分類')}` : ''), '全場開口（每局）': f1(S((d) => d.lines) / D.length), '每分鐘幾句': f1(S((d) => d.lines) / S((d) => d.min)),
+    '正向互動（每局）': f1(avg(D.map((d) => Object.values(d.good).reduce((a, b) => a + b, 0)))), ...Object.fromEntries(Object.keys(D[0].good).map((k) => [`　${k}`, f1(avg(D.map((d) => d.good[k])))])), '第一位溫暖的客人幾點到窗口（最晚）': ((m) => `14:${String(Math.floor(m)).padStart(2, '0')}`)(Math.max(...D.map((d) => d.warmAt ?? 99))), '14:15 前沒遇到的局數': D.filter((d) => !(d.warmAt <= 15)).length,
     '每局辦幾位': f1(avg(D.map((d) => d.served))), '頁面錯誤': S((d) => d.errors.length) };
 }
 

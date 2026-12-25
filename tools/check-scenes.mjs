@@ -113,10 +113,13 @@ for (const f of files) {
   chars += [...Object.values(nodes), s.hit, s.leave].reduce((n, x) => n + [...(x?.lines ?? []), ...(x?.choices ?? [])].reduce((m, l) => m + count(l.say ?? l.text), 0), 0);
   for (const [at, n] of [...Object.entries(nodes), ['hit', s.hit], ['leave', s.leave]]) {
     if (!n?.lines?.length && !(starts.includes(at) && n?.choices)) { bad.push(`${at} 沒有台詞`); continue; }
+    // quiet：這個節點的新句子還沒錄音時改演的版本，只能用同一段戲裡已經有的句子（reuse）和 stage 寫的動作
+    for (const l of n.quiet?.lines ?? []) { const o = Object.values(nodes).flatMap((x) => x.lines ?? []).find((x) => x.id === l.id); if (!l.reuse || !o || o.text !== l.text || o.who !== l.who) bad.push(`${at}.quiet/${l.id} 要寫 reuse，而且跟原本那一句的字和講的人一樣`); }
+    if (n.quiet?.stage && !['pick_bill'].includes(n.quiet.stage)) bad.push(`${at}.quiet.stage「${n.quiet.stage}」不認得`);
     for (const l of n.lines ?? []) {
       const w = `${at}/${l.id}`;
       need(l, ['id', 'who', 'text', 'how', 'mood', 'vol'], w);
-      key(`sc_${id}_${l.id}`);
+      if (l.reuse) bad.push(`${w} reuse 只能寫在 quiet 裡`); key(`sc_${id}_${l.id}`);
       if (!WHO.includes(l.who)) bad.push(`${w} who「${l.who}」不認得`);
       if (['npc', 'phone', 'crowd'].includes(l.who) && !s.cast?.[l.who]) bad.push(`${w} 是 ${l.who} 講的，但 cast 沒有這個人`);
       if (!VOL.includes(l.vol)) bad.push(`${w} vol「${l.vol}」不認得`);

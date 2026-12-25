@@ -13,7 +13,7 @@
 //   talk/director.js  大事進行時的閒聊和 2 號叫號先問 hush()
 // 網址有 ?absurd=（或 __absurdForce）就整個放行：那是指定要測哪一件事，照原本的方式觸發。
 import PLAN from '../data/scene-plan.json';
-import { NEW } from './recorded.js';
+import { NEW } from './new-lines.js';
 
 const KEY = 'guiyuan.story';
 const CLOSE = 15 * 60 + 30;
@@ -209,6 +209,7 @@ export class Pace {
     for (const id of S.carry) if (picks.length < 2) take(pool.find((d) => d.id === id)); // 上一班說好會再來、還沒來的
     if (S.noPeipei >= 2 && !picks.some(isPeipei)) take(draw(isPeipei));
     if (!nices()) take(draw((d) => isNice(d) && d.slot !== 'closing') ?? draw(isNice));
+    if (!NEW && nices() < NICE_MAX && Math.random() < 0.6) take(draw(isNice)); // 新的那 14 段還沒錄音：錄好的溫暖劇情排得比較常見
     const nAb = Math.random() < 0.5 ? 1 : 2;
     if (ab[0]) picks.push(ab[0]);
     while (picks.filter((p) => p.type === 'scene').length < 3) { const d = draw((x) => x.slot !== 'closing' || !picks.some((p) => p.slot === 'closing')); if (!d) break; take(d); }

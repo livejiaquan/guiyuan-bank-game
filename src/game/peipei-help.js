@@ -79,7 +79,7 @@ export class Help {
   // 太久沒幫忙了：你還沒完全閒下來也可以，只要沒有人在追你、沒有在演對手戲
   get #soft() { const s = this.s, P = this.P; return s.phase === 'shift' && P.present && !P.busy && !P.offer && P.flinch <= 0 && ['phone', 'line', 'snack', 'makeup'].includes(P.state) && !s.sceneplay?.on && !this.r.rage?.hot && !s.police?.chasing; }
   // 大廳裡可以請過去 2 號的人：第一位留給你
-  #queue() { return this.s.crowd.list.filter((c) => c.state === 'waiting' && !c.path.length && c !== this.s.rusher && !c.standing && !c.rage && !c.dead && !c.abOwner && !c.wronged && !c.event?.protected && c !== this.d.job?.c).sort((a, b) => a.number - b.number); }
+  #queue() { return this.s.crowd.list.filter((c) => c.state === 'waiting' && !c.path.length && c !== this.s.rusher && !c.standing && !c.rage && !c.dead && !c.abOwner && !c.wronged && !c.event?.protected && !c.event?.early && c !== this.d.job?.c).sort((a, b) => a.number - b.number); }
   #done(k, text, who = '珮珮姐') { this.n[k] = (this.n[k] ?? 0) + 1; this.last = k; const e = EVERY[this.P.mood] ?? EVERY.flat; this.next = rnd(...e); this.s.ledger.log(`pp_help_${k}`, text, { who }); return true; }
   #turn(sec = 3) { const P = this.P, p = P.p; p.lookAt?.(this.s.camera.position); P.hold = Math.max(P.hold, sec); this.r.later(sec, () => p.lookAt?.(null)); }
 
