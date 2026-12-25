@@ -88,8 +88,9 @@ export class Eyes {
       if (this.t > 0.6 && this.seen && P.gazeT > 0) this.mine = true; // 看到他了、你又自己轉開：這位就不再帶
       if (this.mine) return null;
       const ask = s.react.greet?.on, talk = s.director.cur?.person === svc.customer.person && this.t < 5;
-      if (ask || svc.stepIndex > 0) this.asked = true; // 打過招呼、或已經辦到下一步了，臉和東西又裝得進同一個畫面：不用再單獨看他
-      return ask || (this.t < (touch ? STAY : 1) && !(s.both && this.asked)) || (touch && talk && !s.both && !this.asked) ? svc.customer.person : null; // 之後他再講話：等這一句就好（shift.js 的 #hearing）
+      if (ask || svc.stepIndex > 0) this.asked = true;
+      if (touch && this.asked && !ask) return null; // 打過招呼、或已經辦到下一步：不用再單獨看他。他再講話，只等那一句（shift.js 的 #hearing）
+      return ask || this.t < (touch ? STAY : 1) || (touch && talk && !s.both) ? svc.customer.person : null;
     }
     const h = this.held; if (!h) return null;
     if (h.person && s.director.cur?.person === h.person) h.t = Math.max(h.t, 0.5); // 話還沒講完
