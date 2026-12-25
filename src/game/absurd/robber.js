@@ -93,7 +93,7 @@ export class Robber {
     const a = this.a, s = this.s;
     this.visit++; this.second = second; this.phase = 'rush'; this.waitT = 0; this.cutSaid = false; this.rejected = false; this.gone = false;
     const c = this.c = a.customer(this, {
-      title: '大額提款', who: '戴頭套的大哥', arch: 'student', emo: '裝沒事', amount: '全部', run: !second,
+      title: '大額提款', who: '戴頭套的大哥', arch: 'student', emo: '裝沒事', amount: '全部', run: !second, reg: ['王大明', 78, '78/03/12'], look: { female: false }, // 跟下面證件上寫的一樣
       open: T(second ? 'robber.open2' : 'robber.open'), ask: T('robber.ask'),
     });
     c.person._model.head.add(balaclava());

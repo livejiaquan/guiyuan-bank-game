@@ -14,6 +14,7 @@
 //   handOver()  員警看到你開槍，不陪搶匪等了，交給 police.js
 import * as THREE from 'three';
 import { whoIs } from '../who.js';
+import { seedOf } from '../identity.js';
 import { Stage } from '../stage.js';
 import { prepPerson } from '../quality.js';
 import { createPerson } from '../../characters/person.js';
@@ -243,7 +244,7 @@ class Absurd {
     const event = {
       id: `AB_${owner.name}`, core: `AB_${owner.name}_${Math.random().toString(36).slice(2, 6)}`, cat: '開戶與帳戶狀態',
       title: o.title, who: o.who, arch: o.arch, emo: o.emo ?? '裝沒事', amount: o.amount ?? '', text: '', protected: false,
-      absurd: owner.name, open: o.open, ask: o.ask,
+      absurd: owner.name, open: o.open, ask: o.ask, ...(o.reg && { reg: o.reg, seed: seedOf(o.reg[0]), look: o.look }), // reg：[名字, 哪一年生, 生日]。單子、電腦、日報是同一個人，回來第二次也長一樣
       choices: { professional: { fx: {} }, fantasy: { fx: {} }, lazy_or_risky: { fx: {} } },
     };
     const c = this.s.crowd.arrive(event, { run: !!o.run });

@@ -88,13 +88,16 @@ if (want('robber')) {
   await ev(() => window.__t.finish()); await adv(3);
   check('搶匪：照流程辦完會收場', (await outcome('robber')).join() === 'served', await logs(/absurd_robber/));
   // 退件：他去印影本，再來一次
-  await fresh('robber'); await seated('robber'); await ev(() => window.__t.call('robber')); await adv(1);
+  await fresh('robber'); await seated('robber'); const note = () => ev(() => { const s = window.__game.shift, c = window.__t.E('robber').c, q = s.deck.paper.identify(c, s); (window.__robbers ??= []).push(`${q.name} ${q.birth} ${c.born.seed} ${c.voice}`); });
+  await note(); await ev(() => window.__t.call('robber')); await adv(1);
   const rj = await ev(() => { const a = window.__t.pick('reject_stamp'); const b = window.__t.useAt(window.__t.form()); return [a, b, window.__game.shift.held?.kind ?? null]; });
   await adv(5);
   check('搶匪：蓋退件章會退件', (await logs(/absurd_robber/)).some((x) => /退件/.test(x)), rj);
   check('搶匪：退件後會印好影本再來抽一次號', await until(() => { const e = window.__t.E('robber'); return e?.visit === 2 && e.second && e.c.state === 'waiting'; }, 120));
-  await ev(() => window.__t.call('robber')); await adv(1); await ev(() => window.__t.finish()); await adv(3);
+  await note(); await ev(() => window.__t.call('robber')); await adv(1); await ev(() => window.__t.finish()); await adv(3);
   check('搶匪：第二次來辦完會收場', (await outcome('robber')).join() === 'served');
+  const same = await ev(() => { const seen = window.__robbers ?? []; return { seen, one: new Set(seen).size === 1 && /王大明/.test(seen[0] ?? '') }; });
+  check('搶匪：證件、電腦、日報都是王大明，回來第二次也是同一個人', same.one && same.seen.length >= 2, same.seen);
   // 按警鈴
   await fresh('robber'); await seated('robber');
   const al = await ev(() => window.__t.pick('alarm_btn'));

@@ -86,7 +86,7 @@ export function makeIdentity({ key, who = '', arch = '', sex, biz = '', fixed = 
   const west = foreign ? 1911 : 0, day = (Y, M, D) => `${Y + west}/${two(M)}/${two(D)}`, streets = ['雲朵路', '果園街', '龍眼巷', '甜水路', '曬穀街', '殼仔巷'];
   used.add(name);
   return {
-    key: String(key), name, sex, foreign, year: y, birth: day(y, m, d), card, until: day(NOW[0] + 1 + r % 5, 1 + (r >>> 4) % 12, 1 + (r >>> 9) % 28), // 有效期限：至少還有一年
+    key: String(key), name, sex, foreign, year: y, birth: /\//.test(fixed?.[2]) ? fixed[2] : day(y, m, d), // 證件已經畫好的那位（搶匪）：生日也照那張 card, until: day(NOW[0] + 1 + r % 5, 1 + (r >>> 4) % 12, 1 + (r >>> 9) % 28), // 有效期限：至少還有一年
     addr: `桂圓市${streets[n % streets.length]} ${1 + (n >>> 5) % 180} 號`, no: `GY0000${String(n % 10000).padStart(4, '0')}`, issued: day(NOW[0] - 1 - (n >>> 9) % Math.min(9, NOW[0] - y - 15), 1 + (n >>> 13) % 12, 1 + (n >>> 21) % 28), acct: `021-50-00${String((n >>> 3) % 10000).padStart(4, '0')}-${(n >>> 17) % 10}`,
   };
 }
