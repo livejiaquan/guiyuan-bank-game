@@ -33,7 +33,7 @@ async function shift(page, pace, touch, checkWalk) {
     const g0 = window.__game; if (!g0.__adv) { g0.__adv = g0.advance; g0.advance = (dt, ...a) => {
       const S = g0.shift, m = S?.minutes ?? 0, v = S?.svc, R = S?.react;
       const k = !S ? '其他' : S.phase !== 'shift' ? '打烊抓帳' : S.sceneplay?.on ? '對手戲' : S.bail ? '保釋' : S.police?.chasing || R?.rage?.hot || R?.rage?.talk?.on || R?.rage?.goal?.() ? '奧客鬧場' : R?.greet?.on ? '等你開口' : S.errand ? '外場' : !v ? '窗口沒人' : !v.arrived ? '客人走過來' : S.police?.helping?.(v) || v.waitPolice ? '等派出所' : S.step == null ? '辦完等客人走' : S.step === 'stamp' ? '看單子蓋章' : '其他步驟';
-      const out = g0.__adv(dt, ...a), q = window.__sim; if (q) { (q.where ??= {})[k] = (q.where[k] ?? 0) + Math.max(0, (S?.minutes ?? 0) - m); if (k === '對手戲' && q.wk !== k) q.scenes = (q.scenes ?? 0) + 1; q.wk = k; } return out; }; }
+      const out = g0.__adv(dt, ...a), q = window.__sim; if (q) { (q.where ??= {})[k] = (q.where[k] ?? 0) + Math.max(0, (S?.minutes ?? 0) - m); if (k === '對手戲' && q.wk !== k) q.scenes = (q.scenes ?? 0) + 1; q.wk = k; const sec = Math.max(0, (S?.minutes ?? 0) - m) * (S?.secPerMin ?? 6.6); q.bored = /^(窗口沒人|客人走過來)$/.test(k) ? (q.bored ?? 0) + sec : 0; q.boredMax = Math.max(q.boredMax ?? 0, q.bored); } return out; }; }
     const s = window.__game.shift, toast = s.hud.toast.bind(s.hud);
     window.__sim = { dead: [], missed: [], waits: [], stuck2: 0, stuck2log: [], cut2: [], last2: null, trips: [], tk: null };
     s.hud.toast = (t, ...a) => { if (/過號/.test(t)) window.__sim.missed.push(`${Math.floor(s.minutes / 60)}:${String(Math.floor(s.minutes % 60)).padStart(2, '0')} ${t}（${window.__sim.track}）`); return toast(t, ...a); };
@@ -83,7 +83,8 @@ async function shift(page, pace, touch, checkWalk) {
         const p2 = s.peipei; // 2 號叫了人，等到逾時都沒走到（人還在往 2 號走才算；叫到一半鐵門拉下、人被趕走這種是叫號被打斷，另外列在 cut2）
         if (p2.state === 'calling') { if (sim.last2 !== p2.cust) { sim.from2 = `${p2.cust.pos.x.toFixed(1)},${p2.cust.pos.z.toFixed(1)}`; sim.t2 = s.minutes; } sim.last2 = p2.cust; } else { if (sim.last2 && p2.state !== 'serve' && !sim.last2.w2at) { const c = sim.last2, walking = s.crowd.list.includes(c) && c.state === 'w2'; if (walking) sim.stuck2++; (walking ? sim.stuck2log : sim.cut2).push(`A${c.number} ${s.crowd.list.includes(c) ? '狀態 ' + c.state : '已經不在場'}，在 ${c.pos.x.toFixed(1)},${c.pos.z.toFixed(1)}，還有 ${c.path?.length ?? 0} 段路，從 ${sim.from2} 出發，叫號後 ${((s.minutes - sim.t2) * 8).toFixed(0)} 秒（逾時是 22 秒），這時 ${Math.floor(s.minutes / 60)}:${String(Math.floor(s.minutes % 60)).padStart(2, '0')} ${s.phase}，珮珮姐 ${p2.state}`); } sim.last2 = null; }
         const svc = s.svc, t = P.autoTarget;
-        if (svc && !svc.arrived) { const c = svc.customer, xz = (v) => `${v.x.toFixed(1)},${v.z.toFixed(1)}`; if (sim.who !== c) { sim.who = c; sim.from = xz(c.pos); sim.trail = []; } sim.trail.push(`${(svc.walkT ?? 0).toFixed(0)}s:${xz(c.pos)}`); sim.track = `從 ${sim.from} 走到 ${xz(c.pos)}，下一點 ${c.path[0] ? xz(c.path[0]) : '無'}，${c.state}；軌跡 ${sim.trail.join(' ')}`; }
+        { const w = sim.walks?.at(-1); if (w && !w.sec && svc?.customer === w.c && svc.arrived) { w.sec = +(s.pace.now - w.t).toFixed(1); w.held = +(w.c.heldT ?? 0).toFixed(1); } }
+        if (svc && !svc.arrived) { const c = svc.customer, xz = (v) => `${v.x.toFixed(1)},${v.z.toFixed(1)}`; if (sim.who !== c) { sim.who = c; sim.from = xz(c.pos); sim.trail = []; (sim.walks ??= []).push({ c, from: sim.from, t: s.pace.now, z: c.pos.z }); } sim.trail.push(`${(svc.walkT ?? 0).toFixed(0)}s:${xz(c.pos)}`); sim.track = `從 ${sim.from} 走到 ${xz(c.pos)}，下一點 ${c.path[0] ? xz(c.path[0]) : '無'}，${c.state}；軌跡 ${sim.trail.join(' ')}`; }
         if (!t || (svc && !svc.arrived) || (!svc && !s.crowd.waiting.length && !s.errand)) { g.advance(0.5); continue; }
         // 走過去：真的按住 Q（手機拉搖桿走路在 touchtest 測，這裡用點提示貼紙那個自動走路），走到了才放開
         if (touch) P.guide(30); else await __in.down('q');
@@ -103,11 +104,12 @@ async function shift(page, pace, touch, checkWalk) {
         g.advance(pace);
       }
       return {};
-      // 外場任務、走回櫃檯各花多久（遊戲分鐘）：狀態一換就結算上一段
+      // 外場任務、走回櫃檯各花多久（遊戲分鐘）：狀態一換就結算上一段。半路有奧客衝過來，應付他的時間另外列（mad），不算在走路裡
       function trip(kind, id = '') {
         if (kind === sim.tk) return;
-        if (sim.tk) sim.trips.push({ kind: sim.tk, id: sim.tid, min: +(s.minutes - sim.tm).toFixed(1), log: sim.tlog });
-        sim.tk = kind; sim.tid = id; sim.tm = s.minutes; sim.tlog = [];
+        const mad = sim.where?.奧客鬧場 ?? 0;
+        if (sim.tk) sim.trips.push({ kind: sim.tk, id: sim.tid, min: +(s.minutes - sim.tm - (mad - sim.tmad)).toFixed(1), mad: +(mad - sim.tmad).toFixed(1), log: sim.tlog });
+        sim.tk = kind; sim.tid = id; sim.tm = s.minutes; sim.tmad = mad; sim.tlog = [];
       }
       function aim(q) { const dx = q.x - P.pos.x, dz = q.z - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(q.y - g.camera.position.y, Math.max(0.05, Math.hypot(dx, dz))); } // 眼睛會隨腳步停在 1.60～1.64，差 2 公分就會瞄到證件後面
     }, [pace, touch]);
@@ -116,7 +118,9 @@ async function shift(page, pace, touch, checkWalk) {
   const out = await page.evaluate(() => {
     const g = window.__game, s = g.shift, L = s.ledger, m = window.__sim, w = m.waits;
     const T = (k) => m.trips.filter((t) => t.kind === k).map((t) => t.min);
-    return { where: m.where, scenes: m.scenes ?? 0, taken: L.count('police_arrest') > 0, dead: m.dead, ended: s.phase === 'ended', ending: g.ending, served: s.s.served, errandMin: T('errand'), backMin: T('back'), slowTrips: m.trips.filter((t) => t.min > 4).map((t) => `${t.kind === 'errand' ? '外場 ' + t.id : '回櫃檯'} ${t.min} 分［${t.log.join(' → ')}］`), missed: m.missed, stuck2: m.stuck2, stuck2log: m.stuck2log, cut2: m.cut2, own2: L.count('w2_served'), complaints: L.complaints.length, scams: Math.max(s.s.scamsStopped, L.count('scam_stopped')), perf: s.s.perf, acc: s.s.accuracy, boss: s.s.boss, bossTalks: L.count('boss_talk'), queueAvg: +(w.reduce((a, b) => a + b, 0) / w.length).toFixed(1), queueMax: Math.max(...w), queueEmpty: +(w.filter((x) => !x).length / w.length).toFixed(2) };
+    // 兩件大事中間空幾秒（你請警察來陪客人的時候你在辦事，不算空；最後一件到打烊也算一段）
+    const holes = []; { let on = 0, end = null; for (const x of s.pace?.log ?? []) { if (x.what[0] === '▶') { if (!on && end !== null) holes.push(+(x.t - end).toFixed(1)); on = 1; } else if (x.what[0] === '■') { on = 0; end = x.t; } } if (!on && end !== null) holes.push(+Math.max(0, (15.5 * 60 - 14 * 60) * s.secPerMin - end).toFixed(1)); }
+    return { where: m.where, scenes: m.scenes ?? 0, walks: (m.walks ?? []).filter((w) => w.sec).map((w) => [w.from, w.sec, w.held]), bored: +(m.boredMax ?? 0).toFixed(1), holes, plan: (s.pace?.log ?? []).filter((x) => !/^(errand|patrol|toilet|tea|delivery|dump|call2|gossip)$/.test(x.what)).map((x) => `${x.t.toFixed(0)} ${x.what}`), taken: L.count('police_arrest') > 0, dead: m.dead, ended: s.phase === 'ended', ending: g.ending, served: s.s.served, errandMin: T('errand'), backMin: T('back'), slowTrips: m.trips.filter((t) => t.min > 4).map((t) => `${t.kind === 'errand' ? '外場 ' + t.id : '回櫃檯'} ${t.min} 分${t.mad ? `（另外應付奧客 ${t.mad} 分）` : ""}［${t.log.join(' → ')}］`), missed: m.missed, stuck2: m.stuck2, stuck2log: m.stuck2log, cut2: m.cut2, own2: L.count('w2_served'), complaints: L.complaints.length, scams: Math.max(s.s.scamsStopped, L.count('scam_stopped')), perf: s.s.perf, acc: s.s.accuracy, boss: s.s.boss, bossTalks: L.count('boss_talk'), queueAvg: +(w.reduce((a, b) => a + b, 0) / w.length).toFixed(1), queueMax: Math.max(...w), queueEmpty: +(w.filter((x) => !x).length / w.length).toFixed(2) };
   });
   return { pace, sec: Math.round((Date.now() - t0) / 1000), ...out };
 }
@@ -134,7 +138,8 @@ const bad = res.filter((r) => why(r).length), avg = (l, f = (r) => r.served) => 
 if (DAYS) for (const d of new Set(res.map((r) => r.device))) {
   const l = res.filter((r) => r.device === d), free = l.filter((r) => !r.taken), m = avg(l), ok = m >= MEAN; if (!ok) errors.push(`${d}平均只有 ${m.toFixed(1)} 位`);
   console.log(`${ok ? '✓' : '✗'} ${d} ${l.length} 班平均 ${m.toFixed(1)} 位（要 ${MEAN}）　沒被帶走 ${free.length} 班：${free.map((r) => r.served).join('、')}，平均 ${avg(free).toFixed(1)}　被帶走 ${l.length - free.length} 班：${l.filter((r) => r.taken).map((r) => r.served).join('、') || '沒有'}`);
-  console.log(`  一班的時間花在哪（平均，遊戲分鐘）：${[...new Set(l.flatMap((r) => Object.keys(r.where)))].map((k) => [k, avg(l, (r) => r.where[k] ?? 0)]).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v.toFixed(1)}`).join('、')}　對手戲 ${avg(l, (r) => r.scenes).toFixed(1)} 段`);
+  console.log(`  一班的時間花在哪（平均，遊戲分鐘）：${[...new Set(l.flatMap((r) => Object.keys(r.where)))].map((k) => [k, avg(l, (r) => r.where[k] ?? 0)]).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v.toFixed(1)}`).join('、')}　對手戲 ${l.map((r) => r.scenes).join('、')} 段，平均 ${avg(l, (r) => r.scenes).toFixed(1)}`);
+  console.log(`  窗口沒人最久 ${l.map((r) => r.bored.toFixed(0)).join('、')} 秒　兩件大事中間最久 ${l.map((r) => Math.max(0, ...r.holes).toFixed(0)).join('、')} 秒，平均每段 ${avg(l.flatMap((r) => r.holes), (x) => x).toFixed(0)} 秒`);
 }
 console.log(bad.length || walk?.bad.length || errors.length ? `FAIL ${bad.length} 局有問題；錯誤：${errors.slice(0, 5).join(' / ') || '無'}` : `PASS ${res.length} 局都走到結局，沒有人過號，外場和回櫃檯都沒有卡住`);
 process.exit(bad.length || walk?.bad.length || errors.length ? 1 : 0);

@@ -372,7 +372,7 @@ export class Crowd {
     this.calledNumber = c.number;
     c.state = 'called'; c.heldT = 0;
     if (c.seat) { c.seat.taken = null; c.seat = null; }
-    c.wasSpeed = c.speed; const far = Math.hypot(c.pos.x, c.pos.z); if (c.event?.arch !== 'rusher') c.speed = THREE.MathUtils.clamp(far / 4.6, c.speed, c.person.gait === 'elder' ? 1.35 : 2.05); // 從座位到窗口大約五秒，不讓你乾等
+    c.wasSpeed = c.speed; const far = Math.hypot(c.pos.x, c.pos.z); if (c.event?.arch !== 'rusher') c.speed = THREE.MathUtils.clamp(far / 3, c.speed, c.person.gait === 'elder' ? 1.35 : 2.05); // 近的也走快一點，三、四秒就到，不讓你乾等；最快就是快步走（2.05），長輩照自己的速度
     c.goTo(this.pathToWindow(c.pos, this.branch.anchors.custSpot), () => {
       c.state = 'at_window'; c.speed = c.wasSpeed ?? c.speed;
       c.face(0);

@@ -61,7 +61,7 @@ if (want('rules')) {
   // 演不了（同事在忙）：晚點再試，不算演過
   await fresh();
   const bz = await page.evaluate(async () => {
-    const g = window.__game, p = g.shift.pace, tries = [], real = globalThis.__playScene; g.shift.police.patrols = []; g.shift.bossTimer = 1e9; g.shift.errandCd = 1e9;
+    const g = window.__game, p = g.shift.pace, tries = [], real = globalThis.__playScene; g.shift.police.patrols = []; g.shift.bossTimer = 1e9; p.bossTimes = 2; g.shift.errandCd = 1e9; // bossTimes：襄理這一班出來過 2 次了，不會再拿他墊檔
     globalThis.__playScene = async (id) => { tries.push([id, +p.now.toFixed(1)]); return 'busy'; };
     for (let i = 0; i < 1200 && tries.length < 6; i++) { g.advance(0.1, 0.1); if (p.plan?.some((x) => x.type !== 'scene')) p.plan = p.plan.filter((x) => x.type === 'scene'); /* 換到荒唐事件會占住舞台，這裡只看對手戲 */ await 0; await 0; if (g.shift.svc) { const c = g.shift.svc.customer; g.shift.react.k.endService({}); c.pos.set(0, 0, -11.8); } }
     globalThis.__playScene = real; return { tries, played: p.played ?? [], seen: Object.keys(p.story.seen), kept: tries[0] && p.plan.some((x) => x.id === tries[0][0]) };
@@ -105,17 +105,18 @@ if (want('rules')) {
     return o;
   });
   check('只演過 1 段、時間剛好：巡視讓給對手戲；時間寬裕：巡視照排', !bp.tight && bp.roomy && bp.tightScenes === 2 && bp.roomyScenes === 2, bp);
-  // 壓軸早早演完、節目單空了：最後兩分半鐘補一段短的；已經 4 段、或離打烊還久，就不補
+  // 壓軸早早演完、節目單空了：最後兩分半鐘補一段短的；已經 3 段、或離打烊還久，就不補對手戲
   await fresh();
   const fl = await page.evaluate(() => {
-    const g = window.__game, s = g.shift, p = s.pace, o = {}; g.advance(1, 0.1); s.police.patrols = []; if (s.absurd.names.includes('clock')) s.absurd.names = s.absurd.names.filter((n) => n !== 'clock');
-    for (const [k, left, n] of [['late', 130, 3], ['full', 130, 4], ['early', 220, 3], ['noRoom', 60, 3]]) {
+    const g = window.__game, s = g.shift, p = s.pace, o = {}; if (s.react.daily?.help) s.react.daily.help.aceOff = true; g.advance(1, 0.1); s.police.patrols = []; /* 珮珮姐迴光返照會訂走一分鐘，跟上面那條一樣先關掉 */ if (s.absurd.names.includes('clock')) s.absurd.names = s.absurd.names.filter((n) => n !== 'clock');
+    for (const [k, left, n] of [['late', 130, 2], ['full', 130, 3], ['early', 220, 2], ['noRoom', 60, 2]]) {
       s.minutes = 15 * 60 + 30 - left / s.secPerMin; p.restAt = 0; p.on = null; p.hold = null; p.item = null; p.plan = []; p.played = ['甲', '乙', '丙', '丁'].slice(0, n);
       g.advance(0.1, 0.1); o[k] = p.plan.map((x) => [x.type, x.sec, !!x.final]);
+      if (k === 'late' && !o.late.length) o.why = { on: p.on, small: p.small, run: p.run?.id, item: p.item?.id, rest: +(p.restAt - p.now).toFixed(1), left: +p.left.toFixed(1), job: s.police.job?.type, boss: s.bossState, rage: s.react.rage?.list.map((r) => r.mode), names: s.absurd.names, prev: p.prev, log: p.log.map((x) => `${x.t.toFixed(1)} ${x.what}`) }; // 沒補：印出當時場上在演什麼
     }
     return o;
   });
-  check('節目演完還剩兩分鐘：補一段短的壓軸；演過 4 段、離打烊還久、時間不夠都不補', fl.late.length === 1 && fl.late[0][0] === 'scene' && fl.late[0][1] <= 106 && fl.late[0][2] && !fl.full.length && !fl.early.length && !fl.noRoom.length, fl);
+  check('節目演完還剩兩分鐘：補一段短的壓軸；演過 3 段（只能墊襄理巡視）、離打烊還久、時間不夠都不補對手戲', fl.late.length === 1 && fl.late[0][0] === 'scene' && fl.late[0][1] <= 106 && fl.late[0][2] && fl.full.every((x) => x[0] === 'boss') && !fl.early.length && !fl.noRoom.length, fl);
   // 指定事件的網址照舊
   await fresh('&absurd=robber');
   const f = await page.evaluate(() => { const g = window.__game, s = g.shift; g.advance(4, 0.1); return { on: s.absurd.active.map((e) => e.name), off: s.pace.off, ok: s.ok('errand') }; });
@@ -146,7 +147,7 @@ if (want('story')) {
     return out;
   }, SCENES);
   const ids = days.map((d) => d.plan.filter((x) => x.type === 'scene').map((x) => x.id)), ab = days.map((d) => d.plan.filter((x) => x.type === 'absurd').map((x) => x.id));
-  check('每班 3～4 段對手戲（說好會再來的可以再多一段）', ids.every((x) => x.length >= 3 && x.length <= 5), ids.map((x) => x.length).join(' '));
+  check('每班剛好 3 段對手戲（說好會再來的也算在裡面）', ids.every((x) => x.length === 3), ids.map((x) => x.length).join(' '));
   check('每班 1～2 件荒唐事件', ab.every((x) => x.length >= 1 && x.length <= 2), ab.map((x) => x.length).join(' '));
   check('上一班出過的這一班不出', ids.slice(1).every((x, i) => !x.some((y) => ids[i].includes(y))) && ab.slice(1).every((x, i) => !x.some((y) => ab[i].includes(y))));
   check('每班組合都不同', new Set(ids.map((x) => [...x].sort().join())).size === ids.length);
@@ -178,7 +179,7 @@ if (want('shift')) {
   check('正常辦：開戲前至少喘息 19 秒', G.length > 0 && G.every((g) => g >= 19), `${G.length} 次，最短 ${Math.min(...G)}、中位數 ${median(G)}、最長 ${Math.max(...G)} 秒`);
   check('正常辦：你請來的警察走了 5 秒以上才開戲', called.every((g) => g.g >= 5), called.map((g) => g.g).join(' ') || '沒遇到');
   const num = (k) => S.map((s) => s.big.filter((b) => b.k.startsWith(k)).length);
-  const storm = num('chaos'); check('正常辦：一班 3～5 段對手戲（奧客發作也占舞台，抵一段；最少 2 段）', num('scene').every((n, i) => n <= 5 && n >= 2 && n + storm[i] >= 3), num('scene').map((n, i) => `${n}+${storm[i]}`).join(' ')); check('正常辦：一班 1～3 件荒唐事件（含撥鐘）；0 件只能是排不下、照規則先砍', num('absurd').every((n, i) => n <= 3 && (n >= 1 || calm[i].log.some((x) => /^(robber|goat|vault|boba|coins|temple) .*(砍掉|不夠)/.test(x.what)))), num('absurd').join(' '));
+  const storm = num('chaos'); check('正常辦：一班最多 3 段對手戲（奧客發作也占舞台，抵一段；最少 2 段）', num('scene').every((n, i) => n <= 3 && n >= 2 && n + storm[i] >= 3), num('scene').map((n, i) => `${n}+${storm[i]}`).join(' ')); check('正常辦：一班 1～3 件荒唐事件（含撥鐘）；0 件只能是排不下、照規則先砍', num('absurd').every((n, i) => n <= 3 && (n >= 1 || calm[i].log.some((x) => /^(robber|goat|vault|boba|coins|temple) .*(砍掉|不夠)/.test(x.what)))), num('absurd').join(' '));
   check('打烊前 2 分鐘內有一件大事', S.every((s, i) => { const end = 594; return s.big.some((b) => /^(scene|absurd|chaos)/.test(b.k) && b.b > end - 120); }), S.map((s) => Math.max(...s.big.filter((b) => /^(scene|absurd|chaos)/.test(b.k)).map((b) => b.b)).toFixed(0)).join(' ') + '（15:30 是第 594 秒）');
   // 你自己請來的警察算辦業務，不算大事（下午茶吃到一半他剛好到，那是你叫來的）；奧客突然發作時已經在場的小事收不回去，也不算
   const during = S.map((s) => s.small.reduce((n, x) => n + s.big.filter((b) => b.k !== 'police:assist' && !(b.k === 'chaos' && x.a < b.a)).reduce((m, b) => m + Math.max(0, Math.min(x.b, b.b) - Math.max(x.a, b.a)), 0), 0));
