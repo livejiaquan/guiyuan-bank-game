@@ -6,7 +6,8 @@ const base = process.argv[2] ?? 'http://localhost:5173/', only = process.env.ONL
 const LATER = process.env.NEW ? [] : JSON.parse(readFileSync('src/data/scene-plan.json')).filter((d) => d.new).map((d) => d.id); // 還沒錄音的新對手戲預設不排，不檢查；NEW=1 連它們一起
 const defs = readdirSync('src/data/scenes').filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(`src/data/scenes/${f}`))).filter((d) => d.weight !== 0 && !LATER.includes(d.id) && (!only || only.includes(d.id)));
 const spoken = (t) => /[\u4e00-\u9fffA-Za-z0-9]/.test(t.replace(/（[^）]*）/g, '')); // 只有動作的句子本來就沒有聲音
-const lines = (d) => [...Object.entries(d.nodes), ['hit', d.hit], ['leave', d.leave]].flatMap(([at, n]) => [...(n.lines ?? []).map((l) => [`sc_${d.id}_${l.id}`, l.say ?? l.text]), ...(n.choices ?? []).map((c, i) => [`sc_${d.id}_${at}_c${i + 1}`, c.say ?? c.text])]);
+const heard = (d) => { const f = `public/voices/scenes/${d.id}.json`, list = existsSync(f) ? JSON.parse(readFileSync(f)) : {}; return Object.entries(d.nodes).map(([at, n]) => [at, !process.env.NEW && n.quiet && !(n.lines ?? []).every((l) => list[`sc_${d.id}_${l.id}`]) ? { ...n, ...n.quiet } : n]); }; // 節點有 quiet：新句子沒錄音時演的是那一版（scene-play/play.js 的 #go），那幾句新的不會出現
+const lines = (d) => [...heard(d), ['hit', d.hit], ['leave', d.leave]].flatMap(([at, n]) => [...(n.lines ?? []).map((l) => [`sc_${d.id}_${l.id}`, l.say ?? l.text]), ...(n.choices ?? []).map((c, i) => [`sc_${d.id}_${at}_c${i + 1}`, c.say ?? c.text])]);
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 let at = 0, n = 0, mute = 0; const fake = [], errors = [];
 await Promise.all(Array.from({ length: +(process.env.JOBS ?? 4) }, async () => {
