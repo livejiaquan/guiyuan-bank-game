@@ -137,6 +137,8 @@ node tools/bullet-test.mjs               # 準星指的點和子彈打到的點�
 node tools/state-test.mjs                # 同一件事記在兩個地方會不會對不上：換班、客人位置、櫃檯、誰在講話、鏡頭（清單在 docs/state/README.md）
 node tools/finger-test.mjs               # 手機手指：從客人和東西上面開始滑、輕點、叫號時鏡頭、選項留多久；直式和橫式
 node tools/prop-test.mjs                 # 穿幫：客人蓋的印在不在單子上、桌上東西飛出去會不會換樣子或變兩個、大廳有沒有人疊在一起（--only=蓋章,桌上,大廳）
+node tools/fresh-test.mjs                # 換班清不清得乾淨：第一班開場對第三班開場，東西、手上、按鈕、鏡頭要一樣；前兩班先開槍、砸螢幕、被捕（--device=pc,phone）
+node tools/judge-test.mjs                # 評審的過關標準：連玩三班四把武器都看得到（算畫面上的像素）；對手戲每一句亂按 R 和 1～5 不會斷（--only=guns,mash --part=1/4）
 NTH=3 node --import ./tools/nth-shift.mjs tools/某支測試.mjs 網址   # 讓任何一支測試從第三班開始跑
 node tools/shift-sim.mjs                 # 真的按鍵辦完整班，連上三班：沒人過號、走得到窗口、結局數字（DEVICE=pc 或 phone）
 node tools/wpc-test.mjs                  # 珮珮姐、便當、2 號窗口情境（網址預設 5183，可自己帶）

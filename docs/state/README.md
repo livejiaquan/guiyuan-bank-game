@@ -37,7 +37,7 @@
 | playtest、talk-report、sound-report、pacing、walk、stage、bubble | 函式 | 沒改，量的是節奏、台詞、走位 |
 | touchtest、wpc-test、net-test、absurd-test、scene-test | 部分是真的手指或鍵盤 | 沒改 |
 
-手指滑動、輕點、叫號時的鏡頭、選項留多久，另外寫了 finger-test。東西浮在半空、變成兩個、人疊在一起，寫了 prop-test（這支大多用函式觸發，拿和丟計算機是真的按鍵）。
+手指滑動、輕點、叫號時的鏡頭、選項留多久，另外寫了 finger-test。東西浮在半空、變成兩個、人疊在一起，寫了 prop-test（這支大多用函式觸發，拿和丟計算機是真的按鍵）。 上一班的東西有沒有留到下一班，寫了 fresh-test；對手戲中途亂按會不會斷、武器是不是真的看得到，寫了 judge-test。
 
 # 每一支都要測到第二、第三班
 
