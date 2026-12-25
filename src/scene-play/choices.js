@@ -5,7 +5,7 @@
 import { typed } from '../talk/timing.js';
 import * as THREE from 'three';
 const p = new THREE.Vector3();
-const FRESH = 0.6; // 剛跳出來的前幾秒不收數字鍵：你可能正要按 1 叫號
+const FRESH = 0.6; // 剛跳出來的 0.6 秒內不收數字鍵：你可能正要按 1 叫號
 export const WAIT = 25, LAST = 5; // 幾秒沒選算不講話；最後幾秒看得出來快沒了
 
 export class Choices {

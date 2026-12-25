@@ -468,7 +468,7 @@ export class Weapons {
       const h = r.hit, end = h ? h.at : o.clone().addScaledVector(r.d, Math.max(W.reach, FLY));
       if (h?.target && this.after.protects(h.target)) continue; // 流彈碰不到弱勢的人
       shot.to.push(end.clone()); this.#fly(o, r.d, muzzle, end, W.pellets ? 0.8 : 1.3);
-      for (const q of h?.through ?? []) if (!q.gone) this.fx.wall({ ...q, again: true }, false); // 已經裂開的玻璃：穿過去，再掉一點碎片
+      for (const q of h?.through ?? []) if (!q.gone) this.fx.wall({ ...q, again: !!this.fx.cracked(q.at) }, false); // 已經裂開的玻璃：穿過去。打在還沒破的地方多一個洞，打在洞上只掉一點碎片
       if (!h || h.thing || h.gone) continue;
       if (h.target) {
         if (done.has(h.target.person)) continue; done.add(h.target.person);
@@ -578,7 +578,7 @@ export class Weapons {
     };
     walk(s.scene); if (!all) this.solids = list; return list;
   }
-  // 這條線打到的第一個實心的東西。玻璃第一槍打裂，同一個地方第二槍就穿過去（through 記穿過了哪幾片）
+  // 這條線打到的第一個實心的東西。玻璃第一槍打裂，同一片第二槍就穿過去（through 記穿過了哪幾片）
   #wallAt(o, d, reach) {
     const through = []; let from = o, gone = 0, pane = -1;
     for (let i = 0; i < 6; i++) {
