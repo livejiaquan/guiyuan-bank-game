@@ -83,7 +83,7 @@
       ],
       "choices": [
         {"label": "那我們分行呢", "who": "you", "say": "那這間分行，你會怎麼賣？", "how": "好奇，托著下巴", "tone": "warm", "to": "branch"},
-        {"label": "真的有人買嗎", "who": "you", "say": "講半天，有人要買嗎？", "how": "直接戳", "tone": "blunt", "to": "tour"},
+        {"label": "講半天，有人買嗎", "who": "you", "say": "講半天，有人要買嗎？", "how": "直接戳", "tone": "blunt", "to": "tour"},
         {"label": "念他的業績表", "who": "you", "say": "傳單背面，是您的業績表。零。", "how": "翻過來，舉高給大家看", "tone": "deadpan", "to": "shame"}
       ],
       "silence": "deposit"

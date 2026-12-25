@@ -15,7 +15,7 @@
       "choices": [
         {"label": "您好，存還是領", "who": "you", "say": "您好，請問要存還是領？", "how": "標準笑容", "tone": "polite", "to": "deposit"},
         {"label": "號碼牌呢", "who": "you", "say": "號碼牌呢？沒有就後面。", "how": "手指往後比", "tone": "blunt", "to": "a"},
-        {"label": "又要罵政府？", "who": "you", "say": "又要罵政府？您上次投給誰？", "how": "筆放下，等他答", "tone": "snarky", "to": "vote"}
+        {"label": "您上次投給誰", "who": "you", "say": "又要罵政府？您上次投給誰？", "how": "筆放下，等他答", "tone": "snarky", "to": "vote"}
       ],
       "silence": "radio"
     },

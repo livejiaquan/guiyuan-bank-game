@@ -38,7 +38,7 @@
       ],
       "choices": [
         {"label": "可以去告他們", "who": "you", "say": "阿嬤，這個可以告，叫肖像權。", "how": "壓低聲音，一臉認真地煽動", "tone": "snarky", "to": "sue"},
-        {"label": "他賠了多少", "who": "you", "say": "阿嬤，他賠掉的，是自己的錢。", "how": "幫忙講一句公道話，放輕", "tone": "warm", "to": "money"}
+        {"label": "賠的是自己的錢", "who": "you", "say": "阿嬤，他賠掉的，是自己的錢。", "how": "幫忙講一句公道話，放輕", "tone": "warm", "to": "money"}
       ],
       "silence": "mum"
     },

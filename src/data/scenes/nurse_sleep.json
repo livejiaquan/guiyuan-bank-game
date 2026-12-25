@@ -46,7 +46,7 @@
         {"id": "shift_2", "who": "npc", "text": "我要，換地址。我搬家了。", "how": "想起來了，慢慢把證件放上來", "mood": "neutral", "vol": "low"}
       ],
       "choices": [
-        {"label": "新家遠嗎", "who": "you", "say": "好。新家，住得習慣嗎？", "how": "接過證件，閒聊的口氣", "tone": "polite", "to": "form"},
+        {"label": "新家住得慣嗎", "who": "you", "say": "好。新家，住得習慣嗎？", "how": "接過證件，閒聊的口氣", "tone": "polite", "to": "form"},
         {"label": "十二床怎麼了", "who": "you", "say": "十二床……怎麼了？", "how": "問得很小聲，她可以不答", "tone": "blunt", "to": "score"}
       ],
       "silence": "mum"

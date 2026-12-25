@@ -93,7 +93,7 @@
       ],
       "choices": [
         {"label": "那您不就等更久", "who": "you", "say": "那您不就，要等很久？", "how": "輕輕問", "tone": "deadpan", "to": "tomorrow"},
-        {"label": "謝謝您", "who": "you", "say": "……難怪，那天都沒有人罵我。", "how": "想起那一天，慢慢說", "tone": "warm", "to": "read"}
+        {"label": "難怪沒人罵我", "who": "you", "say": "……難怪，那天都沒有人罵我。", "how": "想起那一天，慢慢說", "tone": "warm", "to": "read"}
       ],
       "silence": "mum"
     },
