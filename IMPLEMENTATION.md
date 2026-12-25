@@ -150,7 +150,7 @@ node tools/touchtest.mjs                 # 模擬手機觸控
 node tools/gone-test.mjs                 # 按下去時客人還在、放開時他剛好走了（電腦、手機，第一班和第二班）：不能出錯
 node tools/monkey.mjs                    # 整班隨機亂玩，連玩三班（PHONE=1 用手指）
 node tools/chill-test.mjs                # 「襄理今天請假」：亂玩 3 種玩法都玩到打烊、襄理沒出現、警察最多抄資料
-node tools/weapons-test.mjs              # 防身用品：拿用收、弱勢打不死、警衛收屍、員警到場、亂玩能撐多久（約一分鐘）
+node tools/weapons-test.mjs              # 防身用品：拿用收、弱勢打不死、警衛收屍、員警到場、亂玩能撐多久（約一分鐘）；PAR=1 一次只開一頁
 node tools/right-hand-test.mjs           # 右手：每樣東西各點一次、按鍵、被收走、換班，手上的東西看不看得到（ONLY=click,keys,lose,hold,phone）
 node tools/desk-test.mjs                 # 櫃檯手感：蓋章、點鈔、丟東西的準星圈（PHONE=1 用手機尺寸，約 10 秒）
 node tools/catch-test.mjs                # 客人接住你丟的東西丟回來（約一分鐘）；跟武器接在一起的部分在 weapons-test 的 catch
@@ -159,7 +159,7 @@ node tools/notice-test.mjs              # 手上拿著武器：四把武器 × �
 node tools/moments-test.mjs             # 連丟升級、丟歪、跟襄理報告、偽鈔、廣播、辦公椅、開槍後多久來警察（約一分鐘）
 node tools/rush-test.mjs                # 奧客衝進來之前的警告和勸說、一班最多一次、警鈴按對按錯、阿龍來拉人、收班資料「幫了誰」（約一分鐘）
 node tools/cross-test.mjs               # 奧客發作和警察追捕碰在一起：警察優先、奧客放手看戲、喘息時間（約半分鐘）
-node tools/police-stuck.mjs              # 放倒 1、5、10、全部客人，員警都不會卡住；保釋回來再做到打烊
+node tools/police-stuck.mjs              # 放倒 1、5、10、全部客人，員警都不會卡住；保釋回來再做到打烊；PAR=1 一次一頁、CAP=1000 拉長時間上限
 node tools/chase-test.mjs --runs=20      # 會跑的機器人被追 20 場：平均撐幾秒、有沒有卡住；--each=5 每一種躲法各做 5 次（桌底、茶水間、金庫、坐進大廳、翻櫃檯、紅龍、鐵門、大門、後門）
 node tools/guard-test.mjs                # 不開瀏覽器：200 班的客人，會動手的一定打得到；長輩、移工、身障、小孩打不死
 node tools/aim-test.mjs                  # 右鍵瞄準、玻璃第三槍碎、隔著玻璃打人、軋帳開槍打長腳的 1 元

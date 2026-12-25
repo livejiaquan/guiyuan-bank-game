@@ -54,8 +54,11 @@ const HELPERS = () => {
   return true;
 };
 
+// PAR=1：同時最多開幾頁（預設不限）。關掉一頁才開下一頁
+let room = +(process.env.PAR || 99); const waiting_ = [];
 async function open(name, { chill = false, vp = { width: 640, height: 360 }, touch = false } = {}) {
-  const page = await (await browser.newContext({ viewport: vp, isMobile: touch, hasTouch: touch })).newPage();
+  if (room > 0) room--; else await new Promise((ok) => waiting_.push(ok));
+  const page = await (await browser.newContext({ viewport: vp, isMobile: touch, hasTouch: touch })).newPage(); page.context().once('close', () => { const n = waiting_.shift(); if (n) n(); else room++; });
   page.on('pageerror', (e) => { if (!/Pointer Lock/.test(e.message)) errors.push(`${name}: ${e.message}`); });
   await page.goto(base + '?shot=play&quality=low', { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.__game?.shift?.react?.mayhem?.weapons && window.__game.shift.react.mayhem.world?.ready, null, { timeout: 120000 });

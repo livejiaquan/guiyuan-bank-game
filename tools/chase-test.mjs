@@ -32,10 +32,11 @@ const PLAY = async (job) => {
       think = T + 0.35; const U = cops().filter((u) => u.g.z > -13.5 && u.st !== 'down'), far = (x, z) => U.length ? Math.min(...U.map((u) => Math.hypot(u.g.x - x, u.g.z - z) + ((u.g.z > 0) !== (z > 0) ? 1.6 : 0))) : 6 - Math.hypot(x, z + 6) * 0.3;
       let best = -1e9; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, [x, z, d] = ray(P.pos.x, P.pos.z, a, 3.2, hop && !R?.climb); if (d < 0.7) continue; let deep = 0; for (let j = 0; j < 8; j++) { const [X, Z, e] = ray(x, z, j * Math.PI / 4, 3, false); deep = Math.max(deep, far(X, Z) + e * 0.2); }
         const v = far(x, z) + deep * 0.9 + d * 0.25 - Math.abs(wrap(a - want)) * 0.35 + Math.random() * 0.8; if (v > best) { best = v; want = a; } }
+      if (best === -1e9) want = Math.atan2(-(0 - P.pos.x), -((P.pos.z > 0 ? 2 : -6) - P.pos.z)); // 擠在角落、四面看起來都不通：回頭往中間走（真人也會，每個角落都走得出來）
       side = 0;
     }
     P.yaw += Math.max(-0.2, Math.min(0.2, wrap(want - P.yaw))); P.pitch = 0; P.keys = { w: true };
-    const m = Math.hypot(P.pos.x - lx, P.pos.z - lz); if (m > 0.35 || R?.climb || P.stunT > 0 || C.hands || C.hidden || P.shotDown) { still = 0; lx = P.pos.x; lz = P.pos.z; } else { still += DT; o.stuck = Math.max(o.stuck, still); if (still > 0.7) want += (Math.random() - 0.5) * 3; }
+    const m = Math.hypot(P.pos.x - lx, P.pos.z - lz); if (m > 0.35 || R?.climb || P.stunT > 0 || C.hands || C.hidden || P.shotDown) { still = 0; lx = P.pos.x; lz = P.pos.z; } else { still += DT; if (still > o.stuck && still > 1.2) o.stuckAt = `${P.pos.x.toFixed(2)},${P.pos.z.toFixed(2)} 朝${(-Math.sin(P.yaw)).toFixed(1)},${(-Math.cos(P.yaw)).toFixed(1)} 繞${P.skirt ? 1 : 0} 速${P.pace} 旁${Math.min(...C.units.map((u) => Math.hypot(u.g.x - P.pos.x, u.g.z - P.pos.z))).toFixed(1)}`; o.stuck = Math.max(o.stuck, still); if (still > 0.7) want += (Math.random() - 0.5) * 3; }
   }; };
   const walk = (x, z) => () => { P.yaw = Math.atan2(-(x - P.pos.x), -(z - P.pos.z)); P.keys = P.enabled ? { w: true } : {}; };
   const at = (x, z, yaw = 0) => { P.pos.set(x, 0, z); P.yaw = yaw; P.keys = {}; };

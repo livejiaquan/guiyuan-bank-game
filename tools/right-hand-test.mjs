@@ -179,7 +179,7 @@ const GROUPS = {
       run('被捕', null, () => W.lose('caught'), wait);
       run('躲進櫃子（沒有警察）', null, () => C.hide(Object.keys({ under: 1, cabinet: 1, plant: 1, desk: 1 }).find((k) => { try { C.hide(k); return !!C.hidden; } catch { return false; } }) ?? 'desk'), (row) => { row.hid = !!C.hidden; C.unhide(); g.advance(0.8); row.back = H.weapon; });
       run('保釋回來', null, () => { s.react.mayhem.rebind(s, s.react); /* 跟 bail.js 一樣走真的重綁：同一班回來，抽屜開過就是開過 */ W.after.keeper = '警衛阿龍'; W.confiscate(60); g.advance(0.1); }, wait);
-      run('打烊軋帳', null, () => { s.debugAudit(); }, (row) => { T.key('h'); g.advance(0.3); row.told = T.toasts.find((t) => /軋帳/.test(t)) ?? ''; row.back = H.weapon ?? '收著'; });
+      run('打烊軋帳', null, () => { s.coinRuns = false; /* 1 元長腳逃跑時准你拿槍打它，那是 aim-test 在驗的 */ s.debugAudit(); }, (row) => { T.key('h'); g.advance(0.3); row.told = T.toasts.find((t) => /軋帳/.test(t)) ?? ''; row.back = H.weapon ?? '收著'; });
       return out;
     });
     for (const x of r) check(`${x.name}：手上收走、有一句話、三個對得起來`, x.hand === '空' && !!x.said && !x.bad, `「${x.said}」 鎖 ${x.lock} 秒，鍵上寫「${x.button}」${x.bad}`);
