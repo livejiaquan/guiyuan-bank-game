@@ -70,6 +70,7 @@ body #tThrow span.two{font-size:22px}
 #wpCross.hit::before,#wpCross.hit::after{animation:wpHit .28s ease-out}@keyframes wpHit{0%{opacity:1;scale:1.35}60%{opacity:1;scale:1}100%{opacity:0}}
 `;
 
+const FLY = 40; // 子彈飛多遠（公尺）：霰彈槍打人只到 20，沒打到人還是會飛到後面的牆
 export class Weapons {
   constructor(mayhem) {
     this.m = mayhem;
@@ -94,7 +95,8 @@ export class Weapons {
     if (this.view.parent !== this.s.camera) this.s.camera.add(this.view); // 總管整場只有一份：鏡頭上的武器被誰拿掉了，開班一定掛回來
     this.s.hand.gear = this; this.s.hand.slung = null;
     if (this.cur) this.s.hand.to(null, { instant: true, quiet: true });
-    this.out = null; this.owe = null; this.#show(null); this.#sweep(); this.unlocked = this.hinted = false; this.prev = 'pistol';
+    this.out = null; this.owe = null; this.#show(null); this.#sweep();
+    if (this.bound !== this.s) { this.bound = this.s; this.unlocked = this.hinted = false; this.prev = 'pistol'; } // 新的一班從頭來；同一班保釋回來，抽屜開過就是開過（不然不會說槍在警衛那邊）
     this.cd = 0; this.reloading = 0; this.lockT = 0; this.jamT = 0; this.swing = 0; this.raise = 0; this.trigger = false; this.shots = 0; this.half = null; this.#calm();
     for (const k of ORDER) if (WEAPONS[k].mag) this.ammo[k] = WEAPONS[k].mag;
     this.fx.clear();
@@ -433,7 +435,7 @@ export class Weapons {
     }
     const done = new Set(); let walls = 0;
     for (const r of rays) {
-      const h = r.hit, end = h ? h.at : o.clone().addScaledVector(r.d, W.reach);
+      const h = r.hit, end = h ? h.at : o.clone().addScaledVector(r.d, Math.max(W.reach, FLY));
       if (h?.target && this.after.protects(h.target)) continue; // 流彈碰不到弱勢的人
       shot.to.push(end.clone()); this.#fly(o, r.d, muzzle, end, W.pellets ? 0.8 : 1.3);
       for (const q of h?.through ?? []) this.fx.wall({ ...q, again: true }, false); // 已經裂開的玻璃：穿過去，再掉一點碎片
@@ -544,21 +546,25 @@ export class Weapons {
   }
   // 這條線打到的第一個實心的東西。玻璃第一槍打裂，同一個地方第二槍就穿過去（through 記穿過了哪幾片）
   #wallAt(o, d, reach) {
-    const through = []; let from = o, gone = 0;
+    const through = []; let from = o, gone = 0, pane = -1;
     for (let i = 0; i < 6; i++) {
       const h = this.#solidHit(from, d, reach - gone); if (!h) return through.length ? { none: true, through, dist: reach } : null;
       h.dist += gone;
-      if (h.name !== 'glass' || !this.fx.cracked(h.at)) return { ...h, through };
+      const split = h.name === 'glass' && this.fx.cracked(h.at), same = pane >= 0 && h.dist - pane < 0.4; // 有厚度的玻璃：正面打裂了，背面是同一片
+      if (h.name !== 'glass' || !(split || same)) return { ...h, through };
+      if (split) pane = h.dist;
       through.push(h); gone = h.dist + 0.012; from = o.clone().addScaledVector(d, gone); if (gone >= reach) return null;
     }
     return null;
   }
   #solidHit(o, d, reach) {
-    const w = this.m.world.segment(o.x, o.y, o.z, o.x + d.x * reach, o.y + d.y * reach, o.z + d.z * reach);
+    const w = this.m.world.segment(o.x, o.y, o.z, o.x + d.x * reach, o.y + d.y * reach, o.z + d.z * reach, true);
     const still = w ? { name: w.name, nx: w.nx, ny: w.ny, nz: w.nz, at: new THREE.Vector3(w.x, w.y, w.z), dist: w.t * reach } : null;
     const rc = this.ray2 ??= new THREE.Raycaster(); rc.set(o, d); rc.near = 0; rc.camera = this.s.camera; rc.far = still ? still.dist : reach;
     const near = (list) => { let best = null; for (const m of list) { const h = rc.intersectObject(m, false)[0]; if (h && h.distance < rc.far) { best = h; rc.far = h.distance; } } return best; };
-    const x = near(this.#solidList()) ?? (still ? null : near(this.#solidList(true))); // 整個分行裡都沒打到：那就是外面的街景
+    let x = near(this.#solidList());
+    if (!this.m.world.inside(o.x + d.x * rc.far, o.z + d.z * rc.far)) x = near(this.m.world.out ?? []) ?? x; // 飛出碰撞範圍了：馬路對面有一部分被切掉的，照模型本身看
+    x ??= still ? null : near(this.#solidList(true)); // 整個分行裡都沒打到：那就是外面的街景
     if (!x) return still;
     const n = x.face ? x.face.normal.clone().transformDirection(x.object.matrixWorld) : d.clone().negate(); if (n.dot(d) > 0) n.negate();
     return { name: this.m.world.nameOf(x.object.material), nx: n.x, ny: n.y, nz: n.z, at: x.point.clone(), dist: x.distance, obj: x.object };
@@ -569,7 +575,7 @@ export class Weapons {
   #trace(o, d, reach, melee, look = false, pass = false) {
     const m = this.m;
     let wall = null, wd = reach;
-    if (!melee) { wall = this.#wallAt(o, d, reach); if (wall) wd = wall.dist; } // 近戰隔著櫃檯也捅得到，不看場景
+    if (!melee) { wall = this.#wallAt(o, d, Math.max(reach, FLY)); if (wall) wd = Math.min(reach, wall.dist); } // 射程只管打不打得到人，彈孔照樣落在後面的東西上。近戰隔著櫃檯也捅得到，不看場景
     const through = wall?.through; if (wall?.none) wall = null;
     const edge = [], found = []; // 射線碰到的每個人（判定範圍比身體胖一點）
     for (const t of this.#targets()) {

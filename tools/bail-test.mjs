@@ -44,6 +44,13 @@ async function open(q = '&absurd=none') {
 const clean = (r) => r.dirt.length === 0;
 const G = {
   async clean(run) {
+    // 窗口還有人的時候被帶走：回到櫃檯那一鏡，上一位的單據、證件、現金不能還擺在桌上
+    const d = await run(async () => {
+      const g = window.__game, s = await T.fresh(), put = new Set(), all = () => [...put].filter((m) => { let q = m; while (q.parent) q = q.parent; return q === g.scene && m.visible; }).length;
+      s.police.pursue(2, '測試'); await T.go(70, () => { if (s.police.chase.act && !s.svc) s.debugArch('uncle'); for (const m of s.dynamic) put.add(m); return s.bail || s.phase === 'ended'; }); const had = all(), svc = !!s.svc; // 被抓的那幾秒還有人站在窗口
+      for (let i = 0; i < 3000 && s.bail && s.bail.shot !== 'desk'; i++) g.advance(0.1, 0.05); g.advance(1.5, 0.05); return { had, svc, shot: s.bail?.shot, left: all() };
+    });
+    check('被帶走時窗口有人：回到櫃檯那一鏡，桌上沒有上一位的東西', d.had > 0 && d.shot === 'desk' && !d.left, d);
     const r = await run(async () => { const s = await T.fresh(), A = s.react.mayhem.weapons.after; const n = T.kill(3); await T.jail(); const m0 = s.minutes, lvl = s.bossHeat, B = s.bail, hurt = () => B.hurt?.dead; const sec = 0.7 + await T.home(); const o = { n, sec, jump: +(s.minutes - m0).toFixed(1), hurt: hurt(), dirt: T.dirt(), note: !!s.note, call: s.svc, boss: [lvl, s.bossHeat], led: s.ledger.timeline.filter((e) => /police_bail|police_arrest/.test(e.kind)).map((e) => `${e.kind}:${e.text}`) };
       const g = window.__game, goal = () => document.getElementById('goalText').textContent; await T.go(0.3); o.goal = goal(); g.player.onAction('quick:call'); o.torn = !s.note && !s.svc; await T.go(0.3); g.player.onAction('quick:call'); await T.go(1); o.called = !!s.svc; o.next = s.phase; return o; });
     check('放倒三位被抓：過場 12～26 秒（每句話講完才換鏡頭）、時鐘往後跳 20 分鐘', r.n === 3 && r.sec >= 12 && r.sec <= 26 && r.jump >= 19.5 && r.jump <= 20.5, r);

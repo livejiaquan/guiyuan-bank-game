@@ -186,7 +186,7 @@ export class Bail {
     const may = (x) => x && !x.abOwner && W && !W.after.protects({ kind: 'customer', customer: Object.create(x, { flattened: { value: false } }), person: x.person });
     const down = W?.after.corpses.map((o) => o.c).filter(may).at(-1), beat = [this.rival, ...C.list].find((x) => x && !x.dead && x.hits && may(x));
     this.hurt = down ?? beat ?? null; const born = this.hurt?.born ?? { seed: 7301, role: 'customer', archetype: 'uncle' };
-    if (s.sceneplay) s.sceneplay.abort(); if (s.svc) k.endService({ stay: true }); if (s.held) k.drop(); if (s.errand) s.clearErrand();
+    if (s.sceneplay) s.sceneplay.abort(); if (s.svc) k.endService({ stay: true }); if (s.held) k.drop(); if (s.errand) s.clearErrand(); s.clearDesk();
     if (s.absurd) { const a = s.absurd; for (const e of [...a.active]) { a.finish(e, 'bail'); try { e.dispose?.(); } catch (err) { console.error(err); } } a.active = []; a.stage.reset(); for (const p of [...a.actors]) a.dismiss(p); }
     const keep = { viral: s.react.viral, micUses: s.react.micUses }; s.react.reset(); Object.assign(s.react, keep);
     if (W) { const A = W.after, was = { ...A.count, kept: A.count.kept + A.corpses.length }, logN = A.logN; m.rebind(s, s.react); A.count = was; A.logN = logN; A.cops.seen = was.ended; W.confiscate(LOCK); A.keeper = '警衛阿龍'; A.tired = TIRED; }
