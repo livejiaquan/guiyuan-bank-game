@@ -1818,6 +1818,7 @@ export class Shift {
     let onTap = null;
     if (er && (!svc || this.#outside())) onTap = () => { er.walkUse = true; p.guide(30); };
     else if (this.#outside()) onTap = () => p.guide(30);
+    else if (tgt && this.away) onTap = () => p.guide(30); // 櫃檯後面離座位遠：不管現在寫什麼，點了就走回去
     else if (mark && tgt && (!this.markScreen?.onScreen || p.pos.distanceTo(desk) > 0.6)) onTap = () => p.guide(12);
     if (wg) { onTap = wg.onTap ? () => { this.walkUse = wg.onTap; p.guide(40); } : null; } // 走到他旁邊就動手
     if (this.walkUse && (!wg?.onTap || !(p.guideT > 0))) this.walkUse = null;

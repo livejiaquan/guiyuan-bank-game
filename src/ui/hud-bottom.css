@@ -94,6 +94,7 @@ body.touch #held { font-size: 16px; max-width: 124px; }
   padding: 3px 5px; border-radius: 2px; min-width: 18px; text-align: center;
 }
 body.touch #keys { display: none; }
+body:has(#subtitle:not(.hidden)) #keys { visibility: hidden; } /* 有字幕的時候讓開：窄視窗會排成兩行蓋住字 */
 
 /* ---------- 對話：貼著下緣 ---------- */
 #feed {

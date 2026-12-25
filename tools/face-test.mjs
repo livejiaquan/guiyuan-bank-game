@@ -111,6 +111,8 @@ async function pc() {
     const r = await ev(() => T.arrive()), f = r.ok ? await ev(() => T.face()) : null;
     check(`電腦：${name}的時候叫號，選項出現時看得到臉`, r.ok && good(f), f ? `${tell(f)}；最快每秒 ${r.fast} 度` : '選項沒出現');
   }
+  const sub = await ev(() => { window.__game.hud.subtitle('珮珮姐', '這是一句不在畫面裡的人講的話，測試會不會被按鍵說明蓋住。', 3); const hit = (w) => { const a = document.getElementById('subtitle').getBoundingClientRect(), k = document.getElementById('keys'); return a.width > 0 && getComputedStyle(k).visibility !== 'hidden'; }; return hit(); });
+  check('電腦：有字幕的時候，左下角的按鍵說明讓開', !sub);
   await snap(t, 'arrive-pc');
   await scenes(t, '電腦', [['know_who_i_am', 0.9, 0.5], ['yu_3', 0, 0]]);
   await t.ctx.close();
@@ -133,7 +135,7 @@ async function say() {
     const sw = document.getElementById('wpSwitch'); if (sw) sw.classList.remove('hidden');
     s.hold = null; T.hold = () => { s.errandCd = 9999; }; const c = s.svc.customer;
     T.go(34, () => { t += 0.1; const S = T.says(); if (S.length) { o.gone = t; for (const x of S) o.min = Math.min(o.min, x.o); } if (Math.abs(t - 19) < 0.06) o.at19 = S.length; if (S.length && o.lastAt === null && document.querySelector('#sceneSay.last')) o.lastAt = t;
-      if (Math.abs(t - 5) < 0.06) { const p = s.pace, q = { off: p.off, plan: p.plan }; Object.assign(p, { off: false, plan: [], restAt: 0 }); o.ask = ['errand', 'patrol', 'ladder'].map((k) => p.ask(k)); p.queue.clear(); p.hold = null; Object.assign(p, q); for (const e of document.querySelectorAll('#hud button:not(.say), #goal')) { const r = e.getBoundingClientRect(), st = getComputedStyle(e); if (st.visibility === 'hidden' || !r.width) continue; for (const x of S) if (r.left < x.r - 1 && r.right > x.l + 1 && r.top < x.b - 1 && r.bottom > x.top + 1) o.over.push(e.id); } }
+      if (Math.abs(t - 5) < 0.06) { const p = s.pace, q = { off: p.off, plan: p.plan }; Object.assign(p, { off: false, plan: [], restAt: 0 }); o.ask = ['errand', 'patrol', 'ladder'].map((k) => p.ask(k)); p.queue.clear(); p.hold = null; Object.assign(p, q); window.__game.hud.subtitle('珮珮姐', '這是一句不在畫面裡的人講的話，測試字幕會不會跟選項疊在一起。', 3); for (const e of document.querySelectorAll('#hud button:not(.say), #goal, #subtitle')) { const r = e.getBoundingClientRect(), st = getComputedStyle(e); if (st.visibility === 'hidden' || !r.width) continue; for (const x of S) if (r.left < x.r - 1 && r.right > x.l + 1 && r.top < x.b - 1 && r.bottom > x.top + 1) o.over.push(e.id); } }
       if (S.length) o.acts.add(c.person.action); return !S.length && t > 1; }, 0.1);
     o.acts = [...o.acts]; o.clock = +(s.minutes - m0).toFixed(1); o.own = T.own.slice(); T.go(1.5); o.his = s.director.cur?.person === c.person || s.svc?.patience < 1; return o;
   });

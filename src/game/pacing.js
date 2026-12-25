@@ -98,7 +98,7 @@ export class Pace {
     const first = [...this.queue].filter(([, v]) => this.now - v.last < 3).sort((a, b) => a[1].t0 - b[1].t0)[0][0] === k;
     // 襄理因為你鬧事走出來：跟你在鬧、警察在場是同一件事，不擋；對手戲和荒唐事件演到一半才要等
     let ok = !this.s.react.greet?.on && !this.on && !this.hold && first && (B.rest === false || !this.resting);
-    if (k === 'ladder') ok = !this.hold && !/^(scene|absurd|family)/.test(this.on ?? '');
+    if (k === 'ladder') ok = !this.s.react.greet?.on && !this.hold && !/^(scene|absurd|family)/.test(this.on ?? '');
     if (k === 'patrol_boss') ok = this.bossGo || ok && !this.small && this.bossTimes < 2 && this.left > 80 && (!this.item || this.item.at - this.now > B.len + REST[0]);
     if (ok || (B.go && waited > B.ttl)) { this.queue.delete(k); if (k === 'patrol_boss') { this.bossTimes++; this.bossGo = false; } this.#take(k, 4); return 1; }
     if (waited > B.ttl) { this.queue.delete(k); if (k !== 'patrol_boss') this.#note(`${k} 等太久，取消`); return -1; }

@@ -76,3 +76,5 @@ body.touch #sceneSay kbd { display: none; }
 }
 /* 等你選哪一句的時候：櫃檯按鍵變灰，1～3 只管選項 */
 body:has(#sceneSay.open:not(.talking)) .deck-keys { filter: grayscale(1); opacity: .45; }
+/* 手機直式：選項開著時，不在畫面裡的人講的字幕改到上面，不跟選項疊在一起 */
+@media (max-width: 740px) { body.touch:has(#sceneSay.open:not(.talking)) #feed { bottom: auto; top: 172px; } }

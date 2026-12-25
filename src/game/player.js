@@ -132,7 +132,7 @@ export class Player {
   }
 
   // 自動轉頭帶路。剛打中人的那幾秒先不帶（gaze），讓玩家看完他怎麼倒，時間到再帶
-  guide(sec) { if (this.gazeT > 0) this.guideLater = sec; else this.guideT = sec; }
+  guide(sec) { if (sec < 5 && Math.max(this.guideT, this.guideLater ?? 0) > 5) return; /* 正在走去哪裡：換步驟的「看一下」不能把路走到一半取消 */ if (this.gazeT > 0) this.guideLater = sec; else this.guideT = sec; }
   gaze(sec) { this.gazeT = Math.max(this.gazeT ?? 0, sec); if (this.guideT > 0) { this.guideLater = this.guideT; this.guideT = 0; } }
   // 玩家自己在轉視角：這一秒不搶。正在帶他看東西的（短的）直接取消；正在走去哪裡的照走，只是不轉他的頭
   mine() { if (this.guideT < 5) this.guideT = 0; this.gazeT = Math.max(this.gazeT ?? 0, 1); }

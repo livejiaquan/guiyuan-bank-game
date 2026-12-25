@@ -39,11 +39,11 @@ async function open(phone) {
 async function all(phone) {
   const t = await open(phone), { ev, page } = t, L = phone ? '手機' : '電腦';
   // 從各處回座位
-  const from = [[-8.2, -13], [7.9, -12.8], [-7.6, -1.3], [6, -1.2], [7.6, -1.1], [8.45, 0], [8.4, 4], [-7.8, 1.1], [5.7, 4.1], [-1, 3.6]], slow = [];
+  const from = [[-8.2, -13], [7.9, -12.8], [-7.6, -1.3], [6, -1.2], [7.6, -1.1], [8.45, 0], [7.6, 3.4], [-7.8, 1.1], [5.7, 4.1], [-3.6, 3.4]], slow = [];
   for (const [x, z] of from) {
-    await ev(({ x, z }) => T.put(x, z), { x, z }); if (phone && z > 0.7) await ev(() => { window.__game.player.guide(20); T.go(0.1); window.__game.player.guideT = 0; }); // 櫃檯後面離座位遠：便利貼照樣可以點
+    await ev(({ x, z }) => T.put(x, z), { x, z });
     const no = await t.start(), sec = await ev(() => T.go(25, () => T.far(0, 1.05) < 0.35)); await t.stop();
-    if (no && sec === null) { slow.push(`${x},${z}：${no}`); continue; } if (sec === null) slow.push(`${x},${z} 停在 ${await ev(() => T.xz())}`);
+    if (no && sec === null) { slow.push(`${x},${z}：${no}`); continue; } if (sec === null) slow.push(`${x},${z} 停在 ${await ev(() => { const s = window.__game.shift, P = window.__game.player, t = P.autoTarget; return JSON.stringify([T.xz(), P.guideT, t?.pos.x, t?.pos.z, t?.pos.via, T.note().text, P.enabled, !!s.svc]); })}`);
   }
   check(`${L}：從 ${from.length} 個地方回 3 號座位`, !slow.length, slow.join('；'));
   // 外場任務
@@ -55,7 +55,7 @@ async function all(phone) {
   }
   check(`${L}：三種外場任務都走得到、也處理得了`, !lost.length, lost.join('；'));
   // 警察要來，地上還有人沒處理
-  await ev(() => { const s = window.__game.shift, m = s.react.mayhem, c = s.crowd.list.find((c) => c.state === 'waiting' && !s.react.isFragileCust?.(c)); T.put(0, 1.05); c.pos.set(-2.6, 0, -4.4); m.weapons.after.hit({ kind: 'customer', customer: c, person: c.person }, { weapon: 'gun', dmg: 99, dir: new c.pos.constructor(0, 0, -1), at: c.pos.clone().setY(1.2) }); T.go(4); const A = m.weapons.after; A.cops.state = 'coming'; A.cops.eta = A.clock + 50; T.go(0.2); });
+  await ev(() => { const s = window.__game.shift, m = s.react.mayhem, c = s.crowd.list.find((c) => c.state === 'waiting' && !s.react.isFragileCust?.(c)); T.put(0, 1.05); c.pos.set(-2.6, 0, -4.4); m.weapons.after.hit({ kind: 'customer', customer: c, person: c.person }, { weapon: 'pistol', zone: 'head', dir: new c.pos.constructor(0, 0, -1), at: c.pos.clone().setY(1.5), dmg: 2, power: 1.3 }); T.go(4); const A = m.weapons.after; A.cops.state = 'coming'; A.cops.eta = A.clock + 50; T.go(0.2); });
   const g0 = await ev(() => T.note()), body = await ev(() => { const c = window.__game.shift.react.mayhem.weapons.after.corpses[0]; return c ? { x: c.p.group.position.x, z: c.p.group.position.z } : null; });
   if (!body) check(`${L}：測試沒把人放倒`, false, g0.text);
   else {
