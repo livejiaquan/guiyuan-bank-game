@@ -93,6 +93,7 @@ export class Shift {
     this.ray = new THREE.Raycaster();
     this.tmp = new THREE.Vector3(); this.tmp2 = new THREE.Vector3();
     this.dynamic = []; // 桌上客人的東西（可互動）
+    this.leaving = new Set(); // 已經沒人用、過一下才收走的東西：換班時還沒收的由 sweep 一起收
     this.timeScale = 1;
     this.slowmo = 0;
     this.ledger = new Ledger(() => this.minutes ?? START); // 今天真的發生了什麼（取代理智／爽度量表）
@@ -553,6 +554,16 @@ export class Shift {
     if (list === this.dynamic) this.dynamic = [];
   }
 
+  #clearLater(list, ms) {
+    for (const m of list) this.leaving.add(m);
+    this.#after(() => { this.#clearItems(list); for (const m of list) this.leaving.delete(m); }, ms);
+  }
+  // 換班（main.js）：這一班放進場景的東西全部收走。「幾秒後再收」的計時器跟著這一班停了，不能靠它
+  sweep() {
+    this.#clearItems(); this.#clearItems([...this.leaving]); this.leaving.clear();
+    this.#clearErrand(); this.#clearGift(); this.dropStaff(); this.peipei?.sweep(); this.react.rage?.habits?.dispose();
+  }
+
   // 對手戲的入口（src/scene-play/，延後載入）：演完回傳 outcome。person 不給就自己帶一個人走到窗口
   async playScene(id, opts) {
     const m = await grab(() => import('../scene-play/index.js'), { tries: 4 }); // 抓不到就跳過這段（pacing.js 會接住）
@@ -619,7 +630,7 @@ export class Shift {
     this.svc = null;
     if (this.held && this.held.kind !== 'ticket') this.#drop(); // 客人走了，手上的印章／存摺放回桌上
     const old = this.dynamic; this.dynamic = [];
-    this.#after(() => this.#clearItems(old), 600); // 只清這位客人的東西，不會誤刪下一位的單據
+    this.#clearLater(old, 600); // 只清這位客人的東西，不會誤刪下一位的單據
     if (!stay) this.crowd.leave(svc.customer, { angry, dazed });
     this.hud.task(null);
     this.hud.stats(this.s);
@@ -1036,7 +1047,7 @@ export class Shift {
     if (!svc?.arrived) return null;
     if (this.held && this.held.kind !== 'ticket') this.#drop();
     const old = this.dynamic; this.dynamic = [];
-    this.#after(() => this.#clearItems(old), 500);
+    this.#clearLater(old, 500);
     this.svc = null;
     this.hud.task(null);
     return svc.customer;
@@ -1909,7 +1920,8 @@ export class Shift {
     const old = er;
     this.errand = null;
     this.refreshTargets();
-    this.#after(() => this.#clearErrand(old), 2600);
+    for (const o of [...old.hits, old.npc?.person.group]) if (o) this.leaving.add(o);
+    this.#after(() => { this.#clearErrand(old); for (const o of [...old.hits, old.npc?.person.group]) this.leaving.delete(o); }, 2600);
   }
 
   #hitErrand(dir) {

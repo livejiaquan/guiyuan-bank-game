@@ -224,8 +224,7 @@ export class Peipei {
     ];
     this.warnedHer = false; this.bossSeen = false;
     this.bossWas = 'office'; this.awayT = 0; this.awayStage = 0; this.takeCd = 40; this.closed = false;
-    if (this.delivery) { s.scene.remove(this.delivery.person.group); this.delivery = null; }
-    if (this.bag) { s.scene.remove(this.bag); this.bag = null; }
+    this.sweep();
     this.p.group.visible = true;
     this.p.group.position.copy(SEAT); this.p.group.rotation.y = SIDE_YAW; this.mv.path = []; this.mv.yaw = SIDE_YAW;
     this.p.setAction('phone'); this.p.setExpression('bored');
@@ -544,6 +543,11 @@ export class Peipei {
     this.s.ledger.later(rnd(11, 14), come);
   }
 
+  // 外送員和那袋飲料收走（開班、換班）
+  sweep() {
+    if (this.delivery) { this.s.scene.remove(this.delivery.person.group); this.delivery = null; }
+    if (this.bag) { this.s.scene.remove(this.bag); this.bag = null; }
+  }
   #delivery() {
     const s = this.s;
     if (s.phase !== 'shift' || this.delivery) return;

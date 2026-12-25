@@ -139,6 +139,7 @@ node tools/state-test.mjs                # 同一件事記在兩個地方會不�
 node tools/finger-test.mjs               # 手機手指：從客人和東西上面開始滑、輕點、叫號時鏡頭、選項留多久；直式和橫式
 node tools/prop-test.mjs                 # 穿幫：客人蓋的印在不在單子上、桌上東西飛出去會不會換樣子或變兩個、大廳有沒有人疊在一起（--only=蓋章,桌上,大廳）
 node tools/fresh-test.mjs                # 換班清不清得乾淨：第一班開場對第三班開場，東西、手上、按鈕、鏡頭要一樣；前兩班先開槍、砸螢幕、被捕（--device=pc,phone）
+node tools/leave-test.mjs 網址            # 事情做到一半就換班：單據、外送員、橘子、外場的人不能留到下一班
 node tools/ending-test.mjs               # 結局、內文、日報跟這班發生的事對不對得上（純 Node，SHOW=1 印出每一班的內文）
 node tools/ending-play.mjs               # 好人、混合、亂來三種玩家真的玩到結局：截日報、存監視器照片，檢查左上角、電腦、日報的人數一樣
 node tools/judge-test.mjs                # 評審的過關標準：連玩三班四把武器都看得到（算畫面上的像素）；對手戲每一句亂按 R 和 1～5 不會斷（--only=guns,mash --part=1/4）
