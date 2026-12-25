@@ -84,7 +84,7 @@
         {"id": "open_3", "who": "boss", "text": "……工作……工作……", "how": "聽著自己的回音，慢慢關掉開關", "mood": "scared", "vol": "normal"}
       ],
       "choices": [
-        {"label": "回音很好聽", "who": "you", "say": "回音很專業，像體育館。", "how": "豎起大拇指", "tone": "snarky", "to": "creative"},
+        {"label": "回音像體育館", "who": "you", "say": "回音很專業，像體育館。", "how": "豎起大拇指", "tone": "snarky", "to": "creative"},
         {"label": "您到底怕什麼", "who": "you", "say": "大家都聽到了。您還怕什麼？", "how": "小聲，只有他聽得到", "tone": "blunt", "to": "why"}
       ],
       "silence": "mum"
@@ -96,7 +96,7 @@
       ],
       "choices": [
         {"label": "繼續", "who": "you", "say": "繼續。", "how": "停一下，就兩個字", "tone": "warm", "to": "yes"},
-        {"label": "好了好了", "who": "you", "say": "好了好了。……開玩笑的，唱啦。", "how": "故意的，然後自己先破功", "tone": "snarky", "to": "creative"}
+        {"label": "開玩笑的，唱啦", "who": "you", "say": "好了好了。……開玩笑的，唱啦。", "how": "故意的，然後自己先破功", "tone": "snarky", "to": "creative"}
       ],
       "silence": "mum"
     },

@@ -1136,7 +1136,8 @@ export class Reactions {
     const s = this.s;
     this.presses = this.presses.filter((t) => this.time - t < 2.5);
     this.presses.push(this.time);
-    if (s.svc && this.presses.length === 1) {
+    if (s.svc?.arrived && this.presses.length === 1) { s.hud.toast('這位還沒辦完，先不叫下一號'); return true; } // 按一下只提醒；再按他才會不高興
+    if (s.svc && this.presses.length <= 2) {
       const c = s.svc.customer;
       if (s.svc.arrived) this.#say(c.person, this.#name(c), pickOne(LINES.notDone), { interrupt: false });
       return true;

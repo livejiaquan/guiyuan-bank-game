@@ -87,7 +87,7 @@
       ],
       "choices": [
         {"label": "已經撥了", "who": "you", "say": "不好意思，已經在撥了。", "how": "按下擴音鍵，嘟聲響遍大廳", "tone": "snarky", "to": "mother"},
-        {"label": "你自己打", "who": "you", "say": "那你自己打。我幫你壯膽。", "how": "把電話轉過去，語氣竟然有點溫柔", "tone": "warm", "to": "self"}
+        {"label": "你打，我壯膽", "who": "you", "say": "那你自己打。我幫你壯膽。", "how": "把電話轉過去，語氣竟然有點溫柔", "tone": "warm", "to": "self"}
       ],
       "silence": "paid"
     },

@@ -49,7 +49,7 @@
       ],
       "choices": [
         {"label": "誰寫的", "who": "you", "say": "這是誰寫的？", "how": "把手機推回去，只問三個字", "tone": "blunt", "to": "moon"},
-        {"label": "我阿嬤也這樣講", "who": "you", "say": "我阿嬤也這樣講，她沒有上市。", "how": "面無表情，把道理講得很平", "tone": "deadpan", "to": "rule"}
+        {"label": "我阿嬤沒有上市", "who": "you", "say": "我阿嬤也這樣講，她沒有上市。", "how": "面無表情，把道理講得很平", "tone": "deadpan", "to": "rule"}
       ],
       "silence": "zero"
     },
@@ -85,7 +85,7 @@
       ],
       "choices": [
         {"label": "老師還在群組嗎", "who": "you", "say": "老師，還在群組裡嗎？", "how": "聲音放輕，像醫生問診", "tone": "blunt", "to": "zero2"},
-        {"label": "我也有社區", "who": "you", "say": "那我也算有法拉利了，我住隔壁。", "how": "舉手，非常合理", "tone": "snarky", "to": "zero"}
+        {"label": "那我也有法拉利", "who": "you", "say": "那我也算有法拉利了，我住隔壁。", "how": "舉手，非常合理", "tone": "snarky", "to": "zero"}
       ],
       "silence": "mum"
     },

@@ -69,9 +69,9 @@ const G = {
     const page = await open(), run = (f, a) => page.evaluate(f, a);
     const prep = `const s = await T.fresh(), G = s.react.greet; const said = []; const say = s.voice.say.bind(s.voice); s.voice.say = (o) => { said.push(o.name + '：' + (o.text ?? o.group)); return say(o); };`;
     const go = (body) => run(`(async () => { ${prep} ${body} })()`);
-    let r = await go(`const c = s.debugArch('uncle'); const n = document.querySelectorAll('#sceneSay .say').length; const before = said.filter((x) => !/叫號/.test(x)).length; await T.go(3); const mid = G.on; await T.go(1); return { n, before, mid, on: G.on, said: said.filter((x) => !/叫號/.test(x)).slice(0, 2) };`);
+    let r = await go(`const c = s.debugArch('uncle'); const n = document.querySelectorAll('#sceneSay .say').length; const before = said.filter((x) => !/叫號/.test(x)).length; await T.go(20); const mid = G.on; await T.go(8); return { n, before, mid, on: G.on, said: said.filter((x) => !/叫號/.test(x)).slice(0, 5) };`);
     check('走到窗口：先出三個開場泡泡，他還沒講話', r.n === 3 && r.before === 0, r);
-    check('3.5 秒沒選：自動講普通的招呼，他才接話', r.mid && !r.on && /^你：/.test(r.said[0]) && !/^你：/.test(r.said[1]), r.said);
+    check('等 20 秒以上都還能選；一直沒選，不會替你開口，換他自己講', r.mid && !r.on && r.said.length > 0 && !r.said.some((x) => /^你：/.test(x)), r);
     r = await go(`const c = s.debugArch('uncle'); await T.go(0.5); G.pick(1); await T.go(1); return { rage: c.rage?.lvl, log: s.ledger.count('greet_rude'), said: said.slice(-2) };`);
     check('兇他：他開始不爽，記一筆', r.rage >= 1 && r.log === 1, r);
     r = await go(`const c = s.debugArch('uncle'); await T.go(0.5); G.pick(2); await T.go(1); return { you: said.filter((x) => /^你：/.test(x)).length, rage: c.rage?.lvl };`);
@@ -79,7 +79,7 @@ const G = {
     r = await go(`const c = s.debugArch('grandma'); const L = G.list.map((x) => x[0]); await T.go(6); return { L, rage: !!c.rage };`);
     check('長輩：只有好好講的選項', r.L.length === 2 && !r.L.some((x) => /快一點|不理|又是你|哪位|檢疫/.test(x)) && !r.rage, r.L);
     r = await go(`const c = s.debugArch('uncle'); await T.go(0.5); s.hover = { id: 'customer' }; G.quick('customer'); s.player.onAction; await T.go(0.5); return { on: G.on, you: said.filter((x) => /^你：/.test(x)).length };`);
-    check('直接開始辦：自動講招呼，不用等', !r.on && r.you === 1, r);
+    check('直接開始辦：選項收掉、不替你開口', !r.on && r.you === 0, r);
     r = await go(`const c = s.debugArch('uncle'); await T.go(0.5); s.react.k.endService({}); await T.go(1); return { ui: !!G.ui, cls: document.body.classList.contains('greeting'), dom: !!document.getElementById('sceneSay') };`);
     check('人走了：泡泡收乾淨', !r.ui && !r.cls && !r.dom, r);
     check('沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();

@@ -4,7 +4,12 @@
 // 不會在兩個障礙之間來回。碰撞框有變（紅龍被推倒）才重建節點，每個目的地的距離表也會留著。
 import * as THREE from 'three';
 
-const BOUND = { minX: -8.58, maxX: 8.58, minZ: -13.58, maxZ: -0.92 }; // 玩家在大廳走得到的範圍（player.js 的 LOBBY 內縮一點）
+// 玩家走得到的兩塊地方（player.js 的 LOBBY、TELLER 內縮一點）。has：哪些碰撞框算在這一塊（門牆、停在遠處的不算）
+const ROOMS = {
+  lobby: { minX: -8.58, maxX: 8.58, minZ: -13.58, maxZ: -0.92, has: (c) => c.maxZ < -0.6 && c.minZ > -13.7 },
+  desk: { minX: -8.48, maxX: 8.48, minZ: 0.77, maxZ: 4.28, has: (c) => c.maxZ > 0.5 && c.minZ < 5 },
+};
+const roomOf = (a, b) => (a.z > 0.7 && b.z > 0.7 ? 'desk' : 'lobby');
 
 // 線段 a→b 有沒有穿過 c 往外加 pad 的範圍
 function crosses(a, b, c, pad) {
@@ -20,12 +25,12 @@ function crosses(a, b, c, pad) {
 const slack = (p, c) => Math.max(c.minX - p.x, p.x - c.maxX, c.minZ - p.z, p.z - c.maxZ);
 const len = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-let graph = null;
-function build(colliders, r) {
+const graphs = new Map(); // 一塊地方、一種半徑一張圖：玩家、警察、客人輪流問也不用重算
+function build(colliders, r, room) {
   let sig = r;
-  const boxes = [];
+  const boxes = [], BOUND = ROOMS[room], id = `${room}${r}`, graph = graphs.get(id);
   for (const c of colliders) {
-    if (!(c.maxZ < -0.6 && c.minZ > -13.7)) continue; // 只管大廳裡的東西；門牆、櫃檯、停在遠處的不算
+    if (!BOUND.has(c)) continue;
     boxes.push(c);
     sig = (sig * 31 + c.minX * 7.1 + c.maxX * 13.3 + c.minZ * 17.7 + c.maxZ * 23.9) % 1e9;
   }
@@ -42,8 +47,20 @@ function build(colliders, r) {
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
     if (!boxes.some((c) => crosses(nodes[i], nodes[j], c, pad))) edge[i * n + j] = edge[j * n + i] = len(nodes[i], nodes[j]);
   }
-  graph = { sig, count: boxes.length, boxes, nodes, edge, pad, toDest: new Map() };
-  return graph;
+  const G = { sig, count: boxes.length, boxes, nodes, edge, pad, r, bound: BOUND, toDest: new Map() };
+  graphs.set(id, G);
+  return G;
+}
+
+// 目的地在家具裡面（倒在椅子上的人、垃圾桶裡的東西）：換成旁邊站得住的地方
+function standable(G, to) {
+  const B = G.bound, R = G.r + 0.03, ok = (x, z) => x >= B.minX && x <= B.maxX && z >= B.minZ && z <= B.maxZ && !G.boxes.some((c) => Math.max(c.minX - x, x - c.maxX, c.minZ - z, z - c.maxZ) < R - 0.02);
+  if (ok(to.x, to.z)) return to;
+  let best = null, cost = Infinity;
+  const xs = [to.x, B.minX, B.maxX], zs = [to.z, B.minZ, B.maxZ];
+  for (const c of G.boxes) if (slack(to, c) < 1.5) { xs.push(c.minX - R, c.maxX + R); zs.push(c.minZ - R, c.maxZ + R); }
+  for (const x of xs) for (const z of zs) { const d = Math.hypot(x - to.x, z - to.z); if (d < cost && ok(x, z)) { cost = d; best = [x, z]; } }
+  return best ? new THREE.Vector3(best[0], 0, best[1]) : to;
 }
 
 // p 看不看得到 q：p 可以是貼著家具的任意點，那個框就用比較小的外擴（不然會以為自己已經在裡面）
@@ -81,9 +98,9 @@ function distances(G, to) {
 // 中途點帶 via 記號：走到中途點不算「到了」，自動走路不要在那裡停下來（shift.js 會看）
 const via = (v) => { const q = v.clone(); q.via = true; return q; };
 
-// 從 from 走到 to（都在大廳裡）：回傳現在要朝哪個點走。路上沒東西就是 to 本身。
+// 從 from 走到 to（都在大廳，或都在櫃檯後面）：回傳現在要朝哪個點走。路上沒東西就是 to 本身。
 export function wayAround(colliders, from, to, r = 0.28) {
-  const G = build(colliders, r);
+  const G = build(colliders, r, roomOf(from, to));
   if (sees(G, from, to, true)) return to;
   const { dist, next } = distances(G, to);
   let best = -1, cost = Infinity;
@@ -100,7 +117,7 @@ export function wayAround(colliders, from, to, r = 0.28) {
 
 // 這條路大概多長（測試和除錯用）；走不到回傳 Infinity
 export function routeLength(colliders, from, to, r = 0.28) {
-  const G = build(colliders, r);
+  const G = build(colliders, r, roomOf(from, to));
   if (sees(G, from, to, true)) return len(from, to);
   const { dist } = distances(G, to);
   let cost = Infinity;
@@ -108,15 +125,28 @@ export function routeLength(colliders, from, to, r = 0.28) {
   return cost;
 }
 
+// 走不到的地方（襄理室裡面）：走到離它最近、走得到的那個角
+function nearest(G, from, to) {
+  const { dist } = distances(G, from); let best = null, cost = Infinity;
+  for (let i = 0; i < G.nodes.length; i++) if (dist[i] < Infinity) { const d = len(G.nodes[i], to); if (d < cost) { cost = d; best = G.nodes[i]; } }
+  return best && cost < len(from, to) - 0.1 ? best : from;
+}
+function inRoom(colliders, p, dest) {
+  const G = build(colliders, 0.28, roomOf(p, dest));
+  let to = standable(G, dest);
+  if (!sees(G, p, to, true) && !distances(G, to).dist.some((d, i) => d < Infinity && sees(G, p, G.nodes[i]))) to = nearest(G, p, to).clone();
+  return wayAround(colliders, p, to);
+}
+
 // 玩家要去 dest 的下一個點。櫃員區（z > 0.7）和大廳之間要經過右邊的員工通道 pass。
+// 通道扣掉櫃檯和小門柱之後只剩十幾公分寬：先對準正中間才直直走過去，不要斜著切進去卡在柱子上。
 export function routeTo(colliders, pass, p, dest) {
-  const gx = (pass.minX + pass.maxX) / 2;
-  const meIn = p.z > 0.7, destIn = dest.z > 0.7;
-  if (meIn === destIn) return meIn ? dest.clone() : wayAround(colliders, p, dest.clone().setY(0)); // 大廳裡：繞過家具和紅龍
-  const inner = via(new THREE.Vector3(gx, 0, 1.05)), outer = via(new THREE.Vector3(gx, 0, -1.35));
-  const inPass = p.x > pass.minX && p.z < 0.9 && p.z > -1.1;
-  if (inPass) return meIn ? outer : inner;
-  const first = meIn ? inner : outer;
-  if (Math.hypot(p.x - first.x, p.z - first.z) < 0.25) return meIn ? outer : inner;
-  return meIn ? first : wayAround(colliders, p, first); // 從大廳走回員工通道也要繞
+  dest = dest.clone().setY(0);
+  const meIn = p.z > 0.7, destIn = dest.z > 0.7, r = 0.28;
+  let lo = pass.minX; for (const c of colliders) if (c.maxZ > pass.minZ && c.minZ < pass.maxZ && c.maxX < pass.maxX) lo = Math.max(lo, c.maxX + r);
+  const gx = (lo + pass.maxX) / 2, inner = via(new THREE.Vector3(gx, 0, 1.32)), outer = via(new THREE.Vector3(gx, 0, -1.4));
+  if (p.z > -1.1 && (p.z <= 0.7 ? p.x > pass.minX : p.z < 1.25 && p.x > lo - 0.06)) return destIn ? inner : outer; // 正在通道裡（含裡面那個口）
+  if (meIn === destIn) return inRoom(colliders, p, dest);
+  if (Math.abs(p.x - gx) < 0.06 && Math.abs(p.z) < 1.5) return meIn ? outer : inner; // 對準了
+  return via(inRoom(colliders, p, meIn ? inner : outer));
 }

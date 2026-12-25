@@ -26,7 +26,7 @@
         {"id": "a_2", "who": "npc", "text": "……幹，誰寫「微笑」的。", "how": "低頭瞪著小抄，咬牙，忘記是自己寫的", "mood": "angry", "vol": "low"}
       ],
       "choices": [
-        {"label": "您自己寫的吧", "who": "you", "say": "這字跡，跟阿凱那張一樣欸。", "how": "瞄一眼那張紙，很客氣地指出來", "tone": "snarky", "to": "hand"},
+        {"label": "字跡跟阿凱一樣", "who": "you", "say": "這字跡，跟阿凱那張一樣欸。", "how": "瞄一眼那張紙，很客氣地指出來", "tone": "snarky", "to": "hand"},
         {"label": "請問用途", "who": "you", "say": "請問，這筆錢的用途是？", "how": "標準微笑，等這一天很久了", "tone": "polite", "to": "use"}
       ],
       "silence": "stare"

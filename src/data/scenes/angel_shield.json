@@ -16,7 +16,7 @@
       "lines": [],
       "choices": [
         {"label": "名字寫錯了", "who": "you", "say": "先生，這裡的名字，寫錯了。", "how": "第六次把單子轉過去給他看", "tone": "polite", "to": "wrong"},
-        {"label": "第六次了，您請罵", "who": "you", "say": "第六次了。您請說。", "how": "站好，表情像在等紅燈", "tone": "deadpan", "to": "again"}
+        {"label": "第六次了，您請說", "who": "you", "say": "第六次了。您請說。", "how": "站好，表情像在等紅燈", "tone": "deadpan", "to": "again"}
       ],
       "silence": "stare"
     },
@@ -91,7 +91,7 @@
       ],
       "choices": [
         {"label": "那她先生點什麼", "who": "you", "say": "大姐，那她先生都點什麼？", "how": "很認真在確認客戶身分", "tone": "deadpan", "to": "busted"},
-        {"label": "大姐，您請", "who": "you", "say": "大姐，要不要您來說？", "how": "往旁邊讓半步", "tone": "polite", "to": "three"}
+        {"label": "大姐，您來說", "who": "you", "say": "大姐，要不要您來說？", "how": "往旁邊讓半步", "tone": "polite", "to": "three"}
       ],
       "silence": "busted"
     },
