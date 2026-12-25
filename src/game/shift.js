@@ -558,7 +558,7 @@ export class Shift {
   }
 
   // 蓋了章才講對錯：把單子和證件舉起來，不對的地方圈起來，寫清楚是哪裡不對
-  #tell(svc, good, text) {
+  #outcome(svc, good, text) {
     const F = this.deck.paper; this.hud.toast(`${good ? '✓' : '✗'} ${text}`, good ? 'good' : 'bad', 4600);
     if (!F || !svc.docs || !svc.fault) return;
     svc.docs.ring = true; svc.fault.kind === 'card' ? F.paintCard(svc.docs.card, true) : F.paintForm(svc.paper, true); F.hold(this, svc, { mark: true, t: 2.4 });
@@ -1071,8 +1071,8 @@ export class Shift {
     if (held === 'reject_stamp') return this.#handleRejectForm();
     if (svc?.verdict?.id === 'scam') return this.#paidScam(svc); // 正在被騙的那筆，你蓋了核准
     if (st === 'stamp' && svc.sheets > 1) { svc.sheets--; svc.again = true; this.#pop(`還有 ${svc.sheets} 張`, 'good'); return; } // 一次帶好幾張的：一張一張蓋
-    if (st === 'stamp' && svc.flaw) this.#tell(svc, false, `沒看出來：${svc.fault.wrong}。等一下會被退回來`);
-    else if (st === 'stamp' && svc.verdict) this.#tell(svc, false, `這筆不該辦：${svc.verdict.why}`);
+    if (st === 'stamp' && svc.flaw) this.#outcome(svc, false, `沒看出來：${svc.fault.wrong}。等一下會被退回來`);
+    else if (st === 'stamp' && svc.verdict) this.#outcome(svc, false, `這筆不該辦：${svc.verdict.why}`);
     if (st === 'stamp') this.#advance('蓋好了');
     else { this.s.accuracy -= 2; this.hud.toast('蓋了一個不用蓋的章', 'bad'); }
   }
@@ -1085,14 +1085,14 @@ export class Shift {
     if (svc.flaw) {
       // 真的有問題：退件，他回去重寫／回家拿證件
       this.s.flawsCaught++;
-      this.react.caught(c, svc.fault); this.peipei.saw?.(); this.#pop('✓ 看得真仔細', 'good'); this.#tell(svc, true, `退得對：${svc.fault.wrong}`);
+      this.react.caught(c, svc.fault); this.peipei.saw?.(); this.#pop('✓ 看得真仔細', 'good'); this.#outcome(svc, true, `退得對：${svc.fault.wrong}`);
       svc.flaw = null; svc.flawState = 'done'; this.#sentBack(svc);
       this.afterTimers.push({ t: 2.6, fn: () => { if (this.svc === svc) this.#endService({}); } });
       return;
     }
     // 單子沒問題卻蓋退件
     const how = this.react.rejectSpite(c), stamp = this.step === 'stamp', mark = svc.mark; if (how === 'leave') return;
-    svc.redo = stamp; this.#tell(svc, false, stamp ? '單子沒有問題，是你蓋錯了' : '單子沒有問題，是你蓋錯了。照原來的步驟辦下去就好');
+    svc.redo = stamp; this.#outcome(svc, false, stamp ? '單子沒有問題，是你蓋錯了' : '單子沒有問題，是你蓋錯了。照原來的步驟辦下去就好');
     this.afterTimers.push({ t: 1.6, fn: () => { if (this.svc !== svc || !mark) return; this.scene.remove(mark); this.dynamic = this.dynamic.filter((m) => m !== mark); this.audio.play('paper'); } }); // 他重寫了一張
   }
 
@@ -1101,7 +1101,7 @@ export class Shift {
 
   // 不能辦的退件（verdict.js）：講清楚、請他找對的人
   #decline(svc) {
-    if (svc.judged) return; svc.judged = true; this.#tell(svc, true, `擋對了：${svc.verdict.why}`);
+    if (svc.judged) return; svc.judged = true; this.#outcome(svc, true, `擋對了：${svc.verdict.why}`);
     const c = svc.customer, v = svc.verdict, who = whoIs(c), p = c.person, e = svc.event;
     this.ledger.log('declined', v.log.replace('{n}', who), { who, verdict: v.id });
     this.#applyFx({ conscience: 4, accuracy: 2 });
@@ -1132,7 +1132,7 @@ export class Shift {
     this.player.playHands('press'); this.audio.play('stamp'); this.#paidScam(svc);
   }
   #paidScam(svc) {
-    const c = svc.customer; this.#tell(svc, false, `不該讓他辦：${svc.verdict.why}`); this.#badOk(svc); c.person.setAction('idle');
+    const c = svc.customer; this.#outcome(svc, false, `不該讓他辦：${svc.verdict.why}`); this.#badOk(svc); c.person.setAction('idle');
     this.voice.say({ tier: 'B', group: 'cust_thanks', speaker: c.voice, person: c.person, name: whoIs(c), at: this.#head(c) });
     this.#endService({});
   }
