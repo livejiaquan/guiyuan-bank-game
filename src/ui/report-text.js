@@ -6,12 +6,18 @@ import { TODAY } from '../game/today.js';
 
 export const rocDate = () => TODAY.roc.replaceAll('/', '.'); // 考績章：遊戲裡的今天，不是玩家電腦上的日期
 
+// 客訴明細：同一位、同一句收成一行「×2」，最多六行
+function gripes(list) {
+  const by = new Map(); for (const q of list) { const k = `${q.who}|${q.via}|${q.text}`; if (by.has(k)) by.get(k).n++; else by.set(k, { ...q, n: 1 }); }
+  const all = [...by.values()], show = all.slice(0, all.length > 6 ? 5 : 6), left = list.length - show.reduce((a, q) => a + q.n, 0);
+  return [...show.map((q) => `${fmtClock(q.min)} ${q.who ? q.who + ' ' : ''}${q.via && q.via !== '當場' ? '（' + q.via + '）' : ''}${q.text}${q.n > 1 ? `（×${q.n}）` : ''}`), left ? `還有 ${left} 件，夾在公文裡` : ''].filter(Boolean);
+}
 // 表格：[欄位, 內容, 補充小字陣列, 是不是壞事]
 export function factRows(f) {
   const rows = [], w = f.weapons, c = f.cops;
   rows.push(['辦完', `${f.served} 位`, [], false]);
   if (f.scams) rows.push(['攔下', `${f.scams} 筆沒有被騙走`, [], false]);
-  rows.push(['客訴', f.complaints.length ? `${f.complaints.length} 件` : '沒有', f.complaints.map((q) => `${fmtClock(q.min)} ${q.who ? q.who + ' ' : ''}${q.via && q.via !== '當場' ? '（' + q.via + '）' : ''}${q.text}`), f.complaints.length > 0]);
+  rows.push(['客訴', f.complaints.length ? `${f.complaints.length} 件` : '沒有', gripes(f.complaints), f.complaints.length > 0]);
   const cash = f.cashDiff == null ? '還沒軋帳' : f.cashDiff === 0 ? '帳平' : `差 ${f.cashDiff} 元`;
   rows.push(['軋帳', cash, [f.cashDiff ? f.cashNote : '', ...f.auditNotes].filter(Boolean), f.cashLost]);
   rows.push(['協銷', `${f.perf} / 3`, [], false]);
@@ -19,7 +25,7 @@ export function factRows(f) {
   // 紅字只留給「來找你」的那幾次：陪客人防詐騙、巡簽、處理別人都不是你的錯
   rows.push(['警察', f.police ? `來了 ${f.police} 次` : '沒來', f.police || f.alarms ? [c.care ? `來幫忙攔詐騙 ${c.care} 次` : '', c.you ? `來找你 ${c.you} 次` : '', c.other ? `處理別的客人 ${c.other} 次` : '', c.patrol ? `巡簽 ${c.patrol} 次` : '', f.alarms ? `誤觸警鈴 ${f.alarms} 次` : ''].filter(Boolean) : [], c.you > 0]);
   if (w) rows.push(['防身用品', f.arrests || f.room || !w.shots ? '用過，次數以警方筆錄為準' : `用了 ${w.shots} 下`, // 被帶走過的班次，槍的計數會歸零
-    [`服務提前終止 ${w.ended} 位${f.gone.length ? `：${f.gone.slice(0, 8).join('、')}${f.gone.length > 8 ? '等' : ''}` : ''}`, `警衛代為保管 ${w.kept} 位`, w.hid ? `行員自行移置 ${w.hid} 位` : '', w.left ? `打烊時大廳還有 ${w.left} 位` : ''].filter(Boolean), w.left > 0]);
+    [w.ended && `服務提前終止 ${w.ended} 位${f.gone.length ? `：${f.gone.slice(0, 8).join('、')}${f.gone.length > 8 ? '等' : ''}` : ''}`, w.kept && `警衛代為保管 ${w.kept} 位`, w.hid ? `行員自行移置 ${w.hid} 位` : '', w.left ? `打烊時大廳還有 ${w.left} 位` : ''].filter(Boolean), w.left > 0]);
   rows.push(['便當', f.bento || f.microwave ? `吃了 ${f.bento} 口・微波 ${f.microwave} 次` : '一口都沒吃到', f.cracker ? [`蘇打餅 ${f.cracker} 片`] : [], false]);
   return rows;
 }
