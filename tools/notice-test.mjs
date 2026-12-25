@@ -82,6 +82,17 @@ async function flow() {
   check('開槍：阿龍喊大家蹲下、自己蹲、用對講機報案', r.a === 'cower' && r.b === 'phone' && r.c === 'arms_crossed' && r.said.length === 2, r);
   r = await run(async () => { const s = await T.fresh(); const N = T.N; for (let i = 0; i < 20; i++) await T.go(1); T.hold('shotgun'); T.at(0, -4); await T.go(2); const t0 = performance.now(); for (let i = 0; i < 6000; i++) N.tick(1 / 60); const on = (performance.now() - t0) / 6000; T.hold(null); await T.go(40); const t1 = performance.now(); for (let i = 0; i < 6000; i++) N.tick(1 / 60); return { on: +on.toFixed(4), off: +((performance.now() - t1) / 6000).toFixed(4), n: s.crowd.list.length }; });
   check('每格成本：拿著 <0.15 毫秒、沒拿 <0.02 毫秒', r.on < 0.15 && r.off < 0.02, r);
+  // 打烊後還拿著武器指著窗口那位、什麼都不做：他要走得掉，才軋得了帳（以前會永遠停在打烊）
+  for (const kind of ['怕', '兇', '指過一次，槍還拿著', '阿嬤']) {
+    r = await page.evaluate(async (kind) => {
+      const s = await T.fresh(); let c; if (kind === '阿嬤') { c = s.debugArch('grandma'); await T.go(0.6); T.N.clear(); } else c = await T.guest(); T.at(0, 1.05); T.aim(c.person); T.hold('pistol'); await T.go(0.6, () => T.aim(c.person));
+      const st = T.N.people.get(c.person); if (!st) return { none: true }; if (kind === '阿嬤' ? !st.soft : st.soft) return { wrong: st.soft }; if (kind !== '阿嬤') st.bold = kind === '兇'; if (kind[0] === '指') await T.go(3, () => T.aim(c.person)); const no = s.react.rage?.add; if (s.react.rage) s.react.rage.add = () => false; // 不發作的那種
+      s.minutes = 15 * 60 + 30; let t = 0, gone = null, closing = null, audit = null; const n0 = s.ledger.timeline.length, acts = new Set();
+      while (t < 170 && audit === null) { if (kind[0] === '指') { const P = window.__game.player; P.yaw = 1.4; P.pitch = -0.5; } else if (s.svc?.customer === c) T.aim(c.person); await T.go(0.5); t += 0.5; acts.add(c.person.action); if (closing === null && s.phase === 'closing') closing = t; if (gone === null && s.svc?.customer !== c) gone = t; if (s.phase === 'audit') audit = t; }
+      if (s.react.rage) s.react.rage.add = no; return { closing, gone, audit, phase: s.phase, acts: [...acts].slice(-4).join(' '), log: s.ledger.timeline.slice(n0).map((e) => e.kind).filter((k) => /left|complaint|kill/.test(k)) };
+    }, kind);
+    check(`打烊後武器一直不放（${kind}）：窗口那位走得掉，接著軋帳`, r.closing !== null && r.gone !== null && r.audit !== null, r);
+  }
   check('流程：沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();
 }
 

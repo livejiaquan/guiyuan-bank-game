@@ -20,6 +20,7 @@ const SIGHT = { whip: 5, knife: 7, pistol: 15, shotgun: 17 }; // 多遠看得到
 const GUN = { pistol: 1, shotgun: 1 };
 const FORGET = 1.7; // 這麼久沒再看到，才當作收起來了
 const CALM = [2.4, 3.6]; // 收起來之後，被指過的人手還會舉多久
+const HOLD = 20; // 打烊後你還拿著武器，窗口那位不敢動最多幾秒
 const GLANCE = 18; // 之後還會偷瞄你多久
 const PLANTS = [[8.2, -13.2], [-8.2, -2], [8.2, -2]]; // 大廳的發財樹（跟 mayhem/cleanup.js 同一份位置）
 const GUARD_HOME = V(3.3, -12.7), GUARD_YAW = -0.4;
@@ -49,7 +50,8 @@ export class Notice {
   // ---------- 給別人問的 ----------
   get hush() { return this.more.hush; } // 武器剛打中人：這幾秒不要派別的事（pacing.js 的 ask 會問）
   // 窗口這位現在不敢動（你拿著武器對著他，或剛收起來還在緩）：業務停住、耐心不扣
-  get frozen() { const c = this.s.svc?.arrived && this.s.svc.customer, st = c && this.people.get(c.person); return !!st && (st.lvl === 2 || st.shock > 0); }
+  // 打烊後不能一直停著，不然軋不了帳：長輩、弱勢過 HOLD 秒照常等，等不到就自己走（其他人是嚇跑，見 #cust）
+  get frozen() { const c = this.s.svc?.arrived && this.s.svc.customer, st = c && this.people.get(c.person); return !!st && (st.lvl === 2 && !(st.soft && st.late > HOLD) || st.shock > 0); }
   // 他還在緩的時候你跟他講話：先回一句，不往下辦。回 true 表示這裡接手
   talk(c) {
     if (!this.frozen || this.s.svc?.customer !== c) return false;
@@ -166,7 +168,9 @@ export class Notice {
     const { c, person: p } = st, s = this.s, free = this.#free(st), win = c.state === 'at_window', gun = GUN[st.kindOf];
     if (st.shock > 0 && !this.key) st.shock -= dt;
     if (c.path.length && !st.hiding) { st.act = null; if (st.lvl) p.setExpression('shocked'); } // 走路中：只有臉色變
+    if (win && s.phase === 'closing' && (st.lvl === 2 || st.shock > 0)) st.late = (st.late ?? 0) + dt;
     if (st.soft) return this.#soft(st, dt, free);
+    if (st.late > HOLD && win && !c.rage) return this.r.mayhem.weapons?.after?.scareOff(c); // 打烊了你還拿著武器不放：受不了，跑了
     if (st.lvl === 2) {
       st.look = true; if (st.t > 1) st.pointed = true; // 真的被指著超過 1 秒
       if (st.bold) {

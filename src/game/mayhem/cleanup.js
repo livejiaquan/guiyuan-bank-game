@@ -368,6 +368,7 @@ export class Aftermath {
   pending() { return this.corpses.filter((c) => (c.state === 'floor' || c.state === 'fall' || c.state === 'drag') && !c.hidden).length; }
 
   // ---------- 旁邊的人 ----------
+  scareOff(c) { this.#flee(c); } // 給 notice.js：打烊後還一直被你拿武器指著的那位
   #flee(c) {
     const s = this.s;
     if (c.dead || (!c.flee && !s.crowd.list.includes(c)) || c.state === 'leaving' || c.state === 'leaving_out') return;
