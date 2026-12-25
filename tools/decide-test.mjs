@@ -1,5 +1,5 @@
 // 不能辦的那幾種（verdict.js）在真的遊戲裡走一次：退件＝算對、算辦完一位；照樣核准＝之後有後果；沒帶證件的會拿著證件回來。
-// 三頁同時跑，大約一分鐘。node tools/decide-test.mjs [url]　ONLY=lend,frozen,noid,docs,scam,assist,again,desk,queue 只跑哪幾樣
+// 三頁同時跑，大約一分鐘。node tools/decide-test.mjs [url]　ONLY=lend,frozen,noid,docs,scam,assist,again,desk,queue,number 只跑哪幾樣
 import { chromium } from 'playwright-core';
 const url = process.argv[2] ?? 'http://127.0.0.1:5391/';
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -141,7 +141,26 @@ async function queue(page) {
   const avg = r.wait.reduce((a, b) => a + b, 0) / r.wait.length; check(`叫號到走到窗口平均 ${avg.toFixed(1)} 秒（以前 8～10 秒）`, avg <= 6.5, r.wait);
   check('前一位還沒走，下一位不會疊上來', r.near > 0.55, r.near); check('窗口的燈跟左上角的等候人數一樣', r.led, r.led);
 }
-const JOBS = { ...Object.fromEntries(Object.keys(PICK).map((k) => [k, (p) => decide(p, k)])), desk, assist, again, queue, judge, stall }, todo = (process.env.ONLY?.split(',') ?? ['queue', 'judge', 'stall', 'again', 'assist', 'desk', ...Object.keys(PICK)]);
+// 拿證件回來的人號碼還是原來那張：這張號碼整班只能是他的，不能被插隊的、換號的換走（日報、事件簿都是用號碼認人）
+async function number(page) {
+  const r = await page.evaluate(async () => {
+    const out = {};
+    const cast = async () => {
+      const s = await T.fresh(), L = [0, 1, 2, 3].map(() => s.crowd.arrive()), [old, b, x, y] = L;
+      s.crowd.remove(old); b.event = { ...b.event, back: true, type: 'same' }; b.number = old.number; for (const c of [x, y]) c.event = { ...c.event, type: 'other' }; // old 辦過、走了；b 是他又回來
+      for (const c of [b, x, y]) { c.path = []; c.onArrive = null; c.state = 'waiting'; c.label = undefined; } return { s, b, x, y, num: old.number };
+    };
+    { const { s, b, x, y, num } = await cast(), own = {}, c = s.absurd.customer({ name: 'coins' }, { title: '存款', who: '聲音很大的大叔', arch: 'uncle', amount: '30 萬元' });
+      c.path = []; c.onArrive = null; c.state = 'waiting'; for (const o of [x, y, c]) own[o.number] = 1; s.absurd.jump(c);
+      out.jump = { num, back: b.number, uncle: c.number, all: [b, x, y, c].map((o) => o.number) }; out.jump.next = s.crowd.callNext() === c; s.peipei.state = 'phone'; }
+    { const { s, b, x, y, num } = await cast(); s.crowd.wasType = 'same'; s.crowd.callNext(); out.swap = { num, back: b.number, all: [b, x, y].map((o) => o.number) }; }
+    return out;
+  }).catch((e) => ({ err: String(e.message).slice(0, 500) }));
+  if (r.err) return check('號碼跑完', false, r.err);
+  check('荒唐事件的客人插到最前面：下一個叫到他，但不會換走「拿證件回來」那位的舊號碼', r.jump.next && r.jump.back === r.jump.num && r.jump.uncle !== r.jump.num, r.jump);
+  check('連著兩位辦同一類要換號時，也不會換走那張舊號碼', r.swap.back === r.swap.num, r.swap);
+}
+const JOBS = { ...Object.fromEntries(Object.keys(PICK).map((k) => [k, (p) => decide(p, k)])), desk, assist, again, queue, judge, stall, number }, todo = (process.env.ONLY?.split(',') ?? ['queue', 'judge', 'stall', 'again', 'assist', 'desk', 'number', ...Object.keys(PICK)]);
 await Promise.all([0, 1, 2].slice(0, +(process.env.JOBS ?? 3)).map(async (i) => { const page = i ? await open() : first; while (todo.length) await JOBS[todo.shift()](page); }));
 check('沒有錯誤', !errs.length, errs.slice(0, 3));
 await browser.close(); console.log(`${ok} 過、${bad} 沒過`); process.exitCode = bad ? 1 : 0;

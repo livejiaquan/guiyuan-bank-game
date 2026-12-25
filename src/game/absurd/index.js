@@ -256,6 +256,7 @@ class Absurd {
     const q = this.s.crowd.list.filter((x) => (x.state === 'waiting' || x.state === 'entering') && x !== c && !x.abOwner).sort((a, b) => a.number - b.number);
     const other = q[0];
     if (!other || other.number > c.number) return;
+    if (other.event?.back) { c.turn = (other.turn ?? other.number) - 0.5; return; } // 拿證件回來的那位，號碼是剛剛辦過的那張：不能換給別人，只排到他前面
     [c.number, other.number] = [other.number, c.number];
   }
   // 叫號叫到他之前的那一位是誰（被插隊的人）
