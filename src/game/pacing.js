@@ -177,7 +177,7 @@ export class Pace {
   }
 
   // 警察已經在路上，或窗口這位多半會請警察來（關懷提問）：先不要開戲
-  #soon() { const s = this.s; return s.police.calls.some((c) => c.at - s.minutes < 6) || this.#caring; }
+  #soon() { const s = this.s; return s.police.calls.some((c) => c.at - s.minutes < 6) || this.#caring || !!s.react.rage?.list.some((r) => r.mode !== 'exit'); } // 有人正在悶著，隨時會拍桌：也先等一下
   get #caring() { const v = this.s.svc; return !!v?.arrived && v.event.cat === '關懷提問與阻詐'; } // 窗口這位正在被騙
 
   // ---------- 這一班演什麼 ----------
