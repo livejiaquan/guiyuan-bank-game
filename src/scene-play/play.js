@@ -245,7 +245,7 @@ export class ScenePlay {
     }
     if (this.phase === 'choose') {
       this.think += dt; this.choices.left(WAIT - this.think); this.#waiting(dt);
-      if (this.think >= WAIT) { this.choices.clear(); this.said = null; this.path.push('…'); this.#go(N.silence); }
+      if (this.think >= WAIT) { this.choices.clear(); this.said = null; this.curt = false; this.path.push('…'); this.#go(N.silence); }
     }
   }
 
@@ -259,6 +259,8 @@ export class ScenePlay {
     this.path.push(`${this.at}#${i + 1}`);
     this.choices.chosen(i);
     if (this.bored) { this.bored = 0; if (/^(tap_counter|check_watch|arms_crossed|sigh|peek)$/.test(this.p.action)) this.p.setAction('idle'); }
+    const soft = N.choices.some((x) => !/snarky|blunt/.test(x.tone ?? '')); // 有好好講的選項可以選，才算你故意的
+    this.sass ||= soft && ch.tone === 'snarky'; this.curt = soft && ch.tone === 'blunt';
     this.phase = 'you'; this.next = ch.to; this.wait = 0;
     this.#say({ id: `${this.at}_c${i + 1}`, who: 'you', text: ch.say, gloss: ch.gloss, mood: ch.tone, vol: ch.vol ?? 'normal', cam: 'hold' });
     return true;
@@ -308,7 +310,7 @@ export class ScenePlay {
     // 戲演完他還是好人，跟日常的好人同一套（game/daily.js）：第一次丟他，他替你找理由；第二次難過、走人。戲裡已經被你弄到過就算一次
     if (this.warm && c.event && !c.staff) { c.event = { ...c.event, kind: c.event.kind ?? 'guest' }; if (s.svc?.customer === c) s.svc.event = c.event; if (this.struck) c.wronged = Math.max(c.wronged ?? 0, 1); }
     this.#close(out); this.#resume();
-    if (this.war) s.react.rage.war(c, this.name);
+    if (this.war) s.react.rage.war(c, this.name, { rude: !!(this.struck || this.sass || this.curt) }); // 打過他、嗆過他，或是直說的那句引爆他：你先惹的
     if (this.home2) { const p = this.p, A = this.acts; c.state = 'visitor'; c.goTo(way(s, c.pos, s.branch.anchors.custSpot), () => { A.wall(p); c.face(0); if (s.svc?.customer === c) c.state = 'at_window'; }); }
   }
 
