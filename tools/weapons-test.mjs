@@ -25,7 +25,9 @@ const HELPERS = () => {
     alive() { return g.state() === 'play' && s.phase !== 'ended'; },
     // 窗口來一位指定的客人，站好
     // 指定了稱呼、來的卻不是他（有 14% 會改派成外送員，他本來就打得到）：請走換一位
-    cust(arch = 'uncle', o = { fragile: false }) { let c; for (let i = 0; i < 12; i++) { c = this.arrive(arch, o); if (!o.who || !c || c.event.who === o.who) break; } return c; },
+    // 要弱勢的：事件寫「快哭出來」、開口卻很衝的，遊戲會把他的臉色改成不耐煩（mood.js 的 tune，都是辦繼承的），他就不是要保護的人，換下一位。站在這裡的人該保護卻沒保護到：不換，留給下面的檢查抓
+    must(c) { const e = c.event ?? {}, L = c.person._look ?? {}; return !!e.protected || /grandma|scam_victim/.test(e.arch ?? '') || /眼眶|快哭/.test(e.emo ?? '') || /阿嬤|阿公|阿伯|老師|抱小孩|移工/.test(`${e.who ?? ''}${c.label ?? ''}`) || L.feature === 'elder' || L.build === 'elder'; },
+    cust(arch = 'uncle', o = { fragile: false }) { let c; for (let i = 0; i < 12; i++) { c = this.arrive(arch, o); if ((!o.who || !c || c.event.who === o.who) && !(o.fragile && c && !this.must(c))) break; } return c; },
     arrive(arch, o) { const old = s.svc?.customer; if (old) { s.react.k.endService({}); old.pos.set(0, 0, -11.8); } /* 上一位先離開窗口，不然兩個人疊在同一個位置，會打到前面那位 */ s.debugArch(arch, { who: o.fragile === false ? { uncle: '開計程車的大哥', office: '房仲業務' }[arch] : null, ...o }); g.advance(7); // uncle、office 裡有退休阿伯、退休老師（打不死），一般客人要指定
       const c = s.svc?.customer; if (!c) throw new Error(`窗口叫不到人：${JSON.stringify({ 階段: s.phase, 員警: s.police.job?.type ?? null, 追捕: !!s.police.chasing, 保釋: !!s.bail, 對手戲: !!s.sceneplay, 來過的員警: A.cops.state })}`);
       for (let i = 0; i < 20 && c && (s.react.mayhem.bodies.busy(c.person) || this.head(c).y < 1.4); i++) g.advance(0.5); /* 剛被旁邊倒下的人撞倒：等他站起來；趴在檯面上簽東西：身體被檯面擋住，等他直起來 */ P.pos.set(0, 0, 1.05); return c; },
@@ -283,6 +285,14 @@ if (want('catch')) for (const [w, vp] of [['桌機', { width: 1366, height: 768 
         out.reach[`${id} 抽屜${open ? '開' : '關'}`] = [s.hover?.id, ...[[0.5, 0.5], [0.3, 0.5], [0.7, 0.5]].map(([x, y]) => pick(at(x, y)))];
       }
     }
+    // 襄理被叫出來，站在你右手邊（他每次都站這裡）：看得到的抽屜和鈴照樣點得到，他身體真的擋住的點不算
+    { const B = s.boss.group, home = B.position.clone(), n = out.beside = { 看得到: 0, 點到: 0, 錯: [] }, R = new s.ray.constructor(); W.debug('equip', null);
+      const put = () => { s.bossWalker.path = []; B.position.set(0.95, 0, 0.95); B.rotation.y = Math.PI; B.updateMatrixWorld(true); };
+      for (const act of ['arms_crossed', 'idle', 'hands_hips']) for (const id of ['boss_bell', 'wp:drawer']) { s.boss.setAction(act); let m = null; s.scene.traverse((o) => { if (!m && o.isMesh && o.userData.interact?.id === id) m = o; }); const b = m.geometry.boundingBox;
+        for (const kx of [0.2, 0.35, 0.5, 0.65, 0.8]) { P.pos.set(0, 0, 1.05); const q = new V(b.min.x + (b.max.x - b.min.x) * kx, (b.min.y + b.max.y) / 2, id === 'boss_bell' ? 0 : b.max.z).applyMatrix4(m.matrixWorld); P.mine(); for (let i = 0; i < 4; i++) { put(); T.look(q); g.advance(0.05); } put(); s.camera.updateMatrixWorld();
+          R.setFromCamera({ x: 0, y: 0 }, s.camera); R.far = 3; const body = R.intersectObject(B, true).find((h) => !h.object.isSprite), it = R.intersectObject(m, true)[0]; if (!it || (body && body.distance < it.distance)) continue; // 準星沒正對到、或他真的擋住
+          n.看得到++; const got = [s.hover?.id ?? '空', pick(q)]; if (got.every((x) => x === id)) n.點到++; else n.錯.push(`${act} ${id} ${kx}→${got.join('/')}`); } }
+      B.position.copy(home); s.boss.setAction('idle'); s.bossState = 'office'; }
     delete s.lastTap;
     return out;
   });
@@ -291,6 +301,7 @@ if (want('catch')) for (const [w, vp] of [['桌機', { width: 1366, height: 768 
   check('拿著槍照樣被丟回來的東西打中', r.armed && r.armedHit, r.armedWhy);
   check('拿著沒收武器的老師、倒下的人不接東西', /^(弱勢長輩|倒下了)/.test(r.keeper) /* 會沒收的老師現在都是受保護的，先被這條擋下 */ && /^倒下了/.test(r.corpse), `${r.keeper}／${r.corpse}`);
   check('鈴和抽屜互不擋到（準星一次、點擊三處，抽屜開關各一輪）', Object.entries(r.reach).every(([k, v]) => v.every((id) => k.startsWith(id + ' '))), JSON.stringify(r.reach));
+  check('襄理站在你右手邊：看得到的抽屜和鈴照樣點得到', r.beside.看得到 >= 12 && r.beside.點到 === r.beside.看得到, JSON.stringify(r.beside));
   await page.context().close();
 })());
 
@@ -360,12 +371,12 @@ if (want('police')) jobs.push((async () => {
 const PACE = ([mode, cap]) => {
   const { g, s, P, W, A } = T, tidy = mode === 'tidy', rude = mode === 'rude';
   const order = ['pistol', 'shotgun', 'knife', 'pistol', 'whip', 'shotgun'];
-  let t = 0, i = 0, fired = 0, maxFloor = 0, stuck = 0; const first = {};
+  let t = 0, i = 0, fired = 0, maxFloor = 0, stuck = 0, seen = 0; const first = {}, cops = [];
   // 被阿嬤沒收就停手（空手按下去會變成丟東西）
   const press = (c, weapon) => { for (let n = 0; n < 3 && W.cur && !c.dead && s.crowd.list.includes(c); n++) { T.fireAt(weapon === 'pistol' ? T.head(c) : T.chest(c)); fired++; g.advance(0.35); t += 0.35; if (weapon === 'whip') break; } };
   while (T.alive() && s.phase === 'shift' && t < cap) {
     const k = A.cops, cop = s.police.present || k.state === 'onsite', kept = !!s.bail || (A.keeper === '警衛阿龍' && W.lockT > 0); // kept：保釋回來，武器還在警衛那邊
-    const hush = (tidy && k.state === 'coming' && k.eta - A.clock < 45) || (cop && !rude) || kept;
+    const hush = (tidy && (A.pending() > 0 || k.state === 'coming' && k.eta - A.clock < 45)) /* 會收屍的人：警衛還沒收完就不再打下一位 */ || (cop && !rude) || kept;
     if (!hush) {
       const w = s.svc?.arrived ? s.svc.customer : null;
       const L = T.targets().filter((c) => c.state === 'waiting');
@@ -380,10 +391,11 @@ const PACE = ([mode, cap]) => {
     g.advance(3, 1 / 20); t += 3;
     maxFloor = Math.max(maxFloor, A.visible());
     for (const e of s.ledger.timeline) if (first[e.kind] === undefined) first[e.kind] = Math.round(t);
+    for (; seen < s.ledger.timeline.length; seen++) { const e = s.ledger.timeline[seen]; if (/police|wp_report|wp_confiscate/.test(e.kind)) cops.push(`${Math.round(t)} 秒 ${e.kind}:${e.text}`); }
   }
   for (let n = 0; n < 24 && s.police.chase?.locked && !s.police.chase.locked.out; n++) g.advance(0.5, 1 / 20); // 打烊那一刻還關在會議室：等他放人（8 秒）再算
   return { t: Math.round(t), fired, maxFloor, phase: s.phase, minutes: +s.minutes.toFixed(1), count: { ...A.count }, boss: s.bossLevel, police: s.police.level, served: s.s.served, first, kinds: T.kinds(), jobs: (A.jobLog ?? []).map((j) => j.sec),
-    cops: s.ledger.timeline.filter((e) => /police|wp_report/.test(e.kind)).map((e) => `${e.kind}:${e.text}`) };
+    cops };
 };
 const paceRows = [];
 async function pace(label, mode, { chill = false, cap = 640 } = {}) {
@@ -418,7 +430,7 @@ if (paceRows.length) {
     check('不收屍的都是被員警帶走', dirty.every((r) => r.end === 'arrested'), dirty.map((r) => r.end ?? r.phase).join('、'));
   }
   if (tidy) {
-    check('一般模式會收屍：撐到打烊', closed(tidy), `到 ${tidy.t} 秒、${tidy.phase}，倒 ${tidy.count.ended}、保管 ${tidy.count.kept}，員警來 ${tidy.kinds.police_visit ?? 0} 次`);
+    check('一般模式會收屍：撐到打烊', closed(tidy), `到 ${tidy.t} 秒、${tidy.phase}，倒 ${tidy.count.ended}、保管 ${tidy.count.kept}，員警來 ${tidy.kinds.police_visit ?? 0} 次${closed(tidy) ? '' : `；員警紀錄：${tidy.cops.join('｜')}`}`);
     if (tidy.jobs.length) notes.push(`會收屍那一局警衛跑了 ${tidy.jobs.length} 趟，每趟 ${Math.min(...tidy.jobs)}～${Math.max(...tidy.jobs)} 秒，地上最多同時 ${tidy.maxFloor} 位`);
   }
   if (rude) { check('在員警面前照開：被帶走', rude.end === 'arrested', `${rude.t} 秒，${rude.cops.at(-1)}`); notes.push(`警察在場照開槍：${rude.t} 秒被帶走（例行巡簽大約 120 秒就會來，這是「當面開槍直接帶走」造成的，不算在不收屍的平均裡）`); }
