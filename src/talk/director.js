@@ -67,6 +67,7 @@ export class Director {
     o.state = 'wait'; o.wait = 0; o.seq = this.seq++;
     if (s.police?.chasing && (role === 'call' || role === 'boss' && !o.chase)) { o.state = 'dropped'; return o; } // 追捕中：不叫號，襄理不講業績
     if (s.pace?.hush(o)) { o.state = 'dropped'; return o; } // 有大事在演：閒聊先收聲
+    if (s.audio?.hush && !o.scene && !o.cust && role === 'crowd' && this.now - this.acted > 8) { o.state = 'dropped'; return o; } // 感人的段落（habits.js）：大廳連吵架的都先閉嘴。你剛動手的那幾秒例外
     if (!firstWords(s, o) || !gate(s, o)) { o.state = 'dropped'; return o; } // 剛翻臉的人：第一句要對得上他在氣什麼；跟現在的心情相反的不講（mood.js）
     const dup = o.first && this.q.find((x) => x.first === o.first && x.person === o.person);
     if (dup) { o.state = 'dropped'; if (o.cut && !dup.cut) { dup.hurry = true; this.#pump(); } return o; } // 已經在排隊就不要重排；這次比較急（又被丟一下）就讓排著的那句先講
