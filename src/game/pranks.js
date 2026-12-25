@@ -223,7 +223,8 @@ export class Pranks {
 
   // ---------- 碎紙機（垃圾桶旁邊） ----------
   #shredder() {
-    const s = this.s, g = this.shredBox = new THREE.Group(), std = (color, roughness = 0.5) => new THREE.MeshStandardMaterial({ color, roughness });
+    const s = this.s, old = s.branch.interact.find((o) => o.userData.interact?.id === 'shredder'); if (old) { this.shredBox = old; old.position.x = 1.98; return; } // 分行整場只有一間：再上一班用原來那台
+    const g = this.shredBox = new THREE.Group(), std = (color, roughness = 0.5) => new THREE.MeshStandardMaterial({ color, roughness });
     const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
     add(new THREE.BoxGeometry(0.34, 0.46, 0.26), std(0x3a4046), 0, 0.23, 0); add(new THREE.BoxGeometry(0.37, 0.13, 0.29), std(0x1d2125, 0.35), 0, 0.525, 0); add(new THREE.BoxGeometry(0.25, 0.012, 0.022), std(0x050505), 0, 0.592, 0);
     add(new THREE.BoxGeometry(0.2, 0.24, 0.01), std(0xc9d6d2, 0.3), 0, 0.24, -0.131); add(new THREE.CylinderGeometry(0.008, 0.008, 0.006, 10), new THREE.MeshBasicMaterial({ color: 0x35d07f }), 0.13, 0.593, -0.09);
