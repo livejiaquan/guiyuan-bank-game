@@ -1753,7 +1753,11 @@ export class Shift {
     if (!er && !this.#outside()) { const lg = this.lunch.goal(svc); if (lg) ({ goal, icon, kind, mark, tgt } = lg); } // 午餐流程的指路（WP-C）
     if (this.phase === 'closing' && !svc) { goal = '鐵門拉下了，等抓帳…'; icon = '🔒'; kind = 'wait'; mark = null; }
     { const rg = !this.police.chasing && this.react.rage?.goal(); if (rg) ({ goal, icon, kind, mark, tgt } = rg); if (this.react.greet?.on) { mark = null; if (!rg) { goal = '跟他打個招呼，或直接開始辦'; icon = '💬'; kind = 'wait'; } } } // 有人衝進來了（rage.js）
-    if (tgt && this.isTouch && svc?.arrived && mark) tgt.face = this.#head(svc.customer);
+    this.both = false; // 他的臉和要點的東西，一個畫面看得到
+    if (tgt && this.isTouch && svc?.arrived && mark) {
+      tgt.face = this.#head(svc.customer);
+      if (mark === step && tgt.pos === desk && st !== 'ask' && st !== 'give') { tgt.frame = this.eyes.frame(mark, tgt.face, `${svc.customer.number}:${st}:${held ?? ''}:${svc.fake ?? ''}:${svc.flawState ?? ''}`); this.both = !!tgt.frame; }
+    }
     let wg = this.react.mayhem.goal?.(); const side = wg?.corner ? wg : null; if (side) wg = null; // 警察快到了、還有幾具：放旁邊的小條，便利貼永遠留給下一步（mayhem/cleanup.js）
     this.hud.aside(side && `${side.goal}${side.onTap ? (this.isTouch ? '，點這裡叫警衛' : '（按 G 叫警衛）') : ''}`, side?.onTap);
     if (wg) ({ goal, icon, kind } = wg); // 警察在追你（chase.js）
@@ -1762,7 +1766,7 @@ export class Shift {
     p.autoTarget = tgt;
     this.want = mark && mark === step ? (want ? idOf(want) : 'customer') : null;
     // 自動走到了就停（免得一直鎖住視角）
-    if (tgt && p.guideT > 1 && !er?.walkUse && !tgt.pos.via && Math.hypot(p.pos.x - tgt.pos.x, p.pos.z - tgt.pos.z) < 0.25) p.guideT = 0.4; // 繞路的中途點（via）不算到
+    if (tgt && p.guideT > 1 && !er?.walkUse && !tgt.pos.via && Math.hypot(p.pos.x - tgt.pos.x, p.pos.z - tgt.pos.z) < 0.25) p.guideT = tgt.frame ? 0.9 : 0.4; // 繞路的中途點（via）不算到；frame：臉和東西都在邊邊，0.4 秒轉不到底會差一點點
     // 外場任務／回櫃檯：點提示條就自動走過去（手機不用自己找路）
     let onTap = null;
     if (er && (!svc || this.#outside())) onTap = () => { er.walkUse = true; p.guide(30); };
@@ -1773,8 +1777,8 @@ export class Shift {
     this.hud.goal(goal, icon, kind, onTap);
     // 換到新的一步：手機自動把視線轉過去（玩家不用自己找）
     if (er?.walkUse && this.camera.position.distanceTo(er.spot.clone().setY(1.6)) < 2.3) { er.walkUse = false; this.player.guideT = 0; this.#doErrand(); }
-    const key = `${er?.def.id ?? ''}:${svc?.customer.number ?? '-'}:${st ?? (svc ? 'walk' : 'idle')}:${held ?? ''}:${svc?.fake ?? ''}:${svc?.flawState ?? ''}`;
-    const hearing = this.#hearing(dt);
+    const key = `${er?.def.id ?? ''}:${svc?.customer.number ?? '-'}:${st ?? (svc ? 'walk' : 'idle')}:${held ?? ''}:${svc?.fake ?? ''}:${svc?.flawState ?? ''}:${svc && this.police.helping?.(svc) || ''}`; // 報案之後也算換一步：鏡頭從電話回到他臉上
+    const hearing = this.#hearing(dt, key);
     if (this.introT > 0) this.introT -= dt;
     else if (key !== this.lastGoalKey && !hearing && !(this.away && svc) && !this.eyes.busy && !this.react.greet?.on) { // 正在看人、他話還沒講完：等看完、聽完再帶去下一步
       this.lastGoalKey = key; this.stepIdle = 0;
@@ -1785,11 +1789,13 @@ export class Shift {
     this.#mark(mark, this.s.served < 1 || this.stepIdle > 6);
   }
 
-  // 手機：窗口這位正在講話，鏡頭不要自己轉去看東西（最多等 9 秒，一直講個不停的不等）
-  #hearing(dt = 0) {
-    const c = this.svc?.customer, on = this.isTouch && !!c && this.director.cur?.person === c.person;
+  // 手機：窗口這位正在講話，要點的東西又離他的臉太遠（點鈔機、電話）：先看他把這一句講完再轉，接著講的不等
+  #hearing(dt, key) {
+    const c = this.svc?.customer, cur = this.director.cur, on = this.isTouch && !!c && cur?.person === c.person && !this.both;
+    if (key !== this.hearKey) { this.hearKey = key; this.hearLine = null; this.hearT = 0; }
     this.hearT = on ? (this.hearT ?? 0) + dt : 0;
-    if (!on || this.hearT > 9) return false;
+    if (on) this.hearLine ??= cur;
+    if (!on || this.hearT > 6 || cur !== this.hearLine) return false;
     const p = this.player; if (p.guideT > 0 && p.guideT < 5) { p.guideT = 0; this.lastGoalKey = null; } // 轉到一半他開口了：先停，講完再帶
     return true;
   }

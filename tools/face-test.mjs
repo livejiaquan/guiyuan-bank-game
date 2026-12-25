@@ -1,8 +1,9 @@
 // 叫號後臉在畫面裡、選項等你選：真的用手指按「叫號」、用鍵盤按 1、用手指點選項。
 //   phone／pc：從各種角度叫號，選項出現那一刻客人的臉在畫面裡、沒被螢幕和別人擋住、沒被按鍵和便利貼蓋住；鏡頭不會甩；自己在轉的時候不搶；
 //              人不在位子上時不帶鏡頭、也不開演；道謝的時候看得到臉；不會低頭去看叫號機。
+//   look：他講話的時候，下一個要點的東西（證件、鍵盤、印章、單據、退件章）跟他的臉一起在畫面裡；三種直式、一種橫式。
 //   say：選項等 20 秒以上、最後 5 秒看得出來、從頭到尾不透明；點哪一句講哪一句；從選項上滑過去是轉視角；武器鈕不蓋到選項；等的時候時鐘照走、不插別的事。
-// node tools/face-test.mjs [vite 網址] [--only=phone,land,pc,say] [--shot=資料夾]
+// node tools/face-test.mjs [vite 網址] [--only=look,phone,land,pc,say] [--shot=資料夾]
 import { chromium } from 'playwright-core';
 const base = process.argv[2]?.startsWith('http') ? process.argv[2] : 'http://127.0.0.1:5461/', arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const only = arg('only')?.split(','), shot = arg('shot'), t0 = Date.now();
@@ -68,10 +69,6 @@ async function phone(W = PHONE, L = '手機') {
   const y0 = await ev(() => window.__game.player.yaw), a = await ev(() => { const r = T.arrive(); return { ...r, yaw: window.__game.player.yaw }; });
   await t.touch('touchEnd'); check('手機：他走過來的時候我自己在轉視角，鏡頭不搶', a.ok && Math.abs(a.yaw - y0) < 0.01, `${y0.toFixed(2)} → ${a.yaw.toFixed(2)}`);
   const f2 = await ev(() => { T.go(2.4); return T.face(); }); check('　放手之後才帶過去', good(f2), tell(f2));
-  // 他講到一半，換步驟也不要轉去看東西；講完才帶
-  const hear = await ev(() => { const g = window.__game, s = g.shift, P = g.player; T.clear(); T.go(0.3); T.look(0, 1.05, 0, -0.1); s.debugCall({ safe: true }); s.react.greet.end(); s.svc.steps = ['id', 'computer', 'give']; s.svc.stepIndex = 0; s.director.clear?.(); T.go(6, () => !s.director.cur); T.look(0, 1.05, 0, -0.1); s.lastGoalKey = null;
-    s.voice.say({ name: '客人', text: '阿嬤今天帶了自己種的東西來給你，你一定要收下喔。', person: s.svc.customer.person, tier: 'A' }); T.go(1, () => s.director.cur?.person === s.svc.customer.person); const y = P.yaw, p = P.pitch; s.svc.stepIndex = 1; let on = 0, see = 0, all = 0; T.go(9, () => { if (s.director.cur?.person !== s.svc.customer.person) return true; on += 0.05; all++; if (T.face().in) see++; }); const a = see / all; T.go(3); return { on: +on.toFixed(1), a, b: T.deg(Math.hypot(P.yaw - y, P.pitch - p)) }; });
-  check('手機：客人講話的時候鏡頭不轉去看東西，講完才帶', hear.on > 1 && hear.a > 0.97 && hear.b > 8, `講了 ${hear.on} 秒，臉在畫面裡 ${Math.round(hear.a * 100)}%；講完才轉 ${hear.b} 度`);
   // 辦完：道謝看得到臉，之後不會低頭看叫號機
   const bye = await ev(() => {
     const g = window.__game, s = g.shift, P = g.player; T.clear(); T.go(0.3); T.look(0, 1.05, 0, -0.1); s.debugCall({ safe: true }); s.react.greet.end(); s.svc.steps = ['id', 'give']; s.svc.stepIndex = 1; T.go(3);
@@ -101,12 +98,12 @@ async function phone(W = PHONE, L = '手機') {
 async function scenes(t, label, starts) {
   const { ev } = t;
   for (const [id, x, yaw] of starts) {
-    const r = await ev(async ({ id, x, yaw }) => {
+    let r, busy = ''; for (let k = 0; k < 4; k++) { r = await ev(async ({ id, x, yaw }) => {
       const g = window.__game, s = g.shift; s.sceneplay?.abort(); T.clear(); T.go(0.5); s.nextArrival = 99; T.look(x, 1.05, yaw, -0.1); let out = null; s.playScene(id).then((o) => { out = o; });
       for (let i = 0; i < 600 && !s.sceneplay && out === null; i++) await new Promise((r) => setTimeout(r, 10));
-      let k = 0; const ok = T.go(60, () => T.says().length > 0 || out !== null); return { ok, out, f: s.sceneplay && T.says().length ? T.face(s.sceneplay.p) : null };
-    }, { id, x, yaw });
-    check(`${label}：對手戲 ${id}（${x ? '站歪了' : '站在位子上'}）選項出現時看得到臉`, !!r.f && good(r.f), r.f ? tell(r.f) : JSON.stringify(r)); await snap(t, `scene-${label}-${id}`);
+      let k = 0; const ok = T.go(60, () => T.says().length > 0 || out !== null); return { ok, out, f: s.sceneplay && T.says().length ? T.face(s.sceneplay.p) : null, why: out === 'busy' ? `正在演 ${s.sceneplay && !s.sceneplay.over ? s.sceneplay.def?.id : '沒有'}、襄理 ${s.bossState}` : '' };
+    }, { id, x, yaw }); if (r.out !== 'busy') break; busy += `（${r.why}，5 秒後再叫）`; await ev(() => T.go(5)); } // 跟節奏總管一樣：演不了就等 5 秒再叫，最多 4 次
+    check(`${label}：對手戲 ${id}（${x ? '站歪了' : '站在位子上'}）選項出現時看得到臉`, !!r.f && good(r.f), (r.f ? tell(r.f) : JSON.stringify(r)) + busy); await snap(t, `scene-${label}-${id}`);
   }
   // 人不在位子上：先不演、鏡頭不動
   const w = await ev(async () => { const g = window.__game, s = g.shift, P = g.player; s.sceneplay?.abort(); T.clear(); T.go(0.5); s.nextArrival = 99; T.look(-2.3, 1.05, 0.4, -0.1); const out = await s.playScene('know_who_i_am'); T.go(3); return { out, yaw: P.yaw }; });
@@ -164,7 +161,30 @@ async function say() {
   await scenes(t, '手機', [['yu_3', 0, 0.6], ['know_who_i_am', 0.9, 0]]);
   await t.ctx.close();
 }
-const parts = { phone, land: () => phone({ ...PHONE, viewport: { width: 844, height: 390 } }, '手機橫式'), pc, say };
+// 手機：他一邊講話，下一個要點的東西就要跟他的臉一起在畫面裡；裝不下的（電話、長手機的點鈔機、矮手機的抽屜）先看他把這一句講完，1 秒內帶到
+async function look(W, H, items = ['證件', '鍵盤', '印章', '單據', '退件章', '點鈔機', '電話', '抽屜']) {
+  const t = await open({ ...PHONE, viewport: { width: W, height: H } }), { ev } = t, ALL = { 證件: ['id'], 鍵盤: ['computer'], 印章: ['stamp'], 單據: ['stamp', 'stamp'], 退件章: ['id', null, true], 點鈔機: ['count'], 電話: ['phone'], 抽屜: ['drawer'] };
+  await ev(() => { T.clear(); T.go(0.3); T.look(0, 1.05, 0, -0.1); const c = window.__game.shift.debugCall({ safe: true }); window.__game.shift.react.greet.end(); T.go(4); return !!c; });
+  const LINES = ['我跟你說，我今天一早就出門了，公車等了好久。', '這個天氣喔，早上還要穿外套，中午又熱得要命。', '我女兒叫我用手機辦，我哪裡會用那個東西啊。', '隔壁那間麵店今天沒有開，我本來想去吃的。', '你們這裡冷氣開好強，我下次要多帶一件衣服。', '我等一下還要去市場買菜，晚上孫子要回來吃飯。', '上次幫我辦的那個小姐，今天是不是沒有來上班？', '我這個包包是在夜市買的，才三百九，很好用。'];
+  for (const [k, name] of items.entries()) {
+    const r = await ev(([line0, step, held, flaw]) => {
+      const g = window.__game, s = g.shift, P = g.player, v = s.svc, p = v.customer.person, on = () => !!s.markScreen?.onScreen, V = P.pos.constructor, fin = () => { const q = p.getHeadPosition(new V()).project(g.camera); return q.z < 1 && Math.abs(q.x) < 0.9 && q.y < 0.72 && q.y > -0.45; }, cur = () => s.director.cur?.person === p; v.customer.patience = v.patience = 1;
+      v.steps = ['ask', step, 'give']; v.stepIndex = 0; v.flaw = null; v.flawState = 'none'; if (!held && s.held) { P.onAction('use'); s.held = null; P.setHeld(null); } s.eyes.zoom = null; s.director.clear?.(); T.go(6, () => !s.director.cur); T.go(1);
+      P.guideT = P.gazeT = 0; P.yaw = 0; P.pitch = -0.2; if (held) { v.stepIndex = 1; T.go(1.5); const m = s.markScreen; P.onTap((m.x / innerWidth) * 2 - 1, 1 - (m.y / innerHeight) * 2, m.x, m.y); P.onAction('useRelease'); T.go(0.2); }
+      v.stepIndex = 0; T.go(0.2); s.voice.say({ name: '客人', text: line0, person: p, tier: 'A' }); const said = T.go(4, cur), line = s.director.cur, y0 = P.yaw, p0 = P.pitch; v.stepIndex = 1; if (flaw) { v.flaw = 'form'; v.flawState = 'shown'; }
+      let talk = 0, face = 0, both = 0, t = 0, late = 0, first = null, turn = 0; const o = {};
+      T.go(9, () => { if (s.director.cur !== line) return true; t += 0.05; talk++; const f = fin(); if (f) face++; if (on()) { first ??= t; if (f) both++; } if (t > 1 && !(on() && f)) late++; turn = Math.max(turn, Math.hypot(P.yaw - y0, P.pitch - p0)); });
+      const fit = s.both; let after = 0; const seen = T.go(3, () => { if (on()) return true; after += 0.05; return false; }); T.go(1.5);
+      return { said, fit, talk: +(talk * 0.05).toFixed(1), face: +(face / talk).toFixed(2), first, late, turn: T.deg(turn), after: seen ? +after.toFixed(2) : null, stay: on(), f: T.face(p), m: s.markScreen, held: s.held?.kind ?? null, note: document.getElementById('goalText').textContent };
+    }, [LINES[k], ...ALL[name]]);
+    const L = `${W}×${H}：${name}`, at = r.m ? `東西在 (${Math.round(r.m.x)}, ${Math.round(r.m.y)})` : '沒有目標';
+    if (r.fit) check(`${L}，他一邊講，1 秒內臉和東西都在畫面裡`, r.said && r.talk > 1.2 && r.face > 0.97 && r.first !== null && r.first <= 1 && !r.late && r.stay && r.f.in, `${r.said ? '' : '他沒開口；'}講了 ${r.talk} 秒，第 ${r.first?.toFixed(2)} 秒看得到；${at}，${tell(r.f)}；「${r.note}」`);
+    else check(`${L}離他太遠，講話時看臉、這句講完 1 秒內帶到`, (/點鈔機|電話/.test(name) || name === '抽屜' && H < 700) && r.said && r.talk > 1.2 && r.face > 0.97 && r.turn < 8 && r.after !== null && r.after <= 1 && r.stay, `${r.said ? '' : '他沒開口；'}講了 ${r.talk} 秒，臉在畫面裡 ${Math.round(r.face * 100)}%；講完 ${r.after} 秒看得到；${at}；「${r.note}」`);
+  }
+  await t.ctx.close();
+}
+const looks = async () => { await Promise.all([look(390, 844), look(360, 640), look(412, 915)]); await look(844, 390, ['證件', '鍵盤', '印章', '單據']); };
+const parts = { look: looks, phone, land: () => phone({ ...PHONE, viewport: { width: 844, height: 390 } }, '手機橫式'), pc, say };
 await Promise.all(Object.entries(parts).filter(([k]) => !only || only.includes(k)).map(async ([k, f]) => { try { await f(); } catch (e) { check(`${k} 這組跑到一半壞了`, false, e.message.slice(0, 500)); } }));
 console.log(`${n - bad}/${n} 通過，${Math.round((Date.now() - t0) / 1000)} 秒${errors.length ? '；錯誤：' + [...new Set(errors)].join('｜') : ''}`);
 await browser.close(); process.exit(bad || errors.length ? 1 : 0);

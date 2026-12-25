@@ -1,9 +1,9 @@
 // 純觸控試玩：模擬 iPhone（沒有鍵盤滑鼠），只用手指：點畫面上的東西、拖曳轉頭、搖桿、點上方提示條、丟東西鈕。
 // 注意：引擎是 Chromium 模擬 iPhone 尺寸與觸控，不是真的 Safari。
-// node tools/touchtest.mjs [url] [outDir]
+// node tools/touchtest.mjs [url] [outDir] [--seed=1] [--only=serve]　seed：抽到哪些客人和事情固定下來，前後兩版的數字才能比；only=serve：只辦客人，不測外場、丟東西、結局
 import { chromium } from 'playwright-core';
 const base = process.argv[2] ?? 'http://localhost:5173/';
-const out = process.argv[3];
+const out = process.argv[3]?.startsWith('--') ? undefined : process.argv[3], arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d, seed = +arg('seed', 1), serveOnly = arg('only') === 'serve';
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await browser.newContext({
   viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
@@ -11,6 +11,7 @@ const ctx = await browser.newContext({
 });
 const page = await ctx.newPage();
 const cdp = await ctx.newCDPSession(page);
+await page.addInitScript((n) => { let a = n * 7919; Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, seed);
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -53,8 +54,9 @@ s = await state();
 check('左下搖桿可以走路（往後退）', Math.hypot(s.pos[0] - p0[0], s.pos[2] - p0[2]) > 0.2, `${p0} → ${s.pos}`);
 // 只靠「點發光的東西」辦完客人：讀遊戲標出來的目標位置，直接用手指點下去
 let served0 = s.served, taps = 0, missed = 0;
-const goalLog = [], hits = []; // hits：每一步點了幾下、點完變怎樣（卡住時才看得出卡在哪）
-for (let i = 0; i < 220; i++) {
+const goalLog = [], hits = [], away = {}; let walk = 0, read = 0, hear = 0; // away：畫面外的那幾次是為了什麼。走路（微波便當、外場、走回座位）、拉近給你看電腦螢幕、東西跟臉裝不進同一個畫面（點鈔機、電話）先等他講完這一句，都另外算，不是「要自己找」；等一句最多多久由 face-test 量
+// hits：每一步點了幾下、點完變怎樣（卡住時才看得出卡在哪）
+for (let i = 0; i < 400; i++) { // 請派出所來的那種要等警察，會久一點
   s = await state();
   if (s.phase !== 'shift') break;
   if (s.served >= served0 + 2) break;
@@ -63,15 +65,21 @@ for (let i = 0; i < 220; i++) {
   if (g.m?.onScreen) {
     await touch('touchStart', [[g.m.x, g.m.y]]); await wait(70); await touch('touchEnd', []); taps++;
     const q = await page.evaluate(() => { const s = window.__game.shift; return `手上 ${s.held?.kind ?? s.hand?.weapon ?? '空'}、準星 ${s.hover?.id ?? '空'}、${s.sceneplay ? '對手戲中' : s.react.greet?.on ? '打招呼中' : s.react.rage?.hot ? '有人在鬧' : '平常'}、鏡頭 ${window.__game.player.pitch.toFixed(2)}`; }); const h = hits[hits.length - 1]; if (h?.goal === g.goal) { h.n++; h.last = q; } else hits.push({ goal: g.goal, n: 1, at: `${g.m.x.toFixed(0)},${g.m.y.toFixed(0)}`, last: q });
-  } else if (g.m) { missed++; if (await page.evaluate(() => document.getElementById('goal').classList.contains('tap'))) await tap(...(await center('#goal'))); }
+  } else if (g.m) {
+    const why = await page.evaluate(() => { const s = window.__game.shift, P = window.__game.player, c = s.svc?.customer.person, d = s.branch.anchors.playerSpot; return [Math.hypot(P.pos.x - d.x, P.pos.z - d.z) > 0.6 || !s.svc ? 'walk' : s.eyes?.zoom ? 'read' : c && s.director.cur?.person === c ? (s.both === false && s.hearLine === s.director.cur ? 'hear' : '客人在講話') : s.eyes?.busy ? '看著客人' : P.guideT > 0 ? '正在轉過去' : '沒人帶', document.getElementById('goalText').textContent]; });
+    if (why[0] === 'walk') walk++; else if (why[0] === 'read') read++; else if (why[0] === 'hear') hear++; else { missed++; const k = `${why[0]}「${why[1]}」`; away[k] = (away[k] ?? 0) + 1; }
+    if (await page.evaluate(() => document.getElementById('goal').classList.contains('tap'))) await tap(...(await center('#goal'))); }
   await page.evaluate(() => window.__game.advance(0.6));
   await wait(20);
 }
 s = await state();
-check('只靠點發光目標辦完 2 位客人', s.served >= served0 + 2, `服務 ${served0} → ${s.served}，點了 ${taps} 下，目標在畫面外 ${missed} 次`);
+check('只靠點發光目標辦完 2 位客人', s.served >= served0 + 2, `服務 ${served0} → ${s.served}，點了 ${taps} 下，目標在畫面外 ${missed + hear} 次，其中 ${hear} 次是等他講完這一句（另外：走路 ${walk} 次、拉近看電腦 ${read} 次；抽籤 ${seed}）`);
+check('坐在位子上辦的時候，要點的東西不用自己找（畫面外 5 次以下）', missed <= 5, `${missed} 次，不算等他講完這一句的 ${hear} 次`);
+if (missed) console.log('畫面外的原因：' + Object.entries(away).map(([k, n]) => `${k} ${n} 次`).join('、'));
 console.log('目標提示順序：' + goalLog.join(' → '));
 if (s.served < served0 + 2) for (const h of hits.filter((q) => q.n > 2)) console.log(`  「${h.goal}」點了 ${h.n} 下（第一下在 ${h.at}）還沒過，最後：${h.last}`);
 if (out) await page.screenshot({ path: `${out}/touch-serve.png` });
+if (serveOnly) { console.log('ERRORS', errors.length ? errors.join('\n') : 'none'); await browser.close(); process.exit(checks.some((c) => !c.ok) || errors.length ? 1 : 0); }
 // 外場任務：點上方提示條 → 自動走出櫃檯 → 到了自動處理 → 再點提示條走回櫃檯
 await page.evaluate(() => window.__game.shift.debugErrand('grandma_pb'));
 await page.evaluate(() => window.__game.advance(0.3));
