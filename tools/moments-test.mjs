@@ -96,6 +96,20 @@ const G = {
       return { n0, n1: s.crowd.waiting.length, acts: [...acts], snd, goal: +goal.toFixed(1), tCome: +tCome.toFixed(0), tIn: +tIn.toFixed(0), state: A.cops.state }; })()`);
     r = await shoot(false); check('開一槍、收起來：50 秒內員警真的到，提示最多掛 13 秒，警笛分次', r.tIn > 0 && r.tIn <= 52 && r.goal <= 13 && r.snd.length >= 3, r);
     r = await shoot(true); check('員警正在巡簽時開槍：照樣來處理', r.tIn > 0 && r.tIn <= 52 && r.goal <= 13, r);
+    r = await run(async () => { // 員警被別的工作卡住（一直沒結束）、或客人正在跟你講心事：橫幅不能掛著空等，人最後一定要到、走了橫幅就收
+      const out = {}; for (const kind of ['stuck', 'talk']) {
+        const s = await T.fresh(), A = T.W.after, pol = s.police; T.hold('pistol'); A.shot('pistol', s.player.pos.clone()); T.hold(null); await T.go(kind === 'talk' ? 12 : 1);
+        if (kind === 'stuck') pol.job = { type: 'other', cleanup() {} };
+        else { s.nextArrival = 99; s.playScene('nurse_sleep', { place: true }); for (let i = 0; i < 400 && !s.sceneplay; i++) await new Promise((r) => setTimeout(r, 10)); } // 護理師那段：先不選，拖過警察本來要到的時間
+        const played = !!s.sceneplay; let goal = 0, tIn = 0, during = 0, after = 0, gone = 0, over = 0, open = 0; await T.go(170, (t) => {
+          const P = s.sceneplay, on = !!P && !P.over; if (on && pol.present) during++; if (played && !on && !over) over = t;
+          if (on && P.choices?.open && t > 45 && (open += 0.1) > 1.5) { open = 0; P.pick(0); }
+          const g = A.goal()?.goal ?? ''; if (/快到了/.test(g)) goal += 0.1; if (!tIn && (pol.present || pol.chasing)) tIn = t; if (tIn && pol.job?.leaving) { gone = 1; if (/員警/.test(g)) after++; } return gone && !pol.present; });
+        out[kind] = { played, over: +over.toFixed(0), goal: +goal.toFixed(1), tIn: +tIn.toFixed(0), during, gone, after }; }
+      return out; });
+    check('員警被別的事卡住：最多再等 40 秒就直接進來；人走了橫幅馬上收', r.stuck.tIn > 0 && r.stuck.tIn <= 95 && r.stuck.goal <= 13 && r.stuck.gone && !r.stuck.after, r.stuck);
+    // 開槍後約 43 秒員警會到，這裡從開槍後 12 秒開始算，也就是第 31 秒；戲要拖過這個時間才算有測到
+    check('客人在跟你講心事：警察在外面等，講完 15 秒內進來', r.talk.played && r.talk.over > 36 && r.talk.tIn > r.talk.over && r.talk.tIn <= r.talk.over + 15 && !r.talk.during && r.talk.goal <= 13, r.talk);
     r = await run(async () => { const s = await T.fresh(), pol = s.police; T.W.after.count.shots = 2; pol.call('report', { delay: 0 }); T.said.length = 0; await T.go(45); return T.said.filter((x) => /員/.test(x[0])).map((x) => x[1]); });
     check('開過槍：員警勸導講槍聲，不講「東西不能丟」', r.some((x) => /槍聲/.test(x)) && !r.some((x) => /東西不能丟/.test(x)), r);
     r = await run(async () => { const s = await T.fresh(), pol = s.police; const c = s.debugArch(null, { cat: '關懷提問與阻詐', fragile: true }); const t = []; const h = s.hud.toast.bind(s.hud); s.hud.toast = (x, ...a) => { t.push(x); return h(x, ...a); }; const use = () => { s.hover = { id: 'phone' }; window.__game.player.onAction('use'); }; use(); await T.go(0.5); use(); await T.go(0.5); s.svc && use(); return { cat: c?.event?.cat, asked: s.svc?.policeAsked, t, calls: pol.calls.map((x) => x.type), job: pol.job?.type }; });
