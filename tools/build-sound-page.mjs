@@ -89,10 +89,11 @@ document.addEventListener('click', async (e) => { const b = e.target.closest('bu
 const KEY = 'guiyuan-sfx-votes', boxes = [...document.querySelectorAll('.vote')], tally = document.getElementById('tally'), text = document.getElementById('text'), sum = document.getElementById('sum');
 let votes = {}; try { votes = JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { /* 無痕模式：這次有效就好 */ }
 const show = () => { for (const v of boxes) for (const b of v.querySelectorAll('button')) b.setAttribute('aria-pressed', String(votes[v.dataset.id] === b.dataset.vote)); tally.textContent = '選了 ' + boxes.filter((v) => votes[v.dataset.id]).length + '／' + boxes.length; if (!text.hidden) text.value = report(); };
-const report = () => ['差', '好'].map((k) => { const L = boxes.filter((v) => votes[v.dataset.id] === k); return '比較' + k + '（' + L.length + '）\n' + (L.map((v) => '- ' + v.dataset.title + '　' + v.dataset.id).join('\n') || '- 沒有'); }).join('\n\n');
+const report = () => ['差', '好'].map((k) => { const L = boxes.filter((v) => votes[v.dataset.id] === k); return '比較' + k + '（' + L.length + '）\\n' + (L.map((v) => '- ' + v.dataset.title + '　' + v.dataset.id).join('\\n') || '- 沒有'); }).join('\\n\\n');
 for (const v of boxes) v.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (votes[v.dataset.id] === b.dataset.vote) delete votes[v.dataset.id]; else votes[v.dataset.id] = b.dataset.vote; try { localStorage.setItem(KEY, JSON.stringify(votes)); } catch { /* 同上 */ } show(); });
 sum.addEventListener('click', () => { text.hidden = false; text.value = report(); text.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { /* 手動複製 */ } sum.textContent = ok ? '已複製' : '請長按文字複製'; setTimeout(() => { sum.textContent = '整理結果'; }, 2000); });
 show();
 </script></body></html>`);
+new Function(fs.readFileSync(path.join(out, 'index.html'), 'utf8').match(/<script>([\s\S]*)<\/script>/)[1]); // 頁面程式有語法錯誤就在這裡停，不要產出一個點了沒反應的頁面
 const size = (d) => fs.readdirSync(d, { withFileTypes: true }).reduce((n, f) => n + (f.isDirectory() ? size(path.join(d, f.name)) : fs.statSync(path.join(d, f.name)).size), 0);
 console.log(`${count} 個聲音，${(size(out) / 1048576).toFixed(1)} MB：${out}`);
