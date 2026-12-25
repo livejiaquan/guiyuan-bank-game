@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import '../scene-play/scene.css';
 import { Choices } from '../scene-play/choices.js';
 
-const WAIT = 4.5, TURNS = [[0, 2], [1]];
+const WAIT = 10, TURNS = [[0, 2], [1]];
 // [泡泡上的字, 講出口的話, 錄音, 秒數, 會把人趕走]
 const ROUNDS = [
   { say: [['那個人是誰？', '他？他是誰？', 'sc_mule_1_stare_c1', 2.31], ['我去拿一張表格', '請稍等，我去拿一張表格。', 'sc_mule_2_a_c2', 2.89], ['下一位，快一點', '下一位，快一點。', null, 0, true]], back: ['cust_sad', 1] },
@@ -61,7 +61,7 @@ export class Stall {
     const { s, c, svc } = this;
     if (s.svc !== svc || c.dead || s.sceneplay || s.police?.chasing || s.phase !== 'shift') return this.end();
     c.person.getHeadPosition(this.rig.face); this.ui.tick(dt);
-    if (this.open) { this.t += dt; this.ui.fade(this.t / WAIT); if (this.t >= WAIT) { this.open = false; this.ui.clear(); this.#after(0.5); } return; }
+    if (this.open) { this.t += dt; this.ui.left(WAIT - this.t); if (s.police.calls.some((x) => x.svc === svc && x.at - s.minutes < 0.4)) s.police.hold(svc, 0.4); /* 你還在想怎麼講：警察先不進門 */ if (this.t >= WAIT) { this.open = false; this.ui.clear(); this.#after(0.5); } return; }
     if ((this.gap -= dt) > 0) return;
     if (this.n < this.turns.length) return this.#round();
     if (this.bad >= this.n) return this.#walk();
