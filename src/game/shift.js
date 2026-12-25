@@ -338,6 +338,7 @@ export class Shift {
     this.#tickStaff(dt);
     this.#tickArrivals(dt);
     this.#tickHold(t);
+    if (this.look) this.deck.paper.tickHold(this, dt); // 拿起來看的單子
     this.#hover();
     if (this.inScene) this.#mark(null); else this.#autoTarget(dt);
     if (this.quitArmed > 0) this.quitArmed -= rawDt;
@@ -1864,7 +1865,7 @@ export class Shift {
     }
     if (!er && !this.#outside()) { const lg = this.lunch.goal(svc); if (lg) ({ goal, icon, kind, mark, tgt } = lg); } // 午餐流程的指路（WP-C）
     if (this.phase === 'closing' && !svc) { goal = '鐵門拉下了，等抓帳…'; icon = '🔒'; kind = 'wait'; mark = null; }
-    { const rg = !this.police.chasing && this.react.rage?.goal(); if (rg) ({ goal, icon, kind, mark, tgt } = rg); if (this.react.greet?.on) mark = null; } // 有人衝進來了（rage.js）
+    { const rg = !this.police.chasing && this.react.rage?.goal(); if (rg) ({ goal, icon, kind, mark, tgt } = rg); if (this.react.greet?.on || this.look) mark = null; } // 有人衝進來了（rage.js）
     p.autoTarget = tgt;
     // 自動走到了就停（免得一直鎖住視角）
     if (tgt && p.guideT > 1 && !er?.walkUse && !tgt.pos.via && Math.hypot(p.pos.x - tgt.pos.x, p.pos.z - tgt.pos.z) < 0.25) p.guideT = 0.4; // 繞路的中途點（via）不算到

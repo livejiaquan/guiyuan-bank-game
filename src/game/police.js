@@ -72,7 +72,7 @@ export class Police {
 
   // ---------- 小工具 ----------
   #head(p) { return p.getHeadPosition(new THREE.Vector3()); }
-  #say(person, name, text, interrupt = true) { return this.s.voice.say({ name, text, person, interrupt }); }
+  #say(person, name, text, interrupt = true, flow) { return this.s.voice.say({ name, text, person, interrupt, flow }); } // flow：這句一定要講到
   #osay(i, text) { const o = this.officers[i]; if (o) { act(o, 'talk', 'idle'); this.#say(o, NAMES[i], text); } }
   #guardSay(text) { this.#say(this.s.guard, '警衛阿龍', text, false); }
   #nearDoor() {
@@ -595,6 +595,7 @@ export class Police {
       this.stage.later(3, () => this.#leave());
       return true;
     };
+    const hush = (next) => { let n = 0; const t = () => (s.voice.busy && n++ < 12 ? this.stage.later(0.4, t) : next()); t(); }; // 等上一句講完：最後那句道謝不能被擠掉
     const again = this.assists++ > 0, walk = (next) => this.#walkIn([V(0.95, -1.25)], { speed: 1.9 }, next);
     const full = [
       () => {
@@ -608,11 +609,11 @@ export class Police {
       () => { if (gone()) return; this.#osay(0, '電話裡那位，是不是叫您不要跟銀行的人講？會這樣交代的，十個有十個是假的。上禮拜隔壁里才一件，一模一樣。'); },
       6.4,
       () => { if (gone()) return; act(o, 'talk', 'idle'); this.#say(o, NAMES[0], '不然這樣，您現在打給家裡的人問一聲，我在旁邊陪您。'); },
-      3.8,
-      () => { if (gone()) return; o.setAction('idle'); p.setAction('phone'); s.audio.play('phone_dial', { at: this.#head(p), volume: 0.6 }); this.#say(p, name, '……喂？你沒事喔？你人在家？……好，好，沒事就好。'); },
-      5.0,
-      () => { if (gone()) return; p.setAction('idle'); p.setExpression('happy'); this.#say(p, name, '那我不領了。……差一點。謝謝你們。'); },
-      2.6,
+      3.4, hush,
+      () => { if (gone()) return; o.setAction('idle'); p.setAction('phone'); s.audio.play('phone_dial', { at: this.#head(p), volume: 0.6 }); this.#say(p, name, '……喂？你沒事喔？你人在家？……好，好，沒事就好。', true, true); },
+      4.4, hush,
+      () => { if (gone()) return; p.setAction('idle'); p.setExpression('happy'); this.#say(p, name, '那我不領了。……差一點。謝謝你們。', true, true); },
+      2.6, hush,
     ];
     // 同一班第二位起：一樣的話不再講一遍，他看到制服就懂了
     const brief = [

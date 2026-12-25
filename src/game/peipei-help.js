@@ -131,8 +131,10 @@ export class Help {
     if (key !== this.stall.key) this.stall = { key, st, t: 0 }; else if (st && !s.held?.scene) this.stall.t += dt;
   }
   #step(sec = STALL) {
-    const { st, t } = this.stall; if (!st || t < sec || !HELP.step[st] || !this.#can('step') || this.used.has(st) || this.P.playerAway || this.s.svc?.customer.rage) return false;
-    this.used.add(st); this.#turn(); this.#say(HELP.step[st]); return this.#done('step', `你愣在那邊，珮珮姐提醒你：「${HELP.step[st]}」`);
+    const { st, t } = this.stall; if (!st || t < sec || !HELP.step[st] || !this.#can('step') || this.used.has(st) || this.P.playerAway || this.s.svc?.customer.rage || (st === 'phone' && this.s.svc.labels)) return false; // labels：這一筆要你自己判斷，她不講
+    const l = HELP.step[st], quiet = this.s.director.stale(l); this.used.add(st); this.#turn();
+    if (quiet) { this.P.p.setAction('idle'); this.P.p.setAction('angry_point'); this.r.later(1.8, () => this.P.p.setAction('idle')); } else this.#say(l); // 上一班講過的，這次用手指
+    return this.#done('step', quiet ? '你愣在那邊，珮珮姐伸手指了指你漏掉的那一樣' : `你愣在那邊，珮珮姐提醒你：「${l}」`);
   }
 
   // 蝦餅、溫水：放到你桌上

@@ -57,7 +57,7 @@ async function desk(page) {
     s.hover = { id: 'form' }; window.__game.player.onAction('use'); const look = !!s.look; await T.go(2.2); out.typo = { look, seen: v.flawState, wrong: v.paper.wrong }; T.stamp(s, 'reject_stamp'); await T.go(7); Object.assign(out.typo, { served: s.s.served - n0, led: T.led(s, /^(reject|flaw)/) });
     s = await T.fresh(); s.debugArch(null, { id: 'N01' }); await T.go(2); out.same = { hud: document.getElementById('taskTitle').textContent, paper: s.svc.paper.num, bal: s.svc.acct.balance, perf: s.s.perf };
     s.svc.steps = ['give']; s.svc.stepIndex = 0; s.hover = { id: 'customer' }; window.__game.player.onAction('use'); await T.go(1); out.same.perfAfter = s.s.perf;
-    const P = s.coworker; s.peipei.state = 'phone'; P.setAction('phone'); await T.go(2); out.pp = { a: P.action, h: P.sitHeight, z: +P.group.position.z.toFixed(2) }; P.setAction('clap'); await T.go(1.5); out.pp2 = { a: P.action, h: P.sitHeight, z: +P.group.position.z.toFixed(2) }; return out;
+    const P = s.coworker; s.peipei.state = 'phone'; P.setAction('phone'); await T.go(2); out.pp = { a: P.action, h: P.sitHeight, z: +P.group.position.z.toFixed(2) }; P.setAction('clap'); await T.go(1.5, () => P.action !== 'clap' || (!P.sitHeight && P.group.position.z < 0.95)); out.pp2 = { a: P.action, h: P.sitHeight, z: +P.group.position.z.toFixed(2) }; return out;
   }).catch((e) => ({ err: String(e.message).slice(0, 500) }));
   if (r.err) return check('桌上的事跑完', false, r.err);
   check('一次帶七張：蓋七下才往下一步', r.sheets.n === 7 && r.sheets.step !== 'stamp', r.sheets);
@@ -73,7 +73,7 @@ async function assist(page) {
       s.debugArch(null, { id }); const c = s.svc.customer, v = s.svc; await T.go(2); const n0 = s.s.served, had = v.steps.includes('phone');
       s.hover = { id: 'phone' }; g.player.onAction('use'); s.hover = null; const o = { had, left: v.steps.includes('phone'), called: !!v.policeAsked };
       v.stepIndex = v.steps.indexOf('stamp'); T.stamp(s, 'reject_stamp'); await T.go(1); o.wait = !!v.waitPolice && s.svc === v;
-      let bow = false; o.t = Math.round(await T.go(60, () => { bow ||= c.person.action === 'bow'; return s.svc !== v; })); o.bow = bow; await T.go(6);
+      let bow = false; o.t = Math.round(await T.go(60, () => { bow ||= c.person.action === 'bow'; const W = s.react.stall; if (W.open) { const i = W.list.findIndex((x) => !x[4]); (o.said ??= []).push(W.list[i][1]); W.pick(i); } return s.svc !== v; })); o.bow = bow; await T.go(6);
       o.served = s.s.served - n0; o.gone = /leaving|gone/.test(c.state) || !s.crowd.list.includes(c); out.push(o); await T.go(8);
     }
     return { out, thanks: s.director.heard.has('那我不領了。……差一點。謝謝你們。'), led: T.led(s, /^(scam_stopped|police_visit)/) };
@@ -81,6 +81,7 @@ async function assist(page) {
   if (r.err) return check('攔詐騙跑完', false, r.err);
   check('提早打一次電話就算數，不用再打第二次', r.out.every((o) => o.had && !o.left && o.called), r.out);
   check('單子先辦完，他留在窗口等；警察到了他醒過來、道謝、鞠躬才走', r.out.every((o) => o.wait && o.bow && o.gone && o.served === 1) && r.thanks && !r.led.some((x) => /已經離開/.test(x)) && r.led.filter((x) => /^scam_stopped/.test(x)).length === 2, r);
+  check('留他的話，同一班第二位跟第一位不重複', !r.out[1].said?.some((t) => r.out[0].said?.includes(t)) && r.out[0].said?.length === 2, r.out.map((o) => o.said));
   check('等警察不會等太久；同一班第二位比較快', r.out[0].t <= 45 && r.out[1].t < r.out[0].t, r.out.map((o) => o.t));
 }
 // 再上一班：第一位、珮珮姐開頭講的都要換；點珮珮姐、點襄理一定有反應
@@ -118,13 +119,13 @@ async function judge(page) {
 async function stall(page) {
   const id = idFor('scam'), r = await page.evaluate(async (id) => {
     const play = async (good) => {
-      const s = await T.fresh(), c = s.debugArch(null, { id }); s.deck.paper.teach('scam'); await T.go(2); s.svc.stepIndex = s.svc.steps.indexOf('phone'); await T.go(0.3); const o = { goal: T.goal(), step: document.getElementById('taskSteps').textContent, said: [], picks: 0 }; T.use(s, 'phone');
+      const s = await T.fresh(); s.deck.paper.teach('scam'); const c = s.debugArch(null, { id }); await T.go(2); s.svc.stepIndex = s.svc.steps.indexOf('phone'); await T.go(0.3); const o = { goal: T.goal(), step: document.getElementById('taskSteps').textContent, said: [], picks: 0 }; T.use(s, 'phone');
       o.t = await T.go(70, () => { const W = s.react.stall; if (W.open) { const i = W.list.findIndex((x) => !!x[4] !== good); if (i >= 0) { o.said.push(W.list[i][1]); W.pick(i); o.picks++; } } return s.svc?.customer !== c; }); await T.go(1); if (!good) await T.go(50, () => T.led(s, /^scam_found/).length); o.led = T.led(s, /^(scam|bad_ok|police)/); return o;
     }; return { good: await play(true), bad: await play(false) };
   }, id).catch((e) => ({ err: String(e.message).slice(0, 500) }));
   if (r.err) return check('拖到警察進門跑完', false, r.err);
   check('教過一次以後：提示不說要打電話，讓你自己決定', !/通報|派出所|165/.test(r.good.goal + r.good.step), r.good);
-  check('打完電話跟他說三句話，警察進門、當面收尾', r.good.picks === 3 && r.good.t < 60 && r.good.led.some((x) => /^scam_stopped/.test(x)) && !r.good.led.some((x) => /已經離開/.test(x)), r.good);
+  check('打完電話跟他說兩句話，警察進門、當面收尾', r.good.picks === 2 && r.good.t < 60 && r.good.led.some((x) => /^scam_stopped/.test(x)) && !r.good.led.some((x) => /已經離開/.test(x)), r.good);
   check('把他趕走兩次：他自己走掉，之後派出所打來', r.bad.picks === 2 && r.bad.led.some((x) => /^scam_walkout/.test(x)) && r.bad.led.some((x) => /^scam_found/.test(x)) && !r.bad.led.some((x) => /^scam_stopped/.test(x)), r.bad);
 }
 async function queue(page) {
