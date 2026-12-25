@@ -149,7 +149,7 @@ export class ScenePlay {
     // 客人把手機拿起來聽；同事那幾段響的是你桌上的電話
     if (w.phone && !this.free && !this.c.staff) this.p.setAction('phone'); else if (w.person === this.p && !this.acts.cur?.hold) this.p.setAction(WHOLE.has(l.act) ? l.act : 'idle');
     if (w.person && FACE[o.mood]) w.person.setExpression(FACE[o.mood]);
-    if (this.c.turn && w.person === this.p) { // 新進行員：cam two 的話是對窗口外的客人講的，其他是對你講的
+    if (typeof this.c.turn === 'function' && w.person === this.p) { /* 珮珮姐插到最前面的客人，turn 是排第幾（數字） */ // 新進行員：cam two 的話是對窗口外的客人講的，其他是對你講的
       const g = l.cam === 'two' && this.guest && !this.guest.c.dead ? this.guest.c : null;
       this.c.turn(g?.pos); if (g) o.target = g.person.getHeadPosition(new THREE.Vector3());
     }

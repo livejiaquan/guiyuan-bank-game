@@ -74,7 +74,24 @@ async function scene(id) {
   if (shots.length) { execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '1', '-i', `${out}/_${title}-%02d.jpg`, '-vf', 'scale=480:-1,tile=4x3', '-frames:v', '1', '-update', '1', `${out}/${title}.jpg`]); for (const f of shots) fs.unlinkSync(f); }
   await page.context().close();
 }
+// 珮珮姐把人插到最前面（peipei.js #makeNext 在他身上記 turn＝排第幾），剛好輪到他演對手戲：照樣要能開口。以前 turn 跟新進行員「轉身」的動作撞名，他一開口就出錯（chaos-test spam-stamp 種子 1）
+async function cutIn() {
+  const page = await (await browser.newContext({ viewport: { width: 640, height: 400 } })).newPage(), errs = [];
+  page.on('pageerror', (e) => { if (!/Pointer Lock/.test(e.message)) errs.push(e.message); });
+  await page.goto(`${base}?shot=play&quality=low&absurd=none&rage=off&greet=off`, { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => window.__game?.shift?.react?.mayhem?.world?.ready, null, { timeout: 90000 });
+  const r = await page.evaluate(async () => {
+    const g = window.__game, s = g.shift, wait = (ms) => new Promise((r) => setTimeout(r, ms)), said = [], play = s.voice.play; let err = null, turn = null;
+    s.voice.play = (o) => { if (/^sc_/.test(o.key ?? '')) said.push(o.key); return play.call(s.voice, o); };
+    s.playScene('last_one', { place: true }).catch((e) => { err = String(e); });
+    try { for (let i = 0; i < 600 && !said.length; i++) { if (s.sceneplay && turn === null) turn = s.sceneplay.c.turn = 3.5; g.advance(0.1, 0.05); if (i % 5 === 0) await wait(10); } for (let i = 0; i < 80; i++) { g.advance(0.1, 0.05); if (i % 5 === 0) await wait(10); } } catch (e) { err = e.message; }
+    return { turn, said: said.length, err };
+  });
+  const ok = r.turn === 3.5 && r.said > 1 && !r.err && !errs.length; if (!ok) bad++;
+  console.log(ok ? '✓' : '✗', '插到最前面的人演對手戲，照樣開口', JSON.stringify(r), errs.slice(0, 2).join(' | ')); await page.context().close();
+}
 const ids = Object.keys(SCENES).filter((k) => !only || only.includes(k));
 await Promise.all([0, 1, 2].map(async (k) => { for (let i = k; i < ids.length; i += 3) await scene(ids[i]); }));
+if (!only || only.includes('cutin')) await cutIn();
 await browser.close();
 process.exit(bad ? 1 : 0);
