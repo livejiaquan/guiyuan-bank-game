@@ -363,7 +363,7 @@ export class Crowd {
     let c = q[0];
     if (!c) return null;
     // 剛剛那位也是來辦這一類的（前面的人不等走掉了、被 2 號叫走，就會變成連著來）：跟後面一位換號碼。你認得的人不換
-    const same = (x) => !!x.event?.type && x.event.type === this.wasType, free = (x) => x.turn === undefined && !x.label && !x.rage && !this.known?.(x);
+    const same = (x) => !!x.event?.type && x.event.type === this.wasType, free = (x) => x.number > 0 /* 0 以下：指定要他來的（對手戲、荒唐事件） */ && x.turn === undefined && !x.label && !x.rage && !this.known?.(x);
     if (same(c) && free(c)) { const o = q.find((x) => x !== c && !same(x) && x.event !== undefined && free(x)); if (o) { [c.number, o.number] = [o.number, c.number]; c = o; } }
     this.wasType = c.event?.type ?? null;
     this.calledNumber = c.number;
