@@ -61,7 +61,7 @@ const GRANNY = [
   { kind: 'snack', name: '芭樂', gave: '拿了一袋芭樂給你', use: '啃了', snd: 'chew', yum: '很脆，籽有點多', make: makeGuavaBag },
 ];
 
-const SNAP = { throw: '被你丟中', rude: '被你兇', mic: '被你全行廣播唸了一頓', aim: '被你拿東西指著', idle: '在窗口被你晾著不理' };
+const SNAP = { throw: '被你丟中', rude: '被你兇', mic: '被你全行廣播唸了一頓', aim: '被你拿東西指著', idle: '在窗口被你晾著不理', spray: '被你用滅火器噴了一身' };
 
 export class Daily {
   constructor(react) { this.r = react; this.s = react.s; this.help = new Help(this); this.clear(); }
@@ -90,6 +90,11 @@ export class Daily {
     return true;
   }
 
+  // 滅火器噴到（absurd/rocket.js）：一直噴的話，每 4 秒算一次
+  sprayed(c) {
+    const R = this.r.rage; if (!c || !R || R.time - (c.sprayT ?? -9) < 4) return;
+    c.sprayT = R.time; this.snap(c, 'spray'); R.add(c, 1, { prov: true });
+  }
   // ---------- 你對好人亂來 ----------
   // 回傳 false：不歸這裡管；{ say }：長輩這些需要保護的人第二次（或一開始就很重），走原本受傷的那一套，講自己的這一句；true：這裡處理完了
   wrong(c, { by = 'throw', kind = 'ticket', heavy = false, atWindow = this.s.svc?.customer === c && this.s.svc.arrived } = {}) {
