@@ -4,6 +4,7 @@
 // 台詞全部是已經錄好的，查不到錄音就只做動作。
 import * as THREE from 'three';
 import { SAY, MIC } from './moment-lines.js';
+import { fits } from './mood.js';
 let micNow = [], micWas = []; // 廣播過哪幾則：這一班、上一班（每一班都是新的物件，記在外面）
 
 const V = (x, z) => new THREE.Vector3(x, 0, z);
@@ -22,6 +23,7 @@ export class Moments {
     const D = this.s.director, L = SAY[set].map((t) => { const k = this.#key(person, t, voice); return [k, t[0] === '@' ? this.s.voice.manifest[k]?.text : t]; }).filter(([k, t]) => k && t); // 錄音清單只有群組句存了文字
     let ok = L.filter(([, t]) => !D.heard.has(t)); if (!ok.length && again) ok = L;
     if (!ok.length) return false;
+    const now = ok.filter(([key, text]) => fits(this.s, { person, key, text, speaker: voice, ...o })); if (now.length) ok = now; // 正在兇的人不會說「嚇我一跳」：先挑他現在講得出口的，不然會整句被擋掉、變成沒反應
     const [key, text] = ok[Math.floor(Math.random() * ok.length)];
     this.s.voice.say({ name, key, text, person, speaker: voice, interrupt: false, tier: 'A', force: true, flow: again, ...o }); return true;
   }
