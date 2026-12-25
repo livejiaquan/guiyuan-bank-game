@@ -62,7 +62,7 @@ const GRANNY = [
   { kind: 'snack', name: '芭樂', gave: '拿了一袋芭樂給你', use: '啃了', snd: 'chew', yum: '很脆，籽有點多', make: makeGuavaBag },
 ];
 
-const SNAP = { throw: '被你丟中', rude: '被你兇', mic: '被你全行廣播唸了一頓', aim: '被你拿東西指著', idle: '在窗口被你晾著不理', spray: '被你用滅火器噴了一身' };
+const SNAP = { throw: '被你丟中', rude: '被你不客氣地回了一句', mic: '被你全行廣播唸了一頓', aim: '被你拿東西指著', idle: '在窗口被你晾著不理', spray: '被你用滅火器噴了一身' };
 
 export class Daily {
   constructor(react) { this.r = react; this.s = react.s; this.help = new Help(this); this.clear(); }

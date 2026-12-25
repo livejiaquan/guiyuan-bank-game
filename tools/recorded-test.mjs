@@ -9,7 +9,7 @@ import { textKey, speakable } from '../src/audio/voice-id.js';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'recorded-')), R = (f) => JSON.stringify(path.join(ROOT, 'src', f));
-fs.writeFileSync(path.join(dir, 'in.js'), `export { Recorded, SAME } from ${R('game/recorded.js')}; import ${R('game/recorded-lines.js')}; export { VoicePlayer } from ${R('audio/voice.js')};`);
+fs.writeFileSync(path.join(dir, 'in.js'), `export { Recorded, SAME, NEEDS } from ${R('game/recorded.js')}; import ${R('game/recorded-lines.js')}; export { VoicePlayer } from ${R('audio/voice.js')};`);
 await build({ root: ROOT, configFile: false, logLevel: 'error', publicDir: false, build: { outDir: dir, emptyOutDir: false, minify: false, lib: { entry: path.join(dir, 'in.js'), formats: ['es'], fileName: () => 'out.mjs' } } });
 const load = async (search) => { globalThis.location = { search }; return import(path.join(dir, 'out.mjs') + '?' + search.slice(1)); };
 const X = JSON.parse(execFileSync('node', [path.join(ROOT, 'tools/extract_lines.mjs'), '--check'], { encoding: 'utf8', maxBuffer: 1e8 })), clips = X.list.filter((x) => speakable(x.text)).flatMap((x) => x.voices.map((voice) => ({ voice, src: x.src, subtitle: x.text, key: textKey(voice, x.text) }))), M = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/voices/manifest.json')));
@@ -26,6 +26,9 @@ for (const c of clips) {
   done(); if (all.length < 3) few.push([c, all]); if (list) console.log(`${c.voice}　${c.subtitle}\n    → ${all.join('／') || '（不開口，只做動作）'}`);
 }
 { const { v } = make(A), D = v.director, said = [], src = [1, 2, 3, 4, 5]; for (const _ of src) { v.out = []; v.say({ speaker: 'f', text: '你慢慢來，我不趕。', flow: true, person: { voiceId: 'f' } }); if (v.out[0]) { said.push(v.out[0].text); D.heard.add(v.out[0].text); } } if (new Set(said).size !== said.length) fail(`同一句開場白講了兩次：${said}`); }
+// 「剛剛…」：事件簿沒有那件事就不能講，剛發生過才講，過太久也不講
+for (const [t, [acts, min]] of Object.entries(A.NEEDS)) { const { v, r } = make(A), tr = (seen) => { r.s.minutes = 900; r.s.seenAt = seen; return r.happened(t); }, a = acts.split(' ')[0];
+  if (tr({}) || !tr({ [a]: 899 }) || tr({ [a]: 900 - min - 1 })) fail(`沒核對過就講：${t}`); r.s.seenAt = {}; v.out = []; v.say({ speaker: 'f', text: t, person: { voiceId: 'f' } }); if (v.out[0]?.text === t) fail(`沒發生過卻講了：${t}`); }
 const B = await load('?new=1'), two = make(B); for (const c of clips.filter((x) => !M[x.key]).slice(0, 40)) { two.v.out = []; two.v.say({ speaker: c.voice, text: c.subtitle }); if (two.v.out[0]?.text !== c.subtitle) fail(`?new=1 沒有照原句：${c.subtitle}`); }
 for (const f of fs.readdirSync(dir)) fs.rmSync(path.join(dir, f)); fs.rmdirSync(dir);
 if (json) console.log(JSON.stringify(handled)); else console.log(`${n} 個還沒錄的：${swapped} 個換成錄好的句子、${quiet} 個改成只做動作、珮珮姐反應表 ${rules} 個改挑同一格錄好的；可換的不到 3 句的有 ${few.filter(([, a]) => a.length).length} 個`);

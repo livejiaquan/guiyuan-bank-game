@@ -7,6 +7,8 @@ import { NEW } from './new-lines.js';
 import { speakable, textKey } from '../audio/voice-id.js';
 
 export const SAME = new Map(); // 新句子 → [[最像的…], [通用的…]]，前面的先用
+// 講「剛剛怎樣」的句子：真的發生過、而且還算剛剛（幾分鐘內，遊戲時間）才能講。act 是 shift.js witness() 記的
+export const NEEDS = { '剛剛看你出去幫忙，人不錯耶。': ['help', 15], '剛剛那個人很誇張齁，辛苦了。': ['yelled', 5], '我看到你剛剛怎麼對人家的。': ['hurt throw_hit mic_roast', 20], '欸你很過分欸！': ['hurt throw_hit mic_roast', 20], '你這樣很白目欸，人家又沒惹你。': ['hurt throw_hit mic_roast', 20], '他又沒怎樣，你丟他幹嘛？': ['hurt throw_hit', 20], '來啊，剛剛不是很會丟？': ['hurt throw_hit', 20], '你剛剛很大聲嘛，再大聲一點啊！': ['mic_roast', 20] };
 const GROUP = new Map(Object.entries(LINES.lines).flatMap(([g, l]) => l.items.map((t, i) => [t, [g, i]])));
 
 export class Recorded {
@@ -25,11 +27,12 @@ export class Recorded {
     const p = this.v.pickKey(g[0], o.speaker ?? o.person?.voiceId, g[1]); return p && this.v.manifest[p.key] ? p.key : null;
   }
   has(text, o) { return NEW || !Object.keys(this.v.manifest).length || !!this.key(text, o); } // 清單還沒下載到：先照舊
+  happened(text) { const n = NEEDS[text], s = this.s; return !n || n[0].split(' ').some((a) => s.minutes - (s.seenAt?.[a] ?? -99) <= n[1]); }
   // 這句可以怎麼講：錄過的就是它自己，沒錄過的換成錄好的那幾句
   ways(text, o) {
-    if (this.has(text, o)) return [text];
+    if (this.has(text, o) && this.happened(text)) return [text];
     const D = this.s.director; if (!SAME.has(text)) return [];
-    for (const tier of SAME.get(text)) { const l = D.fresh(tier.filter((t) => this.has(t, o))); if (l.length) return l; }
+    for (const tier of SAME.get(text)) { const l = D.fresh(tier.filter((t) => this.has(t, o) && this.happened(t))); if (l.length) return l; }
     return [];
   }
   list(L, o) { return [...new Set(L.flatMap((t) => this.ways(t, o)))]; }
@@ -42,6 +45,6 @@ export class Recorded {
     this.log.push([was, t]); if (!t) return null;
     o.text = t; return this.#fix(o);
   }
-  one2(text, o) { for (const tier of SAME.get(text)) { const l = this.s.director.fresh(tier.filter((t) => this.has(t, o))); if (l.length) return l[Math.floor(Math.random() * l.length)]; } return text; }
+  one2(text, o) { for (const tier of SAME.get(text)) { const l = this.s.director.fresh(tier.filter((t) => this.has(t, o) && this.happened(t))); if (l.length) return l[Math.floor(Math.random() * l.length)]; } return text; }
   #fix(o) { if (!this.v.keyForText(o.text, o)) { const k = this.key(o.text, o); if (typeof k === 'string') o.key = k; } return o; } // 錄在群組裡的：直接指那個檔
 }

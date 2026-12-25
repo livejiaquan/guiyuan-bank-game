@@ -312,7 +312,7 @@ export const STAFF = {
   ],
 };
 
-// 輪到他時：看過什麼，態度就不一樣。條件由上到下比對，前面的優先。
+// 輪到他時：看過什麼，態度就不一樣。條件由上到下比對，前面的優先。講「剛剛」的要真的是剛剛（r.lately：幾分鐘內）
 export const ARRIVAL = [
   { id: 'hit_me', when: (c) => (c.hits ?? 0) > 0, line: ['剛剛那張我還留著。等一下一起算。', '我先講，你手不要動。'], face: 'angry', far: true, log: '被你丟過的 {n} 走到窗口，站得遠遠的' },
   { id: 'filming', when: (c) => c.filming, line: ['沒事沒事，你辦你的，我只是開著而已。'], film: true, log: '{n} 手機開著錄影走到窗口' },
@@ -321,12 +321,12 @@ export const ARRIVAL = [
   { id: 'saw_throw_fun', when: (c, r) => (c.saw?.throw_hit ?? 0) >= 1 && r.custTraits(c).humor > 0.55, line: ['剛剛那個可以再來一次嗎？我朋友不相信。', '欸你丟得很準耶，有練過？'], film: true, log: '{n} 一到窗口就問能不能再丟一次' },
   { id: 'saw_throw', when: (c) => (c.saw?.throw_hit ?? 0) >= 1, line: ['我東西放這裡。你……手不要動。', '我很快，你不要丟我。'], far: true, cower: true, log: '{n} 看過你丟人，把包包擋在胸前' },
   { id: 'saw_roast', when: (c) => c.saw?.mic_roast, line: ['你等一下不要廣播我喔，我很快。', '那支麥克風可以先關掉嗎？'], log: '{n} 先聲明不要廣播他' },
-  { id: 'saw_alarm', when: (c) => c.saw?.alarm_false, line: ['剛剛警察衝進來是怎樣？你們被搶喔？'], log: '{n} 問剛剛警察衝進來是怎麼回事' },
-  { id: 'saw_police', when: (c) => c.saw?.police, line: ['剛剛警察來是在查什麼？跟你有關嗎？'], log: '{n} 問警察剛剛來幹嘛' },
-  { id: 'saw_away', when: (c) => (c.saw?.away ?? 0) >= 1, line: ['你們是不是都在後面聊天？我看你走掉好幾次。', '終於有人了。'], face: 'bored', hurry: 0.8, log: '{n} 一到窗口就唸你剛剛人不在' },
+  { id: 'saw_alarm', when: (c, r) => c.saw?.alarm_false && r.lately('alarm_false', 20), line: ['剛剛警察衝進來是怎樣？你們被搶喔？'], log: '{n} 問剛剛警察衝進來是怎麼回事' },
+  { id: 'saw_police', when: (c, r) => c.saw?.police && r.lately('police', 20), line: ['剛剛警察來是在查什麼？跟你有關嗎？'], log: '{n} 問警察剛剛來幹嘛' },
+  { id: 'saw_away', when: (c) => (c.saw?.away ?? 0) >= 1, line: ['你們是不是都在後面聊天？我看你走掉好幾次。', '終於有人了。'], only: (c) => (c.saw.away > 1 ? 0 : 1), face: 'bored', hurry: 0.8, log: '{n} 一到窗口就唸你剛剛人不在' },
   { id: 'saw_eat', when: (c) => c.saw?.eat, line: ['便當好吃嗎？我在外面等你吃完欸。'], face: 'bored', log: '{n} 問你便當好不好吃' },
-  { id: 'saw_yelled', when: (c) => c.saw?.yelled, line: ['剛剛那個人很誇張齁，辛苦了。', '你們這行也不好做。'], face: 'happy', calm: 1.25, log: '{n} 看到你剛剛被罵，講話特別客氣', nice: true },
-  { id: 'saw_kind', when: (c) => c.saw?.help, line: ['剛剛看你出去幫忙，人不錯耶。'], face: 'happy', calm: 1.25, log: '{n} 說看到你剛剛出去幫忙', nice: true },
+  { id: 'saw_yelled', when: (c, r) => c.saw?.yelled && r.lately('yelled', 5), line: ['剛剛那個人很誇張齁，辛苦了。', '你們這行也不好做。'], face: 'happy', calm: 1.25, log: '{n} 看到你剛剛被罵，講話特別客氣', nice: true },
+  { id: 'saw_kind', when: (c, r) => c.saw?.help && r.lately('help', 15), line: ['剛剛看你出去幫忙，人不錯耶。'], face: 'happy', calm: 1.25, log: '{n} 說看到你剛剛出去幫忙', nice: true },
 ];
 
 export const LINES = {

@@ -247,7 +247,7 @@ export class Aftermath {
   // 倒下去，不會再起來
   #kill(t, h) {
     const s = this.s, m = this.m, c = t.customer, p = c.person, info = m.infoOf(t), who = this.#name(c);
-    c.dead = true; this.count.ended++; this.count.names.push(who);
+    c.dead = true; s.ledger.dead.add(who); this.count.ended++; this.count.names.push(who);
     // 彩蛋：被轟飛的男客人約十次有一次喊威廉尖叫（錄音還沒載到就照原本的叫）
     const classic = h.fling && !info.female && Math.random() < 0.1 && s.audio.play?.('wilhelm', { at: h.at, volume: 0.9 })?.active !== false;
     if (!classic) m.sound.vocal('yelp', info.female, h.at, { pitch: info.pitch });
@@ -411,7 +411,7 @@ export class Aftermath {
         if (talker.dead || !s.crowd.list.includes(talker) || talker.state === 'leaving_out') return;
         if (/他的號碼|少一個人|地上/.test(list[i]) && !this.visible()) i = 2; // 地上真的有人才問地上那位
         this.#say(talker.person, this.#name(talker), list[i], talker.voice, false);
-        if (i === 0 && victim?.number && talker.state === 'waiting' && victim.number < talker.number) talker.number = victim.number; // 真的把號碼接過去
+        if (i === 0 && victim?.number && talker.state === 'waiting' && victim.number < talker.number) talker.turn = victim.number; // 接他的位置：下一個就叫他。號碼還是自己的，死人的號碼不能再有紀錄
       });
     }
     if (victim?.dead) this.#later(rnd(2, 3.5), () => this.#moveUp());

@@ -222,7 +222,7 @@ export class Crowd {
     this.list = [];
     this.timers = []; // { t, fn }
     this.nextNumber = 101;
-    this.calledNumber = 100;
+    this.calledNumber = 100; this.wasType = null;
     this.colliders = branch.colliders.filter((c) => c.maxZ < -0.6); // 大廳裡的障礙物
     for (const q of branch.anchors.seats) q.taken = null; // 椅子整個網頁共用一份：上一班坐著的人不要繼續佔著，不然新客人都站著等
     // 櫃檯：客人的上半身進不去（彎腰、被打到往前倒的時候頭不會穿進檯面）。位置從分行的碰撞框裡找
@@ -359,9 +359,13 @@ export class Crowd {
 
   // 叫號：回傳下一位（依號碼）
   callNext() {
-    const q = this.list.filter((c) => c.state === 'waiting' || c.state === 'entering').sort((x, y) => x.number - y.number);
-    const c = q[0];
+    const q = this.list.filter((c) => c.state === 'waiting' || c.state === 'entering').sort((x, y) => (x.turn ?? x.number) - (y.turn ?? y.number)); // turn：插隊的人排的位置，號碼不變
+    let c = q[0];
     if (!c) return null;
+    // 剛剛那位也是來辦這一類的（前面的人不等走掉了、被 2 號叫走，就會變成連著來）：跟後面一位換號碼。你認得的人不換
+    const same = (x) => !!x.event?.type && x.event.type === this.wasType, free = (x) => x.turn === undefined && !x.label && !x.rage && !this.known?.(x);
+    if (same(c) && free(c)) { const o = q.find((x) => x !== c && !same(x) && x.event !== undefined && free(x)); if (o) { [c.number, o.number] = [o.number, c.number]; c = o; } }
+    this.wasType = c.event?.type ?? null;
     this.calledNumber = c.number;
     c.state = 'called'; c.heldT = 0;
     if (c.seat) { c.seat.taken = null; c.seat = null; }

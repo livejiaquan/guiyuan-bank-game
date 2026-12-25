@@ -46,9 +46,9 @@ export class Hud {
 
   task(svc) {
     const box = $('task');
+    if ($('taskSteps').dataset.audit) { delete $('taskSteps').dataset.audit; document.querySelector('#kCall span').textContent = '叫號'; } // 軋帳那顆「不找了」：單子一收就變回「叫號」
     if (!svc) { box.classList.add('hidden'); return; }
     box.classList.remove('hidden');
-    if ($('taskSteps').dataset.audit) { delete $('taskSteps').dataset.audit; document.querySelector('#kCall span').textContent = '叫號'; }
     const e = svc.event;
     $('taskNo').textContent = 'A' + svc.customer.number;
     $('taskWho').textContent = bizOf(e);
@@ -110,6 +110,12 @@ export class Hud {
     }
   }
 
+  // 換場景（被追、上銬、警車、派出所、回銀行、軋帳、下班）：上一場掛著的字一律先收，新的場景自己再貼（shift.js #sweep）
+  sweep() {
+    this.goal(null); this.aside(null); this.hint(null); this.pointer(null);
+    for (const d of [...this.toastBox.children]) if (performance.now() - (d.born ?? 0) > 300) d.remove(); // 剛貼的是新場景的
+  }
+
   // 流程小確認（點到的位置往上飄的一小行字）
   pop(x, y, text, kind = '') {
     const d = document.createElement('div');
@@ -147,7 +153,7 @@ export class Hud {
 
   toast(text, kind = '', ms = 2600) {
     const d = document.createElement('div');
-    d.className = 'toast ' + kind; d.textContent = text;
+    d.className = 'toast ' + kind; d.textContent = text; d.born = performance.now();
     this.toastBox.appendChild(d);
     while (this.toastBox.children.length > 3) this.toastBox.firstChild.remove();
     setTimeout(() => d.remove(), ms);

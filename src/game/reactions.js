@@ -738,7 +738,7 @@ export class Reactions {
     s.bossWalker.go([s.branch.anchors.bossDoor, V(-1, 1.9), V(0.95, 0.95)], () => {
       s.bossWalker.yaw = Math.PI;
       s.boss.setExpression('forced_smile'); act(s.boss, 'bow', 'beg');
-      this.#say(s.boss, '林襄理', line, { interrupt: false });
+      this.#say(s.boss, '林襄理', line, met ? { interrupt: false, tier: 'A', must: true } : { interrupt: false }); // 是你請他出來的：這一句一定要講出來
       if (met) this.#later(2.4, met);
       this.#later(2.8, () => { s.boss.setAction('idle'); s.boss.setExpression('angry'); s.boss.lookAt(s.camera.position); if (after) this.#say(s.boss, '林襄理', after, { interrupt: false }); });
       this.#later(5.2, () => { s.boss.lookAt(null); this.k.bossReturn(0); });
@@ -887,7 +887,7 @@ export class Reactions {
         break;
       case 'obj_glass': {
         if (pt.z > -1 && pt.z < 1.2) this.ledger.log(type, '東西砸在櫃檯玻璃上');
-        else { this.ledger.log(type, '東西砸在大門玻璃上'); break; }
+        else { this.ledger.log(type, pt.z < -11 ? '東西砸在大門玻璃上' : pt.z > 1.2 ? '東西砸在襄理辦公室的玻璃上' : '東西砸在隔間玻璃上'); break; }
         const c = s.svc?.arrived ? s.svc.customer : null;
         if (c) { c.person.hit(new THREE.Vector3(0, 0, -1), 0.3); c.person.setExpression('shocked'); this.#later(0.5, () => this.#say(c.person, this.#name(c), pickOne(['嚇死人喔！', '你幹嘛敲玻璃？']), { interrupt: false })); }
         break;
@@ -938,6 +938,7 @@ export class Reactions {
 
   // ---------- 輪到他時：看過什麼，態度就不一樣 ----------
   // 回傳 { line }（先講這句，再講原本的開場白）或 null
+  lately(act, min) { return this.s.minutes - (this.s.seenAt?.[act] ?? -99) <= min; }
   arrival(svc) {
     const c = svc.customer, p = c.person, name = this.#name(c);
     if (c === this.s.rusher) return null;
@@ -955,7 +956,7 @@ export class Reactions {
     if (rule.film) { act(p, 'film', 'phone'); c.filming = true; }
     if (rule.hurry) svc.patienceMax *= rule.hurry;
     if (rule.calm) svc.patienceMax *= rule.calm;
-    return { line: pickOne(rule.line), id: rule.id };
+    return { line: rule.only ? rule.line[rule.only(c)] : pickOne(rule.line), id: rule.id };
   }
 
   // ---------- 全行廣播 ----------
@@ -1079,6 +1080,11 @@ export class Reactions {
   }
 
   // ---------- 辦到一半人不見 ----------
+  // 從後門直接走掉：窗口那位一樣是被晾著，跟走去大廳不回來算同一件事
+  walkedOut() {
+    const svc = this.s.svc, c = svc?.customer; if (!svc?.arrived || c.dead) return;
+    const name = this.#name(c); this.ledger.log('away', `${name} 辦到一半，你從後門走了`, { who: name }); this.ledger.complaint('辦到一半行員不見人影', { who: name, via: '當場' });
+  }
   #tickAway(dt) {
     const s = this.s, svc = s.svc, a = this.away;
     if (!svc?.arrived || svc.customer.state !== 'at_window' || s.police?.holding) { a.t = 0; a.stage = 0; a.svc = null; return; }
@@ -1168,7 +1174,7 @@ export class Reactions {
     if (this.presses.length < 3 || this.spamCd > 0) return !!s.svc;
     this.spamCd = 20; this.presses = [];
     this.ledger.log('call_spam', '狂按叫號鈕，號碼亂跳，好幾個人同時走到櫃檯', this.#again('call_spam'));
-    s.crowd.calledNumber += 2 + Math.floor(Math.random() * 3);
+    { const real = s.crowd.calledNumber, wild = s.crowd.calledNumber += 2 + Math.floor(Math.random() * 3); this.#later(2.6, () => { if (s.crowd.calledNumber !== wild) return; s.crowd.calledNumber = real; this.k.leds(); }); } // 號碼亂跳一下，馬上跳回窗口這一位：大螢幕和單子要是同一個人
     this.k.leds();
     s.audio.play('dingdong'); this.#later(0.3, () => s.audio.play('dingdong')); this.#later(0.6, () => s.audio.play('number_beep'));
     s.voice.say({ name: '叫號廣播', text: '來賓……A1……A1……請到……來賓……' });

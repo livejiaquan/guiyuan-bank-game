@@ -50,13 +50,16 @@ body.touch #wpGuard{right:auto;left:max(10px,env(safe-area-inset-left));bottom:c
 #wpGuard b{margin-left:6px;background:#fff;color:#1f6f54;border-radius:9px;padding:0 6px}
 #wpSwitch kbd,#wpGuard kbd{font:800 9.5px/1 var(--mono);margin-right:5px;opacity:.7}
 body.touch #wpSwitch kbd,body.touch #wpGuard kbd{display:none}
-body.touch #wpSwitch{min-width:66px;min-height:40px;font-size:13.5px}
+#wpSwitch.hw-key{border-radius:4px;padding:0 2px;font-size:13px}#wpSwitch.hw-key.hidden{display:none}
+body[data-place=audit] #wpSwitch{display:none} /* 軋帳中武器收在抽屜裡：不要還寫「H 拿小皮鞭」 */
 #kReload,#kSwap{display:none;background:linear-gradient(180deg,#4a4f55,#24272b);color:#fff;border-color:#111;box-shadow:0 3px 0 #0b0c0d,inset 0 1px 0 rgba(255,255,255,.25)}
 #kReload.off{opacity:.45}
 body.touch.armed #kReload,body.touch.armed #kSwap{display:grid}
 body.touch.armed #kDrawer,body.touch.armed #kShove{display:none}
 body.touch:is(.chased,.raging).armed:not(.hiding):not(.cuffed) #consoleDeck .deck-keys :is(#kReload,#kSwap,#kReload *,#kSwap *){visibility:visible!important;pointer-events:auto}
-body.touch.chased:not(.hiding):not(.cuffed) #consoleDeck #wpSwitch{visibility:visible!important}
+body.touch:is(.chased,.raging):not(.hiding):not(.cuffed) #consoleDeck .deck-keys :is(#wpSwitch,#wpSwitch *){visibility:visible!important;pointer-events:auto}
+@media (max-width:740px){.deck-keys:has(#wpSwitch.hw-key:not(.hidden)) #kCall{grid-column:auto}.deck-keys:has(#wpSwitch.hw-key:not(.hidden)) #kCall span{letter-spacing:.01em;text-indent:0}#wpSwitch.hw-key{grid-area:1/2}} /* 直式：跟「叫號」並排，不多一排 */
+@media (min-width:741px) and (min-height:521px){.deck-keys:has(#wpSwitch.hw-key:not(.hidden)){grid-template-columns:repeat(6,62px)}}
 body.touch:has(#sceneSay.open:not(.talking)) :is(#wpSwitch,#kReload,#kSwap){visibility:hidden!important} /* 有話可以選的時候，不要蓋到選項的字 */
 #wpSwitch.hidden,#wpGuard.hidden,#wpCross.hidden{display:none}
 body #tThrow span.two{font-size:22px}
@@ -154,7 +157,8 @@ export class Weapons {
     };
     const deck = document.querySelector('.deck-throw'), hud = document.getElementById('hud') ?? document.body;
     const keys = document.querySelector('.deck-keys');
-    this.elSwitch = mk('wpSwitch', '<kbd>H</kbd><span>武器</span>', deck, deck?.firstChild);
+    const touch = this.s.player.isTouch; // 手機：放進按鍵盤空著的第六格。以前疊在「丟」上面，剛好壓在桌上鍵盤的位置
+    this.elSwitch = mk('wpSwitch', '<kbd>H</kbd><span>武器</span>', touch ? keys : deck, touch ? null : deck?.firstChild); this.elSwitch.classList.toggle('hw-key', touch);
     this.elReload = mk('kReload', '<span>換彈</span>', keys); this.elSwap = mk('kSwap', '<span>換武器</span>', keys); // 手機：拿著武器時換掉「抽屜」「請洽 2 號」兩格
     for (const el of [this.elReload, this.elSwap]) el.className = 'hw-key';
     this.elGuard = mk('wpGuard', '<kbd>G</kbd><span>叫警衛處理</span><b>0</b>', hud);

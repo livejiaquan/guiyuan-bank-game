@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { createPerson } from '../characters/person.js';
 import { WINDOWS_X, COUNTER_TOP, drawMonitor, drawMemo, STAFF_PASS } from '../scene/branch.js';
 import { verdictOf, VERDICTS, FAREWELL } from './verdict.js';
+import { scamSet, endOf } from './scam-talk.js';
 import { TODAY } from './today.js';
 import { STEP_DEFS, deskItemsFor, bizOf, amountOf, accountInfoFor, openingLineFor, askReplyFor, roastLineFor } from './events.js';
 import { ERRANDS } from './errands.js';
@@ -104,6 +105,8 @@ export class Shift {
     this.timeScale = 1;
     this.slowmo = 0;
     this.ledger = new Ledger(() => this.minutes ?? START); // 今天真的發生了什麼（取代理智／爽度量表）
+    this.crowd.known = (c) => { const who = whoIs(c); return this.ledger.timeline.some((e) => e.who === who); }; // 事件簿上有名字的人不換號碼
+    this.ledger.here = (who) => !/^A\d+$/.test(who) || this.crowd.list.some((c) => whoIs(c) === who); // 這個號碼的人還在行裡嗎
     this.#setupStaff();
     // 世界對亂玩的反應（個性看不到，只看得到人的反應）
     const kit = {
@@ -243,7 +246,7 @@ export class Shift {
     this.director.reset(); this.talk.reset(); this.peipei.reset(); this.lunch.reset();
     this.rusher = null;
     this.ended = false;
-    this.quitArmed = 0;
+    this.quitArmed = 0; this.seenAt = {}; // 剛剛發生過什麼、幾點（客人講「剛剛…」之前要核對）
     if (this.branch.anchors.bento) this.branch.anchors.bento.visible = true;
     this.branch.anchors.bentoMeat?.forEach((m) => { m.visible = true; });
     if (this.branch.anchors.stamp) this.branch.anchors.stamp.visible = true;
@@ -319,7 +322,15 @@ export class Shift {
   #after(fn, ms) { this.afterTimers.push({ t: ms / 1000, fn }); }
 
   // ---------- 每幀 ----------
+  // 現在演的是哪一場。換場就把上一場的字、選項全部收掉：被上銬了還掛著「員警在巡，裝沒事」就是沒收
+  get place() { const ch = this.police?.chase; return this.bail ? 'bail' : this.phase === 'ended' ? 'ended' : ch?.act || ch?.locked ? 'taken' : ch?.on ? 'chase' : this.phase === 'audit' ? 'audit' : 'shift'; }
+  #sweep() {
+    const p = this.place, was = this.wasPlace; if (p === was) return; this.wasPlace = document.body.dataset.place = p; if (!was) return;
+    this.hud.sweep(); this.react.greet?.end(); this.react.stall?.end();
+    if (p === 'taken' || p === 'bail' || p === 'ended') this.hud.task(null); else if (p === 'shift' && this.svc) this.hud.task(this.svc);
+  }
   update(rawDt, t) {
+    this.#sweep();
     if (this.bail) return this.bail.tick(rawDt, t); // 保釋過場（bail.js）：分行先停住
     this.cctv?.tick(rawDt);
     if (this.afterTimers?.length) {
@@ -376,7 +387,7 @@ export class Shift {
     this.#hover(); if (this.hover) { this.lastHover = this.hover; this.missT = 0; } else this.missT = (this.missT ?? 1) + dt;
     if (this.svc?.arrived) this.svc.hereT = (this.svc.hereT ?? 0) + dt;
     this.eyes.tick(dt);
-    if (this.inScene) this.#mark(null); else { this.#autoTarget(dt); if (this.desk.acting) this.#mark(null); }
+    if (this.inScene) { this.#mark(null); this.hud.aside(null); } else { this.#autoTarget(dt); if (this.desk.acting) this.#mark(null); }
     if (this.quitArmed > 0) this.quitArmed -= rawDt;
     // 人物看向玩家
     const eye = this.camera.position;
@@ -423,7 +434,7 @@ export class Shift {
     this.player.playHands('press');
     if (!c) return;
     this.#leds();
-    this.#after(() => this.voice.say({ key: `call_${c.number}`, name: '叫號廣播', text: `來賓，A${c.number}號，請到，3號櫃檯。`, display: `來賓 A${c.number} 號，請到 3 號櫃檯` }), 900);
+    this.#after(() => { if (this.svc?.customer === c && !this.svc.arrived) this.callVoice = this.voice.say({ cut: true, gone: () => this.svc?.customer !== c || this.svc.arrived, key: `call_${c.number}`, name: '叫號廣播', text: `來賓，A${c.number}號，請到，3號櫃檯。`, display: `來賓 A${c.number} 號，請到 3 號櫃檯` }); }, 350);
     if (this.s.served === 0 && !this.tutorialPicked) {
       // 第一位當教學：步驟少、不是需要保護的客人
       this.tutorialPicked = true;
@@ -448,7 +459,7 @@ export class Shift {
   #customerArrived() {
     const svc = this.svc; if (!svc) return;
     const c = svc.customer, e = svc.event;
-    svc.arrived = true;
+    svc.arrived = true; if (this.callVoice) { this.director.cutOff(this.callVoice); this.callVoice = null; } // 人已經站到櫃檯：廣播不用再叫他
     this.ledger.fireNextCustomer(svc);
     svc.patienceMax = (PATIENCE[e.emo] ?? 50) * (this.minutes > 15 * 60 ? 0.8 : 1) * (this.s.chill ? 1.6 : 1) * (e.calm ? 1.6 : 1);
     c.person.setExpression(EMO_FACE[e.emo] ?? 'neutral');
@@ -652,7 +663,7 @@ export class Shift {
     this.audio.play(svc.steps.includes('passbook') ? 'passbook_printer' : 'paper');
     if (e.cat === '關懷提問與阻詐') {
       this.s.scamsStopped++;
-      this.ledger.log('scam_stopped', `${who} 那筆${e.amount ? ' ' + e.amount : '錢'}沒有匯出去`, { who });
+      this.ledger.log('scam_stopped', `${who} 那筆${e.amount ? ' ' + e.amount : '錢'}${scamSet(e).kept}`, { who });
     } else if (svc.verdict) this.#badOk(svc);
     this.#farewell(svc, who);
     this.#endService({});
@@ -665,9 +676,9 @@ export class Shift {
     p.setExpression({ care: 'nervous', hot: 'bored', sad: 'sad' }[mood] ?? 'happy'); p.setAction({ care: 'idle', hot: 'shrug', sad: 'idle' }[mood] ?? 'wave');
     if (this.react.daily?.done(svc)) return;
     if (c.roasted || (c.hits ?? 0) > 0) { p.setExpression('angry'); p.setAction('arms_crossed'); return; } // 被你廣播唸過、丟過的人，走的時候不會說「下次還找你」
-    const say = { tier: snack || mood === 'care' ? 'A' : 'B', speaker: c.voice, person: p, name: who, at: this.#head(c) }, first = mood === 'hot' && !this.director.heard.has(this.voice.textOf('cust_thanks', 1)), line = mood && this.director.fresh(FAREWELL[mood])[0];
+    const say = { tier: snack || mood === 'care' ? 'A' : 'B', speaker: c.voice, person: p, name: who, at: this.#head(c) }, first = mood === 'hot' && !this.director.heard.has(this.voice.textOf('cust_thanks', 1)), line = mood && this.director.fresh(mood === 'care' ? endOf(e, c.voice) : FAREWELL[mood])[0];
     if (first) this.voice.say({ ...say, group: 'cust_thanks', index: 1 });
-    else if (mood) { if (line) this.voice.say({ ...say, text: FAREWELL[mood][FAREWELL[mood].indexOf(line)] }); } // 都講過了就點個頭走
+    else if (mood) { if (line) this.voice.say({ ...say, text: line }); } // 都講過了就點個頭走
     else { const food = snack ? this.react.daily?.granny(c, who) ?? null : null; this.voice.say({ ...say, group: food === null ? 'cust_thanks' : 'grandma_snack', index: food ?? (this.s.served % 2 ? 0 : 2) }); } // 1 是「好啦，算你厲害」，留給在氣的人
   }
 
@@ -751,7 +762,7 @@ export class Shift {
     const c = svc.customer;
     if (svc.scamPhone && !svc.phoneSmashed) {
       svc.scamTimer -= dt;
-      if (svc.scamTimer <= 0 && !this.voice.busy) { svc.scamTimer = 11; this.voice.say({ group: 'scammer_phone', name: '（客人手機傳來）', at: this.#head(c), interrupt: false }); }
+      if (svc.scamTimer <= 0 && !this.voice.busy) { svc.scamTimer = 11; this.voice.say({ group: 'scammer_phone', index: scamSet(svc.event).hung[Math.floor(Math.random() * scamSet(svc.event).hung.length)], name: '（客人手機傳來）', at: this.#head(c), interrupt: false }); }
     }
     if (svc.waitPolice) { if (!this.police.waitingFor(svc) && !svc.walked) this.#finishProfessional(); return; } // 警察來不了（被別的事叫走）就照平常道別
     if (!this.react.greet?.on && !this.react.greet?.held) { svc.patience -= dt / svc.patienceMax; this.#tickWaiting(svc); } // 在等你選第一句話：不耐煩歸 greet.js 管
@@ -981,7 +992,7 @@ export class Shift {
       case 'coin': return this.#foundCoin();
       case 'back_door':
         if (this.police.chase?.backDoor()) return; // 被追的時候：後門外面也有人
-        if (this.quitArmed > 0) return this.#end('quit');
+        if (this.quitArmed > 0) { this.react.walkedOut(); return this.#end('quit'); }
         this.quitArmed = 3;
         this.hud.toast('真的要推開後門直接走？再按一次就下班了。', 'bad');
         return;
@@ -1088,9 +1099,9 @@ export class Shift {
 
   // 不能辦的你核准了：當下沒事，過一陣子後果找上門
   #badOk(svc) {
-    const who = whoIs(svc.customer), v = svc.verdict, amt = amountOf(svc.event), text = (t) => t.replace('{n}', who).replace('{amt}', amt ? ` ${amt}` : '錢');
+    const who = whoIs(svc.customer), v = svc.verdict, amt = amountOf(svc.event), text = (t) => t.replace('{n}', who).replace('{amt}', amt ? ` ${amt}` : '錢').replace('{gone}', scamSet(svc.event).gone);
     this.ledger.log('bad_ok', text(v.bad), { who, verdict: v.id }); this.#applyFx({ accuracy: -14, conscience: -10 });
-    const [a, b] = v.late[0], hit = () => { if (svc.sued) return; svc.sued = true; this.audio.play('phone_notify'); this.ledger.log('bad_ok_late', text(v.late[1]), { who, boss: 2 }); };
+    const [a, b] = v.late[0], hit = () => { if (svc.sued) return; svc.sued = true; this.audio.play('phone_notify'); this.ledger.log('bad_ok_late', text(v.late[1]), { who, boss: 2 }); this.hud.toast(text(v.late[1]), 'bad', 4200); };
     this.ledger.later(a + Math.random() * (b - a), hit, 'bad_ok_late'); this.ledger.atAudit(() => { hit(); }); // 太晚核准的，抓帳的時候才接到電話
   }
   #paidScam(svc) {
@@ -1116,7 +1127,7 @@ export class Shift {
         return;
       }
       this.s.roasts++;
-      if (!picked) this.voice.say({ name: '3 號櫃檯廣播', text: roastLineFor(svc.event, c.number, svc.acct, c.voice) });
+      if (!picked) this.voice.say({ name: '3 號櫃檯廣播', text: roastLineFor(svc.event, c.number, svc.acct, c.voice), gone: () => c.dead || c.state === 'leaving_out' || !this.crowd.list.includes(c) });
       c.person.setExpression('shocked'); c.person.setAction('stunned');
       return this.react.roast(c);
     }
@@ -1799,7 +1810,7 @@ export class Shift {
 
   // ---------- 小工具 ----------
   // 誰看到了：在場客人記下 saw[act]，輪到他時態度會不一樣
-  witness(act, pos, opts) { return witness(this.crowd, act, pos ?? this.player.pos, opts); }
+  witness(act, pos, opts) { (this.seenAt ??= {})[act] = this.minutes; return witness(this.crowd, act, pos ?? this.player.pos, opts); }
 
   #head(c) { return c.person.getHeadPosition(new THREE.Vector3()); }
   #chest(c) { const v = this.#head(c); v.y -= CHEST; v.man = c; return v; } // 指引的圈：指著人的時候放在胸口，不蓋住臉
@@ -1837,9 +1848,9 @@ export class Shift {
       goal = `${whoIs(svc.customer)} 走過來了…`; icon = '🚶'; kind = 'wait';
       tgt = { pos: desk, look: this.#head(svc.customer) };
     } else if (svc.waitPolice) {
-      goal = this.react.stall?.on ? '派出所的人在路上，跟他說說話，不要讓他走' : '錢留住了。派出所的人快到了，陪他等一下'; icon = '🚓'; kind = 'wait'; mark = this.#chest(svc.customer); tgt = { pos: desk, look: this.#head(svc.customer) };
+      goal = this.police.helping(svc) === 'here' ? '員警到了，在跟他說，等一下就好' : this.react.stall?.on ? '錢留住了。跟他說說話，不要讓他走' : this.police.present ? '錢留住了，陪他等一下' : '錢留住了。派出所的人快到了，陪他等一下'; icon = '🚓'; kind = 'wait'; mark = this.#chest(svc.customer); tgt = { pos: desk, look: this.#head(svc.customer) };
     } else if (this.police.helping?.(svc)) { // 話機打過了：等人來，不要再叫玩家打一次
-      goal = this.police.helping(svc) === 'here' ? '員警在跟他說，先等一下' : '警察在路上，先陪客人聊'; icon = '🚓'; kind = 'wait'; want = null;
+      goal = this.police.helping(svc) === 'here' ? '員警在跟他說，先等一下' : this.police.present ? '員警等一下就過來，先陪客人聊' : '警察在路上，先陪客人聊'; icon = '🚓'; kind = 'wait'; want = null;
       mark = this.police.helping(svc) === 'here' ? null : this.#chest(svc.customer); tgt = { pos: desk, look: this.#head(svc.customer) };
     } else if (st === 'phone' && svc.verdict?.id === 'scam' && this.deck.paper?.taught('scam') && !held) { // 教過一次就不指了：打電話、退件、核准都做得到
       goal = svc.scamPhone && !svc.phoneSmashed ? '電話那頭一直在催他。這筆要讓他辦嗎？' : '這筆要讓他辦嗎？印章、電話都在桌上'; icon = '🤔'; tgt = { pos: desk, look: at(a.stamp).lerp(at(a.phone ?? a.rejectStamp), 0.5), pick: [at(a.stamp), at(a.phone ?? a.rejectStamp)] };

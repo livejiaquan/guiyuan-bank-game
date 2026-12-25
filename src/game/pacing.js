@@ -20,6 +20,7 @@ const CLOSE = 15 * 60 + 30;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const REST = [20, 35]; // 大事結束後強制安靜幾秒
 const FIRST = [30, 42]; // 開班先鋪陳：第一件大事最早幾秒後
+const HOLE = 48; // 兩件大事中間最多空幾秒（喘息加上辦一位客人）：中段不要整整一刻鐘都沒事
 const TAIL = 24; // 打烊前留給 15:29 衝刺哥的時間
 const SMALL_WAIT = 14; // 小事還沒收，大事最多等它幾秒
 // 小事大概要多久：離下一件大事不夠久就不派
@@ -268,18 +269,24 @@ export class Pace {
       it = null;
     }
     if (!it && !fin) return this.plan.filter((x) => x.after).sort((a, b) => a.after - b.after).map((x) => Object.assign(x, { at: Math.max(from, x.after) }))[0] ?? null;
-    if (!it) { fin.at = fin.now ? from : Math.max(from, stop - fin.sec - 70); return fin; } // 70：前面那段談崩會接著打一場、你又請一次警察來，壓軸還是排得下
+    if (!it && !fin.now) { // 離壓軸還很久：中間墊一段短的；沒有合適的就早點演壓軸，後面再補
+      const late = Math.max(from, stop - fin.sec - 70); // 70：前面那段談崩會接著打一場、你又請一次警察來，壓軸還是排得下
+      if (late - from > HOLE - REST[0] && (this.played?.length ?? 0) < 4 && this.#filler(stop - from - fin.sec - REST[1] - 40, false)) { it = this.plan.at(-1); it.at = from + rnd(4, 12); return it; }
+      fin.at = Math.min(late, from + HOLE - REST[0]); return fin;
+    }
+    if (!it) { fin.at = from; return fin; }
     // 多出來的時間平均分給每個空檔（跑腿、巡簽、下午茶在這裡），整班才不會前面擠後面空
     const todo = this.plan.length, need = this.plan.reduce((n, x) => n + x.sec, 0) + todo * (REST[1] + 10) + (this.left > 200 ? 80 : 0); // 10：等手上這位辦完；80：你請警察來之類的事會用掉的時間，先留著
-    const spare = Math.max(0, Math.min(30, (stop - from - need) / todo));
+    const spare = Math.max(0, Math.min(HOLE - REST[1] + 4, (stop - from - need) / todo));
     it.at = this.log.some((x) => x.what[0] === '▶') ? from + spare * rnd(0.7, 1.1) : Math.max(from, rnd(...FIRST));
     return it;
   }
 
   get #nices() { return [...(this.played ?? []).map((id) => SCENES.find((d) => d.id === id)), ...(this.plan ?? [])].filter(isNice).length; } // 這一班演過的加上排好的
-  #filler(room) {
+  #filler(room, final = true) {
     const d = SCENES.filter((y) => !y.slot && !y.arc && y.sec <= room && this.#open(y) && !this.prev.includes(y.id) && !this.played?.includes(y.id) && !this.plan.some((z) => z.id === y.id) && !(isNice(y) && this.#nices >= NICE_MAX)).sort((p, q) => (this.#nices ? 0 : isNice(q) - isNice(p)) || q.w - p.w)[0]; // 還沒演過正向的就先補正向的
-    if (d) this.plan.push({ type: 'scene', ...d, heat: d.w, final: true, now: true });
+    if (d) this.plan.push({ type: 'scene', ...d, heat: d.w, final, now: final });
+    return !!d;
   }
 
   // ---------- 對手戲 ----------

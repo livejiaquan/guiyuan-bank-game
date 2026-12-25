@@ -2,6 +2,8 @@
 // 幾點誰做了什麼、誰看到了、之後會有什麼後果找上門。
 // 結局、珮珮姐的態度、警察會不會來，全部從這裡的事實算出來。
 
+const AFTER = /^(wp_|police|scene|obj|break|corpse)/; // 人倒下之後還可以記的：收屍、報案、現場
+
 export class Ledger {
   constructor(clock) {
     this.clock = clock; // () => 現在幾點（分鐘，14:00 = 840）
@@ -10,6 +12,7 @@ export class Ledger {
 
   reset() {
     this.timeline = []; // { min, kind, text, who }
+    this.dead = new Set(); // 倒下不會再起來的人（號碼）：之後不會再有他說的話、他的客訴
     this.counts = {}; // kind -> 次數
     this.complaints = []; // { min, text, who, via }
     this.queue = []; // 延後的後果 { at, fn, label }
@@ -22,6 +25,7 @@ export class Ledger {
 
   // 記一筆今天發生的事。kind 用英文小寫（throw_hit、bento_bite、shove…），text 是結算時給人看的一句話。
   log(kind, text = '', extra = {}) {
+    if (this.dead.has(extra.who) && !AFTER.test(kind)) return null;
     const e = { min: this.now, kind, text, ...extra };
     this.timeline.push(e);
     this.counts[kind] = (this.counts[kind] ?? 0) + 1;
@@ -34,6 +38,8 @@ export class Ledger {
 
   // 一件真的客訴。via：'當場'、'0800'、'意見表'、'爆料'、'報警'
   complaint(text, { who = '', via = '當場', ...tag } = {}) {
+    if (this.dead.has(who)) return null;
+    if (via === '當場' && who && this.here?.(who) === false) via = '0800'; // 人已經走了：不會是當場講的
     const c = { min: this.now, text, who, via, ...tag };
     this.complaints.push(c);
     this.log('complaint', `${who ? who + ' ' : ''}${via === '當場' ? '當場客訴' : '透過' + via + '客訴'}：${text}`, { who, via });

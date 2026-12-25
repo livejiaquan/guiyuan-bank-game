@@ -21,7 +21,7 @@ export function factRows(f) {
   const cash = f.cashDiff == null ? '還沒軋帳' : f.cashDiff === 0 ? '帳平' : `差 ${f.cashDiff} 元`;
   rows.push(['軋帳', cash, [f.cashDiff ? f.cashNote : '', ...f.auditNotes].filter(Boolean), f.cashLost]);
   rows.push(['協銷', `${f.perf} / 3`, [], false]);
-  rows.push(['襄理', f.bossAway ? '今天請假' : f.bossTalks ? `走出來 ${f.bossTalks} 次` : '沒為了你走出辦公室', [], f.bossTalks >= 3]);
+  rows.push(['襄理', f.bossAway ? '今天請假' : (f.bossOut ?? f.bossTalks) ? `走出來 ${f.bossOut ?? f.bossTalks} 次` : '沒為了你走出辦公室', [], f.bossTalks >= 3]);
   // 紅字只留給「來找你」的那幾次：陪客人防詐騙、巡簽、處理別人都不是你的錯
   rows.push(['警察', f.police ? `來了 ${f.police} 次` : '沒來', f.police || f.alarms ? [c.care ? `來幫忙攔詐騙 ${c.care} 次` : '', c.you ? `來找你 ${c.you} 次` : '', c.other ? `處理別的客人 ${c.other} 次` : '', c.patrol ? `巡簽 ${c.patrol} 次` : '', f.alarms ? `誤觸警鈴 ${f.alarms} 次` : ''].filter(Boolean) : [], c.you > 0]);
   if (w) rows.push(['防身用品', f.arrests || f.room || !w.shots ? '用過，次數以警方筆錄為準' : `用了 ${w.shots} 下`, // 被帶走過的班次，槍的計數會歸零
@@ -40,7 +40,8 @@ const SPICY = [
   [90, /^(throw_hit|throw_owned|poke|reject_spite|mic_roast|mic_peipei|jelly|grease_slip|alarm_false)$/],
   [88, /^scene$/], // 對手戲怎麼收場（幫到人的那種在上面「今天幫到的人」）
   [86, /^(rage_3|rage_hit|rage_screen|rage_steal|rage_back|rage_gate|hothead|nice_hurt|nice_giftback)$/], // 客人衝進來
-  [85, /^(bad_ok|flaw_back|scam_walkout|dm_pushy|invest_lost)/], // 不能辦的你核准了、沒看出來的，後來找上門
+  [97, /^bad_ok(_late)?$/], // 你蓋了核准的那一筆出事：錢真的不見了，一定要寫出來
+  [85, /^(flaw_back|scam_walkout|dm_pushy|invest_lost)/], // 不能辦的你核准了、沒看出來的，後來找上門
   [80, /^(complaint|filmed|police_visit|police_called|boss_talk|boss_summon|caught_eating|peipei_tattle|catch_end|catch_stray)$/], // catch_end：接住丟回來那一段最後怎麼收場
   [75, /^react$/], // 被丟的人、旁邊的人怎麼反應
   [70, /^(reject|informer_stopped|patrol_forged_found|mule_fled|comeback)$/],
@@ -147,7 +148,7 @@ export function memoText(f) {
   if (f.complaints.length) a.push(`${f.complaints.length} 張客訴`); else if (f.served > 0) a.push('沒人客訴');
   if (f.hits) a.push(`東西丟到人 ${f.hits} 次`);
   if (f.police) a.push(`警察來 ${f.police} 趟`);
-  if (f.bossTalks) a.push(`襄理出來 ${f.bossTalks} 次`);
+  if (f.bossOut ?? f.bossTalks) a.push(`襄理出來 ${f.bossOut ?? f.bossTalks} 次`);
   const out = [a.slice(0, 5).join('、') + '。'];
   if (f.cashDiff === 0) out.push('帳是平的。');
   else if (f.cashDiff) out.push(f.cashLost ? `帳還差 ${f.cashDiff} 元。` : `差的 ${f.cashDiff} 元有找到。`);

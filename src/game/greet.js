@@ -84,7 +84,7 @@ export class Greet {
     if (!this.on) { if (!s.director.cur?.own && (this.doneT -= dt) <= 0) this.end(); return; }
     this.t += dt; this.ui.left(WAIT - this.t);
     // 他不會呆站著等：敲桌（客氣的人探頭看你）→ 看錶、開口問 → 手叉胸前，再問一次
-    const hot = this.r.rage?.can(c), n = this.t < 2.5 ? 0 : this.t < 9 ? 1 : this.t < 16 ? 2 : 3;
+    const hot = this.r.rage?.can(c) && !c.event?.calm, n = this.t < 2.5 ? 0 : this.t < 9 ? 1 : this.t < 16 ? 2 : 3;
     if (n > this.n) {
       this.n = n; c.person.setAction([hot ? 'tap_counter' : 'peek', 'check_watch', hot ? 'arms_crossed' : 'sigh'][n - 1]);
       if (n > 1) s.voice.say({ name: this.r.nameOf(c), text: hot ? ['喂？', '有人在嗎！'][n - 2] : '不好意思，請問還要多久？', person: c.person, speaker: c.voice, interrupt: false, tier: 'B' });
