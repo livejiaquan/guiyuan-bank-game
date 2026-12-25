@@ -266,6 +266,10 @@ export class ScenePlay {
     return true;
   }
 
+  // 跳過這一句（空白鍵、畫面下面那顆）：聲音和字一起收掉，馬上接下一句。他人還在走、動作還沒做完的照樣等他
+  get skippable() { const o = this.line; return this.on && !this.over && !this.free && /^(line|you)$/.test(this.phase) && o?.state === 'said' && this.s.director.cur === o; }
+  skip() { if (!this.skippable || this.lineT < 0.35) return false; this.skips = (this.skips ?? 0) + 1; this.s.director.cutOff(this.line); return true; }
+
   // ---------- 收場 ----------
   // 被打、你走掉：鏡頭馬上還你，他把那句話講完
   #break(kind) {

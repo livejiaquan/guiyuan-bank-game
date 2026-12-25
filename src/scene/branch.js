@@ -626,10 +626,15 @@ export function buildBranch(scene) {
     s.castShadow = true; gate.add(s); slats.push(s);
   }
   const gateBox = new THREE.Mesh(new THREE.BoxGeometry(4.9, 0.45, 0.45), std(0x7e868d, 0.5, 0.6)); gateBox.position.set(0, 3.05, 0); gate.add(gateBox);
+  // 兩邊落地窗外面也有一片，跟著門一起放：整片往上收進騎樓天花板裡
+  const sideTex = canvasTexture(4, 256, (g) => { for (let k = 0; k < 22; k++) { const y = k * 256 / 22; g.fillStyle = k % 2 ? '#a9b0b6' : '#949ca3'; g.fillRect(0, y, 4, 12); g.fillStyle = '#6f777e'; g.fillRect(0, y, 4, 1.2); } });
+  const sideMat = std(0xffffff, 0.5, 0.45, { map: sideTex }), sideGates = [-1, 1].map((k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 3.5), sideMat); m.position.set(k * 5.6, 1.75, zFront - 0.12); m.visible = false; root.add(m); return m; });
+  sideMat.side = THREE.DoubleSide;
   const gateState = { open: 1 };
   const setGate = (open) => {
     gateState.open = THREE.MathUtils.clamp(open, 0, 1);
     const bottom = 2.85 * gateState.open; // 鐵門下緣高度
+    for (const m of sideGates) { m.visible = gateState.open < 0.995; m.position.y = 1.75 + 3.5 * gateState.open; }
     slats.forEach((s, k) => {
       const y = bottom + k * 0.158 + 0.08;
       s.visible = y < 2.9;
