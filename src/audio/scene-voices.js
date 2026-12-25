@@ -5,9 +5,10 @@
 //   voices.node(id);                                      // 走到一個節點：先抓這個節點的台詞和選項
 //   voices.done();                                        // 收場
 const BASE = import.meta.env.BASE_URL + 'voices/';
+const HAVE = new Set(Object.keys(import.meta.glob('/public/voices/scenes/*.json')).map((p) => p.split('/').pop().slice(0, -5))); // 打包時有錄音清單的那幾段；還沒錄的不去抓，免得 404
 export async function sceneVoices(voice, def) {
   let list = {};
-  try {
+  if (HAVE.has(def.id)) try {
     const r = await fetch(`${BASE}scenes/${def.id}.json`);
     if (r.ok) list = await r.json();
   } catch { /* 沒有就用瀏覽器代唸 */ }

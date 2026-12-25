@@ -16,6 +16,7 @@ import { chromium } from 'playwright-core';
 import { BEFORE } from './virtual.mjs';
 import { fromSrc } from './from-src.mjs';
 const SCENE_IDS = readdirSync(new URL('../src/data/scenes', import.meta.url)).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
+const RECORDED = readdirSync(new URL('../public/voices/scenes', import.meta.url)).map((f) => f.replace(/\.json$/, '')); // 有錄音清單的那幾段
 
 const argv = process.argv.slice(2), opt = Object.fromEntries(argv.filter((a) => a.startsWith('--')).map((a) => { const [k, ...v] = a.slice(2).split('='); return [k, v.join('=') || true]; }));
 const base = argv.find((a) => !a.startsWith('--')) ?? 'http://127.0.0.1:5460/';
@@ -522,17 +523,17 @@ async function open(seed, { trace = opt.trace, shot = opt.shot } = {}) {
   await fromSrc(page, base); await page.goto(`${base}?shot=play&quality=low`, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__game?.shift, null, { polling: 100 });
   // 該載的先載完，再重開一班：從這裡開始時間才歸測試管
-  await page.evaluate(async ([seed, trace, shot, ids]) => {
+  await page.evaluate(async ([seed, trace, shot, ids, recorded]) => {
     window.__seed = seed; window.__trace = !!trace; window.__shot = !!shot;
     const g = window.__game, wait = (ms) => new Promise((r) => window.__time.real.set(r, ms));
     await g.audio.unlock(); g.audio.setListener(g.camera); await Promise.all([g.audio.samplesReady, g.audio.lateReady]);
-    await Promise.all(ids.map((id) => { g.shift.prepScene(id); return fetch(`/voices/scenes/${id}.json`).catch(() => {}); })); await wait(500); // 劇本先抓好，演的時候不用等網路
+    await Promise.all(ids.map((id) => { g.shift.prepScene(id); return recorded.includes(id) ? fetch(`/voices/scenes/${id}.json`).catch(() => {}) : null; })); await wait(500); // 劇本先抓好，演的時候不用等網路
     window.__ready = async () => { for (let i = 0; i < 600; i++) { const s = g.shift; if (s.absurd && s.pace && s.police.chase && s.react.greet && s.react.rage && s.react.mayhem?.weapons && s.react.mayhem.world?.ready) return true; await wait(20); } throw new Error('這一班載不完'); };
     await window.__ready(); await wait(200);
     localStorage.clear(); window.__reseed(0); window.__time.on = true; g.startShift(); await window.__ready();
     const sizes = [[320, 180], [180, 390], [390, 180], [640, 200]];
     window.__resize = (i) => { const [w, h] = sizes[i]; for (const [k, v] of [['innerWidth', w], ['innerHeight', h]]) Object.defineProperty(window, k, { value: v, configurable: true, writable: true }); dispatchEvent(new Event('resize')); dispatchEvent(new Event('orientationchange')); };
-  }, [seed, trace, shot, SCENE_IDS]);
+  }, [seed, trace, shot, SCENE_IDS, RECORDED]);
   await page.evaluate(INSIDE);
   if (opt.voices) await page.evaluate(() => {
     // 兩個地方都記：交給總管排隊的（可能被擠掉、沒真的講出來）和真的出聲的（罵人的話這時候才加上去）

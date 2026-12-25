@@ -1,6 +1,6 @@
 // 對手戲有沒有哪一句掉回瀏覽器代唸：真的開遊戲，用 playScene 載入那一段（清單跟著進來），再把每一句台詞和選項用 voice.play 真的播一次。
 // node tools/scene-voice-test.mjs [網址]     ONLY=pay_4,baby 只測幾段；JOBS=4 開幾頁
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 const base = process.argv[2] ?? 'http://localhost:5173/', only = process.env.ONLY?.split(','), t0 = Date.now();
 const LATER = process.env.NEW ? [] : JSON.parse(readFileSync('src/data/scene-plan.json')).filter((d) => d.new).map((d) => d.id); // 還沒錄音的新對手戲預設不排，不檢查；NEW=1 連它們一起
@@ -34,6 +34,16 @@ await Promise.all(Array.from({ length: +(process.env.JOBS ?? 4) }, async () => {
     n += list.length; fake.push(...bad);
   }
 }));
+// 還沒錄音的：照樣演得起來，而且不去抓那份不存在的清單（打包版的預覽伺服器對不存在的檔案也回 200，所以看有沒有去抓，不看 404）
+const bare = readdirSync('src/data/scenes').map((f) => f.slice(0, -5)).filter((id) => !existsSync(`public/voices/scenes/${id}.json`)).slice(0, 3);
+if (bare.length && !only) {
+  const page = await (await browser.newContext({ viewport: { width: 320, height: 200 } })).newPage(), asked = []; page.on('request', (r) => { const m = /voices\/scenes\/(.+)\.json/.exec(r.url()); if (m) asked.push(m[1]); });
+  await page.goto(base + '?shot=play&quality=low&absurd=none&greet=off', { waitUntil: 'load' }); await page.waitForFunction(() => window.__game?.shift?.react?.mayhem?.world?.ready, null, { timeout: 90000 });
+  for (const id of bare) {
+    const on = await page.evaluate(async (id) => { const g = window.__game, wait = (ms) => new Promise((r) => setTimeout(r, ms)); g.startShift(); await wait(1200); const s = g.shift; s.playScene(id, { place: true }).catch(() => {}); for (let i = 0; i < 80 && !s.sceneplay?.on; i++) { g.advance(0.2, 0.05); await wait(50); } return !!s.sceneplay?.on; }, id);
+    if (!on) errors.push(`沒錄音的「${id}」演不起來`); if (asked.includes(id)) errors.push(`沒錄音的「${id}」還是去抓了 voices/scenes/${id}.json`);
+  }
+}
 await browser.close();
 for (const [k, t] of fake.slice(0, 30)) console.log('代唸', k, t);
 console.log(`${fake.length || errors.length ? 'FAIL' : 'PASS'} ${defs.length} 段 ${n} 句，代唸 ${fake.length} 句（另有 ${mute} 句只有動作，沒有聲音）${errors.length ? '；JS 錯誤 ' + errors.slice(0, 2) : ''}，${((Date.now() - t0) / 1000).toFixed(0)} 秒`);
