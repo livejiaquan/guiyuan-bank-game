@@ -105,7 +105,7 @@ const parts = {
     const calm = [], arch = half === 1 ? ['grandma', 'student', 'uncle', 'N01'] : ['auntie', 'office', 'accountant', 'rich', 'A03'];
     for (const who of arch) {
       const r = await G.page.evaluate(async (who) => {
-        const s = K.s; if (s.svc) s.react.k.endService({}); K.empty(); s.s.served = 3; /^[A-Z]/.test(who) ? s.debugArch(null, { id: who }) : s.debugArch(who); K.spy(); await K.run(1.2); s.react.greet?.end?.();
+        const s = K.s; if (s.svc) s.react.k.endService({}); K.empty(); s.s.served = 3; for (let i = 0; i < 20; i++) { /^[A-Z]/.test(who) ? s.debugArch(null, { id: who }) : s.debugArch(who); if (s.svc.customer.event.arch !== 'delivery') break; s.react.k.endService({}); K.empty(); } /* 外送員設定成被退件就走人，沒有機會補救，不拿他量 */ K.spy(); await K.run(1.2); s.react.greet?.end?.();
         const v = s.svc, c = v.customer; v.verdict = null; v.patience = 1; if (!v.steps.includes('stamp')) v.steps = ['id', 'stamp', 'give']; v.stepIndex = v.steps.indexOf('stamp'); v.scamPhone = false; s.hud.task(v); await K.run(0.4);
         let m = 0; const a = s.branch.anchors, n = K.toasts.length, go = async (id) => { s.hover = { id, obj: id === 'stamp' ? a.stamp : a.rejectStamp }; K.P.onAction('use'); await K.run(0.4); if (id !== 'stamp') m = K.said.length; /* 章蓋下去以後講的才算；拿章的時候他自己在碎念不算 */ s.hover = { id: 'form', obj: v.items.form }; K.P.onAction('use'); };
         const t0 = K.t; await go('reject_stamp'); await K.until(() => K.said.slice(m).some((q) => q.who === c.person), 3); const first = K.said.slice(m).find((q) => q.who === c.person), told = K.toasts.slice(n).map((t) => t.text), wait = first ? +(first.t - t0).toFixed(1) : null; await K.run(2.5);
