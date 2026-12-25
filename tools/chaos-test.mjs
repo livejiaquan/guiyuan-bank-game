@@ -132,6 +132,14 @@ const INSIDE = () => {
       if (D.cops.state !== 'coming') this.dueAt = null; else if (pol.present && this.dueAt != null) this.dueAt = D.clock; /* 別件事的員警在場：等他辦完才開始算 */ else if (D.clock >= D.cops.eta - DT * 2) this.dueAt ??= D.clock; // 派出所在忙時遊戲會一直把 eta 往後延 3 秒，所以記第一次該到的時間
       if (s.phase === 'shift' && this.dueAt != null && D.clock - this.dueAt > 45) this.fail(3, 'cop:late', `報案後預定到場時間過了 45 秒，員警還沒來（派出所正在忙：${pol.job?.type ?? '沒有'}）`);
       if (this.held('onsite', D.cops.state === 'onsite' && !pol.officers.length && s.phase === 'shift') > 15) this.fail(3, 'cop:state', '員警已經不在，殺人報案那邊還停在「在場」，之後不會再有人來');
+      // 4b 選項、泡泡：上面只看「還在等你選」多久。選完了還掛著、掛著卻沒有人在等、客人一直走不掉，這裡抓
+      const G = s.react.greet, L = s.react.stall, own = !!s.director.cur?.own;
+      if (this.held('greetend', !!G?.ui && !G.on && !own) > 7) this.fail(2, 'greet:left', '開場招呼選完、話也講完了，泡泡 7 秒還沒收'); // greet.js：講完最多再留 5 秒
+      const live = !!document.querySelector('#sceneSay.open .say:not(:disabled):not(.mine):not(.gone)'), asks = !!(G?.on || s.react.rage?.talk?.on || L?.open || s.bail || (s.sceneplay && !s.sceneplay.over));
+      if (this.held('says', live && !asks) > 2) this.fail(2, 'say:orphan', `畫面上有 ${document.querySelectorAll('#sceneSay .say').length} 個選項可以按，但是沒有人在等你選`);
+      if (this.held('stallon', !!(L?.on || L?.ui)) > 36) this.fail(3, 'stall:long', `拖住客人等警察的對話超過 36 秒還沒結束（第 ${L?.n} 輪）`); // stall.js：兩輪，每輪最多等 10 秒、講 4.2 秒
+      if (this.held('waitcop', !!w?.waitPolice && !L?.on && !pol.job && !pol.officers.length && !s.sceneplay && !s.bail && s.phase === 'shift') > 30) this.fail(3, 'stall:nocop', '話都講完了，客人站在窗口等派出所 30 秒，沒有人來，他也走不掉'); // 最多再 1 個遊戲分鐘（6.6 秒）就該進門
+      if (this.held('waitall', !!w?.waitPolice && !s.sceneplay && !s.bail && s.phase === 'shift') > 200) this.fail(3, 'stall:stuck', `客人等派出所等了 200 秒還在窗口（${pol.job?.type ?? '沒有員警'}）`);
       // 5 倒下的人
       for (const c of D.corpses) {
         const q = c.p.group.position, o = c.cw ??= { t: this.t, x: q.x, z: q.z, at: this.t };
@@ -266,6 +274,12 @@ const INSIDE = () => {
     async event(name) { const s = this.s; if (s.absurd.find(name)) return s.absurd.find(name); s.absurd.cue(name); await this.run(1); return s.absurd.find(name); },
     // 讓員警因為殺人報案馬上到場
     async police(sec = 60) { this.D.debug('eta', 0); return this.until(() => this.s.police.present || this.s.phase === 'ended', sec).then(() => this.s.police.present); },
+    // 攔下一位詐騙的客人、請了派出所，單子辦完，留他在窗口等（shift.js 的 waitPolice）
+    async scam() {
+      const s = this.s; s.pace.off = true; s.debugArch(null, { cat: '關懷提問與阻詐', fragile: true }) ?? s.debugArch(null, { cat: '關懷提問與阻詐' }); await this.run(2); const w = s.svc; s.react.greet?.end();
+      s.police.phone(w); await this.run(1); w.flaw = null; w.steps = ['give']; w.stepIndex = 0; s.absurd.k.advance(); await this.run(0.2);
+      if (!w.waitPolice) throw new Error(`客人沒有留下來等派出所（${s.svc === w ? '還在窗口' : '已經走了'}，報案 ${w.policeAsked}）`);
+    },
     jump(min) { this.s.minutes = Math.max(this.s.minutes, min); this.note(`時間跳到 ${this.clock()}`); },
     // 剩下的時間照常上班到結局；走不到就是問題
     async finish({ idle = false } = {}) {
@@ -474,6 +488,12 @@ const INSIDE = () => {
     '死人走路': { should: /^dead:walk/, f: async () => { await C.massacre(1); await C.run(7); return () => { const c = C.D.corpses[0]; if (c?.state === 'floor') c.p.group.position.x += 0.02; }; }, sec: 20, idle: true },
     '沒人管的人留在場上': { should: /^npc:orphan/, f: () => { let c; return () => { if (!c && C.t > 1) { c = C.s.crowd.list[0]; C.s.crowd.list.splice(0, 1); } }; }, sec: 30, idle: true },
     '業務開著但客人不在': { should: /^call:ghost/, f: () => () => { const w = C.s.svc; if (w?.arrived) C.s.crowd.list = C.s.crowd.list.filter((c) => c !== w.customer); }, sec: 40, work: true },
+    '招呼選完泡泡不收': { should: /^greet:left/, f: async () => { await C.customer(60); const G = C.s.react.greet; if (!G.on) throw new Error('這位沒有開場選項'); G.pick(0); return () => { G.doneT = 5; }; }, sec: 30, idle: true },
+    '選項掛著沒人在等': { should: /^say:orphan/, f: async () => { await C.customer(60); const G = C.s.react.greet; if (!G.on) throw new Error('這位沒有開場選項'); return () => { G.on = false; }; }, sec: 10, idle: true },
+    ...(C.s.react.stall ? { // 用話留住客人等警察（stall.js）
+      '留住客人的對話不結束': { should: /^stall:long/, f: async () => { await C.scam(); return () => { const L = C.s.react.stall; if (L.on) L.t = Math.min(L.t ?? 0, 1); }; }, sec: 60, idle: true },
+      '客人等不到派出所也走不掉': { should: /^stall:nocop/, f: async () => { await C.scam(); return () => { for (const c of C.s.police.calls) if (c.svc) c.at = C.s.minutes + 5; }; }, sec: 90, idle: true },
+    } : {}),
     '結局出不來': { should: /^end:none/, f: () => { C.s.onEnd = () => {}; C.s.endNow('normal'); return () => {}; }, sec: 10, idle: true },
     '上一班的東西留到下一班': { should: /^again:left/, f: () => { C.equip('pistol'); g.camera.userData.fovOverride = 40; C.leftover('自我測試'); return () => {}; }, sec: 1 },
   };
