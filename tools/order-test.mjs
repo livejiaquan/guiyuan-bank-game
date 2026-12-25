@@ -1,7 +1,7 @@
 // 現場秩序：窗口一次一位、點誰丟誰就中誰、字條和選項講同一個人、賴著的人有個了斷。
 // 時間由測試推，按鍵是真的鍵盤、手指（tools/play-kit.mjs）。同一個種子每次走一樣的路。
 //
-//   node tools/order-test.mjs [網址] [--only=stack,aim,story,stay,scam,hints,keys,shift] [--seeds=calm:1,wild:2] [--jobs=1] [--device=pc,phone] [--calls=10] [--n=10] [--acts=throw,tap,stamp,gun] [--shot=資料夾] [--json=檔案] [--script=詐騙整段台詞存檔.md]
+//   node tools/order-test.mjs [網址] [--only=stack,aim,story,stay,scam,hints,keys,arrest,shift] [--seeds=calm:1,wild:2] [--jobs=1] [--device=pc,phone] [--calls=10] [--n=10] [--acts=throw,tap,stamp,gun] [--shot=資料夾] [--json=檔案] [--script=詐騙整段台詞存檔.md]
 //
 // stack  窗口有 1、2、3 個鬧事的時候各叫號 10 次：每一格量每個人離多遠
 // aim    窗口一位正常的＋兩位鬧事的，點、丟、開槍各 10 次：中的人＝畫面上那一點看到的人，事件簿寫的也是同一個人
@@ -10,12 +10,13 @@
 // scam   每一種詐騙從頭走到尾：講的話、事件簿都對得上他是來領錢、匯款還是解定存
 // hints  被追、上銬、派出所、回銀行、軋帳、換班：上一場的提示不能還掛著
 // keys   手機三種直式和橫式：武器鍵不壓到別的鍵和桌上要點的東西
+// arrest 被抓：上銬那段看得到員警整張臉，泡泡不壓到臉（櫃檯後面、大廳各幾個位置，舉手和被撲倒都量）
 // shift  機器人玩一整班（好人、亂來各三個種子），現場另外記一份，跟事件簿、日報比
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { args, launch, openGame, reporter } from './play-kit.mjs';
 import { audit } from './shift-audit.mjs';
 
-const { opt, base } = args(), only = (opt.only ?? 'stack,aim,story,stay,scam,hints,keys,shift').split(','), devices = (opt.device ?? 'pc,phone').split(','), CALLS = +(opt.calls ?? 10), N = +(opt.n ?? 10);
+const { opt, base } = args(), only = (opt.only ?? 'stack,aim,story,stay,scam,hints,keys,arrest,shift').split(','), devices = (opt.device ?? 'pc,phone').split(','), CALLS = +(opt.calls ?? 10), N = +(opt.n ?? 10);
 if (typeof opt.shot === 'string') mkdirSync(opt.shot, { recursive: true });
 const R = reporter(), out = {};
 
@@ -202,8 +203,8 @@ async function stay(browser, touch) {
   }, [side, mode]);
   for (const side of [-1, 1]) {
     const at = side < 0 ? '左邊' : '右邊'; let a = await put(side, 'out');
-    let r = await G.page.evaluate(async () => { const t0 = K.t, c = O.c, s = K.s; await K.until(() => !s.crowd.list.includes(c) || c.rage?.mode === 'exit' || !c.rage || /leaving/.test(c.state), 60); return { sec: +(K.t - t0).toFixed(1), how: c.rageEnd ?? O.r.how ?? O.r.mode, log: s.ledger.timeline.slice(O.from).filter((e) => e.who === s.react.nameOf(c)).map((e) => e.text) }; });
-    R.check(`${dev}　${at}那位沒人理他：${r.sec} 秒（${(r.sec / 6.6).toFixed(1)} 遊戲分鐘）就有了斷`, r.sec <= 33 && !!r.how, `${r.how}　${r.log.slice(0, 2).join('；')}`); // 阿龍從門口走過來要十幾秒
+    let r = await G.page.evaluate(async () => { const c = O.c, s = K.s; await K.until(() => O.rage.star === O.r || !s.crowd.list.includes(c), 60); const t0 = K.t; /* 排隊的時間不算，輪到他才開始算 */ await K.until(() => !s.crowd.list.includes(c) || c.rage?.mode === 'exit' || !c.rage || /leaving/.test(c.state), 60); return { sec: +(K.t - t0).toFixed(1), how: c.rageEnd ?? O.r.how ?? O.r.mode, log: s.ledger.timeline.slice(O.from).filter((e) => e.who === s.react.nameOf(c)).map((e) => e.text) }; });
+    R.check(`${dev}　${at}那位沒人理他：輪到他之後 ${r.sec} 秒（${(r.sec / 6.6).toFixed(1)} 遊戲分鐘）就有了斷`, r.sec <= 33 && !!r.how, `${r.how}　${r.log.slice(0, 2).join('；')}`); // 阿龍從門口走過來要十幾秒
     const ends = {};
     for (const kind of ['nice', 'boss', 'rude']) {
       a = await put(side, 'out'); if (touch) await G.I.tap(a.x, a.y); else await G.I.use();
@@ -312,15 +313,43 @@ async function keys(browser, touch) {
   }
 }
 
+// ---------- 上銬：看得到員警整張臉，泡泡不壓臉 ----------
+const SPOTS = [[0, 1.05], [2.4, 1.05], [-5, 1.05], [7.2, 1.05], [0, -3], [4, -6]];
+async function arrest(browser, touch) {
+  const L = [], errs = [];
+  for (const vp of touch ? [{ width: 390, height: 844 }, { width: 844, height: 390 }] : [undefined]) {
+    const dev = touch ? `手機 ${vp.width}×${vp.height}` : '電腦', G = await lab(browser, touch, vp);
+    for (const polite of [true, false]) for (const spot of SPOTS) {
+      const id = `${polite ? '舉手' : '撲倒'} ${spot}`; await G.page.evaluate(async ([spot, polite]) => {
+        await K.fresh(); const s = K.s, ch = K.ch; s.minutes = 850; const put = () => { if (!ch.act) K.P.pos.set(spot[0], 0, spot[1]); }; put(); K.look(new K.V(spot[0], 1.6, spot[1] > 0 ? -6 : -12)); s.police.pursue(2, '測試');
+        const near = () => ch.units.find((u) => O.flat(u.g, K.P.pos) < 2.4 && !u.climb && u.g.y < 0.1); await K.until(() => { put(); if (polite && ch.inside && !ch.hands) ch.surrender(); if (!polite) { ch.fought = true; ch.stillT = 0; } /* 還手過：不算配合，會被撲倒 */ return !!ch.act || !!near(); }, 60); if (!ch.act) ch.touched(near() ?? ch.units[0], true);
+        // 臉：額頭、下巴、左右臉頰四個點；泡泡：真的框
+        const cam = K.g.camera, pt = new K.V(), R = new K.V(), U = new K.V(), W = innerWidth, H = innerHeight; O.a = { n: 0, out: 0, press: 0, worst: '', seen: 0, min: 9 };
+        O.face = (p) => { cam.updateMatrixWorld(); R.setFromMatrixColumn(cam.matrixWorld, 0); U.setFromMatrixColumn(cam.matrixWorld, 1); const h = K.head(p), q = []; for (const [x, y] of [[0, 0.17], [0, -0.15], [0.11, 0], [-0.11, 0]]) { pt.copy(h).addScaledVector(R, x).addScaledVector(U, y); pt.project(cam); if (pt.z > 1 || pt.z < -1) return null; q.push([(pt.x * 0.5 + 0.5) * W, (0.5 - pt.y * 0.5) * H]); } const X = q.map((v) => v[0]), Y = q.map((v) => v[1]); return { x0: Math.min(...X), x1: Math.max(...X), y0: Math.min(...Y), y1: Math.max(...Y), d: h.distanceTo(cam.position) }; };
+        O.step = () => { const a = ch.act; if (!a || a.t > a.D + 1.5) return true; const f = O.face(a.u.p), all = f && f.x0 >= 0 && f.x1 <= W && f.y0 >= 0 && f.y1 <= H; if (a.t >= a.B + 0.7 && a.t <= a.C) { O.a.n++; O.a.min = Math.min(O.a.min, f?.d ?? 9); if (all) O.a.seen++; else O.a.worst ||= f ? `${a.t.toFixed(1)} 秒臉在 ${[f.x0, f.y0, f.x1, f.y1].map(Math.round)}` : `${a.t.toFixed(1)} 秒臉在背後`; }
+          for (const u of [a.u, a.mate]) { const g = u && O.face(u.p); if (!g || g.x1 < 0 || g.x0 > W || g.y1 < 0 || g.y0 > H) continue; for (const e of document.querySelectorAll('#bubbles .bb')) { if (getComputedStyle(e).visibility === 'hidden') continue; const b = e.getBoundingClientRect(), x = Math.min(b.right, g.x1) - Math.max(b.left, g.x0), y = Math.min(b.bottom, g.y1) - Math.max(b.top, g.y0); if (x > 3 && y > 3) { O.a.press++; O.a.bad ||= `${a.t.toFixed(1)} 秒「${e.textContent}」壓到臉 ${Math.round(x)}×${Math.round(y)}`; } } }
+          return false; };
+      }, [spot, polite]);
+      await G.page.evaluate(() => K.until(() => O.step() || K.ch.act.t > K.ch.act.B + 1.25, 20).then(() => 0)); // 圖：第二個手銬扣上那一下
+      const r = await G.page.evaluate(() => { const a = K.ch.act; return { t: a?.t, polite: a?.polite, over: a?.over, side: a?.side, behind: a?.behind }; });
+      if (typeof opt.shot === 'string') await G.shot(`${opt.shot}/arrest-${touch ? vp.width : 'pc'}-${polite ? 'hands' : 'down'}-${spot}.png`);
+      L.push({ dev, id, ...r, ...(await G.page.evaluate(async () => { await K.until(O.step, 12); const o = { ...O.a, err: K.errors.slice(0, 2) }; return o; })) });
+    }
+    errs.push(...G.page.jsErrors); await G.ctx.close();
+    for (const polite of [true, false]) { const M = L.filter((r) => r.dev === dev && r.polite === polite), bad = M.filter((r) => r.seen < r.n || !r.n), cover = M.filter((r) => r.press > 1), blink = M.filter((r) => r.press === 1).length; /* 鏡頭甩過去的時候擦到一格（1/30 秒）看不出來，另外列 */ R.check(`${dev}　${polite ? '舉手投降' : '被撲倒'} ${M.length} 個位置：上銬那段整張臉都看得到 ${M.length - bad.length} 個，泡泡壓到臉 ${cover.length} 個，擦到一格的 ${blink} 個`, M.length > 3 && !bad.length && !cover.length, [...bad.map((r) => `${r.id}：${r.seen}/${r.n} 格，${r.worst}`), ...cover.map((r) => `${r.id}：${r.bad}`)].join('；')); }
+  }
+  if (errs.length || L.some((r) => r.err.length)) R.fail('上銬頁面錯誤', [...errs, ...L.flatMap((r) => r.err)].slice(0, 3).join('；')); out[`arrest-${touch ? 'phone' : 'pc'}`] = L;
+}
+
 // ---------- 整班對帳：現場發生的跟事件簿、日報一筆一筆比（shift-audit.mjs） ----------
 async function shift(browser, touch) {
   if (touch) return; const seeds = (opt.seeds ?? 'calm:1,calm:3,calm:5,wild:2,wild:4,wild:6').split(','), todo = [...seeds], L = [];
   await Promise.all(Array.from({ length: Math.min(+(opt.jobs ?? 1), 3) }, async () => { while (todo.length) { const [m, n] = todo.shift().split(':'), r = await audit(browser, base, m, +n); L.push(r); const F = r.F;
-    R.check(`整班 ${m} #${n}：現場跟事件簿、日報不一致 ${r.bad.length} 筆`, !r.bad.length && !r.errors.length, [`打到 ${F.hits?.length} 倒下 ${F.dead?.length} 走掉 ${F.left?.length} 哭 ${F.cry?.length} 警察 ${F.cops?.length} 槍 ${F.shots?.length} 客人 ${r.served} 位`, ...r.bad, ...r.errors.slice(0, 3)].join('；')); } }));
-  out.shift = L;
+    R.check(`整班 ${m} #${n}：現場跟事件簿、日報不一致 ${r.bad.length} 筆，被晾著走掉但有寫原因、不算客訴 ${F.excused?.length ?? 0} 筆${F.excused?.length ? `（${F.excused.join('；')}）` : ''}`, !r.bad.length && !r.errors.length, [`打到 ${F.hits?.length} 倒下 ${F.dead?.length} 走掉 ${F.left?.length} 哭 ${F.cry?.length} 警察 ${F.cops?.length} 槍 ${F.shots?.length} 客人 ${r.served} 位`, ...r.bad, ...r.errors.slice(0, 3)].join('；')); } }));
+  console.log(`  整班對帳 ${L.length} 局合計：不一致 ${L.reduce((n, r) => n + r.bad.length, 0)} 筆，有寫原因、不算客訴 ${L.reduce((n, r) => n + (r.F.excused?.length ?? 0), 0)} 筆`); out.shift = L;
 }
 
-const PARTS = { stack, aim, story, stay, scam, hints, keys, shift };
+const PARTS = { stack, aim, story, stay, scam, hints, keys, arrest, shift };
 const browser = await launch();
 for (const k of only) if (PARTS[k]) for (const d of devices) { try { await PARTS[k](browser, d === 'phone'); } catch (e) { R.fail(`${k}／${d} 跑不完`, e.message.split('\n')[0]); } }
 await browser.close();
