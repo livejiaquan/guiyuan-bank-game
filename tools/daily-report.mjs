@@ -28,7 +28,7 @@ const setup = () => {
 const HOT = /聲音越來越大|理直氣壯|一臉不耐煩/, CRY = /眼眶|快哭/, WARM_CORE = /投餵|送花|記得你生日|客氣等候|最後的溫暖|刷摺聊天/;
 export const classOf = (c) => (c.kind ? { normal: '正常', angel: '天使、開心', invest: '來理財' }[c.kind] : c.cat === '關懷提問與阻詐' ? '關懷提問' : HOT.test(c.emo ?? '') ? '難搞：在生氣' : CRY.test(c.emo ?? '') ? '難搞：在哭' : '難搞：其他');
 export function daily(r) {
-  const d = JSON.parse(r.store.__daily), on = r.log.filter((l) => l.what.startsWith('▶ scene:')).map((l) => l.t), actor = (c) => on.some((t) => c.t >= t - 1 && c.t <= t + 6), cust = d.cust.filter((c) => !c.ab && !actor(c)).sort((a, b) => a.no - b.no), mix = {}; // 對手戲的人直接上窗口，不算排隊的客人
+  const d = JSON.parse(r.store.__daily), on = r.log.filter((l) => l.what.startsWith('▶ scene:')).map((l) => l.t), cast = new Set(on.map((t) => d.cust.filter((c) => !c.ab && !c.kind && c.t >= t - 1 && c.t <= t + 6).sort((a, b) => a.t - b.t)[0])), actor = (c) => cast.has(c), cust = d.cust.filter((c) => !c.ab && !actor(c)).sort((a, b) => a.no - b.no), mix = {}; // 對手戲的人直接上窗口，不算排隊的客人
   for (const c of cust) { const k = classOf(c); mix[k] = (mix[k] ?? 0) + 1; }
   let row = 0, streak = 0; for (const c of cust) { row = HOT.test(c.emo ?? '') ? row + 1 : 0; streak = Math.max(streak, row); }
   const shows = r.spans.filter((x) => String(x.k).startsWith('scene')), pp = d.lines.filter((l) => /珮珮/.test(l[1]) && !shows.some((x) => l[0] >= x.a - 1 && l[0] <= x.b + 1)), tone = {}, unknown = [];
