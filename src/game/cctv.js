@@ -53,7 +53,7 @@ export class Cctv {
     // 假髮飛起來那一下沒有記在事件簿，自己看
     for (const k of s.react.mayhem.bodies?.pickups ?? []) {
       if (!k.hat || this.hats.has(k.p)) continue; this.hats.add(k.p);
-      if (k.p.mesh?.userData.headwear === 'wig') { const boss = k.person === s.boss, name = boss ? '林襄理' : s.react.nameOf(s.crowd.list.find((c) => c.person === k.person) ?? {}); if (boss || !/undefined/.test(name)) this.wait.push({ t: 0.3, limit: 3, group: 'wig', score: boss ? 97 : 92, caption: `${name} 的頭髮先走一步`, person: k.person, pose: 'throw_fwd', also: k.p.mesh }); }
+      if (k.p.mesh?.userData.headwear === 'wig') { const boss = k.person === s.boss, name = boss ? '林襄理' : s.react.nameOf(s.crowd.list.find((c) => c.person === k.person) ?? {}); if (boss || !/undefined/.test(name)) this.wait.push({ t: 0.2, limit: 3, group: 'wig', score: boss ? 97 : 92, caption: `${name} 的頭髮先走一步`, person: k.person, pose: 'throw_fwd', also: k.p.mesh }); }
     }
     const v = s.svc; if (!this.shots.desk && !this.wait.length && v?.arrived && v.stepIndex >= 1 && !s.sceneplay && !s.police.chasing) this.ask({ group: 'desk', score: 10, caption: `3 號櫃檯，正在辦 ${s.react.nameOf(v.customer)}`, who: s.react.nameOf(v.customer), delay: 1, pose: 'talk' });
   }
