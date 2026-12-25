@@ -117,7 +117,7 @@ function pause() {
   hud.panel(`<h1>暫停</h1>${armed ? '<p class="fine">防身用品：左鍵出手、R 換彈、滾輪換一把、H 收起來</p>' : ''}
     <div class="row"><button class="primary" id="resume">繼續上班</button><button class="ghost" id="howto2">怎麼玩</button><button class="ghost" id="toMenu">回標題</button></div>`, 'slim');
   document.getElementById('resume').onclick = resume;
-  document.getElementById('howto2').onclick = () => { hud.panel(hud.howtoHtml() + '<div class="row"><button class="primary" id="resume">繼續上班</button></div>'); document.getElementById('resume').onclick = resume; };
+  document.getElementById('howto2').onclick = () => { hud.panel(hud.howtoHtml() + '<div class="row"><button class="primary" id="resume">繼續上班</button></div>', 'howto'); document.getElementById('resume').onclick = resume; };
   document.getElementById('toMenu').onclick = () => location.reload();
 }
 function resume() {
@@ -158,7 +158,7 @@ document.getElementById('begin').onclick = () => {
 addEventListener('keydown', (e) => { if (e.key !== 'Escape' || e.repeat) return; const b = document.getElementById('closePanel') ?? document.getElementById('resume'); if (b?.offsetParent) { e.preventDefault(); e.stopImmediatePropagation(); b.click(); } }, true);
 document.getElementById('howto').onclick = () => {
   hud.view('ending');
-  hud.panel(hud.howtoHtml() + '<div class="row"><button class="ghost" id="closePanel">返回</button></div>');
+  hud.panel(hud.howtoHtml() + '<div class="row"><button class="ghost" id="closePanel">返回</button></div>', 'howto');
   document.getElementById('closePanel').onclick = () => hud.view('menu');
 };
 document.getElementById('settingsBtn').onclick = async () => {
