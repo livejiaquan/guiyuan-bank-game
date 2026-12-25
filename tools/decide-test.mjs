@@ -73,7 +73,7 @@ async function assist(page) {
       s.debugArch(null, { id }); const c = s.svc.customer, v = s.svc; await T.go(2); const n0 = s.s.served, had = v.steps.includes('phone');
       s.hover = { id: 'phone' }; g.player.onAction('use'); s.hover = null; const o = { had, left: v.steps.includes('phone'), called: !!v.policeAsked };
       v.stepIndex = v.steps.indexOf('stamp'); T.stamp(s, 'reject_stamp'); await T.go(1); o.wait = !!v.waitPolice && s.svc === v;
-      let bow = false; o.t = Math.round(await T.go(60, () => { bow ||= c.person.action === 'bow'; const W = s.react.stall; if (W.open) { const i = W.list.findIndex((x) => !x[4]); (o.said ??= []).push(W.list[i][1]); W.pick(i); } return s.svc !== v; })); o.bow = bow; await T.go(6);
+      let bow = false, tt = 0; o.t = Math.round(await T.go(60, () => { tt += 0.1; if (v.phoneSmashed) o.come ??= Math.round(tt); bow ||= c.person.action === 'bow'; const W = s.react.stall; if (W.open) { const i = W.list.findIndex((x) => !x[4]); (o.said ??= []).push(W.list[i][1]); W.pick(i); } return s.svc !== v; })); o.bow = bow; await T.go(6);
       o.served = s.s.served - n0; o.gone = /leaving|gone/.test(c.state) || !s.crowd.list.includes(c); out.push(o); await T.go(8);
     }
     return { out, thanks: s.director.heard.has('那我不領了。……差一點。謝謝你們。'), led: T.led(s, /^(scam_stopped|police_visit)/) };
@@ -82,7 +82,7 @@ async function assist(page) {
   check('提早打一次電話就算數，不用再打第二次', r.out.every((o) => o.had && !o.left && o.called), r.out);
   check('單子先辦完，他留在窗口等；警察到了他醒過來、道謝、鞠躬才走', r.out.every((o) => o.wait && o.bow && o.gone && o.served === 1) && r.thanks && !r.led.some((x) => /已經離開/.test(x)) && r.led.filter((x) => /^scam_stopped/.test(x)).length === 2, r);
   check('留他的話，同一班第二位跟第一位不重複', !r.out[1].said?.some((t) => r.out[0].said?.includes(t)) && r.out[0].said?.length === 2, r.out.map((o) => o.said));
-  check('等警察不會等太久；同一班第二位比較快', r.out[0].t <= 45 && r.out[1].t < r.out[0].t, r.out.map((o) => o.t));
+  check('你還在跟他說話，警察 25 秒內就進門；從攔下到他道謝離開不到一分鐘，同一班第二位更快', r.out.every((o) => o.come <= 25 && o.t < 60) && r.out[1].t < r.out[0].t, r.out.map((o) => [o.come, o.t]));
 }
 // 再上一班：第一位、珮珮姐開頭講的都要換；點珮珮姐、點襄理一定有反應
 async function again(page) {

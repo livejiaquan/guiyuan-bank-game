@@ -98,7 +98,7 @@ for (const [name, pol] of Object.entries(POLICIES)) {
         }
         const svc = s.svc, tg = P.autoTarget;
         if (!tg || (svc && !svc.arrived)) { g.advance(0.5); continue; }
-        P.pos.x = tg.pos.x; P.pos.z = tg.pos.z; if (tg.look) aim(tg.look);
+        P.pos.x = tg.pos.x; P.pos.z = tg.pos.z; if (tg.pick) tg.look = tg.pick[+(!!(s.svc?.flaw || s.svc?.verdict) === Math.random() < 0.8)]; /* 要自己決定的那一步：八成選對 */ if (tg.look) aim(tg.look);
         g.advance(0.05); const id = s.hover?.id; P.onAction('use'); if (id === 'counter_machine' || id === 'cash') P.onAction('useRelease');
         g.advance(1.2);
       }

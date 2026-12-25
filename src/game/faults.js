@@ -22,15 +22,31 @@ export const CARD = [
   { id: 'school', wrong: '拿民國 78 年的學生證當證件', own: true },
 ];
 
-// 一種用完才會再出現，再上一班接著排，所以連玩幾班都不一樣
+// 一種用完才會再出現，再上一班接著排，所以連玩幾班都不一樣。seen：這一班出過的，不再出
 const bag = { form: [], card: [] }, LIST = { form: FORM, card: CARD };
-export function deal(kind, sum = false) {
-  const fits = (f) => sum || !f.sum;
+export function deal(kind, sum = false, seen = new Set()) {
+  const fits = (f) => (sum || !f.sum) && !seen.has(f.id);
   if (!bag[kind].some(fits)) bag[kind].push(...LIST[kind].filter((f) => !bag[kind].includes(f)).sort(() => Math.random() - 0.5));
-  const i = bag[kind].findIndex(fits), [f] = bag[kind].splice(i, 1);
+  const i = bag[kind].findIndex(fits); if (i < 0) return null; // 這一班都出過了
+  const [f] = bag[kind].splice(i, 1); seen.add(f.id);
   return { kind, ...f };
 }
 export const fault = (kind, id) => ({ kind, ...LIST[kind].find((f) => f.id === id) });
+
+// 這位要不要有問題。run.dull：連著幾位都沒什麼事；連兩位，下一位就會有。
+// 哭著來的、有喪事的、需要保護的案件、已經有事要判斷的（verdict）不再加；心情好的長輩可以寫錯單子，不會拿假證件
+export function trouble(run, { e, steps, verdict, vip = false, served = 1, sum = false }) {
+  const plain = !verdict && !e.scene && e.kind !== 'angel', sad = /眼眶|快哭/.test(e.emo ?? '') || e.type === 'estate';
+  const ok = plain && served >= 1 && !e.back && !sad && !e.sheets && (!e.protected || !!e.kind);
+  const card = ok && !vip && !e.protected && steps.includes('id'), form = ok && steps.includes('stamp');
+  let f = null;
+  if ((card || form) && Math.random() < (run.dull >= 2 ? 1 : 0.35)) {
+    const seen = (run.troubles ??= new Set()), first = card && (!form || Math.random() < 0.45) ? 'card' : 'form';
+    f = deal(first, sum, seen) ?? (card && form ? deal(first === 'card' ? 'form' : 'card', sum, seen) : null);
+  }
+  run.dull = plain && !f ? (run.dull ?? 0) + 1 : 0;
+  return f;
+}
 
 const roc = TODAY.roc.split('/'), OLD = `${roc[0] - 10}/${roc[1]}/${roc[2]}`;
 export const oldDate = OLD;

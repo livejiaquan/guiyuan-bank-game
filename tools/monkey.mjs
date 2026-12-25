@@ -90,7 +90,7 @@ for (let i = 0; i < 5000; i++) {
     if (!t) { g.advance(0.5); return { note: 'no target' }; }
     if (svc && !svc.arrived) { g.advance(0.5); return { note: 'walking' }; }
     p.pos.x = t.pos.x; p.pos.z = t.pos.z;
-    if (t.look) look(t.look);
+    if (t.pick) t.look = t.pick[+(!!(s.svc?.flaw || s.svc?.verdict) === Math.random() < 0.8)]; /* 要自己決定的那一步：八成選對 */ if (t.look) look(t.look);
     act(); g.advance(0.35);
     return { note: 'work' };
   });

@@ -396,10 +396,8 @@ export class Shift {
     const verdict = c.event === RUSHER_EVENT ? null : verdictOf(c.event); // 這位該不該辦（verdict.js）
     const steps = c.event === RUSHER_EVENT ? ['ask', 'id', 'count', 'stamp', 'give'] : verdict?.steps ? [...verdict.steps] : this.deck.stepsFor(c.event);
     const acct = accountInfoFor(c.event, c.number);
-    // 單子或證件有問題（faults.js）。連著兩位都沒什麼事，下一位就會有
-    let fault = null; const F = this.deck.paper, e0 = c.event, plainOne = !verdict && !e0.scene && e0.kind !== 'angel' && e0 !== RUSHER_EVENT;
-    if (F && plainOne && this.s.served >= 1 && !e0.back && !e0.protected && !acct.vip && !e0.sheets && steps.includes('stamp') && Math.random() < (this.dull >= 2 ? 1 : 0.3)) fault = F.deal(steps.includes('id') && Math.random() < 0.45 ? 'card' : 'form', !!amountOf(e0));
-    this.dull = plainOne && !fault ? (this.dull ?? 0) + 1 : 0;
+    // 單子或證件有沒有問題（faults.js）
+    const fault = c.event === RUSHER_EVENT ? null : this.deck.paper?.trouble(this, { e: c.event, steps, verdict, vip: acct.vip, served: this.s.served, sum: !!amountOf(c.event) }) ?? null;
     this.svc = {
       customer: c, event: c.event, steps, stepIndex: 0, patience: 1, arrived: false, items: {}, warned: 0,
       scamPhone: c.event.protected && c.event.cat === '關懷提問與阻詐', phoneSmashed: false,
@@ -1829,7 +1827,7 @@ export class Shift {
     } else if (svc.waitPolice) {
       goal = this.react.stall?.on ? '派出所的人在路上，跟他說說話，不要讓他走' : '錢留住了。派出所的人快到了，陪他等一下'; icon = '🚓'; kind = 'wait'; mark = this.#head(svc.customer); tgt = { pos: desk, look: mark };
     } else if (st === 'phone' && svc.verdict?.id === 'scam' && this.deck.paper?.taught('scam') && !held) { // 教過一次就不指了：打電話、退件、核准都做得到
-      goal = svc.scamPhone && !svc.phoneSmashed ? '電話那頭一直在催他。這筆要讓他辦嗎？' : '這筆要讓他辦嗎？印章、電話都在桌上'; icon = '🤔'; tgt = { pos: desk, look: at(a.stamp).lerp(at(a.phone ?? a.rejectStamp), 0.5) };
+      goal = svc.scamPhone && !svc.phoneSmashed ? '電話那頭一直在催他。這筆要讓他辦嗎？' : '這筆要讓他辦嗎？印章、電話都在桌上'; icon = '🤔'; tgt = { pos: desk, look: at(a.stamp).lerp(at(a.phone ?? a.rejectStamp), 0.5), pick: [at(a.stamp), at(a.phone ?? a.rejectStamp)] };
     } else if (svc.fake === 'shown' && this.fakeBill) {
       goal = '嗶！點紅色偽鈔挑出來'; icon = '🚨'; kind = 'alert';
       mark = at(this.fakeBill); tgt = { pos: desk, look: mark };
@@ -1841,7 +1839,7 @@ export class Shift {
       if (held === 'stamp' || held === 'reject_stamp') { goal = '點單據，蓋章'; mark = at(svc.items.form); tgt = { pos: desk, look: mark }; }
       else if (!this.s.served && !svc.verdict) { goal = '先拿起印章'; mark = at(a.stamp); tgt = { pos: desk, look: mark }; }
       else if (svc.paper && !svc.looked) { goal = '點單子拿起來看，跟證件、螢幕對一對'; icon = '🔍'; mark = at(svc.items.form); tgt = { pos: desk, look: mark }; }
-      else { goal = svc.verdict ? '他講的那件事可以辦嗎？核准章、退件章選一個' : '都對得起來嗎？核准章、退件章選一個'; icon = '🤔'; tgt = { pos: desk, look: at(a.stamp).lerp(at(a.rejectStamp), 0.5) }; }
+      else { goal = svc.verdict ? '他講的那件事可以辦嗎？核准章、退件章選一個' : '都對得起來嗎？核准章、退件章選一個'; icon = '🤔'; tgt = { pos: desk, look: at(a.stamp).lerp(at(a.rejectStamp), 0.5), pick: [at(a.stamp), at(a.rejectStamp)] }; } // pick：[辦, 不辦]，試玩機器人選的時候用
     } else if (st === 'passbook') {
       if (held === 'passbook') { goal = '拿去後面的補登機'; mark = new THREE.Vector3(2.6, 0.95, 4.1); tgt = { pos: new THREE.Vector3(2.6, 0, 3.45), look: mark }; }
       else { goal = '拿起客人的存摺'; mark = at(svc.items.passbook ?? a.docSpot); tgt = { pos: desk, look: mark }; }

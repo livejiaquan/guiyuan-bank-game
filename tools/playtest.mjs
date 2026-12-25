@@ -79,7 +79,7 @@ const result = await (async () => {
       if (svc && !svc.arrived) { g.advance(0.5); return { note: 'walking' }; }
       if (!svc && s.crowd.waiting.length === 0) { g.advance(1); return { note: 'empty lobby' }; }
       p.pos.x = t.pos.x; p.pos.z = t.pos.z;
-      if (t.look) look(t.look);
+      if (t.pick) t.look = t.pick[+(!!(s.svc?.flaw || s.svc?.verdict) === Math.random() < 0.8)]; /* 要自己決定的那一步：八成選對 */ if (t.look) look(t.look);
       const id = act();
       g.advance(0.35);
       return { note: `${s.step ?? '-'} use:${id ?? 'none'}` };

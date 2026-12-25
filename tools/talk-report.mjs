@@ -71,7 +71,7 @@ async function run(mode, seed) {
         const t = P.autoTarget;
         if (!t || (svc && !svc.arrived) || (!svc && !s.crowd.waiting.length && !s.errand)) { T.step(0.5); continue; }
         for (let h = 0, q = t; h < 16 && q; h++, q = P.autoTarget) { const d = Math.hypot(q.pos.x - P.pos.x, q.pos.z - P.pos.z); P.pos.x = q.pos.x; P.pos.z = q.pos.z; if (d < 0.3) break; T.step(Math.min(8, d / 2.6)); }
-        if (t.look) look(t.look);
+        if (t.pick) t.look = t.pick[+(!!(s.svc?.flaw || s.svc?.verdict) === Math.random() < 0.8)]; /* 要自己決定的那一步：八成選對 */ if (t.look) look(t.look);
         use(); T.step(2.5);
       }
       await null;

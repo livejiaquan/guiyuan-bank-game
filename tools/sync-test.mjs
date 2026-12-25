@@ -77,7 +77,7 @@ function install({ cond, id }) {
     if (id === 'mess' && Math.random() < 0.5) { P.yaw += (Math.random() - 0.5) * 1.6; P.onAction(any(['use', 'throw', 'quick:call', 'quick:mic', 'use', 'drop'])); return; }
     if (id === 'rage' && s.svc?.arrived && !s.react.rage.busy && s.react.rage.can(s.svc.customer)) { if (Math.random() < 0.3) s.react.rage.war(s.svc.customer, s.react.nameOf(s.svc.customer)); return; }
     const t = P.autoTarget; if (!t || s.svc && !s.svc.arrived) return; P.pos.x = t.pos.x; P.pos.z = t.pos.z;
-    if (t.look) { const x = t.look.x - P.pos.x, z = t.look.z - P.pos.z; P.yaw = Math.atan2(-x, -z); P.pitch = Math.atan2(t.look.y - 1.62, Math.max(0.05, Math.hypot(x, z))); }
+    if (t.pick) t.look = t.pick[+(!!(s.svc?.flaw || s.svc?.verdict) === Math.random() < 0.8)]; /* 要自己決定的那一步：八成選對 */ if (t.look) { const x = t.look.x - P.pos.x, z = t.look.z - P.pos.z; P.yaw = Math.atan2(-x, -z); P.pitch = Math.atan2(t.look.y - 1.62, Math.max(0.05, Math.hypot(x, z))); }
     setTimeout(() => { const h = s.hover?.id; P.onAction('use'); if (h === 'counter_machine' || h === 'cash') P.onAction('useRelease'); }, 120);
   }, 900);
   if (id === 'chase') s.police.pursue(2, '測試');

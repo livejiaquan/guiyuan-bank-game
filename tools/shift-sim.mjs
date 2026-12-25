@@ -69,7 +69,7 @@ async function run(pace, checkWalk) {
           if (d < 0.3) break;
           g.advance(Math.min(8, d / 2.6));
         }
-        if (t.look) aim(t.look);
+        if (t.pick) t.look = t.pick[+(!!(s.svc?.flaw || s.svc?.verdict) === Math.random() < 0.8)]; /* 要自己決定的那一步：八成選對 */ if (t.look) aim(t.look);
         g.advance(0.05); const id = s.hover?.id;
         if (sim.tk && sim.tlog.length < 40) sim.tlog.push(`${(s.minutes - sim.tm).toFixed(1)}分 在 ${P.pos.x.toFixed(1)},${P.pos.z.toFixed(1)} 點 ${id ?? '（沒對到東西）'}${s.svc ? ' 有客人' : ''}`);
         P.onAction('use'); if (id === 'counter_machine' || id === 'cash') P.onAction('useRelease');

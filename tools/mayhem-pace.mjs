@@ -82,7 +82,7 @@ for (const [name, pol] of Object.entries(POLICIES)) {
             if (g.state() !== 'play' || s.phase === 'ended') break;
             const svc = s.svc, t = P.autoTarget;
             if (s.phase !== 'shift' || !t || (svc && !svc.arrived) || (!svc && !s.crowd.waiting.length && !s.errand)) { g.advance(0.5, 1 / 20); left -= 0.5; continue; }
-            P.pos.x = t.pos.x; P.pos.z = t.pos.z; if (t.look) aimAt(t.look);
+            P.pos.x = t.pos.x; P.pos.z = t.pos.z; if (t.pick) t.look = t.pick[+(!!(s.svc?.flaw || s.svc?.verdict) === Math.random() < 0.8)]; /* 要自己決定的那一步：八成選對 */ if (t.look) aimAt(t.look);
             g.advance(0.05); const id = s.hover?.id; P.onAction('use'); if (id === 'counter_machine' || id === 'cash') P.onAction('useRelease');
             g.advance(1.2, 1 / 20); left -= 1.25;
           }

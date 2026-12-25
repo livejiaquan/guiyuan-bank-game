@@ -278,9 +278,9 @@ const INSIDE = () => {
       if (s.phase === 'audit' || s.phase === 'closing' && !s.svc) return this.run(1);
       const t = P.autoTarget, w = s.svc;
       if (!t || (w && !w.arrived) || (!w && !s.crowd.waiting.length && !s.errand)) return this.run(0.5);
-      if (this.feet) { if (!await this.walk(() => P.autoTarget?.pos)) return this.run(0.5); if (P.autoTarget?.look) this.look(P.autoTarget.look); }
+      if (this.feet) { if (!await this.walk(() => P.autoTarget?.pos)) return this.run(0.5); const q = P.autoTarget; if (q?.look) this.look(q.pick ? q.pick[+(!!(w?.flaw || w?.verdict) === Math.random() < 0.8)] : q.look); }
       else for (let h = 0, q = t; h < 16 && q; h++, q = P.autoTarget) { const d = Math.hypot(q.pos.x - P.pos.x, q.pos.z - P.pos.z); P.pos.x = q.pos.x; P.pos.z = q.pos.z; if (d < 0.3) break; await this.run(Math.min(3, d / 2.6)); }
-      if (t.look && !this.feet) this.look(t.look);
+      if (t.look && !this.feet) this.look(t.pick ? t.pick[+(!!(w?.flaw || w?.verdict) === Math.random() < 0.8)] : t.look); // pick：要自己決定的那一步，八成選對
       await this.run(DT); const id = s.hover?.id;
       const called = !s.svc && s.crowd.waiting.length > 0 && id === 'call' && s.phase === 'shift' && !s.sceneplay;
       P.onAction('use'); if (id === 'counter_machine' || id === 'cash') P.onAction('useRelease');
