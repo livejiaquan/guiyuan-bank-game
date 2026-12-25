@@ -26,7 +26,10 @@ await Promise.all(devs.map(async (dev) => {
     await page.evaluate(() => { window.__how = 'AbortError'; }); await press('#saved button'); await press('#share'); await page.waitForFunction(() => /取消/.test(document.querySelector('#saved p')?.innerText ?? '')); check('手機：按了取消會說還沒存', true, await text('#saved p'));
     await page.evaluate(() => { window.__how = 'NotAllowedError'; }); await press('#saved button'); await press('#share'); await page.waitForFunction(() => /不給分享/.test(document.querySelector('#saved p')?.innerText ?? '')); check('手機：不給分享會教你長按', !!(await page.$('#saved img')), await text('#saved p'));
   } else {
-    const [d] = await Promise.all([page.waitForEvent('download'), press('#share')]); await d.saveAs(`${out}/share-pc.png`); await page.waitForSelector('#saved:not([hidden])'); check('電腦：真的下載到檔案', fs.statSync(`${out}/share-pc.png`).size > 20000, `${d.suggestedFilename()}　${await text('#saved p')}`);
+    const [d] = await Promise.all([page.waitForEvent('download'), press('#share')]); await page.waitForSelector('#saved:not([hidden])');
+    // snap 版的 Chromium 把下載檔放在自己的 /tmp，外面讀不到：看瀏覽器說有沒有失敗，圖的內容從頁面拿
+    const fail = await d.failure(), png = Buffer.from(await page.evaluate(async () => { const b = await (await fetch(document.querySelector('#saved img').src)).arrayBuffer(); let t = ''; for (const x of new Uint8Array(b)) t += String.fromCharCode(x); return btoa(t); }), 'base64');
+    fs.writeFileSync(`${out}/share-pc.png`, png); check('電腦：瀏覽器下載成功', !fail && png.length > 20000, `${d.suggestedFilename()}（${Math.round(png.length / 1024)} KB）　${await text('#saved p')}${fail ?? ''}`);
   }
   await page.screenshot({ path: `${out}/saved-${dev}.png` }); await press('#saved button');
   // 下班紀錄：沒拿到的只給提示，不寫名字

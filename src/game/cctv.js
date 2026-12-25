@@ -11,7 +11,7 @@ const strip = (t) => t.replace(/（.*?）$/, '');
 const MOMENTS = {
   police_arrest: ['arrest', 110, () => '3 號行員，上銬', 0, 'hands_up'], police_catch: ['arrest', 108, () => '3 號行員，被請去會議室', 1.2, 'hands_up'],
   wp_kill: ['kill', 100, (e) => `${e.who} 服務提前終止`, 0.22, 'aim_gun'],
-  gate_flatten: ['gate', 84, (e) => `鐵捲門壓到 ${e.who}`, 0.3, 'shrug'],
+  gate_flatten: ['gate', 84, (e) => `鐵捲門壓到 ${e.who}`, 1.1, 'shrug'],
   rage_3: ['raid', 76, (e) => `${e.who} 正要進櫃檯`, 1.6, 'hands_up'], rage_hit: ['raid', 79, (e) => `${e.who} 已經進櫃檯了`, 0.15, 'cower'],
   knockdown: ['down', 75, (e) => strip(e.text), 0.45, 'throw_fwd'],
   throw_hit: ['hit', 55, (e) => strip(e.text), 0.12, 'throw_fwd'],

@@ -83,7 +83,7 @@ function audit(name, { f, key, story, forced }) {
   must(f.scams && !['arrested'].includes(key), new RegExp(`${f.scams} 筆`).test(story), '攔下詐騙，內文沒提');
   must(f.ended && ['guardian', 'overnight'].includes(key), new RegExp(`${f.ended} 位`).test(story), '有人服務提前終止，內文沒提');
   no(!f.scams, /筆錢差點|筆詐騙/, '沒攔過詐騙卻寫有');
-  no(!f.hits, /你丟到人|東西丟到人/, '沒丟過東西卻寫有');
+  no(!f.hits, /丟到人那|你丟到人|東西丟到人/, '沒丟過東西卻寫有');
   no(!f.complaints.length, /張客訴|客訴 \d/, '沒有客訴卻寫有');
   no(f.complaints.length, /沒有一位客訴/, '有客訴卻寫沒有');
   no(!f.cops.you && !f.arrests, /警察來找過你|今天來找你的/, '警察不是來找你的卻寫是');

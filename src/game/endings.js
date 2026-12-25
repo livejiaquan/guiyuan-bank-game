@@ -136,7 +136,7 @@ const STORY = {
         : `今天有 ${f.declined} 件事不該辦，你都沒辦。派出所說下禮拜來頒感謝狀，要拍照。`;
     const boss = f.bossAway ? '襄理傳訊息' : '襄理';
     return [open, f.scams && f.warmWho ? `感謝狀上不會寫到${f.warmWho}，那件事也算你的。` : '',
-      f.ended ? `大廳那 ${f.ended} 位的事，員警說領完獎再聊。` : f.cops.you ? '來頒獎的跟今天來找你的，是同一位員警。' : f.cashLost ? `帳還差 ${f.cashDiff} 元，${boss}問感謝狀可不可以抵。` : f.hits ? `至於你丟到人那 ${f.hits} 次，感謝狀上沒有寫。` : f.complaints.length ? `同一天也有 ${f.complaints.length} 張客訴，${f.bossAway ? '珮珮姐' : '襄理'}把兩邊貼在同一塊公布欄。` : ''];
+      f.ended ? `大廳那 ${f.ended} 位的事，員警說領完獎再聊。` : f.cops.you ? '來頒獎的跟今天來找你的，是同一位員警。' : f.cashLost ? `帳還差 ${f.cashDiff} 元，${boss}問感謝狀可不可以抵。` : f.hits ? f.scams && f.warmWho ? `丟到人那 ${f.hits} 次也沒有寫，那個也算。` : `至於你丟到人那 ${f.hits} 次，感謝狀上沒有寫。` : f.complaints.length ? `同一天也有 ${f.complaints.length} 張客訴，${f.bossAway ? '珮珮姐' : '襄理'}把兩邊貼在同一塊公布欄。` : ''];
   },
   overnight(f) {
     const boss = f.bossAway ? '襄理從家裡傳訊息說' : '襄理說', help = good(f) ? `今天${good(f)}，加班單上寫不下。` : '';
