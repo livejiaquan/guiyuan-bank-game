@@ -92,14 +92,20 @@ await page.evaluate(() => window.__game.shift.debugErrand('grandma_pb'));
 await page.evaluate(() => window.__game.advance(0.3));
 const e0 = await page.evaluate(() => window.__game.shift.s.errands);
 // 路上誰把「自動走過去」清掉：沒走到的時候印出來
-await page.evaluate(() => { const P = window.__game.player; let v = P.guideT; window.__cut = []; Object.defineProperty(P, 'guideT', { configurable: true, get: () => v, set: (x) => { if (v > 5 && x < v - 1) window.__cut.push(`x=${P.pos.x.toFixed(1)} 從 ${v.toFixed(1)} 到 ${x}：${new Error().stack.split('\n').slice(2, 4).map((l) => l.trim().slice(0, 90)).join(' ← ')}`); v = x; } }); });
+await page.evaluate(() => { const P = window.__game.player; let v = P.guideT; window.__cut = []; Object.defineProperty(P, 'guideT', { configurable: true, get: () => v, set: (x) => { if (v > 5 && x < v - 1) window.__cut.push(`x=${P.pos.x.toFixed(1)} 從 ${v.toFixed(1)} 到 ${x}，當時目標 ${P.autoTarget ? [P.autoTarget.pos.x, P.autoTarget.pos.z, P.autoTarget.pos.via ? '中途' : '終點'].map((q) => q.toFixed?.(2) ?? q).join('/') : '沒有'}、提示「${document.getElementById('goalText').textContent}」、搖桿 ${Math.hypot(P.stick.x, P.stick.y).toFixed(2)}、外場 ${window.__game.shift.errand?.def.id ?? '沒有'}：${new Error().stack.split('\n').slice(2, 4).map((l) => l.trim().slice(0, 90)).join(' ← ')}`); v = x; } }); });
 await tap(...(await center('#goal')));
 let outMax = 0;
-for (let i = 0; i < 60; i++) { await page.evaluate(() => window.__game.advance(0.4)); const z = await page.evaluate(() => window.__game.player.pos.z); outMax = Math.min(outMax, z); if (await page.evaluate((e) => window.__game.shift.s.errands > e, e0)) break; }
+// 走到一半有人要衝進來：遊戲讓你站住看他（rage.js 的 goal），自動走路就取消。等他的事過了、提示變回外場，跟玩家一樣再點一次。別的原因停下來不補點，照樣沒過
+let retap = 0, cuts = 0;
+for (let i = 0; i < 60; i++) {
+  await page.evaluate(() => window.__game.advance(0.4)); const z = await page.evaluate(() => window.__game.player.pos.z); outMax = Math.min(outMax, z); if (await page.evaluate((e) => window.__game.shift.s.errands > e, e0)) break;
+  const c = await page.evaluate(() => ({ n: window.__cut.length, last: window.__cut.at(-1) ?? '', goal: document.getElementById('goalText').textContent, on: window.__game.player.guideT > 5 }));
+  if (c.n > cuts && !c.on && /衝進來|翻過來|溜進來/.test(c.last) && /補摺/.test(c.goal) && retap < 3) { cuts = c.n; retap++; i = 0; await tap(...(await center('#goal'))); }
+}
 s = await state();
 const e1 = await page.evaluate(() => window.__game.shift.s.errands);
 const why = e1 > e0 ? '' : await page.evaluate(() => { const g = window.__game, q = g.shift, P = g.player; return `；中斷 ${JSON.stringify(window.__cut)}；提示「${document.getElementById('goalText').textContent}」、${q.svc ? '窗口有客人' : '窗口沒人'}、${q.sceneplay ? '對手戲中' : q.police.chasing ? '被追' : q.react.rage?.hot ? '有人在鬧' : q.absurd?.plan?.some((x) => x.on) ? '荒唐事件中' : '平常'}、任務 ${q.errand?.def?.id ?? q.errand?.id ?? '沒有'}、帶路 ${P.guideT.toFixed(1)}、能動 ${P.enabled}、目標 ${P.autoTarget ? `${P.autoTarget.pos.x.toFixed(1)},${P.autoTarget.pos.z.toFixed(1)}` : '沒有'}`; });
-check('點提示條自動走出櫃檯處理外場任務', e1 > e0, `外場支援 ${e0} → ${e1}，走到 z=${outMax.toFixed(2)}，位置 ${s.pos}${why}`);
+check('點提示條自動走出櫃檯處理外場任務', e1 > e0, `${retap ? `路上有人要衝進來，他的事過了再點 ${retap} 次；` : ''}外場支援 ${e0} → ${e1}，走到 z=${outMax.toFixed(2)}，位置 ${s.pos}${why}`);
 if (out) await page.screenshot({ path: `${out}/touch-errand.png` });
 await page.evaluate(() => window.__game.advance(0.5));
 await tap(...(await center('#goal')));
