@@ -45,7 +45,7 @@ export class Cctv {
 
   #find(who) {
     const s = this.s; if (!who) return null;
-    return { 林襄理: s.boss, 襄理: s.boss, 珮珮姐: s.coworker, 警衛阿龍: s.guard }[who] ?? s.crowd.list.find((c) => s.react.nameOf(c) === who || c.label === who || `A${c.number}` === who)?.person ?? null;
+    return { 林襄理: s.boss, 襄理: s.boss, 珮珮姐: s.coworker, 警衛阿龍: s.guard }[who] ?? s.crowd.list.find((c) => s.react.nameOf(c) === who || c.label === who || `A${c.number}` === who)?.person ?? s.react.mayhem.weapons?.after?.corpses.findLast((q) => q.who === who)?.p ?? null; // 倒下的人已經不在客人名單裡
   }
 
   tick(dt) {

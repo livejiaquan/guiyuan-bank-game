@@ -28,7 +28,7 @@ const sat = (e) => ['with', 'both'].includes(paperOf(e)); // 陪了誰
 // 幫到誰：[種類, 日報上的小標]。沒列到的就不是
 const HELP = [
   [/^(scam_stopped|declined|scam_found)$/, '攔下'],
-  [/^(errand|cover_peipei|share_snack|informer_called)$/, '幫忙'],
+  [/^(errand|cover_peipei|share_snack)$/, '幫忙'],
   [/^(mic_kind|pause_served|invest_done)$/, '照顧'],
   [/^calm_down$/, '安撫'],
 ];

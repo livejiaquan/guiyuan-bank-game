@@ -57,6 +57,7 @@ function play(o = {}) {
     goat: () => L.log('absurd_goat', '山羊乙隻（耳標 0923）臨櫃辦理開戶完成'),
     calm: () => { const w = who(); L.log('calm_down', `${w} 本來要衝進櫃檯，被你好好講到坐回去`, { who: w, help: `把要衝進櫃檯的 ${w} 勸回去坐好` }); },
     cop_help: () => { const w = who(); L.log('police_visit', `${w} 闖進櫃檯，被員警帶了出去`, { who: w, good: true }); },
+    informer: () => L.log('informer_called', 'A109 走到一半被叫號，轉身去了櫃檯', { who: 'A109' }),
     alarm: () => L.log('alarm_false', '誤觸警鈴'),
     bite: () => L.log('bento_bite', '吃了一口便當'),
     lost: () => { s.cashDiff = 1; s.cashNote = '沒找到'; L.log('cash_lost', '差的 1 元到下班都沒找到'); },
