@@ -71,13 +71,14 @@ export class ScenePlay {
     if (this.node.stage === 'pick_bill') this.#pickBill();
     const w = this.#client; if (w && this.path.length > 1) { w.person.setAction('idle'); w.person.setAction(['check_watch', 'lean_in', 'tap_counter'][this.path.length % 3]); }
   }
-  // 不用講話的回報：等候區的先生自己站起來，走過去把他鞋子底下那張鈔票撿起來，放回櫃檯。旁邊的人都在看
+  // 不用講話的回報：等候區的先生自己站起來，走過去把他鞋子底下那張鈔票撿起來，放回櫃檯。旁邊的人都在看。
+  // 奧客照樣在講他那兩句，鈔票放好了才接下一段（busy，最多多等 7 秒）；走你左手邊，右手邊會被電腦螢幕擋住
   #pickBill() {
     this.#speaker('crowd'); const eye = this.p.group.position, no = (c) => (c.event?.protected ? 1 : 0) + (c.event?.early ? 1 : 0); // 沒有看得到臉的先生：找坐在別處的一位，他會自己走過來
     this.fan ??= this.s.crowd.list.filter((c) => c !== this.c && c !== this.kin?.c && c.state === 'waiting' && !c.dead && !c.rage && c.voice === 'm').sort((a, b) => no(a) - no(b) || a.pos.distanceTo(eye) - b.pos.distanceTo(eye))[0] ?? null;
     const s = this.s, c = this.fan, R = s.react; if (!c || this.guest || !this.craft) return; // 沒有人站得出來：直接往下演
-    const g = this.p.group.position, side = c.pos.x < g.x ? -1 : 1, at = new THREE.Vector3(g.x + side * 0.3, 0, g.z - 0.12), spot = new THREE.Vector3(g.x + side * 0.72, 0, g.z - 0.05), was = c.speed, bill = make('bill'), on = () => !this.over && this.lend === c && !c.dead, V = () => new THREE.Vector3();
-    this.lend = c; this.lendSpeed = was; c.standing = true; c.speed = Math.max(was ?? 0, 2.1); this.wait = 9; bill.position.copy(at).setY(0.012); s.scene.add(bill); this.bill = bill;
+    const g = this.p.group.position, side = -1, at = new THREE.Vector3(g.x + side * 0.3, 0, g.z - 0.12), spot = new THREE.Vector3(g.x + side * 0.72, 0, g.z - 0.05), was = c.speed, bill = make('bill'), on = () => !this.over && this.lend === c && !c.dead, V = () => new THREE.Vector3();
+    this.lend = c; this.lendSpeed = was; c.standing = true; c.speed = Math.max(was ?? 0, 2.1); this.busy = 7; bill.position.copy(at).setY(0.012); s.scene.add(bill); this.bill = bill;
     this.rig.shot('two', 'normal', c.person);
     const look = s.crowd.list.filter((o) => o !== c && o !== this.c && o.state === 'waiting' && !o.path.length && !o.dead && o.pos.distanceTo(g) < 9).slice(0, 6); for (const o of look) o.person.lookAt(c.person.getHeadPosition(V()));
     c.goTo(s.crowd.route(c.pos, spot), () => {
@@ -85,7 +86,7 @@ export class ScenePlay {
       R.later(0.85, () => { if (!on()) return; s.audio.play('paper', { at: { x: at.x, y: 0.4, z: at.z }, volume: 0.8 }); bill.visible = false; });
       R.later(1.5, () => { if (!on()) return; c.face(0); c.person.setAction('idle'); c.person.setAction('stage_give'); });
       R.later(2.1, () => { if (!on()) return; bill.visible = true; bill.position.set(spot.x, COUNTER_TOP + 0.012, (s.crowd.counter?.d ?? -0.6) + 0.16); bill.rotation.y = 0.3; s.audio.play('paper_slide', { at: bill.position, volume: 0.9 }); s.ledger.log('angel_bill', `${this.def.cast.crowd?.name ?? '等候區的客人'}沒有講話，走過去把最後一張鈔票撿起來，放回你的櫃檯`, { who: this.def.cast.crowd?.name }); this.p.setExpression('angry'); });
-      R.later(3, () => { if (!on()) return; c.person.setAction('idle'); this.wait = Math.min(this.wait, 0.05); });
+      R.later(3, () => { if (!on()) return; c.person.setAction('idle'); this.busy = 0; });
     });
     R.later(9, () => { for (const o of look) if (!o.dead) o.person.lookAt(null); });
   }
@@ -237,7 +238,7 @@ export class ScenePlay {
       if (this.i < L.length && /^…/.test(L[this.i].text) && !this.held) { this.held = true; this.wait = 0.45; return; } // 「……」先停一拍
       this.held = false;
       while (this.i < L.length) if (this.#say(L[this.i++])) return;
-      if (N.choices) { if (!this.choices.open) this.choices.show(N.choices); this.phase = 'choose'; this.think = 0; this.bored = 0; this.mix.line('normal'); } else if (N.to) this.#go(N.to); else if (!this.free && !this.bye) { this.bye = true; this.wait = 0.8; } else if (!this.free && !this.proud && /^win/.test(N.end?.outcome)) { this.proud = true; this.wait = this.craft?.gloat(N.end) ?? 0; } else this.#finish(N.end); // 最後一句講完停一下再收
+      if (N.choices) { if (!this.choices.open) this.choices.show(N.choices); this.phase = 'choose'; this.think = 0; this.bored = 0; this.mix.line('normal'); } else if (N.to) { if (this.busy > 0 && this.lend && !this.lend.dead) { this.busy -= dt; return; } this.#go(N.to); } else if (!this.free && !this.bye) { this.bye = true; this.wait = 0.8; } else if (!this.free && !this.proud && /^win/.test(N.end?.outcome)) { this.proud = true; this.wait = this.craft?.gloat(N.end) ?? 0; } else this.#finish(N.end); // 最後一句講完停一下再收
       return;
     }
     if (this.phase === 'choose') {
