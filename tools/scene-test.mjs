@@ -91,7 +91,7 @@ if (!only || only.includes('break')) {
     '中途丟東西打中他': ['hit', `{ when: (P) => P.phase === 'choose', run: (P, s) => s.debugThrow('stamp', P.c) }`],
     '他講到一半丟他': ['hit', `{ when: (P) => P.line && P.path.length > 1 && P.lineT > 0.1, run: (P, s) => s.debugThrow('ticket', P.c) }`],
     '把章蓋在他額頭': ['hit', `{ when: (P) => P.phase === 'choose', run: (P, s) => s.debugHit('face', P.c) || P.p.hit({ x: 0, y: 0, z: -1 }, 0.5) }`],
-    '拿出防身用品': ['hit', `{ when: (P) => P.phase === 'choose', run: (P, s) => { s.react.mayhem.weapons.cur = 'pistol'; setTimeout(() => {}, 0); } }`],
+    '拔槍、換彈、換一把、收起來都不算動手，戲照演': ['繼續', `{ when: (P) => P.phase === 'choose', run: (P, s) => { const W = s.react.mayhem.weapons; W.debug('equip', 'pistol'); W.debug('ready'); W.ammo.pistol = 3; W.reload(); W.next(1); W.stow(); W.stow(); W.stow(); } }`],
     '走開': ['leave', `{ when: (P) => P.phase === 'choose', run: (P, s, g) => { g.player.keys.d = true; } }`],
     '被打死': ['dead', `{ when: (P) => P.phase === 'choose', run: (P, s) => { const at = P.p.getHeadPosition(); for (let i = 0; i < 12 && !P.c.dead; i++) s.react.mayhem.weapons.after.hit({ person: P.p, kind: 'customer', customer: P.c }, { weapon: 'pistol', zone: 'head', dir: at.clone().set(0, 0, -1), at, dmg: 9, power: 1.2 }); } }`],
     '警察把你帶走': ['police', `{ when: (P) => P.phase === 'choose', run: (P, s) => { s.police.holding = true; } }`],
@@ -103,7 +103,7 @@ if (!only || only.includes('break')) {
   Object.entries(BREAK).forEach(([name, [want, act]], i) => jobs.push(async () => {
     const id = ids[i % ids.length], page = await open();
     const x = await page.evaluate(([id, act]) => window.__t.play(id, [1, 1, 1, 1], { act: (0, eval)(`(${act})`) }), [id, act]);
-    const d = defs[id], out = want === 'hit' || want === 'leave' ? d[want].end?.outcome ?? want : want;
+    const d = defs[id], broke = ['hit', 'leave'].map((k) => d[k]?.end?.outcome ?? k), out = want === '繼續' ? (broke.includes(x.out) ? '照常演完' : x.out) : want === 'hit' || want === 'leave' ? d[want].end?.outcome ?? want : want;
     const next = /走開|丟|蓋|死/.test(name) ? await page.evaluate(async () => { const g = window.__game, s = g.shift; g.player.keys = {}; g.player.pos.set(0, 0, 1.05); for (let i = 0; i < 40 && s.svc; i++) { if (i === 12) s.react.k.endService({}); g.advance(1); await window.__t.tick(); } g.player.onAction('quick:call'); g.advance(0.2); return !!s.svc; }) : true;
     check(`${name}（${id}）`, (out ? x.out === out : !!x.out) && clean(x) && next, `${x.out}${x.diff.length ? '；沒還原：' + x.diff : ''}${next ? '' : '；叫不到下一位'}`);
     await page.context().close();

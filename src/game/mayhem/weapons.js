@@ -89,12 +89,12 @@ export class Weapons {
   get holes() { return this.fx.holes; }
   get tracers() { return this.fx.tracers; }
 
-  // 每一班重新來：收起來、彈匣補滿、彈孔清掉。抽屜開過一次之後就一直可以用 R 拿（不用每班再開）。
+  // 每一班重新來：收起來、彈匣補滿、彈孔清掉。抽屜要再開一次，畫面上的按鍵才跟第一班開場一樣。
   rebind() {
     if (this.view.parent !== this.s.camera) this.s.camera.add(this.view); // 總管整場只有一份：鏡頭上的武器被誰拿掉了，開班一定掛回來
     this.s.hand.gear = this; this.s.hand.slung = null;
     if (this.cur) this.s.hand.to(null, { instant: true, quiet: true });
-    this.out = null; this.owe = null; this.#show(null); this.#sweep();
+    this.out = null; this.owe = null; this.#show(null); this.#sweep(); this.unlocked = this.hinted = false; this.prev = 'pistol';
     this.cd = 0; this.reloading = 0; this.lockT = 0; this.jamT = 0; this.swing = 0; this.raise = 0; this.trigger = false; this.shots = 0; this.half = null; this.#calm();
     for (const k of ORDER) if (WEAPONS[k].mag) this.ammo[k] = WEAPONS[k].mag;
     this.fx.clear();
@@ -231,9 +231,9 @@ export class Weapons {
   }
   // R：換彈。空手的話是拔出來
   reload() {
-    if (!this.cur) { if (!this.s.held) this.stow(); return; }
+    if (!this.cur) { if (!this.s.held) this.stow(); else if (this.unlocked) this.s.hud.toast(`手上拿著${this.s.held.name ?? '東西'}，先放下再拔`); return; }
     const W = WEAPONS[this.cur]; if (!W.mag || this.reloading > 0 || this.out || this.raise < 0.6 || this.jamT > 0) return;
-    if (this.ammo[this.cur] >= W.mag) { this.m.sound.one('換彈:滿的', 'o_click', undefined, { volume: 0.4, rate: 1.3, gap: 0.3 }); return; }
+    if (this.ammo[this.cur] >= W.mag) { this.m.sound.one('換彈:滿的', 'o_click', undefined, { volume: 0.4, rate: 1.3, gap: 0.3 }); this.s.hud.toast(`${W.name}是滿的，不用換`); return; }
     this.#reload(W); this.#hud();
   }
 
@@ -502,7 +502,8 @@ export class Weapons {
       const to = v2.copy(q.at).sub(o), dist = to.length(); if (dist > W.reach + 0.5 || dist < 0.2) continue;
       const a = Math.acos(Math.min(1, to.normalize().dot(d))); if (a < bestA) { bestA = a; best = to.clone(); }
     }
-    if (best && (!on || this.#trace(o, best, W.reach, W.melee, true)?.target?.person === on.target.person)) d.copy(best); // 他的頭被別人擋住就不帶
+    if (!best) return;
+    const h = this.#trace(o, best, W.reach, W.melee, true); if (on ? h?.target?.person === on.target.person : h?.target || h?.thing) d.copy(best); // 他的頭被別人擋住、人在玻璃或櫃檯後面打不到：不帶
   }
 
   // 這一下算打到誰。槍：準星對到誰就是誰。近身武器：準星沒有真的對到人時（他被打得往後仰，準星從下巴和胸口中間穿過去），

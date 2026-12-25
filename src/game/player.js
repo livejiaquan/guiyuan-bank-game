@@ -87,6 +87,21 @@ export class Player {
   setHeld(mesh) {
     this.holdSlot.clear(); this.holdLeft.clear();
     if (mesh?.isObject3D) (this.offhand ? this.holdLeft : this.holdSlot).add(mesh);
+    this.fitAt = null;
+  }
+  // 手上的東西要整個在畫面裡：照它的外框和視窗比例，算手要往內、往上挪多少。東西或畫面變了才重算
+  #fitHeld() {
+    const C = this.camera, R = this.handR, key = `${C.aspect.toFixed(2)} ${C.fov.toFixed(0)}`; if (this.fitAt === key) return this.fit;
+    this.fitAt = key; const H = Math.tan(C.fov * Math.PI / 360), W = H * C.aspect, tall = C.aspect < 1, v = new THREE.Vector3(), M = new THREE.Matrix4(); let dx = 0, dy = 0, top = 1;
+    R.updateWorldMatrix(true, true); M.copy(C.matrixWorld).invert();
+    this.holdSlot.traverse((o) => {
+      if (!o.isMesh) return; const b = o.geometry.boundingBox ?? (o.geometry.computeBoundingBox(), o.geometry.boundingBox);
+      for (let i = 0; i < 8; i++) {
+        v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(o.matrixWorld).applyMatrix4(M); const d = Math.max(0.15, -v.z);
+        dx = Math.min(dx, 0.92 * W * d - v.x); dy = Math.max(dy, (tall ? -0.5 : -0.72) * H * d - v.y); top = Math.min(top, -0.04 * H * d - v.y); // 底下留給按鍵，上面不要蓋到準星
+      }
+    });
+    return this.fit = [Math.max(-0.3, dx), Math.min(0.3, Math.max(0, Math.min(dy, Math.max(top, 0.05))))];
   }
   // 左手正在忙（按東西、拿著零食）：雙手武器先讓它離開護木
   get leftBusy() { return this.offhand && (!!this.anim.name || this.holdLeft.children.length > 0); }
@@ -304,8 +319,7 @@ export class Player {
     for (const h of [this.handL, this.handR]) h.position.copy(h.userData.base);
     this.handL.position.y += sway; this.handR.position.y -= sway;
     this.handR.rotation.set(-0.15, -0.12, 0); this.handL.rotation.set(-0.15, 0.12, 0); // 兩隻都要歸位：上過手銬、握過槍之後左手才不會歪在畫面邊邊
-    // 手機直式畫面窄：手上有東西時往中間、往上帶，不然整個在畫面外
-    if (this.camera.aspect < 1 && this.holdSlot.visible && this.holdSlot.children.length) { this.handR.position.x -= Math.max(0, 0.13 + this.holdSlot.children[0].position.x); this.handR.position.y += 0.08; }
+    if (this.holdSlot.visible && this.holdSlot.children.length) { const f = this.#fitHeld(); this.handR.position.x += f[0]; this.handR.position.y += f[1]; }
     const a = this.anim;
     if (!a.name) return;
     a.t += dt;

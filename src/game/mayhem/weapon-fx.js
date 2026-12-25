@@ -9,7 +9,7 @@ const MAX_HOLES = LOW ? 14 : 40, STREAKS = LOW ? 16 : 40;
 // 每一種面：chips 碎屑顏色、n 幾片、big 多大、up 噴多快；puff 煙的顏色和大小；streak 火星幾條；hole 哪一種彈孔、多大（公尺）
 const SURF = {
   hard: { chips: [0xe9e6de, 0xcfcac0, 0xb9b3a6], n: 7, big: 0.016, up: 2, puff: [0xe4dfd4, 0.55], hole: 'plaster', size: 0.13 },
-  tile: { chips: [0xf3f1ec, 0xdad6cd], n: 7, big: 0.016, up: 2.4, puff: [0xeeeae0, 0.45], hole: 'plaster', size: 0.13 },
+  tile: { chips: [0xf3f1ec, 0xdad6cd], n: 7, big: 0.016, up: 2.4, puff: [0xd8d2c4, 0.5], hole: 'tile', size: 0.3 },
   wood: { chips: [0xd9ab70, 0xb07f48, 0x8a5a33], n: 9, big: 0.02, up: 2.6, long: 3.2, puff: [0xc9a878, 0.35], hole: 'wood', size: 0.12 },
   metal: { chips: [0xd9d9d4], n: 2, big: 0.01, up: 2, puff: [0xb9bcc0, 0.2], streak: 9, hole: 'metal', size: 0.085 },
   glass: { chips: [0xe9fbff, 0xffffff, 0xbfe6ee], n: 10, big: 0.017, up: 1.7, flat: true, puff: [0xf2fbff, 0.3], hole: 'glass', size: 0.42 },
@@ -21,6 +21,8 @@ function canvasTexture(size, fn) { const c = document.createElement('canvas'); c
 const blob = (g, r, n, wob, fill) => { g.fillStyle = fill; g.beginPath(); for (let i = 0; i < n; i++) { const a = i / n * 6.283, R = r * (1 + rnd(-wob, wob)); g.lineTo(Math.cos(a) * R, Math.sin(a) * R); } g.closePath(); g.fill(); };
 const HOLES = {
   plaster: (g, r) => { blob(g, r * 0.8, 13, 0.25, 'rgba(238,234,224,.95)'); blob(g, r * 0.62, 11, 0.2, 'rgba(176,168,152,.9)'); blob(g, r * 0.3, 14, 0.12, '#17150f'); g.strokeStyle = 'rgba(70,64,54,.8)'; g.lineWidth = 1.6; for (let i = 0; i < 5; i++) { const a = rnd(0, 6.28); g.beginPath(); g.moveTo(Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5); g.lineTo(Math.cos(a + 0.2) * r * 0.98, Math.sin(a + 0.2) * r * 0.98); g.stroke(); } },
+  // 磁磚：碎一圈、裂紋往外爬。要比準星的圈圈大，顏色要比地板深，不然低頭打地板會以為沒打到
+  tile: (g, r) => { g.lineCap = 'round'; g.strokeStyle = 'rgba(58,54,48,.85)'; for (let i = 0; i < 9; i++) { let a = i / 9 * 6.283 + rnd(-0.2, 0.2), x = 0, y = 0; g.lineWidth = rnd(1.2, 2.6); g.beginPath(); g.moveTo(0, 0); for (let k = 0; k < 3; k++) { a += rnd(-0.4, 0.4); x += Math.cos(a) * r * rnd(0.2, 0.32); y += Math.sin(a) * r * rnd(0.2, 0.32); g.lineTo(x, y); } g.stroke(); } blob(g, r * 0.4, 11, 0.28, 'rgba(120,112,98,.95)'); blob(g, r * 0.3, 10, 0.25, 'rgba(74,68,58,.95)'); blob(g, r * 0.15, 12, 0.15, '#12100c'); },
   wood: (g, r) => { g.fillStyle = '#e2b67c'; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, R = r * rnd(0.45, 0.62) * (Math.abs(Math.cos(a)) > 0.6 ? 1.6 : 1); g.beginPath(); g.moveTo(Math.cos(a - 0.25) * r * 0.3, Math.sin(a - 0.25) * r * 0.3); g.lineTo(Math.cos(a) * R, Math.sin(a) * R); g.lineTo(Math.cos(a + 0.25) * r * 0.3, Math.sin(a + 0.25) * r * 0.3); g.fill(); } blob(g, r * 0.36, 12, 0.15, '#2a180b'); },
   metal: (g, r) => { blob(g, r * 0.9, 24, 0.04, 'rgba(60,62,66,.55)'); g.strokeStyle = '#f4f6f8'; g.lineWidth = r * 0.16; g.beginPath(); g.arc(0, 0, r * 0.56, 0, 6.3); g.stroke(); g.strokeStyle = 'rgba(30,32,36,.9)'; g.lineWidth = r * 0.08; g.beginPath(); g.arc(0, 0, r * 0.68, 0.4, 3.4); g.stroke(); blob(g, r * 0.44, 18, 0.05, '#0c0d0f'); },
   cloth: (g, r) => { blob(g, r * 0.7, 18, 0.35, 'rgba(250,246,236,.9)'); blob(g, r * 0.4, 12, 0.3, '#1c1712'); },
@@ -57,11 +59,12 @@ export class BulletFx {
       m.projectiles.spawn('bit', h.at, v2, { pool: 'bit', simple: true, color: S.chips[i % S.chips.length], scale: S.big * rnd(0.7, 1.5) * Math.min(1.8, far), ttl: rnd(0.45, 1) });
     }
     if (loud) { this.puff(h.at, n, S.puff[0], S.puff[1] * Math.min(2, far)); if (S.streak) this.spark(h.at, n, S.streak, S.blue ? 0x9fe0ff : 0xffd860); m.flash(h.at, Math.min(0.55, 0.12 * far + (S.streak ? 0.1 : 0))); }
-    if (!h.again) this.hole(h, S, n); // again：已經裂開的玻璃、飛走的小東西，不再貼一個
+    if (!h.again) this.hole(h, S, n, loud); // again：已經裂開的玻璃、飛走的小東西，不再貼一個
   }
-  hole(h, S, n) {
+  hole(h, S, n, loud) {
     const o = new THREE.Mesh(this.plane, this.mats[S.hole]); o.userData.noCollide = true; o.raycast = () => {}; o.userData.glass = S.hole === 'glass';
-    o.position.copy(h.at).addScaledVector(n, 0.004); o.quaternion.setFromUnitVectors(Z, n); if (S.hole !== 'wood') o.rotateZ(rnd(0, 6.28)); o.scale.setScalar(S.size * rnd(0.88, 1.18)); o.renderOrder = 2;
+    o.position.copy(h.at).addScaledVector(n, 0.004); o.quaternion.setFromUnitVectors(Z, n); if (S.hole !== 'wood') o.rotateZ(rnd(0, 6.28)); o.scale.setScalar(S.size * (loud ? 1 : 0.6) * rnd(0.88, 1.18) * (S.hole === 'glass' ? 1 : Math.min(1.7, Math.max(1, h.dist / 3.5)))); // 霰彈一顆一顆的小一點；遠的大一點才看得到
+    o.renderOrder = 2;
     this.m.s.scene.add(o); if (h.obj && !h.obj.isInstancedMesh) h.obj.attach(o);
     this.holes.push(o); if (this.holes.length > MAX_HOLES) this.holes.shift().removeFromParent(); return o;
   }

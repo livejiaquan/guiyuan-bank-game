@@ -391,7 +391,7 @@ export class Chase {
 
   // ---------- 員警被打 ----------
   // power：東西砸到 1、武器 2。打不死；倒了同事會叫支援，爬起來更兇
-  hit(person, power = 1, weapon = power >= 2) {
+  hit(person, power = 1, weapon = power >= 2, thrown = false) {
     this.fought = true; // 動過手就沒有客氣版了，除非你自己舉手
     const u = this.units.find((q) => q.p === person); if (!u) return;
     if (this.act || ['rush', 'leave'].includes(u.st)) return;
@@ -403,7 +403,7 @@ export class Chase {
       const B = this.s.react.mayhem.bodies;
       if (!B.isDown(person)) B.react(person, { zone: 'body', power: 2, dir: V(u.g.x - this.P.pos.x, u.g.z - this.P.pos.z), type: 'flat', info: { quiet: true, lie: 2.4 } });
       this.#fell(u);
-    } else { u.stun = 0.8; this.#say(u, 'hurt', -1, false); }
+    } else { u.stun = 0.8; this.#say(u, 'hurt', thrown ? -1 : 1, false); } // 「你丟我？」只有真的被東西丟到才說
   }
   #fell(u) {
     if (u.climb) { u.climb = null; u.g.y = 0; u.g.z = u.g.z > 0 ? 1.0 : -0.95; }
@@ -513,7 +513,7 @@ export class Chase {
     for (const u of this.units) {
       const h = c.userData.hit ??= new Set(); if (u.climb || h.has(u) || ['down', 'rush', 'leave', 'post'].includes(u.st) || flat(u.g, c.position) > 0.6) continue;
       h.add(u); this.s.audio.play('chair_creak', { at: c.position, volume: 1 }); this.log.push('trip');
-      if (sp > 1.5) this.hit(u.p, 3, false); else { u.stun = 0.9; this.#say(u, 'hurt', 0, false); } // 滾著的會絆倒，停在路上的要搬開
+      if (sp > 1.5) this.hit(u.p, 3, false); else u.stun = 0.9; // 滾著的會絆倒，停在路上的要搬開（沒有人丟他，不喊）
     }
   }
   backDoor() {

@@ -196,7 +196,7 @@ export class Shift {
     this.police.reset(); this.earlyGates = 0; this.#clearGift();
     this.phase = 'shift';
     this.svc = null;
-    this.#clearHeld(); // 上一班下班時手上拿著的（模型和字都要收掉）
+    this.player.setHeld(null); this.#clearHeld(); // 上一班下班時手上拿著的（玩家的手整頁共用一份，模型和字都要收掉）
     this.thrownFx = []; // 剛丟出去、畫面上還在從手滑進飛行路線的東西
     this.awakened = false;
     this.awakenT = 0;
@@ -1144,7 +1144,7 @@ export class Shift {
     if (kind === 'reject_stamp') this.branch.anchors.rejectStamp.visible = false;
   }
 
-  #drop() { this.hand.to(null); }
+  #drop() { if (this.hand.item) this.hand.to(null); } // 只放下桌上拿來的東西；手上是武器就不動（別的事件叫你放手，槍不會無聲不見）
 
   // 放回原位：hand.js 在東西離手時叫
   #putBack({ kind }) {
@@ -1191,8 +1191,6 @@ export class Shift {
       if (kind === 'orange') return makeOrangeBag();
       const t = makeTicket(); t.scale.setScalar(1.6); return t;
     };
-    if (kind === 'stamp') this.#after(() => { this.branch.anchors.stamp.visible = true; }, 2500);
-    if (kind === 'reject_stamp') this.#after(() => { this.branch.anchors.rejectStamp.visible = true; }, 2500);
     if (kind === 'bento') this.#after(() => { if (this.branch.anchors.bento) this.branch.anchors.bento.visible = true; }, 3500);
     if (kind !== 'ticket' || this.hand.slung) this.#clearHeld(); // 號碼牌整捲丟不完；武器插在腰間的話，丟一張就拔回來
     const dir = this.player.forward();
@@ -1209,6 +1207,8 @@ export class Shift {
     // 物理會讀、會改 proj.mesh 的旋轉和縮放：模型原本帶的都搬到外層，內層歸零，飛起來才跟沒包這一層時一模一樣
     holder.rotation.copy(inner.rotation); holder.scale.copy(inner.scale); inner.rotation.set(0, 0, 0); inner.scale.set(1, 1, 1);
     const proj = this.projectiles.throw(holder, from, dir, { kind, aim }); // 速度、重量、聲音看東西（mayhem/kinds.js）；撞到什麼由真的碰撞決定
+    const home = { stamp: 'stamp', reject_stamp: 'rejectStamp' }[kind]; // 丟出去的章自己回桌上：地上那顆同時收走，不會變兩顆；人已經又拿在手上就等放回去
+    if (home) this.#after(() => { this.projectiles.remove(proj); if (this.held?.kind !== kind) this.branch.anchors[home].visible = true; }, 2500);
     this.thrownFx.push({ proj, inner, from: from.clone(), off: from0.sub(from) });
     this.#thrownFx();
     // 把客人自己的東西（存摺、零錢袋）丟出去：他會急著去撿，撿回來放回櫃檯
