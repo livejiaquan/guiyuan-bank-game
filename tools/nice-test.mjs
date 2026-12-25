@@ -33,16 +33,32 @@ async function open() {
 const G = {
   async people() {
     const page = await open(), run = (f, a) => page.evaluate(f, a);
-    let r = await run(async () => { let s = await T.fresh(), R = s.react.rage; const out = { calm: [], excuse: [], gone: [], over: [], n: 0 };
+    let r = await run(async () => { let s = await T.fresh(), R = s.react.rage; const out = { calm: [], excuse: [], gone: [], over: [], snap: [], up: [], normal: 0, n: 0 };
       for (const e of s.deck.people.filter((x) => !x.core.startsWith('C'))) {
         if (out.n && out.n % 6 === 0) { s = await T.fresh(); R = s.react.rage; } // 一直丟好人會有人站起來、警察會來：隔幾位換一班，不要量到別的事
-        s.ledger.timeline.length = 0; const c = s.debugArch(null, { id: e.id }); out.n++; await T.go(0.6); s.debugHit('ticket', c); await T.go(2);
+        s.ledger.timeline.length = 0; const c = s.debugArch(null, { id: e.id }); out.n++; await T.go(0.6);
+        if (e.kind === 'normal' && !e.protected && !s.react.isFragileCust(c)) { // 正常的客人：丟一次就翻臉，再丟就往上一級
+          out.normal++; s.debugHit('ticket', c); await T.go(1); const lvl = c.rage?.lvl ?? 0; if (!lvl || T.led(/^nice_snap/).length !== 1 || T.led(/^nice_excuse/).length) out.snap.push(e.id);
+          s.debugHit('ticket', c); await T.go(0.3); if (!((c.rage?.lvl ?? 0) > lvl || c.rage?.mode === 'out' || c.rage?.mode === 'exit')) out.up.push(e.id);
+          for (const o of [...s.crowd.list]) if (o.rage) s.crowd.leave(o); await T.go(0.5); continue;
+        }
+        s.debugHit('ticket', c); await T.go(2);
         if (c.rage || R.list.some((x) => x.c === c)) out.calm.push(e.id); if (T.led(/^nice_excuse/).length !== 1) out.excuse.push(e.id); if (s.svc?.customer !== c) out.over.push(e.id);
         s.debugHit('ticket', c); await T.go(5); const say = T.led(/^(nice_hurt|hurt)/); if (!say.length) out.gone.push(e.id); if (!e.protected && !/leaving/.test(c.state) && s.crowd.list.includes(c)) out.gone.push(e.id + '還在');
         for (const o of [...s.crowd.list]) if (o !== c && o.rage) s.crowd.leave(o); await T.go(0.5);
       } return out; });
-    check(`日常的客人 ${r.n} 種：丟一次都先替你找理由、不發火、不走`, r.n === 36 && !r.calm.length && !r.excuse.length && !r.over.length, r);
+    check(`正常的客人 ${r.normal} 種：被你丟中就翻臉，再丟一次往上一級`, r.normal > 10 && !r.snap.length && !r.up.length, { snap: r.snap, up: r.up });
+    check(`天使、來理財的、要保護的 ${r.n - r.normal} 種：丟一次都先替你找理由、不發火、不走`, r.n === 36 && !r.calm.length && !r.excuse.length && !r.over.length, r);
     check('丟第二次會受傷；不是長輩弱勢的就走了', !r.gone.length, r.gone);
+    r = await run(async () => { const out = {}, N = window.__game.shift.deck.people.filter((x) => x.kind === 'normal' && !x.protected && !/grandma|scam_victim/.test(x.arch)).map((x) => x.id), one = async (id) => { const s = await T.fresh(), c = s.debugArch(null, { id }); await T.go(1); return [s, c]; };
+      { const [s, c] = await one(N[0]); s.react.roast(c); await T.go(5); out.mic = !!c.rage?.prov; }
+      { const [s, c] = await one(N[1]); s.svc.patience = 0.5; await T.go(0.3); s.svc.patience = 0; await T.go(0.3); out.idle = !!c.rage; out.self = !c.rage?.prov; }
+      { const [s, c] = await one(N[2]); s.svc.patience = 0.5; await T.go(0.3); s.svc.stepIndex++; s.svc.patience = 0; await T.go(0.3); out.slow = !c.rage; }
+      { const [s, c] = await one(N[3]), R = s.react.rage; R.selfR = {}; s.react.daily.snap(c, 'rude'); R.add(c, 2, { prov: true }); c.rage.cap = 'war'; c.rage.type = 'bomb'; await T.go(2); R.add(c, 1, { prov: true }); await T.go(14, () => c.rage?.mode === 'war'); out.war = c.rage?.mode; }
+      { const s = await T.fresh(), e = s.deck.people.find((x) => x.kind === 'angel' && !x.protected), c = s.debugArch(null, { id: e.id }); await T.go(1); out.angel = !s.react.daily.snap(c, 'rude') && !s.react.rage.can(c); }
+      return out; });
+    check('廣播唸他、催了你還晾著他：正常的客人也會翻臉；你有在辦只是慢，他不會', r.mic && r.idle && r.self && r.slow, r);
+    check('你先惹他的，不受「自己衝進來一班最多一位」限制；天使怎麼罵都不會動手', r.war === 'war' && r.angel, r);
     r = await run(async () => { const s = await T.fresh(), c = s.debugArch(null, { id: 'A02' }); await T.go(4); const put = !!s.gift; s.hover = { id: 'orange' }; s.player.onAction('use'); const held = s.held?.kind; await T.go(0.5); s.hover = null; s.player.onAction('use'); await T.go(0.5); return { put, held, after: s.held?.kind ?? null, led: T.led(/^gift/) }; });
     check('客人請你喝水：放上櫃檯、拿得起來、喝得掉，事件簿有寫', r.put && r.held === 'drink' && !r.after && r.led.length === 2, r);
     r = await run(async () => { const s = await T.fresh(), c = s.debugArch(null, { id: 'A02' }); await T.go(4); s.hover = { id: 'orange' }; s.player.onAction('use'); await T.go(0.3); s.debugThrow; const n = s.held?.kind; T.look(c.pos.x, 1.45, c.pos.z); s.hover = null; s.player.onAction('throw'); await T.go(2.5); return { n, led: T.led(/^(gift|nice_)/) }; });
