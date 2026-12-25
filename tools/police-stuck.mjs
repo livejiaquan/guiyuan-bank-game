@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core';
 import { writeFileSync } from 'node:fs';
 
 const base = process.argv[2] ?? 'http://localhost:5173/', outFile = process.argv[3];
-const only = process.env.ONLY?.split(','), modes = (process.env.MODE ?? 'normal,chill').split(','), PAR = +(process.env.PAR ?? 3);
+const only = process.env.ONLY?.split(','), modes = (process.env.MODE ?? 'normal,chill').split(','), PAR = +(process.env.PAR ?? 3), CAP = +(process.env.CAP ?? 700); // CAP：員警的事結束後最多再跑幾秒，要比打烊晚
 const cases = [];
 for (const mode of modes) {
   for (const when of ['before', 'enter', 'talk']) for (const n of [1, 5, 10, 'all']) cases.push({ name: `${n}@${when}`, n, when, mode });
@@ -94,14 +94,14 @@ const RUN = async (cs) => {
   } else if (cs.sp === 'chair') { kill(1); eta(); let n = 0; spot = () => { const C = pol.chase, c = C.chair.position; if (C.on && C.inside && T > n && !C.act) { n = T + 3; c.set(1.2, 0, 1.6); P.yaw = -Math.PI / 2; C.hide('chair'); } return [0, 1.05]; }; }
   else if (cs.sp === 'late') { s.minutes = 15 * 60 + 25; kill(cs.n); eta(); }
   // 之後沒有人動手，看它自己走到哪：帶走、打烊，或一直卡著
-  let noOne = 0, maxNoOne = 0;
-  go(700, () => {
+  let noOne = 0, maxNoOne = 0, closeAt = null;
+  go(cs.cap, () => { if (s.phase === 'closing') closeAt ??= T;
     if (s.phase === 'shift' && !s.crowd.list.some((c) => ['waiting', 'entering', 'at_window', 'called'].includes(c.state))) { noOne += TICK; maxNoOne = Math.max(maxNoOne, noOne); } else noOne = 0;
     return s.phase === 'audit';
   });
   if (enter !== null && result === null && s.phase === 'ended') { result = '結局'; resultAt = T; }
   const ends = s.ledger.timeline.filter((e) => /police_arrest|police_visit|wp_police/.test(e.kind)).map((e) => e.kind);
-  return { ...o, enter: enter === null ? null : +enter.toFixed(1), result, sec: resultAt && enter !== null ? +(resultAt - enter).toFixed(1) : null, still: +maxStill.toFixed(1), empty: +maxNoOne.toFixed(1), phase: s.phase, T: +T.toFixed(0),
+  return { ...o, closeAt: closeAt === null ? null : +closeAt.toFixed(0), enter: enter === null ? null : +enter.toFixed(1), result, sec: resultAt && enter !== null ? +(resultAt - enter).toFixed(1) : null, still: +maxStill.toFixed(1), empty: +maxNoOne.toFixed(1), phase: s.phase, T: +T.toFixed(0),
     cops: A.cops.state, job: pol.job?.type ?? null, state: pol.chase?.state ?? null, log: pol.chase?.log?.join(' '), chaseSec: pol.chase?.total ?? null, took: pol.chase?.took ?? null, rounds: pol.chase?.rounds ?? null, officers: pol.officers.length, bodies: A.corpses.length, kept: A.count.kept, visits: ends.filter((k) => k === 'police_visit').length, arrested: ends.includes('police_arrest'), minutes: +(s.minutes - 840).toFixed(1), dist: dist === null ? null : +dist.toFixed(1), wait: enter !== null && firstKill !== null ? +(enter - firstKill).toFixed(1) : null };
 };
 
@@ -122,10 +122,10 @@ const worker = async () => {
       await ready();
       if (cs.mode === 'chill') { await page.evaluate(() => { document.getElementById('chill').checked = true; window.__game.startShift(); }); await ready(); }
       await page.waitForFunction(() => window.__game.shift.police.chase); await page.evaluate(() => window.__game.shift.police.chase.preload());
-      r = await Promise.race([page.evaluate(RUN, cs), new Promise((_, no) => setTimeout(() => no(new Error('逾時 240 秒')), 240000))]);
+      r = await Promise.race([page.evaluate(RUN, { ...cs, cap: CAP }), new Promise((_, no) => setTimeout(() => no(new Error('逾時 240 秒')), 240000))]);
     } catch (e) { r = { ...cs, error: String(e.message).slice(0, 160) }; }
     r.pageErrors = errs.slice(0, 3); r.verdict = verdict(r); rows.push(r);
-    console.log(`${cs.mode}\t${cs.name}\t${r.verdict}\t進門→結果 ${r.sec ?? '—'} 秒（${r.result ?? '—'}）\t最久不動 ${r.still}\t離你 ${r.dist ?? '—'} 公尺\t動手→進門 ${r.wait ?? '—'}\t沒客人 ${r.empty}\t${r.phase}/${r.T}s\t放倒 ${r.kills}\t留 ${r.officers}\t追 ${r.chaseSec ?? '—'}＋演 ${r.took ?? '—'} 秒、${r.rounds} 趟\t${r.log ?? ''}${errs.length ? '\t' + errs[0] : ''}`);
+    console.log(`${cs.mode}\t${cs.name}\t${r.verdict}\t進門→結果 ${r.sec ?? '—'} 秒（${r.result ?? '—'}）\t最久不動 ${r.still}\t離你 ${r.dist ?? '—'} 公尺\t動手→進門 ${r.wait ?? '—'}\t沒客人 ${r.empty}\t${r.phase}/${r.T}s（打烊 ${r.closeAt ?? '—'}）\t放倒 ${r.kills}\t留 ${r.officers}\t追 ${r.chaseSec ?? '—'}＋演 ${r.took ?? '—'} 秒、${r.rounds} 趟\t${r.log ?? ''}${errs.length ? '\t' + errs[0] : ''}`);
     await page.context().close();
   }
 };

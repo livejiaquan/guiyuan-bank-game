@@ -45,7 +45,7 @@ const HELPERS = () => {
     },
     // 按一下 F：真的發生什麼（開火／丟出什麼）
     press() { P.yaw = Math.PI; P.pitch = 0.7; s.react.mayhem.catches.clear?.(); const n = W.shots, // 對著後面的牆按：丟到客人他會接住丟回來，紅鍵就變成「接！」
-       L = s.projectiles, old = new Set(L.list), want = H.weapon ? '開火' : H.item?.kind ?? 'ticket'; if (H.weapon) { W.cd = 0; W.jamT = 0; } P.onAction('throw'); const p = L.list.find((x) => !old.has(x) && x.kind === want); return { want, got: W.shots > n ? '開火' : p ? p.kind : W.lockT > 0 || W.jamT > 0 ? '開火' : '沒反應' }; },
+       L = s.projectiles, old = new Set(L.list), want = H.weapon ? '開火' : H.item?.kind ?? 'ticket'; if (H.weapon) { W.cd = 0; W.jamT = 0; } P.onAction('throw'); const p = L.list.find((x) => !old.has(x) && x.kind === want); return { want, got: W.shots > n ? '開火' : p ? p.kind : W.lockT > 0 || W.jamT > 0 ? '開火' : `沒反應（${JSON.stringify({ 舉起: +(W.raise ?? 0).toFixed(2), 正在收: W.out?.how ?? null, 換彈: +(W.reloading ?? 0).toFixed(1), 彈: W.ammo[W.cur], 冷卻: +W.cd.toFixed(2), 能動: P.enabled, 對手戲: !!s.sceneplay?.on, 追捕: s.police.chase?.state ?? null, 員警: W.after.cops.state, 接: s.react.mayhem.catches.acts?.length ?? 0, 階段: s.phase })}）` }; },
   };
   s.police.inspect = () => false; if (s.react.rage) s.react.rage.off = true; // 測手的時候不要有人闖進來
 };
@@ -99,6 +99,7 @@ const GROUPS = {
         const locked = W.lockT > 0;
         row.end = H.weapon ? T.NAME[H.weapon] : locked ? '被收走' : H.slung ? '還在腰間' : '沒了'; row.ok = !!H.weapon || (locked && T.toasts.some((t) => /收走|沒收|保管/.test(t)));
         const tail = T.agree(); if (tail) row.bad += `（最後）${tail}`;
+        if (H.weapon && W.raise < 1) g.advance(0.3); // 員警剛好衝進來：手上的東西放下、槍自己拔回來，等它舉好（0.24 秒）
         if (H.weapon) { const p = T.press(); if (p.want !== p.got) row.bad += `最後按下去：${p.got}`; }
         W.lockT = 0; P.enabled = true; g.advance(0.2); rows.push(row);
         if (g.state() !== 'play' || s.phase === 'ended') { rows.push({ id, now: '', end: `這一班結束了（${g.state()} ${s.phase} ${why || '不是 endNow'}：${s.ledger.timeline.slice(-3).map((e) => e.text).join('／')}）`, ok: false, bad: '' }); break; }
@@ -113,12 +114,14 @@ const GROUPS = {
     const r = await page.evaluate(() => {
       const { g, s, P, W, H } = T, out = {}, wall = () => { P.pos.set(0, 0, 1.05); P.yaw = 0.9; P.pitch = 0.35; s.hover = null; };
       const cur = () => H.weapon ?? H.item?.kind ?? '空';
+      s.police.pursue = () => false; // 開了幾十槍，員警 30 秒內就到、會把人壓在地上收走武器：這一段只測手
       // 沒開過抽屜
       wall(); for (const k of ['r', 'Tab', 'h']) T.key(k); T.wheel(100); out.before = cur();
       // 抽屜開兩次
       s.hover = { id: 'wp:drawer' }; T.key('e'); g.advance(0.6); out.open = cur(); s.hover = { id: 'wp:pistol' }; T.key('e'); g.advance(0.6); out.pick = cur(); s.hover = { id: 'wp:drawer' }; T.key('e'); g.advance(0.6); out.close = cur() + (W.drawerOpen ? '（沒關）' : ''); out.agree0 = T.agree();
-      // 左鍵、右鍵、F 都是開火；放開就停；E 還是拿
-      for (const [n, f] of [['左鍵', () => T.mouse(0)], ['右鍵', () => T.mouse(2)], ['F', () => T.key('f')]]) { wall(); W.debug('ready'); const a = W.shots, flash = s.react.mayhem; f(); out[n] = W.shots - a; g.advance(1); out[n + '停'] = W.shots - a; }
+      // 左鍵、F 是開火，放開就停；右鍵是瞄準，不開火；E 還是拿
+      for (const [n, f] of [['左鍵', () => T.mouse(0)], ['F', () => T.key('f')]]) { wall(); W.debug('ready'); const a = W.shots, flash = s.react.mayhem; f(); out[n] = W.shots - a; g.advance(1); out[n + '停'] = W.shots - a; }
+      { wall(); W.debug('ready'); const a = W.shots; T.mouse(2, false); g.advance(0.5); out.aimOn = `${W.shots - a}${W.aiming ? '瞄準' : ''}`; dispatchEvent(new MouseEvent('mouseup', { button: 2, bubbles: true })); g.advance(0.5); out.aimOff = W.aiming || W.sight > 0 ? '沒放開' : '放開'; }
       W.debug('ready'); let a = W.shots; T.mouse(0, false); g.advance(1); out.hold = W.shots - a; T.mouse(0); g.advance(0.5);
       W.debug('ready'); g.advance(0.05); wall(); a = W.shots; s.hover = { id: 'stamp', obj: s.branch.anchors.stamp }; T.mouse(0); out.leftNear = cur() + (W.shots - a); // 準星正對印章按左鍵：開火，不誤拿
       s.hover = { id: 'stamp', obj: s.branch.anchors.stamp }; T.key('e'); out.eNow = cur() + document.getElementById('held').textContent; g.advance(0.5); out.eAgree = T.agree(); out.slung = H.slung;
@@ -149,7 +152,8 @@ const GROUPS = {
     });
     const eq = (name, got, want) => check(name, got === want, got === want ? '' : `是「${got}」，要「${want}」`);
     eq('沒開過抽屜：R、Tab、H、滾輪都沒反應', r.before, '空'); eq('第一次打開抽屜：不會自己塞槍到手上', r.open, '空'); eq('點手槍才拿起來', r.pick, 'pistol'); eq('再點一次抽屜只是關抽屜，槍還在手上', r.close + r.agree0, 'pistol');
-    for (const n of ['左鍵', '右鍵', 'F']) eq(`${n}＝開火，放開就停`, `${r[n]}→${r[n + '停']}`, '1→1');
+    eq('右鍵＝瞄準，不開火，放開還原', `${r.aimOn}→${r.aimOff}`, '0瞄準→放開');
+    for (const n of ['左鍵', 'F']) eq(`${n}＝開火，放開就停`, `${r[n]}→${r[n + '停']}`, '1→1');
     check('左鍵按住會連發', r.hold >= 3, `1 秒 ${r.hold} 發`); eq('準星正對印章按左鍵：開火，不會誤拿', r.leftNear, 'pistol1');
     eq('按 E 拿印章：手上、字馬上變核准章', r.eNow, 'stamp核准章'); eq('　模型、字、紅鍵、說明都對', r.eAgree, ''); eq('　槍插在腰間', r.slung, 'pistol');
     eq('拿著印章按左鍵不會開槍', r.itemLeft, 'stamp0'); eq('按 F 丟出去的是印章', r.thrown, 'stamp'); eq('丟完手槍自己回來', r.after + r.back, 'pistolpistol'); eq('　按著 F 不放也不會接著開槍', r.noAuto, 0); eq('　三個都對', r.backAgree, '');
