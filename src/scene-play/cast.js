@@ -60,9 +60,10 @@ export function lookOf({ name = '', persona = '', look = {} }) {
   if (out.female !== undefined && !['grandma', 'auntie', 'uncle'].includes(arch)) out.build = out.female ? 'f' : 'm';
   return { ...out, ...own };
 }
+// 不抽到快哭的單子：那是別人的心情，會讓演戲的人（連奧客也是）被當成弱勢，丟他一下警察就來、戲演到一半人走掉。要保護的人劇本自己寫 safe
 const eventFor = (s, npc) => {
-  const arch = npc.look?.arch ?? 'uncle', pool = s.deck.events.filter((e) => e.arch === arch && !e.protected && e.cat !== '關懷提問與阻詐');
-  const e = pool[Math.floor(Math.random() * pool.length)] ?? s.deck.events.find((x) => !x.protected);
+  const arch = npc.look?.arch ?? 'uncle', ok = (e) => !e.protected && !/眼眶|快哭/.test(e.emo ?? ''), pool = s.deck.events.filter((e) => e.arch === arch && ok(e) && e.cat !== '關懷提問與阻詐');
+  const e = pool[Math.floor(Math.random() * pool.length)] ?? s.deck.events.find(ok);
   return { ...e, arch, who: '', look: lookOf(npc), ...(npc.safe && { protected: true }) }; // safe：長輩、帶小孩的，武器打不到、警察不找
 };
 

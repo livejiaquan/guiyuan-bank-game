@@ -113,7 +113,7 @@ export class Catches {
     const person = c.person, r = this.m.react, s = this.m.s;
     if (p.owned || !OBJ[p.kind] || NO_CATCH.has(p.kind)) return '這樣東西不能接';
     if (c.event?.arch === 'grandma' || c.event?.protected || r.isFragileCust(c)) return '弱勢長輩'; // 長輩、弱勢的人不走這一段
-    if (c.event?.kind) return '好人'; // 日常的好人不會丟回來（daily.js）
+    if (c.event?.kind || (s.sceneplay?.c === c && s.sceneplay.warm)) return '好人'; // 日常的好人、溫暖的對手戲裡那位不會丟回來（daily.js）
     if (this.#gone(c.person)) return '倒下了、手上拿著沒收的武器，或正在逃';
     if (this.#of(c)) return '他自己還沒收場';
     if (this.showing) return '別人正在接或正要丟';

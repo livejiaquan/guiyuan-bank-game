@@ -320,9 +320,9 @@ export class Crowd {
     const a = this.branch.anchors;
     const pre = from.z < a.entrance.z - 0.7 ? [a.entrance.clone()] : []; // 還在門牆外面
     const p = pre[0] ?? from;
-    const lane = a.queueLanes?.[WINDOWS_X.findIndex((x) => Math.abs(x - spot.x) < 0.6) + 1];
+    const lane = a.queueLanes?.[WINDOWS_X.findIndex((x) => Math.abs(x - spot.x) < 1.3) + 1]; // 1.3：站在那個窗口後面排隊的（往旁邊、往後錯開一點）也走同一條車道，不然會斜斜切過去、中途點壓在紅龍上
     const via = lane
-      ? lane.filter((q, i) => i === lane.length - 1 || q.z > p.z + 0.3)
+      ? lane.filter((q, i) => (i === lane.length - 1 || q.z > p.z + 0.3) && q.z < spot.z + 0.3) // 排在後面的不用先走到窗口前再退回來
       : [new THREE.Vector3(p.x * 0.6 + spot.x * 0.4, 0, Math.max(p.z, -4.2)), new THREE.Vector3(spot.x, 0, -2.2)];
     const path = [...pre];
     let at = p;
