@@ -186,6 +186,7 @@ export class Moments {
   #tour(dt) {
     const s = this.s, k = s.absurd?.rocket, pp = s.peipei, w = s.coworker;
     if (!k || this.toured && !this.tour) return;
+    if (!this.tour && ['等一下，我計時。', '還可以，襄理上次比你快。'].some((x) => s.director.stale(x))) { this.toured = true; return; } // 上一班才帶你參觀過
     const q = this.tour;
     if (!q) {
       if (s.phase !== 'shift' || this.t < 45 || k.riding || k.ext === 'held' || s.pace?.on || s.pace?.near || s.sceneplay?.on || s.police.job || s.police.chasing || s.react.rage?.busy || this.n.key || s.player.pos.z < 0.7 || s.bossState !== 'office' || flat(k.pos, V(5.3, 2.6)) > 0.8) return;

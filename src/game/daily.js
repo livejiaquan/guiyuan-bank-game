@@ -62,7 +62,7 @@ const GRANNY = [
 
 export class Daily {
   constructor(react) { this.r = react; this.s = react.s; this.help = new Help(this); this.clear(); }
-  clear() { this.help.clear(); this.next = rnd(...FIRST); this.did = 0; this.victims = 0; this.job = null; this.at = null; this.gift = null; this.scolded = Math.random() < 0.5; this.stats = {}; }
+  clear() { this.help.clear(); this.next = rnd(...FIRST); this.did = 0; this.victims = 0; this.job = null; this.at = null; this.gift = null; this.scolded = Math.random() < 0.5; this.stats = {}; this.owed = []; this.owedCd = 0; }
 
   is(c) { return !!c?.event?.kind && !c.turned; } // turned：看不下去，已經站起來找你算帳的
   #who(c) { return this.r.nameOf(c); }
@@ -115,20 +115,28 @@ export class Daily {
     if (t) this.r.later(wait, () => { if (!this.#here(o) || o.state !== 'waiting') return; o.person.setExpression('shocked'); o.person.lookAt(this.s.camera.position); this.#say(o, t, { tier: 'B' }); this.r.later(3, () => o.person.lookAt(null)); });
   }
   // 有人看不下去，過來找你算帳：先輪到專程來吵架的，沒有的話，本來好好在等的大人也會站起來（onlyBad：只算前一種）
+  // 那一刻旁邊剛好沒有人能站出來，就先記著：當時在場的人 45 秒內空下來，還是會站起來
   #hothead(c, wait, onlyBad = false) {
-    const R = this.r.rage; if (!R) return;
-    this.r.later(wait, () => {
-      const calm = (x) => /^(normal|invest)$/.test(x.event?.kind ?? '') && x.event.emo !== '有點緊張' && !x.wounded && !this.r.isFragileCust(x);
-      const able = (x) => { const was = x.turned; x.turned = true; const ok = R.can(x); x.turned = was; return ok; }; // 長輩、需要保護的人不能發作：先濾掉，不然最近的剛好是他就沒人站出來
-      if (R.list.filter((q) => q.mode !== 'exit').length >= 4) return;
-      const o = this.s.crowd.list.filter((x) => x !== c && !x.rage && !x.dead && x.state === 'waiting' && flat(x.pos, c.pos) < 14 && able(x) && (R.can(x) || (!onlyBad && calm(x))))
-        .sort((a, b) => !!a.event.kind - !!b.event.kind || HOT.test(b.event.emo) - HOT.test(a.event.emo) || flat(a.pos, c.pos) - flat(b.pos, c.pos))[0];
-      if (!o) return;
-      const bad = !o.event.kind, n = this.#who(o), t = this.#line(bad ? NICE.hothead : NICE.stand, o); o.turned = true; if (!R.can(o)) return void (o.turned = false);
-      this.#say(o, t, { tier: 'A', speaker: o.voice === 'f' ? 'f_mad' : 'm_mad', mood: 'furious' });
-      this.s.ledger.log('hothead', bad ? `${n} 本來是來吵架的，看到你欺負 ${this.#who(c)}，改成找你算帳` : `${n} 本來安安靜靜在等，看到你欺負 ${this.#who(c)}，站起來了`, { who: n });
-      R.add(o, 2);
-    });
+    if (!this.r.rage) return;
+    this.r.later(wait, () => { if (!this.#stand(c, onlyBad) && !onlyBad && this.owed.length < 4) this.owed.push({ c, left: 45, at: c.pos.clone(), saw: new Set(this.s.crowd.list) }); });
+  }
+  #payback(dt) {
+    if (!this.owed.length) return; for (const o of this.owed) o.left -= dt; this.owed = this.owed.filter((o) => o.left > 0);
+    if ((this.owedCd -= dt) > 0 || this.s.sceneplay?.on || this.s.police?.chasing || !this.owed.length) return; this.owedCd = 2;
+    if (this.#stand(this.owed[0].c, false, this.owed[0])) { this.owed.shift(); this.owedCd = 7; }
+  }
+  #stand(c, onlyBad = false, { at = c.pos, saw = null } = {}) {
+    const R = this.r.rage;
+    const calm = (x) => /^(normal|invest)$/.test(x.event?.kind ?? '') && x.event.emo !== '有點緊張' && !x.wounded && !this.r.isFragileCust(x);
+    const able = (x) => { const was = x.turned; x.turned = true; const ok = R.can(x); x.turned = was; return ok; }; // 長輩、需要保護的人不能發作：先濾掉，不然最近的剛好是他就沒人站出來
+    if (R.list.filter((q) => q.mode !== 'exit').length >= 4) return false;
+    const o = this.s.crowd.list.filter((x) => x !== c && (!saw || saw.has(x)) && !x.rage && !x.dead && x.state === 'waiting' && flat(x.pos, at) < 14 && able(x) && (R.can(x) || (!onlyBad && calm(x))))
+      .sort((a, b) => !!a.event.kind - !!b.event.kind || HOT.test(b.event.emo) - HOT.test(a.event.emo) || flat(a.pos, at) - flat(b.pos, at))[0];
+    if (!o) return false;
+    const bad = !o.event.kind, n = this.#who(o), t = this.#line(bad ? NICE.hothead : NICE.stand, o); o.turned = true; if (!R.can(o)) return (o.turned = false);
+    this.#say(o, t, { tier: 'A', speaker: o.voice === 'f' ? 'f_mad' : 'm_mad', mood: 'furious' });
+    this.s.ledger.log('hothead', bad ? `${n} 本來是來吵架的，看到你欺負 ${this.#who(c)}，改成找你算帳` : `${n} 本來安安靜靜在等，看到你欺負 ${this.#who(c)}，站起來了`, { who: n });
+    R.add(o, 2); return true;
   }
 
   // 一直戳好人。回傳 true 表示這裡接手
@@ -172,7 +180,7 @@ export class Daily {
     if (s.phase === 'shift' || s.phase === 'closing') { this.#window(dt); this.#hold(); }
     this.help.tick(dt); // 珮珮姐、襄理、阿龍好的時候
     if (this.job) { this.job.t += dt; const j = this.job; if (j.t > 32 || j.c.state !== 'waiting' || !this.#here(j.c) || j.c.wronged || s.police?.chasing) { this.lost = { what: j.what, t: +j.t.toFixed(1), st: j.c.state, wronged: j.c.wronged ?? 0, here: this.#here(j.c), chase: !!s.police?.chasing }; this.job = null; j.off?.(); if (this.#here(j.c) && j.c.state === 'waiting') s.crowd.sendHome(j.c); } else j.tick?.(dt); return; }
-    if (s.phase === 'shift') this.#lobby(dt);
+    if (s.phase === 'shift') { this.#payback(dt); this.#lobby(dt); }
   }
 
   // 站在窗口的好人：先打招呼的動作，拿東西給你，辦到一半聊一句
