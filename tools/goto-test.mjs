@@ -84,9 +84,9 @@ async function all(phone) {
   // 派出所
   await t.load(); const call = await ev(() => {
     const s = window.__game.shift; s.debugArch('office', { cat: '關懷提問與阻詐', fragile: true }) ?? 0; if (!s.svc) return null; s.svc.steps = ['id', 'ask', 'give']; s.svc.stepIndex = 0; T.go(1); const a = T.note().text; const use = () => { s.hover = { id: 'phone' }; const h = s.hover; Object.defineProperty(s, 'hover', { configurable: true, get: () => h, set() {} }); window.__game.player.onAction('use'); delete s.hover; s.hover = null; };
-    use(); T.go(0.4); const b = T.note().text, asked = !!s.svc.policeAsked; use(); T.go(0.1); const again = T.toasts().at(-1); T.hold = () => { s.errandCd = 9999; s.nextArrival = 99; }; const sec = T.go(70, () => s.police.present && s.police.job); T.go(4); return { a, asked, b, again, sec, here: T.note().text };
+    use(); T.go(0.4); const b = T.note().text, asked = !!s.svc.policeAsked; use(); T.go(0.1); const again = T.toasts().at(-1); T.hold = () => { s.errandCd = 9999; s.nextArrival = 99; }; const sec = T.go(70, () => s.police.present && s.police.job); T.go(0.3); const soon = T.note().text, walk = T.go(15, () => s.police.helping?.(s.svc) === 'here'); T.go(0.3); return { a, asked, b, again, sec, soon, walk, here: T.note().text };
   });
-  check(`${L}：請派出所來，提示跟著換`, call && !/派出所|165|詐/.test(call.a) /* 打電話以前不能把答案寫在便利貼上 */ && /在路上/.test(call.b) && /過去了/.test(call.again ?? '') && /先等/.test(call.here), JSON.stringify(call));
+  check(`${L}：請派出所來，提示跟著換`, call && !/派出所|165|詐/.test(call.a) /* 打電話以前不能把答案寫在便利貼上 */ && /在路上/.test(call.b) && /過去了/.test(call.again ?? '') && /就過來|先等/.test(call.soon) && call.sec + call.walk <= 15 /* 打電話到員警站到窗口：跟 decide-test 同一個標準 */ && /先等/.test(call.here), JSON.stringify(call));
   await t.ctx.close();
 }
 const parts = { phone: () => all(true), pc: () => all(false) };

@@ -2,7 +2,7 @@
 // 現場這一份只看人的身體和狀態（誰被打到、誰倒下、誰走掉、誰在哭、員警進門幾次、開過槍沒有），名字在發生的那一刻就記下來，不看事件簿。
 // node tools/order-test.mjs [網址] --only=shift [--seeds=calm:1,calm:3,calm:5,wild:2,wild:4,wild:6]（這支是給它用的，也可以自己跑：node tools/shift-audit.mjs [網址] [種子們]）
 import { run, launch } from './pacing-report.mjs';
-import { sections } from '../src/ui/report-text.js';
+import { sections, factRows } from '../src/ui/report-text.js';
 
 // 在遊戲頁面裡跑，掛在 pacing-report 的取樣點上（每 0.27 秒）
 const setup = () => {
@@ -19,20 +19,20 @@ const setup = () => {
     if (sh !== s) { sh = s;
       const M = s.react.mayhem?.bodies; if (M && !M.audited) { M.audited = true; const re = M.react.bind(M); M.react = (p, ...a) => { const now = window.__game.shift, c = now.crowd.list.find((x) => x.person === p), st = staff(now).find(([, x]) => x === p); if (c || st) F.hits.push({ t: min(now), who: c ? label(now, c) : st[0], by: 'body' }); return re(p, ...a); }; }
       for (const [k, p] of staff(s)) if (!p.audited) { p.audited = true; const h = p.hit.bind(p); p.hit = (...a) => { F.hits.push({ t: min(window.__game.shift), who: k }); return h(...a); }; } const play = s.audio.play.bind(s.audio); s.audio.play = (n, ...a) => { if (/gun|pistol|shot(?!ter)/.test(n)) F.shots.push({ t: min(s), n }); return play(n, ...a); }; }
-    if (s.phase === 'ended') { if (!F.end) { const f = s.s.facts; F.end = { facts: f ? JSON.parse(JSON.stringify({ served: f.served, complaints: f.complaints, police: f.police, cops: f.cops, gone: f.gone, scams: f.scams, timeline: f.timeline, bossTalks: f.bossTalks, bossOut: f.bossOut })) : null, served: s.s.served, book: s.ledger.timeline.map((e) => ({ min: e.min, kind: e.kind, text: e.text, who: e.who, about: e.about, cop: e.cop, cry: e.cry, verb: e.verb, bad: e.bad })) }; localStorage.setItem('__audit', JSON.stringify(F)); } return; }
+    if (s.phase === 'ended') { if (!F.end) { const f = s.s.facts; F.end = { facts: f ? JSON.parse(JSON.stringify(f)) : null, served: s.s.served, book: s.ledger.timeline.map((e) => ({ min: e.min, kind: e.kind, text: e.text, who: e.who, about: e.about, cop: e.cop, cry: e.cry, verb: e.verb, bad: e.bad })) }; localStorage.setItem('__audit', JSON.stringify(F)); } return; }
     const live = s.crowd.list.filter((c) => c.number > 0);
     for (const c of s.crowd.list) if (!seen.has(c)) watch(s, c);
     for (const c of live) { // 號碼：同一時間不能兩個人同一號；走掉、倒下的人的號碼不能再發給別人
       const same = live.find((x) => x !== c && x.number === c.number), old = gone.get(c.number); if (same || (old && old !== c && !(c.event?.back && c.born.seed === old.born.seed))) { /* 同一個人回來找你（拿證件回來、錢被騙走了）：號碼照舊 */ const o = same ?? old, k = `A${c.number}（${o.event?.who} ${o.state}${o.event?.back ? ' 回來的' : ''} → ${c.event?.who} ${c.state}${c.event?.back ? ' 回來的' : ''}${same ? '，同時在場' : ''}）`; if (!F.dup.some((x) => x.startsWith(`A${c.number}（`))) F.dup.push(k); }
     }
     for (const [c, q] of seen) {
-      if (!q.dead && c.dead) { q.dead = true; F.dead.push({ t: min(s), who: label(s, c) }); gone.set(c.number, c); }
+      if (!q.dead && c.dead) { q.dead = true; F.dead.push({ t: min(s), who: label(s, c), at: s.ledger.timeline.length }); gone.set(c.number, c); }
       const p = c.person, down = !!p._fall; if (down && !q.down) F.falls.push({ t: min(s), who: label(s, c), dead: c.dead }); q.down = down;
       if (!q.out && (/leaving|gone|outside/.test(c.state) || !s.crowd.list.includes(c))) { q.out = true; if (c.number > 0) gone.set(c.number, c); }
     }
     for (const [k, p] of staff(s)) { const down = !!p._fall || !!s.react.mayhem?.bodies?.busy(p); if (down && !p.wasDown) F.falls.push({ t: min(s), who: k }); p.wasDown = down; } // 行裡的人也會滑倒
     { const v = s.svc; // 辦到一半走掉的：這一格窗口換人了、上一位的步驟沒做完
-      if (was && was.v !== v && was.arrived && was.left > 0 && !was.c.dead) F.left.push({ t: min(s), who: was.who, step: was.step, away: was.away, state: was.c.state, taken: !!was.v.taken, rage: !!was.c.rage, scene: was.scene });
+      if (was && was.v !== v && was.arrived && was.left > 0 && !was.c.dead) F.left.push({ t: min(s), who: was.who, step: was.step, away: was.away, state: was.c.state, taken: !!was.v.taken, rage: !!was.c.rage, scene: was.scene, odd: !!was.c.abOwner });
       was = v ? { v, c: v.customer, who: label(s, v.customer), arrived: v.arrived, left: v.steps.length - v.stepIndex, step: s.step, away: Math.hypot(g.player.pos.x, g.player.pos.z - 1.05) > 2.6, scene: !!s.sceneplay && !s.sceneplay.over } : null; }
     { const P = s.police, inside = P.officers.some((o) => o.group.position.z > -13), j = P.job; if (inside && !cops) F.cops.push({ t: min(s), job: j?.type ?? (P.chasing ? 'chase' : '?'), text: j?.call?.text ?? j?.call?.reason ?? '' }); else if (inside && j && j !== job && !j.leaving) F.cops.push({ t: min(s), job: j.type, text: j.call?.text ?? j.call?.reason ?? '', more: true }); cops = inside; job = j; }
     // 亂來的那幾局：除了 pacing-report 本來就會丟東西，再加開槍、鞭子、刀、蓋額頭、廣播唸人
@@ -58,10 +58,11 @@ export function compare(F) {
   const dead = [...new Set(F.dead.map((x) => x.who))].sort(), ended = [...new Set(B.map((e) => /^(.+?) 服務提前終止/.exec(e.text)?.[1]).filter(Boolean))].sort(), onPaper = [...new Set(f?.gone ?? [])].sort();
   if (dead.join() !== ended.join()) bad.push(`倒下的：現場 ${dead}／事件簿 ${ended}`); if (dead.join() !== onPaper.join()) bad.push(`倒下的：現場 ${dead}／日報 ${onPaper}`);
   // 3 倒下的人之後不再有任何紀錄；沒來過的號碼不能出現
-  for (const d of F.dead) for (const e of B) if (e.who === d.who && e.min > d.t + 0.3 && !/^(wp_|police|scene|obj|break|corpse)/.test(e.kind)) bad.push(`${d.who} ${d.t.toFixed(0)} 分倒下，${e.min.toFixed(0)} 分還有「${e.text}」`);
+  // 比紀錄的先後，不比時間：荒唐事件會把鐘往回撥，早就寫好的那一筆看起來會比較晚
+  for (const d of F.dead) for (const [i, e] of B.entries()) if (e.who === d.who && i >= d.at && !near(e.min, d.t, 0.3) && !/^(wp_|police|scene|obj|break|corpse)/.test(e.kind)) bad.push(`${d.who} ${d.t.toFixed(0)} 分倒下，${e.min.toFixed(0)} 分還有「${e.text}」`);
   // 4 辦到一半走掉的，事件簿一定有寫為什麼；你離開櫃檯害的，一律算客訴
   for (const x of F.left) {
-    if (x.taken || x.scene) continue; const es = B.filter((e) => near(e.min, x.t, 2.5) && (e.who === x.who || e.text?.includes(x.who))); if (es.some((e) => e.kind === 'served')) continue; // 辦完才走的
+    if (x.taken || x.scene) continue; const es = B.filter((e) => near(e.min, x.t, 2.5) && (e.who === x.who || e.text?.includes(x.who) || (x.odd && /^absurd_/.test(e.kind)))); /* 荒唐事件的客人（福德正神）寫的是稱號，不是號碼 */ if (es.some((e) => e.kind === 'served')) continue; // 辦完才走的
     if (!es.length) bad.push(`${x.who} 辦到「${x.step}」走掉，事件簿沒寫`); else if (x.away && !x.rage && es.some((e) => e.kind === 'away') && !es.some((e) => e.kind === 'complaint')) { const why = es.find((e) => /^left_(waiting|chase)$/.test(e.kind)); if (why) F.excused.push(why.text); /* 心軟的人自己摸摸鼻子走、被警察嚇走：有寫原因，不算客訴，筆數印出來 */ else bad.push(`${x.who} 被你晾著走掉，沒有算客訴（${x.t.toFixed(1)} 分走；${es.map((e) => `${e.min.toFixed(1)} ${e.kind} ${e.text}`).join('、')}）`); }
   }
   // 5 事件簿寫誰哭，他真的在哭
@@ -70,8 +71,8 @@ export function compare(F) {
   for (const e of [...B, ...F.cops.map((c) => ({ min: c.t, text: c.text }))]) if (/槍聲|開槍/.test(e.text ?? '') && !F.shots.some((x) => x.t <= e.min + 0.2)) bad.push(`沒有開過槍，卻寫「${e.text}」`);
   if (f && f.police > 0 && !F.cops.length) bad.push(`日報寫警察來 ${f.police} 次，現場一次都沒有`); if (f && !f.police && F.cops.some((c) => !/patrol/.test(c.job))) bad.push(`警察進來過（${F.cops.map((c) => c.job)}），日報寫沒來`);
   if (f && f.cops.care > F.cops.filter((c) => c.job === 'assist').length) bad.push(`日報寫來幫忙攔詐騙 ${f.cops.care} 次，現場 ${F.cops.filter((c) => c.job === 'assist').length} 次`);
-  // 你蓋了核准、錢被騙走的：日報上一定看得到
-  if (f) { const s = sections(f), shown = [...s.top, ...s.help, ...s.nice].map((x) => x.text).join('\n'); for (const e of B) if (e.kind === 'bad_ok' && !shown.includes(e.who)) bad.push(`日報沒提「${e.text}」`); }
+  // 你蓋了核准、錢被騙走的：日報上一定看得到（表格「不該放行」那一列每一筆都寫，下面「幹的好事」名額有限，不一定再寫一次）
+  if (f) { const s = sections(f), shown = [...[...s.top, ...s.help, ...s.nice].map((x) => x.text), ...(factRows(f).find((r) => r[0] === '不該放行')?.[2] ?? [])].join('\n'); for (const e of B) if (e.kind === 'bad_ok' && !shown.includes(e.who)) bad.push(`日報沒提「${e.text}」`); }
   // 7 號碼一班不重複
   if (F.dup.length) bad.push(`重複的號碼 ${F.dup}`);
   // 8 客訴、襄理、辦完幾位

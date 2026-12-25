@@ -9,7 +9,7 @@ await page.goto(`${url}?shot=play&quality=low&greet=off&rage=off&absurd=`);
 await page.waitForFunction(() => window.__game?.shift?.react?.mayhem?.weapons && window.__game.shift.react.mayhem.world?.ready, null, { timeout: 90000 });
 const rows = await page.evaluate(() => {
   const g = window.__game, P = g.player, V = P.pos.constructor, out = [], check = (n, ok, info) => out.push([n, !!ok, info]);
-  const s = g.shift; s.police.patrols = []; s.nextArrival = 99; s.errandCd = 1e9; /* 外場任務會把你帶離櫃檯，叫不到客人 */ const snd = [], play = s.audio.play; s.audio.play = function (n, o) { snd.push(n); return play.call(this, n, o); };
+  const s = g.shift; s.police.patrols = []; s.nextArrival = 99; s.errandCd = 1e9; /* 外場任務會把你帶離櫃檯，叫不到客人 */ const snd = [], play = s.audio.play; s.audio.play = function (n, o) { snd.push(n === 'counting_machine' && o?.rate !== 1.15 ? '別處的點鈔聲' : n); /* 1.15＝你桌上那台（desk-feel.js）；後面有人在點鈔、2 號窗口也會放同一種聲音 */ return play.call(this, n, o); };
   const adv = (sec) => g.advance(sec, 1 / 60), use = (id) => { s.hover = { id }; P.onAction('use'); P.onAction('useRelease'); };
   // 叫一位客人，停在某一步
   const at = (name, last = false) => {

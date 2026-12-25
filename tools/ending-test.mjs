@@ -61,6 +61,9 @@ function play(o = {}) {
     cop_down: () => { W.shots++; L.log('police_down', '員警小陳被你放倒，過一下自己爬起來'); },
     boba: () => L.log('absurd_boba', '自動櫃員機吐出珍珠奶茶，至珍珠用罄為止，滑倒 3 人次'),
     letgo: () => { const w = who(); s.served++; L.log('bad_ok', `${w} 那筆 550,000，你蓋了核准，錢匯出去了`, { who: w, verdict: 'scam' }); L.log('bad_ok_late', `165 來電：${w} 那筆錢已經被領走了，追不回來`, { who: w }); },
+    letgo_back: () => { for (const e of L.timeline.filter((x) => x.kind === 'bad_ok')) L.log('bad_ok_back', `${e.who} 的女兒來找你：55 萬已經被領走，追不回來`, { who: e.who, boss: 2 }); },
+    missed: () => { const w = who(); s.served++; L.log('flaw_missed', `${w} 的單據少一個章，你沒看出來`, { who: w }); },
+    letgo_last: () => { const w = who(); s.served++; L.log('bad_ok', `${w} 那筆 50,000，你蓋了核准，錢匯出去了`, { who: w, verdict: 'scam' }); }, // 15:30 以後才蓋的：後果還沒找上門
     goat: () => L.log('absurd_goat', '山羊乙隻（耳標 0923）臨櫃辦理開戶完成'),
     calm: () => { const w = who(); L.log('calm_down', `${w} 本來要衝進櫃檯，被你好好講到坐回去`, { who: w, help: `把要衝進櫃檯的 ${w} 勸回去坐好` }); },
     cop_help: () => { const w = who(); L.log('police_visit', `${w} 闖進櫃檯，被員警帶了出去`, { who: w, good: true, about: 'other' }); },
@@ -106,6 +109,7 @@ function audit(name, { f, key, story, forced }) {
   // 日報：好事都在上面、不折起來、不是紅字；同一件事只出現一次
   const good = f.timeline.filter((t) => ['scam_stopped', 'errand', 'mic_kind', 'calm_down'].includes(t.kind) || (t.kind === 'scene' && paperOf(t) !== 'none'));
   const up = [...help, ...nice]; for (const t of good) if (!up.some((x) => x.text.includes(t.help ?? t.text.replace(/（×\d+）$/, '')))) fail(name, '好事沒有出現在日報上面', t.text);
+  { const row = factRows(f).find((r) => r[0] === '不該放行')?.[2] ?? []; for (const t of f.timeline) if (t.kind === 'bad_ok' && !row.includes(t.text.replace(/（×\d+）$/, ''))) fail(name, '你核准、錢不見的那筆沒寫在日報上', t.text); } // 不管那天還出了幾件大事、有幾位、幾點核准
   if (help.some((t) => t.kind === 'calm_down' && !/^把要衝進櫃檯的/.test(t.text))) fail(name, '安撫那句沒有用短的寫法');
   if ([...help, ...nice].some(isOops)) fail(name, '好事是紅字');
   if (rest.some((t) => good.includes(t))) fail(name, '好事折在其他紀錄裡');
@@ -181,6 +185,9 @@ const CASES = [
   ['轟襄理、打珮珮姐', D({ serve: 6, fire: 1, staff: 1, hit: 8, down: 1 }), 'normal'],
   ['珍奶機自己噴、客人自己滑倒', D({ serve: 9, boba: 1 }), 'normal'],
   ['放行被騙的那筆', D({ serve: 9, letgo: 1 }), 'normal'],
+  ['放行三筆，前兩筆的家屬都回來找', D({ serve: 8, letgo: 2, letgo_back: 1, letgo_last: 1 }), 'normal'],
+  ['看都不看一直核准，最後一筆是被騙的', D({ missed: 7, letgo_last: 1 }), 'normal'],
+  ['出了一堆大事又放行兩筆', D({ serve: 4, gate_early: 1, staff: 1, cop_down: 1, cop_gun: 1, kill: 1, letgo: 2 }), 'overnight'],
   ['來過一隻山羊', D({ serve: 9, goat: 1 }), 'normal'],
   ['警察來處理別人', D({ serve: 9, cop_other: 1, cop_late: 1 }), 'normal'],
   ['襄理請假、協銷沒到', D({ serve: 9, complain: 1 }, { chill: true }), 'normal'],
@@ -218,7 +225,7 @@ for (let i = 0; i < N; i++) {
   const x = { serve: wild ? r(0, 6) : r(7, 13), scam: wild ? p(0.4) : r(0, 2), cop_scam: p(wild ? 0.1 : 0.4), widow: p(0.15), nurse: p(0.15), grandma: p(0.15), mule: p(0.1), bully: p(0.3), fame: p(0.04), gift: p(0.3), cover: p(0.3), errand: wild ? 0 : r(0, 2), water: p(0.2),
     hit: wild ? r(4, 25) : mid ? r(0, 9) : 0, down: wild ? r(0, 5) : mid ? p(0.4) : 0, cry: wild ? p(0.3) : 0, film: wild ? p(0.35) + p(0.2) : mid ? p(0.2) : 0, viral: wild ? p(0.08) : 0, stamp: mid ? p(0.1) : 0,
     kill: wild ? r(0, 6) : mid ? p(0.12) : 0, shoot: wild ? r(0, 4) : 0, cop_gun: wild ? p(0.4) : 0, cop_you: wild ? r(0, 2) : mid ? p(0.2) : 0, cop_other: p(0.15), cop_late: p(0.1), patrol: p(0.3), raid: wild ? r(0, 3) : p(0.3),
-    complain: wild ? r(0, 4) : mid ? p(0.5) : p(0.2), gate: p(0.08), gate_early: wild ? p(0.3) : 0, staff: wild ? p(0.2) : 0, cop_down: wild ? p(0.2) : 0, boba: p(0.1), letgo: p(0.1), goat: p(0.15), alarm: p(0.1), gate_auto: p(0.3) + p(0.2), bite: r(0, 3), lost: p(0.08), found: p(0.4) };
+    complain: wild ? r(0, 4) : mid ? p(0.5) : p(0.2), gate: p(0.08), gate_early: wild ? p(0.3) : 0, staff: wild ? p(0.2) : 0, cop_down: wild ? p(0.2) : 0, boba: p(0.1), letgo: p(0.1) + p(0.2) + (wild ? p(0.3) : 0), missed: mid ? r(0, 8) : r(0, 2), letgo_last: p(0.1), goat: p(0.15), alarm: p(0.1), gate_auto: p(0.3) + p(0.2), bite: r(0, 3), lost: p(0.08), found: p(0.4) };
   if (x.lost) x.found = 0; const luck = !x.lost && !x.found && p(0.3), j = chill ? 0 : wild ? p(0.45) + p(0.15) : mid ? p(0.05) : 0; if (chill) x.room = wild ? p(0.4) : 0; else x.arrest = j;
   x.boss = chill ? 0 : Math.min(4, x.complain + (wild ? 1 : 0));
   const forced = j >= 2 ? 'arrested' : R() < 0.03 ? 'quit' : x.boss >= 4 && R() < 0.7 ? 'fired' : undefined;
