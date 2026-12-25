@@ -50,7 +50,7 @@ export class Rage {
     this.off = /[?&]rage=off/.test(location.search); // 測別的東西時關掉
     this.only = null; // 測試、拍片用：指定個性
   }
-  clear() { this.talk.end(); this.selfR = this.wild = null; document.body.classList.remove('raging'); this.wasHot = false; this.turn = null; this.due = 0; this.itched = 0; this.itchCd = 30; this.shooed = false; this.sore = this.ran = 0; for (const r of this.list) { r.acts.stop(); r.c.rage = null; } this.list.length = 0; this.later.length = 0; this.#fixScreen(); }
+  clear() { this.talk.end(); this.selfR = this.wild = null; document.body.classList.remove('raging'); this.wasHot = false; this.turn = null; this.due = 0; this.itched = 0; this.itchCd = 30; this.cried = 0; this.criedAt = -99; this.shooed = false; this.sore = this.ran = 0; for (const r of this.list) { r.acts.stop(); r.c.rage = null; } this.list.length = 0; this.later.length = 0; this.#fixScreen(); }
 
   // 換班：砸壞的螢幕換新、他搶在手上的東西收掉（分行整場只有一間，不收會留到下一班）
   dispose() { this.#fixScreen(); for (const r of this.list) { r.loot?.mesh.removeFromParent(); r.loot = null; } this.clear(); }
@@ -155,7 +155,9 @@ export class Rage {
     }
     if (!hot || s.sceneplay?.on || (this.staffT -= dt) > 0) return;
     this.staffT = rnd(8, 13);
-    const who = this.staffN++ % 3 === 2 ? (s.bossAway ? 'coworker' : 'boss') : this.staffN % 3 === 2 && !this.r.guardBusy ? 'guard' : 'coworker';
+    let who = this.staffN++ % 3 === 2 ? (s.bossAway ? 'coworker' : 'boss') : this.staffN % 3 === 2 && !this.r.guardBusy ? 'guard' : 'coworker';
+    if (who === 'coworker' && (this.cried ?? 0) >= 2) { who = !this.r.guardBusy ? 'guard' : 'boss'; if (who === 'boss' && s.bossAway) return; } // 珮珮姐一班最多喊兩次，再來換別人喊
+    if (who === 'coworker') { this.cried = (this.cried ?? 0) + 1; this.criedAt = this.time; }
     const p = { coworker: s.coworker, boss: s.boss, guard: s.guard }[who]; if (!p) return;
     this.r.say(p, { coworker: '珮珮姐', boss: '襄理', guard: '警衛阿龍' }[who], pick(STAFF_SAY[who + '_far']), { interrupt: false, tier: 'A', mood: 'scared' });
   }

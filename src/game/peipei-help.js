@@ -117,7 +117,7 @@ export class Help {
     const hit = R.need, x = hit ? R.list.find((q) => q.c === hit) : R.list.filter((q) => q.mode === 'war' && q.close && !q.climb && !q.jump && !(q.daze > 0) && q.warT > (P.mood === 'cold' ? 11 : 5) && d(q) < 7).sort((a, b) => d(a) - d(b))[0]; if (!x) return;
     const c = x.c, name = this.r.nameOf(c), V = THREE.Vector3;
     P.hold = Math.max(P.hold, 3); P.p.lookAt?.(c.person.getHeadPosition(new V())); P.p.setAction('idle'); P.p.setAction('windup'); P.p.setExpression('shocked');
-    this.#say(this.#line(HELP.rescue), { mood: 'scared' });
+    if (R.time - (R.criedAt ?? -99) > 15) this.#say(this.#line(HELP.rescue), { mood: 'scared' }); // 剛喊過就直接丟
     this.r.later(0.45, () => {
       if (s.phase !== 'shift' || !P.present) return; P.p.setAction('throw_fwd');
       const from = P.p.getHandPosition(new V(), 1), to = c.person.getHeadPosition(new V()), dir = to.clone().sub(from);

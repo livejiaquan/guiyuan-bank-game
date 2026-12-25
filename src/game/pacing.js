@@ -87,11 +87,13 @@ export class Pace {
   // 背景裡的小事（好心的客人撿東西、扶紅龍，daily.js）：不佔位子；你鬧事的時候他照樣去撿，對手戲、荒唐事件和趕關門的人才要讓
   room(sec) { return !!this.off || (!/^(scene|absurd|family|rusher|audit)/.test(this.on ?? '') && !this.run && !(this.item && this.item.at - this.now < sec) && this.left > sec); }
 
-  // 珮珮姐迴光返照要整整一分鐘：下一段對手戲往後挪，挪不了就不出
+  // 珮珮姐迴光返照要整整一分鐘：把這段時間訂下來，對手戲往後挪；挪不了、或挪了會少一段對手戲就不出
   book(sec) {
-    if (this.room(sec)) return true;
-    if (/^(scene|absurd|family|rusher|audit)/.test(this.on ?? '') || this.run || !this.item || this.item.final || this.left <= sec || !this.spare(sec)) return false;
-    this.item.at = Math.max(this.item.at, this.now + sec); return true;
+    if (this.off) return true;
+    if (!this.room(sec) && (/^(scene|absurd|family|rusher|audit)/.test(this.on ?? '') || this.run || !this.item || this.item.final || this.left <= sec)) return false;
+    if (!this.spare(sec)) return false;
+    this.restAt = Math.max(this.restAt, this.now + sec); if (this.item) this.item.at = Math.max(this.item.at, this.restAt);
+    return true;
   }
   // 多花 sec 秒在別的大事上，剩下的還湊不湊得到 4 段對手戲
   spare(sec) {
