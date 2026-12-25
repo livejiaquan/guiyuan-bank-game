@@ -208,7 +208,7 @@ export class Catches {
   caught(p) {
     const q = this.acts.find((x) => x.p === p && x.stage === 'reach'), m = this.m, r = m.react;
     if (!q) return;
-    this.#sawMore(q.c);
+    this.sawMore(q.c);
     q.mesh = m.projectiles.detach(p);
     q.stage = 'hold'; q.t = 0;
     q.person.setAction('catch_hold'); q.person.setExpression('angry');
@@ -576,12 +576,11 @@ export class Catches {
   }
 
   // 還在等你給交代的人，看到你又去丟別人：不等了，馬上去告狀
-  #sawMore(c) { for (const q of this.acts) if (q.c !== c && q.stage === 'wait') { q.idle = IGNORE_SEC; q.sawMore = true; } }
+  sawMore(c) { for (const q of this.acts) if (q.c !== c && q.stage === 'wait') { q.idle = IGNORE_SEC; q.sawMore = true; } }
 
   // 這個人又被你丟中（reactions.js 的 hitCustomer 會先問）。回 true = 這邊接手：他真的打 110
   hitAgain(c) {
     const q = this.#of(c), m = this.m, r = m.react;
-    this.#sawMore(c);
     if (!q || q.simple) return false;
     if (q.stage === 'returned') { this.#rallyWon(q); return false; } // 對打沒接到：打完才算，照平常被丟中的反應走
     if (q.stage === 'reach' || q.stage === 'hold' || q.stage === 'windup') return false; // 還拿在手上就被打到：東西掉了，照一般被丟中處理

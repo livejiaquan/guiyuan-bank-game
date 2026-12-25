@@ -163,6 +163,10 @@ async function normal() {
     // 坐著等的人：會站起來接、丟回來；晾 20 秒自己走去告狀
     { if (s.svc) T.call('auntie');
       g.advance(1);
+      // 坐著的多半是長輩和好人，他們照設計不接：請三位離開，換三位會接的進來坐
+      const hot = s.deck.events.filter((e) => !e.kind && !e.protected && e.arch === 'uncle' && e.cat !== '關懷提問與阻詐' && !/眼眶|快哭/.test(e.emo ?? ''));
+      for (const o of s.crowd.list.filter((x) => x.sit > 0.9 && (s.react.isFragileCust(x) || x.event.kind)).slice(0, 3)) s.crowd.remove(o);
+      for (const e of hot.slice(0, 3)) s.crowd.arrive({ ...e });
       const c = T.find((x) => x.sit > 0.9, 2.5); out.seated = { found: !!c };
       if (c) {
         C.force = true; const p = s.debugThrow('ticket', c); const mesh = p.mesh;
@@ -281,6 +285,7 @@ async function chillShift(n) {
     // 按鈴：珮珮姐代答，他改口說要報警；襄理沒出場
     { const c = T.call('uncle');
       const ok = T.toWait('ticket', c); const k0 = T.calls.length, n0 = T.said.length;
+      T.until(() => !/叫號/.test(s.director.cur?.name ?? '') && !s.director.q.some((o) => /叫號/.test(o.name ?? '')), 8); // 測試一叫就到，叫號廣播還沒唸完：等它唸完再按鈴
       s.hover = { id: 'boss_bell' }; P.onAction('use');
       T.until(() => C.seq?.stage === 'wait' && C.seq.belled, 10);
       out.bell = { ok: !!ok, peipei: T.subs.filter((x) => x.startsWith('珮珮姐')), threat: T.said.slice(n0).filter((x) => /報警/.test(x)), calls: T.calls.length - k0, bossIn: !!s.boss.group.parent, bossSaid: T.said.filter((x) => x.startsWith('林襄理')).length, talk: T.kinds(/^catch_talk$/) };
@@ -341,12 +346,12 @@ async function chillShift(n) {
 // 接不接是抽籤：只丟 120 次的話，同樣的遊戲量出來會在 0.10～0.24 之間跳（標準差約 0.034），所以開五班、合起來算 600 次（標準差約 0.015）
 const [shifts] = await Promise.all([Promise.all([0, 1, 2, 3, 4].map(chillShift)), process.env.ONLY !== 'chill' && normal()]);
 {
-  const all = (f) => shifts.every(f), sum = (k) => shifts.reduce((a, r) => a + r.rate[k], 0), r = shifts[0], asked = sum('asked'), caught = sum('caught'), rate = +(caught / asked).toFixed(3);
+  const all = (f) => shifts.every(f), sum = (k) => shifts.reduce((a, r) => a + r.rate[k], 0), r = shifts[0], asked = sum('asked'), caught = sum('caught'), good = shifts.reduce((a, r) => a + (r.rate.why['好人'] ?? 0) + (r.rate.why['好人（窗口）'] ?? 0), 0), rate = +(caught / (asked - good)).toFixed(3); // 日常的好人照設計不接，分開算
   console.log('襄理請假', JSON.stringify(shifts, null, 1));
   check('請假：按鈴由珮珮姐代答、他改口說要報警', all((r) => r.bell.ok && r.bell.peipei.length === 1 && r.bell.threat.length === 1 && r.bell.calls === 0 && r.bell.talk.length === 1), `${r.bell.peipei[0] ?? ''}／${r.bell.threat[0] ?? ''}`);
   check('請假：襄理沒有出場', all((r) => !r.bell.bossIn && r.bell.bossSaid === 0), '');
   check('請假：再丟他才真的報警', all((r) => r.again.calls.length === 1 && /丟/.test(r.again.calls[0])), r.again.calls[0] ?? '沒報案');
-  check(`接住的比例在 ${RATE[0]}～${RATE[1]}`, all((r) => r.rate.asked >= 60) && rate >= RATE[0] && rate <= RATE[1], `五班共丟 ${sum('throws')} 次、飛到客人身上 ${asked} 次（合格 ${sum('eligible')}）、接住 ${caught} 次＝${rate}（各班 ${shifts.map((r) => r.rate.rate).join('、')}）`);
+  check(`接住的比例在 ${RATE[0]}～${RATE[1]}`, all((r) => r.rate.asked >= 60) && rate >= RATE[0] && rate <= RATE[1], `五班共丟 ${sum('throws')} 次、飛到客人身上 ${asked} 次，扣掉好人 ${good} 次、接住 ${caught} 次＝${rate}（連好人一起算 ${(caught / asked).toFixed(3)}；各班 ${shifts.map((r) => r.rate.rate).join('、')}）`);
   check('不連續接兩次', sum('twice') === 0, `${sum('twice')} 次`);
   check('連七次沒人接，下一個合格的一定接', sum('pityMiss') === 0, `保底接住 ${sum('pityHit')} 次、漏掉 ${sum('pityMiss')} 次`);
   check('請假：亂丟六分鐘還在上班、員警最多到抄資料', all((r) => r.end.phase === 'shift' && r.end.level <= 2), shifts.map((r) => `${r.end.phase}、員警第 ${r.end.level} 級`).join('；'));

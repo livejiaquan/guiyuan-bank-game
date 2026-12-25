@@ -180,6 +180,7 @@ export class Reactions {
     if (kind === 'coinbag') this.#coinsSpill(c);
     this.notice?.more.pelt(c); // 連續丟同一個人：一次比一次大
     const play = this.s.sceneplay; if (play?.on && play.c === c && play.warm && !fragile) return; // 戲裡的好人被丟：他自己有寫好的那幾句，不要又去抄你名牌、氣得走人
+    this.mayhem.catches?.sawMore(c); // 還在等你給交代的人看到你又去丟別人，不管丟的是好人還是奧客
     const nice = this.daily?.wrong(c, { atWindow, kind, heavy: hard }); if (nice === true) return; // 日常的好人：先替你找理由，再來才是受傷（daily.js）
     if (this.rage?.hit(c, { hard, by: stampFace ? 'face' : 'throw' })) return; // 惹毛了：不走下面的反應表
     if (this.mayhem.catches?.hitAgain(c)) return; // 剛接住丟回來、還在氣頭上又被丟：這次真的報警
