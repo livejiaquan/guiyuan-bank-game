@@ -3,16 +3,18 @@
 // 對她好會更常幫，一直弄她就比較少，但不會歸零。
 // 參考：Papers, Please 的 Jorji（討厭鬼偶爾救你一次，比一直親切的人更讓人記得）；Left 4 Dead 的導演（喘息的時候才給補給）。
 import * as THREE from 'three';
+import { whoIs } from './who.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (L) => L[Math.floor(Math.random() * L.length)];
 const HOT = /聲音越來越大|理直氣壯|一臉不耐煩/;
 // 隔多久幫一次（秒），看她現在對你的態度；ACE：那一班會不會迴光返照
 const EVERY = { warm: [42, 60], flat: [58, 84], cold: [150, 210] }, ACE = { warm: 1, flat: 0.7, cold: 0.25 };
-const MAX = { queue: 2, shoo: 1, step: 2, treat: 1, boss: 1, tip: 1 }; // 每一種一班最多幾次；warm 各多一次
+const MAX = { queue: 2, shoo: 1, step: 2, treat: 1, boss: 1, tip: 1, rescue: 1 }; // 每一種一班最多幾次；warm 各多一次
 const STALL = 13; // 同一步卡住幾秒，她才開口提醒
 
 export const HELP = {
+  rescue: ['你先跑啦！單子我幫你看！', '欸欸欸，你不要進來喔！'], // 有人衝進來追你
   queue: ['來來來，後面那位來我這，他那邊要排到打烊。', '我收一個。不用謝我，我只是坐到屁股痛。', '那邊那位，來 2 號。對，2 號有開，不用這麼驚訝。', '後面的分一個給我啦，我這邊椅子都涼了。'],
   // 一句話打發掉：[她講的, 他回的]。他不會變客氣，只是突然有別的事
   shoo: [['門口那台機車是你的喔？拖吊車來了餒。', '蛤？！欸欸欸，等一下！'], ['我認得你。你媽每個禮拜二都來，要不要我跟她講一聲？', '……不用！我自己回去處理！'], ['要客訴喔？來，一式三份，寫完我幫你從頭唸一次。', '誰有空寫那個啦！神經病！'], ['你講完了齁？好，換我講。先坐下。', '……瘋子，你們整間都瘋子！']],
@@ -59,7 +61,7 @@ export class Help {
   }
   get P() { return this.s.peipei; }
   get count() { return Object.values(this.n).reduce((a, b) => a + b, 0); }
-  #line(L) { const heard = this.s.director.heard, f = L.filter((x) => !this.used.has(x) && !heard.has(Array.isArray(x) ? x[0] : x)); const l = pick(f.length ? f : L); this.used.add(l); return l; }
+  #line(L) { const f = this.s.director.fresh(L, (x) => (Array.isArray(x) ? x[0] : x)).filter((x) => !this.used.has(x)); const l = pick(f.length ? f : L); this.used.add(l); return l; }
   #say(text, o = {}) { this.s.talk.say('peipei', text, { urgent: true, tier: 'A', mood: 'neutral', ...o }); }
   #can(k) { return (this.n[k] ?? 0) < MAX[k] + (this.P.mood === 'warm' ? 1 : 0); }
   // 她現在能不能管你的事：坐著、手上沒客人、沒有大事
@@ -78,6 +80,7 @@ export class Help {
     if ((this.poll -= dt) > 0) return; this.poll = 0.4;
     if (this.#boss()) return; // 襄理正走過來：不等間隔
     this.#others();
+    this.#rescue();
     if (this.ace || !this.free) return;
     if (this.#startAce()) return;
     if (this.next > 34) return; // 剛幫過
@@ -90,7 +93,7 @@ export class Help {
     const s = this.s, q = this.#queue(), all = s.crowd.list.filter((c) => c.state === 'waiting' || (c.state === 'entering' && c.pos.z > -13)).length;
     if (all <= min || q.length < 2 || !this.#can('queue')) return false;
     const c = q[1]; if (!this.P.take(c, rnd(14, 19))) return false;
-    this.#say(this.#line(HELP.queue)); return this.#done('queue', `大廳排了 ${all} 個人，珮珮姐自己收走 A${c.number}`);
+    this.#say(this.#line(HELP.queue)); return this.#done('queue', `大廳排了 ${all} 個人，珮珮姐自己收走 ${whoIs(c)}`);
   }
 
   // 你的客人在大小聲：她一句話把他弄走。已經衝進來的不歸她管
@@ -102,6 +105,24 @@ export class Help {
     this.r.later(3, () => { if (s.svc !== svc || c.dead) return; c.person.setExpression('shocked'); this.r.say(c.person, name, b, { tier: 'A', mood: 'angry' }); });
     this.r.later(4.6, () => { if (s.svc !== svc || c.dead) return; this.r.k.endService({ angry: true }); });
     return this.#done('shoo', `${name} 在你窗口大小聲，珮珮姐一句「${a}」，他就走了`);
+  }
+
+  // 有人衝進櫃檯追著你打：她抓起手邊那包蝦餅丟過去，讓你有幾秒可以跑。跟你交惡的時候慢一點才出手
+  #rescue() {
+    const s = this.s, P = this.P, R = this.r.rage; if (!R?.hot || !P.present || P.flinch > 0 || s.sceneplay?.on || s.police?.chasing || !this.#can('rescue')) return;
+    const me = P.p.group.position, d = (q) => Math.hypot(q.c.pos.x - me.x, q.c.pos.z - me.z);
+    const hit = R.need, x = hit ? R.list.find((q) => q.c === hit) : R.list.filter((q) => q.mode === 'war' && q.close && !q.climb && !q.jump && !(q.daze > 0) && q.warT > (P.mood === 'cold' ? 11 : 5) && d(q) < 7).sort((a, b) => d(a) - d(b))[0]; if (!x) return;
+    const c = x.c, name = this.r.nameOf(c), V = THREE.Vector3;
+    P.hold = Math.max(P.hold, 3); P.p.lookAt?.(c.person.getHeadPosition(new V())); P.p.setAction('idle'); P.p.setAction('windup'); P.p.setExpression('shocked');
+    this.#say(this.#line(HELP.rescue), { mood: 'scared' });
+    this.r.later(0.45, () => {
+      if (s.phase !== 'shift' || !P.present) return; P.p.setAction('throw_fwd');
+      const from = P.p.getHandPosition(new V(), 1), to = c.person.getHeadPosition(new V()), dir = to.clone().sub(from);
+      s.projectiles.throw(makeShrimp(), from, dir, { kind: 'snack', speed: 9, back: true, skip: P.p, aim: to });
+      this.r.later(Math.min(0.7, dir.length() / 9), () => { if (c.dead || c.rage !== x || x.mode !== 'war') return; s.audio.play('cracker_crunch', { at: { x: c.pos.x, y: 1.5, z: c.pos.z } }); c.person.hit(dir.setY(0).normalize(), 0.7); c.person.setExpression('shocked'); if (!R.aid?.(c, 3.5)) { R.hit(c); x.daze = 3.5; } });
+    });
+    this.r.later(1.6, () => { P.p.lookAt?.(null); P.p.setAction('idle'); });
+    this.#done('rescue', `${name} 衝進來追你，珮珮姐把整包蝦餅丟到他頭上，叫你先跑`);
   }
 
   // 同一步卡住太久：提醒你漏了什麼
@@ -141,12 +162,12 @@ export class Help {
   // 連辦三位，快到旁邊的人都在看，然後坐回去。劇情線有完整版（peipei_ace），同一班有排那段就不出
   #startAce() {
     const s = this.s, m = s.minutes; if (this.aceOff || m < this.aceAt || m > 15 * 60 + 14 || this.aceOdds > (ACE[this.P.mood] ?? 0.5)) return false;
-    if ([...(s.pace?.plan ?? []), s.pace?.item, s.pace?.run].some((x) => x?.id === 'peipei_ace') || s.pace?.played?.includes('peipei_ace') || !(s.pace?.room(48) ?? true)) return false;
-    const q = this.#queue(); if (q.length < 4) return false; // 三位給她，還要留一位給你
+    if ([...(s.pace?.plan ?? []), s.pace?.item, s.pace?.run].some((x) => x?.id === 'peipei_ace') || s.pace?.played?.includes('peipei_ace') ) return false;
+    const q = this.#queue(); if (q.length < 4 || !(s.pace?.book(66) ?? true)) return false; // 三位給她，還要留一位給你
     const p = this.P.p; this.aceOff = true; this.next = rnd(70, 90); this.ace = { q: q.slice(1, 4), t: 0, n: 0, tap: 0, on: false };
     p.setAction('idle'); p.setAction('nice_crack'); p.setExpression('smug'); this.P.hold = 6; this.#say(this.#line(HELP.ace), { mood: 'neutral' });
     s.ledger.log('pp_ace', '珮珮姐突然把手機蓋起來，連辦三位，然後說額度用完了', { who: '珮珮姐' });
-    this.r.later(2.6, () => { if (!this.ace || s.phase !== 'shift') return (this.ace = null); const L = this.ace.q.filter((c) => c.state === 'waiting' && !c.rage); this.ace.all = L.length; this.ace.on = true; if (!L.length || !this.P.take(L[0], 12, L.slice(1))) this.ace = null; });
+    this.r.later(2.6, () => { if (!this.ace || s.phase !== 'shift') return (this.ace = null); const L = this.ace.q.filter((c) => c.state === 'waiting' && !c.rage); this.ace.all = L.length; this.ace.on = true; if (!L.length || !this.P.take(L[0], 18, L.slice(1))) this.ace = null; });
     return true;
   }
   #aceTick(dt) {

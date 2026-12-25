@@ -125,7 +125,7 @@ export class Rage {
     const s = this.s; this.itchCd = (this.itchCd ?? 30) - dt; if ((this.itchT = (this.itchT ?? 0) - dt) > 0) return; this.itchT = 1;
     if (s.phase !== 'shift') return;
     for (const c of s.crowd.list) if (c.state === 'waiting' && !c.event?.kind && /聲音越來越大|理直氣壯|一臉不耐煩/.test(c.event?.emo ?? '')) { c.itch ??= rnd(...ITCH.wait); c.itch -= 1; }
-    if (this.itchCd > 0 || (this.itched ?? 0) >= ITCH.max || this.busy || s.sceneplay?.on || s.police?.chasing || s.pace?.resting || !(s.pace?.room(24) ?? true)) return;
+    if (this.itchCd > 0 || (this.itched ?? 0) >= ITCH.max || this.busy || s.sceneplay?.on || s.police?.chasing || s.pace?.resting || !(s.pace?.room(24) ?? true) || !(s.pace?.spare(40) ?? true)) return;
     const c = s.crowd.list.find((x) => x.itch <= 0 && x.state === 'waiting' && !x.path.length && !x.rage && this.can(x)); if (!c || !this.add(c, 2)) return;
     this.itched = (this.itched ?? 0) + 1; this.itchCd = ITCH.gap; s.ledger.log('rage_itch', `${this.#name(c)} 等到自己火大，在大廳開始大小聲`, { who: this.#name(c) });
   }

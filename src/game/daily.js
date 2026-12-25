@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { NICE, BOSS_GIFT } from './daily-people.js';
 import { Help } from './peipei-help.js';
 import { OBJ_NAME } from './reaction-tables.js';
-import { makeDrinkCup, makeOrangeBag } from './props.js';
+import { makeDrinkCup, makeOrangeBag, makeGuavaBag, makeRiceBall } from './props.js';
 import { act } from './stage.js';
 
 const V = (x, z) => new THREE.Vector3(x, 0, z);
@@ -54,6 +54,12 @@ export const GIFTS = {
   cactus: { kind: 'cactus', name: '仙人掌', gave: '送你一盆仙人掌', make: makeCactus },
 };
 
+// 常客阿嬤辦完會塞給你的：順序跟 lines.json 的 grandma_snack 一樣
+const GRANNY = [
+  { kind: 'snack', name: '飯糰', gave: '塞了一個飯糰給你', use: '吃了', snd: 'chew', yum: '還是溫的', make: makeRiceBall },
+  { kind: 'snack', name: '芭樂', gave: '拿了一袋芭樂給你', use: '啃了', snd: 'chew', yum: '很脆，籽有點多', make: makeGuavaBag },
+];
+
 export class Daily {
   constructor(react) { this.r = react; this.s = react.s; this.help = new Help(this); this.clear(); }
   clear() { this.help.clear(); this.next = rnd(...FIRST); this.did = 0; this.victims = 0; this.job = null; this.at = null; this.gift = null; this.scolded = Math.random() < 0.5; this.stats = {}; }
@@ -62,7 +68,7 @@ export class Daily {
   #who(c) { return this.r.nameOf(c); }
   #v(c) { return c.voice === 'grandma' ? 'g' : c.voice === 'f' ? 'f' : 'm'; }
   // 同一句一班只講一次（talk/director.js）：先挑還沒講過的
-  #line(set, c) { const L = set[this.#v(c)] ?? set.m, heard = this.s.director.heard, l = L.filter((t) => !heard.has(t)); return l.length ? pick(l) : null; }
+  #line(set, c) { const L = set[this.#v(c)] ?? set.m, l = this.s.director.fresh(L); return l.length ? pick(l) : null; }
   #say(c, text, o = {}) { if (text) this.r.say(c.person, this.#who(c), text, { interrupt: false, ...o }); return !!text; }
   #free(c) { return c.state === 'waiting' && !c.path.length && !c.informing && !c.rage && !c.dead && !c.wronged && FREE.test(c.person.action) && !c.person._reel && !c.person._fall; }
   #here(c) { return this.s.crowd.list.includes(c) && !c.dead; }
@@ -193,14 +199,20 @@ export class Daily {
     const own = { ...g, label: `${name}${c ? ' ' : ''}${how}${g.name}`, hint: g.use ? `對著空的地方再按一下：${g.use.replace('了', '')}掉。丟出去也可以` : null };
     this.gift = { c, g, own, took: false, name, how }; this.r.k.gift(own);
   }
+  // 常客阿嬤辦完要走：桌上空著才給。回傳她講第幾句，沒東西給就是 null
+  granny(c, name) {
+    const s = this.s; if (this.gift || s.gift) return null;
+    const [i] = s.director.fresh([0, 1], (k) => s.voice.textOf?.('grandma_snack', k)); if (i === undefined) return null;
+    this.place(GRANNY[i], name, c); s.ledger.log('gift', `${name} ${GRANNY[i].gave}`, { who: name }); return i;
+  }
   // 拿起來了（shift.js 按到那樣東西）
   took() { if (this.gift) this.gift.took = true; }
   // 手上拿著人家請的東西，對著空的地方再按一下：喝掉、吃掉。回傳 true 表示這裡接手
   use() {
     const q = this.gift, s = this.s; if (!q?.took || s.held?.kind !== q.g.kind || !q.g.use) return false;
     s.audio.play(q.g.snd); s.player.playHands('grab'); this.gift = null; this.r.k.drop();
-    s.ledger.log('gift_used', `你${q.g.use}${q.own.label}`, { who: q.name });
-    s.hud.toast(q.g.kind === 'drink' ? '活過來了' : '指頭油油的，值得'); return true;
+    if (q.g.kind === 'snack') s.lunch?.full?.(); s.ledger.log('gift_used', `你${q.g.use}${q.own.label}`, { who: q.name });
+    s.hud.toast(q.g.yum ?? (q.g.kind === 'drink' ? '活過來了' : '指頭油油的，值得')); return true;
   }
   // 拿在手上的東西不見了：丟出去的記一筆；被別的事打斷放掉的，放回桌上
   #hold() {

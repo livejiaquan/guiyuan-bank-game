@@ -665,13 +665,13 @@ export function makeMicrowave() {
   return group;
 }
 
-export function makeOrangeBag() {
+export function makeOrangeBag([a, b] = [0xf49822, 0xe98213]) {
   const group = new THREE.Group();
   const oranges = [[-0.06, 0.036, 0.04], [0, 0.036, 0.045], [0.058, 0.036, 0.034],
     [-0.044, 0.036, -0.019], [0.026, 0.036, -0.033], [-0.027, 0.086, 0.012], [0.035, 0.083, -0.014]];
   const fruitGeometry = new THREE.SphereGeometry(0.035, 9, 6);
   for (const [i, [x, y, z]] of oranges.entries()) {
-    const fruit = propMesh(group, fruitGeometry, std(i % 2 ? 0xf49822 : 0xe98213, 0.69), x, y, z);
+    const fruit = propMesh(group, fruitGeometry, std(i % 2 ? a : b, 0.69), x, y, z);
     fruit.scale.y = 0.94;
   }
   const net = propTexture('橘子網袋', () => canvasTexture(256, 128, (g, w, h) => {
@@ -686,6 +686,15 @@ export function makeOrangeBag() {
   sack.scale.set(0.108, 0.071, 0.091);
   sack.castShadow = false;
   propCylinder(group, std(0xc91824), 0.01, 0.014, 0.022, 0, 0.146, 0.003, 8);
+  return group;
+}
+
+// 常客阿嬤給的：芭樂一袋、海苔包一半的飯糰
+export const makeGuavaBag = () => makeOrangeBag([0xa9c964, 0x93b853]);
+export function makeRiceBall() {
+  const group = new THREE.Group(), body = new THREE.CylinderGeometry(0.052, 0.052, 0.034, 3);
+  const rice = propMesh(group, body, std(0xf6f3ea, 0.9), 0, 0.017, 0); rice.scale.set(1, 1, 0.95);
+  propMesh(group, new THREE.BoxGeometry(0.044, 0.037, 0.034), std(0x1f2b22, 0.8), 0, 0.0175, -0.014);
   return group;
 }
 

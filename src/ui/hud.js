@@ -148,12 +148,15 @@ export function mergeDeeds(timeline) {
   }
   return out.map((o) => ({ ...o, text: o.n > 1 ? `${o.text}（×${o.n}）` : o.text }));
 }
+// 幫到誰排最前面，最多三件，其他照舊
+const HELPED = /^(scam_stopped|errand|mic_kind|comeback|informer_stopped|cover_peipei|share_snack|declined)$/;
 export function pickDeeds(timeline, n = 6) {
-  const all = mergeDeeds(pairReactions(timeline));
+  const all = mergeDeeds(pairReactions(timeline)), kind = all.filter((t) => HELPED.test(t.kind ?? '')).sort((a, b) => /^declined/.test(a.kind) - /^declined/.test(b.kind)).slice(0, 3);
   // 荒唐事件最多三件，每件保證列一筆（用種類的頭兩段認是哪一件），不會被一長串「誰被山羊打倒」擠掉
   const met = new Set(), lead = (t) => { const k = /^absurd_[a-z]+/.exec(t.kind ?? '')?.[0]; return !!k && !met.has(k) && !!met.add(k); };
-  const top = all.map((t, i) => ({ t, i, w: lead(t) ? 101 : t.down ? 100 : t.paired ? 95 : spice(t.kind) })).filter((x) => x.w > 10)
-    .sort((a, b) => b.w - a.w || a.i - b.i).slice(0, n).sort((a, b) => a.i - b.i).map((x) => x.t);
+  const top = all.filter((t) => !kind.includes(t)).map((t, i) => ({ t, i, w: lead(t) ? 101 : t.down ? 100 : t.paired ? 95 : spice(t.kind) })).filter((x) => x.w > 10)
+    .sort((a, b) => b.w - a.w || a.i - b.i).slice(0, n - kind.length).sort((a, b) => a.i - b.i).map((x) => x.t);
+  top.unshift(...kind.sort((a, b) => a.min - b.min));
   return { top, rest: all.filter((t) => !top.includes(t)) };
 }
 
@@ -468,7 +471,14 @@ export class Hud {
   // 開場：群組訊息一則則跳出來
   async playOpening(signal) {
     const body = $('chatBody'); body.innerHTML = '';
-    const msgs = [
+    const B = { who: '林襄理', av: '#3a4b5c' }, P = { who: '珮珮姐', av: '#d7141a' }, G = { who: '警衛阿龍', av: '#2f5a8a' };
+    let turn = 0; try { turn = +(localStorage.getItem('guiyuan.opening') ?? 0); localStorage.setItem('guiyuan.opening', turn + 1); } catch { /* 不能存就每次都第一組 */ }
+    const more = [
+      [{ ...B, text: '有客人反映 3 號櫃檯的臉很臭。下午請注意笑容。' }, { ...P, text: '3 號早上沒開' }, { ...B, text: '那就當作預防性提醒' }, { ...G, text: '外面排到腳踏車架了' }, { me: true, text: '……（把笑容戴上）上工。' }],
+      [{ ...P, text: '誰把我抽屜的蘇打餅吃掉' }, { ...G, text: '不是我，我牙齒不好' }, { ...B, text: '上班時間請勿討論餅乾。下午一樣開 2 號跟 3 號，我精神上與你們同在' }, { ...P, text: '你人在哪' }, { ...B, text: '辦公室' }, { me: true, text: '……（把嘴巴擦乾淨）上工。' }],
+      [{ ...B, text: '總行來信，本月主題是「零客訴」' }, { ...P, text: '上個月不是也零客訴' }, { ...B, text: '上個月是目標，這個月是主題' }, { ...G, text: '大廳冷氣修好了，現在很冷' }, { me: true, text: '……（穿上外套）上工。' }],
+    ][turn % 4 - 1];
+    const msgs = more ?? [
       { who: '林襄理', av: '#3a4b5c', text: '午安～下午人手不夠，櫃檯只開 2 號跟 3 號。' },
       { who: '珮珮姐', av: '#d7141a', text: '收到～我腰痛，2 號我慢慢來 🙏' },
       { who: '林襄理', av: '#3a4b5c', text: '@你 3 號櫃檯交給你。15:30 鐵門拉下前，大廳的客人都要辦完！服務熱忱！我們是一家人 ❤️' },

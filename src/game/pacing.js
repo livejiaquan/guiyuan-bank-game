@@ -87,6 +87,19 @@ export class Pace {
   // 背景裡的小事（好心的客人撿東西、扶紅龍，daily.js）：不佔位子；你鬧事的時候他照樣去撿，對手戲、荒唐事件和趕關門的人才要讓
   room(sec) { return !!this.off || (!/^(scene|absurd|family|rusher|audit)/.test(this.on ?? '') && !this.run && !(this.item && this.item.at - this.now < sec) && this.left > sec); }
 
+  // 珮珮姐迴光返照要整整一分鐘：下一段對手戲往後挪，挪不了就不出
+  book(sec) {
+    if (this.room(sec)) return true;
+    if (/^(scene|absurd|family|rusher|audit)/.test(this.on ?? '') || this.run || !this.item || this.item.final || this.left <= sec || !this.spare(sec)) return false;
+    this.item.at = Math.max(this.item.at, this.now + sec); return true;
+  }
+  // 多花 sec 秒在別的大事上，剩下的還湊不湊得到 4 段對手戲
+  spare(sec) {
+    if (this.off || !this.plan || !this.#player) return true;
+    const more = this.plan.filter((x) => x.type === 'scene' && !x.after).map((x) => x.sec + 45).sort((a, b) => a - b).slice(0, Math.max(0, 4 - (this.played?.length ?? 0)));
+    return !more.length || sec + REST[1] + more.reduce((n, x) => n + x, 0) - 45 <= this.left - TAIL;
+  }
+
   // ---------- 別人來要位子 ----------
   // 1 可以、0 先等（下一格再問）、-1 算了。會自己冒出來的事都先問；玩家做的事不要問
   ask(k) {

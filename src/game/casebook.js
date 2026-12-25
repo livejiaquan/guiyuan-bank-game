@@ -34,7 +34,7 @@ const CASES = [
   [/借他收/, { key: 'lend', type: 'acct', biz: '開戶', money: '', steps: 'id computer stamp', moods: [SURE, BORED], soft: [COOL], fresh: true }],
   [/變警示/, { key: 'frozen', type: 'acct', biz: '帳戶查詢', money: '', steps: 'id computer stamp', moods: [LOUD, RUSH, CRY], tag: '!警示帳戶' }],
   [/兄弟姊妹簽名/, { key: 'will', type: 'estate', biz: '繼承', money: '', steps: 'id computer stamp', moods: [TEAR, CRY] }],
-  [/除戶謄本/, { key: 'will2', type: 'estate', biz: '繼承', money: '', steps: 'id computer stamp', moods: [LOUD, BORED], soft: [TEAR] }],
+  [/除戶謄本/, { key: 'will2', type: 'estate', biz: '繼承', money: '', steps: 'id computer stamp', moods: [LOUD, BORED] }],
   // 好講話的
   [/買菜穿拖鞋/, { key: 'slipper', biz: '存款', steps: 'id count stamp give', moods: [FIRM, COOL], calm: true, rich: true }],
   [/單子我有先寫好/, { key: 'ready', biz: '匯款', money: ['6,300', '9,800', '15,000'], steps: 'id computer stamp', moods: [FIRM, COOL], calm: true }],
@@ -73,6 +73,7 @@ function account(c, amount, e) {
 
 // 需要保護的人（長輩、移工、帶小孩的……）不會來罵人：原本配到罵人的話就換成好講話的
 const KIND = ['辛苦你們了今天人這麼多，單子我有先寫好，你看哪裡要補章跟我說。', '不好意思，我這個不急，你先喝口水，等一下再幫我看就好。', '我的事情很小，兩分鐘就好，不會耽誤後面的人。', '今天人好多喔，你們有輪流去吃飯嗎？我這個簡單，慢慢來。', '我號碼牌捏到都皺掉了，你看得懂嗎？麻煩你了喔。'];
+const FATHER = '我爸過世留的錢為什麼要全部兄弟姊妹簽名？我弟十年沒聯絡了你幫我找他啊！';
 const caseOf = (open) => CASES.find(([re]) => re.test(open ?? ''))?.[1];
 
 export function dress(e) {
@@ -82,6 +83,7 @@ export function dress(e) {
     return { ...e, cas: e.id, type: c.fresh ? 'acct' : undefined, acct: account(c, e.amount, e) };
   }
   let open = openingLineFor(e), c = caseOf(open);
+  if (c?.key === 'will2' && e.protected) { open = FATHER; c = caseOf(open); } // 在掉眼淚的不會講「你們最刁難」
   const moods = () => (e.protected ? c.soft ?? c.moods.filter((m) => !isHot(m)) : c.moods);
   if (c && e.protected && !moods().length) { open = pick(e.arch === 'rusher' ? KIND.slice(2, 3) : KIND, e.id); c = caseOf(open); }
   if (!c) return e;

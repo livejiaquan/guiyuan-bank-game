@@ -13,6 +13,7 @@
 //   onDead()    事件帶來的客人倒下了，由事件自己收場；倒下的人之後歸 cleanup.js 管（收屍、拖走）
 //   handOver()  員警看到你開槍，不陪搶匪等了，交給 police.js
 import * as THREE from 'three';
+import { whoIs } from '../who.js';
 import { Stage } from '../stage.js';
 import { prepPerson } from '../quality.js';
 import { createPerson } from '../../characters/person.js';
@@ -253,7 +254,7 @@ class Absurd {
     [c.number, other.number] = [other.number, c.number];
   }
   // 叫號叫到他之前的那一位是誰（被插隊的人）
-  nameOf(c) { return `A${c.number}`; }
+  nameOf(c) { return whoIs(c); }
   head(c) { return (c.person ?? c).getHeadPosition(new THREE.Vector3()); }
   near(pos, r = 6, n = 2) {
     return this.s.crowd.list.filter((c) => c.state === 'waiting' && !c.abOwner && c.pos.distanceTo(pos) < r)

@@ -94,7 +94,8 @@ export class EventDeck {
   // 開門叫的第一位當教學：三個步驟以內、要看證件、不是需要保護的人（shift.js 用）。原本那位合用就不換
   first(now) {
     const ok = (e) => { const st = this.stepsFor(e); return !e.protected && st.length <= 3 && st.includes('id'); };
-    if (now && ok(now)) return now;
+    const key = (e) => e.cas ?? e.core, was = this.opened && key(this.opened);
+    if (now && ok(now) && key(now) !== was) return (this.opened = now); // 上一班第一位辦的那件事，這一班不要又是第一位
     const pool = this.people.filter((e) => e.kind === 'normal' && e.done && ok(e) && !this.today.has(e.core));
     return pool.length && !now ? this.#came(this.#take(this.#fresh(pool))) : null;
   }

@@ -8,6 +8,7 @@ import { makeTicket } from './props.js';
 import { grab } from '../load.js';
 import { WINDOWS_X } from '../scene/branch.js';
 import { Stage, act, faceTo } from './stage.js';
+import { whoIs } from './who.js';
 import { OBJ, OBJ_NAME, HIT, HURT, ROAST, REJECT, CAUGHT, DM, STAFF, ARRIVAL, LINES } from './reaction-tables.js';
 
 export { OBJ_NAME, HIT };
@@ -96,7 +97,7 @@ export class Reactions {
   #later(sec, fn) { return this.stage.later(sec, fn); }
   #watch(person, sec) { this.stage.watch(person, sec); }
   #move(person, points, speed, cb, after = 'idle') { return this.stage.move(person, points, speed, cb, after); }
-  #name(c) { return c.label || `A${c.number}`; }
+  #name(c) { return whoIs(c); }
   nameOf(c) { return this.#name(c); }
   // mayhem/catch.js（客人接住丟回來那一段）要用的幾個入口
   say(person, name, text, o) { return this.#say(person, name, text, { ...(o?.interrupt !== false && { tier: 'A' }), ...o }); } // 正在跟你對丟、對罵的人：當成在跟你互動

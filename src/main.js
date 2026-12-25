@@ -62,12 +62,9 @@ function saveEnding(k) { const u = new Set(unlocked()); u.add(k); localStorage.s
 function refreshEndingCount() { document.getElementById('endingCount').textContent = `${unlocked().length}/${Object.keys(ENDINGS).length}`; }
 refreshEndingCount();
 
-async function begin() {
-  await audio.unlock();
-  audio.setListener(camera);
-  await ready;
-  voice.prefetch(['coworker_nag_0', 'cust_angry_0_m', 'cust_angry_0_f', 'call_101', 'call_102', 'call_103']);
-  const skip = document.getElementById('skipIntro').checked;
+// 開場的群組訊息：每一班不一樣（ui/hud.js），可以略過
+async function intro() {
+  const skip = params.has('shot') || document.getElementById('skipIntro').checked;
   if (!skip) {
     hud.view('opening');
     const ac = new AbortController();
@@ -77,6 +74,13 @@ async function begin() {
     await hud.playOpening(ac.signal);
     removeEventListener('keydown', onSkip);
   }
+}
+async function begin() {
+  await audio.unlock();
+  audio.setListener(camera);
+  await ready;
+  voice.prefetch(['coworker_nag_0', 'cust_angry_0_m', 'cust_angry_0_f', 'call_101', 'call_102', 'call_103']);
+  await intro();
   startShift();
 }
 
@@ -129,7 +133,7 @@ function onEnd(key, s) {
   refreshEndingCount();
   hud.view('ending');
   hud.panel(hud.endingHtml(key, s, unlocked().length), 'report');
-  document.getElementById('again').onclick = () => { startShift(); };
+  document.getElementById('again').onclick = async () => { await intro(); startShift(); };
   document.getElementById('share').onclick = () => hud.shareImage(key, s);
 }
 

@@ -21,6 +21,13 @@ export const PREF = { sub: 'head', swear: 'on' };
 try { Object.assign(PREF, JSON.parse(localStorage.getItem('guiyuan.talk') || '{}')); } catch { /* 沒存過 */ }
 export function setPref(k, v) { PREF[k] = v; try { localStorage.setItem('guiyuan.talk', JSON.stringify(PREF)); } catch { /* 無痕模式 */ } }
 
+// 上一班講過的句子：第二班開頭要不一樣。重新整理也記得
+const KEEP = 'guiyuan.lines';
+let live = null, last = new Set();
+try { last = new Set(JSON.parse(localStorage.getItem(KEEP) || '[]')); } catch { /* 不能存就算了 */ }
+const save = () => { try { localStorage.setItem(KEEP, JSON.stringify([...last].slice(-400))); } catch { /* 同上 */ } };
+globalThis.addEventListener?.('pagehide', () => { if (live?.size > 20) { last = live; save(); } });
+
 export class Director {
   constructor(shift) {
     this.s = shift; this.v = shift.voice; this.v.stop(); this.v.director = this;
@@ -32,10 +39,15 @@ export class Director {
   reset() {
     if (this.cur) this.#end(true);
     this.q = []; this.hold = null; this.now = 0; this.seq = 0; this.end = -9; this.lastA = -9; this.nextC = 0; this.acted = -99;
-    this.heard = new Set(); this.cool = {}; this.reeling = new Map(); // 被打到站不穩的人 → 幾秒以後才講得出話
+    if (live?.size) { last = live; save(); }
+    this.heard = live = new Set(); this.cool = {}; this.reeling = new Map(); // 被打到站不穩的人 → 幾秒以後才講得出話
     this.stats = { said: 0, cut: 0, repeat: 0, expired: { A: 0, B: 0, C: 0 }, lost: [] };
     this.pack?.clear();
   }
+
+  // 還沒講過的（of：從一筆裡拿出那句話）。上一班講過的先不用
+  fresh(list, of = (x) => x) { const a = list.filter((x) => !this.heard.has(of(x))), b = a.filter((x) => !last.has(of(x))); return b.length ? b : a; }
+  stale(text) { return last.has(text); }
 
   get pref() { return PREF; }
   get busy() { return !!this.cur; }
@@ -62,9 +74,9 @@ export class Director {
   // 群組台詞：挑一句今天還沒講過的；都講過了就不講
   #fresh(o) {
     const n = this.v.count(o.group), at = Math.floor(Math.random() * n);
-    for (let i = 0; i < n; i++) {
+    for (const again of [false, true]) for (let i = 0; i < n; i++) { // 上一班講過的先不用，沒別的才拿出來
       const p = this.v.pickKey(o.group, o.speaker, o.index ?? (at + i) % n);
-      if (p && !this.heard.has(p.text)) { o.key = p.key; o.text = p.text; return o; }
+      if (p && !this.heard.has(p.text) && (again || !last.has(p.text))) { o.key = p.key; o.text = p.text; return o; }
     }
     if (o.spice) return o;
     this.stats.repeat++; o.state = 'dropped';
