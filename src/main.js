@@ -41,6 +41,7 @@ const audio = new GameAudio();
 const voice = new VoicePlayer(audio);
 const deck = new EventDeck();
 const player = new Player(camera, canvas, branch.colliders);
+player.touch.button('goal', () => hud.goalTap?.()); player.touch.button('aside', () => hud.asideTap?.()); // 便利貼：點了自動走過去
 const projectiles = new Projectiles(scene);
 const money = new MoneyRain(scene);
 let crowd = null, shift = null, Shift = null, report = null; // report：日報（ui/report.js），跟 shift 同一包
@@ -153,6 +154,8 @@ document.getElementById('begin').onclick = () => {
   stuck = 0; starting = begin().finally(() => { starting = null; tell(); });
   setTimeout(tell, 300); // 一下就好的不用閃字
 };
+// 開著說明、暫停選單的時候按 Esc＝按那顆「返回」「繼續上班」
+addEventListener('keydown', (e) => { if (e.key !== 'Escape' || e.repeat) return; const b = document.getElementById('closePanel') ?? document.getElementById('resume'); if (b?.offsetParent) { e.preventDefault(); e.stopImmediatePropagation(); b.click(); } }, true);
 document.getElementById('howto').onclick = () => {
   hud.view('ending');
   hud.panel(hud.howtoHtml() + '<div class="row"><button class="ghost" id="closePanel">返回</button></div>');
@@ -198,14 +201,18 @@ function frame() {
     player.update(state === 'play' ? dt * shift.timeScale : 0, t);
     shift.update(dt, t);
     voice.step = null;
-    const baseFov = camera.userData.fovOverride ?? (innerWidth < innerHeight ? 78 : 70); // 直向手機用廣一點
-    camera.fov = THREE.MathUtils.damp(camera.fov, baseFov, 8, dt);
-    camera.updateProjectionMatrix();
+    zoom(dt);
   }
   audio.update?.(dt);
   renderer.render(scene, camera);
   shift?.afterRender?.(renderer);
   requestAnimationFrame(frame);
+}
+
+function zoom(dt) {
+  const baseFov = camera.userData.fovOverride ?? (innerWidth < innerHeight ? 78 : 70); // 直向手機用廣一點
+  camera.fov = THREE.MathUtils.damp(camera.fov, baseFov, 8, dt);
+  camera.updateProjectionMatrix();
 }
 
 function resize() {
@@ -224,7 +231,7 @@ function advance(sec, step = 1 / 30) {
   for (let k = 0; k < sec / step; k++) {
     clock.elapsedTime += step;
     scene.updateMatrixWorld();
-    if (shift && (state === 'play' || state === 'ending')) { shift.refreshTargets(); player.update(step * shift.timeScale, clock.elapsedTime); shift.update(step, clock.elapsedTime); }
+    if (shift && (state === 'play' || state === 'ending')) { shift.refreshTargets(); player.update(step * shift.timeScale, clock.elapsedTime); shift.update(step, clock.elapsedTime); zoom(step); }
   }
 }
 window.__game = { get shift() { return shift; }, get ending() { return lastEnding; }, get ledger() { return shift?.ledger; }, startShift, player, camera, hud, branch, audio, advance, renderer, scene, state: () => state };

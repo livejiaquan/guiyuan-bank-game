@@ -346,7 +346,7 @@ export class Police {
   hit(person, kind, dir, direct = true) {
     const i = Math.max(0, this.officers.indexOf(person));
     person.hit?.(dir, 0.8);
-    if (this.chase?.on) { if (direct) { this.hits++; this.chase.hit(person, ['stamp', 'coinbag', 'reject_stamp', 'orange'].includes(kind) ? 1.6 : 1); } return; }
+    if (this.chase?.on) { if (direct) { this.hits++; this.chase.hit(person, ['stamp', 'coinbag', 'reject_stamp', 'orange'].includes(kind) ? 1.6 : 1, false, true); } return; }
     if (!direct) { // 彈過去的不算故意丟警察：當成他人在現場看到你亂丟
       this.ledger.log('throw_hit', `丟出去的${OBJ_NAME[kind] ?? '東西'}彈到${NAMES[i]}身上`, { who: 'police', obj: kind, boss: 1 });
       this.s.witness('throw_hit', person.group.position, { radius: 10 });
@@ -602,6 +602,14 @@ export class Police {
 
   // ---------- 桌上話機 ----------
   // 回傳 true 表示這通電話是打給派出所（阻詐護鈔、或有人在櫃檯咆哮）
+  // 這位客人已經請派出所來了：'coming' 在路上、'here' 人到了正在講
+  helping(svc) {
+    if (!svc?.policeAsked) return null;
+    if (this.holdSvc === svc && this.job && /assist|rowdy/.test(this.job.type)) return 'here';
+    return this.calls.some((c) => c.svc === svc) ? 'coming' : null;
+  }
+  canCall(svc) { return !svc.policeAsked && !this.holding && !this.job && !this.calls.some((c) => c.type !== 'report'); }
+
   phone(svc) {
     const s = this.s;
     if (s.phase !== 'shift' || !svc?.arrived) return false;

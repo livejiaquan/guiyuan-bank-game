@@ -37,7 +37,7 @@
       ],
       "choices": [
         {"label": "那您示範一下", "who": "you", "say": "那您示範一下。", "how": "下巴往大廳一抬", "tone": "snarky", "to": "tie"},
-        {"label": "姐，三十七位", "who": "you", "say": "姐，現在是三十八位了。", "how": "數字又跳了一下", "tone": "blunt", "to": "shout"}
+        {"label": "姐，三十八位了", "who": "you", "say": "姐，現在是三十八位了。", "how": "數字又跳了一下", "tone": "blunt", "to": "shout"}
       ],
       "silence": "shout"
     },

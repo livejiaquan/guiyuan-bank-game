@@ -290,7 +290,7 @@ export class Aftermath {
     this.#panic(h.at, { loud: !!WEAPONS[h.weapon].loud, victim: c });
     this.#report();
     this.#bossLooks();
-    if (!this.guardHint) { this.guardHint = true; this.#later(2.2, () => s.hud.toast(s.player.isTouch ? '點地上的人（或右邊綠色按鈕）叫警衛處理；按住可以拖走' : '看著地上的人按 E（或按 G）叫警衛處理；按住 E 可以拖走', '', 5200)); }
+    if (!this.guardHint) { this.guardHint = true; this.#later(2.2, () => s.hud.toast(s.player.isTouch ? '點地上的人（或按綠色的「叫警衛」）叫警衛處理；按住可以拖走' : '看著地上的人按 E（或按 G）叫警衛處理；按住 E 可以拖走', '', 5200)); }
   }
 
   // 落地之後：號碼牌蓋在臉上，可以點
@@ -519,12 +519,11 @@ export class Aftermath {
   get expecting() { return this.cops.state !== 'idle'; }
   goal() {
     const cg = this.s.police.chase?.goal(); if (cg) return cg;
-    const k = this.cops, n = this.visible();
-    if (k.state === 'coming' && !k.late && k.eta - this.clock <= POLICE_WARN[n ? 1 : 0]) {
-      return { goal: n ? `警察快到了，還有 ${n} 具沒處理` : '警察快到了，地上是乾淨的', icon: '🚨', kind: 'alert', onTap: n ? () => this.callGuard(true) : null };
-    }
-    if (k.state === 'onsite' && this.s.police.present && !this.s.police.job?.leaving) return { goal: n ? `員警在看了，還有 ${n} 具沒處理` : '員警在巡，裝沒事', icon: '🚨', kind: 'alert', onTap: null };
-    return null;
+    const k = this.cops, here = this.s.police.present, n = this.visible();
+    if (this.s.police.job?.leaving || (k.state === 'onsite' ? !here : k.state !== 'coming' || k.late || k.eta - this.clock > POLICE_WARN[n ? 1 : 0])) return null; // 員警轉身要走、還在門外等：先收掉
+    const on = here ? '員警在看了' : '警察快到了', todo = this.corpses.some((c) => (c.state === 'floor' || c.state === 'fall') && !c.hidden && !c.wanted);
+    const goal = todo ? `${on}，還有 ${n} 具沒處理` : n ? `${on}，警衛在搬了` : here ? '員警在巡，裝沒事' : '警察快到了，地上是乾淨的';
+    return { goal, icon: '🚨', kind: 'alert', corner: true, onTap: todo ? () => this.callGuard(true) : null }; // corner：角落小條，不佔下一步的位置（shift.js）
   }
   facts() { const c = this.count, used = this.w.shots ?? 0; return c.ended || used ? { ...c, shots: used, left: this.visible() } : null; }
 

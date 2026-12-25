@@ -89,12 +89,12 @@ export class Weapons {
   get holes() { return this.fx.holes; }
   get tracers() { return this.fx.tracers; }
 
-  // 每一班重新來：收起來、彈匣補滿、彈孔清掉。抽屜開過一次之後就一直可以用 R 拿（不用每班再開）。
+  // 每一班重新來：收起來、彈匣補滿、彈孔清掉。抽屜要再開一次，畫面上的按鍵才跟第一班開場一樣。
   rebind() {
     if (this.view.parent !== this.s.camera) this.s.camera.add(this.view); // 總管整場只有一份：鏡頭上的武器被誰拿掉了，開班一定掛回來
     this.s.hand.gear = this; this.s.hand.slung = null;
     if (this.cur) this.s.hand.to(null, { instant: true, quiet: true });
-    this.out = null; this.owe = null; this.#show(null); this.#sweep();
+    this.out = null; this.owe = null; this.#show(null); this.#sweep(); this.unlocked = this.hinted = false; this.prev = 'pistol';
     this.cd = 0; this.reloading = 0; this.lockT = 0; this.jamT = 0; this.swing = 0; this.raise = 0; this.trigger = false; this.shots = 0; this.half = null; this.#calm();
     for (const k of ORDER) if (WEAPONS[k].mag) this.ammo[k] = WEAPONS[k].mag;
     this.fx.clear();
@@ -231,9 +231,10 @@ export class Weapons {
   }
   // R：換彈。空手的話是拔出來
   reload() {
-    if (!this.cur) { if (!this.s.held) this.stow(); return; }
+    if (!this.cur && this.s.sceneplay?.on) return; // 對手戲中空手按 R 不拔槍：拔槍會嚇到人、戲就斷了（真的要拔按 H）
+    if (!this.cur) { if (!this.s.held) this.stow(); else if (this.unlocked) this.s.hud.toast(`手上拿著${this.s.held.name ?? '東西'}，先放下再拔`); return; }
     const W = WEAPONS[this.cur]; if (!W.mag || this.reloading > 0 || this.out || this.raise < 0.6 || this.jamT > 0) return;
-    if (this.ammo[this.cur] >= W.mag) { this.m.sound.one('換彈:滿的', 'o_click', undefined, { volume: 0.4, rate: 1.3, gap: 0.3 }); return; }
+    if (this.ammo[this.cur] >= W.mag) { this.m.sound.one('換彈:滿的', 'o_click', undefined, { volume: 0.4, rate: 1.3, gap: 0.3 }); this.s.hud.toast(`${W.name}是滿的，不用換`); return; }
     this.#reload(W); this.#hud();
   }
 
@@ -260,7 +261,7 @@ export class Weapons {
     const slot = this.s.player.holdSlot; if (slot) slot.visible = !this.cur && !this.out;
   }
   // 正在做的事全部停下來：換彈、等一下要拉的護木、後座力
-  #calm() { this.reloading = 0; this.rl = null; this.autoT = 0; this.dry = 0; this.recoil = 0; this.pumpT = 0; this.since = 9; this.soon = this.soon.filter((q) => !q.hand); }
+  #calm() { this.reloading = 0; this.rl = null; this.autoT = 0; this.dry = 0; this.pumpT = 0; this.since = 9; this.soon = this.soon.filter((q) => !q.hand); }
   // 幾秒後做一件事（遊戲時間）。hand：手上的動作，換手就取消
   #later(t, fn, hand = false) { this.soon.push({ t, fn, hand }); }
   // 音效組的檔還沒到就用現有的聲音
@@ -333,7 +334,7 @@ export class Weapons {
     if (this.reloading > 0) { if (W.perShell && this.ammo[this.cur] > 0) this.#calm(); else return this.#dry(); } // 一顆一顆裝的：裝到一半可以直接開
     if (this.cd > 0) return;
     if (W.mag && this.ammo[this.cur] <= 0) return this.#dry(W);
-    const cam = s.camera, o = cam.getWorldPosition(new THREE.Vector3()), d = s.player.forward(new THREE.Vector3()).normalize();
+    const cam = s.camera, o = cam.getWorldPosition(new THREE.Vector3()), d = s.player.aim(new THREE.Vector3()).normalize();
     this.solids = null; // 這一槍重新看一次場上有什麼
     this.#assist(o, d, W);
     let hit = this.#aim(o, d, W);
@@ -415,7 +416,7 @@ export class Weapons {
     m.sound.one(W.name, W.snd[0], muzzle, { volume: W.snd[1], vary: 0.06, gap: 0.04, prio: 2, force: true });
     this.fx.puff(muzzle, d, 0xdedad0, W.flash * 0.5);
     m.shake(...W.shake); m.punch(W.punch);
-    { const up = Math.min(0.9, s.player.pitch + W.kick * W.aim) - s.player.pitch; s.player.pitch += up; this.recoil = Math.min(0.2, this.recoil + up * 0.7); } // 後座力：槍口上揚，七成會自己壓回來
+    { const up = Math.min(0.9, s.player.pitch + W.kick * W.aim) - s.player.pitch; s.player.pitch += up; s.player.recoil = Math.min(0.2, (s.player.recoil ?? 0) + up * 0.7); } // 後座力：槍口上揚，七成會自己壓回來
     this.elCross?.classList.add('kick'); setTimeout(() => this.elCross?.classList.remove('kick'), 90);
     if (W.shell) { // 退出來的 50 元：從退殼口往右邊彈，掉在地上才響
       const at = model.localToWorld(model.userData.port.clone()); v2.set(rnd(1.2, 1.9), rnd(1.6, 2.3), rnd(0.1, 0.5)).applyQuaternion(s.camera.quaternion);
@@ -502,7 +503,8 @@ export class Weapons {
       const to = v2.copy(q.at).sub(o), dist = to.length(); if (dist > W.reach + 0.5 || dist < 0.2) continue;
       const a = Math.acos(Math.min(1, to.normalize().dot(d))); if (a < bestA) { bestA = a; best = to.clone(); }
     }
-    if (best && (!on || this.#trace(o, best, W.reach, W.melee, true)?.target?.person === on.target.person)) d.copy(best); // 他的頭被別人擋住就不帶
+    if (!best) return;
+    const h = this.#trace(o, best, W.reach, W.melee, true); if (on ? h?.target?.person === on.target.person : h?.target || h?.thing) d.copy(best); // 他的頭被別人擋住、人在玻璃或櫃檯後面打不到：不帶
   }
 
   // 這一下算打到誰。槍：準星對到誰就是誰。近身武器：準星沒有真的對到人時（他被打得往後仰，準星從下巴和胸口中間穿過去），
@@ -577,6 +579,7 @@ export class Weapons {
       if (m.bodies.isDown(p)) { // 躺在地上的：一顆貼地的球
         const td = this.#sphere(o, d, v1.set(g.x, g.y + 0.2, g.z), 0.42);
         if (td !== null && td < bd) found.push({ target: t, zone: 'body', dist: td, obj: p.group });
+        else if (look && this.#sphere(o, d, v1.set(g.x, g.y + 0.6, g.z), 1.2) !== null) edge.push({ target: t, base: g.y - 9, H, obj: p.group }); // 還在往下倒：身體在半空，照看得到的模型算，連開兩槍第二槍才不會穿過去
         continue;
       }
       const head = p.getHeadPosition(v1);
@@ -644,6 +647,7 @@ export class Weapons {
 
   // 子彈打到場景：那個面的聲音、火花、碎屑、彈孔；紅龍柱、桌上和地上的東西照原本的規則被打倒
   #wall(h, d, loud) {
+    if (h.ny > 0.8 && h.at.y < 0.005 && (h.name === 'soft' || h.name === 'hard')) h.name = 'tile'; // 地板的材質沒有登記在 world.js 的表裡，粗糙度 1 會被當成布：彈孔太小、聲音也不對
     const m = this.m, at = h.at;
     const fake = { K: { m: 0.5, snd: 'coin' }, r: 0.04, v: v2.copy(d).multiplyScalar(26).clone(), kind: '子彈' };
     const moved = h.obj && m.breakables.hitBy(fake, at.x - h.nx * 0.02, at.y - h.ny * 0.02, at.z - h.nz * 0.02, 14);
@@ -660,7 +664,6 @@ export class Weapons {
     for (const q of [...this.soon]) if ((q.t -= dt) <= 0) { this.soon.splice(this.soon.indexOf(q), 1); q.fn(); }
     if (this.dry > 0) this.dry -= raw;
     if (!this.now) this.since += raw; // now：剛剛才開火，這一格先停在後座力最大的地方
-    if (this.recoil > 0) { const k = this.recoil * (1 - Math.exp(-raw * 9)); this.recoil = this.recoil < 0.0005 ? 0 : this.recoil - k; p.pitch -= k; }
     if (this.chaseT > 0 && (this.chaseT -= raw) <= 0) this.chase = null;
     if (this.cd > 0) this.cd -= dt;
     if (this.jamT > 0) this.jamT -= dt;
@@ -692,7 +695,7 @@ export class Weapons {
     // 準星：對到人變黃，對到打不下去的人變灰
     if ((this.crossT = (this.crossT ?? 0) - raw) <= 0) {
       this.crossT = 0.1;
-      const o = s.camera.getWorldPosition(v1.clone()), d = p.forward(new THREE.Vector3());
+      const o = s.camera.getWorldPosition(v1.clone()), d = p.aim(new THREE.Vector3());
       const h = this.#aim(o, d, W);
       this.elCross?.classList.toggle('hot', !!h?.target && !this.after.protects(h.target));
       const no = !!h?.target && this.after.protects(h.target); this.elCross?.classList.toggle('no', no);

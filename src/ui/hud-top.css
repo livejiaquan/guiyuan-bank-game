@@ -145,3 +145,11 @@ body:not(.touch) #goal.tap::after { content: "按住 Q 前往"; }
 @media (max-height: 700px) {
   .toast:not(:last-child) { display: none; }
 }
+/* 手機：便利貼的字放大，長輩也看得清楚 */
+body.touch #goal { font-size: 19px; }
+@media (max-height: 520px) { body.touch #goal { font-size: 17px; } }
+/* 旁邊的小條（警察在路上）：講過之後縮到這裡，便利貼還給正在辦的事 */
+#aside { position: relative; border: 0; margin: 0; padding: 4px 10px 5px; min-height: 28px; font: 800 13.5px/1.2 var(--font); color: #fff; background: #b3261c; box-shadow: 0 3px 8px rgba(0,0,0,.3); pointer-events: auto; cursor: pointer; }
+#aside::after { content: ""; position: absolute; inset: -8px 0; }
+#aside.hidden { display: none; }
+body.touch #aside { font-size: 15px; }

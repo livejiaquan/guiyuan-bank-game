@@ -91,7 +91,7 @@
       ],
       "choices": [
         {"label": "他有跟您要錢嗎", "who": "you", "say": "他有跟您要錢嗎？", "how": "抓回重點", "tone": "blunt", "to": "money"},
-        {"label": "他應該聊得很累", "who": "you", "say": "他們按件計酬，他虧大了。", "how": "替對方算工時", "tone": "snarky", "to": "tired"}
+        {"label": "他按件計酬，虧大了", "who": "you", "say": "他們按件計酬，他虧大了。", "how": "替對方算工時", "tone": "snarky", "to": "tired"}
       ],
       "silence": "money"
     },
@@ -102,7 +102,7 @@
         {"id": "money_3", "who": "npc", "text": "結果他說，阿姨，你早點睡！", "how": "馬上笑出來，學那個年輕人的聲音", "mood": "cheerful", "vol": "normal"}
       ],
       "choices": [
-        {"label": "您有報案嗎", "who": "you", "say": "您有打 165 嗎？", "how": "筆拿起來", "tone": "polite", "to": "police"},
+        {"label": "您有打 165 嗎", "who": "you", "say": "您有打 165 嗎？", "how": "筆拿起來", "tone": "polite", "to": "police"},
         {"label": "比真的還體貼", "who": "you", "say": "比真的那個，還體貼。", "how": "沒忍住", "tone": "snarky", "to": "kind"}
       ],
       "silence": "police"

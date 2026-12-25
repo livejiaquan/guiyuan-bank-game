@@ -3,7 +3,7 @@
 //   keys   真的滑鼠鍵盤事件：左鍵、右鍵、F、E、R、滾輪、Tab、H，抽屜開兩次
 //   lose   每一種武器被收走的情況：有沒有說、時間到拿不拿得回來
 //   phone  手機：按鈕看得到、按得到、按錯救得回來，拖著瞄準不會誤拿
-// node tools/right-hand-test.mjs [baseUrl] [截圖資料夾]    ONLY=click,keys,lose,phone
+// node tools/right-hand-test.mjs [baseUrl] [截圖資料夾]    ONLY=click,keys,lose,hold,phone
 import { chromium } from 'playwright-core';
 
 const base = process.argv[2] ?? 'http://localhost:5173/', outDir = process.argv[3], only = process.env.ONLY?.split(',');
@@ -44,7 +44,8 @@ const HELPERS = () => {
       return bad.join('、');
     },
     // 按一下 F：真的發生什麼（開火／丟出什麼）
-    press() { const n = W.shots, L = s.projectiles, old = new Set(L.list), want = H.weapon ? '開火' : H.item?.kind ?? 'ticket'; if (H.weapon) { W.cd = 0; W.jamT = 0; } P.onAction('throw'); const p = L.list.find((x) => !old.has(x) && x.kind === want); return { want, got: W.shots > n ? '開火' : p ? p.kind : W.lockT > 0 || W.jamT > 0 ? '開火' : '沒反應' }; },
+    press() { P.yaw = Math.PI; P.pitch = 0.7; s.react.mayhem.catches.clear?.(); const n = W.shots, // 對著後面的牆按：丟到客人他會接住丟回來，紅鍵就變成「接！」
+       L = s.projectiles, old = new Set(L.list), want = H.weapon ? '開火' : H.item?.kind ?? 'ticket'; if (H.weapon) { W.cd = 0; W.jamT = 0; } P.onAction('throw'); const p = L.list.find((x) => !old.has(x) && x.kind === want); return { want, got: W.shots > n ? '開火' : p ? p.kind : W.lockT > 0 || W.jamT > 0 ? '開火' : '沒反應' }; },
   };
   s.police.inspect = () => false; if (s.react.rage) s.react.rage.off = true; // 測手的時候不要有人闖進來
 };
@@ -57,10 +58,27 @@ async function open({ vp = { width: 640, height: 360 }, touch = false } = {}) {
   await page.evaluate(HELPERS); return page;
 }
 
+// 每一種拿在手上的東西，外框有幾成在畫面裡
+const SEEN = () => { const { g, s, P, H, V } = T, out = []; for (const id of ['stamp', 'reject_stamp', 'ticket_roll', 'mh:0', 'mh:1', 'dm_rack']) { if (H.item) { s.held = null; g.advance(0.3); } T.W.debug('equip', null); P.pos.set(0, 0, 1.05); P.pitch = 0; s.hover = { id }; P.onAction('use'); P.onAction('useRelease'); g.advance(0.6); if (!H.item) { out.push([id, -1]); continue; } g.scene.updateMatrixWorld(true); let a = 9, b = -9, c = 9, d = -9; const v = new V(); H.item.mesh.traverse((o) => { if (!o.geometry) return; o.geometry.computeBoundingBox(); const q = o.geometry.boundingBox; for (let i = 0; i < 8; i++) { v.set(i & 1 ? q.max.x : q.min.x, i & 2 ? q.max.y : q.min.y, i & 4 ? q.max.z : q.min.z).applyMatrix4(o.matrixWorld).project(g.camera); a = Math.min(a, v.x); b = Math.max(b, v.x); c = Math.min(c, v.y); d = Math.max(d, v.y); } }); const w = Math.max(0, Math.min(1, b) - Math.max(-1, a)) * Math.max(0, Math.min(1, d) - Math.max(-1, c)); out.push([H.item.name, Math.round(w / ((b - a) * (d - c)) * 100)]); } s.held = null; T.gun(); return out; };
 const GROUPS = {
+  // 電腦上看不看得到手上的東西；別的事件叫你放手時槍不能不見；丟出去的章不會變兩顆
+  async hold(page) {
+    await page.setViewportSize({ width: 1280, height: 720 }); await page.evaluate(() => T.g.advance(0.3));
+    const seen = await page.evaluate(SEEN); check('電腦上拿著的東西看得到（外框八成以上在畫面裡）', seen.every(([, n]) => n >= 80), seen.map(([n, k]) => `${n} ${k}%`).join('、'));
+    const r = await page.evaluate(() => {
+      const { g, s, P, W, H } = T, out = {}, D = s.branch.anchors.stamp, k = s.react.rage?.r?.k ?? s.absurd?.k ?? s.react.k; s.held = null; g.advance(0.3);
+      T.gun(); out.k = !!k?.drop; k?.drop?.(); g.advance(1); out.gun = H.weapon;
+      s.hover = { id: 'stamp' }; P.onAction('use'); P.onAction('useRelease'); g.advance(0.4); out.item = H.item?.kind; k?.drop?.(); g.advance(1); out.back = `${H.weapon} ${D.visible}`;
+      s.hover = { id: 'stamp' }; P.onAction('use'); P.onAction('useRelease'); g.advance(0.4); T.press(); g.advance(1); const n = () => s.projectiles.list.filter((q) => q.kind === 'stamp' && q.mesh.parent).length + D.visible;
+      out.one = n(); return new Promise((ok) => setTimeout(() => { g.advance(2.5); setTimeout(() => { g.advance(0.2); out.two = n(); out.desk = D.visible; ok(out); }, 300); }, 2600));
+    });
+    check('別的事件叫你放手：手上是槍就不動', r.k && r.gun === 'pistol', `${r.gun}`); check('　手上是章就放回桌上，槍拔回來', r.item === 'stamp' && r.back === 'pistol true', `${r.item} → ${r.back}`);
+    check('章丟出去：先在地上，之後回到桌上，從頭到尾只有一顆', r.one === 1 && r.two === 1 && r.desk, `${r.one} ${r.two} ${r.desk}`);
+  },
   async click(page) {
     const r = await page.evaluate(() => {
       const { g, s, P, W, H } = T, rows = [];
+      let why = ''; const now0 = s.endNow.bind(s); s.endNow = (k) => { why = k; T.fired = (T.fired ?? 0) + (k === 'fired'); if (k !== 'fired') now0(k); }; // 開了四十幾槍，襄理會叫你回家：這裡只看手，先不讓他開除
       const fresh = () => { if (!s.svc?.arrived) { s.debugArch('uncle', { who: '開計程車的大哥' }); for (let i = 0; i < 30 && !s.svc?.arrived; i++) g.advance(0.5); } P.pos.set(0, 0, 1.05); };
       fresh();
       const seen = new Map(), all = () => [...s.branch.interact, ...s.dynamic, ...(s.react.mayhem.loose?.() ?? [])];
@@ -68,7 +86,8 @@ const GROUPS = {
       scan();
       const LAST = ['gate_switch'], ids = [...seen.keys()].sort((a, b) => LAST.includes(a) - LAST.includes(b));
       for (const id of ids) {
-        s.minutes = 14 * 60 + 10; fresh(); scan(); if (s.held) { s.held = null; } T.gun(); T.toasts.length = 0;
+        s.minutes = 14 * 60 + 10; s.quitArmed = 0; const C = s.police.chase; s.police.calls = []; if (C?.on || C?.act) C.reset(); if (C) C.arrests = 0; // 這裡開了四十幾槍：警察不要來抓（第二次被捕本來就會收班）
+        fresh(); scan(); if (s.held) { s.held = null; } T.gun(); T.toasts.length = 0;
         const obj = all().find((o) => o.userData.interact?.id === id) ?? seen.get(id);
         s.hover = { id, obj, label: '' }; P.onAction('use'); const now = [H.item?.name, H.weapon && T.NAME[H.weapon]].filter(Boolean).join('＋') || '空手';
         P.onAction('useRelease');
@@ -76,12 +95,13 @@ const GROUPS = {
         const T1 = H.item ? H.item.name === row.text : H.weapon ? row.text.startsWith(T.NAME[H.weapon]) : row.text === '號碼牌';
         g.advance(0.7); row.bad = (T1 ? '' : `當下寫「${row.text}」`) + T.agree();
         if (H.item || (H.mode === 'empty' && H.slung)) { const p = T.press(); if (p.want !== p.got) row.bad += `按下去：該丟${p.want}，結果${p.got}`; g.advance(1.2); }
+        if (C?.hidden) { row.bad += H.slung ? '' : '躲著卻沒有插在腰間'; C.unhide(); g.advance(1); }
         const locked = W.lockT > 0;
         row.end = H.weapon ? T.NAME[H.weapon] : locked ? '被收走' : H.slung ? '還在腰間' : '沒了'; row.ok = !!H.weapon || (locked && T.toasts.some((t) => /收走|沒收|保管/.test(t)));
         const tail = T.agree(); if (tail) row.bad += `（最後）${tail}`;
         if (H.weapon) { const p = T.press(); if (p.want !== p.got) row.bad += `最後按下去：${p.got}`; }
-        if (s.police.chase?.hidden) s.police.chase.unhide(); W.lockT = 0; P.enabled = true; g.advance(0.2); rows.push(row);
-        if (g.state() !== 'play' || s.phase === 'ended') { rows.push({ id, now: '', end: `這一班結束了（${g.state()} ${s.phase}：${s.ledger.timeline.slice(-3).map((e) => e.text).join('／')}）`, ok: false, bad: '' }); break; }
+        W.lockT = 0; P.enabled = true; g.advance(0.2); rows.push(row);
+        if (g.state() !== 'play' || s.phase === 'ended') { rows.push({ id, now: '', end: `這一班結束了（${g.state()} ${s.phase} ${why || '不是 endNow'}：${s.ledger.timeline.slice(-3).map((e) => e.text).join('／')}）`, ok: false, bad: '' }); break; }
       }
       return rows;
     });
@@ -181,7 +201,7 @@ async function phone() {
     await page.touchscreen.tap(...at); await page.evaluate(() => T.g.advance(0.5)); const got = await cur(), ag = await page.evaluate(() => T.agree()); if (outDir) await page.screenshot({ path: `${outDir}/phone-${name}-stamp.png` });
     await tap('tThrow'); await page.evaluate(() => T.g.advance(0.6)); const back = await cur();
     // 每一種拿在手上的東西，外框有幾成在畫面裡
-    const seen = await page.evaluate(() => { const { g, s, P, H, V } = T, out = []; for (const id of ['stamp', 'reject_stamp', 'ticket_roll', 'mh:0', 'mh:1']) { if (H.item) { s.held = null; g.advance(0.3); } T.W.debug('equip', null); P.pos.set(0, 0, 1.05); P.pitch = 0; s.hover = { id }; P.onAction('use'); P.onAction('useRelease'); g.advance(0.6); if (!H.item) { out.push([id, -1]); continue; } g.scene.updateMatrixWorld(true); let a = 9, b = -9, c = 9, d = -9; const v = new V(); H.item.mesh.traverse((o) => { if (!o.geometry) return; o.geometry.computeBoundingBox(); const q = o.geometry.boundingBox; for (let i = 0; i < 8; i++) { v.set(i & 1 ? q.max.x : q.min.x, i & 2 ? q.max.y : q.min.y, i & 4 ? q.max.z : q.min.z).applyMatrix4(o.matrixWorld).project(g.camera); a = Math.min(a, v.x); b = Math.max(b, v.x); c = Math.min(c, v.y); d = Math.max(d, v.y); } }); const w = Math.max(0, Math.min(1, b) - Math.max(-1, a)) * Math.max(0, Math.min(1, d) - Math.max(-1, c)); out.push([H.item.name, Math.round(w / ((b - a) * (d - c)) * 100)]); } s.held = null; T.gun(); return out; });
+    const seen = await page.evaluate(SEEN);
     const chase = await page.evaluate(() => { document.body.classList.add('chased'); return true; }) && [await box('kReload'), await box('kSwap'), await box('wpSwitch'), await box('tThrow')]; await page.evaluate(() => document.body.classList.remove('chased'));
     await page.context().close();
     res.push(() => {

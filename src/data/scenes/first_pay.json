@@ -26,7 +26,7 @@
         {"id": "a_2", "who": "npc", "text": "一個月三千，可以理財嗎？", "how": "突然小聲，怕被笑", "mood": "polite", "vol": "low"}
       ],
       "choices": [
-        {"label": "可以，先填問卷", "who": "you", "say": "可以。先了解您，再談錢。", "how": "沒有客套，抽出一張問卷", "tone": "warm", "to": "quiz"},
+        {"label": "可以，先了解您", "who": "you", "say": "可以。先了解您，再談錢。", "how": "沒有客套，抽出一張問卷", "tone": "warm", "to": "quiz"},
         {"label": "是三十個便當", "who": "you", "say": "三千，是三十個便當。", "how": "換算單位", "tone": "snarky", "to": "lunch"}
       ],
       "silence": "quiz"
