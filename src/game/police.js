@@ -182,7 +182,8 @@ export class Police {
     if (this.job || (s.phase !== 'shift' && !closing)) return;
     const now = s.minutes;
     // 報案排好時間之後，員警可能又在現場處理過你一次（巡簽時看到、被你丟到）：出發前再看一次間隔，不然會連續兩趟
-    const i = this.calls.findIndex((c) => c.at <= now && (!closing || (c.svc && c.svc === s.svc)) && (c.type !== 'report' || now - this.lastVisitMin >= VISIT_GAP_MIN));
+    const talk = !!s.sceneplay && !s.sceneplay.over && !this.r.mayhem.weapons?.cur; // 有人正在窗口跟你講心事：來勸導你的先在外面等
+    const i = this.calls.findIndex((c) => c.at <= now && (!closing || (c.svc && c.svc === s.svc)) && (c.type !== 'report' || !talk && now - this.lastVisitMin >= VISIT_GAP_MIN));
     if (i >= 0) return this.#run(this.calls.splice(i, 1)[0]);
     if (closing) return;
     if (this.patrols.length && now >= this.patrols[0] && (now >= 15 * 60 + 20 || s.ok('patrol') > 0)) {
@@ -464,10 +465,13 @@ export class Police {
   }
 
   // ---------- 警民連線按鈕 ----------
-  // 櫃檯下面那顆。沒有搶案按下去 = 誤觸：員警還是會衝進來確認，襄理出來鞠躬。
+  // 櫃檯下面那顆。有人闖進櫃檯、在打你、追你、丟你（或剛鬧完不到 20 秒，rage.js 的 trouble）＝按對了：員警進來把他帶走。
+  // 真的沒事才是誤觸：員警還是會衝進來確認，襄理出來鞠躬。
   alarm() {
     const s = this.s;
     if (s.phase !== 'shift' || this.holding || this.job?.type === 'alarm') return;
+    const bad = this.r.rage?.trouble ?? null;
+    if (bad) return this.#alarmRight(bad);
     const n = ++this.alarms;
     s.player.playHands?.('press');
     this.#cancelJob();
@@ -521,6 +525,54 @@ export class Police {
         this.#unfreeze();
         const c = s.crowd.list.find((x) => x.state === 'waiting');
         if (c) this.#say(c.person, this.r.nameOf(c), pick(['嚇死人了啦！', '我以為真的有搶劫……', '我心臟不好捏。']), false);
+        this.#leave();
+      },
+    ]);
+  }
+
+  // 按對了：兩位員警衝進來，把闖進櫃檯的帶出去。不算誤觸、不算客訴，襄理不罵人
+  #alarmRight({ c, name, in: inside }) {
+    const s = this.s, here = this.present && this.officers.length > 0, G = this.r.rage;
+    s.player.playHands?.('press'); this.#cancelJob();
+    this.bell?.stop?.(0.1); this.bell = s.audio.loop?.('alarm_bell', { volume: 0.9 });
+    this.ledger.log('alarm_right', inside ? '有人闖進櫃檯，你按了警鈴' : `${name} 在櫃檯鬧事，你按了警鈴`, { who: name });
+    this.#freeze();
+    const job = this.job = { type: 'alarm', right: true, cleanup: () => { this.bell?.stop?.(0.3); this.bell = null; this.#unfreeze(); } };
+    const still = () => s.crowd.list.includes(c) && !c.dead && !/leaving/.test(c.state) && c.rage && c.rage.mode !== 'exit';
+    this.stage.later(0.8, () => this.#guardSay('大家先蹲下！不要動！'));
+    job.seq = this.stage.seq([
+      here ? 0.4 : 1.8,
+      () => { if (!here) s.audio.play('police_siren_far', { at: { x: 4, y: 2, z: -22 }, volume: 1 }); },
+      here ? 0.2 : 2.8,
+      () => { if (!here) s.audio.play('siren_stop', { at: { x: 0, y: 2, z: -18 } }); this.#spawn(2); },
+      (next) => this.#walkIn([V(0.9, -2.0), V(-1.6, -3.2)], { speed: 4.6, run: true }, next),
+      () => {
+        const [a, b] = this.officers; this.bell?.stop?.(0.4); this.bell = null;
+        for (const o of this.officers) { if (still()) faceTo(o, c.pos); else faceTo(o, s.camera.position); }
+        act(a, 'angry_point', 'angry_point'); if (b) act(b, 'hands_hips', 'arms_crossed');
+        this.#say(a, NAMES[0], '警察！通通不要動！');
+      },
+      2.6,
+      (next) => {
+        if (!still()) { // 他先跑了
+          const b = this.officers[1] ?? this.officers[0]; act(b, 'peek', 'arms_crossed'); this.#say(b, NAMES[this.officers.indexOf(b)], '人咧？剛剛還在這裡。');
+          this.ledger.log('police_visit', `${inside ? '有人闖進櫃檯，' : ''}員警趕到的時候 ${name} 已經跑了`, { who: name, good: true });
+          return this.stage.later(3, next);
+        }
+        const a = this.officers[0]; faceTo(a, c.pos); act(a, 'angry_point', 'hands_hips');
+        this.#say(a, NAMES[0], c.pos.z > 0 ? '好了，出來吧。不要再鬧了。' : '好，那跟我們回去講清楚。');
+        if ((c.hits ?? 0) > 0 && !c.rage.self) this.stage.later(2.6, () => { if (still()) { act(c.person, 'angry_point', 'arms_crossed'); this.#say(c.person, name, '是他先拿東西丟我的！你問他！'); } }); // 是你先惹他的，他會講；但闖進來的還是他
+        this.stage.later((c.hits ?? 0) > 0 && !c.rage.self ? 6 : 3.4, () => {
+          if (still()) { G.take(c); this.ledger.log('police_visit', `${name} 闖進櫃檯，被員警帶了出去`, { who: name, good: true }); }
+          const b = this.officers[1]; if (b) this.stage.move(b, [V(2.6, -5.5)], 2, () => faceTo(b, c.pos), 'arms_crossed'); // 一位跟著他走
+          this.stage.later(2.2, next);
+        });
+      },
+      () => { const a = this.officers[0]; if (!a) return; faceTo(a, s.camera.position); this.#osay(0, '好，沒事就好。有狀況再打來。'); this.#unfreeze(); },
+      3.4,
+      () => {
+        s.witness('police', s.player.pos, { loud: true });
+        const w = s.coworker; if (s.peipei.present && !s.sceneplay?.on) { w.lookAt(s.camera.position); this.stage.later(3, () => w.lookAt(null)); }
         this.#leave();
       },
     ]);

@@ -141,6 +141,7 @@ node tools/catch-test.mjs                # 客人接住你丟的東西丟回來�
 node tools/coin-test.mjs                # 會跑的 1 元
 node tools/notice-test.mjs              # 手上拿著武器：四把武器 × 每種人的反應、員警喝令、業務停住（約一分鐘；SHOTS=資料夾 改成截圖）
 node tools/moments-test.mjs             # 連丟升級、丟歪、跟襄理報告、偽鈔、廣播、辦公椅、開槍後多久來警察（約一分鐘）
+node tools/rush-test.mjs                # 奧客衝進來之前的警告和勸說、一班最多一次、警鈴按對按錯、阿龍來拉人、收班資料「幫了誰」（約一分鐘）
 node tools/cross-test.mjs               # 奧客發作和警察追捕碰在一起：警察優先、奧客放手看戲、喘息時間（約半分鐘）
 node tools/police-stuck.mjs              # 放倒 1、5、10、全部客人，員警都不會卡住；保釋回來再做到打烊
 node tools/bail-test.mjs                # 保釋過場：回來乾不乾淨、略過、暫停、轉向、重新開始、太晚被抓、第二次被抓

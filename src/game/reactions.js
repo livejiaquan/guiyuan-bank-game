@@ -939,7 +939,7 @@ export class Reactions {
 
   // ---------- 全行廣播 ----------
   roast(c) {
-    const s = this.s, name = this.#name(c), arch = this.archOf(c); this.#later(3.5, () => this.rage?.add(c));
+    const s = this.s, name = this.#name(c), arch = this.archOf(c); c.roasted = true; this.#later(3.5, () => this.rage?.add(c));
     this.ledger.log('mic_roast', `用全行廣播唸了 ${name}`, { who: name, ...this.#again('mic_roast') });
     this.k.snap?.(`全行廣播唸 ${name}`);
     const seen = s.witness('mic_roast', c.pos, { loud: true, except: c });

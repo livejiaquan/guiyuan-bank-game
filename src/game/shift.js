@@ -16,6 +16,7 @@ import { Lunch } from './lunch.js';
 import { makeTicket, makeStampProp, makePassbook, makeIdCard, makeForm, makeCash, makeCoin, makeStampMark, makeDmFlyer, makeBentoBox } from './props.js';
 import { routeTo } from '../scene/nav.js';
 import { grab } from '../load.js';
+import { helpedList, copForYou } from './helped.js';
 import { foresee, stockOpening } from '../audio/stock.js';
 
 // 上班中第一次用到才需要的分塊：標題畫面閒著的時候先抓好，用到時就不用等、斷網也照演。一個一個來，不跟畫面搶
@@ -573,9 +574,10 @@ export class Shift {
       this.s.scamsStopped++;
       this.ledger.log('scam_stopped', `${who} 那筆${e.amount ? ' ' + e.amount : '錢'}沒有匯出去`, { who });
     }
-    c.person.setExpression('happy'); c.person.setAction('wave');
+    const sour = c.roasted || (c.hits ?? 0) > 0; // 被你廣播唸過、丟過的人，走的時候不會說「下次還找你」
+    c.person.setExpression(sour ? 'angry' : 'happy'); c.person.setAction(sour ? 'arms_crossed' : 'wave');
     const snack = e.arch === 'grandma' || e.cat === '常客溫暖與突發';
-    this.voice.say({ tier: snack ? 'A' : 'B', group: snack ? 'grandma_snack' : 'cust_thanks', speaker: c.voice, person: c.person, name: who, at: this.#head(c) });
+    if (!sour) this.voice.say({ tier: snack ? 'A' : 'B', group: snack ? 'grandma_snack' : 'cust_thanks', speaker: c.voice, person: c.person, name: who, at: this.#head(c) });
     this.#endService({});
   }
 
@@ -1710,6 +1712,8 @@ export class Shift {
       hits: this.#hitCount(), hurt: this.#hurtCount(), filmed: L.count('filmed'),
       scams: Math.max(s.scamsStopped, L.count('scam_stopped')),
       bento: L.count('bento_bite'), microwave: L.count('microwave'), cracker: L.count('cracker'),
+      copsHelped: L.timeline.filter(copForYou).length, // 你請來幫忙的那幾趟，日報不用紅字
+      helped: helpedList(L.timeline), // 今天幫了誰（日報第一段）
       weapons: this.react.mayhem.facts?.() ?? null, // 服務提前終止幾位、警衛代為保管幾位（mayhem/cleanup.js）
       // 事件簿：同一件事短時間內一直重複，收成一條「×N」；肚子叫這類小事不列
       timeline: L.report.filter((e) => e.text && !['served', 'growl', 'w2_served'].includes(e.kind)).reduce((out, e) => {
