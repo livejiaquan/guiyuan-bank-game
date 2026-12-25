@@ -1199,6 +1199,9 @@ export class Shift {
     { let best = null, bestA = 0.25; const eye = this.camera.position;
       const cands = [this.svc?.customer.person, this.errand?.npc?.person, this.coworker, this.bossAway ? null : this.boss, this.guard, ...this.police.officers, ...this.crowd.list.filter((c) => c.state === 'waiting' || c.state === 'visitor').map((c) => c.person)].filter(Boolean);
       for (const pp of cands) { const h = pp.getHeadPosition(new THREE.Vector3()); const v = h.clone().sub(eye); const d = v.length(); if (d > 14) continue; const ang = v.normalize().angleTo(dir); if (ang < bestA) { bestA = ang; best = v.clone(); aim = h; } }
+      // 準星就在某個人身上（胸口、腿也算）：丟最近的那個，不要挑到他後面、頭剛好離準星比較近的人
+      const fl = Math.hypot(dir.x, dir.z) || 1e-3; let front = 14;
+      for (const pp of cands) { const h = pp.getHeadPosition(new THREE.Vector3()), dx = h.x - eye.x, dz = h.z - eye.z, t = (dx * dir.x + dz * dir.z) / fl, y = eye.y + dir.y / fl * t; if (t > 0.2 && t < front && Math.abs(dx * dir.z - dz * dir.x) / fl < 0.3 && y < h.y + 0.2 && y > h.y - 1.5) { front = t; best = h.clone().sub(eye).normalize(); aim = h; } }
       if (best) dir.copy(best).add(new THREE.Vector3(0, 0.04, 0)).normalize(); }
     const from = this.camera.position.clone().addScaledVector(dir, 0.35).add(new THREE.Vector3(0, -0.12, 0));
     // 東西真正的起點在鏡頭正前方 35 公分，照實畫的話丟出去第一格會把畫面中間整個蓋住。

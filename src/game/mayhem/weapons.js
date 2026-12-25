@@ -231,6 +231,7 @@ export class Weapons {
   }
   // R：換彈。空手的話是拔出來
   reload() {
+    if (!this.cur && this.s.sceneplay?.on) return; // 對手戲中空手按 R 不拔槍：拔槍會嚇到人、戲就斷了（真的要拔按 H）
     if (!this.cur) { if (!this.s.held) this.stow(); else if (this.unlocked) this.s.hud.toast(`手上拿著${this.s.held.name ?? '東西'}，先放下再拔`); return; }
     const W = WEAPONS[this.cur]; if (!W.mag || this.reloading > 0 || this.out || this.raise < 0.6 || this.jamT > 0) return;
     if (this.ammo[this.cur] >= W.mag) { this.m.sound.one('換彈:滿的', 'o_click', undefined, { volume: 0.4, rate: 1.3, gap: 0.3 }); this.s.hud.toast(`${W.name}是滿的，不用換`); return; }
@@ -578,6 +579,7 @@ export class Weapons {
       if (m.bodies.isDown(p)) { // 躺在地上的：一顆貼地的球
         const td = this.#sphere(o, d, v1.set(g.x, g.y + 0.2, g.z), 0.42);
         if (td !== null && td < bd) found.push({ target: t, zone: 'body', dist: td, obj: p.group });
+        else if (look && this.#sphere(o, d, v1.set(g.x, g.y + 0.6, g.z), 1.2) !== null) edge.push({ target: t, base: g.y - 9, H, obj: p.group }); // 還在往下倒：身體在半空，照看得到的模型算，連開兩槍第二槍才不會穿過去
         continue;
       }
       const head = p.getHeadPosition(v1);
@@ -645,6 +647,7 @@ export class Weapons {
 
   // 子彈打到場景：那個面的聲音、火花、碎屑、彈孔；紅龍柱、桌上和地上的東西照原本的規則被打倒
   #wall(h, d, loud) {
+    if (h.ny > 0.8 && h.at.y < 0.005 && (h.name === 'soft' || h.name === 'hard')) h.name = 'tile'; // 地板的材質沒有登記在 world.js 的表裡，粗糙度 1 會被當成布：彈孔太小、聲音也不對
     const m = this.m, at = h.at;
     const fake = { K: { m: 0.5, snd: 'coin' }, r: 0.04, v: v2.copy(d).multiplyScalar(26).clone(), kind: '子彈' };
     const moved = h.obj && m.breakables.hitBy(fake, at.x - h.nx * 0.02, at.y - h.ny * 0.02, at.z - h.nz * 0.02, 14);
