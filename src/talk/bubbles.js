@@ -140,6 +140,10 @@ export class Bubbles {
     const soft = taken.slice(this.blocks.length); // 廣播那一條自己算臉，不用留這麼大一圈
     const face = s.sceneplay?.face ?? (s.svc?.arrived ? s.svc.customer.person : null), zoom = 0.7 / Math.tan(s.camera.fov / 114.6); // 窗口客人的臉也不蓋
     if (face) { const r = this.#project(face.getHeadPosition(this.face ??= new THREE.Vector3())), k = Math.min(90 * Math.max(1, zoom), 0.2 * H * Math.max(1, zoom) / Math.max(0.5, r.d)); if (r.front) taken.push({ x: r.x - k, y: r.y - k, w: k * 2, h: k * 2.3 }); }
+    const near = [], ch = s.police?.chase; if (ch?.act) s.camera.updateMatrixWorld(); // 上銬的鏡頭轉得快：用這一格的，不用上一格的
+    for (const u of ch?.act || ch?.on ? ch.units : []) if (u.p.group.visible && u.p.group.position.distanceTo(s.camera.position) < 4.5) { // 追到你面前、正在上銬的員警，臉很大：泡泡不蓋
+      const r = this.#project(u.p.getHeadPosition(this.near ??= new THREE.Vector3())), k = H / 2 / Math.tan(s.camera.fov / 114.6) / Math.max(0.3, Math.sqrt(Math.max(0, r.d * r.d - r.side * r.side - r.up * r.up))); if (r.front) near.push({ x: r.x - 0.14 * k, y: r.y - 0.19 * k, w: 0.28 * k, h: 0.36 * k }); }
+    taken.push(...near); this.faces = near;
     if (s.sceneplay?.keep && !s.sceneplay.low) { const r = this.#project(this.keep = (this.keep ?? new THREE.Vector3()).copy(s.sceneplay.keep)); if (r.front) { const k = { x: r.x - 60, y: r.y - 45, w: 120, h: 100 }; taken.push(k); soft.push(k); } }
     for (const b of this.list) {
       const p = b.person ? b.person.getHeadPosition(b.at ??= new THREE.Vector3()) : SPEAKER;
@@ -175,11 +179,11 @@ export class Bubbles {
         b.name.hidden = !b.who || b.dots || !!b.small; // 名字、號碼一律寫：好幾個人擠在窗口的時候，光看尾巴分不出來是誰在講
         if (!b.name.hidden || b.wide) { b.wide = mode === 'edge'; b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; if (b.mood === 'furious') this.#measure(b); }
       }
-      const rim = b.mood === 'furious' ? 11 : 5, box = (x, y) => ({ x: x - rim, y: y - rim, w: b.w + rim * 2, h: b.h + rim * 2 }), clash = (x, y) => shown.some((r) => hit(box(x, y), r));
+      const rim = b.mood === 'furious' ? 11 : 5, box = (x, y) => ({ x: x - rim, y: y - rim, w: b.w + rim * 2, h: b.h + rim * 2 }), clash = (x, y) => shown.some((r) => hit(box(x, y), r)), slip = (x, y) => clash(x, y) || near.some((r) => hit({ x, y, w: b.w, h: b.h }, r));
       if (at && clash(at.x, at.y)) at = b.live > 0 && !b.stop ? this.#dodge(b, at, shown, taken, box, H) : null; // 兩個人同時講話才挪位子；講完的、被打斷的直接讓
       if (!at) { b.el.style.visibility = 'hidden'; if (shown.length && (b.live <= 0 || b.stop)) b.left = 0; continue; }
       n++;
-      if (b.x != null && clash(b.x + (at.x - b.x) * Math.min(1, dt * 16), b.y + (at.y - b.y) * Math.min(1, dt * 16))) b.x = null; // 滑過去的路上會疊到：直接跳到新位子
+      if (b.x != null && slip(b.x + (at.x - b.x) * Math.min(1, dt * 16), b.y + (at.y - b.y) * Math.min(1, dt * 16))) b.x = null; // 滑過去的路上會疊到：直接跳到新位子
       const k = b.x == null ? 1 : Math.min(1, dt * 16);
       b.x = b.x == null ? at.x : b.x + (at.x - b.x) * k; b.y = k === 1 ? at.y : b.y + (at.y - b.y) * k;
       b.el.style.transform = `translate3d(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px,0)`;
@@ -192,7 +196,7 @@ export class Bubbles {
   // 兩個人同時講話、原本的位子被占了：貼著別人的框上緣或下緣找最近的空位；先找不蓋臉的，再找不蓋按鍵的
   #dodge(b, at, shown, taken, box, H) {
     const ys = shown.flatMap((r) => [r.y - b.h - TAIL - 4, r.y + r.h + TAIL + 4]).filter((y) => y >= (at.x < 125 ? 86 : PAD) && y + b.h < H * 0.72).sort((p, q) => Math.abs(p - at.y) - Math.abs(q - at.y));
-    for (const no of [[...taken, ...shown], [...this.blocks, ...shown]]) for (const y of ys) {
+    for (const no of [[...taken, ...shown], [...this.blocks, ...this.faces, ...shown]]) for (const y of ys) {
       if (no.some((r) => hit(box(at.x, y), r))) continue;
       return at.ty > 0 && at.ty < b.h ? { ...at, y } : { ...at, y, ty: y > b.p.y ? 0 : b.h, r: y > b.p.y ? Math.PI : 0 };
     }
