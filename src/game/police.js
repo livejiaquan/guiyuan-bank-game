@@ -91,11 +91,12 @@ export class Police {
 
   // ---------- 追捕 ----------
   // lv 2：對人動手第二次以上，跑進來抓你；lv 3：開槍、有人倒下、打員警，拔槍衝進來。現在排不進去回 false
-  pursue(lv, why = '') {
+  // look：（可以不給）{ why, calm }。踏進門那一刻再問一次 why()：有理由才抓，回 null 就收起來，改走 calm()
+  pursue(lv, why = '', look = null) {
     if (this.s.phase !== 'shift' && this.s.phase !== 'closing') return false;
-    if (!this.chase) { this.wantChase = [lv, why]; return true; }
-    this.strikesSeen = this.strikes;
-    return this.chase.start(lv, why);
+    if (!this.chase) { this.wantChase = [lv, why, look]; return true; }
+    if (!look) this.strikesSeen = this.strikes; // 有 look 的等踏進門、真的要抓才算（chase.js #count）
+    return this.chase.start(lv, why, { look });
   }
   get chasing() { return !!(this.chase?.on || this.chase?.locked); }
   // 有客人正在櫃檯裡動手（rage.js）：最近的員警先把他喝退
@@ -107,6 +108,7 @@ export class Police {
   // 你從他們手上跑掉過（chase.js calledOff）：之後再來，不會跟你說沒事就好
   gotAway() { this.ran = true; }
   takeOver() { this.#cancelJob(); this.#unfreeze(); this.bell?.stop?.(0.2); this.bell = null; this.holdSvc = null; this.calls = []; }
+  sendHome() { this.#leave(); }
   removeOfficer(o) { this.#remove(o); if (!this.officers.length) this.present = false; }
   // 今天已經處理過你一次，之後又對人動手：不再用講的
   get #fedUp() { return this.level >= 1 && this.strikes >= 2 && this.strikes > this.strikesSeen; }

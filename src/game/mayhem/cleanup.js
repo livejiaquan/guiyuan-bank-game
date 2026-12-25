@@ -19,7 +19,7 @@ const STAFF_DOWN = 3.2; // 襄理、珮珮姐、警衛被打倒躺幾秒
 const CONFISCATE_SEC = 25; // 被阿嬤沒收多久
 const JAM_SEC = 1.2; // 卡彈／打結要弄多久
 const RANK = ['hurt', 'down', 'shot'], REPORT = { hurt: '行員拿刀子刺客人', down: '銀行裡有人倒在地上', shot: '銀行裡有槍聲' };
-const SHOT_DELAY = [2, 3.5], SHOT_ETA = [12, 17]; // 開了槍：整條街都聽到，第一聲之後 30 秒內員警要進門（含跑進來那幾秒）
+const SHOT_DELAY = [2, 3.5], SHOT_ETA = [15, 20]; // 開了槍：整條街都聽到，第一聲之後 30 秒內員警要進門（含跑進來那幾秒）；倒幾位都一樣
 const REPORT_DELAY = [4, 8]; // 開槍或有人倒下之後，多久有人報警
 // 報警到員警進門：倒得越多來得越快。只倒一位還有時間叫警衛收乾淨，倒一整排就沒有了
 const policeEta = (n) => (n >= 5 ? [10, 15] : n >= 3 ? [16, 24] : n === 2 ? [24, 32] : [30, 40]);
@@ -495,9 +495,13 @@ export class Aftermath {
   #adopt() { const s = this.s; if (s.phase === 'shift' && !s.police.officers.length) { const list = s.absurd?.handOver() ?? []; if (list.length) s.police.adopt(list); } }
   get #told() { return REPORT[this.cops.why ?? 'shot']; }
   #inspect(force = false) {
-    const s = this.s, n = this.visible(), shot = (this.cops.why ?? 'shot') === 'shot';
-    // 地上有人躺著、你手上還拿著武器：不是來問話的，拔槍衝進來
-    if (n > 0 || this.w.cur) return s.police.pursue(3, n ? `有人報案，員警到場時大廳還躺著 ${n} 位` : `有人報案說${this.#told}，行員手上還拿著武器`);
+    // 地上有人躺著、你手上還拿著武器：不是來問話的，拔槍衝進來。踏進門那一刻再看一次，已經乾淨就改成走過來看看
+    const why = () => { const n = this.visible(); return n ? `有人報案，員警到場時大廳還躺著 ${n} 位` : this.w.cur ? `有人報案說${this.#told}，行員手上還拿著武器` : null; }, now = why();
+    return now ? this.s.police.pursue(3, now, { why, calm: () => this.#lookAround(true) }) : this.#lookAround(force);
+  }
+  // 不是來抓人的：走進來看看
+  #lookAround(force) {
+    const s = this.s, shot = (this.cops.why ?? 'shot') === 'shot';
     return s.police.inspect((P) => {
       if (P.known && !this.visible()) { this.count.visits++; return P.again(`又有人報案，說${this.#told}`, shot); } // 今天來過了：警衛和珮珮姐那套不靈了
       this.count.visits++;
@@ -757,7 +761,7 @@ export class Aftermath {
       if ((k.t -= dt) <= 0) {
         k.state = 'coming'; k.siren = 0; k.late = false; k.lateT = 0;
         const n = this.count.ended - (k.seen ?? 0), base = policeEta(n);
-        k.eta = this.#fired() ? this.clock + (this.tired ?? 0) + rnd(...(base[1] < SHOT_ETA[1] ? base : SHOT_ETA)) : Math.max(this.clock + (this.tired ?? 0) + rnd(...base), n > 0 ? 0 : k.left + POLICE_REVISIT);
+        k.eta = this.#fired() ? this.clock + (this.tired ?? 0) + rnd(...SHOT_ETA) : Math.max(this.clock + (this.tired ?? 0) + rnd(...base), n > 0 ? 0 : k.left + POLICE_REVISIT);
         this.#log('wp_report', `民眾於騎樓撥打 110：${this.#told}`, { who: '民眾', why: k.why }); // 報案的人講的是他看到的
       }
     } else if (k.state === 'coming') {
