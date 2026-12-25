@@ -42,9 +42,9 @@ const WEAR = [
   [/藍白拖/, c1('#efece2', { top: 'tshirt', skin: '#c98f66', feature: 'elder', hair: 'short', hairColor: '#9b978f', bottomColor: '#6d6a5e', pants: 'shorts', shoes: 'slipper', expression: 'happy', accessories: [] })],
   [/花店圍裙/, c1('#5f8f62', { top: 'vest', innerColor: '#efe7da', innerFabric: 'cloth', hair: 'bob', bottomColor: '#4c5562', shoes: 'sneaker', expression: 'happy', accessories: [] })],
   [/很舊的便當袋/, c1('#3f4348', { top: 'jacket', hair: 'short', hairColor: '#4a4643', feature: 'tired', bottomColor: '#33373d', shoes: 'leather', accessories: ['tote'] })],
-  [/碎花袖套/, c1('#c9b7a0', { top: 'shirt', hair: 'cap', plainCapColor: '#7fa06a', accessories: ['sleevelets'] })],
-  [/米色洋裝/, c1('#ead3bd', { top: 'cardigan', innerColor: '#fbf6ee', hair: 'perm', hairColor: '#6e4a34', expression: 'happy', accessories: ['bag'] })],
-  [/牛仔外套/, c1('#5b7ba3', { top: 'jacket', hair: 'ponytail', bottomColor: '#3b3f47', shoes: 'sneaker', accessories: [] })],
+  [/碎花袖套/, c1('#7d5f95', { top: 'cardigan', innerColor: '#f3e9d8', hair: 'perm', hairColor: '#d6d2ca', accessories: ['sleevelets'] })],
+  [/淺紫洋裝/, c1('#9d8ac7', { top: 'cardigan', innerColor: '#fbf6ee', hair: 'perm', hairColor: '#6e4a34', expression: 'happy', accessories: ['bag'] })],
+  [/牛仔外套/, c1('#5b7ba3', { top: 'jacket', hair: 'long', hairColor: '#5a3a2a', bottomColor: '#3b3f47', shoes: 'sneaker', accessories: [] })],
   [/開襟毛衣/, c1('#8a7460', { top: 'cardigan', accessories: ['tote'] })],
 ];
 const SKIN = ['#efc1a5', '#dfa785', '#edb696', '#d39c77'];
