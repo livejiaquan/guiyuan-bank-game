@@ -115,11 +115,11 @@ const backZ = await page.evaluate(() => window.__game.player.pos.z); // state() 
 check('點提示條自動走回櫃檯', backZ > 0.8, `位置 ${s.pos}（z=${backZ.toFixed(4)}）`);
 await page.evaluate(() => { const g = window.__game; g.player.guideT = 0; g.player.pos.set(0, 0, 1.05); g.player.yaw = 0; g.player.pitch = -0.2; });
 // 丟東西按鈕
-const thrownBefore = await page.evaluate(() => window.__game.shift.projectiles?.list?.length ?? 0);
+const thrownBefore = await page.evaluate(() => (window.__had = new Set(window.__game.shift.projectiles?.list ?? [])).size); // 只數新丟出去的：地上原本的剛好這時候收掉，總數會變少
 await tap(...(await center('#tThrow')));
 await page.evaluate(() => window.__game.advance(0.05));
-const thrownAfter = await page.evaluate(() => window.__game.shift.projectiles?.list?.length ?? 0);
-check('「丟」按鈕會丟出東西', thrownAfter > thrownBefore, `${thrownBefore} → ${thrownAfter}`);
+const thrown = await page.evaluate(() => { const L = window.__game.shift.projectiles?.list ?? []; return { fresh: L.filter((q) => !window.__had.has(q)).length, all: L.length }; });
+check('「丟」按鈕會丟出東西', thrown.fresh > 0, `新丟出去 ${thrown.fresh} 個（場上 ${thrownBefore} → ${thrown.all}）`);
 // 長按 E 在點鈔機上 = 超頻
 // 跳到 15:30 抓帳，用觸控找硬幣
 await page.evaluate(() => { const s2 = window.__game.shift; s2.coinRuns = false; s2.debugAudit(); window.__game.advance(0.5); });
