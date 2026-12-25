@@ -319,18 +319,21 @@ export class Projectiles {
     for (const t of this.targets) {
       const person = t.person;
       if (!person.group.visible || (person === p.skip && p.life < 0.7)) continue;
-      const g = this.fx?.bodies.at(person, tmp2) ?? person.group.position;
+      let g = this.fx?.bodies.at(person, tmp2) ?? person.group.position;
       const height = person.height ?? 1.65;
-      const rr = (person.radius ?? 0.3) + 0.05 + p.r * 0.6;
-      const dx = bx - g.x, dz = bz - g.z, d = Math.hypot(dx, dz);
+      let rr = (person.radius ?? 0.3) + 0.05 + p.r * 0.6;
+      let dx = bx - g.x, dz = bz - g.z, d = Math.hypot(dx, dz);
       // 坐著、彎腰的人比較矮：頭在哪裡照他現在真正的位置算（倒在地上的照站著算，才打得到）
       let top = g.y + height + 0.12, headY = g.y + height * 0.84;
       if (!this.fx?.bodies.busy(person)) {
         const hp = person.getHeadPosition?.(tmp);
         if (hp && hp.y < g.y + height * 0.8) { headY = hp.y - 0.13; top = hp.y + 0.25; }
       }
-      if (d >= rr || by < g.y - 0.05 || by > top) continue;
-      const zone = by > headY ? 'head' : by > g.y + (headY - g.y) * 0.5 ? 'body' : 'legs';
+      // 往前傾、歪著身體的人，頭不在腳的正上方：頭另外看一次，不然瞄著頭丟會從臉上穿過去
+      const miss = d >= rr || by < g.y - 0.05 || by > top, hd = miss ? person.getHeadPosition?.(tmp) : null, face = hd && Math.hypot(bx - hd.x, by - hd.y, bz - hd.z) < 0.17 + p.r;
+      if (miss && !face) continue;
+      if (face) { g = tmp2.copy(hd); rr = 0.17 + p.r; dx = bx - g.x; dz = bz - g.z; d = Math.hypot(dx, dz); }
+      const zone = face || by > headY ? 'head' : by > g.y + (headY - g.y) * 0.5 ? 'body' : 'legs';
       const first = !p.hits.includes(person);
       const dir = tmp.set(p.v.x, 0, p.v.z).normalize().clone();
       // 彈開

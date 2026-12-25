@@ -1,5 +1,6 @@
 // 會跑的 1 元：只在走得到的地方跑、跑一陣子會累、用走的追得到、丟東西打得中。node tools/coin-test.mjs [網址]
 import { chromium } from 'playwright-core';
+import { fromSrc } from './from-src.mjs';
 const base = process.argv[2] ?? 'http://localhost:5330/';
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errors = [];
@@ -9,7 +10,7 @@ const run = async (mode, seed) => {
   const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
   page.on('pageerror', (e) => { if (!/Pointer Lock/.test(e.message)) errors.push(e.message); });
   await page.addInitScript((n) => { let a = n; Math.random = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, seed);
-  await page.goto(base + '?shot=play', { waitUntil: 'networkidle' });
+  await fromSrc(page, base); await page.goto(base + '?shot=play', { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.__game?.shift?.react?.mayhem?.runCoin, null, { timeout: 90000 });
   const r = await page.evaluate(async (mode) => {
     const nav = await import('/src/scene/nav.js'), pass = { minX: 8.24, maxX: 8.52 };

@@ -14,7 +14,7 @@
       "lines": [],
       "choices": [
         {"label": "您好，辦什麼", "who": "you", "say": "您好，請問要辦什麼？", "how": "標準笑容", "tone": "polite", "to": "a"},
-        {"label": "歡迎來到新北", "who": "you", "say": "歡迎來到新北。空氣免費。", "how": "手一擺，像導遊", "tone": "snarky", "to": "calm"},
+        {"label": "新北空氣免費", "who": "you", "say": "歡迎來到新北。空氣免費。", "how": "手一擺，像導遊", "tone": "snarky", "to": "calm"},
         {"label": "你剛噴我的臉？", "who": "you", "say": "你剛剛，拿酒精噴我的臉？", "how": "擦臉，瞇著眼", "tone": "blunt", "to": "spray"}
       ],
       "silence": "money"

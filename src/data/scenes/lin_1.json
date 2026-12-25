@@ -38,7 +38,7 @@
       ],
       "choices": [
         {"label": "我接了喔", "who": "you", "say": "電話響了。我接囉？", "how": "對著桌子底下說話，很自然", "tone": "polite", "to": "ring"},
-        {"label": "您踩到什麼", "who": "you", "say": "下面還有位置嗎？我也想躲。", "how": "彎下腰，非常認真", "tone": "snarky", "to": "mis"}
+        {"label": "下面還有位置嗎", "who": "you", "say": "下面還有位置嗎？我也想躲。", "how": "彎下腰，非常認真", "tone": "snarky", "to": "mis"}
       ],
       "silence": "mum"
     },

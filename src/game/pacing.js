@@ -111,7 +111,7 @@ export class Pace {
   }
   #askSmall(k) {
     if (this.#caring) return 0; // 正在攔詐騙：巡簽、跑腿、2 號推人過來都不要插進來
-    if (this.on || this.small || this.hold || this.run || this.resting || (this.item && this.item.at - this.now < SMALL[k]) || this.left - TAIL < SMALL[k]) return 0;
+    if (this.s.react.greet?.on || this.on || this.small || this.hold || this.run || this.resting || (this.item && this.item.at - this.now < SMALL[k]) || this.left - TAIL < SMALL[k]) return 0;
     this.#take(k, 2); this.small = k;
     return 1;
   }
@@ -121,9 +121,9 @@ export class Pace {
     const waited = this.now - this.queue.get(k).t0;
     const first = [...this.queue].filter(([, v]) => this.now - v.last < 3).sort((a, b) => a[1].t0 - b[1].t0)[0][0] === k;
     // 襄理因為你鬧事走出來：跟你在鬧、警察在場是同一件事，不擋；對手戲和荒唐事件演到一半才要等
-    let ok = !this.on && !this.hold && first && (B.rest === false || !this.resting);
+    let ok = !this.s.react.greet?.on && !this.on && !this.hold && first && (B.rest === false || !this.resting);
     if (/^(patrol_boss|family)$/.test(k) && this.#caring) return 0; // 他們晚點再來。因為你鬧事才來的（ladder）不擋
-    if (k === 'ladder') ok = !this.hold && !/^(scene|absurd|family)/.test(this.on ?? '');
+    if (k === 'ladder') ok = !this.s.react.greet?.on && !this.hold && !/^(scene|absurd|family)/.test(this.on ?? '');
     if (k === 'patrol_boss') ok = this.bossGo || ok && !this.small && this.bossTimes < 2 && this.left > 80 && (!this.item || this.item.at - this.now > B.len + REST[0]);
     if (ok || (B.go && waited > B.ttl)) { this.queue.delete(k); if (k === 'patrol_boss') { this.bossTimes++; this.bossGo = false; } this.#take(k, 4); return 1; }
     if (waited > B.ttl) { this.queue.delete(k); if (k !== 'patrol_boss') this.#note(`${k} 等太久，取消`); return -1; }
@@ -169,7 +169,7 @@ export class Pace {
     this.item ??= this.#next();
     const it = this.item;
     if (!it || this.now < it.at - (s.svc || it.tries || this.now < 25 ? 0 : 6) || this.resting || this.hold || (this.small && this.now < it.at + SMALL_WAIT)) return;
-    if (this.#soon() && this.now < it.at + 25) return;
+    if (this.#soon() && this.now < it.at + 25 || s.react.greet?.on) return; // 客人在等你選第一句話：先不要插別的事進來
     if (it.type === 'boss') { this.item = null; this.plan.splice(this.plan.indexOf(it), 1); if (s.bossState === 'office' && !s.bossBusy) { this.bossGo = true; s.bossTimer = 0; this.#take(it.id, 2); } return; }
     if (it.type === 'absurd') { this.item = null; this.plan.splice(this.plan.indexOf(it), 1); this.#take(it.id, 3); s.absurd.cue(it.id); return; }
     if (s.errand || s.player.pos.z < 0.2) return; // 你在大廳忙：對手戲在窗口演，等你回櫃檯

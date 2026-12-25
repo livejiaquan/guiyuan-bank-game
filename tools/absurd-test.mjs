@@ -3,6 +3,7 @@
 // node tools/absurd-test.mjs [url]　（ONLY=robber,goat 只跑某幾組）
 // 玩家的操作盡量走真的那條路：轉頭對準東西、按「用」（shift.tapAt → 準星 → #use）。辦業務的一般步驟用 advance 帶過。
 import { chromium } from 'playwright-core';
+import { fromSrc } from './from-src.mjs';
 const base = process.argv[2] ?? 'http://localhost:5173/';
 const only = process.env.ONLY?.split(',');
 const want = (n) => !only || only.includes(n);
@@ -17,7 +18,7 @@ const check = (name, ok, info = '') => { checks.push({ name, ok }); console.log(
 const ev = (fn, arg) => page.evaluate(fn, arg);
 const adv = (sec, step = 0.05) => ev(([t, st]) => window.__game.advance(t, st), [sec, step]);
 
-await page.goto(base + '?shot=play', { waitUntil: 'networkidle' });
+await fromSrc(page, base); await page.goto(base + '?shot=play', { waitUntil: 'networkidle' });
 await page.waitForFunction(() => window.__game?.shift?.phase === 'shift' && window.__game.shift.absurd, null, { timeout: 60000 });
 
 // 重開一班，指定這一班出哪個事件（null = 照正常規則抽）

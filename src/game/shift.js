@@ -1,5 +1,7 @@
 import { RightHand } from './hand.js';
 import { prepPerson } from './quality.js';
+import { pickAt, idOf } from './aim.js';
+import { Eyes } from './eyes.js';
 // 一班的遊戲邏輯：14:00 → 15:30 叫號辦業務、反擊、同事主管、鐵門、抓帳、結局。
 import * as THREE from 'three';
 import { createPerson } from '../characters/person.js';
@@ -33,6 +35,8 @@ const START = 14 * 60, CLOSE = 15 * 60 + 30;
 
 const SEC_PER_MIN = 6.6; // 90 遊戲分鐘 ≈ 10 分鐘
 const REACH = 2.5;
+const hasWarning = (svc) => svc.event.cat === '關懷提問與阻詐' || svc.flaw; // 查出來有紅字的
+const LOBBY_VIEW = new THREE.Vector3(0, 1.0, -4.6); // 坐在位子上平常看出去的地方
 
 // ---------- 節奏：亂玩多久會被襄理請回家（襄理階梯）----------
 // 今天的事會累積成火氣：客訴一件 1 分，別的紀錄可以帶 boss: 1~3。到了門檻他就走出來，一次只升一級：
@@ -90,7 +94,7 @@ export class Shift {
   constructor(k) {
     Object.assign(this, k); // scene, camera, branch, player, crowd, deck, audio, voice, hud, projectiles, money, onEnd
     this.ray = new THREE.Raycaster();
-    this.tmp = new THREE.Vector3();
+    this.tmp = new THREE.Vector3(); this.tmp2 = new THREE.Vector3();
     this.dynamic = []; // 桌上客人的東西（可互動）
     this.timeScale = 1;
     this.slowmo = 0;
@@ -110,7 +114,8 @@ export class Shift {
     this.react = new Reactions(this, kit);
     this.police = new Police(this, this.react, kit); // 巡簽、報案、警民連線、阻詐護鈔
     this.projectiles.onHit = (p, t, dir) => this.#onHit(p, t, dir);
-    this.player.onAction = (a) => this.#onAction(a);
+    this.eyes = new Eyes(this); // 鏡頭什麼時候帶到誰臉上（eyes.js）
+    this.player.onAction = (a, key) => this.#onAction(a, key);
     this.player.onTap = (nx, ny, cx, cy) => this.tapAt(nx, ny, cx, cy);
     this.player.holdable = (nx, ny) => this.#holdable(nx, ny);
     this.director = this.startTalk(this); // 誰能開口、對話框（src/talk/）
@@ -128,7 +133,7 @@ export class Shift {
   #holdable(x, y) {
     if (this.phase === 'ended' || this.bail) return false;
     if (this.held?.kind === 'extinguisher') return true;
-    this.#hover({ x, y }); const id = this.hover?.id; this.hover = null; this.hud.hint(null);
+    this.#hover({ x, y }, true); const id = this.hover?.id; this.downHit = { x, y, h: this.hover }; this.hover = null; this.hud.hint(null);
     return id === 'counter_machine' || id === 'cash' || id === 'wp:body';
   }
 
@@ -136,24 +141,35 @@ export class Shift {
   tapAt(nx, ny, cx, cy) {
     if (this.phase === 'ended' || !this.player.enabled) return false;
     if (this.bail) { this.bail.tap(); return true; }
-    this.#hover({ x: nx, y: ny });
+    this.#hover({ x: nx, y: ny }, true);
+    { const d = this.downHit; this.downHit = null; if (d?.h && d.x === nx && d.y === ny && (d.h.obj.parent || d.h.obj.group?.parent)) this.hover = d.h; } // 點到什麼看按下那一刻：放開之前鏡頭、客人可能動了
     if (!this.hover && this.errand && this.#rayHitsErrand({ x: nx, y: ny })) {
       // 點到遠處的外場任務：自動走過去，到了再處理
       this.errand.walkUse = true; this.player.guide(30);
       this.hud.toast('走過去處理…（拉搖桿可以取消）');
       return true;
     }
-    if (!this.hover && this.#rayHitsFar({ x: nx, y: ny })) {
+    if (!this.hover && this.away && this.#rayHitsFar({ x: nx, y: ny })) {
       // 點到看得到、但太遠的東西：先自動走回櫃檯（到了再點一次）
       this.player.guide(30);
       this.hud.toast('太遠了，先走過去…');
       return true;
     }
-    if (!this.hover) return false;
+    if (!this.hover && !this.inScene && this.#peekAt({ x: nx, y: ny })) return true;
+    if (!this.hover || this.sceneplay?.blocks('use')) return false;
+    const G = this.react.greet; // 你還沒開口：點他本人不算選了哪一句；直接拿證件、按鍵盤，等於講了招呼
+    if (G?.on) { if (this.hover.id === 'customer') return false; G.quick(this.hover.id); }
     this.lastTap = { x: cx, y: cy };
     this.#squash(this.hover.obj);
     this.#use();
     return true;
+  }
+
+  // 手機點電腦螢幕、點貼在上面的便條：拉近看（再點一次放掉）
+  #peekAt(ndc) {
+    if (this.eyes.zoom) { this.eyes.zoom.t = 0; return true; }
+    this.ray.setFromCamera(ndc, this.camera); this.ray.far = REACH; const mon = this.branch.anchors.monitor.mesh, h = this.ray.intersectObject(mon, true)[0]; if (!h) return false;
+    this.eyes.peek(h.object === this.branch.anchors.memo ? 'memo' : 'monitor', 5); return true;
   }
 
   // 點到的東西壓扁再彈回
@@ -351,7 +367,9 @@ export class Shift {
     this.#tickArrivals(dt);
     this.#tickHold(t);
     if (this.look) this.deck.paper.tickHold(this, dt); // 拿起來看的單子
-    this.#hover();
+    this.#hover(); if (this.hover) { this.lastHover = this.hover; this.missT = 0; } else this.missT = (this.missT ?? 1) + dt;
+    if (this.svc?.arrived) this.svc.hereT = (this.svc.hereT ?? 0) + dt;
+    this.eyes.tick(dt);
     if (this.inScene) this.#mark(null); else this.#autoTarget(dt);
     if (this.quitArmed > 0) this.quitArmed -= rawDt;
     // 人物看向玩家
@@ -717,8 +735,7 @@ export class Shift {
       if (svc.scamTimer <= 0 && !this.voice.busy) { svc.scamTimer = 11; this.voice.say({ group: 'scammer_phone', name: '（客人手機傳來）', at: this.#head(c), interrupt: false }); }
     }
     if (svc.waitPolice) { if (!this.police.waitingFor(svc) && !svc.walked) this.#finishProfessional(); return; } // 警察來不了（被別的事叫走）就照平常道別
-    svc.patience -= dt / svc.patienceMax;
-    this.#tickWaiting(svc);
+    if (!this.react.greet?.on) { svc.patience -= dt / svc.patienceMax; this.#tickWaiting(svc); } // 在等你選第一句話：不耐煩歸 greet.js 管
     // 珮珮姐被丟中後幫忙
     if (this.helpTimer > 0) {
       this.helpTimer -= dt; this.helpTick -= dt;
@@ -733,15 +750,28 @@ export class Shift {
   }
 
   // ---------- 互動 ----------
-  #onAction(a) {
+  // 數字鍵同時是「選哪一句」和櫃檯按鍵：客人快到窗口、選項開著、剛選完那一下，數字只管選項，不會變成廣播或立牌子
+  get talkKeys() { const v = this.svc, g = this.react.greet; return !!g?.ui || !!this.react.rage?.talk?.on || (!!v && !g?.off && (!v.arrived ? v.customer.pos.distanceTo(this.branch.anchors.custSpot) < 4 : (v.hereT ?? 0) < 1.2)); }
+
+  #onAction(a, key = false) {
     if (this.phase === 'ended') return;
+    if (key && !this.away && this.talkKeys) return;
+    if ((this.react.greet?.on || this.react.rage?.talk?.on) && a.startsWith('quick:')) return; // 等你開口的時候，櫃檯那幾顆是灰的（scene.css）
     if (a === 'pause' || a === 'unlocked') { this.onPause?.(); return; }
     if (a === 'primary') a = this.hand.fires ? 'throw' : 'use'; // 滑鼠左鍵：拿著武器是開火，其他時候是拿、用
     if (this.bail) return a === 'useRelease' || this.bail.tap();
     if (this.sceneplay?.blocks(a)) return;
     if (this.react.mayhem.act?.(a)) return; // 手上拿著防身用品：F／紅色大鍵是用它；東西正飛回來的時候一樣是接（mayhem/weapons.js）
     if (a === 'throw') return this.react.mayhem.catches?.parry() || this.#throw(); // 有人正把東西丟回來：這一下是接（mayhem/catch.js）
-    if (a === 'quick:call') return this.#callNext();
+    if (a === 'quick:call' && this.phase === 'audit') { // 不想找了：不用乾等時間跑完
+      if (!this.coin) return;
+      if (this.skipT > performance.now()) { this.auditT = 0; return; }
+      this.skipT = performance.now() + 5000; this.hud.toast(`不找了就要留下來翻傳票。${this.isTouch ? '再按一次「不找了」' : '再按一次 1'}就算了`, '', 4600); return;
+    }
+    if (a === 'quick:call') {
+      if (this.phase === 'shift' && this.away) { this.hud.toast(this.isTouch ? '先走回 3 號座位再叫號…' : '回 3 號座位才按得到叫號（按住 Q 走回去）'); if (this.isTouch) this.player.guide(30); return; }
+      return this.#callNext();
+    }
     if (a === 'quick:mic') return this.#useMic();
     if (a === 'quick:shove') return this.#shoveToCoworker();
     if (a === 'quick:pause') return this.lunch.pauseKey();
@@ -749,50 +779,17 @@ export class Shift {
     if (a === 'quick:bento') return this.lunch.step(); // 舊鍵名：午餐的下一步
     if (a === 'quick:dm') return this.#pushDm();
     if (a === 'useRelease') return this.#release();
-    if (a === 'use') { this.react.greet?.quick(this.hover?.id); return this.#use(); }
+    if (a === 'use') { if (!this.hover && this.missT < 0.2 && this.lastHover?.obj.parent) this.hover = this.lastHover; this.react.greet?.quick(this.hover?.id); return this.#use(); } // 準星剛滑開一點點（0.2 秒內）：還是算對準的那個
   }
 
-  #hover(ndc = { x: 0, y: 0 }) {
-    const cam = this.camera;
-    cam.updateMatrixWorld();
-    this.ray.setFromCamera(ndc, cam);
-    this.ray.far = REACH;
-    const objs = [...this.branch.interact, ...this.dynamic, ...(this.errand?.hits ?? []), ...(this.react.mayhem.loose?.() ?? [])];
-    const hits = this.ray.intersectObjects(objs, true);
-    let best = null;
-    for (const h of hits) {
-      let o = h.object;
-      while (o && !o.userData.interact) o = o.parent;
-      if (!o) continue;
-      let shown = true; for (let q = o; q; q = q.parent) if (q.visible === false) { shown = false; break; }
-      if (!shown) continue; // 拿在手上而隱藏的物件（例如印章）不能再被點到
-      { best = { id: o.userData.interact.id, label: o.userData.interact.label, obj: o, dist: h.distance }; break; }
-    }
-    // 人：射線打球（頭）
-    const people = [];
-    if (this.svc?.customer.state === 'at_window') people.push({ id: 'customer', p: this.svc.customer.person });
-    people.push({ id: 'coworker', p: this.coworker });
-    if (!this.bossAway) people.push({ id: 'boss', p: this.boss });
-    if (this.errand?.npc) people.push({ id: 'errand', p: this.errand.npc.person });
-    for (const pp of people) {
-      const head = pp.p.getHeadPosition(new THREE.Vector3());
-      const d = this.#raySphere(head, 0.34);
-      const body = this.#raySphere(this.tmp.copy(pp.p.group.position).setY(1.0), 0.38);
-      const dist = Math.min(d ?? 99, body ?? 99);
-      if (dist < 2.9 && (!best || dist < best.dist)) best = { id: pp.id, obj: pp.p, dist, head: d !== null };
-    }
-    this.hover = best;
-    this.hud.hint(best ? this.#labelFor(best) : null);
+  #hover(ndc, fat = false) {
+    this.hover = pickAt(this, ndc?.x, ndc?.y, fat);
+    if (this.hover?.id === 'call' && this.away) this.hover = null; // 人不在位子上：隔著櫃檯按不到叫號
+    this.hud.hint(this.hover ? this.#labelFor(this.hover) : null);
   }
 
-  #raySphere(c, r) {
-    const o = this.ray.ray.origin, d = this.ray.ray.direction;
-    const oc = this.tmp.copy(o).sub(c);
-    const b = oc.dot(d), cc = oc.lengthSq() - r * r, h = b * b - cc;
-    if (h < 0) return null;
-    const t = -b - Math.sqrt(h);
-    return t > 0 ? t : null;
-  }
+  // 不在 3 號座位（伸手按不到桌上的東西）
+  get away() { const d = this.branch.anchors.playerSpot; return Math.hypot(this.player.pos.x - d.x, this.player.pos.z - d.z) > 1.5 || this.#outside(); }
 
   #labelFor(h) {
     const st = this.step, held = this.held?.kind;
@@ -901,6 +898,7 @@ export class Shift {
             ...(svc.verdict?.screen ?? this.deck.paper?.facts({ ...e, biz: bizOf(e) }) ?? ['帳戶狀態：正常']), // 只有資料，辦不辦你決定
           ]);
         }
+        this.eyes.peek('monitor', hasWarning(svc) ? 3 : 1.8); // 手機螢幕字太小：查到什麼拉近給你看
         return this.#advance('查詢完成');
       case 'phone':
         this.player.playHands('press');
@@ -914,6 +912,8 @@ export class Shift {
           }
           if (called) return;
         }
+        if (this.police.helping?.(svc)) return this.hud.toast('派出所：「人已經過去了，你先陪客人聊。」'); // 不要變成團購專線
+        if (svc?.scamPhone && !svc.phoneSmashed) return this.hud.toast('派出所：「線上的同仁都出去了，你先陪客人聊，等一下再打。」');
         if (svc?.arrived || this.police.job || this.police.calls.length || this.react.rage?.busy) return this.hud.toast('總行總機：「目前線路忙線中，請稍後再撥。」'); // 正事進行中，不是開玩笑的時候
         this.hud.toast('電話那頭：「您撥的號碼是珮珮姐的團購專線。」');
         return;
@@ -1225,7 +1225,7 @@ export class Shift {
     if (kind === 'reject_stamp') this.branch.anchors.rejectStamp.visible = false;
   }
 
-  #drop() { this.hand.to(null); }
+  #drop() { if (this.hand.item) this.hand.to(null); } // 只放下桌上拿來的東西；手上是武器就不動（別的事件叫你放手，槍不會無聲不見）
 
   // 放回原位：hand.js 在東西離手時叫
   #putBack({ kind }) {
@@ -1272,8 +1272,6 @@ export class Shift {
       if (kind === 'orange') return makeOrangeBag();
       const t = makeTicket(); t.scale.setScalar(1.6); return t;
     };
-    if (kind === 'stamp') this.#after(() => { this.branch.anchors.stamp.visible = true; }, 2500);
-    if (kind === 'reject_stamp') this.#after(() => { this.branch.anchors.rejectStamp.visible = true; }, 2500);
     if (kind === 'bento') this.#after(() => { if (this.branch.anchors.bento) this.branch.anchors.bento.visible = true; }, 3500);
     if (kind !== 'ticket' || this.hand.slung) this.#clearHeld(); // 號碼牌整捲丟不完；武器插在腰間的話，丟一張就拔回來
     const dir = this.player.forward();
@@ -1282,6 +1280,9 @@ export class Shift {
     { let best = null, bestA = 0.25; const eye = this.camera.position;
       const cands = [this.svc?.customer.person, this.errand?.npc?.person, this.coworker, this.bossAway ? null : this.boss, this.guard, ...this.police.officers, ...this.crowd.list.filter((c) => c.state === 'waiting' || c.state === 'visitor').map((c) => c.person)].filter(Boolean);
       for (const pp of cands) { const h = pp.getHeadPosition(new THREE.Vector3()); const v = h.clone().sub(eye); const d = v.length(); if (d > 14) continue; const ang = v.normalize().angleTo(dir); if (ang < bestA) { bestA = ang; best = v.clone(); aim = h; } }
+      // 準星就在某個人身上（胸口、腿也算）：丟最近的那個，不要挑到他後面、頭剛好離準星比較近的人
+      const fl = Math.hypot(dir.x, dir.z) || 1e-3; let front = 14;
+      for (const pp of cands) { const h = pp.getHeadPosition(new THREE.Vector3()), dx = h.x - eye.x, dz = h.z - eye.z, t = (dx * dir.x + dz * dir.z) / fl, y = eye.y + dir.y / fl * t; if (t > 0.2 && t < front && Math.abs(dx * dir.z - dz * dir.x) / fl < 0.3 && y < h.y + 0.2 && y > h.y - 1.5) { front = t; best = h.clone().sub(eye).normalize(); aim = h; } }
       if (best) dir.copy(best).add(new THREE.Vector3(0, 0.04, 0)).normalize(); }
     const from = this.camera.position.clone().addScaledVector(dir, 0.35).add(new THREE.Vector3(0, -0.12, 0));
     // 東西真正的起點在鏡頭正前方 35 公分，照實畫的話丟出去第一格會把畫面中間整個蓋住。
@@ -1290,6 +1291,8 @@ export class Shift {
     // 物理會讀、會改 proj.mesh 的旋轉和縮放：模型原本帶的都搬到外層，內層歸零，飛起來才跟沒包這一層時一模一樣
     holder.rotation.copy(inner.rotation); holder.scale.copy(inner.scale); inner.rotation.set(0, 0, 0); inner.scale.set(1, 1, 1);
     const proj = this.projectiles.throw(holder, from, dir, { kind, aim }); // 速度、重量、聲音看東西（mayhem/kinds.js）；撞到什麼由真的碰撞決定
+    const home = { stamp: 'stamp', reject_stamp: 'rejectStamp' }[kind]; // 丟出去的章自己回桌上：地上那顆同時收走，不會變兩顆；人已經又拿在手上就等放回去
+    if (home) this.#after(() => { this.projectiles.remove(proj); if (this.held?.kind !== kind) this.branch.anchors[home].visible = true; }, 2500);
     this.thrownFx.push({ proj, inner, from: from.clone(), off: from0.sub(from) });
     this.#thrownFx();
     // 把客人自己的東西（存摺、零錢袋）丟出去：他會急著去撿，撿回來放回櫃檯
@@ -1667,14 +1670,14 @@ export class Shift {
     if (this.coin.follow) {
       this.coin.mesh.position.copy(this.coin.follow.group.position).setY(1.05);
     }
-    this.coin.glint.scale.setScalar(1 + Math.sin(t * 8) * 0.6);
+    this.coin.flash = Math.max(0, (this.coin.flash ?? 0) - dt); this.coin.glint.scale.setScalar(1 + Math.sin(t * 8) * 0.6 + this.coin.flash * 5); // 叮一聲就閃一下：手機關靜音也看得到
     if (Math.ceil(this.auditT) !== this.auditShown) {
       this.auditShown = Math.ceil(this.auditT);
-      const hint = this.coin.follow ? '快攔住正在櫃檯後面繞圈拿包包的珮珮姐！' : (this.auditT < 30 ? `珮珮姐傳訊息：「好像在${this.coin.spot.where}？」` : this.coin.hint ?? '');
+      const hint = this.coin.follow ? '快攔住正在櫃檯後面繞圈拿包包的珮珮姐！' : this.coin.hint ?? (this.auditT < 60 ? `珮珮姐傳訊息：「好像在${this.coin.spot.where}？」` : '');
       this.hud.audit(this.auditT, hint);
     }
     this.coin.ping -= dt;
-    if (this.coin.ping <= 0) { this.coin.ping = 3.2; this.audio.play('coin_single', { at: this.coin.mesh.position, volume: 1 }); }
+    if (this.coin.ping <= 0) { this.coin.ping = 3.2; this.coin.flash = 1.1; this.audio.play('coin_single', { at: this.coin.mesh.position, volume: 1 }); }
     if (Math.floor(this.auditT) % 15 === 0 && Math.floor(this.auditT) !== this.lastAuditToast && this.auditT > 1) {
       this.lastAuditToast = Math.floor(this.auditT);
       this.hud.toast(`還剩 ${Math.floor(this.auditT)} 秒`);
@@ -1835,28 +1838,33 @@ export class Shift {
   #autoTarget(dt = 0) {
     const a = this.branch.anchors, p = this.player;
     const desk = a.playerSpot;
-    const at = (obj) => obj?.getWorldPosition ? obj.getWorldPosition(new THREE.Vector3()) : obj ?? null;
+    let want = null; // 現在這一步要點的東西：疊在一起時優先（aim.js）
+    const at = (obj) => { want = obj; return obj?.getWorldPosition ? obj.getWorldPosition(new THREE.Vector3()) : obj ?? null; };
     const kb = () => this.branch.interact.find((m) => m.userData.interact.id === 'keyboard');
     let tgt = null, goal = null, icon = '👆', kind = '', mark = null;
     const st = this.step, held = this.held?.kind, svc = this.svc;
+    this.want = null;
     if (this.phase === 'audit') {
-      p.autoTarget = null;
-      this.hud.goal(this.coin?.follow ? '快攔住落跑的珮珮姐討回 100 元！' : this.coin?.goal ?? '跟著「叮」聲，找出 1 元', this.coin?.follow ? '🏃‍♀️' : '👂', 'alert');
-      this.#mark(this.coin?.follow ? this.coin.mesh.position : this.coin?.run?.mark ?? null); return;
+      this.#auditTarget(); return;
     }
     if (this.phase === 'ended') { this.hud.goal(null); this.#mark(null); return; }
     if (!svc) {
-      if (this.crowd.waiting.length) { goal = this.note ? '撕掉「本櫃暫停」再叫號' : this.s.served === 0 ? '點紅色按鈕，叫第一位客人' : '點紅色按鈕叫下一號'; mark = at(a.callButton); }
+      if (this.crowd.waiting.length) { goal = this.note ? '撕掉「本櫃暫停」再叫號' : (this.isTouch ? '按綠色「叫號」' : '按 1 叫號') + (this.s.served === 0 ? '，請第一位客人過來' : '，請下一位過來'); mark = at(a.callButton); if (this.isTouch && !this.note) mark = 'kCall'; }
       else { goal = '大廳暫時沒人，喘口氣'; icon = '☕'; kind = 'wait'; }
-      // 手機直式視野窄：看叫號鈕時視線抬高一點，按鈕落在左下，上半還看得到大廳
-      tgt = { pos: desk, look: this.isTouch ? at(a.callButton).add(new THREE.Vector3(0.03, 0.12, -0.15)) : at(a.callButton) };
+      tgt = { pos: desk, look: this.isTouch ? LOBBY_VIEW : at(a.callButton) }; // 手機按畫面下面的「叫號」：鏡頭看著大廳就好，不要低頭找按鈕
     } else if (!svc.arrived) {
       goal = `${whoIs(svc.customer)} 走過來了…`; icon = '🚶'; kind = 'wait';
       tgt = { pos: desk, look: this.#head(svc.customer) };
     } else if (svc.waitPolice) {
       goal = this.react.stall?.on ? '派出所的人在路上，跟他說說話，不要讓他走' : '錢留住了。派出所的人快到了，陪他等一下'; icon = '🚓'; kind = 'wait'; mark = this.#head(svc.customer); tgt = { pos: desk, look: mark };
+    } else if (this.police.helping?.(svc)) { // 話機打過了：等人來，不要再叫玩家打一次
+      goal = this.police.helping(svc) === 'here' ? '員警在跟他說，先等一下' : '警察在路上，先陪客人聊'; icon = '🚓'; kind = 'wait'; want = null;
+      mark = this.police.helping(svc) === 'here' ? null : this.#head(svc.customer); tgt = { pos: desk, look: this.#head(svc.customer) };
     } else if (st === 'phone' && svc.verdict?.id === 'scam' && this.deck.paper?.taught('scam') && !held) { // 教過一次就不指了：打電話、退件、核准都做得到
       goal = svc.scamPhone && !svc.phoneSmashed ? '電話那頭一直在催他。這筆要讓他辦嗎？' : '這筆要讓他辦嗎？印章、電話都在桌上'; icon = '🤔'; tgt = { pos: desk, look: at(a.stamp).lerp(at(a.phone ?? a.rejectStamp), 0.5), pick: [at(a.stamp), at(a.phone ?? a.rejectStamp)] };
+    } else if (svc.scamPhone && !svc.phoneSmashed && this.police.canCall(svc) && (st === 'phone' || !svc.steps.includes('phone', svc.stepIndex))) { // 工作單走到「電話」才帶去打；便利貼、黃圈、Q 和工作單永遠指同一步
+      goal = '他邊辦邊講電話，對方一直催。拿話機請派出所來'; icon = '☎️'; kind = 'alert';
+      mark = a.phone ? at(a.phone) : this.#head(svc.customer); tgt = { pos: desk, look: mark };
     } else if (svc.fake === 'shown' && this.fakeBill) {
       goal = '嗶！點紅色偽鈔挑出來'; icon = '🚨'; kind = 'alert';
       mark = at(this.fakeBill); tgt = { pos: desk, look: mark };
@@ -1879,48 +1887,82 @@ export class Shift {
     else if (st === 'computer') { goal = '點鍵盤，電腦查詢'; icon = '⌨️'; mark = at(kb()); tgt = { pos: desk, look: mark }; }
     else if (st === 'phone') { goal = '點電話，通報 165、請派出所來'; icon = '☎️'; mark = at(a.phone); tgt = { pos: desk, look: mark }; }
     else if (st === 'drawer') { goal = '點抽屜拿現金'; icon = '🗄️'; mark = at(a.drawer); tgt = { pos: desk, look: mark }; }
+    const step = mark; if (st === 'ask' || st === 'give') want = null;
     const er = this.errand;
     if (er && (!svc || this.#outside())) {
       const ep = er.spot.clone().setY(er.npc ? 1.25 : 1.0);
       const out = this.#outside();
       goal = out ? er.def.goal + (er.npc ? '，點他' : '，點它') : '外場：' + er.def.goal; icon = er.def.icon; kind = 'alert';
       mark = out || this.camera.position.distanceTo(ep) < 6 ? ep : new THREE.Vector3(STAFF_PASS.minX + 0.5, 1.0, 0.2);
-      tgt = { pos: this.#routeTo(er.stop), look: ep };
-    } else if (this.#outside() || (p.guideT > 5 && p.pos.distanceTo(desk) > 0.3)) {
-      goal = this.#outside() ? '回櫃檯（右邊員工通道）' : '走回 3 號座位'; icon = '↩️'; kind = 'wait';
-      mark = new THREE.Vector3(STAFF_PASS.minX + 0.5, 1.0, 0.2); tgt = { pos: this.#routeTo(desk), look: a.callButton ? at(a.callButton) : null };
+      tgt = { pos: er.stop, look: ep };
+    } else if (this.#outside() || (p.guideT > 5 && p.pos.distanceTo(desk) > 0.3 && !(tgt && tgt.pos !== desk))) { // 正要去補登機的不算：不然走一步就被叫回來
+      goal = this.#outside() ? '回 3 號櫃檯（走 5 號旁邊的員工通道）' : '走回 3 號座位'; icon = '↩️'; kind = 'wait';
+      mark = this.#outside() ? new THREE.Vector3(STAFF_PASS.minX + 0.2, 1.0, 0.2) : null; tgt = { pos: desk, look: a.callButton ? at(a.callButton) : null };
     }
     if (!er && !this.#outside()) { const lg = this.lunch.goal(svc); if (lg) ({ goal, icon, kind, mark, tgt } = lg); } // 午餐流程的指路（WP-C）
     if (this.phase === 'closing' && !svc) { goal = '鐵門拉下了，等抓帳…'; icon = '🔒'; kind = 'wait'; mark = null; }
-    { const rg = !this.police.chasing && this.react.rage?.goal(); if (rg) ({ goal, icon, kind, mark, tgt } = rg); if (this.react.greet?.on || this.look) mark = null; } // 有人衝進來了（rage.js）
+    { const rg = !this.police.chasing && this.react.rage?.goal(); if (rg) ({ goal, icon, kind, mark, tgt } = rg); if (this.react.greet?.on) { mark = null; if (!rg) { goal = '跟他打個招呼，或直接開始辦'; icon = '💬'; kind = 'wait'; } } if (this.look) mark = null; } // 有人衝進來了（rage.js）；拿單子起來看的時候不畫圈
+    if (tgt && this.isTouch && svc?.arrived && mark) tgt.face = this.#head(svc.customer);
+    let wg = this.react.mayhem.goal?.(); const side = wg?.corner ? wg : null; if (side) wg = null; // 警察快到了、還有幾具：放旁邊的小條，便利貼永遠留給下一步（mayhem/cleanup.js）
+    this.hud.aside(side && `${side.goal}${side.onTap ? (this.isTouch ? '，點這裡叫警衛' : '（按 G 叫警衛）') : ''}`, side?.onTap);
+    if (wg) ({ goal, icon, kind } = wg); // 警察在追你（chase.js）
+    const last = tgt?.pos; // 真正要去的地方；中間怎麼繞交給 scene/nav.js
+    if (tgt) tgt.pos = this.#routeTo(last);
     p.autoTarget = tgt;
+    this.want = mark && mark === step ? (want ? idOf(want) : 'customer') : null;
     // 自動走到了就停（免得一直鎖住視角）
     if (tgt && p.guideT > 1 && !er?.walkUse && !tgt.pos.via && Math.hypot(p.pos.x - tgt.pos.x, p.pos.z - tgt.pos.z) < 0.25) p.guideT = 0.4; // 繞路的中途點（via）不算到
     // 外場任務／回櫃檯：點提示條就自動走過去（手機不用自己找路）
     let onTap = null;
     if (er && (!svc || this.#outside())) onTap = () => { er.walkUse = true; p.guide(30); };
     else if (this.#outside()) onTap = () => p.guide(30);
+    else if (tgt && this.away) onTap = () => p.guide(30); // 櫃檯後面離座位遠：不管現在寫什麼，點了就走回去
     else if (mark && tgt && (!this.markScreen?.onScreen || p.pos.distanceTo(desk) > 0.6)) onTap = () => p.guide(12);
-    { const wg = this.react.mayhem.goal?.(); if (wg) ({ goal, icon, kind, onTap } = wg); } // 警察快到了，還有幾具（mayhem/cleanup.js）
+    if (wg) onTap = wg.onTap ?? null;
     if (svc?.event.goals?.[st] && !er && kind !== 'alert') goal = svc.event.goals[st]; // 理財諮詢：同一個步驟，做的事不一樣
     this.hud.goal(goal, icon, kind, onTap);
     // 換到新的一步：手機自動把視線轉過去（玩家不用自己找）
     if (er?.walkUse && this.camera.position.distanceTo(er.spot.clone().setY(1.6)) < 2.3) { er.walkUse = false; this.player.guideT = 0; this.#doErrand(); }
     const key = `${er?.def.id ?? ''}:${svc?.customer.number ?? '-'}:${st ?? (svc ? 'walk' : 'idle')}:${held ?? ''}:${svc?.fake ?? ''}:${svc?.flawState ?? ''}`;
+    const hearing = this.#hearing(dt);
     if (this.introT > 0) this.introT -= dt;
-    else if (key !== this.lastGoalKey) {
+    else if (key !== this.lastGoalKey && !hearing && !(this.away && svc) && !this.eyes.busy && !this.react.greet?.on) { // 正在看人、他話還沒講完：等看完、聽完再帶去下一步
       this.lastGoalKey = key; this.stepIdle = 0;
       // 叫了號、客人還在走過來：手機也把視線轉向他，不要一直盯著叫號鈕
-      if (this.isTouch && tgt && (mark || (svc && !svc.arrived))) p.guide(2.5);
+      if (this.isTouch && tgt && (mark || !svc)) p.guide(2.5);
     }
     this.stepIdle += dt;
     this.#mark(mark, this.s.served < 1 || this.stepIdle > 6);
   }
 
+  // 手機：窗口這位正在講話，鏡頭不要自己轉去看東西（最多等 9 秒，一直講個不停的不等）
+  #hearing(dt = 0) {
+    const c = this.svc?.customer, on = this.isTouch && !!c && this.director.cur?.person === c.person;
+    this.hearT = on ? (this.hearT ?? 0) + dt : 0;
+    if (!on || this.hearT > 9) return false;
+    const p = this.player; if (p.guideT > 0 && p.guideT < 5) { p.guideT = 0; this.lastGoalKey = null; } // 轉到一半他開口了：先停，講完再帶
+    return true;
+  }
+
   // ---------- 外場任務 ----------
   #outside() { return this.player.pos.z < 0.7; }
 
-  // 走路的下一個點：櫃員區和大廳之間要經過右邊的員工通道，大廳裡繞過家具和紅龍（scene/nav.js）
+  // 抓帳：跑掉的珮珮姐、長腳的 1 元一直跟得上；躺在地上的 1 元先讓你聽聲音找一下，找不到再帶路
+  #auditTarget() {
+    const p = this.player, c = this.coin; this.hud.aside(null);
+    if (!c) { p.autoTarget = null; this.want = null; this.#mark(null); this.hud.goal(null); return; }
+    const who = c.follow, at = who ? who.group.position : c.run?.pos ?? c.mesh.position, known = who || c.run || this.auditT < 60, gap = who ? 1.1 : c.run ? 0.5 : 0.9;
+    this.want = who ? 'coworker' : 'coin';
+    p.autoTarget = known ? { pos: this.#routeTo(this.#closeTo(at, gap)), look: who ? this.tmp2.copy(at).setY(1.35) : c.mesh.position } : null;
+    if (this.grab && !(p.guideT > 0)) this.grab = false;
+    if (this.grab && Math.hypot(p.pos.x - at.x, p.pos.z - at.z) < gap + 0.45 && this.#outside() === at.z < 0.7) { this.grab = false; p.guideT = 0; p.playHands('grab'); this.#foundCoin(); return; }
+    this.hud.goal(who ? '快攔住落跑的珮珮姐討回 100 元！' : c.goal ?? (known ? `叮的一聲，好像在${c.spot.where}` : '跟著「叮」聲和閃光，找出 1 元'), who ? '🏃‍♀️' : '👂', 'alert', known ? () => { this.grab = true; p.guide(75); } : null);
+    this.#mark(who ? c.mesh.position : c.run?.mark ?? (known || c.flash > 0 ? c.mesh.position : null)); // 還沒找到：叮的那一下箭頭指一下方向
+  }
+  // 已經在他旁邊了（同一邊、伸手搆得到）就站著，不要往人身上擠
+  #closeTo(at, gap) { const p = this.player.pos; return this.#outside() === at.z < 0.7 && Math.hypot(p.x - at.x, p.z - at.z) < gap ? p : at; }
+
+  // 走路的下一個點：櫃員區和大廳之間要經過 5 號旁邊的員工通道，其他地方繞過家具和紅龍（scene/nav.js）
   #routeTo(dest) { return routeTo(this.branch.colliders, STAFF_PASS, this.player.pos, dest); }
 
   #tickErrand(dt) {
@@ -2039,7 +2081,13 @@ export class Shift {
 
   // 3D 發光圈＋教學手指／畫面外箭頭
   #mark(pos, hand = false) {
-    if (!pos) { this.ring.visible = false; this.hud.pointer(null); this.markScreen = null; return; }
+    if (!pos) { this.ring.visible = false; this.hud.pointer(null); this.markScreen = null; document.getElementById('kCall').classList.remove('next'); return; }
+    const key = document.getElementById('kCall'); key.classList.toggle('next', pos === 'kCall');
+    if (pos === 'kCall') { // 手機叫號按畫面下面那顆：黃圈和手指指著它
+      const r = key.getBoundingClientRect(); this.ring.visible = false;
+      this.markScreen = { x: r.left + r.width / 2, y: r.top + r.height / 2, onScreen: r.width > 0 };
+      this.hud.pointer(this.markScreen, hand && r.width > 0); return;
+    }
     const t = performance.now() / 1000;
     this.ring.visible = true;
     this.ring.position.copy(pos);

@@ -61,7 +61,7 @@
         {"id": "silent_2", "who": "npc", "text": "「她看著我，不說話。我哭了。」", "how": "沒有哭，打字飛快", "mood": "smug", "vol": "normal"}
       ],
       "choices": [
-        {"label": "您沒有哭啊", "who": "you", "say": "您沒有哭啊。……有人按讚嗎？", "how": "觀察她的臉，陳述事實", "tone": "deadpan", "to": "likes2"},
+        {"label": "沒哭，有人按讚嗎", "who": "you", "say": "您沒有哭啊。……有人按讚嗎？", "how": "觀察她的臉，陳述事實", "tone": "deadpan", "to": "likes2"},
         {"label": "您好，請坐", "who": "you", "say": "您好，請坐，要不要喝水？", "how": "重新開始，倒一杯水", "tone": "polite", "to": "likes"}
       ],
       "silence": "viral"
@@ -98,7 +98,7 @@
       ],
       "choices": [
         {"label": "阿姨，請開擴音", "who": "you", "say": "阿姨您好。麻煩您大聲一點。", "how": "對著她手機，非常有禮貌", "tone": "polite", "to": "shame"},
-        {"label": "三個讚，恭喜", "who": "you", "say": "三個讚。恭喜，其中一個是真人。", "how": "拍手，拍三下", "tone": "snarky", "to": "slapd"}
+        {"label": "三個讚，一個真人", "who": "you", "say": "三個讚。恭喜，其中一個是真人。", "how": "拍手，拍三下", "tone": "snarky", "to": "slapd"}
       ],
       "silence": "slapd"
     },

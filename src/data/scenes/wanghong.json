@@ -94,7 +94,7 @@
       ],
       "choices": [
         {"label": "手續費照收喔", "who": "you", "say": "好的，手續費一樣十五塊。", "how": "完全不受影響", "tone": "polite", "to": "deal"},
-        {"label": "八百個都是誰", "who": "you", "say": "八百個，都是真人嗎？", "how": "輕輕地問，她的笑容抖了一下", "tone": "blunt", "to": "live"}
+        {"label": "八百個都真人嗎", "who": "you", "say": "八百個，都是真人嗎？", "how": "輕輕地問，她的笑容抖了一下", "tone": "blunt", "to": "live"}
       ],
       "silence": "edit"
     },

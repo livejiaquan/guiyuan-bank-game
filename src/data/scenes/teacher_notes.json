@@ -58,7 +58,7 @@
       ],
       "choices": [
         {"label": "我不知道", "who": "you", "say": "我不知道。沒有人知道。", "how": "老實講，手心有汗", "tone": "blunt", "to": "know"},
-        {"label": "老師，您要做什麼用", "who": "you", "say": "這筆錢，您打算什麼時候用？", "how": "先反問，照流程來", "tone": "polite", "to": "use"},
+        {"label": "老師，您什麼時候要用", "who": "you", "say": "這筆錢，您打算什麼時候用？", "how": "先反問，照流程來", "tone": "polite", "to": "use"},
         {"label": "當然是最貴的", "who": "you", "say": "最貴的。貴，一定有道理。", "how": "很有自信，完全沒有根據", "tone": "snarky", "to": "dear"}
       ],
       "silence": "mum"
@@ -121,7 +121,7 @@
       ],
       "choices": [
         {"label": "我會幫您收作業", "who": "you", "say": "好的老師。我會幫您收。", "how": "這輩子沒這麼敬業過", "tone": "deadpan", "to": "top2"},
-        {"label": "一百遍太多了吧", "who": "you", "say": "老師，五十遍就好了吧？", "how": "難得替襄理求情", "tone": "warm", "to": "plead"}
+        {"label": "五十遍就好了吧", "who": "you", "say": "老師，五十遍就好了吧？", "how": "難得替襄理求情", "tone": "warm", "to": "plead"}
       ],
       "silence": "top2"
     },

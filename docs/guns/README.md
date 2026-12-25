@@ -5,7 +5,7 @@
 空手、拿東西、拿武器三選一。換手只有 `to()` 一條路；手上的模型、右下角的字、紅鍵的字、左下的按鍵說明、按下去發生什麼，都從同一份 `item`／`weapon` 算出來。
 
 - 拿著槍去拿印章：槍插回腰間（`slung`），東西放下、丟掉、交給客人之後自己拔回來。
-- 抽屜只開關抽屜。打開不會塞槍到手上，要哪一把自己點；關上也不會收走手上的。
+- 抽屜只開關抽屜。打開不會塞槍到手上，要哪一把自己點；關上也不會收走手上的。每一班都要重新打開抽屜，換武器的按鈕和 H 鍵才會出現。
 - 武器不是自己收的（躲、舉手、中槍、被捕、阿嬤沒收、保釋、軋帳）走 `weapons.lose()`／`confiscate()`：有動作、有一句話，寫明在誰那邊、多久回來。
 
 | | 電腦 | 手機 |
@@ -49,6 +49,6 @@
 ## 怎麼驗
 
 ```sh
-node tools/right-hand-test.mjs [網址]    # ONLY=click,keys,lose,phone
+node tools/right-hand-test.mjs [網址]    # ONLY=click,keys,lose,hold,phone
 node tools/restart-test.mjs [網址]       # 連開四班，武器和手都要乾淨
 ```

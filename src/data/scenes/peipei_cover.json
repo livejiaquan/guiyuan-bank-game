@@ -17,7 +17,7 @@
       ],
       "choices": [
         {"label": "上面寫什麼", "who": "you", "say": "襄理，上面寫什麼？", "how": "先看清楚再認罪", "tone": "polite", "to": "read"},
-        {"label": "哪一張？今天有五張", "who": "you", "say": "是今天的哪一張？", "how": "真的有在算", "tone": "deadpan", "to": "which"}
+        {"label": "今天的哪一張", "who": "you", "say": "是今天的哪一張？", "how": "真的有在算", "tone": "deadpan", "to": "which"}
       ],
       "silence": "read"
     },

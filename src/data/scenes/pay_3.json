@@ -72,7 +72,7 @@
       ],
       "choices": [
         {"label": "只有去，沒有來", "who": "you", "say": "目前觀察，只有去，沒有來。", "how": "湊近話筒，用學術口氣", "tone": "snarky", "to": "wave"},
-        {"label": "他在你隔壁", "who": "you", "say": "老闆，海鷗怎麼有叫號聲？", "how": "側耳聽，慢慢轉頭看向大門口", "tone": "snarky", "to": "bluff"}
+        {"label": "海鷗有叫號聲？", "who": "you", "say": "老闆，海鷗怎麼有叫號聲？", "how": "側耳聽，慢慢轉頭看向大門口", "tone": "snarky", "to": "bluff"}
       ],
       "silence": "mum"
     },
