@@ -254,21 +254,25 @@ export function getFaceAtlas() {
   });
 }
 
-export function makeStampMaterial(text, color, seed) {
+// wide：橫的方框章，字比較大（蓋在額頭正中間，遠遠也看得到）
+export function makeStampMaterial(text, color, seed, wide = false) {
   const ctx = canvas2D(192);
   ctx.globalAlpha = 0.83;
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
   for (const [radius, lineWidth] of [[82, 8], [71, 2.5]]) {
     ctx.beginPath();
-    ctx.arc(96, 96, radius, 0, Math.PI * 2);
+    if (wide) ctx.rect(96 - radius - 8, 96 - radius - 6, radius * 2 + 16, radius * 2 + 12);
+    else ctx.arc(96, 96, radius, 0, Math.PI * 2);
     ctx.lineWidth = lineWidth;
     ctx.stroke();
   }
   ctx.font = '900 70px sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, 96, 100, 129);
+  if (wide) { // 貼上去的時候寬是高的兩倍：先畫高，貼好剛好是正的
+    ctx.setTransform(1, 0, 0, 2, 0, -96); ctx.font = '900 74px sans-serif'; ctx.fillText(text, 96, 99, 152); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  } else ctx.fillText(text, 96, 100, 129);
   ctx.globalCompositeOperation = 'destination-out';
   ctx.globalAlpha = 0.55;
   for (let i = 0; i < 260; i++) {

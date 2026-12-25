@@ -4,6 +4,7 @@
 // 台詞全部是已經錄好的，查不到錄音就只做動作。
 import * as THREE from 'three';
 import { SAY, MIC } from './moment-lines.js';
+let micNow = [], micWas = []; // 廣播過哪幾則：這一班、上一班（每一班都是新的物件，記在外面）
 
 const V = (x, z) => new THREE.Vector3(x, 0, z);
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -12,7 +13,7 @@ const BUSY = 4; // 詐騙案、對手戲演完，再等幾秒才輪到奧客翻�
 
 export class Moments {
   constructor(n) { this.n = n; this.r = n.r; this.s = n.s; this.clear(); }
-  clear() { this.t = 0; this.hushT = -9; this.busyT = -9; this.shotT = -99; this.lookCd = {}; this.mics = []; this.rideT = 0; this.reports = 0; this.toured = false; this.tour = null; this.eye = null; this.shown = new Set(); this.stats = {}; }
+  clear() { this.t = 0; this.hushT = -9; this.busyT = -9; this.shotT = -99; this.lookCd = {}; if (micNow.length) micWas = micNow; micNow = this.mics = []; this.rideT = 0; this.reports = 0; this.toured = false; this.tour = null; this.eye = null; this.shown = new Set(); this.stats = {}; }
 
   // ---------- 小工具 ----------
   #key(who, text, voice) { const v = this.s.voice; if (text[0] === '@') { const k = text.slice(1), kv = `${k}_${/^m/.test(voice) ? 'm' : 'f'}`; return v.manifest[k] ? k : v.manifest[kv] ? kv : null; } return v.keyForText(text, { speaker: voice, person: who }); }
@@ -171,7 +172,7 @@ export class Moments {
     const list = MIC.filter((m) => m.when.every((w) => has[w])).map((m) => ({ ...m, last: this.mics.lastIndexOf(m.id) }));
     if (!list.length) return null;
     // 上兩次用過的不挑；其他的越貼近狀況越優先，最近用過的扣分
-    const n = this.mics.length, score = (m) => m.fit - (m.last < 0 ? 0 : Math.max(0, 8 - 2 * (n - m.last))) + Math.random() * 0.5;
+    const n = this.mics.length, score = (m) => m.fit - (m.last < 0 ? 0 : Math.max(0, 8 - 2 * (n - m.last))) - (m.fit < 8 && micWas[n] === m.id ? 20 : 0) + Math.random() * 3; // 上一班這個時候廣播過的，這次換一個
     const fresh = list.filter((m) => m.last < 0 || n - m.last > 2), m = (fresh.length ? fresh : list).sort((x, y) => score(y) - score(x))[0];
     let text = m.text; if (m.id === 'bully') text = `全行廣播：3號櫃檯這位帳戶餘額 ${svc.acct.rawBal.replace('NT$ ', '')} 元的貴賓，說他跟總經理很熟要求免手續費十五元，請總經理下樓認親～`;
     const key = s.voice.keyForText(text, { speaker: m.voice ?? 'announcer' }); if (!key) return null;

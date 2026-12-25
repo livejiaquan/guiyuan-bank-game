@@ -81,6 +81,10 @@ export class Help {
   // 大廳裡可以請過去 2 號的人：第一位留給你
   #queue() { return this.s.crowd.list.filter((c) => c.state === 'waiting' && !c.path.length && c !== this.s.rusher && !c.standing && !c.rage && !c.dead && !c.abOwner && !c.wronged && !c.event?.protected && !c.event?.early && c !== this.d.job?.c).sort((a, b) => a.number - b.number); }
   #done(k, text, who = '珮珮姐') { this.n[k] = (this.n[k] ?? 0) + 1; this.last = k; const e = EVERY[this.P.mood] ?? EVERY.flat; this.next = rnd(...e); this.s.ledger.log(`pp_help_${k}`, text, { who }); return true; }
+  // 鏡頭帶到她：她在幫你，你要看得到（moments.js 的 show，被追、對話中不會硬轉）
+  #see(who = this.P.p, sec = 2.2) { return !!this.r.notice?.more?.show?.(who, sec); }
+  // 做完看你一眼：不講話，抬一下下巴
+  #wink(at) { const P = this.P, p = P.p; this.r.later(at, () => { if (!P.present || P.flinch > 0) return; P.hold = Math.max(P.hold, 2.4); p.lookAt?.(this.s.camera.position); p.setExpression('smug'); p.nudge?.('head', -1.4, 0, 0); this.stats = (this.stats ?? 0) + 1; }); this.r.later(at + 2.2, () => { p.lookAt?.(null); p.setExpression('neutral'); }); }
   #turn(sec = 3) { const P = this.P, p = P.p; p.lookAt?.(this.s.camera.position); P.hold = Math.max(P.hold, sec); this.r.later(sec, () => p.lookAt?.(null)); }
 
   tick(dt) {
@@ -132,7 +136,8 @@ export class Help {
       s.projectiles.throw(makeShrimp(), from, dir, { kind: 'snack', speed: 9, back: true, skip: P.p, aim: to });
       this.r.later(Math.min(0.7, dir.length() / 9), () => { if (c.dead || c.rage !== x || x.mode !== 'war') return; s.audio.play('cracker_crunch', { at: { x: c.pos.x, y: 1.5, z: c.pos.z } }); c.person.hit(dir.setY(0).normalize(), 0.7); c.person.setExpression('shocked'); if (!R.aid?.(c, 3.5)) { R.hit(c); x.daze = 3.5; } });
     });
-    this.r.later(1.6, () => { P.p.lookAt?.(null); P.p.setAction('idle'); });
+    s.hud.toast('珮珮姐把整包蝦餅丟過來，打中他的頭', 'good', 2600);
+    this.r.later(1.6, () => { P.p.setAction('idle'); P.p.setAction('angry_point'); this.r.later(1.6, () => { if (P.p.action === 'angry_point') P.p.setAction('idle'); }); }); this.#wink(1.6); // 指著後面叫你跑，看你一眼
     this.#done('rescue', `${name} 衝進來追你，珮珮姐把整包蝦餅丟到他頭上，叫你先跑`);
   }
 
@@ -152,7 +157,7 @@ export class Help {
   #treat() {
     const s = this.s; if (!this.#can('treat') || this.d.gift || s.gift || this.P.playerAway) return false;
     const k = this.lastTreat === 'water' || (!this.lastTreat && Math.random() < 0.5) ? 'shrimp' : 'water', g = TREAT[k]; this.lastTreat = k;
-    this.#turn(4); this.P.p.setAction('idle'); this.P.p.setAction('stage_give'); if (!this.n.treat) this.#hint(this.#line(HELP[k]), { mood: 'cheerful' });
+    this.#see(undefined, 2.4); this.#turn(4); this.P.p.setAction('idle'); this.P.p.setAction('stage_give'); this.#wink(1.4); if (!this.n.treat) this.#hint(this.#line(HELP[k]), { mood: 'cheerful' });
     this.r.later(0.8, () => { if (s.phase === 'shift' && !this.d.gift && !s.gift) this.d.place(g, '珮珮姐', null, '給的'); this.P.p.setAction('idle'); });
     return this.#done('treat', `珮珮姐${g.gave}`);
   }
@@ -165,9 +170,9 @@ export class Help {
     this.asked = s.bossWalker; if (P.mood !== 'warm' && Math.random() < 0.45) { this.r.later(40, () => { this.asked = null; }); return false; } // 有時候她在滑手機，沒看到
     this.r.later(40, () => { this.asked = null; });
     const [a, b] = this.#line(HELP.boss, 'coworker', 'boss'); if (!a) return false; s.bossState = 'returning'; s.bossWalker.path = []; s.boss.setAction('idle'); P.p.lookAt?.(s.boss.getHeadPosition(new THREE.Vector3())); this.r.later(3, () => P.p.lookAt?.(null));
-    this.#say(a, { mood: 'polite' });
-    this.r.later(2.8, () => { s.boss.setExpression('shocked'); if (b && !s.director.stale(b)) this.r.say(s.boss, '林襄理', b, { tier: 'A', mood: 'scared' }); });
-    this.r.later(4.8, () => this.r.k.bossReturn(0));
+    this.#say(a, { mood: 'polite' }); this.#see(undefined, 2.2);
+    this.r.later(2.8, () => { this.#see(s.boss, 1.8); s.boss.setExpression('shocked'); if (b && !s.director.stale(b)) this.r.say(s.boss, '林襄理', b, { tier: 'A', mood: 'scared' }); });
+    this.r.later(4.8, () => this.r.k.bossReturn(0)); this.#wink(5.2); this.r.later(5.2, () => this.#see(undefined, 1.8));
     return this.#done('boss', `襄理往你這邊走，珮珮姐一句「${a}」把他支開`);
   }
 

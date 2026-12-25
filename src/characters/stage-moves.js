@@ -1,12 +1,13 @@
 // 對手戲的動作：甩鈔票、撕紙、貼、遞、收走、滑倒煞車、九十度鞠躬奉上、抹眼淚、聞禮盒、偷笑……
 // 跟著對手戲延後載入。時間都從動作開始算；手的座標是身體座標（原點在髖，肩膀高 0.51，手最遠 0.53）。
-import { addMotions, easeBetween as ease, hands, mix, restX, restY, supported } from './motion.js';
+import { SHIN, THIGH } from './model.js';
+import { addMotions, easeBetween as ease, hands, mix, restX, restY, supported, wristHeight } from './motion.js';
 
 for (const k of ['film', 'clap', 'cheer']) supported.add('sit_' + k); // 坐著錄影、拍手
 
 const right = (p, x, y, z, k = 1) => { p.rx = mix(restX, x, k); p.ry = mix(restY, y, k); p.rz = mix(0.04, z, k); };
 const left = (p, x, y, z, k = 1) => { p.lx = mix(-restX, x, k); p.ly = mix(restY, y, k); p.lz = mix(0.04, z, k); };
-export const FLING = 0.5, RIP = 0.5, REACH = 0.42, BOW = 0.34;
+export const FLING = 0.5, RIP = 0.5, REACH = 0.42, BOW = 0.34, COIN = 3.0;
 
 addMotions({
   // 舉過頭、整疊甩出去
@@ -33,6 +34,14 @@ addMotions({
   stage_give(p, t) {
     const go = ease(t, 0, 0.36), out = 1 - ease(t, 1.0, 1.45), k = go * out;
     p.lean = 0.16 * k; right(p, 0.09, 0.44, 0.48, k); p.rTurn = 0.7 * k; p.rCurl = 0.45;
+  },
+  // 蹲到底，右手摸著地板；蹲著左右看一眼（1.0～2.5 秒），撿起來（2.9 秒）再站起來
+  stage_coin(p, t, scaleY, look) {
+    const k = ease(t, 0, 0.75) * (1 - ease(t, COIN, COIN + 0.8)), a = 1.9 * k, n = 2.45 * k, grope = ease(t, 0.7, 0.95) * (1 - ease(t, COIN - 0.3, COIN));
+    p.leftLeg = p.rightLeg = -a; p.leftKnee = p.rightKnee = n; p.lift -= THIGH * (1 - Math.cos(a)) + SHIN * (1 - Math.cos(n - a));
+    p.spread = 0.3 * k; p.lean = 0.86 * k; p.turn = k * 1.0 * (ease(t, 0.95, 1.25) * (1 - ease(t, 1.6, 1.8)) - ease(t, 1.7, 1.95) * (1 - ease(t, 2.35, 2.6))); p.nod = k * (0.3 - 0.62 * ease(t, 0.9, 1.2) * (1 - ease(t, 2.4, 2.65)));
+    const z = 0.40 + 0.02 * Math.sin(t * 7) * grope; right(p, 0.10 + 0.03 * Math.cos(t * 7) * grope, wristHeight(p, scaleY, look, 0.07, z), z, k); p.rightPalmX = -(p.lean + look.lean) * k; p.rCurl = 0.3 * k;
+    left(p, -0.22, 0.20, 0.36, k); p.lCurl = 0.5 * k; // 另一隻手撐著膝蓋
   },
   // 兩手往前倒、往外灑
   stage_dump(p, t) {

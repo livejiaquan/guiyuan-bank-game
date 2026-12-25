@@ -161,8 +161,11 @@ function addHair(plain, pivot, look) {
     part.userData.piece = 'under';
     return part;
   };
+  // 珮珮姐的頭髮也掛在自己的骨頭上：額頭被蓋章的時候瀏海往後推（person.js 的 stampFace）
+  const loose = kind === 'coworker' && !hat ? pivot.add(new THREE.Object3D()).children.at(-1) : null;
+  pivot.userData.hair = hat ?? loose;
   // 假髮：整頂頭髮是戴上去的，底下是地中海
-  const mesh = wig ? wear : plain;
+  const mesh = wig ? wear : loose ? (_, ...args) => plain(loose, ...args) : plain;
   if (wig) {
     hat.scale.set(1.05, 1.02, 1.05);
     addFringe(under, pivot, look.hairColor);
@@ -251,6 +254,13 @@ function addGlasses(mesh, pivot, sun, raised, grandma) {
       .rotation.y = -side * 0.25;
   }
   mesh(pivot, 'box', frame, 0, y + 0.007, faceDepth(0, y) + 0.011, 0.023, 0.005, 0.007);
+}
+
+// 推在頭頂的老花眼鏡：不跟身體併在一起，可以拉下來戴好（scene-play/cast.js）。回傳 k：0 在頭上、1 戴好
+export function glassesOn(person) {
+  const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ roughness: 0.4 }), box = new THREE.BoxGeometry(1, 1, 1);
+  addGlasses((to, geo, color, x, y, z, w, h, d) => { const o = new THREE.Mesh(geo === 'box' ? box : geo, m); m.color.set(color); o.position.set(x, y, z); o.scale.set(w, h, d); to.add(o); return o; }, g, false, false, true);
+  person._model.head.add(g); const set = (k) => { g.position.set(0, 0.07 * (1 - k), 0.022 * (1 - k)); g.rotation.x = -0.42 * (1 - k); g.scale.setScalar(1.06); }; set(0); return set;
 }
 
 export function addHead(mesh, pivot, look, atlas, feature) {

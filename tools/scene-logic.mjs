@@ -15,7 +15,7 @@ const { Director } = await import('../src/talk/director.js');
 const V = THREE.Vector3, DT = 0.1, only = process.argv.slice(2), t0 = Date.now();
 
 class Person {
-  constructor(x = 0, z = -1) { this.group = new THREE.Group(); this.group.position.set(x, 0, z); this.group.parent = {}; this.voiceId = 'm'; }
+  constructor(x = 0, z = -1) { this.group = new THREE.Group(); this.group.position.set(x, 0, z); this.group.parent = {}; this.voiceId = 'm'; this._model = { head: new THREE.Group() }; }
   getHeadPosition(t = new V()) { return t.copy(this.group.position).setY(1.55); }
   getHandPosition(t) { return t.copy(this.group.position).setY(1.1); }
   hit() {} setAction(a) { this.action = a; } setExpression() {} lookAt() {} speak() {} hush() {} setMouth() {}
@@ -31,7 +31,7 @@ function world(flags = []) {
     afterScene(id, log = '') { const j = sceneJob(id, log); if (!j?.biz || !j.steps?.length || !j.acct?.balance) throw new Error(`${id} 演完沒有接到要辦的業務`); this.job = j; }, // 演完人還在窗口：換成他剛剛講的那件事
     ledger: { rows: [], log(k, t, d) { this.rows.push([k, t, d]); }, on() {} }, boss: new Person(-7, 3), coworker: new Person(-3, 1.15), guard: new Person(3, -4), bossState: 'office', scenes: { done: {}, flags: new Set(flags), later: [] },
     branch: { anchors: { custSpot: new V(0, 0, -1.05), entrance: new V(0, 0, -13), bossDoor: new V(-5, 0, 1.6), pantry: { spot: new V(0.1, 0, 3.3) } } },
-    deck: { events: ['grandma', 'auntie', 'uncle', 'office', 'rich', 'accountant', 'rusher', 'student', 'delivery'].map((arch) => ({ arch, cat: '' })) },
+    afterTimers: [], deck: { events: ['grandma', 'auntie', 'uncle', 'office', 'rich', 'accountant', 'rusher', 'student', 'delivery'].map((arch) => ({ arch, cat: '' })) },
     react: { presses: [], rage: { war: (c) => { s.war = c; }, promise() {} }, mayhem: { weapons: { cur: null }, bodies: { busy: () => false }, catches: { acts: [] } } }, voiceSaid: said, svc: null,
   };
   const go = (c, pts, cb) => { c.path = pts; c.t = 1.5; c.cb = cb; c.end = pts.at(-1); };

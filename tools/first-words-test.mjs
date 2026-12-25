@@ -31,7 +31,7 @@ await page.evaluate(() => {
       else if (by === 'face') R.hitCustomer(c, { atWindow: true, kind: 'reject_stamp', stampFace: true });
       else if (by === 'mic') R.roast(c);
       else if (by === 'idle') { for (const x of [0.7, 0.5, 0.3, 0.1, 0]) { svc.patience = x; await T.go(x ? 3 : 0.2); } }
-      else { const k = G.list.findIndex((l) => (by === 'cold' ? !l[1] : true) && G.list.indexOf(l) === G.list.length - (by === 'cold' ? 1 : nice ? 1 : 2)); T.mine = G.list[k][1]; G.pick(k); }
+      else { const k = G.list.findIndex((l) => (by === 'cold' ? !l[1] : true) && G.list.indexOf(l) === G.list.length - (by === 'cold' ? 1 : nice ? 1 : 2)); T.mine = G.list[k][1]; if (by === 'rude' && /哪位/.test(T.mine)) { s.voice.play = play; return { again: true }; } G.pick(k); } // 「請問您是哪位」很客氣，不算兇，重抽
       await T.go(16, two); s.voice.play = play; const L = said.filter((x) => x.on);
       return { who: `${nice ? '普通' : '奧客'}${girl ? '女' : '男'}`, voice: c.voice, mine: /rude/.test(by) ? T.mine : null, huffed: c.huffed ?? null, first: L[0] ?? null, second: L[1]?.text ?? null, flow: said.find((x) => x.flow)?.text ?? null };
     },

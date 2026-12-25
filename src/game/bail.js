@@ -12,7 +12,7 @@ import { guessSeconds } from '../audio/voice.js';
 import '../scene-play/scene.css';
 import { BAIL_LINES as L } from './bail-lines.js';
 
-const JUMP = 20, KEEP = 25, CLOSE = 15 * 60 + 30; // 回來時鐘往後跳幾分鐘；至少留幾分鐘給你玩（留不到就直接接打烊）
+const JUMP = 20, KEEP = 10, CLOSE = 15 * 60 + 30; // 回來時鐘往後跳幾分鐘；至少留幾分鐘給你玩（留不到就直接接打烊）
 const LOCK = 60, CALM = 45; // 防身用品被收走幾秒；回來後幾秒內員警不會為了舊事上門
 const TIRED = 90; // 剛幫你做完筆錄，派出所人手調不過來：再有人報案，多幾秒才到
 const POSE = { acted: true }; // 講話時身體照我們排的動作演，不要換成一般的說話手勢
@@ -121,8 +121,8 @@ export class Bail {
   // 接手：從這一刻起分行停住
   start(u, rival) {
     const s = this.s, P = s.player, o = s.director.cur; if (o && o.role !== 'police') s.director.cutOff(o); // 大廳的閒聊不帶進警車
-    s.bail = this; this.u = u; this.copName = s.police.nameOf(u.p) ?? '員警'; this.rival = rival; this.m0 = s.minutes; this.late = s.phase !== 'shift' || s.minutes > CLOSE - KEEP - 5;
-    this.m1 = this.late ? Math.max(s.minutes, CLOSE) : Math.min(s.minutes + JUMP, CLOSE - KEEP); this.hurt = null;
+    s.bail = this; this.u = u; this.copName = s.police.nameOf(u.p) ?? '員警'; this.rival = rival; this.m0 = s.minutes; this.late = s.phase !== 'shift' || s.minutes > CLOSE - KEEP;
+    this.m1 = this.late ? Math.max(s.minutes, CLOSE) : Math.max(s.minutes, Math.min(s.minutes + JUMP, CLOSE - KEEP)); this.hurt = null;
     P.enabled = true; P.pace = 0; // 開著才按得到暫停和選項；位置和鏡頭每格都由這裡決定
     s.director.q = []; s.timeScale = 1; s.slowmo = 0; s.audio.setScene?.(0.35, 1);
     this.veil = document.createElement('div'); this.veil.style.cssText = 'position:absolute;inset:0;background:#000;pointer-events:none'; document.getElementById('hud').prepend(this.veil);
@@ -193,7 +193,7 @@ export class Bail {
     // 員警全部撤走，只留下問你話的這一位
     pol.takeOver(); pol.stage.reset(); pol.officers = pol.officers.filter((o) => o !== this.u.p); for (const o of [...pol.officers]) pol.removeOfficer(o);
     c.reset(); c.jailed = { cues: new Set(['c1', 'c2']), stage: 'escort' }; document.body.classList.add('cuffed');
-    Object.assign(pol, { job: null, present: false, holding: false, level: 1, strikesSeen: pol.strikes, lastVisitMin: this.m1, calls: [], hits: 0, patrols: pol.patrols.filter((x) => x > this.m1 + 5) });
+    Object.assign(pol, { vowed: false, idTaken: true, job: null, present: false, holding: false, level: 1, strikesSeen: pol.strikes, lastVisitMin: this.m1, calls: [], hits: 0, patrols: pol.patrols.filter((x) => x > this.m1 + 5) });
     // 大廳：等號的坐回位子，其他人散了，再補到有生意的樣子
     for (const x of [...C.list]) {
       const stay = x.state === 'waiting' && !x.dead && !x.abOwner && !x.kin && x !== s.rusher && x !== this.hurt && !x.flattened && x.seat && C.waiting.length < 11;

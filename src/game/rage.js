@@ -10,6 +10,7 @@
 import { Habits } from './habits.js';
 import * as THREE from 'three';
 import { huff } from './first-words.js';
+import { feel } from './mood.js';
 import { Acts, beside, INSIDE, way } from './rage-acts.js';
 import { RAGE, STAFF_SAY } from './rage-lines.js';
 import { TalkDown } from './talkdown.js';
@@ -70,7 +71,7 @@ export class Rage {
     const type = this.only ?? draw(BY_ARCH[c.event.arch] ?? BY_ARCH.uncle);
     const r = c.rage = { c, p: c.person, type, lvl: 0, did: 0, next: 1.2, t: 0, warT: 0, hits: 0, downs: 0, landed: 0, acts: new Acts(this.s), mode: 'stew', limit: rnd(...FED_UP) };
     { const [a, b] = ODDS[type], x = Math.random(); r.cap = this.only || lvl > 2 || x < a ? 'war' : x < a + b ? 'out' : 'bluff'; }
-    this.list.push(r); this.#to(r, lvl);
+    this.list.push(r); feel(this.s, c.person, 'rage'); this.#to(r, lvl);
     return r;
   }
   #to(r, lvl) {
@@ -554,7 +555,7 @@ export class Rage {
   }
   #calm(r, how) {
     const { c, p } = r, s = this.s, name = this.#name(c), svc = s.svc?.customer === c ? s.svc : null, came = how === 'boss' && this.#boss('客人說要衝進櫃檯', pick(['不好意思不好意思，我來處理……', '不好意思，我會好好講他……']));
-    this.stats.calm = (this.stats.calm ?? 0) + 1; c.calmed = true; p.setAction('arms_crossed'); p.setExpression('bored');
+    this.stats.calm = (this.stats.calm ?? 0) + 1; c.calmed = true; feel(s, p, came ? 'boss' : 'sorry'); p.setAction('arms_crossed'); p.setExpression('bored');
     s.ledger.log('calm_down', came ? `${name} 本來要衝進櫃檯，你請襄理出來，他就消氣了` : `${name} 本來要衝進櫃檯，被你好好講到坐回去`, { who: name, help: `把要衝進櫃檯的 ${name} 勸下來` });
     this.r.later(came ? 3.2 : 0.4, () => { if (!c.dead && s.crowd.list.includes(c)) this.r.say(p, name, pick(SOFTEN[svc ? 'win' : 'off']), { speaker: c.voice, tier: 'A', force: true, cut: true }); }); // 你講完他一定要回一句，叫號廣播讓開
     if (svc) { svc.patience = Math.max(svc.patience, 0.75); svc.warned = 0; return this.#drop(r, 'calm'); }

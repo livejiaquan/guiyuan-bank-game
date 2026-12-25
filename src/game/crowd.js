@@ -7,6 +7,8 @@ import { LOBBY, WINDOWS_X, STAFF_PASS } from '../scene/branch.js';
 import { walkStep, startWalk, turn } from './walk.js';
 import { COUNTER_TOP } from '../scene/branch.js';
 import { wayAround } from '../scene/nav.js';
+import { heartOf, tune } from './mood.js';
+import { openingLineFor } from './events.js';
 
 let seedCounter = 1000;
 if (LOW) setAtlasScale(0.75); // 省電模式：人物貼圖 2048 → 1536，顯示記憶體少一半
@@ -32,13 +34,14 @@ const ease = (v) => v * v * (3 - 2 * v);
 
 export class Customer {
   constructor(event, number, colliders) {
-    this.event = event;
+    this.event = event = tune(event, openingLineFor(event)); // 臉色跟他要講的第一句是同一種心情
     this.number = number;
     this.colliders = colliders;
     const female = event?.look?.female ?? (/阿嬤|阿姨|老闆娘|媽媽|會計姐|護理師/.test(event?.who ?? '') || (!/大叔|阿伯|大哥|大戶|老闆|業務/.test(event?.who ?? '') && Math.random() < 0.45));
     this.voice = event?.arch === 'grandma' ? 'grandma' : female ? 'f' : 'm';
     this.person = prepPerson(createPerson(this.born = { seed: event?.seed ?? seedCounter++, role: 'customer', archetype: event?.arch ?? 'uncle', who: event?.who, look: { ...event?.look, female, ...(event?.protected && { wig: false }) } }));
     this.person.voiceId = this.voice; // 直接給文字的台詞用這個人的聲音（audio/voice-id.js）
+    this.person.heart = heartOf(this); // 他現在的心情（mood.js）
     this.state = 'outside';
     this.path = [];
     this.speed = (1.25 + Math.random() * 0.35) * (PACE[this.person.gait] ?? 1);

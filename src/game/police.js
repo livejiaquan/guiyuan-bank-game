@@ -55,6 +55,7 @@ export class Police {
     this.#removeAll();
     this.stage.reset();
     this.bell?.stop?.(0.1); this.bell = null;
+    this.met = 0; this.vowed = false; this.idTaken = false; this.rights = 0; // 今天為了你來過幾趟、有沒有說過「再有下一次就請你回所裡」、抄過資料沒
     this.level = 0; this.lastVisitMin = -99; // 0 沒事、1 口頭勸導過、2 抄過資料、3 帶回派出所
     this.struck = false; // 今天有沒有對人動手（見 PROPERTY_MAX_LEVEL）
     this.job = null; this.calls = [];
@@ -73,8 +74,15 @@ export class Police {
 
   // ---------- 小工具 ----------
   #head(p) { return p.getHeadPosition(new THREE.Vector3()); }
-  #say(person, name, text, interrupt = true, flow) { return this.s.voice.say({ name, text, person, interrupt, flow }); } // flow：這句一定要講到
+  #say(person, name, text, interrupt = true, flow) { if (!text) return void (person && act(person, 'angry_point', 'hands_hips')); return this.s.voice.say({ name, text, person, interrupt, flow }); } // flow：這句一定要講到
   #osay(i, text) { const o = this.officers[i]; if (o) { act(o, 'talk', 'idle'); this.#say(o, NAMES[i], text); } }
+  // ---------- 記性 ----------
+  // 同一班講過的話不講第二次：挑第一句還沒講過的；都講過了回空字串，#say 收到空的就只指著你、手叉腰
+  fresh(...list) { const h = this.s.director.heard; return list.find((t) => !h.has(t)) ?? ''; }
+  get armed() { return !!this.r.mayhem.weapons?.cur; }
+  // 派出所已經知道了（人在現場、在路上、有人正在打）：誰都不用再打一次
+  get coming() { return this.present || this.chasing || !!this.wantChase || /report|alarm|inspect|chase/.test(this.job?.type ?? ''); }
+  get aware() { return this.coming || this.calls.some((c) => c.type === 'report' && c.at - this.s.minutes < 6) || !!this.r.mayhem.weapons?.after?.expecting; }
   #guardSay(text) { this.#say(this.s.guard, '警衛阿龍', text, false); }
   #nearDoor() {
     const near = (p) => Math.abs(p.z + 14) < 2.4 && Math.abs(p.x) < 2.8;
@@ -93,7 +101,7 @@ export class Police {
   // 有客人正在櫃檯裡動手（rage.js）：最近的員警先把他喝退
   shoo(c) {
     const o = [...this.officers].sort((a, b) => a.group.position.distanceTo(c.pos) - b.group.position.distanceTo(c.pos))[0]; if (!o || !this.chase) return;
-    this.#say(o, this.nameOf(o) ?? '員警', pick(this.chase.asideLines));
+    this.#say(o, this.nameOf(o) ?? '員警', this.fresh(...this.chase.asideLines));
     this.ledger.log('police_aside', `員警叫${this.r.nameOf(c)}放手、退後`, { who: this.r.nameOf(c) });
   }
   takeOver() { this.#cancelJob(); this.#unfreeze(); this.bell?.stop?.(0.2); this.bell = null; this.holdSvc = null; this.calls = []; }
@@ -137,7 +145,8 @@ export class Police {
   }
 
   // 走出去，出門就移除
-  #leave() {
+  #leave(n = 0) {
+    if (this.armed && this.present && this.s.phase === 'shift' && !this.s.sceneplay?.on && n < 4) return void this.stage.later(0.8, () => this.#leave(n + 1)); // 你手上還拿著武器：不走，notice.js 會叫你放下
     if (this.job) this.job.leaving = true;
     const list = [...this.officers];
     if (!list.length) { this.job = null; this.present = false; return; }
@@ -214,14 +223,15 @@ export class Police {
       () => {
         if (!guardFree()) return;
         faceTo(o, g.group.position); act(o, 'salute', 'wave');
-        this.#say(o, NAMES[0], '學長，巡簽。今天有沒有什麼狀況？');
+        job.hi = this.fresh('學長，巡簽。今天有沒有什麼狀況？'); if (job.hi) this.#say(o, NAMES[0], job.hi); // 第二趟：敬個禮就好
+        if (this.met) this.stage.later(1.6, () => this.stage.watch(o, 5)); // 今天為了你來過：先看你一眼
       },
       3.4,
       () => {
         if (!guardFree()) return;
         const rough = this.ledger.count('throw_hit') + this.ledger.count('hurt') > 0;
         act(g, 'salute', 'wave');
-        this.#guardSay(rough ? '還好啦……就 3 號櫃檯那個，你等一下自己看。' : '都正常，辛苦了。');
+        if (job.hi) this.#guardSay(rough ? '還好啦……就 3 號櫃檯那個，你等一下自己看。' : '都正常，辛苦了。');
       },
       3.0,
       () => { g.setAction('arms_crossed'); },
@@ -247,7 +257,7 @@ export class Police {
       (next) => { let n = rnd(24, 32); const look = () => ((n -= 1) <= 0 || s.pace?.near ? next() : this.stage.later(1, look)); look(); }, // 重點守望：站著看幾分鐘（遊戲時間約 4 分鐘）；有大事要來就先走
       () => {
         if (guardFree()) { faceTo(o, g.group.position); act(o, 'salute', 'wave'); act(g, 'salute', 'wave'); }
-        this.#say(o, NAMES[0], '學長我先走，有事對講機叫。', false);
+        { const t = this.fresh('學長我先走，有事對講機叫。'); if (t) this.#say(o, NAMES[0], t, false); }
       },
       2.6,
       () => { g.setAction('arms_crossed'); this.#leave(); },
@@ -325,7 +335,7 @@ export class Police {
     if (this.s.minutes - this.lastVisitMin < VISIT_GAP_MIN) { // 才剛處理過你：人還在場就再喊一聲，不會連續升級
       this.lastEsc = this.time;
       this.stage.watch(o, 5);
-      this.#say(o, NAMES[0], pick(['我還站在這裡喔。', '剛剛才講過，東西放下。', '你是聽不懂是不是？']), false);
+      this.#say(o, NAMES[0], this.fresh('我還站在這裡喔。', '剛剛才講過，東西放下。', '你是聽不懂是不是？'), false);
       return;
     }
     this.lastEsc = this.time;
@@ -334,7 +344,7 @@ export class Police {
     this.#unfreeze();
     const job = this.job = { type: 'report', call: { onSite: true, jump: fragile ? 1 : 0, who, text: text || (report ? '有人當場跟員警說你丟人' : `員警當場看到你${fragile ? '欺負客人' : '拿東西丟人'}`) } };
     this.stage.watch(o, 6);
-    this.#say(o, NAMES[0], report ? '怎麼了？誰丟誰？' : pick(['欸欸欸！我人站在這裡你還丟？', '喂！3 號那個，你在幹嘛？']));
+    this.#say(o, NAMES[0], report ? this.fresh('怎麼了？誰丟誰？', '你是聽不懂是不是？') : this.fresh('欸欸欸！我人站在這裡你還丟？', '喂！3 號那個，你在幹嘛？', '你是聽不懂是不是？'));
     job.seq = this.stage.seq([
       1.2,
       (next) => this.#walkIn(AT_COUNTER, { speed: 2.6 }, next),
@@ -361,7 +371,7 @@ export class Police {
     if (this.holding) return;
     if ((this.hits >= 2 || this.level >= 1) && this.pursue(2, `拿東西丟${NAMES[i]}`)) return; // 丟警察第二次，或已經被處理過：直接上來抓
     if (this.s.minutes - this.lastVisitMin < VISIT_GAP_MIN) { // 這一趟已經處理過你：一趟只升一級，這筆記著，下一趟再算
-      if (this.time - this.lastEsc >= 9) { this.lastEsc = this.time; this.stage.watch(person, 8); this.#say(person, NAMES[i], '……你剛剛，是丟我嗎？', false); }
+      if (this.time - this.lastEsc >= 9) { this.lastEsc = this.time; this.stage.watch(person, 8); this.#say(person, NAMES[i], this.fresh('……你剛剛，是丟我嗎？', '欸欸欸！我人站在這裡你還丟？', '你是聽不懂是不是？'), false); }
       if (this.s.phase === 'shift' && !this.calls.some((c) => c.type === 'report')) this.calls.push({ type: 'report', at: this.lastVisitMin + VISIT_GAP_MIN, reason: 'report', who: NAMES[i], text: `拿東西丟${NAMES[i]}`, jump: 1, assault: true });
       return;
     }
@@ -372,7 +382,7 @@ export class Police {
     this.stage.watch(person, 8);
     job.seq = this.stage.seq([
       0.6,
-      () => this.#say(person, NAMES[i], '……你剛剛，是丟我嗎？'),
+      () => this.#say(person, NAMES[i], this.fresh('……你剛剛，是丟我嗎？', '欸欸欸！我人站在這裡你還丟？')),
       2.8,
       (next) => this.#walkIn(AT_COUNTER, { speed: 2.4 }, next),
       () => this.#ladder(job.call),
@@ -393,8 +403,10 @@ export class Police {
       seq: (steps) => { job.seq?.cancel(); return (job.seq = this.stage.seq(steps)); },
       leave: () => this.#leave(),
       arrest: (text) => this.pursue(3, text),
+      known: this.met > 0, // 今天見過你了
+      again: (text) => { job.type = 'report'; this.#walkIn(AT_COUNTER, { speed: 2.6 }, () => this.#ladder({ text, shots: true })); }, // 不再巡一圈：直接走到你面前
     };
-    const go = () => { if (this.job !== job) return; this.visits++; this.lastVisitMin = s.minutes; for (const o of this.officers) { faceTo(o, s.camera.position); this.stage.watch(o, 12); } run(kit); };
+    const go = () => { if (this.job !== job) return; if (kit.known) return run(kit); this.met++; this.level = Math.max(this.level, 1); this.visits++; this.lastVisitMin = s.minutes; for (const o of this.officers) { faceTo(o, s.camera.position); this.stage.watch(o, 12); } run(kit); };
     if (this.officers.length) { this.#walkIn(spots, { speed: 2.4 }, go); return true; }
     s.audio.play('police_siren_far', { at: { x: 4, y: 2, z: -22 } });
     job.seq = this.stage.seq([
@@ -419,34 +431,48 @@ export class Police {
     this.lastEsc = this.time;
     // 一次只升一級：再誇張也要第三次到場才帶走，不然亂玩兩三分鐘就結束了。沒對人動手的話停在抄資料
     // 「襄理今天請假」是給人純惡搞的：就算對人動手，也停在抄資料，一定玩得到打烊
-    if (this.struck && this.level >= PROPERTY_MAX_LEVEL && this.pursue(2, call.text)) return;
+    const guns = this.r.mayhem.weapons?.after.count.shots ?? 0, shots = call.shots || guns > (this.shotsTold ?? 0); this.shotsTold = guns; // 這一趟之前你開過槍：講的是槍，不是「東西不能丟」
+    if ((this.struck && this.level >= PROPERTY_MAX_LEVEL || this.vowed && (shots || this.struck)) && this.pursue(2, call.text)) return; // 說過「再有下一次」：說到做到
     this.strikesSeen = this.strikes;
     this.level = Math.min(PROPERTY_MAX_LEVEL, this.level + 1);
     this.lastVisitMin = s.minutes;
     const lv = this.level;
     this.visits++;
     for (const o of this.officers) { faceTo(o, s.camera.position); this.stage.watch(o, 30); }
-    const guns = this.r.mayhem.weapons?.after.count.shots ?? 0, shots = guns > (this.shotsTold ?? 0); this.shotsTold = guns; // 這一趟之前你開過槍：講的是槍，不是「東西不能丟」
+    const known = this.met++ > 0, vow = () => { if (this.struck || shots) this.vowed = true; this.#osay(0, this.struck || shots ? this.fresh('我講白一點。再有下一次，就是請你回所裡說明了。', '下次不要再讓我看到。') : this.fresh('下次不要再讓我看到。')); }; // 只砸東西的不會被帶走：不講做不到的話
     const why = call.text || (shots ? '有人報案說銀行裡有槍聲' : '有民眾報案說行員拿東西丟人');
     this.ledger.log('police_visit', `派出所員警到櫃檯前：${why}`, { who: call.who ?? '', level: lv });
-    const open = call.assault ? '丟警察，這個叫妨害公務，你知道嗎？'
-      : call.onSite ? '我在旁邊看得很清楚。'
+    const open = call.assault ? this.fresh('丟警察，這個叫妨害公務，你知道嗎？', '你是聽不懂是不是？')
+      : call.bell ? '' : call.onSite ? this.fresh('我在旁邊看得很清楚。', '又是你。', '你是聽不懂是不是？')
+      : known ? this.fresh('派出所。又是 3 號櫃檯。', '又是你。', '你是聽不懂是不是？')
         : call.jump ? `你好，派出所。有人報案，說這邊的行員對客人動手，${call.elder ? '客人年紀還不小' : '人都被弄哭了'}。`
           : shots ? '派出所。有人報案，說這裡有槍聲。'
-            : lv === 1 ? '你好，派出所。有民眾報案，說這邊有行員拿東西丟人。3 號櫃檯，是你嗎？' : '派出所。又是 3 號櫃檯。';
+            : lv === 1 ? '你好，派出所。有民眾報案，說這邊有行員拿東西丟人。3 號櫃檯，是你嗎？' : this.fresh('派出所。又是 3 號櫃檯。', '又是你。');
     if (lv === 1) {
       job.seq = this.stage.seq([
         () => this.#osay(0, open),
         2.2,
-        () => this.#osay(0, '手先放桌上，我看得到的地方。'),
+        () => this.#osay(0, this.fresh('手先放桌上，我看得到的地方。')),
         3.0,
         () => this.r.bossComes('警察來了', '警察先生不好意思，是我們管教不周，內部一定檢討……', null),
-        () => { act(a, 'point_down', 'talk'); if (shots) this.#say(a, NAMES[0], '我講白一點。再有下一次，就是請你回所裡說明了。'); else this.#say(a, NAMES[0], '這次先口頭勸導。客人再怎麼樣，東西不能丟，好不好？'); },
+        () => { act(a, 'point_down', 'talk'); if (shots) vow(); else this.#say(a, NAMES[0], '這次先口頭勸導。客人再怎麼樣，東西不能丟，好不好？'); },
         () => this.ledger.log('police_warn', shots ? '員警口頭勸導：營業大廳不可以有槍聲' : '員警口頭勸導：客人再怎麼樣，東西不能丟'), // 襄理已經出來鞠躬了，這一筆不再另外算
         4.8,
         () => this.#leave(),
       ]);
+    } else if (this.idTaken) { // 資料早就抄過了：看著你、嘆氣，一句話就走
+      job.seq = this.stage.seq([
+        () => { act(a, 'angry_point', 'hands_hips'); if (b) act(b, 'sigh', 'arms_crossed'); this.#say(a, NAMES[0], open); },
+        3.2,
+        () => act(a, 'sigh', 'hands_hips'),
+        1.8,
+        () => { act(a, 'point_down', 'hands_hips'); vow(); },
+        () => this.ledger.log('police_warn', '員警第三次為了 3 號櫃檯跑一趟，看著你搖頭'),
+        4.4,
+        () => this.#leave(),
+      ]);
     } else if (lv === 2) {
+      this.idTaken = true;
       job.seq = this.stage.seq([
         () => this.#osay(0, open),
         4.2,
@@ -459,7 +485,7 @@ export class Police {
         () => this.ledger.log('police_id', '員警抄了你的資料，說再一次就請你回派出所', { boss: 2 }),
         4.8,
         () => this.r.bossComes('警察第二次來', '是、是，我們一定處理，一定處理……', '（小聲）你到底想怎樣？'),
-        () => this.#osay(0, '我講白一點。再有下一次，就是請你回所裡說明了。'),
+        vow,
         4.6,
         () => this.#leave(),
       ]);
@@ -495,10 +521,10 @@ export class Police {
         const [a, b] = this.officers;
         faceTo(a, s.camera.position); act(a, 'angry_point', 'angry_point');
         if (b) { b.group.rotation.y = Math.PI; act(b, 'hands_hips', 'arms_crossed'); }
-        this.#say(a, NAMES[0], '警察！通通不要動！');
+        if (n === 1) this.#say(a, NAMES[0], this.fresh('警察！通通不要動！', '警察！通通趴下！')); // 第二次按：衝進來一看又是你，不喊了
       },
-      2.8,
-      () => { const b = this.officers[1] ?? this.officers[0]; this.#say(b, NAMES[this.officers.indexOf(b)], '……搶匪呢？'); },
+      n === 1 ? 2.8 : 1.4,
+      () => { if (n > 1) { for (const o of this.officers) act(o, 'sigh', 'hands_hips'); return; } const b = this.officers[1] ?? this.officers[0]; this.#say(b, NAMES[this.officers.indexOf(b)], '……搶匪呢？'); },
       2.6,
       () => {
         this.bell?.stop?.(0.4); this.bell = null;
@@ -510,7 +536,7 @@ export class Police {
       (next) => {
         const a = this.officers[0];
         if (n === 1 || (n === 2 && s.bossAway)) { // 襄理請假：第二次沒有人可以簽報告，員警照第一次那樣唸
-          this.#osay(0, '誤觸我們也是要到場確認。那顆不是叫號鈕，下次看清楚。');
+          this.#osay(0, this.fresh('誤觸我們也是要到場確認。那顆不是叫號鈕，下次看清楚。', '下次不要再讓我看到。'));
           this.stage.later(4.8, next);
         } else if (n === 2) {
           act(a, 'write', 'idle'); s.audio.play('pen_scribble', { at: this.#head(a) });
@@ -519,8 +545,8 @@ export class Police {
           this.stage.later(5.4, next);
         } else {
           this.#unfreeze();
-          this.#osay(0, '一個下午按三次，這個我沒辦法當誤觸。');
-          this.stage.later(4.0, () => { this.job = { type: 'report', call: {} }; this.#ladder({ onSite: true, text: '一個下午按了三次警民連線' }); });
+          this.#osay(0, this.fresh('一個下午按三次，這個我沒辦法當誤觸。', '你是聽不懂是不是？'));
+          this.stage.later(4.0, () => { this.job = { type: 'report', call: {} }; this.level = Math.max(this.level, 1); this.#ladder({ bell: true, text: '一個下午按了三次警民連線' }); }); // 講的是警鈴：直接抄資料，不講「東西不能丟」
         }
       },
       () => {
@@ -552,17 +578,17 @@ export class Police {
         const [a, b] = this.officers; this.bell?.stop?.(0.4); this.bell = null;
         for (const o of this.officers) { if (still()) faceTo(o, c.pos); else faceTo(o, s.camera.position); }
         act(a, 'angry_point', 'angry_point'); if (b) act(b, 'hands_hips', 'arms_crossed');
-        this.#say(a, NAMES[0], '警察！通通不要動！');
+        this.#say(a, NAMES[0], this.fresh('警察！通通不要動！', '警察！通通趴下！', '手舉起來！讓我看到你的手！'));
       },
       2.6,
       (next) => {
         if (!still()) { // 他先跑了
-          const b = this.officers[1] ?? this.officers[0]; act(b, 'peek', 'arms_crossed'); this.#say(b, NAMES[this.officers.indexOf(b)], '人咧？剛剛還在這裡。');
+          const b = this.officers[1] ?? this.officers[0]; act(b, 'peek', 'arms_crossed'); this.#say(b, NAMES[this.officers.indexOf(b)], this.fresh('人咧？剛剛還在這裡。', '分開找。'));
           this.ledger.log('police_visit', `${inside ? '有人闖進櫃檯，' : ''}員警趕到的時候 ${name} 已經跑了`, { who: name, good: true });
           return this.stage.later(3, next);
         }
         const a = this.officers[0]; faceTo(a, c.pos); act(a, 'angry_point', 'hands_hips');
-        this.#say(a, NAMES[0], c.pos.z > 0 ? '好了，出來吧。不要再鬧了。' : '好，那跟我們回去講清楚。');
+        this.#say(a, NAMES[0], c.pos.z > 0 ? this.fresh('好了，出來吧。不要再鬧了。', '沒你的事，手放開！', '走，看前面。') : this.fresh('好，那跟我們回去講清楚。', '走，看前面。'));
         if ((c.hits ?? 0) > 0 && !c.rage.self) this.stage.later(2.6, () => { if (still()) { act(c.person, 'angry_point', 'arms_crossed'); this.#say(c.person, name, '是他先拿東西丟我的！你問他！'); } }); // 是你先惹他的，他會講；但闖進來的還是他
         this.stage.later((c.hits ?? 0) > 0 && !c.rage.self ? 6 : 3.4, () => {
           if (still()) { G.take(c); this.ledger.log('police_visit', `${name} 闖進櫃檯，被員警帶了出去`, { who: name, good: true }); }
@@ -570,7 +596,7 @@ export class Police {
           this.stage.later(2.2, next);
         });
       },
-      () => { const a = this.officers[0]; if (!a) return; faceTo(a, s.camera.position); this.#osay(0, '好，沒事就好。有狀況再打來。'); this.#unfreeze(); },
+      () => { const a = this.officers[0]; if (!a) return; faceTo(a, s.camera.position); this.#osay(0, this.armed ? '' : this.fresh('好，沒事就好。有狀況再打來。', '辛苦了。以後有這種的，一樣打給我們。')); this.#unfreeze(); }, // 你手上還拿著武器：不可能沒事，指著你
       3.4,
       () => {
         s.witness('police', s.player.pos, { loud: true });
@@ -658,7 +684,7 @@ export class Police {
     const gone = () => {
       if (this.#stillHere(svc)) return false;
       job.seq?.cancel(); this.holdSvc = null;
-      this.#say(o, NAMES[0], '客人已經離開了？好，沒事就好。有狀況再打。', false);
+      this.#say(o, NAMES[0], this.armed ? '' : this.fresh('客人已經離開了？好，沒事就好。有狀況再打。', '人走了？好，那我巡一下就離開。'), false);
       this.ledger.log('police_visit', '員警到場時客人已經離開');
       this.stage.later(3, () => this.#leave());
       return true;
@@ -721,7 +747,7 @@ export class Police {
     const gone = () => {
       if (this.#stillHere(svc)) return false;
       job.seq?.cancel(); this.holdSvc = null;
-      this.#say(o, NAMES[0], '人走了？好，那我巡一下就離開。', false);
+      this.#say(o, NAMES[0], this.armed ? '' : this.fresh('人走了？好，那我巡一下就離開。', '客人已經離開了？好，沒事就好。有狀況再打。'), false);
       this.ledger.log('police_visit', '員警到場時鬧事的客人已經走了');
       this.stage.later(3, () => this.#leave());
       return true;
@@ -732,12 +758,12 @@ export class Police {
         if (gone()) return;
         this.visits++;
         faceTo(o, c.pos);
-        this.#osay(0, c.voice === 'm' ? '先生，這裡是公共場所，後面還有人在等。有話好好講。' : '小姐，這裡是公共場所，後面還有人在等。有話好好講。');
+        this.#osay(0, this.fresh(c.voice === 'm' ? '先生，這裡是公共場所，後面還有人在等。有話好好講。' : '小姐，這裡是公共場所，後面還有人在等。有話好好講。', '我還站在這裡喔。'));
       },
       4.2,
       () => { if (gone()) return; act(p, 'film', 'phone'); p.setExpression('angry'); this.#say(p, name, '警察了不起喔？我錄起來！我要 PO 網！'); },
       3.6,
-      () => { if (gone()) return; act(o, 'hands_hips', 'arms_crossed'); this.#say(o, NAMES[0], '可以錄，那是你的權利。但是再這樣大聲，我就要請你離開了。'); },
+      () => { if (gone()) return; act(o, 'hands_hips', 'arms_crossed'); this.#say(o, NAMES[0], this.fresh('可以錄，那是你的權利。但是再這樣大聲，我就要請你離開了。')); },
       4.6,
       (next) => {
         if (gone()) return;

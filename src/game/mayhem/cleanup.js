@@ -179,7 +179,7 @@ export class Aftermath {
     this.m.react.notice?.more.hit(); // 這幾秒讓給這一下，不要有別的事搶戲
     if (t.kind === 'customer') return this.#hitCustomer(t, h);
     if (t.kind === 'police' && this.s.police.chasing) return this.s.police.chase.hit(t.person, WEAPONS[h.weapon].tame ? 1 : 2);
-    if (t.kind === 'police') { this.m.bodies.react(t.person, { zone: h.zone, power: 0.8, dir: h.dir, type: 'stagger', info: { ...this.m.infoOf(t), quiet: true } }); return this.#caught('hit'); }
+    if (t.kind === 'police') { this.m.bodies.react(t.person, { zone: h.zone, power: 0.8, dir: h.dir, type: 'stagger', info: { ...this.m.infoOf(t), quiet: true } }); this.#log('police_hit', `${WEAPONS[h.weapon].name}打到員警身上`); return this.#caught('hit'); }
     return this.#hitStaff(t, h);
   }
 
@@ -460,7 +460,7 @@ export class Aftermath {
   }
   // 開了一槍（很大聲）
   shot(weapon, at) {
-    this.count.shots++; this.shotAt = this.clock;
+    this.count.shots++; this.shotAt = this.clock; if (this.count.shots === 1) this.#log('wp_fire', `行員在營業廳開了一槍（${WEAPONS[weapon]?.name ?? '防身用品'}）`);
     this.#adopt();
     this.#panic(at, { loud: true });
     this.m.react.notice?.shot();
@@ -493,6 +493,7 @@ export class Aftermath {
     // 地上有人躺著、你手上還拿著武器：不是來問話的，拔槍衝進來
     if (n > 0 || this.w.cur) return s.police.pursue(3, n ? `有人報案，員警到場時大廳還躺著 ${n} 位` : '有人報案說銀行裡有槍聲，行員手上還拿著武器');
     return s.police.inspect((P) => {
+      if (P.known && !this.visible()) { this.count.visits++; return P.again('又有人報案，說銀行裡有槍聲'); } // 今天來過了：警衛和珮珮姐那套不靈了
       this.count.visits++;
       this.#log('police_visit', '派出所員警到場：有人報案說銀行裡有槍聲', { who: 'police' });
       const found = () => { P.say(0, lines('copFound')[0]); P.arrest(`員警於大廳發現待保管客人 ${this.visible()} 位`); };
@@ -502,6 +503,7 @@ export class Aftermath {
       P.seq([
         () => P.say(0, lines('copIn')[0]),
         3.6,
+        (next) => { let n = 0; const t = () => (s.voice.busy && n++ < 10 ? this.#later(0.4, t) : next()); t(); }, // 前一句還沒講完：鏡頭先不要轉過去
         () => { this.m.react.notice?.more.show(g, 2.4); if (!this.job) { g.setAction('idle'); g.setAction('salute'); } this.#say(g, '警衛阿龍', lines('guardCover')[0], 'guard'); },
         (next) => P.walk(0, [new THREE.Vector3(-2.6, 0, -4.2), new THREE.Vector3(2.4, 0, -6.4)], next),
         () => { if (this.visible() > 0) found(); },
@@ -509,7 +511,7 @@ export class Aftermath {
         2.8,
         () => { if (wet) this.#say(g, '警衛阿龍', lines('guardCover')[1], 'guard'); this.#say(s.coworker, '珮珮姐', lines('peipeiCover')[this.count.visits % 2], 'coworker'); },
         3.4,
-        () => { if (this.visible() > 0) return found(); P.say(0, lines('copOk')[0]); this.#log('wp_police_clean', '員警到場巡視，查無異狀（地板剛拖過）'); if (!this.job && g.action === 'salute') g.setAction('arms_crossed'); },
+        () => { if (this.visible() > 0) return found(); P.say(0, this.w.cur ? '' : lines('copOk')[0]); this.#log('wp_police_clean', '員警到場巡視，查無異狀（地板剛拖過）'); if (!this.job && g.action === 'salute') g.setAction('arms_crossed'); },
         3,
         () => P.leave(),
       ]);

@@ -9,6 +9,7 @@ import { SEE } from './notice-lines.js';
 import { turn } from './walk.js';
 import { addMotions } from '../characters/motion.js';
 import { Moments } from './moments.js';
+import { feel } from './mood.js';
 
 const V = (x, z) => new THREE.Vector3(x, 0, z);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -147,7 +148,7 @@ export class Notice {
     return !c.path.length && !c.informing && !c.abOwner && !c.kin && !c.staff && !(c.rage && c.rage.mode !== 'stew') && ['waiting', 'at_window'].includes(c.state) && !m.catches?.acts?.some((x) => x.c === c);
   }
   #rest(st) { const c = st.c; return c.state === 'at_window' ? 'idle' : c.idleAction ?? 'idle'; }
-  #say(st, key, { now = false, tier, mood } = {}) {
+  #say(st, key, { now = false, tier, mood, off = null } = {}) {
     const s = this.s, [voice, ...L] = SEE[key];
     if ((!now && this.sayCd > 0) || (this.cop && !this.cop.ok)) return false; // 員警正在喝令：其他人只做動作，不搶話
     const V0 = st.person.voiceId ?? st.c?.voice, speaker = voice === 'mad' ? `${/^m/.test(st.c.voice) ? 'm' : 'f'}_mad` : V0;
@@ -155,7 +156,7 @@ export class Notice {
     const ready = L.map((t) => { const k = find(t); return [k, t[0] === '@' ? M[k]?.text : t]; }).filter(([k, t]) => k && M[k] && t && !s.director.heard.has(t)); // 這個聲音有錄、這一班還沒講過
     if (!ready.length) return false;
     const [k, t] = ready[Math.floor(Math.random() * ready.length)], name = st.c ? this.r.nameOf(st.c) : st.kind === 'coworker' ? '珮珮姐' : st.kind === 'boss' ? '林襄理' : '警衛阿龍';
-    s.voice.say({ name, key: k, text: t, person: st.person, speaker, interrupt: false, tier: tier ?? (now ? 'A' : 'B'), force: true, cut: now, mood: mood ?? (voice === 'mad' ? 'smug' : voice === 'soft' ? 'neutral' : 'scared'), gone: () => !st.person.group.parent });
+    s.voice.say({ name, key: k, text: t, person: st.person, speaker, interrupt: false, tier: tier ?? (now ? 'A' : 'B'), force: true, cut: now, mood: mood ?? (voice === 'mad' ? 'smug' : voice === 'soft' ? 'neutral' : 'scared'), gone: () => !st.person.group.parent || !!off?.(), ...(voice === 'cust' && /^aim/.test(key) && { tone: 'fear' }) }); // 槍口下說「你慢慢來，我不趕」是在怕
     this.sayCd = now ? 2.6 : 5; return true;
   }
 
@@ -168,12 +169,12 @@ export class Notice {
     if (st.lvl === 2) {
       st.look = true; if (st.t > 1) st.pointed = true; // 真的被指著超過 1 秒
       if (st.bold) {
-        if (st.step === 0) { st.step = 1; this.#mark(st, 'bold'); if (free) this.#act(st, 'hands_hips', 'smug'); if (st.times < 3) this.#later(0.5, () => { if (st.lvl === 2) this.#say(st, 'bold', { now: true }); }); }
+        if (st.step === 0) { st.step = 1; feel(s, p, 'aim', 'mad'); this.#mark(st, 'bold'); if (free) this.#act(st, 'hands_hips', 'smug'); if (st.times < 3) this.#later(0.5, () => { if (st.lvl === 2) this.#say(st, 'bold', { now: true }); }); }
         else if (st.step === 1 && st.t > 3) { st.step = 2; if (free) this.#act(st, win ? 'lean_in' : 'arms_crossed', 'angry'); }
         else if (st.step === 2 && st.t > 5) { st.step = 3; if (free) this.#act(st, 'scold', 'furious'); if (win && s.svc?.arrived) { this.r.daily?.snap(c, 'aim'); this.r.rage?.add(c, 1, { prov: true, by: 'aim' }); } this.#say(st, 'boldMore', { now: true }); }
       } else {
         if (st.step === 0) {
-          st.step = 1; st.shock = rnd(...CALM); this.#mark(st, 'hands_up'); this.#leaveSpot(st);
+          st.step = 1; feel(s, p, 'aim'); st.shock = rnd(...CALM); this.#mark(st, 'hands_up'); this.#leaveSpot(st);
           p.nudge?.('torso', -3.4, 0, 0); p.nudge?.('head', -4, 0, 0);
           if (free) { this.#act(st, 'hands_up', 'shocked'); if (gun && st.times < 2) this.r.mayhem.bodies?.fumble?.(p, V(0, -0.2)); }
           this.r.mayhem.sound?.vocal?.('gasp', !/^m/.test(c.voice), c.pos, { volume: 0.6 });
@@ -218,7 +219,7 @@ export class Notice {
   }
   // 看到了，但沒對著他：照個性
   #seen(st) {
-    const { c, person: p } = st, style = st.style; this.used[style] = (this.used[style] ?? 0) + 1; this.#mark(st, style);
+    const { c, person: p } = st, style = st.style; this.used[style] = (this.used[style] ?? 0) + 1; this.#mark(st, style); feel(this.s, p, 'saw');
     if (style === 'film') { this.#act(st, 'film', 'shocked'); this.#say(st, 'film'); }
     else if (style === 'gawk') { this.#act(st, 'peek', 'smug'); this.#say(st, 'gawk'); }
     else if (style === 'blind') { this.#act(st, c.seat ? 'sit_scroll' : 'scroll', 'forced_smile'); if (c.seat) c.face(c.seat.face + (c.number % 2 ? 0.5 : -0.5)); this.#say(st, 'blind'); }
@@ -361,12 +362,12 @@ export class Notice {
   shot() {
     this.more.shot(); for (const x of this.people.values()) if (x.kind === 'cust') x.mute = this.clock + 4.5; // 槍響那幾秒照 cleanup.js 的 #panic 演：抱頭、趴下、跑
     const s = this.s, st = this.#state({ person: s.guard, kind: 'guard', d: 9 }), P = s.police;
-    if (this.shotCd > 0 || P.chasing || P.present || this.r.guardBusy || this.radio || !this.#free(st) || flat(s.guard.group.position, GUARD_HOME) > 0.6) return;
+    if (this.shotCd > 0 || P.aware || this.r.guardBusy || this.radio || !this.#free(st) || flat(s.guard.group.position, GUARD_HOME) > 0.6) return;
     this.shotCd = 45; this.radio = true; st.seen = this.clock; st.lvl = 1; st.step = 1; this.#mark(st, 'radio');
     const g = s.guard; g.setAction('cower'); g.setExpression('shocked'); st.yaw = undefined; st.act = 'cower';
     this.#later(0.5, () => this.#say(st, 'guardShot', { now: true }));
-    this.#later(4.2, () => { if (this.r.guardBusy) return; g.setAction('phone'); s.audio.play('walkie_talkie', { at: g.group.position, volume: 1 }); });
-    this.#later(4.8, () => { if (!this.r.guardBusy) this.#say(st, 'guardCall', { now: true, mood: 'whisper' }); });
+    this.#later(4.2, () => { if (this.r.guardBusy || P.coming) return; g.setAction('phone'); s.audio.play('walkie_talkie', { at: g.group.position, volume: 1 }); });
+    this.#later(4.8, () => { if (!this.r.guardBusy && !P.coming) this.#say(st, 'guardCall', { now: true, mood: 'whisper', off: () => P.coming }); }); // 排隊等到開口時警察已經出發：不用講了
     this.#later(9.6, () => { this.radio = false; if (!this.r.guardBusy && g.action === 'phone') { g.setAction('arms_crossed'); g.setExpression('neutral'); } });
   }
 
@@ -386,6 +387,7 @@ export class Notice {
     }
     if (P.chasing || !P.officers.includes(k.who)) { this.cop = null; P.standoff = false; return; }
     for (const o of P.officers) { const g = o.group; g.rotation.y += turn(g.rotation.y, Math.atan2(s.player.pos.x - g.position.x, s.player.pos.z - g.position.z)) * Math.min(1, dt * 7); o.lookAt(s.camera.position); }
+    if (!on && !k.ok && P.armed) { this.cop = null; P.standoff = false; for (const o of P.officers) { o.setAction(P.stage.moving(o) ? 'walk' : 'hands_hips'); } return; } // 還拿在手上（走遠了、有人來講話）：不會說「這樣很好」
     if (!on) { // 放下了：鬆一口氣，接著做原本的事
       if (!k.ok) { k.ok = 0.001; this.stats.police.ok = 1; cop(k.who, 'copOk', this.orders - 1); for (const o of P.officers) o.setAction('hands_hips'); s.ledger.log('police_order', `員警喝令放下${k.name}，行員照辦`, { who: 'police', boss: k.gun && this.orders < 2 ? 1 : 0 }); }
       if ((k.ok += dt) > 1.8) { this.cop = null; P.standoff = false; for (const o of P.officers) { o.setAction(P.stage.moving(o) ? 'walk' : 'idle'); o.setExpression('neutral'); } }

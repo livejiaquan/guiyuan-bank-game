@@ -16,6 +16,8 @@ const MOMENTS = {
   knockdown: ['down', 75, (e) => strip(e.text), 0.45, 'throw_fwd'],
   throw_hit: ['hit', 55, (e) => strip(e.text), 0.12, 'throw_fwd'],
   filmed: ['film', 58, (e) => strip(e.text), 0.8, 'idle'],
+  stamp_boss: ['stamp', 96, () => '林襄理的額頭，已蓋章', 0.35, 'talk', '林襄理'], stamp_coworker: ['stamp', 90, () => '珮珮姐的額頭，已蓋章', 0.35, 'talk', '珮珮姐'],
+  wig_wear: ['wig', 98, () => '3 號行員，頭髮來源不明', 1.2, 'shrug', ''], wig_on: ['wig', 94, (e) => `${e.who}，換了髮型`, 0.8, 'talk'],
   boss_talk: ['boss', 45, () => '林襄理走出來了', 0.8, 'bow', '林襄理'],
   peipei_cover: ['nice', 62, () => '珮珮姐難得站起來', 0.6, 'talk', '珮珮姐'],
 };
@@ -79,7 +81,7 @@ export class Cctv {
     const g = this.me.group, to = w.person?.group.position; g.position.set(P.x, 0, P.z);
     g.rotation.y = to && Math.hypot(to.x - P.x, to.z - P.z) > 0.3 ? Math.atan2(to.x - P.x, to.z - P.z) : s.player.yaw + Math.PI;
     this.me.setAction('idle'); this.me.setAction(w.pose ?? 'idle'); this.me.setExpression({ arrest: 'shocked', raid: 'shocked', kill: 'neutral', warm: 'happy', scam: 'happy', care: 'happy' }[w.group] ?? 'neutral');
-    s.scene.add(g); for (let i = 0; i < 14; i++) this.me.update(1 / 30, i / 30); g.updateMatrixWorld(true);
+    s.react.pranks?.dressMe(this.me); s.scene.add(g); for (let i = 0; i < 14; i++) this.me.update(1 / 30, i / 30); g.updateMatrixWorld(true);
     const model = w.gun && s.react.mayhem.weapons?.models?.[w.gun];
     if (model) { const m = this.gun = model.clone(); m.visible = true; m.scale.setScalar(1.35); m.traverse((o) => { o.visible = true; }); this.me.getHandPosition(m.position, 1); m.position.y += 0.05; const look = w.person ? w.person.getHeadPosition(b).setY(b.y - 0.3) : b.set(P.x, 1.4, P.z - 3); s.scene.add(m); m.lookAt(look); m.rotateY(Math.PI); m.updateMatrixWorld(true); }
   }

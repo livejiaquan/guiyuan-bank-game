@@ -103,7 +103,7 @@ const G = {
   async stage() {
     const page = await open(), run = (f) => page.evaluate(f); let r;
     r = await run(async () => {
-      const s = await T.fresh(), R = s.react.rage, M = T.N.more; for (let i = 0; i < 50 && s.crowd.list.filter((c) => c.state === 'waiting' && R.can(c)).length < 1; i++) await T.go(1);
+      let s, R, M; for (let i = 0; i < 12; i++) { s = await T.fresh(); R = s.react.rage; M = T.N.more; if (s.crowd.list.some((c) => c.state === 'waiting' && R.can(c))) break; } // 四班裡有一班開場沒有會發作的人：換一班
       const a = s.crowd.list.find((c) => c.state === 'waiting' && R.can(c)), c = s.debugArch(null, { cat: '關懷提問與阻詐', fragile: true }); R.only = 'bomb'; R.add(a, 2); a.rage.lvl = 3; a.rage.cap = 'war'; a.rage.next = 0; let war = 0;
       const st = M.stage; await T.go(12, () => { s.svc && (s.svc.patience = 1); if (a.rage?.mode === 'war') war = 1; }); const still = s.svc?.customer === c; s.react.k.endService({}); s.svc = null; let t1 = 0; await T.go(20, (t) => { if (!t1 && a.rage?.mode === 'war') t1 = t; }); return { cat: c?.event?.cat, st, still, war, t1: +t1.toFixed(1), mode: a.rage?.mode ?? a.rageEnd };
     });

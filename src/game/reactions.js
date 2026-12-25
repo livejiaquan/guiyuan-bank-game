@@ -10,6 +10,7 @@ import { WINDOWS_X } from '../scene/branch.js';
 import { Stage, act, faceTo } from './stage.js';
 import { whoIs } from './who.js';
 import { huff } from './first-words.js';
+import { feel, fits } from './mood.js';
 import { OBJ, OBJ_NAME, HIT, HURT, ROAST, REJECT, CAUGHT, DM, STAFF, ARRIVAL, LINES } from './reaction-tables.js';
 
 export { OBJ_NAME, HIT };
@@ -44,8 +45,8 @@ export class Reactions {
       }).catch((e) => console.warn('[mayhem] 載入失敗，維持簡單版', e));
     }
     // 奧客的怒氣、你先開口、日常的好人：一樣延後載入
-    this.rage = this.greet = this.daily = this.stall = this.halt = null;
-    grab(() => Promise.all([import('./rage.js'), import('./greet.js'), import('./daily.js'), import('./stall.js')])).then(([a, b, d, w]) => { if (shift.projectiles.latest !== this) return; this.rage = new a.Rage(this); this.greet = new b.Greet(this); this.daily = new d.Daily(this); this.stall = new w.Stall(this); this.halt = new w.Halt(this); });
+    this.rage = this.greet = this.daily = this.stall = this.halt = this.pranks = null;
+    grab(() => Promise.all([import('./rage.js'), import('./greet.js'), import('./daily.js'), import('./stall.js'), import('./pranks.js')])).then(([a, b, d, w, q]) => { if (shift.projectiles.latest !== this) return; this.rage = new a.Rage(this); this.greet = new b.Greet(this); this.daily = new d.Daily(this); this.stall = new w.Stall(this); this.halt = new w.Halt(this); this.pranks = new q.Pranks(this); });
     // 大家看到你手上拿著武器（notice.js）
     this.notice = null;
     grab(() => import('./notice.js')).then((m) => { if (shift.projectiles.latest === this) this.notice = new m.Notice(this); });
@@ -53,7 +54,7 @@ export class Reactions {
   }
 
   reset() {
-    this.rage?.clear(); this.greet?.end(); this.stall?.end(); this.halt?.end(); this.daily?.clear(); this.notice?.clear();
+    this.rage?.clear(); this.greet?.end(); this.stall?.end(); this.halt?.end(); this.daily?.clear(); this.pranks?.clear(); this.notice?.clear();
     this.stage.reset();
     this.time = 0; this.presses = []; this.spamCd = 0;
     this.lobbyTick = 0; this.lobbyCd = 2;
@@ -126,7 +127,7 @@ export class Reactions {
     if (this.spamCd > 0) this.spamCd -= dt;
     if (this.informCd > 0) this.informCd -= dt;
     this.stage.tick(dt, this.s.camera.position);
-    this.rage?.tick(dt); this.greet?.tick(dt); this.stall?.tick(dt); this.halt?.tick(dt); this.daily?.tick(dt); this.notice?.tick(dt);
+    this.rage?.tick(dt); this.greet?.tick(dt); this.stall?.tick(dt); this.halt?.tick(dt); this.daily?.tick(dt); this.pranks?.tick(dt); this.notice?.tick(dt);
     if (this.s.phase !== 'shift' && this.s.phase !== 'closing') return;
     this.#tickAway(dt);
     this.#tickInformer(dt);
@@ -166,7 +167,7 @@ export class Reactions {
     const t = this.custTraits(c), name = this.#name(c), arch = this.archOf(c);
     const cls = stampFace ? 'face' : OBJ[kind] ?? 'light';
     const hard = cls === 'heavy' || cls === 'face';
-    c.hits = (c.hits ?? 0) + 1;
+    c.hits = (c.hits ?? 0) + 1; feel(this.s, c.person, stampFace ? 'face' : 'throw');
     const fragile = t.fragile >= 0.6;
     const what = stampFace ? `把退件章蓋在 ${name} 額頭上` : `用${OBJ_NAME[kind] ?? '東西'}丟中 ${name}`;
     this.ledger.log(fragile ? 'hurt' : 'throw_hit', what, { who: name, arch, obj: kind, cls, nth: c.hits });
@@ -344,6 +345,11 @@ export class Reactions {
         rest(7); patience(0.2);
         break;
       case 'call110': // 當場報警
+        if (s.police?.aware) { // 警察已經在現場：直接指給他看；在路上：錄你等他來
+          const here = s.police.present; p.setExpression('angry'); act(p, here ? 'angry_point' : 'film', here ? 'arms_crossed' : 'film');
+          if (here) { say('是他先拿東西丟我的！你問他！', 0.9); this.ledger.log('react', `${name} 指著你，跟員警告狀`, { who: name, verb: 'tell', boss: 1 }); s.police.call('report', { who: name, text: `${name} 當面跟員警說你拿東西丟人` }); } else log();
+          rest(7); break;
+        }
         p.setAction('phone'); p.setExpression('angry');
         s.audio.play('phone_dial', { at: this.#head(p), volume: 0.6 });
         say(cell.say, 0.9); log();
@@ -431,7 +437,7 @@ export class Reactions {
       this.#later(2.6, () => { if (kin.state === 'visitor') this.#say(kin.person, kin.label, '我家人說你拿東西丟他？監視器調出來，現在。'); });
       this.#later(5.5, () => {
         if (kin.state !== 'visitor') return;
-        if (Math.random() < 0.5 && !s.police?.busy) {
+        if (Math.random() < 0.5 && !s.police?.busy && !s.police?.aware) {
           kin.person.setAction('phone');
           this.#say(kin.person, kin.label, '喂，我要報案。');
           s.police?.call('report', { who: name, text: `${name} 的家人報警` });
@@ -663,6 +669,10 @@ export class Reactions {
     } else if (lv === 2) {
       this.ledger.log('guard_report', '警衛阿龍走到櫃檯旁邊站著，盯著你看', { who });
       this.#guardComes(V(1.3, -1.5), false, 16, '同一個窗口第二次了喔。我站這邊看。');
+    } else if (s.police?.aware) { // 警察在場或在路上：不用再叫
+      const here = s.police.present;
+      this.ledger.log('guard_report', here ? '警衛阿龍指著 3 號櫃檯給員警看' : '警衛阿龍站到櫃檯旁邊，等員警到', { who, boss: 1 });
+      if (here) { this.#watch(g, 6); act(g, 'angry_point', 'arms_crossed'); s.police.call('guard', { who: '警衛阿龍', text: '警衛當面跟員警說是 3 號櫃檯' }); } else this.#guardComes(V(1.3, -1.5), false, 12, null);
     } else {
       this.ledger.log('guard_report', '警衛阿龍用對講機請派出所派人過來', { who, boss: 1 });
       s.audio.play('walkie_talkie', { at: g.group.position });
@@ -884,6 +894,7 @@ export class Reactions {
         this.k.monitor(['!系統錯誤 0x3A', '偵測到外力撞擊', '', '請洽資訊室分機 1234']);
         break;
       case 'obj_glass': {
+        if (pt.z > 2.1 && pt.x < -5) { if (!this.pranks?.knock()) this.ledger.log(type, '東西砸在襄理室的玻璃上'); break; }
         if (pt.z > -1 && pt.z < 1.2) this.ledger.log(type, '東西砸在櫃檯玻璃上');
         else { this.ledger.log(type, '東西砸在大門玻璃上'); break; }
         const c = s.svc?.arrived ? s.svc.customer : null;
@@ -919,7 +930,7 @@ export class Reactions {
   // ---------- 一直戳同一個客人 ----------
   onPoke(c) {
     const t = this.custTraits(c);
-    c.pokes = (c.pokes ?? 0) + 1;
+    c.pokes = (c.pokes ?? 0) + 1; if (c.pokes >= 2) feel(this.s, c.person, 'poke');
     if (this.daily?.poke(c)) return;
     const soft = t.fragile >= 0.6 || t.temper < 0.3;
     const stage = Math.min(c.pokes - 1, 3);
@@ -942,7 +953,8 @@ export class Reactions {
     { const line = this.daily?.arrival(c); if (line) return { line, id: 'nice' }; }
     const fragile = this.isFragileCust(c) || !!c.event?.kind; // 好人不會一到窗口就算帳、抱怨
     const rule = ARRIVAL.find((r) => (!fragile || ['saw_hurt', 'saw_throw', 'saw_yelled', 'saw_kind', 'saw_away'].includes(r.id)) && r.when(c, this));
-    if (!rule) return null;
+    const said = rule?.line.filter((text) => fits(this.s, { person: p, text })) ?? []; // 只講跟他現在心情合的
+    if (!said.length) return null;
     this.ledger.log('arrive_' + rule.id, rule.log.replace('{n}', name), { who: name });
     if (rule.face) p.setExpression(rule.face);
     if (rule.far) { // 站遠一點，不肯靠近櫃檯
@@ -953,12 +965,12 @@ export class Reactions {
     if (rule.film) { act(p, 'film', 'phone'); c.filming = true; }
     if (rule.hurry) svc.patienceMax *= rule.hurry;
     if (rule.calm) svc.patienceMax *= rule.calm;
-    return { line: pickOne(rule.line), id: rule.id };
+    return { line: pickOne(said), id: rule.id };
   }
 
   // ---------- 全行廣播 ----------
   roast(c) {
-    const s = this.s, name = this.#name(c), arch = this.archOf(c); c.roasted = true; this.#later(3.5, () => this.rage?.add(c, 1, { prov: true, by: 'mic' }));
+    const s = this.s, name = this.#name(c), arch = this.archOf(c); c.roasted = true; feel(s, c.person, 'mic'); this.#later(3.5, () => this.rage?.add(c, 1, { prov: true, by: 'mic' }));
     this.ledger.log('mic_roast', `用全行廣播唸了 ${name}`, { who: name, ...this.#again('mic_roast') });
     this.k.snap?.(`全行廣播唸 ${name}`);
     const seen = s.witness('mic_roast', c.pos, { loud: true, except: c });
@@ -1019,7 +1031,7 @@ export class Reactions {
 
   // ---------- 退件章 ----------
   caught(c, f) {
-    const name = this.#name(c);
+    const name = this.#name(c); feel(this.s, c.person, 'caught');
     c.person.setExpression('shocked');
     this.ledger.log('reject', `${name} ${f.wrong}，被你看出來，退回去`, { who: name });
     this.#say(c.person, name, this.daily?.caught(c, f) ?? pickOne(f.id === 'market' ? [...CAUGHT.market, CAUGHT.supermarket[0]] : f.kind === 'card' ? CAUGHT.supermarket.slice(f.own ? 1 : 2) : f.id === 'someone' ? CAUGHT.scribble.slice(2) : /name|date/.test(f.id) ? CAUGHT.scribble.slice(1, 2) : CAUGHT.scribble));
@@ -1027,7 +1039,7 @@ export class Reactions {
   }
 
   rejectSpite(c) {
-    const name = this.#name(c), arch = this.archOf(c);
+    const name = this.#name(c), arch = this.archOf(c); feel(this.s, c.person, 'reject');
     this.ledger.log('reject_spite', `${name} 的單子沒問題，你還是蓋了退件`, { who: name, ...this.#again('reject_spite') });
     this.k.snap?.(`把 ${name} 沒問題的單子蓋退件`);
     this.s.witness('yelled', c.pos, { radius: 8, except: c });
@@ -1044,7 +1056,7 @@ export class Reactions {
   // ---------- 塞 DM ----------
   // 回傳成交幾件（0 = 沒成）
   dm(c, vip) {
-    const name = this.#name(c), arch = this.archOf(c), p = c.person, t = this.custTraits(c);
+    const name = this.#name(c), arch = this.archOf(c), p = c.person, t = this.custTraits(c); feel(this.s, p, 'dm');
     if (this.daily?.dm(c)) return 0;
     if (this.isFragileCust(c)) { // 不對長輩、被騙的人做不當銷售：他們只是把紙收起來
       act(p, 'pick_up', 'beg'); p.setExpression('neutral');
@@ -1091,7 +1103,7 @@ export class Reactions {
     if (c.path?.length) return; // 他自己也離開窗口去撿東西了
     a.t += dt;
     if (a.stage === 0 && a.t > 5) {
-      a.stage = 1;
+      a.stage = 1; feel(s, p, 'away');
       p.setExpression('bored'); act(p, 'lean_in', 'idle'); this.#say(p, name, pickOne(LINES.away1), { interrupt: false });
     } else if (a.stage === 1 && a.t > 10) {
       a.stage = 2;
@@ -1159,7 +1171,7 @@ export class Reactions {
     this.presses.push(this.time);
     if (s.svc?.arrived && this.presses.length === 1) { s.hud.toast('這位還沒辦完，先不叫下一號'); return true; } // 按一下只提醒；再按他才會不高興
     if (s.svc && this.presses.length <= 2) {
-      const c = s.svc.customer;
+      const c = s.svc.customer; feel(s, c.person, 'call');
       if (s.svc.arrived) this.#say(c.person, this.#name(c), pickOne(LINES.notDone), { interrupt: false });
       return true;
     }

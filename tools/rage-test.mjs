@@ -72,7 +72,7 @@ const G = {
     let r = await go(`const c = s.debugArch('uncle'); const n = document.querySelectorAll('#sceneSay .say').length; const before = said.filter((x) => !/叫號/.test(x)).length; await T.go(20); const mid = G.on; await T.go(8); return { n, before, mid, on: G.on, said: said.filter((x) => !/叫號/.test(x)).slice(0, 5) };`);
     check('走到窗口：先出三個開場泡泡，他還沒講話', r.n === 3 && r.before === 0, r);
     check('等 20 秒以上都還能選；一直沒選，不會替你開口，換他自己講', r.mid && !r.on && r.said.length > 0 && !r.said.some((x) => /^你：/.test(x)), r);
-    r = await go(`const c = s.debugArch('uncle'); await T.go(0.5); G.pick(1); await T.go(1); return { rage: c.rage?.lvl, log: s.ledger.count('greet_rude'), said: said.slice(-2) };`);
+    r = await go(`let c; for (let i = 0; i < 20; i++) { c = s.debugArch('uncle'); await T.go(0.5); if (!/哪位/.test(G.list?.[1]?.[1])) break; } G.pick(1); /* 「請問您是哪位」很客氣，不算兇 */ await T.go(1); return { rage: c.rage?.lvl, log: s.ledger.count('greet_rude'), said: said.slice(-2) };`);
     check('兇他：他開始不爽，記一筆', r.rage >= 1 && r.log === 1, r);
     r = await go(`const c = s.debugArch('uncle'); await T.go(0.5); G.pick(2); await T.go(1); return { you: said.filter((x) => /^你：/.test(x)).length, rage: c.rage?.lvl };`);
     check('不理他：你沒出聲，他先不爽', r.you === 0 && r.rage >= 1, r);

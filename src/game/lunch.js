@@ -210,7 +210,7 @@ export class Lunch {
       this.crackers--;
       show(makeCrackers());
       s.audio.play('cracker_crunch');
-      this.growlT += 35; this.mouth = 3;
+      s.hud.toast(this.crackers ? '低頭塞了一片蘇打餅，還剩一片' : '最後一片蘇打餅，吃掉了', '', 2400); this.growlT += 35; this.mouth = 3;
       s.witness('eat', s.player.pos, { radius: 5 });
       s.ledger.log('cracker', this.crackers === 1 ? '在櫃檯偷塞一片蘇打餅' : '又塞了一片蘇打餅', { n: 2 - this.crackers });
       if (this.#bossNear()) {

@@ -12,6 +12,7 @@ import { Acts, ACTS, way } from '../game/rage-acts.js';
 import { NEW } from '../game/new-lines.js';
 import { make } from './gear.js';
 import { COUNTER_TOP } from '../scene/branch.js';
+import { feel, nice } from '../game/mood.js';
 
 const WALK = 0.75; // 離開原位多遠算走掉
 const MOODS = { whisper: 'whisper' };
@@ -66,6 +67,7 @@ export class ScenePlay {
   #go(id) {
     const N = this.def.nodes[id], quiet = N.quiet && !NEW && !(N.lines ?? []).every((l) => this.s.voice?.manifest?.[`sc_${this.def.id}_${l.id}`]); // quiet：這個節點的新句子還沒錄音，先演不用新句子的版本（?new=1 或錄好了就演原本的）
     this.node = quiet ? { ...N, ...N.quiet } : N; this.at = id; this.path.push(id); this.voices?.node(id);
+    if (id === 'glasses' && this.c.specs) for (let i = 1; i <= 8; i++) this.s.afterTimers.push({ t: 0.5 + i * 0.05, fn: () => this.c.specs(i / 8) }); // 被你提醒：摸到眼鏡，拉下來戴好
     this.kin?.cue(id); this.craft?.cue(this.node);
     this.i = 0; this.line = null; this.phase = 'line'; this.wait = 0.12;
     if (this.node.stage === 'pick_bill') this.#pickBill();
@@ -301,6 +303,7 @@ export class ScenePlay {
       else if (inside && !go && c.goTo) { this.home2 = true; if (svc) { svc.patience = 1; svc.warned = 0; } } // 衝進來過、談好了：走回窗口外面
       else if (svc?.customer === c) { if (go) { this.k.endService({ angry, stay: back }); if (back) s.crowd.requeue(c); } else { svc.patience = 1; svc.warned = 0; s.afterScene(this.def.id, end.log); } } else if (go && c.state === 'visitor') s.crowd.leave(c, { angry });
     }
+    if (!c.staff) feel(s, this.p, 'scene', nice(this.def.kind, out)); // 演完是什麼心情，接下來就是什麼心情
     this.#calm();
     // 戲演完他還是好人，跟日常的好人同一套（game/daily.js）：第一次丟他，他替你找理由；第二次難過、走人。戲裡已經被你弄到過就算一次
     if (this.warm && c.event && !c.staff) { c.event = { ...c.event, kind: c.event.kind ?? 'guest' }; if (s.svc?.customer === c) s.svc.event = c.event; if (this.struck) c.wronged = Math.max(c.wronged ?? 0, 1); }
