@@ -98,6 +98,7 @@ class Person {
     this._aim = new THREE.Vector3();
     this._armRay = new THREE.Vector3();
     this._elbowPole = new THREE.Vector3();
+    this._upperDir = new THREE.Vector3();
     this._segment = new THREE.Vector3();
     this._stamps = [];
     this._stampIndex = 0;
@@ -478,9 +479,11 @@ class Person {
     pole.normalize();
     lower.position.copy(upper.position).addScaledVector(ray, along).addScaledVector(pole, bend);
     hand.position.copy(upper.position).addScaledVector(ray, distance);
-    upper.quaternion.setFromUnitVectors(DOWN, this._segment.subVectors(lower.position, upper.position).normalize());
+    const over = this._upperDir.subVectors(lower.position, upper.position).normalize();
+    upper.quaternion.setFromUnitVectors(DOWN, over);
     const fore = this._segment.subVectors(hand.position, lower.position).normalize();
-    lower.quaternion.setFromUnitVectors(DOWN, fore);
+    // 前臂從上臂接著彎過去，不各自從垂下的方向算：各算各的會差一個扭轉，手往外攤、躺在地上時手肘會縮成一點，像斷掉
+    lower.quaternion.setFromUnitVectors(over, fore).multiply(upper.quaternion);
 
     // 手腕：照舊的動作給的是絕對角度；W 是跟著前臂走的程度（虎口朝手肘彎的那一邊，再翻掌、再彎）
     const legacy = pose.palmX + pose.slap * Math.PI / 2;
