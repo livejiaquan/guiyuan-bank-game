@@ -48,7 +48,7 @@ const CASES = [
   [/阿嬤不急/, { key: 'eaten', biz: '提款', money: ['3,000', '2,000'], steps: 'id count give', moods: [COOL, FIRM], calm: true }],
   // 台詞裡有金額的，只用兩種聲音都錄過的那幾個（gma：阿嬤錄過的）
   // 正在被騙的：講的話是對方教的，破綻是他自己講出來的。不笑他
-  [/裝潢啦|買車……/, { key: 'reno', biz: '提款', money: ['3 萬', '5 萬', '12 萬', '49 萬', '50 萬', '55 萬', '160 萬'], gma: ['3 萬'], ask: RENO, moods: [BORED, COOL, RUSH, TEAR] }],
+  [/裝潢啦|買車……/, { key: 'reno', biz: '提款', money: ['3 萬', '5 萬', '12 萬', '49 萬', '50 萬', '55 萬', '160 萬'], gma: ['3 萬'], ask: { f: RENO, m: RENO, grandma: '師傅說要先付啊。……師傅是群組裡認識的，還沒看過人。' }, moods: [BORED, COOL, RUSH, TEAR] }],
   [/還我朋友/, { key: 'friend', biz: '匯款', money: ['3 萬', '30 萬', '49 萬', '100 萬'], ask: WHY, moods: [BORED, FIRM, COOL, RUSH] }],
   [/喂老師/, { key: 'teacher', biz: '匯款', money: ['55 萬', '200 萬'], ask: '老師說你會問，叫我說是買房子。……啊，這句他說不能講。', moods: [RUSH, COOL, BORED] }],
   [/定存解掉/, { key: 'fund', biz: '定存解約', money: ['12 萬', '30 萬', '49 萬', '55 萬', '70 萬'], gma: ['200 萬'], ask: '群組裡大家都賺到了，只有我還沒有。你不要擋我啦。', moods: [RUSH, SURE, FIRM] }],
