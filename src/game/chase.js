@@ -79,7 +79,7 @@ export class Chase {
     pol.takeOver(); // 手上原本的事（簽名、陪客人、勸導）先放下
     this.on = true; this.lv = lv; this.T = 0; this.unseen = 0; this.inside = false; this.warned = 0; this.armedT = 0; this.stillT = 0; this.shotAt = 0; this.ordered = false; this.asked = false; this.told = false; this.fought = false; this.slips = lv > 2 ? 1 : 2; this.backup = 0; this.comeback = null; this.rounds++;
     this.lastSeen = this.P.pos.clone(); this.enterAt = null;
-    pol.holding = true; pol.job = { type: 'chase' }; pol.visits++; pol.level = 3; pol.lastVisitMin = s.minutes;
+    pol.holding = true; pol.job = { type: 'chase' }; pol.visits++; this.known = pol.met++ > 0; pol.level = 3; pol.lastVisitMin = s.minutes;
     s.ledger.log('police_visit', why || (lv > 2 ? '員警拔槍衝進大廳' : '員警跑進來找 3 號櫃檯'), { who: 'police', level: lv });
     if (!pol.officers.length) this.#siren();
     while (pol.officers.length < 2) this.#spawn();
@@ -233,7 +233,9 @@ export class Chase {
   #enter() { if (this.inside) return; this.inside = true; this.enterAt = this.clock; this.pol.present = true; this.s.witness('police', V(...DOOR), { loud: true }); this.#arrived(this.again); }
   #arrived(again) {
     const u = this.units[0];
-    if (again) this.#say(u, 'again'); else this.#say(u, this.lv > 2 ? 'enter3' : 'stop', this.lv > 2 ? 0 : 1);
+    // 今天見過你：不再從「通通趴下」那套開始。講過的不講第二次，都講過了就直接上
+    const L3 = L.cop.enter3.map((x) => x[0]), text = this.pol.fresh(...(again || this.known ? [this.lv > 2 || again ? L.cop.again[0][0] : L.cop.up[1][0], L.cop.up[1][0], L.cop.again[0][0]] : []), ...(this.lv > 2 ? L3 : [L.cop.stop[1][0], L.cop.stop[0][0]]));
+    if (text) { this.sayCd = 2.6; this.s.voice.say({ name: this.pol.nameOf(u.p) ?? '員警', text, person: u.p, interrupt: true }); }
     if (this.lv > 2) this.#scare();
   }
   #gateUp() { const g = this.s.branch.anchors.gate; this.s.audio.play('gate_up', { at: { x: 0, y: 2.5, z: -13.8 } }); this.s.gateAnim = { from: g.state.open, to: 1, t: 0, dur: 1.6, down: false }; }

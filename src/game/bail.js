@@ -193,7 +193,7 @@ export class Bail {
     // 員警全部撤走，只留下問你話的這一位
     pol.takeOver(); pol.stage.reset(); pol.officers = pol.officers.filter((o) => o !== this.u.p); for (const o of [...pol.officers]) pol.removeOfficer(o);
     c.reset(); c.jailed = { cues: new Set(['c1', 'c2']), stage: 'escort' }; document.body.classList.add('cuffed');
-    Object.assign(pol, { job: null, present: false, holding: false, level: 1, strikesSeen: pol.strikes, lastVisitMin: this.m1, calls: [], hits: 0, patrols: pol.patrols.filter((x) => x > this.m1 + 5) });
+    Object.assign(pol, { vowed: false, idTaken: true, job: null, present: false, holding: false, level: 1, strikesSeen: pol.strikes, lastVisitMin: this.m1, calls: [], hits: 0, patrols: pol.patrols.filter((x) => x > this.m1 + 5) });
     // 大廳：等號的坐回位子，其他人散了，再補到有生意的樣子
     for (const x of [...C.list]) {
       const stay = x.state === 'waiting' && !x.dead && !x.abOwner && !x.kin && x !== s.rusher && x !== this.hurt && !x.flattened && x.seat && C.waiting.length < 11;

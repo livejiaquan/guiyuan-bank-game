@@ -4,13 +4,13 @@
 //   swap   「只用錄好的句子」把口氣換到相反的 → 0 筆（tools/mood-swaps.mjs）
 //   police 同一班警察來兩次，開場兩句不重複；手上有武器不會說沒事；人在現場不會再打電話叫警察
 // 原因是從外面看的事實（被丟幾下、被指著、你按了什麼、有沒有人來勸），不看遊戲裡的心情欄位，所以舊版也能拿來量。
-// node tools/mood-test.mjs [url]　N=200　PART=people,swap,police　SHOW=1 印出每一位講了什麼
+// node tools/mood-test.mjs [url]　N=200　PART=people,swap,police　FROM=100 從第幾位開始（分段跑）　SHOW=1 印出每一位講了什麼
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launch } from './play-kit.mjs';
 import { toneOf, turns } from '../src/game/mood.js';
-const url = process.argv[2] ?? 'http://127.0.0.1:5391/', N = +(process.env.N ?? 200), PART = (process.env.PART ?? 'people,swap,police').split(','), SHOW = !!process.env.SHOW, t0 = Date.now(), errs = [];
+const url = process.argv[2] ?? 'http://127.0.0.1:5391/', N = +(process.env.N ?? 200), FROM = +(process.env.FROM ?? 0), PART = (process.env.PART ?? 'people,swap,police').split(','), SHOW = !!process.env.SHOW, t0 = Date.now(), errs = [];
 let bad = 0; const check = (name, ok, more = '') => { if (!ok) bad++; console.log(`${ok ? '✓' : '✗'} ${name}${more ? '　' + more : ''}`); };
 const WAYS = ['plain', 'slow', 'rude', 'cold', 'throw', 'pistol', 'knife', 'whip', 'spray', 'mic', 'spite', 'face', 'dm', 'poke'];
 const ZH = { plain: '好好辦', slow: '辦得很慢', rude: '開場兇他', cold: '頭也不抬', throw: '丟他', pistol: '拿槍指著', knife: '拿刀指著', whip: '拿鞭子指著', spray: '滅火器噴', mic: '全行廣播唸他', spite: '沒問題也退件', face: '章蓋額頭', dm: '硬塞傳單', poke: '一直叫他' };
@@ -97,7 +97,7 @@ const KIT = () => {
 
 if (PART.includes('people')) {
   const one = async (from, to) => { const page = await open(); let err = 0; for (let i = from; i < to; i++) { try { await page.evaluate(([k, w]) => T.one(k, w), [i, WAYS[i % WAYS.length]]); } catch (e) { errs.push(`第 ${i} 位：${e.message.slice(0, 200)}`); if (++err > 3) break; } if ((i - from) % 25 === 24) console.error(`  …${i - from + 1} 位，${Math.round((Date.now() - t0) / 1000)} 秒`); } const r = await page.evaluate(() => ({ all: T.all.map(({ b, k, ...x }) => x), stuck: T.stuck ?? 0, dead: T.dead ?? 0, hushed: T.s.hushed ?? [] })); await page.close(); return r; };
-  const half = Math.ceil(N / 2), runs = process.env.ONE ? [await one(0, N)] : await Promise.all([one(0, half), one(half, N)]), all = runs.flatMap((r) => r.all), served = all.filter((c) => c.way), pairs = [], frames = [];
+  const half = Math.ceil(N / 2), runs = process.env.ONE ? [await one(FROM, FROM + N)] : await Promise.all([one(FROM, FROM + half), one(FROM + half, FROM + N)]), all = runs.flatMap((r) => r.all), served = all.filter((c) => c.way), pairs = [], frames = [];
   let lines = 0, toned = 0;
   for (const c of all) {
     let last = null;
@@ -116,6 +116,55 @@ if (PART.includes('people')) {
   check('連續兩句口氣相反、中間沒有原因', !pairs.length, `${pairs.length} 次`);
   check('怒吼的框裝著不是怒吼的句子', !frames.length, `${frames.length} 句`);
   check('倒下的人還在講話', !runs.some((r) => r.dead), `${runs.reduce((a, r) => a + r.dead, 0)} 句`);
+}
+
+// 警察：同一班來好幾趟，每一趟員警開口的頭兩句都沒講過；手上有武器不說沒事；人在現場或在路上就不再打電話
+if (PART.includes('police')) {
+  const CASES = {
+    '丟人 → 又丟人': ['throw', 'throw', 'throw'], '開槍 → 又開槍': ['gun', 'gun', 'gun'], '開槍 → 丟人': ['gun', 'throw'], '丟人 → 開槍': ['throw', 'gun'],
+    '只砸東西，三趟': ['smash', 'smash', 'smash'], '亂按警鈴三次': ['bell', 'bell', 'bell'], '巡簽兩趟': ['patrol', 'patrol'], '警察在場一直拿著槍': ['hold'], '警察在場又去告狀': ['tell'],
+  };
+  const names = Object.keys(CASES).filter((k) => !process.env.CASE || k.includes(process.env.CASE)), out = [], next = names.slice();
+  const lane = async () => {
+    const page = await open();
+    for (let n; (n = next.shift());) out.push({ n, ...await page.evaluate(async (list) => {
+      await T.fresh(); const g = window.__game, s = T.s, P = s.police, R = s.react, W = R.mayhem.weapons, trips = [], calls = [], fine = []; let trip = null;
+      const play = s.voice.play; s.voice.play = function (o) {
+        const text = o.text ?? s.voice.manifest[o.key]?.text ?? '';
+        if (P.officers.includes(o.person)) { trip?.said.push(text); if (/沒事就好|大家都輕鬆/.test(text) && W.cur) fine.push(text); }
+        else if (/麻煩派人過來|110 嗎|我要報案|喂警察局|派出所嗎/.test(text) && (P.present || P.job && P.job.type !== 'patrol')) calls.push(`${o.name ?? '？'}「${text}」（${P.present ? '人在現場' : `在路上：${P.job?.type}`}）`);
+        return play.call(this, o); };
+      const quiet = () => !P.present && !P.job && !P.chasing && !s.bail, cust = () => s.crowd.list.find((c) => c.state === 'waiting' && !R.isFragileCust(c) && !c.path.length);
+      for (const what of list) {
+        if (s.phase !== 'shift') break;
+        await T.go(200, () => quiet()); await T.go(2); trip = { what, said: [], lv0: P.level }; trips.push(trip);
+        g.player.pos.set(0, 0, 1.05); const c = cust();
+        if (what === 'throw' || what === 'tell') { if (c) s.debugHit('stamp', c); await T.go(1); P.struckPerson(); P.call('report', {}); }
+        else if (what === 'smash') P.call('report', {});
+        else if (what === 'gun') { W.unlocked = true; W.after.shot('pistol', g.player.pos.clone().setY(1.4)); await T.go(1); W.after.debug('eta', 3); }
+        else if (what === 'bell') P.alarm();
+        else if (what === 'patrol') { P.patrols = [s.minutes]; s.pace && (s.pace.busyT = 0); }
+        else if (what === 'hold') P.alarm();
+        const start = await T.go(170, () => P.present); trip.came = !!start;
+        if (what === 'hold') { await T.go(4); W.unlocked = true; W.debug('equip', 'pistol'); }
+        if (what === 'tell') { await T.go(3); const from = R.guardHeat; R.guardHeat = 5; R.guardReport(cust() ?? c, {}); R.guardHeat = from; }
+        await T.go(90, () => quiet() || s.phase !== 'shift' || !!s.bail); if (s.bail) { trip.bail = true; break; }
+        trip.lv = P.level; W.debug('equip', null);
+      }
+      return { trips, calls, fine };
+    }, CASES[n]) });
+    await page.close();
+  };
+  await Promise.all([lane(), ...(process.env.ONE ? [] : [lane()])]);
+  let rep = 0, twice = 0, trips = 0;
+  for (const r of out.sort((a, b) => names.indexOf(a.n) - names.indexOf(b.n))) {
+    const heard = new Set(), first = new Set(), notes = [];
+    for (const t of r.trips) { trips++; const two = t.said.slice(0, 2); if (two.some((x) => first.has(x))) { rep++; notes.push(`開場重複「${two.find((x) => first.has(x))}」`); } two.forEach((x) => first.add(x)); for (const x of t.said) { if (heard.has(x)) twice++; heard.add(x); } }
+    console.log(`${notes.length ? '  ✗' : '   '} ${r.n}：${r.trips.map((t) => `${t.came ? '' : '（沒來）'}${t.bail ? '（帶走）' : ''}${t.said.slice(0, process.env.SHOW ? 9 : 2).join('／') || '（只有動作）'}`).join('　→　')}${notes.length ? '　' + notes.join('、') : ''}`);
+  }
+  check('同一班再來一趟，開場兩句沒有講過', !rep && out.every((r) => r.trips.every((t) => t.came)), `${trips} 趟、重複 ${rep} 趟；整趟裡講過第二次的句子 ${twice} 句`);
+  check('手上拿著武器，警察沒有說沒事', !out.some((r) => r.fine.length), `${out.reduce((a, r) => a + r.fine.length, 0)} 句`);
+  check('警察在場或在路上，沒有人再打電話叫警察', !out.some((r) => r.calls.length), `${out.reduce((a, r) => a + r.calls.length, 0)} 次${out.flatMap((r) => r.calls.map((c) => `\n      ${r.n}：${c}`)).join('')}`);
 }
 if (browser) await browser.close();
 console.log(`${bad ? `${bad} 項沒過` : '全部通過'}，${Math.round((Date.now() - t0) / 1000)} 秒${errs.length ? `；錯誤 ${errs.length}：${[...new Set(errs)].slice(0, 5).join('｜')}` : ''}`);

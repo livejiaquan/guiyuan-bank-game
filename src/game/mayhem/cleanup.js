@@ -493,6 +493,7 @@ export class Aftermath {
     // 地上有人躺著、你手上還拿著武器：不是來問話的，拔槍衝進來
     if (n > 0 || this.w.cur) return s.police.pursue(3, n ? `有人報案，員警到場時大廳還躺著 ${n} 位` : '有人報案說銀行裡有槍聲，行員手上還拿著武器');
     return s.police.inspect((P) => {
+      if (P.known && !this.visible()) { this.count.visits++; return P.again('又有人報案，說銀行裡有槍聲'); } // 今天來過了：警衛和珮珮姐那套不靈了
       this.count.visits++;
       this.#log('police_visit', '派出所員警到場：有人報案說銀行裡有槍聲', { who: 'police' });
       const found = () => { P.say(0, lines('copFound')[0]); P.arrest(`員警於大廳發現待保管客人 ${this.visible()} 位`); };
@@ -509,7 +510,7 @@ export class Aftermath {
         2.8,
         () => { if (wet) this.#say(g, '警衛阿龍', lines('guardCover')[1], 'guard'); this.#say(s.coworker, '珮珮姐', lines('peipeiCover')[this.count.visits % 2], 'coworker'); },
         3.4,
-        () => { if (this.visible() > 0) return found(); P.say(0, lines('copOk')[0]); this.#log('wp_police_clean', '員警到場巡視，查無異狀（地板剛拖過）'); if (!this.job && g.action === 'salute') g.setAction('arms_crossed'); },
+        () => { if (this.visible() > 0) return found(); P.say(0, this.w.cur ? '' : lines('copOk')[0]); this.#log('wp_police_clean', '員警到場巡視，查無異狀（地板剛拖過）'); if (!this.job && g.action === 'salute') g.setAction('arms_crossed'); },
         3,
         () => P.leave(),
       ]);

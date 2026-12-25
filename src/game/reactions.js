@@ -344,6 +344,11 @@ export class Reactions {
         rest(7); patience(0.2);
         break;
       case 'call110': // 當場報警
+        if (s.police?.aware) { // 警察已經在現場：直接指給他看；在路上：錄你等他來
+          const here = s.police.present; p.setExpression('angry'); act(p, here ? 'angry_point' : 'film', here ? 'arms_crossed' : 'film');
+          if (here) { say('是他先拿東西丟我的！你問他！', 0.9); this.ledger.log('react', `${name} 指著你，跟員警告狀`, { who: name, verb: 'tell', boss: 1 }); s.police.call('report', { who: name, text: `${name} 當面跟員警說你拿東西丟人` }); } else log();
+          rest(7); break;
+        }
         p.setAction('phone'); p.setExpression('angry');
         s.audio.play('phone_dial', { at: this.#head(p), volume: 0.6 });
         say(cell.say, 0.9); log();
@@ -431,7 +436,7 @@ export class Reactions {
       this.#later(2.6, () => { if (kin.state === 'visitor') this.#say(kin.person, kin.label, '我家人說你拿東西丟他？監視器調出來，現在。'); });
       this.#later(5.5, () => {
         if (kin.state !== 'visitor') return;
-        if (Math.random() < 0.5 && !s.police?.busy) {
+        if (Math.random() < 0.5 && !s.police?.busy && !s.police?.aware) {
           kin.person.setAction('phone');
           this.#say(kin.person, kin.label, '喂，我要報案。');
           s.police?.call('report', { who: name, text: `${name} 的家人報警` });
@@ -663,6 +668,10 @@ export class Reactions {
     } else if (lv === 2) {
       this.ledger.log('guard_report', '警衛阿龍走到櫃檯旁邊站著，盯著你看', { who });
       this.#guardComes(V(1.3, -1.5), false, 16, '同一個窗口第二次了喔。我站這邊看。');
+    } else if (s.police?.aware) { // 警察在場或在路上：不用再叫
+      const here = s.police.present;
+      this.ledger.log('guard_report', here ? '警衛阿龍指著 3 號櫃檯給員警看' : '警衛阿龍站到櫃檯旁邊，等員警到', { who, boss: 1 });
+      if (here) { this.#watch(g, 6); act(g, 'angry_point', 'arms_crossed'); s.police.call('guard', { who: '警衛阿龍', text: '警衛當面跟員警說是 3 號櫃檯' }); } else this.#guardComes(V(1.3, -1.5), false, 12, null);
     } else {
       this.ledger.log('guard_report', '警衛阿龍用對講機請派出所派人過來', { who, boss: 1 });
       s.audio.play('walkie_talkie', { at: g.group.position });

@@ -590,7 +590,11 @@ export class Catches {
     const person = q.person;
     person.setExpression('furious');
     r.ledger.log('catch_end', `${q.name} 又被你丟，這次真的打了 110`, { who: q.name });
-    q.todo.push(
+    if (m.s.police?.present) q.todo.push( // 警察就在旁邊：當面告狀，不用打電話
+      { at: 0.7, fn: () => { this.#pose(q, 'angry_point'); r.say(person, q.name, '是他先拿東西丟我的！你問他！'); } },
+      { at: 1.6, fn: () => m.s.police.call('report', { who: q.name, text: `${q.name} 當面跟員警說行員一直拿東西丟他` }) },
+      { at: 5, fn: () => this.#end(q) },
+    ); else q.todo.push(
       { at: 0.7, fn: () => { this.#pose(q, 'phone'); m.s.audio.play('phone_dial', { at: person.getHeadPosition(tmp2), volume: 0.6 }); } },
       { at: 1.5, fn: () => r.say(person, q.name, CATCH.call110[0]) },
       { at: 1.6, fn: () => m.s.police?.call('report', { who: q.name, text: `${q.name} 報警說行員一直拿東西丟他` }) },

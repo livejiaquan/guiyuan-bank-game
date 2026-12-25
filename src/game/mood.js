@@ -62,7 +62,7 @@ export function feel(s, person, why, mood) {
 function now(s, h) { const t = s.director.now; if (t < h.t) h.t = t; if (h.mood === 'fear' && t - h.t > CALM_DOWN) { h.mood = base(h.c.event); h.ok.clear(); } return h; } // 換班鐘會歸零
 
 // 這句話說的那件事，今天真的發生過嗎
-const ABOUT = [[/不要丟我|剛剛那張我還|剛剛那個可以再|丟得很準|丟號碼牌|下次再丟/, (s, c) => c.hits > 0 || c.saw?.throw_hit || s.ledger.count('throw_hit') + s.ledger.count('hurt') > 0], [/剛剛那個人很誇張/, (s, c) => c.saw?.yelled], [/剛剛看你出去/, (s, c) => c.saw?.help]];
+const ABOUT = [[/報警|110|報案/, (s) => !s.police?.present], [/不要丟我|剛剛那張我還|剛剛那個可以再|丟得很準|丟號碼牌|下次再丟/, (s, c) => c.hits > 0 || c.saw?.throw_hit || s.ledger.count('throw_hit') + s.ledger.count('hurt') > 0], [/剛剛那個人很誇張/, (s, c) => c.saw?.yelled], [/剛剛看你出去/, (s, c) => c.saw?.help]];
 const about = (s, h, text) => ABOUT.every(([re, ok]) => !re.test(text) || ok(s, h.c));
 export function fits(s, o, text = o.text) {
   const h = o.person?.heart; if (!h || o.scene || /^sc_/.test(o.key ?? '')) return true;
