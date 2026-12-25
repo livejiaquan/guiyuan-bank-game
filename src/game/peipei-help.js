@@ -10,6 +10,7 @@ const pick = (L) => L[Math.floor(Math.random() * L.length)];
 const HOT = /聲音越來越大|理直氣壯|一臉不耐煩/;
 // 隔多久幫一次（秒），看她現在對你的態度；ACE：那一班會不會迴光返照
 const EVERY = { warm: [42, 60], flat: [58, 84], cold: [150, 210] }, ACE = { warm: 1, flat: 0.7, cold: 0.25 };
+const DUE = [22, 46, 66], TALK = 3; // 開門後幾分鐘以前要幫到第幾次；幫忙最多講幾句，再來只用動作
 const MAX = { queue: 2, shoo: 1, step: 2, treat: 1, boss: 1, tip: 1, rescue: 1 }; // 每一種一班最多幾次；warm 各多一次
 const STALL = 13; // 同一步卡住幾秒，她才開口提醒
 
@@ -63,6 +64,7 @@ export class Help {
   get count() { return Object.values(this.n).reduce((a, b) => a + b, 0); }
   #line(L) { const f = this.s.director.fresh(L, (x) => (Array.isArray(x) ? x[0] : x)).filter((x) => !this.used.has(x)); const l = pick(f.length ? f : L); this.used.add(l); return l; }
   #say(text, o = {}) { this.s.talk.say('peipei', text, { urgent: true, tier: 'A', mood: 'neutral', ...o }); }
+  #hint(text, o) { this.talked = (this.talked ?? 0) + 1; if (this.talked <= TALK) this.#say(text, o); } // 不講也看得懂的那種
   #can(k) { return (this.n[k] ?? 0) < MAX[k] + (this.P.mood === 'warm' ? 1 : 0); }
   // 她現在能不能管你的事：坐著、手上沒客人、沒有大事
   get free() {
@@ -83,6 +85,7 @@ export class Help {
     this.#rescue();
     if (this.ace || !this.free) return;
     if (this.#startAce()) return;
+    if (this.count < DUE.filter((x) => s.minutes - 14 * 60 > x).length) this.next = Math.min(this.next, 2); // 一班至少幫三次：太久沒幫就別再等了
     if (this.next > 34) return; // 剛幫過
     if (this.#shoo() || this.#step() || this.#take()) return;
     if (this.next <= 0 && s.director.cur?.tier !== 'A') (this.last === 'treat' ? this.#tip() || this.#treat() : this.#treat() || this.#tip()) || this.#take(2) || this.#step(5);
@@ -93,7 +96,7 @@ export class Help {
     const s = this.s, q = this.#queue(), all = s.crowd.list.filter((c) => c.state === 'waiting' || (c.state === 'entering' && c.pos.z > -13)).length;
     if (all <= min || q.length < 2 || !this.#can('queue')) return false;
     const c = q[1]; if (!this.P.take(c, rnd(14, 19))) return false;
-    if (!this.n.queue) this.#say(this.#line(HELP.queue)); return this.#done('queue', `大廳排了 ${all} 個人，珮珮姐自己收走 ${whoIs(c)}`);
+    if (!this.n.queue) this.#hint(this.#line(HELP.queue)); return this.#done('queue', `大廳排了 ${all} 個人，珮珮姐自己收走 ${whoIs(c)}`);
   }
 
   // 你的客人在大小聲：她一句話把他弄走。已經衝進來的不歸她管
@@ -132,8 +135,8 @@ export class Help {
   }
   #step(sec = STALL) {
     const { st, t } = this.stall; if (!st || t < sec || !HELP.step[st] || !this.#can('step') || this.used.has(st) || this.P.playerAway || this.s.svc?.customer.rage || (st === 'phone' && this.s.svc.labels)) return false; // labels：這一筆要你自己判斷，她不講
-    const l = HELP.step[st], quiet = this.s.director.stale(l); this.used.add(st); this.#turn();
-    if (quiet) { this.P.p.setAction('idle'); this.P.p.setAction('angry_point'); this.r.later(1.8, () => this.P.p.setAction('idle')); } else this.#say(l); // 上一班講過的，這次用手指
+    const l = HELP.step[st], quiet = this.s.director.stale(l) || (this.talked ?? 0) >= TALK; this.used.add(st); this.#turn();
+    if (quiet) { this.P.p.setAction('idle'); this.P.p.setAction('angry_point'); this.r.later(1.8, () => this.P.p.setAction('idle')); } else this.#hint(l); // 上一班講過的，這次用手指
     return this.#done('step', quiet ? '你愣在那邊，珮珮姐伸手指了指你漏掉的那一樣' : `你愣在那邊，珮珮姐提醒你：「${l}」`);
   }
 
@@ -141,7 +144,7 @@ export class Help {
   #treat() {
     const s = this.s; if (!this.#can('treat') || this.d.gift || s.gift || this.P.playerAway) return false;
     const k = this.lastTreat === 'water' || (!this.lastTreat && Math.random() < 0.5) ? 'shrimp' : 'water', g = TREAT[k]; this.lastTreat = k;
-    this.#turn(4); this.P.p.setAction('idle'); this.P.p.setAction('stage_give'); if (!this.n.treat) this.#say(this.#line(HELP[k]), { mood: 'cheerful' });
+    this.#turn(4); this.P.p.setAction('idle'); this.P.p.setAction('stage_give'); if (!this.n.treat) this.#hint(this.#line(HELP[k]), { mood: 'cheerful' });
     this.r.later(0.8, () => { if (s.phase === 'shift' && !this.d.gift && !s.gift) this.d.place(g, '珮珮姐', null, '給的'); this.P.p.setAction('idle'); });
     return this.#done('treat', `珮珮姐${g.gave}`);
   }

@@ -504,7 +504,7 @@ export class Shift {
     this.ledger.later(3 + Math.random() * 3, () => {
       if (this.phase !== 'shift' || this.minutes > CLOSE - 5) return;
       back = true; this.audio.play('phone_notify'); this.hud.toast(`總行把 ${who} 那筆退回來了：${what}`, 'bad');
-      const b = this.crowd.arrive({ ...e, kind: undefined, back: true, open: '是不是我哪裡寫錯了？', ask: undefined, sheets: undefined, steps: ['computer', 'stamp'], look: { ...e.look, female: c.voice === 'f' }, seed: c.born.seed });
+      const b = this.crowd.arrive({ ...e, kind: undefined, back: true, emo: '有點緊張', open: '是不是我哪裡寫錯了？', ask: undefined, sheets: undefined, steps: ['computer', 'stamp'], look: { ...e.look, female: c.voice === 'f' }, seed: c.born.seed });
       b.number = c.number; this.ledger.log('flaw_back', `${who} 又回來排隊：${what}，總行把那筆退了`, { who });
     }, 'flaw_back');
     this.ledger.atAudit(() => (back ? null : `${who} 那筆${what}，傳票被打回來`));
@@ -1025,7 +1025,7 @@ export class Shift {
     this.afterTimers.push({ t: 4.6, fn: () => { if (this.svc === svc) this.#endService({}); } });
     if (v.back) this.ledger.later(3 + Math.random() * 2, () => { // 他拿了證件回來，號碼還是原來那張，先叫到他
       if (this.phase !== 'shift' || this.minutes > CLOSE - 5) return;
-      const b = this.crowd.arrive({ ...e, back: true, open: v.again[c.voice] ?? v.again.m, steps: ['id', 'computer', 'stamp'], look: { ...e.look, female: c.voice === 'f' }, seed: c.born.seed });
+      const b = this.crowd.arrive({ ...e, back: true, emo: '客氣', open: v.again[c.voice] ?? v.again.m, steps: ['id', 'computer', 'stamp'], look: { ...e.look, female: c.voice === 'f' }, seed: c.born.seed });
       b.number = c.number; this.ledger.log('back_with_id', `${who} 拿著證件回來了`, { who });
     }, 'back_with_id');
   }

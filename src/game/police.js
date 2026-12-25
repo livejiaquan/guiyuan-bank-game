@@ -557,6 +557,7 @@ export class Police {
     const scam = svc.event?.cat === '關懷提問與阻詐' && !svc.phoneSmashed;
     const rowdy = !scam && !this.r.isFragileCust(c) && ((svc.warned ?? 0) >= 4 || (c.pokes ?? 0) >= 4 || c.rowdy);
     if (!scam && !rowdy) return false;
+    if (scam && this.assists >= 2) return false; // 同一班第三位起：165 在電話裡就處理掉了，不再請人跑一趟（舞台留給對手戲）
     svc.policeAsked = true;
     this.holdSvc = svc;
     s.audio.play('phone_dial');

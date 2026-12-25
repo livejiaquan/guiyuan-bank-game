@@ -153,7 +153,7 @@ export class Pace {
       if (this.on !== was) this.#note(`▶ ${this.on}`);
     } else if (was) {
       // 你請來處理客人的警察是辦業務的一部分，不是高潮：人走了停一下就好
-      this.restAt = Math.max(this.restAt, this.now + (was === 'police:called' ? 8 : this.#tight ? REST[0] : rnd(...REST)));
+      this.restAt = Math.max(this.restAt, this.now + (was === 'police:called' ? 5 : this.#tight ? REST[0] : rnd(...REST)));
       this.#note(`■ ${was}`);
       this.item = null; // 重新算下一件排什麼、排在什麼時候
     }
