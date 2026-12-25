@@ -87,14 +87,16 @@ async function shift(page, pace, touch, checkWalk) {
         if (touch) P.guide(30); else await __in.down('q');
         for (let h = 0, still = 0; h < 120 && P.autoTarget; h++) { const q = P.autoTarget.pos, d = Math.hypot(q.x - P.pos.x, q.z - P.pos.z), x = P.pos.x, z = P.pos.z; if (d < 0.3 && !q.via) break; g.advance(0.25); still = Math.hypot(P.pos.x - x, P.pos.z - z) < 0.02 ? still + 1 : 0; if (still > 6) break; }
         if (touch) P.guideT = 0; else await __in.up('q');
-        if (t.pick) t.look = t.pick[+(!!(s.svc?.flaw || s.svc?.verdict) === Math.random() < 0.8)]; /* 要自己決定的那一步：八成選對 */ if (t.look) aim(t.look);
-        g.advance(0.05); const id = s.hover?.id;
+        if (t.pick) t.look = t.pick[+(!!(s.svc?.flaw || s.svc?.verdict) === Math.random() < 0.8)]; /* 要自己決定的那一步：八成選對 */ // 手機：東西已經在畫面上，就跟真人一樣直接點它在畫面上的位置，不要硬把鏡頭轉到正中間（遊戲會再轉回去，那一下就點歪了）；不在畫面上才轉過去
+        const see = (q) => { g.camera.updateMatrixWorld(); const v = q.clone().project(g.camera), x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight; return v.z < 1 && x > 10 && y > 10 && x < innerWidth - 10 && y < innerHeight - 10 && document.elementFromPoint(x, y)?.id === 'world' ? [x, y] : null; };
+        if (t.look && !(touch && see(t.look))) aim(t.look);
+        g.advance(0.05); const finger = touch && t.look ? see(t.look) : null; const id = s.hover?.id;
         if (sim.tk && sim.tlog.length < 40) sim.tlog.push(`${(s.minutes - sim.tm).toFixed(1)}分 在 ${P.pos.x.toFixed(1)},${P.pos.z.toFixed(1)} 點 ${id ?? '（沒對到東西）'}${s.svc ? ' 有客人' : ''}`);
         // 便利貼叫人做的事，照做 12 次都沒有進展＝指錯了（「等一下」「他越鬧越大了」這種只是提醒，不算）
         { const el = document.getElementById('goal'), goal = document.getElementById('goalText').textContent, k = [s.svc?.customer.number, s.svc?.stepIndex, s.svc?.sheets, s.held?.kind, goal].join('|');
           if (el.classList.contains('hidden') || el.classList.contains('wait') || s.react.rage?.hot || s.react.rage?.goal?.()) sim.same = null; else if (sim.same?.k !== k) sim.same = { k, n: 1 }; else if (++sim.same.n === 12) sim.dead.push(`「${goal}」（${s.svc?.event?.title ?? ''}，準星在 ${id ?? '沒對到東西'}）`); }
         if (touch && document.getElementById('kCall').classList.contains('next')) await __in.press('#kCall'); // 手機：黃圈指著下面那顆綠色的「叫號」
-        else await __in.use();
+        else await __in.use(finger);
         g.advance(pace);
       }
       return {};

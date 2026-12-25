@@ -61,7 +61,7 @@ const T = {
     for (let i = 0; i < 3; i++) {
       const r = await P_(G, async () => {
         const s = K.s, H = () => s.react.rage.habits, before = new Set(K.g.scene.children); await K.guest('uncle', { cat: '存提匯款與票據' }); if (!(await K.until(() => s.svc?.arrived && H().at === s.svc, 14))) return null;
-        s.svc.t0 = 0; H().plan = ['stage_seal']; H().wait = 0; const at = () => K.g.scene.children.filter((o) => !before.has(o) && o.geometry?.type === 'RingGeometry').concat(...s.dynamic.map((m) => m.children.filter((o) => o.geometry?.type === 'RingGeometry')));
+        s.svc.t0 = 0; s.svc.patienceMax = 1e6; /* 這裡站著不幫他辦：不要讓他等到不耐煩，不耐煩的人不會慢慢蓋章 */ H().plan = ['stage_seal']; H().wait = 0; const at = () => K.g.scene.children.filter((o) => !before.has(o) && o.geometry?.type === 'RingGeometry').concat(...s.dynamic.map((m) => m.children.filter((o) => o.geometry?.type === 'RingGeometry')));
         if (!(await K.until(() => at().length, 12))) return { none: true, act: s.svc?.customer.person.action };
         const k = at()[0], w = new K.V(); K.g.scene.updateMatrixWorld(); k.getWorldPosition(w); const f = s.svc.items.form, fp = f?.getWorldPosition(new K.V()), hand = s.svc.customer.person.getHandPosition(new K.V(), 1);
         return { mark: w.toArray().map((x) => +x.toFixed(3)), form: fp?.toArray().map((x) => +x.toFixed(3)) ?? null, off: fp ? +Math.hypot(w.x - fp.x, w.z - fp.z).toFixed(3) : null, hand: hand.toArray().map((x) => +x.toFixed(2)) };

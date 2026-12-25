@@ -159,11 +159,11 @@ export function reporter() {
 export const args = () => { const v = process.argv.slice(2), opt = Object.fromEntries(v.filter((a) => a.startsWith('--')).map((a) => { const [k, ...r] = a.slice(2).split('='); return [k, r.join('=') || true]; })); return { opt, base: v.find((a) => !a.startsWith('--')) ?? 'http://127.0.0.1:5217/' }; };
 
 // ---------- 給原本就有的測試用：網頁裡的程式要按鍵時，由瀏覽器送出真的按鍵、滑鼠、手指 ----------
-// 裝好之後在 page.evaluate 裡面：await __in.use()　__in.fire()　__in.key('1')　__in.down('q')　__in.up('q')　__in.press('#again')
+// 裝好之後在 page.evaluate 裡面：await __in.use()　__in.use([x, y])　__in.fire()　__in.key('1')　__in.down('q')　__in.up('q')　__in.press('#again')
 export async function bridge(page, { touch = false } = {}) {
   const I = touch ? await touchInput(page.context(), page) : null, mid = () => { const { width, height } = page.viewportSize(); return [width / 2, height / 2]; };
   await page.exposeFunction('__inp', async (what, a) => {
-    if (what === 'use') return touch ? I.tap(...mid()) : page.keyboard.press('e');
+    if (what === 'use') return touch ? I.tap(...(a ?? mid())) : page.keyboard.press('e'); // 手機可以給 [x, y]：點畫面上那個位置
     if (what === 'fire') return touch ? I.press('#tThrow') : page.keyboard.press('f');
     if (what === 'left' || what === 'right') { if (!(await page.evaluate(() => !!document.pointerLockElement))) { await page.mouse.move(...mid()); await page.mouse.down(); await page.mouse.up(); await page.waitForFunction(() => document.pointerLockElement, null, { timeout: 3000, polling: 30 }); } await page.mouse.down({ button: what }); await page.mouse.up({ button: what }); return true; }
     if (what === 'wheel') { await page.mouse.wheel(0, a); await page.waitForTimeout(40); return true; }

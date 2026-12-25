@@ -140,6 +140,7 @@ export class Lunch {
     if (this.done || this.boxTaken) { if (this.sign.up && this.atDesk) return this.togglePause(); return; }
     if (this.nearPantry) return this.where === 'microwave' || this.temp === 'cold' ? this.useMicrowave() : this.useBento();
     if (!this.sign.up) this.togglePause();
+    if (s.svc) return; // 窗口還有客人：先辦完這位，便利貼才會叫你去吃（goal），不把你帶離櫃檯
     this.heading = 14; s.player.guide(12);
   }
 

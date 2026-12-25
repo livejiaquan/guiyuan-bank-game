@@ -13,7 +13,7 @@ async function open(opt) {
   const ctx = await browser.newContext(opt), page = await ctx.newPage(), cdp = await ctx.newCDPSession(page);
   page.on('pageerror', (e) => { if (!/Pointer Lock/.test(e.message)) errors.push(e.message); });
   await page.addInitScript(() => { const real = window.requestAnimationFrame.bind(window); window.__raf = real; window.requestAnimationFrame = () => 0; }); // 遊戲只在我們叫它走的時候走
-  await page.goto(`${base}?shot=play&absurd=none&quality=low&greet=off`, { waitUntil: 'networkidle' });
+  await page.goto(`${base}?shot=play&absurd=none&quality=low&greet=off&rage=off`, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.__game?.shift?.react?.mayhem?.world?.ready, null, { timeout: 90000, polling: 200 });
   await page.evaluate(() => {
     const g = window.__game, s = g.shift, P = g.player, V = P.pos.constructor, log = [];
@@ -130,6 +130,18 @@ async function taps() {
     }
     check(`沒指是哪一顆的時候，點「${id}」偏 13px`, hit === 8, `${hit}/8${miss.length ? '，點到 ' + [...new Set(miss)] : ''}`);
   }
+  // 電腦螢幕擋著後面的「暫停受理」牌：點螢幕上每一處都不會把牌子立起來，牌子露出來的地方點得到
+  { const r = await ev(() => { const s = window.__game.shift, P = window.__game.player; if (s.held) s.react.k.drop(); T.serve(['phone', 'give']); T.go(1.3); T.ready(); T.go(0.3); const R = new s.ray.constructor(), mon = s.branch.anchors.monitor.mesh, sign = s.branch.anchors.pauseSign; let on = 0, through = 0, open = 0, miss = 0; window.__game.scene.updateMatrixWorld(); window.__game.camera.updateMatrixWorld();
+      for (let y = 4; y < innerHeight; y += 6) for (let x = 4; x < innerWidth; x += 6) { if (document.elementFromPoint(x, y)?.id !== 'world') continue; const nx = x / innerWidth * 2 - 1, ny = 1 - y / innerHeight * 2; R.setFromCamera({ x: nx, y: ny }, window.__game.camera); const a = R.intersectObject(mon, true)[0], b = R.intersectObject(sign, true)[0]; if (!b) continue; P.holdable(nx, ny); const got = s.downHit?.h?.id; if (a && a.distance < b.distance) { on++; if (got === 'pause_sign') through++; } else { open++; if (got === 'pause_sign') miss++; } }
+      return { on, through, open, miss }; });
+    check('點電腦螢幕不會穿過去立起後面的「暫停受理」牌', r.on > 10 && !r.through && r.miss > 0, `螢幕擋著牌子的 ${r.on} 點，有 ${r.through} 點穿過去；露出來的 ${r.open} 點，${r.miss} 點點得到`); }
+  // 窗口有客人時真的點到牌子：牌子立起來，人留在櫃檯，便利貼還是這位客人的下一步；辦完才叫你去吃便當
+  { const p = await ev(() => { const s = window.__game.shift, P = window.__game.player; if (s.lunch.sign.up) s.lunch.togglePause(); T.serve(['phone', 'give']); T.go(1.3); T.ready(); T.go(0.3); T.log.length = 0; window.__game.scene.updateMatrixWorld(); window.__game.camera.updateMatrixWorld();
+      let x0 = 0, y0 = 0, n = 0; for (let y = 4; y < innerHeight; y += 4) for (let x = 4; x < innerWidth; x += 4) { if (document.elementFromPoint(x, y)?.id !== 'world') continue; P.holdable(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); if (s.downHit?.h?.id === 'pause_sign') { x0 += x; y0 += y; n++; } }
+      s.downHit = null; return { n, x: x0 / n, y: y0 / n, at: [P.pos.x, P.pos.z], goal: document.getElementById('goalText').textContent }; });
+    if (p.n) await F.tap(p.x, p.y);
+    const q = await ev((at) => { const s = window.__game.shift, P = window.__game.player, up = s.lunch.sign.up, far = []; for (let i = 0; i < 100; i++) { T.go(0.1); far.push(Math.hypot(P.pos.x - at[0], P.pos.z - at[1])); } const out = { tap: T.log.find((x) => x.startsWith('tap:')), up, svc: !!s.svc, far: Math.max(...far), goal: document.getElementById('goalText').textContent }; if (s.lunch.sign.up) s.lunch.togglePause(); return out; }, p.at);
+    check('窗口有客人時點到「暫停受理」牌：人留在櫃檯，便利貼還是這位的事', p.n > 0 && q.tap === 'tap:pause_sign' && q.up && q.svc && q.far < 0.3 && !/便當|微波|吃/.test(q.goal), `${q.tap}，10 秒內最遠離開 ${q.far.toFixed(2)} 公尺，便利貼「${q.goal}」`); }
   // 按住數鈔票
   const m = await ev(() => { T.serve(['count', 'give']); window.__game.player.gazeT = 0; T.ready(); return window.__game.shift.markScreen; });
   await F.press(m.x, m.y, () => ev(() => { window.__h = !!window.__game.shift.holding; T.go(0.6); })); const h = await ev(() => ({ on: window.__h, end: !window.__game.shift.holding }));
