@@ -146,6 +146,7 @@ NTH=3 node --import ./tools/nth-shift.mjs tools/某支測試.mjs 網址   # 讓�
 node tools/shift-sim.mjs                 # 真的按鍵辦完整班，連上三班：沒人過號、走得到窗口、結局數字（DEVICE=pc 或 phone）
 node tools/wpc-test.mjs                  # 珮珮姐、便當、2 號窗口情境（網址預設 5183，可自己帶）
 node tools/touchtest.mjs                 # 模擬手機觸控
+node tools/gone-test.mjs                 # 按下去時客人還在、放開時他剛好走了（電腦、手機，第一班和第二班）：不能出錯
 node tools/monkey.mjs                    # 整班隨機亂玩，連玩三班（PHONE=1 用手指）
 node tools/chill-test.mjs                # 「襄理今天請假」：亂玩 3 種玩法都玩到打烊、襄理沒出現、警察最多抄資料
 node tools/weapons-test.mjs              # 防身用品：拿用收、弱勢打不死、警衛收屍、員警到場、亂玩能撐多久（約一分鐘）
