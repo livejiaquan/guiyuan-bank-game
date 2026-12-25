@@ -9,11 +9,12 @@ await page.goto(`${url}?shot=play&quality=low&greet=off&rage=off&absurd=`);
 await page.waitForFunction(() => window.__game?.shift?.react?.mayhem?.weapons && window.__game.shift.react.mayhem.world?.ready, null, { timeout: 90000 });
 const rows = await page.evaluate(() => {
   const g = window.__game, P = g.player, V = P.pos.constructor, out = [], check = (n, ok, info) => out.push([n, !!ok, info]);
-  const s = g.shift; s.police.patrols = []; s.nextArrival = 99; const snd = [], play = s.audio.play; s.audio.play = function (n, o) { snd.push(n); return play.call(this, n, o); };
+  const s = g.shift; s.police.patrols = []; s.nextArrival = 99; s.errandCd = 1e9; /* 外場任務會把你帶離櫃檯，叫不到客人 */ const snd = [], play = s.audio.play; s.audio.play = function (n, o) { snd.push(n); return play.call(this, n, o); };
   const adv = (sec) => g.advance(sec, 1 / 60), use = (id) => { s.hover = { id }; P.onAction('use'); P.onAction('useRelease'); };
   // 叫一位客人，停在某一步
   const at = (name, last = false) => {
     for (let i = 0; i < 120 && !s.svc?.arrived; i++) { if (!s.svc) P.onAction('quick:call'); adv(0.5); }
+    if (!s.svc?.arrived) throw new Error(`60 秒叫不到客人（要量「${name}」）：${JSON.stringify({ 階段: s.phase, 幾點: +s.minutes.toFixed(1), 等候: s.crowd.waiting.length, 窗口: s.svc ? { 走路: s.svc.walkT, 人: s.svc.customer.state, 在: [s.svc.customer.pos.x, s.svc.customer.pos.z].map((x) => +x.toFixed(1)) } : null, 對手戲: !!s.sceneplay?.on, 保釋: !!s.bail, 追捕: !!s.police.chasing, 鬧: s.react.rage?.hot ?? null, 紙條: !!s.note, 你離開: !!s.away, 外場: s.errand?.def.id ?? null, 手上: s.held?.kind ?? null, 章: !!s.desk.busy, 點鈔: !!s.desk.run, 人在: [P.pos.x, P.pos.z].map((x) => +x.toFixed(1)) })}`);
     const v = s.svc; v.steps = last ? ['id', name] : ['id', name, 'give']; v.stepIndex = 1; v.flaw = null; v.flawState = null; v.fake = 'none'; v.patience = 1; s.held = null; snd.length = 0; adv(0.1); return v;
   };
   const marks = () => s.dynamic.length;

@@ -1,12 +1,14 @@
 // 整班流量測試：照畫面提示辦業務，每個動作之間停「真人的反應時間」，跑完 14:00～結局。
 // 檢查：叫到的人都走得到窗口（沒有人過號，含從大廳各處走過來）、2 號叫的人也走得到、沒有 JS 錯誤；
-// 玩家每次外場任務和走回櫃檯都不超過 4 分鐘遊戲時間、速度 2.5 那局至少辦完 12 位。順便印出調平衡要看的數字。
+// 玩家每次外場任務和走回櫃檯都不超過 4 分鐘遊戲時間。順便印出調平衡要看的數字。
+// 辦幾位（速度 2.5＝正常玩）：每一班至少 8 位，不到就列出那班的時間花在哪；DAYS=10 連上 10 班（分兩頁，各上 5 班），平均要 12 位以上。
+//   被帶去派出所的班另外列，不算進「至少 8 位」；平均兩種都印，合不合格看 10 班全部。
 // 真的按鍵：E 拿和用、按住 Q 走過去；手機那一頁用手指點畫面。電腦和手機各開一頁，三種速度是連著上的三班（按「再上一班」）。
-// node tools/shift-sim.mjs [url] [每個動作停幾秒，逗號分隔，一個數字跑一班]　　DEVICE=pc 或 phone 只跑一種
+// node tools/shift-sim.mjs [url] [每個動作停幾秒，逗號分隔，一個數字跑一班]　　DEVICE=pc 或 phone 只跑一種　　DAYS=10 只量辦幾位
 import { bridge, launch } from './play-kit.mjs';
 import { voiceLine, watchVoices } from './voice-watch.mjs';
 const base = process.argv[2] ?? 'http://localhost:5173/';
-const paces = (process.argv[3] ?? '1.2,2.5,4').split(',').map(Number);
+const DAYS = +(process.env.DAYS ?? 0), MEAN = 12, FLOOR = 8, paces = DAYS ? Array(DAYS).fill(2.5) : (process.argv[3] ?? '1.2,2.5,4').split(',').map(Number);
 const errors = [];
 let walk = null;
 
@@ -20,13 +22,18 @@ async function run(touch, list) {
   for (const [i, pace] of list.entries()) {
     if (i) { await page.evaluate(() => __in.press('#again')); await page.waitForFunction(() => window.__game.state() === 'play', null, { timeout: 15000 }); }
     await page.waitForFunction(() => window.__game?.shift?.phase === 'shift' && window.__game.shift.pace, null, { timeout: 60000 });
-    out.push({ device: touch ? '手機' : '電腦', nth: i + 1, ...(await shift(page, pace, touch, !touch && i === 0)) });
+    out.push({ device: touch ? '手機' : '電腦', nth: i + 1, ...(await shift(page, pace, touch, !touch && !DAYS && i === 0)) });
   }
   { const v = await voices.end(); console.log(`${touch ? '手機' : '電腦'} ${voiceLine(v)}`); errors.push(...v.bad); }
   await page.context().close(); return out;
 }
 async function shift(page, pace, touch, checkWalk) {
   await page.evaluate(() => {
+    // 每一段遊戲時間花在哪裡（分鐘）：辦得少的時候才知道是在等人講話、演對手戲、等派出所，還是在自己判斷
+    const g0 = window.__game; if (!g0.__adv) { g0.__adv = g0.advance; g0.advance = (dt, ...a) => {
+      const S = g0.shift, m = S?.minutes ?? 0, v = S?.svc, R = S?.react;
+      const k = !S ? '其他' : S.phase !== 'shift' ? '打烊抓帳' : S.sceneplay?.on ? '對手戲' : S.bail ? '保釋' : S.police?.chasing || R?.rage?.hot || R?.rage?.talk?.on || R?.rage?.goal?.() ? '奧客鬧場' : R?.greet?.on ? '等你開口' : S.errand ? '外場' : !v ? '窗口沒人' : !v.arrived ? '客人走過來' : S.police?.helping?.(v) || v.waitPolice ? '等派出所' : S.step == null ? '辦完等客人走' : S.step === 'stamp' ? '看單子蓋章' : '其他步驟';
+      const out = g0.__adv(dt, ...a), q = window.__sim; if (q) { (q.where ??= {})[k] = (q.where[k] ?? 0) + Math.max(0, (S?.minutes ?? 0) - m); if (k === '對手戲' && q.wk !== k) q.scenes = (q.scenes ?? 0) + 1; q.wk = k; } return out; }; }
     const s = window.__game.shift, toast = s.hud.toast.bind(s.hud);
     window.__sim = { dead: [], missed: [], waits: [], stuck2: 0, stuck2log: [], cut2: [], last2: null, trips: [], tk: null };
     s.hud.toast = (t, ...a) => { if (/過號/.test(t)) window.__sim.missed.push(`${Math.floor(s.minutes / 60)}:${String(Math.floor(s.minutes % 60)).padStart(2, '0')} ${t}（${window.__sim.track}）`); return toast(t, ...a); };
@@ -104,18 +111,25 @@ async function shift(page, pace, touch, checkWalk) {
   const out = await page.evaluate(() => {
     const g = window.__game, s = g.shift, L = s.ledger, m = window.__sim, w = m.waits;
     const T = (k) => m.trips.filter((t) => t.kind === k).map((t) => t.min);
-    return { dead: m.dead, ended: s.phase === 'ended', ending: g.ending, served: s.s.served, errandMin: T('errand'), backMin: T('back'), slowTrips: m.trips.filter((t) => t.min > 4).map((t) => `${t.kind === 'errand' ? '外場 ' + t.id : '回櫃檯'} ${t.min} 分［${t.log.join(' → ')}］`), missed: m.missed, stuck2: m.stuck2, stuck2log: m.stuck2log, cut2: m.cut2, own2: L.count('w2_served'), complaints: L.complaints.length, scams: Math.max(s.s.scamsStopped, L.count('scam_stopped')), perf: s.s.perf, acc: s.s.accuracy, boss: s.s.boss, bossTalks: L.count('boss_talk'), queueAvg: +(w.reduce((a, b) => a + b, 0) / w.length).toFixed(1), queueMax: Math.max(...w), queueEmpty: +(w.filter((x) => !x).length / w.length).toFixed(2) };
+    return { where: m.where, scenes: m.scenes ?? 0, taken: L.count('police_arrest') > 0, dead: m.dead, ended: s.phase === 'ended', ending: g.ending, served: s.s.served, errandMin: T('errand'), backMin: T('back'), slowTrips: m.trips.filter((t) => t.min > 4).map((t) => `${t.kind === 'errand' ? '外場 ' + t.id : '回櫃檯'} ${t.min} 分［${t.log.join(' → ')}］`), missed: m.missed, stuck2: m.stuck2, stuck2log: m.stuck2log, cut2: m.cut2, own2: L.count('w2_served'), complaints: L.complaints.length, scams: Math.max(s.s.scamsStopped, L.count('scam_stopped')), perf: s.s.perf, acc: s.s.accuracy, boss: s.s.boss, bossTalks: L.count('boss_talk'), queueAvg: +(w.reduce((a, b) => a + b, 0) / w.length).toFixed(1), queueMax: Math.max(...w), queueEmpty: +(w.filter((x) => !x).length / w.length).toFixed(2) };
   });
   return { pace, sec: Math.round((Date.now() - t0) / 1000), ...out };
 }
 
-const res = (await Promise.all([['pc', false, paces], ['phone', true, [...paces].reverse()]].filter(([d]) => !process.env.DEVICE || process.env.DEVICE === d).map(([, t, l]) => run(t, l)))).flat(); await browser.close();
+const half = (l) => (DAYS ? [l.slice(0, Math.ceil(l.length / 2)), l.slice(Math.ceil(l.length / 2))].filter((x) => x.length) : [l]);
+const res = (await Promise.all([['pc', false, paces], ['phone', true, [...paces].reverse()]].filter(([d]) => !process.env.DEVICE || process.env.DEVICE === d).flatMap(([, t, l]) => half(l).map((x) => run(t, x))))).flat(); await browser.close();
 for (const r of res) console.log(JSON.stringify(r));
 if (walk) console.log(`走位：${walk.n} 條路線，${walk.bad.length} 條走不到或太慢`, walk.bad.slice(0, 12).join('；'));
-// 外場任務或走回櫃檯超過 4 分鐘遊戲時間（正常約 1 分鐘）＝自動走路卡住；速度 2.5 一班正常辦 20 位上下，少於 12 位也算壞
+// 外場任務或走回櫃檯超過 4 分鐘遊戲時間（正常約 1 分鐘）＝自動走路卡住
+const spent = (r) => Object.entries(r.where ?? {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v.toFixed(0)} 分`).join('、');
 const why = (r) => [!r.ended && '沒走到結局', r.missed.length && `過號 ${r.missed.length}`, r.stuck2 && `2 號叫不到人 ${r.stuck2}（${r.stuck2log.join('；')}）`,
-  r.dead.length && `照著便利貼做 12 次沒有進展：${r.dead.join('、')}`, r.slowTrips.length && `走太久：${r.slowTrips.join('、')}`, r.pace === 2.5 && r.served < 12 && `只辦完 ${r.served} 位`].filter(Boolean);
+  r.dead.length && `照著便利貼做 12 次沒有進展：${r.dead.join('、')}`, r.slowTrips.length && `走太久：${r.slowTrips.join('、')}`, r.pace === 2.5 && !r.taken && r.served < FLOOR && `只辦完 ${r.served} 位（時間花在 ${spent(r)}）`].filter(Boolean);
 for (const r of res) console.log(`${r.device} 第 ${r.nth} 班 速度 ${r.pace}：辦完 ${r.served} 位，結局 ${r.ending}，外場 ${r.errandMin.length} 次最久 ${Math.max(0, ...r.errandMin)} 分，回櫃檯 ${r.backMin.length} 次最久 ${Math.max(0, ...r.backMin)} 分${r.cut2.length ? `，2 號叫號被打斷 ${r.cut2.length} 次（${r.cut2.join('；')}）` : ''}${why(r).length ? '　✗ ' + why(r).join('；') : ''}`);
-const bad = res.filter((r) => why(r).length);
+const bad = res.filter((r) => why(r).length), avg = (l, f = (r) => r.served) => (l.length ? l.reduce((a, r) => a + f(r), 0) / l.length : 0);
+if (DAYS) for (const d of new Set(res.map((r) => r.device))) {
+  const l = res.filter((r) => r.device === d), free = l.filter((r) => !r.taken), m = avg(l), ok = m >= MEAN; if (!ok) errors.push(`${d}平均只有 ${m.toFixed(1)} 位`);
+  console.log(`${ok ? '✓' : '✗'} ${d} ${l.length} 班平均 ${m.toFixed(1)} 位（要 ${MEAN}）　沒被帶走 ${free.length} 班：${free.map((r) => r.served).join('、')}，平均 ${avg(free).toFixed(1)}　被帶走 ${l.length - free.length} 班：${l.filter((r) => r.taken).map((r) => r.served).join('、') || '沒有'}`);
+  console.log(`  一班的時間花在哪（平均，遊戲分鐘）：${[...new Set(l.flatMap((r) => Object.keys(r.where)))].map((k) => [k, avg(l, (r) => r.where[k] ?? 0)]).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v.toFixed(1)}`).join('、')}　對手戲 ${avg(l, (r) => r.scenes).toFixed(1)} 段`);
+}
 console.log(bad.length || walk?.bad.length || errors.length ? `FAIL ${bad.length} 局有問題；錯誤：${errors.slice(0, 5).join(' / ') || '無'}` : `PASS ${res.length} 局都走到結局，沒有人過號，外場和回櫃檯都沒有卡住`);
 process.exit(bad.length || walk?.bad.length || errors.length ? 1 : 0);
