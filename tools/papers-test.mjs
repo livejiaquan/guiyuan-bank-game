@@ -60,6 +60,7 @@ const parts = {
           if (c.born.archetype === 'student' && !p.foreign && /學生/.test(v.event.who) && (age < 16 || age > 27)) look.push(`學生 ${age} 歲`);
           if (!v.fault && seen) { if (seen.skin !== L.skin) look.push('照片膚色不同'); if (seen.hairColor !== L.hairColor) look.push('照片髮色不同'); if (!/helmet|cap/.test(L.hair) && seen.hair !== L.hair) look.push(`照片髮型 ${seen.hair}／${L.hair}`); if (seen.accessories.has('glasses') !== L.accessories.has('glasses')) look.push('照片眼鏡不同'); if (seen.accessories.has('mask') || seen.accessories.has('sunglasses')) look.push('照片遮住臉'); if ((seen.feature ?? '') !== (L.feature ?? '')) look.push('照片臉上特徵不同'); }
           if (!v.fault && !seen && v.items.idcard) look.push('照片沒拍');
+          if (c.voice === 'm' ? /long|bob|ponytail|bun/.test(L.hair) : /bald|combover|short|flat|spiky/.test(L.hair) || L.feature === 'stubble') look.push(`${c.voice === 'm' ? '男' : '女'}客人，外型是 ${L.hair}、${L.feature}`);
           const bal = v.acct.balance, has = CK.num(bal), out_ = /提|匯|繳|購/.test(v.event.biz ?? '') ? CK.num(v.event.amount) : 0, said = s.deck.book.spoken(v.event), pages = F.pagesOf(p, bal, v.event.who);
           const money = v.verdict || v.acct.brokeBully ? '' : has && has < Math.max(out_, said) ? `餘額 ${bal}，要 ${Math.max(out_, said)}` : '';
           const book = pages.at(-1).bal !== has || pages.some((q) => q.bal < 0) || pages.some((q, k) => k && pages[k - 1].bal + q.in - q.out !== q.bal) ? JSON.stringify(pages) : '';

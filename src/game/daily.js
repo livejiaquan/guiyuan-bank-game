@@ -173,7 +173,10 @@ export class Daily {
   }
 
   // 單子真的有問題被你抓到。回傳那一句
-  caught(c, f) { const k = f.id === 'market' ? 'supermarket' : f.kind === 'card' ? null : /name|date/.test(f.id) ? 'typo' : 'scribble'; return k && this.is(c) ? this.#line(NICE.caught[k], c) : null; }
+  caught(c, f) {
+    if (f.id === 'someone' && this.is(c)) return c.voice === 'grandma' ? '阿嬤再寫一張，你不要生氣。' : '……對不起，我再寫一張。'; // 戶名寫成別人：不是塗改，也不是寫錯一個字
+    const k = f.id === 'market' ? 'supermarket' : f.kind === 'card' ? null : /name|date/.test(f.id) ? 'typo' : 'scribble'; return k && this.is(c) ? this.#line(NICE.caught[k], c) : null;
+  }
 
   // 塞傳單。來問理財的人：你什麼都沒問就塞最貴的，他不會買
   dm(c) {

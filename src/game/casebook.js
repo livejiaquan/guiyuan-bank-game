@@ -97,7 +97,7 @@ export function dress(e) {
   const l = moods(), emo = e.kind || l.includes(e.emo) ? e.emo : pick(l, `${e.id}:emo`);
   const sums = (e.arch === 'grandma' && c.gma) || c.money, money = sums === undefined ? e.amount : sums && pick(sums, `${e.id}:amt`);
   if (/\d 萬/.test(open)) open = openingLineFor({ ...e, open: undefined, amount: money });
-  return { ...e, open, emo, cas: c.key, type: c.type ?? (e.cat === '關懷提問與阻詐' ? 'care' : undefined), biz: c.biz, amount: money, steps: c.steps ? c.steps.split(' ') : e.steps, ask: c.ask ?? askReplyFor(e), calm: !!c.calm, roast: c.roast, acct: account(c, money, e), ...(c.key === 'love' && { look: { ...e.look, female: true } }) };
+  return { ...e, open, emo, cas: c.key, type: c.type ?? (e.cat === '關懷提問與阻詐' ? 'care' : undefined), biz: c.biz, amount: money, steps: c.steps ? c.steps.split(' ') : e.steps, ask: c.ask ?? askReplyFor(e), calm: !!c.calm, roast: c.roast, acct: account(c, money, e), ...(c.key === 'love' && { look: { ...e.look, female: true }, ...(/大叔|阿伯|大哥|大戶|老闆(?!娘)|業務/.test(e.who) && { who: '講台語的阿姨', arch: 'auntie' }) }) }; // 講「未婚夫」的不會是開計程車的大哥
 }
 const PLAIN = new Set(['normal', 'angel', 'invest']);
 export const dressAll = (events) => events.map(dress);
