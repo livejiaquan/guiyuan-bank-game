@@ -131,7 +131,8 @@ export class EventDeck {
     if (!cat && Math.random() < 0.5) narrow((e) => !e.protected || isCare(e));
     if (!pool.length) { // 難搞的案件這一班全講過了：請還沒來過的人補位，不要重複
       const l = this.people.filter((e) => !this.today.has(e.core) && !this.#again(e)); if (l.length) return this.#take(this.#fresh(l));
-      pool = this.events;
+      const ok = (e) => !(calm && HOT.test(e.emo)) && !(e.type && (e.type === this.lastType || (this.types[e.type] ?? 0) >= (this.book?.LIMIT[e.type] ?? 99)));
+      pool = this.events.filter((e) => ok(e) && !this.today.has(e.cas)); if (!pool.length) pool = this.events.filter(ok); if (!pool.length) pool = this.events;
     }
     const e = oneOf(pool);
     this.usedCores.add(e.core);
