@@ -15,6 +15,7 @@ body.in-scene.touch #subtitle { bottom: 145px; } /* 看不到臉的人講話：�
   animation: sayIn .18s ease-out; transition: transform .18s; touch-action: none; -webkit-tap-highlight-color: transparent;
 }
 #sceneSay kbd { flex: none; font: 900 14px/1 var(--mono); color: #fff; background: var(--form-line); border-radius: 4px; padding: 4px 7px; }
+#sceneSay.fresh kbd { opacity: .35; }
 #sceneSay .say:is(:hover, .cur) { background: #fff; transform: translateX(6px) scale(1.04); }
 #sceneSay .say.gone { visibility: hidden; pointer-events: none; }
 #sceneSay .say:not(.mine)::before { content: ""; position: absolute; inset: -5px; } /* 兩顆中間的縫也按得到，不會漏到後面的人身上 */

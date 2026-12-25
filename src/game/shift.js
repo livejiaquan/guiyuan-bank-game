@@ -929,7 +929,7 @@ export class Shift {
         this.hud.toast('電話那頭：「您撥的號碼是珮珮姐的團購專線。」');
         return;
       case 'drawer':
-        this.audio.play('cash_drawer');
+        this.audio.play('cash_drawer'); this.react.mayhem.weapons?.cash();
         this.player.playHands('grab');
         if (st === 'drawer') return this.#advance('現金點交完成');
         this.hud.toast('抽屜裡有錢，也有一張「帳不平自己賠」的便條');
@@ -1538,6 +1538,7 @@ export class Shift {
   }
 
   #behindPlayer() {
+    if (this.lunch.nearPantry) return new THREE.Vector3(-1.15, 0, 2.35); // 你在茶水間：站遠一步，不要擋在便當和微波爐前面
     return new THREE.Vector3(THREE.MathUtils.clamp(this.player.pos.x, -2, 2), 0, Math.min(Math.max(this.player.pos.z, 1.05) + 1.4, 3.6));
   }
 

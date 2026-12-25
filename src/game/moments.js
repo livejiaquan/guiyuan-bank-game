@@ -46,7 +46,7 @@ export class Moments {
   // who：人或座標。你在走路、在轉視角、在演對手戲、有人在打你就不搶；看 sec 秒，再轉回你原本看的方向
   show(who, sec = 2) {
     const s = this.s, P = s.player; if (s.eyes?.show) return s.eyes.show(who, sec);
-    if (this.eye || !P.enabled || P.moving || s.sceneplay?.on || s.bail?.ui || s.police.chasing || s.react.rage?.hot || document.body.classList.contains('greeting')) return false;
+    if (this.eye || !P.enabled || P.moving || P.turnT < 2.5 || s.sceneplay?.on || s.bail?.ui || s.police.chasing || s.react.rage?.hot || document.body.classList.contains('greeting')) return false;
     if (P.guideT < 5) P.guideT = 0; P.gaze?.(sec + 2.5); // 正在自動走去哪裡：gaze 會記著，看完繼續走
     this.eye = { who, sec, t: 0, life: 0, yaw0: P.yaw, pitch0: P.pitch, yaw: P.yaw, pitch: P.pitch, back: false }; this.stats.show = (this.stats.show ?? 0) + 1; return true;
   }

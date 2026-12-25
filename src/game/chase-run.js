@@ -141,6 +141,12 @@ export class Getaway {
     this.s.ledger.log('police_door', '你衝到大門口，正好撞上來支援的員警');
     return false;
   }
+  // 沒人追你、卻一直往大門或落地窗走：手碰到玻璃，跟你說一聲為什麼出不去，警衛也看過來
+  edge() {
+    const s = this.s, P = this.P; if (this.c.on || P.pos.z > -12.6 || !/^(shift|closing|audit)$/.test(s.phase) || this.c.clock < (this.edgeAt ?? 0)) return; this.edgeAt = this.c.clock + 7;
+    P.playHands('grab', 0.5); s.audio.play('o_click', { volume: 0.7, rate: 0.7 }); s.hud.toast(s.phase === 'audit' ? '帳還沒平，門不會開' : '還在上班，不能走出去。下班鐵門拉下來才走得了');
+    const g = s.guard; if (g.group.visible && !s.react.guardBusy && g.action === 'arms_crossed') { g.lookAt(s.camera.position); g.setAction('shrug'); s.react.later(2, () => { g.lookAt(null); if (g.action === 'shrug') g.setAction('arms_crossed'); }); }
+  }
   // 後門：平常外面也站著人。回 true＝跑掉了
   behind() { if (this.tried.back) return false; this.tried.back = true; if (Math.random() >= (this.luck ?? BACK)) return false; this.escape('back'); return true; }
 

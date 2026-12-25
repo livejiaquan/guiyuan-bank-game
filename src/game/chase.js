@@ -54,7 +54,7 @@ const back = (z) => z > 0.35; // 櫃檯後面
 export class Chase {
   constructor(police) {
     this.pol = police; this.s = police.s; this.units = []; this.on = false; this.burned = new Map(); // 躲過、被發現的地方 → 在哪
-    this.fx = new ChaseFx(this); this.run = new Getaway(this); this.reset(); this.#dom(); this.#hideouts();
+    this.fx = new ChaseFx(this); this.run = new Getaway(this); this.P.edge = () => this.run.edge(); this.reset(); this.#dom(); this.#hideouts();
   }
   get P() { return this.s.player; }
   get asideLines() { return L.cop.aside.map((x) => x[0]); }

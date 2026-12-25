@@ -5,6 +5,7 @@
 import { typed } from '../talk/timing.js';
 import * as THREE from 'three';
 const p = new THREE.Vector3();
+const FRESH = 0.6; // 剛跳出來的前幾秒不收數字鍵：你可能正要按 1 叫號
 export const WAIT = 25, LAST = 5; // 幾秒沒選算不講話；最後幾秒看得出來快沒了
 
 export class Choices {
@@ -16,13 +17,13 @@ export class Choices {
     const ac = this.ac = new AbortController(), on = (type, fn) => addEventListener(type, fn, { capture: true, passive: false, signal: ac.signal });
     const live = () => this.open && s.player.enabled && document.getElementById('app').dataset.view === 'play';
     const eat = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
-    on('keydown', (e) => { const i = '123'.indexOf(e.key); if (e.key.length !== 1 || i < 0) return; if (live() && i < this.list.length && !e.repeat) this.play.pick(i); eat(e); }); // 演的時候 1～3 不叫號
+    on('keydown', (e) => { const i = '123'.indexOf(e.key); if (e.key.length !== 1 || i < 0) return; if (live() && i < this.list.length && !e.repeat && !(this.age < FRESH)) this.play.pick(i); eat(e); }); // 演的時候 1～3 不叫號
     on('wheel', (e) => { if (!live()) return; eat(e); const n = this.list.length; this.#mark(this.cur < 0 ? (e.deltaY > 0 ? 0 : n - 1) : (this.cur + Math.sign(e.deltaY) + n) % n); });
     on('mousedown', (e) => { if (live() && e.button === 0 && this.cur >= 0 && document.pointerLockElement) { eat(e); this.play.pick(this.cur); } });
   }
 
   show(list) {
-    this.clear(); this.open = true; this.cur = -1; this.k = 1;
+    this.clear(); this.open = true; this.cur = -1; this.k = 1; this.full = this.age = undefined;
     this.list = list.map((c, i) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'say'; b.dataset.i = i;
       const key = document.createElement('kbd'); key.textContent = i + 1;
@@ -38,7 +39,7 @@ export class Choices {
   #mark(i) { this.cur = i; this.list.forEach((b, k) => b.classList.toggle('cur', k === i)); }
 
   // 還剩幾秒：最後 5 秒才看得出來
-  left(sec) { if (!this.open) return; const last = sec < LAST; this.el.classList.toggle('last', last); if (last) this.el.style.setProperty('--left', Math.max(0, sec / LAST).toFixed(3)); }
+  left(sec) { if (!this.open) return; this.full ??= sec; this.age = this.full - sec; this.el.classList.toggle('fresh', this.age < FRESH); const last = sec < LAST; this.el.classList.toggle('last', last); if (last) this.el.style.setProperty('--left', Math.max(0, sec / LAST).toFixed(3)); }
 
   chosen(i) {
     this.open = false; this.el.classList.remove('last');

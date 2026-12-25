@@ -9,6 +9,7 @@ import { WEAPON_LINES as L } from './weapon-lines.js';
 import { wetFloorSign } from './breakables.js';
 import { WEAPONS } from './weapon-table.js';
 import { guardedLook, guardedName } from '../guarded.js';
+import { Fear } from './fear.js';
 
 // ---------- 數字都在這裡（時間單位：遊戲秒，一班 594 秒） ----------
 const HP = 2; // 客人幾格：拆信刀一下一格、手槍打身體一格打頭兩格、霰彈槍近距離兩格
@@ -99,7 +100,7 @@ function makeFaceTicket(number) {
 
 export class Aftermath {
   constructor(mayhem, weapons) {
-    this.m = mayhem; this.w = weapons; this.logN = {};
+    this.m = mayhem; this.w = weapons; this.logN = {}; this.fear = new Fear(this);
     this.corpses = []; this.wet = []; this.cart = null; this.proxyGeo = new THREE.BoxGeometry(0.8, 0.5, 1.2);
     this.proxyMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
   }
@@ -111,7 +112,7 @@ export class Aftermath {
     for (const w of this.wet) w.parent?.remove(w);
     this.wet.length = 0;
     if (this.cart) { this.cart.parent?.remove(this.cart); this.cart.visible = false; }
-    this.job = null; this.press = null; this.drag = null; this.timers = []; this.clock = 0; this.fleeing = [];
+    this.fear.reset(); this.job = null; this.press = null; this.drag = null; this.timers = []; this.clock = 0; this.fleeing = [];
     this.cops = { state: 'idle', t: 0, eta: 0, left: -999, siren: 0, late: false, seen: 0 };
     this.count = { names: [], ended: 0, kept: 0, hid: 0, shots: 0, visits: 0 };
     this.haulI = Math.floor(Math.random() * 8); this.bossI = 0; this.bossCd = 0; this.sayCd = 0; this.panicCd = 0; this.propCd = {}; this.newT = 0; this.refused = 0;
@@ -119,8 +120,9 @@ export class Aftermath {
     this.grannyProp?.parent?.remove(this.grannyProp); this.grannyProp = null;
   }
 
+  later(t, fn) { this.#later(t, fn); } // fear.js 用
   #later(t, fn) { this.timers.push({ t, fn }); }
-  #say(person, name, text, speaker, interrupt = true, o) { if (!person?.group?.parent) return; this.s.voice.say({ name, text, person, speaker, interrupt, ...o }); }
+  #say(person, name, text, speaker, interrupt = true, o) { if (!person?.group?.parent) return; this.s.voice.say({ name, text, person, speaker, interrupt, fear: true, ...o }); } // fear：嚇到了也講得出來的話（fear.js）
   #name(c) { return c.abName ?? this.m.react.nameOf?.(c) ?? `A${c.number}`; }
   // 同一種事記到第三筆以後種類加 _more：事件簿照記，日報「今天幹的好事」只把前兩筆排在最上面，才不會整排都是同一件事
   #log(kind, text, extra) { const n = this.logN[kind] = (this.logN[kind] ?? 0) + 1; this.s.ledger.log(n > 2 && REPEATS.has(kind) ? kind + '_more' : kind, text, extra); }
@@ -396,7 +398,7 @@ export class Aftermath {
       this.#later(rnd(0.15, 0.6), () => {
         if (c.dead || m.bodies.busy(p) || c.state === 'leaving' || c.state === 'leaving_out') return;
         p.setAction(act); if (act !== 'film') p.setExpression('shocked');
-        this.#later(act === 'film' ? 6 : rnd(3.5, 6), () => { if (!c.dead && p.action === act) { p.setAction(c.state === 'at_window' ? 'idle' : c.idleAction ?? 'idle'); p.setExpression('neutral'); } });
+        this.#later(act === 'film' ? 6 : rnd(3.5, 6), () => { if (!c.dead && !this.fear.scared(c) && p.action === act) { p.setAction(c.state === 'at_window' ? 'idle' : c.idleAction ?? 'idle'); p.setExpression('neutral'); } });
       });
       if (act === 'film' && !talker && r > 0.62) talker = c;
     }
@@ -433,7 +435,7 @@ export class Aftermath {
       c.wpNew = true; c.wpSeen = true;
       const r = Math.random();
       if (r < 0.2) { this.#later(0.6, () => this.#flee(c)); continue; }
-      if (r < 0.6 && this.clock >= this.sayCd) { this.sayCd = this.clock + 6; this.#say(c.person, this.#name(c), pick(lines('newcomer')), c.voice, false); }
+      if (r < 0.6 && this.clock >= this.sayCd) { this.sayCd = this.clock + 6; this.#say(c.person, this.#name(c), pick(lines('newcomer')), c.voice, false, { fear: false }); }
     }
   }
 
@@ -458,7 +460,7 @@ export class Aftermath {
   }
   // 開了一槍（很大聲）
   shot(weapon, at) {
-    this.count.shots++; this.shotAt = this.clock;
+    this.count.shots++; this.shotAt = this.clock; this.fear.shot();
     this.#adopt();
     this.#panic(at, { loud: true });
     this.m.react.notice?.shot();
@@ -688,6 +690,7 @@ export class Aftermath {
     const s = this.s, m = this.m;
     this.clock += dt;
     for (let i = this.timers.length - 1; i >= 0; i--) { const q = this.timers[i]; q.t -= dt; if (q.t <= 0) { this.timers.splice(i, 1); try { q.fn(); } catch (e) { console.error(e); } } }
+    this.fear.tick(dt);
     // 逃跑的人：等他開始往外走再讓他用跑的
     for (let i = this.fleeing.length - 1; i >= 0; i--) {
       const c = this.fleeing[i];
