@@ -10,7 +10,7 @@ const pick = (L) => L[Math.floor(Math.random() * L.length)];
 const HOT = /聲音越來越大|理直氣壯|一臉不耐煩/;
 // 隔多久幫一次（秒），看她現在對你的態度；ACE：那一班會不會迴光返照
 const EVERY = { warm: [42, 60], flat: [58, 84], cold: [150, 210] }, ACE = { warm: 1, flat: 0.7, cold: 0.25 };
-const DUE = [22, 46, 66], TALK = 3; // 開門後幾分鐘以前要幫到第幾次；幫忙最多講幾句，再來只用動作
+const DUE = [14, 32, 54], TALK = 3; // 開門後幾分鐘以前要幫到第幾次（鬧到被警察追會提早收班，不能排太後面）；幫忙最多講幾句，再來只用動作
 const MAX = { queue: 2, shoo: 1, step: 2, treat: 1, boss: 1, tip: 1, rescue: 1 }; // 每一種一班最多幾次；warm 各多一次
 const STALL = 13; // 同一步卡住幾秒，她才開口提醒
 
