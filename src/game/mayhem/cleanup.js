@@ -373,7 +373,7 @@ export class Aftermath {
     if (c.dead || (!c.flee && !s.crowd.list.includes(c)) || c.state === 'leaving' || c.state === 'leaving_out') return;
     if (c.flee) return c.flee(); // 不在人群名單裡的人（工程師）：自己知道怎麼走
     this.m.catches.cut(c);
-    if (s.svc?.customer === c) s.react.k.endService({ angry: true }); else s.crowd.leave(c, { angry: true });
+    if (s.svc?.customer === c) { if (s.svc.arrived) s.ledger.log('left_chase', `${this.#name(c)} 辦到一半，被你嚇跑了`, { who: this.#name(c) }); s.react.k.endService({ angry: true }); } else s.crowd.leave(c, { angry: true });
     c.person.setExpression('shocked');
     this.fleeing.push(c);
   }
