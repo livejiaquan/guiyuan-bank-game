@@ -116,8 +116,10 @@ if (out) await page.screenshot({ path: `${out}/touch-ending.png` });
 // 結局「再上一班」
 const again = await page.$('#overlay button.primary');
 if (again) { const r = await again.boundingBox(); await tap(r.x + r.width / 2, r.y + r.height / 2); await wait(2500); }
+// 第二班起也先看群組訊息：略過之後要真的回到上班畫面、時間從頭算
+if ((await state()).view === 'opening') { await tap(...(await center('#skip'))); await wait(2500); }
 s = await state();
-check('點「再上一班」可以重開', ['opening', 'play'].includes(s.view) && s.minutes < 14 * 60 + 5, `${s.view} ${Math.floor(s.minutes / 60)}:${String(Math.floor(s.minutes % 60)).padStart(2, '0')}`);
+check('點「再上一班」可以重開', s.view === 'play' && s.minutes < 14 * 60 + 5, `${s.view} ${Math.floor(s.minutes / 60)}:${String(Math.floor(s.minutes % 60)).padStart(2, '0')}`);
 console.log('ERRORS', errors.length ? errors.join('\n') : 'none');
 console.log(`SUMMARY ${checks.filter((c) => c.ok).length}/${checks.length} passed`);
 await browser.close();
