@@ -45,6 +45,14 @@ body.touch #sceneSay kbd { display: none; }
 @media (max-height: 520px) { body.touch #sceneSay, body.touch.greeting #sceneSay { bottom: 124px; right: max(12px, env(safe-area-inset-right)); max-width: calc(50vw - 70px); gap: 7px; } body.touch #sceneSay .say { min-height: 46px; min-width: 150px; font-size: 17px; } }
 @media (prefers-reduced-motion: reduce) { #sceneSay .say { animation: none; } }
 
+/* 跳過這一句：畫面下面正中間，在搖桿和「丟」中間 */
+#sceneSkip { position: absolute; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 5px 13px; visibility: hidden; pointer-events: none; cursor: pointer;
+  font: 800 14px/1.2 var(--font); color: #fff; background: rgba(16,24,21,.78); border: 0; border-radius: 6px; white-space: nowrap; touch-action: none; -webkit-tap-highlight-color: transparent; }
+#sceneSkip.on { visibility: visible; pointer-events: auto; }
+#sceneSkip kbd { font: 900 12px/1 var(--font); color: #10382b; background: #fff; border-radius: 3px; padding: 4px 6px; }
+body.touch #sceneSkip { min-height: 46px; padding: 8px 16px; font-size: 15.5px; border-radius: 10px; }
+body.touch #sceneSkip kbd { display: none; }
+
 /* 對手戲的泡泡：大小跟音量走，字一個一個出來 */
 .bb .rest { opacity: 0; }
 .bb.v-whisper .bb-in { font-size: 15px; padding: 5px 10px 6px; }
