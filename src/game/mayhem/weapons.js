@@ -10,6 +10,7 @@ import { LOW } from '../quality.js';
 import { SAMPLES } from '../../audio/samples/index.js';
 import { Aftermath } from './cleanup.js';
 import { Rig, OUT } from './weapon-rig.js';
+import { Panes } from './panes.js';
 import { BulletFx } from './weapon-fx.js';
 import { WEAPONS, ORDER, makeModels, mat, box } from './weapon-table.js';
 
@@ -64,7 +65,7 @@ body #tThrow span.two{font-size:22px}
 #wpCross i{position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.55)}
 #wpCross i:nth-child(1),#wpCross i:nth-child(2){left:16px;width:2px;height:9px}#wpCross i:nth-child(2){bottom:0}
 #wpCross i:nth-child(3),#wpCross i:nth-child(4){top:16px;height:2px;width:9px}#wpCross i:nth-child(4){right:0}
-#wpCross.hot i{background:#ffd21f}#wpCross.no i{background:#ff6b5e}#wpCross.no{transform:rotate(45deg)}#wpCross.kick{transform:scale(1.5)}
+#wpCross.hot i{background:#ffd21f}#wpCross.no i{background:#ff6b5e}#wpCross.no{transform:rotate(45deg)}#wpCross.ads{transform:scale(.55)}#wpCross.kick{transform:scale(1.5)}#wpCross.ads.kick{transform:scale(.8)}
 #wpCross::before,#wpCross::after{content:"";position:absolute;left:3px;top:15.5px;width:28px;height:3px;border-radius:2px;background:linear-gradient(90deg,#fff 0 32%,transparent 32% 68%,#fff 68%);opacity:0;filter:drop-shadow(0 0 1px #000)}
 #wpCross::before{transform:rotate(45deg)}#wpCross::after{transform:rotate(-45deg)}
 #wpCross.hit::before,#wpCross.hit::after{animation:wpHit .28s ease-out}@keyframes wpHit{0%{opacity:1;scale:1.35}60%{opacity:1;scale:1}100%{opacity:0}}
@@ -77,7 +78,8 @@ export class Weapons {
     this.after = new Aftermath(mayhem, this);
     this.models = makeModels();
     this.rig = new Rig(mayhem.s.camera, mayhem.s.player, this.models); this.view = this.rig.view;
-    this.fx = new BulletFx(mayhem);
+    this.fx = new BulletFx(mayhem); this.panes = new Panes(mayhem);
+    this.sight = 0; mayhem.s.player.sights = (on) => this.aim(on);
     this.prev = 'pistol'; this.unlocked = false; this.hinted = false; this.fallen = []; this.soon = []; this.since = 9;
     this.ammo = {}; this.lastShot = null; // lastShot：上一槍從哪裡出去、每一發落在哪（測試讀）
     this.#buildDrawer();
@@ -96,7 +98,8 @@ export class Weapons {
     this.s.hand.gear = this; this.s.hand.slung = null;
     if (this.cur) this.s.hand.to(null, { instant: true, quiet: true });
     this.out = null; this.owe = null; this.#show(null); this.#sweep();
-    if (this.bound !== this.s) { this.bound = this.s; this.unlocked = this.hinted = false; this.prev = 'pistol'; } // 新的一班從頭來；同一班保釋回來，抽屜開過就是開過（不然不會說槍在警衛那邊）
+    if (this.bound !== this.s) { this.panes.reset(); /* 玻璃有人來換好了 */ this.bound = this.s; this.unlocked = this.hinted = false; this.prev = 'pistol'; } // 新的一班從頭來；同一班保釋回來，抽屜開過就是開過（不然不會說槍在警衛那邊）
+    this.aiming = false; this.sight = this.s.player.sight = 0;
     this.cd = 0; this.reloading = 0; this.lockT = 0; this.jamT = 0; this.swing = 0; this.raise = 0; this.trigger = false; this.shots = 0; this.half = null; this.#calm();
     for (const k of ORDER) if (WEAPONS[k].mag) this.ammo[k] = WEAPONS[k].mag;
     this.fx.clear();
@@ -135,6 +138,25 @@ export class Weapons {
     s.scene.add(g);
     g.traverse((o) => { if (o.isMesh && o.userData.interact) s.branch.interact.push(o); });
     this.drawerOpen = false; this.drawerK = 0;
+  }
+  // 還沒打開過抽屜就按 H：告訴你在哪裡，抽屜閃幾下
+  #where() {
+    const s = this.s; if (s.phase !== 'shift' || s.bail || s.police.chase?.act) return;
+    s.hud.toast(Math.hypot(s.player.pos.x - DRAWER.x, s.player.pos.z - 1.05) < 1.6 ? '還沒拿防身用品：在你右手邊、櫃檯底下的綠色抽屜，按 E 打開' : '防身用品在 3 號櫃檯底下的綠色抽屜，回座位打開就拿得到'); this.hintT = 2.4;
+  }
+  // 出納現金抽屜：真的拉出來給你看（一格一格的鈔票和零錢），過一下自己關
+  cash() {
+    const a = this.s.branch.anchors, f = a.drawer; this.cashT = 2.2; if (this.cashTray?.parent === f) return;
+    const tray = this.cashTray = new THREE.Group(), cream = mat(0xd8d4c6, 0.9); tray.position.z = -0.17;
+    tray.add(box(0.49, 0.012, 0.3, cream, 0, -0.055, 0), box(0.008, 0.07, 0.3, cream, 0.24, -0.02, 0), box(0.008, 0.07, 0.3, cream, -0.24, -0.02, 0));
+    [0x9db7e0, 0xe0a7a0, 0x8fc7a4, 0xf1d9a0].forEach((c, i) => { const x = -0.18 + i * 0.105; tray.add(box(0.085, 0.03 + (i % 3) * 0.012, 0.17, mat(c, 0.85), x, -0.03, 0.04), box(0.087, 0.004, 0.03, mat(0xffffff, 0.8), x, -0.006 + (i % 3) * 0.006, 0.04), box(0.006, 0.05, 0.28, cream, x + 0.052, -0.028, 0)); });
+    for (let i = 0; i < 6; i++) { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.02 + (i % 3) * 0.01, 10), mat(i % 2 ? 0xc9c9c2 : 0xd9b44a, 0.35, 0.7)); o.position.set(0.2, -0.035, -0.11 + i * 0.045); tray.add(o); }
+    f.add(tray); this.cashZ = f.position.z; this.gripZ = a.drawerGrip.position.z; this.cashK = 0;
+  }
+  #cashTick(dt) {
+    if (!this.cashTray || (this.cashT <= 0 && !this.cashK)) return;
+    this.cashT -= dt; const a = this.s.branch.anchors, k = this.cashK = THREE.MathUtils.clamp(this.cashK + (this.cashT > 0 ? dt * 6 : -dt * 4), 0, 1), e = k * k * (3 - 2 * k) * 0.24;
+    a.drawer.position.z = this.cashZ + e; a.drawerGrip.position.z = this.gripZ + e; this.cashTray.visible = k > 0;
   }
   #setDrawer(open, instant = false) {
     this.drawerOpen = open;
@@ -181,12 +203,18 @@ export class Weapons {
     // 滾輪只在「手上已經是武器」時換一把，不會滾一下就把槍拔出來或收掉（演對手戲、開場泡泡時滾輪是選話，那邊先攔走了）
     addEventListener('wheel', (e) => { if (!this.#live() || !this.cur || !e.deltaY || this.wheelT > 0) return; this.wheelT = WHEEL_GAP; this.next(Math.sign(e.deltaY)); }, { passive: true });
     addEventListener('keyup', (e) => { if (e.key.toLowerCase() === 'f') this.trigger = false; });
-    addEventListener('mousedown', (e) => { if (e.button === 0 || e.button === 2) this.#hold(); });
-    addEventListener('mouseup', () => { this.trigger = false; });
-    addEventListener('blur', () => { this.trigger = false; });
+    addEventListener('mousedown', (e) => { if (e.button === 0 || (e.button === 2 && !this.aiming)) this.#hold(); }); // 右鍵瞄準時，左鍵按著的連發不要停
+    addEventListener('mouseup', (e) => { if (e.button !== 2 || !this.cur || WEAPONS[this.cur].melee) this.trigger = false; });
+    addEventListener('blur', () => { this.trigger = false; this.aiming = false; });
   }
   // 按著不放＝連發。只有「這一下真的是在開火」才算，丟東西、接東西、點按鈕的那一下按著不算
   #hold() { this.trigger = !!this.fresh; this.fresh = false; }
+  // 右鍵按著＝瞄準：鏡頭拉近、準星縮小、槍收到準星下面；放開還原。回 false＝手上不是槍，右鍵照原本的
+  aim(on) {
+    if (!on) { this.aiming = false; return true; }
+    if (!this.cur || WEAPONS[this.cur].mode !== 'gun') return false;
+    this.aiming = true; return true;
+  }
   #live() { const s = this.s; return s.player.enabled && s.phase !== 'ended' && !s.bail && s.react?.mayhem === this.m; }
 
   #hud() {
@@ -215,7 +243,7 @@ export class Weapons {
     this.elCross?.classList.toggle('hidden', !W);
   }
   // 手空出來了，現在可以自己拔回來嗎（對手戲演到一半拔槍會把戲打斷；躲著的時候不拔）
-  mayDraw() { const s = this.s; return this.lockT <= 0 && s.phase !== 'audit' && s.phase !== 'ended' && !s.bail && !s.sceneplay?.on && !s.police.chase?.hidden; }
+  mayDraw() { const s = this.s; return this.lockT <= 0 && (s.phase !== 'audit' || this.coinRunning) && s.phase !== 'ended' && !s.bail && !s.sceneplay?.on && !s.police.chase?.hidden; }
 
   // ---------- 拿、換、收 ----------
   // 換一把：只在武器之間輪，不會輪到空手。手上沒有武器就拔出上一把
@@ -225,9 +253,9 @@ export class Weapons {
   }
   // 收起來⇄拔出來，同一顆鍵。手上拿著別的東西時按：東西放回去、拔武器
   stow() {
-    const s = this.s, h = s.hand; if (!this.unlocked) return;
+    const s = this.s, h = s.hand; if (!this.unlocked) { if (this.raise !== undefined) this.#where(); return; }
     if (this.lockT > 0) { s.hud.toast(`${this.after.keeper}還在保管，再等 ${Math.ceil(this.lockT)} 秒`); this.m.sound.one('武器:沒收中', 'o_click', undefined, { volume: 0.6 }); return; }
-    if (s.phase === 'audit') { s.hud.toast('軋帳中，防身用品收在抽屜裡'); return; }
+    if (s.phase === 'audit' && !this.coinRunning) { s.hud.toast('軋帳中，防身用品收在抽屜裡'); return; }
     if (!this.cur && s.police.chase?.btn && !s.police.chase.btn.classList.contains('hidden') && !s.player.isTouch) return; // 空手被瞄準：H 是舉手（chase.js）。手上有武器就是收起來，收起來跑不算配合
     h.to(this.cur ? null : { weapon: h.slung ?? this.prev });
   }
@@ -347,6 +375,7 @@ export class Weapons {
     if (W.melee && hit?.target) { this.chase = hit.target.person; this.chaseT = 1.5; }
     const name = hit?.target?.customer?.event?.who ?? hit?.target?.kind;
     this.last = { at: hit?.thing ? hit.thing.name : name ?? hit?.name ?? '沒打到', person: hit?.target?.person ?? null, why: hit?.target && this.after.protects(hit.target) ? '弱勢，打不出去' : '' }; // 測試用：這一槍打到誰
+    if (hit?.target && s.phase === 'audit') { this.trigger = false; this.cd = 0.5; this.jamT = 0.4; s.hud.toast('軋帳的槍只打 1 元，不打同事'); return; }
     if (hit?.thing) { this.#strike(W, o, d, hit); return; }
     // 弱勢的人：這一下打不出去（卡彈、打結、被阿嬤沒收）
     if (hit?.target && this.after.protects(hit.target)) { this.trigger = false; this.cd = 0.5; this.jamT = this.after.refuse(hit.target, this.cur, hit) ?? 0; this.#hud(); return; }
@@ -418,7 +447,7 @@ export class Weapons {
     m.sound.one(W.name, W.snd[0], muzzle, { volume: W.snd[1], vary: 0.06, gap: 0.04, prio: 2, force: true });
     this.fx.puff(muzzle, d, 0xdedad0, W.flash * 0.5);
     m.shake(...W.shake); m.punch(W.punch);
-    { const up = Math.min(0.9, s.player.pitch + W.kick * W.aim) - s.player.pitch; s.player.pitch += up; s.player.recoil = Math.min(0.2, (s.player.recoil ?? 0) + up * 0.7); } // 後座力：槍口上揚，七成會自己壓回來
+    { const up = Math.min(0.9, s.player.pitch + W.kick * W.aim * (1 - 0.45 * this.sight)) - s.player.pitch; s.player.pitch += up; s.player.recoil = Math.min(0.2, (s.player.recoil ?? 0) + up * 0.7); } // 後座力：槍口上揚，七成會自己壓回來
     this.elCross?.classList.add('kick'); setTimeout(() => this.elCross?.classList.remove('kick'), 90);
     if (W.shell) { // 退出來的 50 元：從退殼口往右邊彈，掉在地上才響
       const at = model.localToWorld(model.userData.port.clone()); v2.set(rnd(1.2, 1.9), rnd(1.6, 2.3), rnd(0.1, 0.5)).applyQuaternion(s.camera.quaternion);
@@ -430,16 +459,17 @@ export class Weapons {
     // 打到誰：中間那一發加上散開的幾發，同一個人只算一次
     const rays = [{ d, hit }], shot = this.lastShot = { from: muzzle.clone(), to: [] };
     if (W.pellets && !hit?.thing) for (let i = 1; i < W.pellets; i++) {
-      const q = d.clone().add(v1.set(rnd(-1, 1), rnd(-0.6, 0.6), rnd(-1, 1)).multiplyScalar(W.spread)).normalize();
+      const q = d.clone().add(v1.set(rnd(-1, 1), rnd(-0.6, 0.6), rnd(-1, 1)).multiplyScalar(W.spread * (1 - 0.4 * this.sight))).normalize(); // 瞄準時散得小一點
       rays.push({ d: q, hit: this.#trace(o, q, W.reach, false) });
     }
     const done = new Set(); let walls = 0;
+    { const seen = new Set(); for (const r of rays) for (const q of [...(r.hit?.through ?? []), ...(r.hit?.name === 'glass' ? [r.hit] : [])]) { const p = this.panes.at(q.at); if (p && !seen.has(p)) { seen.add(p); if (this.panes.hit(q.at, r.d, W.pellets ? 2 : 1)) { q.gone = true; this.after.property('glass'); s.ledger.log('obj_glass', `第三槍，${this.#paneName(q.at)}的玻璃整片碎掉`); } } if (p?.broken) q.gone = true; } } // 同一片第三槍就碎（panes.js）
     for (const r of rays) {
       const h = r.hit, end = h ? h.at : o.clone().addScaledVector(r.d, Math.max(W.reach, FLY));
       if (h?.target && this.after.protects(h.target)) continue; // 流彈碰不到弱勢的人
       shot.to.push(end.clone()); this.#fly(o, r.d, muzzle, end, W.pellets ? 0.8 : 1.3);
-      for (const q of h?.through ?? []) this.fx.wall({ ...q, again: true }, false); // 已經裂開的玻璃：穿過去，再掉一點碎片
-      if (!h || h.thing) continue;
+      for (const q of h?.through ?? []) if (!q.gone) this.fx.wall({ ...q, again: true }, false); // 已經裂開的玻璃：穿過去，再掉一點碎片
+      if (!h || h.thing || h.gone) continue;
       if (h.target) {
         if (done.has(h.target.person)) continue; done.add(h.target.person);
         const close = !W.near || h.dist <= W.near;
@@ -454,6 +484,7 @@ export class Weapons {
     if (left <= 0 && this.cur === key) this.autoT = W.pellets ? 0.55 : 0.38; // 打空了：等後座力收回來就自己換彈
     this.#hud();
   }
+  #paneName(at) { return at.z < -13 ? (Math.abs(at.x) < 4.3 ? '大門' : '落地窗') : at.x < -5 && at.z > 2 ? '襄理室' : '櫃檯'; }
   // 彈道線：從槍口出去。槍口比眼睛低，中間可能卡著櫃檯邊緣：先彎到視線上、過了那個東西再直直過去
   #fly(o, d, muzzle, end, w) {
     let k = this.#block(muzzle, end); if (k === null) return this.fx.tracer(muzzle, end, w);
@@ -484,6 +515,9 @@ export class Weapons {
     }
   }
 
+  // 打不死但會有反應的東西：羊、神像、軋帳時長腳的 1 元
+  get coinRunning() { const r = this.m.coinRun; return !!r && this.s.phase === 'audit' && this.s.coin === r.coin; }
+  #things() { const L = this.m.s.absurd?.things() ?? [], r = this.coinRunning && this.m.coinRun; return r ? [...L, { thing: r, ...r.thing() }] : L; }
   #targets() { const x = this.m.s.absurd?.extras(); return x?.length ? [...this.m.projectiles.targets, ...x] : this.m.projectiles.targets; }
   // 準星附近有人：把方向帶過去（手機帶得多一點）。準星已經對著某個人或羊，就只會往他身上帶，不會被拉到隔壁的頭
   #assist(o, d, W) {
@@ -500,7 +534,7 @@ export class Weapons {
       const a = Math.acos(Math.min(1, to.normalize().dot(d)));
       if (a < bestA) { bestA = a; best = to.clone(); }
     }
-    for (const q of this.m.s.absurd?.things() ?? []) { // 羊也算（神像不算：不幫忙瞄祂）
+    for (const q of this.#things()) { // 羊也算（神像不算：不幫忙瞄祂）
       if (!q.aim || on) continue;
       const to = v2.copy(q.at).sub(o), dist = to.length(); if (dist > W.reach + 0.5 || dist < 0.2) continue;
       const a = Math.acos(Math.min(1, to.normalize().dot(d))); if (a < bestA) { bestA = a; best = to.clone(); }
@@ -550,7 +584,7 @@ export class Weapons {
     for (let i = 0; i < 6; i++) {
       const h = this.#solidHit(from, d, reach - gone); if (!h) return through.length ? { none: true, through, dist: reach } : null;
       h.dist += gone;
-      const split = h.name === 'glass' && this.fx.cracked(h.at), same = pane >= 0 && h.dist - pane < 0.4; // 有厚度的玻璃：正面打裂了，背面是同一片
+      const split = h.name === 'glass' && (this.fx.cracked(h.at) || this.panes.open(h.at)), same = pane >= 0 && h.dist - pane < 0.4; // 有厚度的玻璃：正面打裂了，背面是同一片
       if (h.name !== 'glass' || !(split || same)) return { ...h, through };
       if (split) pane = h.dist;
       through.push(h); gone = h.dist + 0.012; from = o.clone().addScaledVector(d, gone); if (gone >= reach) return null;
@@ -602,10 +636,13 @@ export class Weapons {
         if (y >= top && d.y < 0) { const tc = (top - 0.001 - o.y) / d.y; if (tc <= far) { tb = tc; y = top - 0.001; } }
         if (tb < bd && y > g.y - 0.02 && y < top) { bd = tb; best = { target: t, zone: y < g.y + H * 0.45 ? 'legs' : 'body' }; }
       }
+      if (!best && t.kind === 'boss' && g.y < -0.3) { // 襄理躲在桌子後面：桌面上露出來揮的那兩隻手也算他
+        const hand = this.#sphere(o, d, v1.set(g.x, 1.05, g.z), 0.3); if (hand !== null && hand < bd) { bd = hand; best = { target: t, zone: 'body' }; }
+      }
       if (best) found.push({ ...best, dist: bd, obj: p.group });
       else if (look && b < 0 && disc + a * (0.35 * (2 * r + 0.35)) >= 0) edge.push({ target: t, base: g.y, H, obj: p.group }); // 差一點點：手腳可能伸到準星上
     }
-    for (const q of this.m.s.absurd?.things() ?? []) { const t = this.#sphere(o, d, q.at, q.r); if (t !== null && t < wd) found.push({ thing: q.thing, dist: t, obj: q.obj }); else if (look && this.#sphere(o, d, q.at, q.r + 0.45) !== null) edge.push({ thing: q.thing, obj: q.obj }); }
+    for (const q of this.#things()) { const t = this.#sphere(o, d, q.at, q.r); if (t !== null && t < wd) found.push({ thing: q.thing, dist: t, obj: q.obj }); else if (look && this.#sphere(o, d, q.at, q.r + 0.45) !== null) edge.push({ thing: q.thing, obj: q.obj }); }
     found.sort((x, y) => x.dist - y.dist);
     const hit = found.length > 1 || look ? this.#seen(o, d, wd, found, edge) : found[0];
     if (!hit) return wall;
@@ -677,12 +714,16 @@ export class Weapons {
       const was = Math.ceil(this.lockT); this.lockT -= dt;
       if (this.lockT <= 0) { this.after.returned(); this.#setDrawer(this.drawerOpen); this.#hud(); } else if (Math.ceil(this.lockT) !== was) this.#hud();
     }
+    this.#cashTick(dt);
+    if (this.hintT > 0) { this.hintT -= raw; const e = this.drawerFront.material.emissive; e.setHex(0x2fbf7a).multiplyScalar(this.hintT > 0 ? 0.5 + 0.5 * Math.sin(this.hintT * 16) : 0); }
     // 抽屜滑出來
     const want = this.drawerOpen ? 1 : 0;
     if (this.drawerK !== want) { this.drawerK = THREE.MathUtils.clamp(this.drawerK + Math.sign(want - this.drawerK) * raw * 6, 0, 1); this.drawer.position.z = DRAWER.z + this.drawerK * DRAWER.open; }
     const n = this.after.pending();
     if (n !== this.shownN) { this.shownN = n; this.#hud(); }
     this.#hand(raw);
+    const up = this.aiming && this.cur && WEAPONS[this.cur].mode === 'gun' && !this.out && this.raise >= 0.9 && this.reloading <= 0 && p.enabled && !s.inScene; // 換彈時先放下來，換好自己舉回去
+    this.sight = THREE.MathUtils.clamp(this.sight + (up ? raw : -raw) * 7, 0, 1); p.sight = this.sight; this.elCross?.classList.toggle('ads', !!up);
     this.#tick(dt, raw);
     this.#pose(raw); this.now = false; // 狀態都算完才擺樣子：開火、火光、後座力在同一格
   }
@@ -720,7 +761,7 @@ export class Weapons {
       if (q.o.position.y <= 0.03 && !q.down) { q.down = true; q.o.position.y = 0.03; q.o.rotation.set(0, q.o.rotation.y, Math.PI / 2); this.#snd('武器:掉地上', 'wp_hit_metal', 's_metal_1', { volume: 0.7 }, q.o.position); }
     }
     if (this.fallen.length && this.lockT <= 0) this.#sweep(); // 時間到，已經有人幫你放回抽屜
-    if ((s.phase === 'audit' || s.phase === 'ended') && (this.cur || h.slung)) this.lose('audit');
+    if (((s.phase === 'audit' && !this.coinRunning) || s.phase === 'ended') && (this.cur || h.slung)) this.lose('audit');
     // 保釋回來、從會議室放出來：說一聲東西在誰那邊（阿嬤沒收的當場說過了）
     if (this.owe && !s.bail && !C?.act && !C?.jailed) { if (this.unlocked && this.after.keeper !== '阿嬤' && this.after.keeper !== '老師') s.hud.toast(`防身用品在${this.after.keeper}那邊，${Math.ceil(this.lockT)} 秒後放回抽屜`, '', 4200); this.owe = null; }
     // 插在腰間的：手空了、戲演完了、從躲的地方出來了，就自己拔回來。外面還有警察就不自己拔（拔了會被開槍）
@@ -743,7 +784,7 @@ export class Weapons {
     let near = 0;
     if (!W.melee) { const o = this.s.camera.position, d = this.s.player.forward(v1), need = W.pellets ? 0.95 : 0.65, h = this.m.world.segment(o.x, o.y, o.z, o.x + d.x * need, o.y + d.y * need, o.z + d.z * need); if (h) near = Math.min(1, (1 - h.t) * 1.6); }
     this.near = (this.near ?? 0) + (near - (this.near ?? 0)) * (1 - Math.exp(-raw * 14));
-    this.rig.frame(raw, { W, raise: O ? 1 : this.raise, out: O && { how: O.how, k: Math.min(1, O.t / OUT[O.how].sec) }, since: this.since, swing: on ? this.swing : 0, shots: this.shots, reload: on && this.rl ? this.rl.t : null, plan: this.rl?.plan, empty: !!W.mag && this.ammo[key] <= 0, jam: this.jamT, dry: this.dry, near: this.near, pump: this.pumpT });
+    this.rig.frame(raw, { W, sight: this.sight, raise: O ? 1 : this.raise, out: O && { how: O.how, k: Math.min(1, O.t / OUT[O.how].sec) }, since: this.since, swing: on ? this.swing : 0, shots: this.shots, reload: on && this.rl ? this.rl.t : null, plan: this.rl?.plan, empty: !!W.mag && this.ammo[key] <= 0, jam: this.jamT, dry: this.dry, near: this.near, pump: this.pumpT });
   }
 
   // ---------- 測試、截圖工具用 ----------

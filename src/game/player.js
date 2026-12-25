@@ -2,9 +2,11 @@
 import * as THREE from 'three';
 import { TELLER, LOBBY, STAFF_PASS } from '../scene/branch.js';
 import { Touch } from './touch.js';
+import { wayAround, routeLength } from '../scene/nav.js';
 
 const EYE = 1.62;
 const RADIUS = 0.28;
+const MINE = 2.5; // 你自己轉過頭之後幾秒，鏡頭不會自己轉走
 
 // 東西在手上的位置；蓋章的時候：手在章底上面多高、手肘在鏡頭的哪裡、沿著視線拉近幾成
 const HOLD = new THREE.Vector3(0, 0.04, -0.1), GRIP = new THREE.Vector3(0.05, 0.105, 0.07), ELBOW = new THREE.Vector3(0.55, -0.48, 0.0), NEAR = 0.78, UP = new THREE.Vector3(0, 1, 0);
@@ -21,6 +23,7 @@ export class Player {
     this.stick = { x: 0, y: 0 };
     this.autoTarget = null; // {pos:Vector3, look:Vector3}
     this.autoHeld = false;
+    this.turnT = 99; // 你上次自己轉頭是幾秒前
     this.guideT = 0; // >0：暫時自動轉頭／走到目標（手機換步驟時用）
     this.holdable = null; // (ndcX, ndcY) => 手指底下是不是要按著不放的東西
     this.onTap = null; // (ndcX, ndcY, clientX, clientY) => 是否點到東西
@@ -151,14 +154,15 @@ export class Player {
       if (!this.enabled || this.isTouch) return;
       if (document.pointerLockElement !== dom) { dom.requestPointerLock?.(); return; }
       if (e.button === 0) this.onAction?.('primary');
-      if (e.button === 2) this.onAction?.('throw');
+      if (e.button === 2 && !this.sights?.(true)) this.onAction?.('throw'); // 手上是槍：右鍵是瞄準（weapons.js），不是丟
     });
-    addEventListener('mouseup', (e) => { if (e.button === 0 && this.enabled) this.onAction?.('useRelease'); });
+    addEventListener('mouseup', (e) => { if (e.button === 2) this.sights?.(false); if (e.button === 0 && this.enabled) this.onAction?.('useRelease'); });
     dom.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('mousemove', (e) => {
       if (!this.enabled || document.pointerLockElement !== dom) return;
       if (Math.hypot(e.movementX, e.movementY) > 2) this.mine();
-      this.look(e.movementX * 0.0022, e.movementY * 0.0022);
+      const slow = 0.0022 * (1 - 0.45 * (this.sight ?? 0)); // 瞄準時轉得慢一點，才對得準
+      this.look(e.movementX * slow, e.movementY * slow);
     });
     document.addEventListener('pointerlockchange', () => {
       if (document.pointerLockElement !== dom && this.enabled && !this.isTouch) this.onAction?.('unlocked');
@@ -167,10 +171,10 @@ export class Player {
   }
 
   // 自動轉頭帶路。剛打中人的那幾秒先不帶（gaze），讓玩家看完他怎麼倒，時間到再帶
-  guide(sec) { if (sec < 5 && Math.max(this.guideT, this.guideLater ?? 0) > 5) return; /* 正在走去哪裡：換步驟的「看一下」不能把路走到一半取消 */ if (this.gazeT > 0) this.guideLater = sec; else this.guideT = sec; }
+  guide(sec) { if (sec < 5 && Math.max(this.guideT, this.guideLater ?? 0) > 5) return; /* 正在走去哪裡：換步驟的「看一下」不能把路走到一半取消 */ if (sec >= 5) this.gazeT = 0; /* 你點了「自動前往」：馬上走 */ if (this.gazeT > 0) this.guideLater = sec; else this.guideT = sec; }
   gaze(sec) { this.gazeT = Math.max(this.gazeT ?? 0, sec); if (this.guideT > 0) { this.guideLater = this.guideT; this.guideT = 0; } }
-  // 玩家自己在轉視角：這一秒不搶。正在帶他看東西的（短的）直接取消；正在走去哪裡的照走，只是不轉他的頭
-  mine() { if (this.guideT < 5) this.guideT = 0; this.gazeT = Math.max(this.gazeT ?? 0, 1); }
+  // 玩家自己在轉視角：MINE 秒內不搶。正在帶他看東西的（短的）直接取消；正在走去哪裡的照走，只是不轉他的頭
+  mine() { if (this.guideT < 5) this.guideT = 0; this.gazeT = Math.max(this.gazeT ?? 0, MINE); this.turnT = 0; }
 
   // 鏡頭小晃（被東西丟到之類）
   shake(sec = 0.35, amp = 0.05) { this.shakeT = sec; this.shakeAmp = amp * (this.calm?.() ? 0.2 : 1); }
@@ -202,6 +206,26 @@ export class Player {
     return false;
   }
 
+  // 一直往前按、卻被一排椅子或桌子擋住：自己從旁邊繞過去（鏡頭不動）。正對著走不出去的大門，就交給 edge 說一聲
+  #skirt(vx, vz, dt) {
+    const v = Math.hypot(vx, vz), k = this.skirt, dx = vx / v, dz = vz / v;
+    if (k) {
+      const near = Math.hypot(k.to.x - this.pos.x, k.to.z - this.pos.z);
+      if ((k.t -= dt) <= 0 || near < 0.2 || dx * k.dx + dz * k.dz < 0.5) this.skirt = null; // 到了、或換了方向：還給你走
+      else { const p = wayAround(this.colliders, this.pos, k.to), l = Math.hypot(p.x - this.pos.x, p.z - this.pos.z) || 1; return [(p.x - this.pos.x) / l * v, (p.z - this.pos.z) / l * v]; }
+    }
+    if (!(this.stuckT > 0.3)) return [vx, vz];
+    this.stuckT = 0;
+    if (!this.#inside(this.pos.x + dx * 0.4, this.pos.z + dz * 0.4)) { this.edge?.(dx, dz); return [vx, vz]; }
+    for (let d = 0.9; d < 4; d += 0.35) {
+      const to = new THREE.Vector3(this.pos.x + dx * d, 0, this.pos.z + dz * d); if (!this.#inside(to.x, to.z)) break;
+      if (this.colliders.some((c) => to.x > c.minX - 0.34 && to.x < c.maxX + 0.34 && to.z > c.minZ - 0.34 && to.z < c.maxZ + 0.34)) continue;
+      const len = routeLength(this.colliders, this.pos, to); if (len < d + 5.4) this.skirt = { to, dx, dz, t: len / 2 + 1 };
+      break;
+    }
+    return [vx, vz];
+  }
+
   #collide(nx, nz) {
     if (!this.#inside(nx, nz)) {
       if (this.#inside(nx, this.pos.z)) nz = this.pos.z;
@@ -229,7 +253,7 @@ export class Player {
       if (k.d || k.arrowright) mx += 1;
       mx += this.stick.x; mz += this.stick.y;
     }
-    if (this.touch.sliding) this.mine();
+    this.turnT += dt; if (this.touch.sliding) this.mine();
     const still = this.touch.still(dt);
     if (this.gazeT > 0 && (this.gazeT -= dt) <= 0 && this.guideLater) { this.guideT = this.guideLater; this.guideLater = 0; }
     if (this.guideT > 0) this.guideT -= dt;
@@ -266,12 +290,14 @@ export class Player {
         mx /= Math.max(1, len); mz /= Math.max(1, len);
         const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
         vx = (mx * c + mz * s) * speed; vz = (mz * c - mx * s) * speed;
+        [vx, vz] = this.#skirt(vx, vz, dt);
       } else if (this.watch && this.enabled && !still && !(this.gazeT > 0)) [vx, vz] = this.#watch(dt, speed);
       else this.watchK = 0;
     }
     this.moving = Math.hypot(vx, vz) > 0.1; this.wx = vx; this.wz = vz;
     if (this.stunT > 0) { this.stunT -= dt; vx = vx * 0.35 + this.kx; vz = vz * 0.35 + this.kz; const f = Math.exp(-6 * dt); this.kx *= f; this.kz *= f; }
-    [this.pos.x, this.pos.z] = this.#collide(this.pos.x + vx * dt, this.pos.z + vz * dt);
+    const x0 = this.pos.x, z0 = this.pos.z; [this.pos.x, this.pos.z] = this.#collide(x0 + vx * dt, z0 + vz * dt);
+    this.stuckT = dt > 0 && this.moving && Math.hypot(this.pos.x - x0, this.pos.z - z0) < Math.hypot(vx, vz) * dt * 0.3 ? (this.stuckT ?? 0) + dt : 0;
     this.bob += this.moving ? dt * 9 : 0;
 
     // 後座力自己壓回來。要在擺鏡頭之前做：不然這一格的準星跟下一槍的方向會差一格
