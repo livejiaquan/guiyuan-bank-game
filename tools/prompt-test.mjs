@@ -1,6 +1,6 @@
 // 提示和按鍵有沒有講清楚：真的按鍵盤、真的用手指點。
 //   Esc 關得掉「怎麼玩」；窗口有人時按一下叫號只提醒，再按才算；詐騙案的便利貼、黃圈、Q 跟工作單指同一步；
-//   有選項可以選的時候，拿著武器也不會有按鍵壓在上面，數字鍵只管選項；找 1 元看得到線索
+//   有選項可以選的時候，拿著武器也不會有按鍵壓在上面；有人要衝進來、讓你用說的勸他時，數字鍵只管選項；找 1 元看得到線索
 // node tools/prompt-test.mjs [vite 網址]
 import { chromium } from 'playwright-core';
 const base = process.argv.slice(2).find((a) => /^http/.test(a)) ?? 'http://127.0.0.1:5173/', t0 = Date.now();
@@ -40,6 +40,20 @@ async function pc() {
   await ev(() => { const v = T.serve(['ask', 'computer', 'phone', 'give'], '關懷提問與阻詐'); v.scamPhone = true; });
   for (const [i, st] of ['ask', 'computer', 'phone'].entries()) rows.push(await ev(([i, st]) => { const s = window.__game.shift, v = s.svc, P = window.__game.player; if (!v) return { st, gone: true }; v.stepIndex = i; T.go(0.3); const l = P.autoTarget?.look, at = s.ring.position, now = document.querySelector('#hud .on, #hud .now, #hud .cur'); return { st, step: s.step, want: s.want, note: T.note(), look: !l || Math.hypot(l.x - at.x, l.z - at.z) < 0.35, slip: now?.textContent ?? null }; }, [i, st]));
   check('詐騙案：便利貼、黃圈、Q、工作單指同一步', rows.every((r) => r.want === want[r.st] && r.step === r.st && r.look), rows.map((r) => `${r.st}→${r.want}「${r.note}」`).join('；'));
+  await t.ctx.close(); await talkdown();
+}
+// 他要衝進來了，讓你用說的：4、5 不會變成抽屜、請洽 2 號，2 是選第二句、不是廣播
+async function talkdown() {
+  const t = await open(PC, '?shot=play&absurd=none&quality=low&greet=off'), { ev, page } = t;
+  await ev(() => { const s = window.__game.shift, say = s.voice.say.bind(s.voice); window.D = { drawer: 0, pause: 0, own: [], mic: 0 }; const L = s.lunch; L.useDrawer = () => { D.drawer++; }; L.pauseKey = () => { D.pause++; };
+    s.voice.say = (o) => { if (o.own) D.own.push(o.text); if (/廣播/.test(o.name ?? '')) D.mic++; return say(o); }; s.debugArch('uncle'); T.go(3); });
+  await page.keyboard.press('4'); const before = await ev(() => D.drawer); // 對照：平常按 4 是開抽屜
+  const on = await ev(() => { const s = window.__game.shift, R = s.react.rage, c = s.svc.customer; R.only = 'bomb'; R.add(c, 2); R.only = null; Object.assign(c.rage, { cap: 'war', lvl: 3, next: 0, prov: false, hits: 0 }); /* 他自己要衝、你沒先動手，才會先撂話 */ const sec = T.go(30, () => R.talk.on); D.drawer = D.pause = D.mic = 0; D.own.length = 0; return { sec, on: R.talk.on, list: R.talk.list?.map((x) => x[1]), mode: c.rage?.mode }; });
+  for (const k of ['4', '5']) await page.keyboard.press(k); const a = await ev(() => { window.__game.player.onAction('quick:drawer'); T.go(0.2); const s = window.__game.shift; return { ...D, on: s.react.rage.talk.on, svc: !!s.svc }; });
+  await page.keyboard.press('2'); const b = await ev(() => { T.go(0.3); return { ...D, on: window.__game.shift.react.rage.talk.on }; });
+  check('對照：平常按 4 會開抽屜', before === 1, `${before} 次`);
+  check('用說的勸他時按 4、5：抽屜不開、不會推給 2 號，選項還在', on.on && !a.drawer && a.on && a.svc && !a.own.length, JSON.stringify({ on, a }));
+  check('　按 2 說出第二句，不是廣播', on.on && !b.on && !!on.list?.[1] && b.own[0] === on.list[1] && !b.mic && !b.pause, JSON.stringify(b));
   await t.ctx.close();
 }
 async function phone() {
