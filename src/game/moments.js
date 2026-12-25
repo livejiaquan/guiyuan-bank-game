@@ -12,17 +12,17 @@ const BUSY = 4; // 詐騙案、對手戲演完，再等幾秒才輪到奧客翻�
 
 export class Moments {
   constructor(n) { this.n = n; this.r = n.r; this.s = n.s; this.clear(); }
-  clear() { this.t = 0; this.hushT = -9; this.busyT = -9; this.shotT = -99; this.lookCd = {}; this.mics = []; this.rideT = 0; this.reports = 0; this.toured = false; this.tour = null; this.stats = {}; }
+  clear() { this.t = 0; this.hushT = -9; this.busyT = -9; this.shotT = -99; this.lookCd = {}; this.mics = []; this.rideT = 0; this.reports = 0; this.toured = false; this.tour = null; this.eye = null; this.shown = new Set(); this.stats = {}; }
 
   // ---------- 小工具 ----------
   #key(who, text, voice) { const v = this.s.voice; if (text[0] === '@') { const k = text.slice(1), kv = `${k}_${/^m/.test(voice) ? 'm' : 'f'}`; return v.manifest[k] ? k : v.manifest[kv] ? kv : null; } return v.keyForText(text, { speaker: voice, person: who }); }
   // 從一組句子挑一句這個聲音有錄、這一班沒講過的。again：都講過了就重講最久以前那句（玩家主動問的，不能沒人理）
   line(person, name, set, { voice = person?.voiceId, again = false, ...o } = {}) {
-    const D = this.s.director, L = SAY[set].map((t) => [this.#key(person, t, voice), t]).filter(([k]) => k && this.s.voice.manifest[k]);
-    let ok = L.filter(([k]) => !D.heard.has(this.s.voice.manifest[k].text)); if (!ok.length && again) ok = L.slice(0, 1).concat(L.slice(1)).sort(() => Math.random() - 0.5);
+    const D = this.s.director, L = SAY[set].map((t) => { const k = this.#key(person, t, voice); return [k, t[0] === '@' ? this.s.voice.manifest[k]?.text : t]; }).filter(([k, t]) => k && t); // 錄音清單只有群組句存了文字
+    let ok = L.filter(([, t]) => !D.heard.has(t)); if (!ok.length && again) ok = L;
     if (!ok.length) return false;
-    const [key] = ok[Math.floor(Math.random() * ok.length)];
-    this.s.voice.say({ name, key, text: this.s.voice.manifest[key].text, person, speaker: voice, interrupt: false, tier: 'A', force: true, flow: again, ...o }); return true;
+    const [key, text] = ok[Math.floor(Math.random() * ok.length)];
+    this.s.voice.say({ name, key, text, person, speaker: voice, interrupt: false, tier: 'A', force: true, flow: again, ...o }); return true;
   }
   #free(c) { return c.state === 'waiting' && !c.path.length && !c.informing && !c.rage && !c.dead && !this.r.mayhem.bodies?.busy?.(c.person); }
   #back(c, sec) { this.r.later(sec, () => { if (this.#free(c)) c.person.setAction(c.idleAction ?? 'idle'); }); }
@@ -38,8 +38,33 @@ export class Moments {
 
   tick(dt) {
     this.t += dt; if (this.stage) this.busyT = this.t;
-    if ((this.scanT = (this.scanT ?? 0) - dt) <= 0) { this.scanT = 0.25; this.#watchRide(); }
-    this.#tour(dt);
+    if ((this.scanT = (this.scanT ?? 0) - dt) <= 0) { this.scanT = 0.25; this.#watchRide(); this.#mustSee(); }
+    this.#tour(dt); if (this.eye) this.#eye(dt);
+  }
+
+  // ---------- 演在你背後的好戲：鏡頭帶過去看一眼 ----------
+  // who：人或座標。你在走路、在轉視角、在演對手戲、有人在打你就不搶；看 sec 秒，再轉回你原本看的方向
+  show(who, sec = 2) {
+    const s = this.s, P = s.player; if (s.eyes?.show) return s.eyes.show(who, sec);
+    if (this.eye || !P.enabled || P.moving || s.sceneplay?.on || s.bail?.ui || s.police.chasing || s.react.rage?.hot || document.body.classList.contains('greeting')) return false;
+    P.guideT = 0; P.gaze?.(sec + 2.5);
+    this.eye = { who, sec, t: 0, life: 0, yaw0: P.yaw, pitch0: P.pitch, yaw: P.yaw, pitch: P.pitch, back: false }; this.stats.show = (this.stats.show ?? 0) + 1; return true;
+  }
+  #eye(dt) {
+    const e = this.eye, s = this.s, P = s.player, cam = s.camera.position;
+    if (Math.abs(P.yaw - e.yaw) > 0.004 || Math.abs(P.pitch - e.pitch) > 0.004 || P.moving || !P.enabled || (e.life += dt) > e.sec + 5) { this.eye = null; return; } // 玩家自己轉了：放手
+    const v = e.back ? null : e.who.getHeadPosition ? e.who.getHeadPosition(this.v ??= new THREE.Vector3()) : e.who, far = v && Math.hypot(v.x - cam.x, v.z - cam.z);
+    const wy = v ? Math.atan2(-(v.x - cam.x), -(v.z - cam.z)) : e.yaw0, wp = v ? THREE.MathUtils.clamp(Math.atan2(v.y - 0.15 - cam.y, Math.max(0.3, far)), -0.9, 0.6) : e.pitch0;
+    let dy = wy - P.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const dp = wp - P.pitch, cap = 3 * dt, k = Math.min(1, dt * 7);
+    P.yaw += THREE.MathUtils.clamp(dy * k, -cap, cap); P.pitch += THREE.MathUtils.clamp(dp * k, -cap, cap); e.yaw = P.yaw; e.pitch = P.pitch;
+    if (Math.abs(dy) > 0.12) return;
+    if (e.back) { if (Math.abs(dy) < 0.02) this.eye = null; } else if ((e.t += dt) > e.sec) e.back = true;
+  }
+  #once(key, who, sec) { if (this.shown.has(key)) return; if (this.show(who, sec)) this.shown.add(key); }
+  #mustSee() {
+    const s = this.s, k = s.absurd?.find?.('clock');
+    if (k && !k.over && k.state === 'pull') this.#once('clock', s.boss, 2.4); // 襄理拿掃把撥鐘，在你背後
+    if (s.phase === 'closing' || s.gateAnim || s.phase === 'shift') { const c = s.crowd.list.find((x) => x.flattened && !this.shown.has(x)); if (c) { this.shown.add(c); this.show(c.pos.clone().setY(0.4), 2); } } // 鐵捲門壓到人
   }
 
   // ---------- 連續丟同一個人：一次比一次大 ----------
@@ -77,7 +102,7 @@ export class Moments {
     this.stats.stray = (this.stats.stray ?? 0) + 1;
     const f = front.person; f.setExpression('shocked'); f.setAction('cower'); f.nudge?.('head', -3, 0, 0);
     r.later(0.55, () => { if (s.svc !== svc || s.sceneplay?.on) return; this.#turn(front, c.pos); f.setAction('peek'); });
-    r.later(1.9, () => { if (s.svc !== svc || s.sceneplay?.on) return; front.face(0); f.setAction(r.isFragileCust(front) ? 'idle' : 'point_down'); this.line(f, r.nameOf(front), r.isFragileCust(front) ? 'straySoft' : 'stray', { voice: front.voice, mood: 'scared' }); });
+    r.later(1.9, () => { if (s.svc !== svc || s.sceneplay?.on) return; front.face(0); f.setAction(r.isFragileCust(front) ? 'idle' : 'point_down'); this.line(f, r.nameOf(front), r.isFragileCust(front) ? 'straySoft' : 'stray', { voice: front.voice, cut: true, mood: 'scared' }); });
     r.later(4.4, () => { if (s.svc === svc && ['point_down', 'peek'].includes(f.action)) f.setAction('idle'); });
     if (this.#free(c) && !r.isFragileCust(c)) r.later(1.2, () => { if (!this.#free(c)) return; this.#turn(c, s.player.pos); c.person.setAction('angry_point'); this.#back(c, 3.6); });
   }

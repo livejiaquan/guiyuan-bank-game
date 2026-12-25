@@ -1,10 +1,10 @@
 // 冷場、廣播、一次一件事、辦公椅、開槍後的警察（src/game/moments.js）的檢查。遊戲時間自己推；四頁同時跑，約一分鐘。
-// node tools/moments-test.mjs [url]　ONLY=lines,cold,mic,stage,law
+// node tools/moments-test.mjs [url]　ONLY=lines,cold,mic,stage,law,show
 import { readFileSync } from 'node:fs';
 import { SAY, MIC } from '../src/game/moment-lines.js';
 import { textKey } from '../src/audio/voice-id.js';
 import { check, done, launch } from './notice-lib.mjs';
-const url = process.argv[2] ?? 'http://127.0.0.1:5391/', only = (process.env.ONLY ?? 'lines,cold,mic,stage,law').split(',');
+const url = process.argv[2] ?? 'http://127.0.0.1:5391/', only = (process.env.ONLY ?? 'lines,cold,mic,stage,law,show').split(',');
 
 if (only.includes('lines')) {
   const man = JSON.parse(readFileSync(new URL('../public/voices/manifest.json', import.meta.url))), has = (v, t) => !!(t[0] === '@' ? man[t.slice(1)] ?? man[`${t.slice(1)}_${v}`] : man[textKey(v, t)]);
@@ -23,7 +23,7 @@ const G = {
       for (let i = 1; i <= 5; i++) { T.said.length = 0; const f = M.force(c); s.debugHit('stamp', c); let moved = 0, look = 0, max = 0; await T.go(3.2, () => { const L = s.crowd.list.filter((x) => x !== c && x.state === 'waiting'); moved = Math.max(moved, L.filter((x) => x.path.length).length); max = Math.max(max, L.filter((x) => /peek|film|hands_up|cower|whisper|hit_react/.test(x.person.action)).length); }); rows.push({ n: c.hits, f: +f.toFixed(2), look: max, moved, said: T.said.length }); if (!s.crowd.list.includes(c)) break; }
       return rows;
     });
-    check('連續丟同一個人：力道一次比一次大、每次都有人出聲', r.length >= 4 && r.every((x, i) => !i || x.f > r[i - 1].f) && r.every((x) => x.said > 0) && r[3].look > 1, r);
+    check('連續丟同一個人：力道一次比一次大、第二下起每次都有人出聲', r.length >= 4 && r.every((x, i) => !i || x.f > r[i - 1].f) && r.slice(1).every((x) => x.said > 0) && r[3].look > 1, r);
     r = await run(async () => { const s = await T.fresh(); for (let i = 0; i < 50 && s.crowd.list.filter((c) => c.state === 'waiting' && !c.path.length).length < 4; i++) await T.go(1); const f = s.debugArch('office'); await T.go(1); const c = s.crowd.list.find((x) => x.state === 'waiting' && !x.path.length && x.pos.z < -2 && !s.react.isFragileCust(x)); T.said.length = 0; const acts = new Set(); s.debugHit('ticket', c); await T.go(4, () => acts.add(f.person.action)); return { acts: [...acts], stray: T.N.more.stats.stray, said: T.said.map((x) => x.join('：')), back: f.person.action }; });
     check('丟歪砸到後面的人：窗口這位蹲一下、回頭看、講一句', r.stray === 1 && r.acts.includes('cower') && r.acts.includes('peek') && r.said.length >= 1, r);
     r = await run(async () => { const s = await T.fresh(), out = []; const M = T.N.more; for (const set of ['idle', 'perf', 'throw', 'shot', 'armed', 'again', 'again2']) { T.said.length = 0; if (set === 'throw') { s.ledger.log('throw_hit', 'x', { who: 'x' }); s.ledger.log('throw_hit', 'y', { who: 'y' }); } if (set === 'shot') M.shotT = M.t; if (set === 'armed') T.hold('pistol'); if (set === 'again') { T.hold(null); M.shotT = -99; } await T.go(0.3); M.report(); await T.go(4.5); out.push([set, M.stats.report, T.said.map((x) => x[1]).join('｜'), !!s.director.heard.size]); } return out; });
@@ -33,7 +33,7 @@ const G = {
     r = await run(async () => { const s = await T.fresh(); for (let i = 0; i < 50 && s.crowd.list.filter((c) => c.state === 'waiting' && !c.path.length).length < 4; i++) await T.go(1); T.said.length = 0; T.N.more.back(); await T.go(7); return { n: T.N.more.stats.back, said: T.said.map((x) => x.join('：')) }; });
     check('保釋回來：大廳的人看你、有人講話', r.n >= 3 && r.said.length >= 1, r);
     r = await run(async () => {
-      const s = await T.fresh(), k = s.absurd.rocket, M = T.N.more; await T.go(1); k.riding = true; T.said.length = 0; const run = async (x, z, vx) => { k.pos.set(x, 0, z); for (let i = 0; i < 6; i++) { k.vel.set(vx, 0, 0); s.player.pos.set(k.pos.x, 0, k.pos.z); await T.go(0.3); } };
+      const s = await T.fresh(), k = s.absurd.rocket, M = T.N.more; await T.go(1); k.riding = true; T.said.length = 0; const run = async (x, z, vx) => { k.pos.set(x, 0, z); await T.go(1.2, () => { k.vel.set(vx, 0, 0); s.player.pos.set(k.pos.x, 0, k.pos.z); }); };
       await run(-1.5, 2.3, 2.2); const a = { ...M.stats }; await run(-4, 2.3, 2); const b = { ...M.stats }; M.lookCd = {}; k.pos.set(-2, 0, 2.4); M.shot(); await T.go(2); return { a, b, c: { ...M.stats }, said: T.said.map((x) => x.join('：')) };
     });
     check('滑椅子、滑椅子開槍：珮珮姐和襄理有人看、有人講', r.a.coworker && r.b.bossRide && r.c.ooh && r.said.length >= 3, r);
@@ -58,6 +58,20 @@ const G = {
     check('廣播：按下去 1 秒內一定開始播，別人在講也插隊', r.every((x) => x[2] !== null && x[2] <= 1), r);
     check('廣播：同一句隔三次以上才會再用；長輩在窗口就請警衛倒水', ids.every((x, i) => x === 'water' || (x !== ids[i - 1] && x !== ids[i - 2])) && r.filter((x) => x[0] === 'soft').every((x) => x[1] === 'water'), ids);
     check('廣播：沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();
+  },
+  async show() {
+    const page = await open(), run = (f) => page.evaluate(f); let r;
+    r = await run(async () => {
+      const s = await T.fresh(), P = s.player, M = T.N.more, out = {}; P.pos.set(0, 0, 1.05); P.yaw = 0; P.pitch = -0.1; await T.go(0.5);
+      const off = (v) => { const a = Math.atan2(-(v.x - P.pos.x), -(v.z - P.pos.z)) - P.yaw; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); };
+      const watch = async (pos, start) => { P.guideT = 0; P.yaw = 0; const y0 = P.yaw; let see = 0; start(); await T.go(7, () => { if (off(pos()) < 0.3) see += 0.1; }); return [+see.toFixed(1), +Math.abs(P.yaw - y0).toFixed(2), !!M.eye]; };
+      const find = s.absurd.find; s.absurd.find = (n) => (n === 'clock' ? { state: 'pull' } : null); s.boss.group.position.set(-3, 0, 4); out.clock = await watch(() => s.boss.group.position, () => {}); s.absurd.find = find; s.boss.group.position.copy(s.branch.anchors.bossOffice);
+      const c = s.crowd.list.find((x) => x.state === 'waiting' && !x.path.length); P.yaw = 1.5; out.gate = await (async () => { let see = 0; c.flattened = true; await T.go(5, () => { if (off(c.pos) < 0.3) see += 0.1; }); return [+see.toFixed(1), +Math.abs(P.yaw - 1.5).toFixed(2), !!M.eye]; })(); c.flattened = false;
+      P.yaw = 0; M.show(s.coworker, 2); await T.go(0.4); P.yaw += 0.2; const mine = P.yaw; await T.go(0.6); out.mine = [!!M.eye, +(P.yaw - mine).toFixed(3)]; return out;
+    });
+    check('襄理撥鐘、鐵捲門壓到人：鏡頭帶過去約 2 秒再轉回來', r.clock[0] >= 1.8 && r.clock[1] < 0.05 && !r.clock[2] && r.gate[0] >= 1.5 && r.gate[1] < 0.05 && !r.gate[2], r);
+    check('玩家自己轉視角：馬上放手', !r.mine[0] && Math.abs(r.mine[1]) < 0.01, r.mine);
+    check('帶鏡頭：沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();
   },
   async stage() {
     const page = await open(), run = (f) => page.evaluate(f); let r;

@@ -148,10 +148,10 @@ export class Notice {
     if (!now && this.sayCd > 0) return false;
     const V0 = st.person.voiceId ?? st.c?.voice, speaker = voice === 'mad' ? `${/^m/.test(st.c.voice) ? 'm' : 'f'}_mad` : V0;
     const M = s.voice.manifest, find = (t) => (t[0] === '@' ? `${t.slice(1)}_${/^m/.test(st.c?.voice ?? '') ? 'm' : 'f'}` : s.voice.keyForText(t, { speaker, person: st.person }));
-    const ready = L.map((t) => [find(t), t]).filter(([k]) => k && M[k] && !s.director.heard.has(M[k].text)); // 這個聲音有錄、這一班還沒講過
+    const ready = L.map((t) => { const k = find(t); return [k, t[0] === '@' ? M[k]?.text : t]; }).filter(([k, t]) => k && M[k] && t && !s.director.heard.has(t)); // 這個聲音有錄、這一班還沒講過
     if (!ready.length) return false;
     const [k, t] = ready[Math.floor(Math.random() * ready.length)], name = st.c ? this.r.nameOf(st.c) : st.kind === 'coworker' ? '珮珮姐' : st.kind === 'boss' ? '林襄理' : '警衛阿龍';
-    s.voice.say({ name, key: k, text: t[0] === '@' ? M[k].text : t, person: st.person, speaker, interrupt: false, tier: tier ?? (now ? 'A' : 'B'), force: true, cut: now, mood: mood ?? (voice === 'mad' ? 'smug' : voice === 'soft' ? 'neutral' : 'scared'), gone: () => !st.person.group.parent });
+    s.voice.say({ name, key: k, text: t, person: st.person, speaker, interrupt: false, tier: tier ?? (now ? 'A' : 'B'), force: true, cut: now, mood: mood ?? (voice === 'mad' ? 'smug' : voice === 'soft' ? 'neutral' : 'scared'), gone: () => !st.person.group.parent });
     this.sayCd = now ? 2.6 : 5; return true;
   }
 
@@ -302,7 +302,7 @@ export class Notice {
     if (busy) { st.look = undefined; if (!st.lvl) this.people.delete(p); return; }
     if (st.lvl) {
       if (!office) {
-        if (s.bossState !== 'patrol' && s.bossState !== 'patrol_wait') { if (st.lvl === 2 && !st.step && s.bossState !== 'returning') { st.step = 1; this.#mark(st, 'aim'); this.#say(st, 'bossAim', { now: true }); } return; } // 正在講你、出來賠罪：講完那一段
+        if (s.bossState !== 'patrol' && s.bossState !== 'patrol_wait') { if (st.lvl === 2 && !st.step && s.bossState !== 'returning') { st.step = 1; this.#mark(st, 'aim'); this.#act(st, 'hands_up', 'shocked'); this.#say(st, 'bossAim', { now: true }); } return; } // 正在講你、出來賠罪：講完那一段
         if (!st.step) { // 舉著手，慢慢後退兩步，轉身就跑
           st.step = 1; this.#mark(st, 'retreat'); W.path = []; W.cb = null; s.bossState = 'returning'; W.yaw = Math.atan2(s.player.pos.x - g.x, s.player.pos.z - g.z);
           st.look = true; this.#act(st, 'hands_up', 'shocked'); this.#say(st, st.lvl === 2 ? 'bossAim' : 'boss', { now: true });
