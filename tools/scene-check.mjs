@@ -90,8 +90,30 @@ async function cutIn() {
   const ok = r.turn === 3.5 && r.said > 1 && !r.err && !errs.length; if (!ok) bad++;
   console.log(ok ? '✓' : '✗', '插到最前面的人演對手戲，照樣開口', JSON.stringify(r), errs.slice(0, 2).join(' | ')); await page.context().close();
 }
+// 正向的人演到一半被你惹到離開窗口、正在往門口走，戲這時候收掉：他要走出去，不能一直站在門口。以前收戲把他的發作拿掉，路也跟著斷了（chaos-test spam-stamp 種子 1，護理師站了 150 秒以上）
+async function walkOut() {
+  const page = await (await browser.newContext({ viewport: { width: 640, height: 400 } })).newPage(), errs = [];
+  page.on('pageerror', (e) => { if (!/Pointer Lock/.test(e.message)) errs.push(e.message); });
+  await page.goto(`${base}?shot=play&quality=low&absurd=none&rage=off&greet=off`, { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => window.__game?.shift?.react?.rage && window.__game.shift.react.mayhem?.world?.ready, null, { timeout: 90000 });
+  const r = await page.evaluate(async () => {
+    const g = window.__game, s = g.shift, R = s.react.rage, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const run = async (sec, until) => { for (let i = 0; i < sec * 10; i++) { if (until()) return true; g.advance(0.1, 0.05); if (i % 5 === 0) await wait(8); } return until(); };
+    s.playScene('nurse_sleep', { place: true }).catch(() => {});
+    if (!await run(40, () => s.sceneplay?.on && s.sceneplay.phase === 'line')) return { why: '戲沒有開演' };
+    const play = s.sceneplay, c = play.c, last = () => play.node?.end && play.i >= play.node.lines.length - 1;
+    await run(200, () => { if (play.phase === 'choose' || play.choices?.open) play.pick(0); else play.skip(); return last() || s.sceneplay !== play; }); // 一路跳到收場那一段的最後一句
+    const at0 = play.at; R.off = false; R.war(c); R.take(c); const mode = c.rage?.mode; // 惹到離開窗口，馬上有人請他出去：人在路上，戲收掉
+    const done = await run(60, () => s.sceneplay !== play), at = [c.pos.x, c.pos.z].map((v) => +v.toFixed(1)), was = c.state;
+    const gone = await run(60, () => !s.crowd.list.includes(c));
+    return { at0, mode, done, out: play.outcome, was, at, gone, state: c.state, end: [c.pos.x, c.pos.z].map((v) => +v.toFixed(1)) };
+  });
+  const ok = r.mode === 'exit' && r.done && r.gone && !errs.length; if (!ok) bad++;
+  console.log(ok ? '✓' : '✗', '正向的人被惹到往外走、戲收掉：走得出去', JSON.stringify(r), errs.slice(0, 2).join(' | ')); await page.context().close();
+}
 const ids = Object.keys(SCENES).filter((k) => !only || only.includes(k));
 await Promise.all([0, 1, 2].map(async (k) => { for (let i = k; i < ids.length; i += 3) await scene(ids[i]); }));
 if (!only || only.includes('cutin')) await cutIn();
+if (!only || only.includes('walkout')) await walkOut();
 await browser.close();
 process.exit(bad ? 1 : 0);

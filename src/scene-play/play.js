@@ -289,6 +289,7 @@ export class ScenePlay {
   #calm() {
     const R = this.s.react.rage, r = this.c.rage; if (this.def.kind !== 'nice' || !R || !r) return;
     r.acts.stop(); this.c.rage = null; R.list.splice(R.list.indexOf(r), 1);
+    if (this.c.state === 'visitor' && !this.home2 && !this.war && !this.c.dead) this.s.crowd.leave(this.c); // 他已經鬧到離開窗口、正在往外走（被推給 2 號再惹他一次）：不鬧了也要走完，不然會一直站在門口
   }
 
   #finish(end = {}) {
