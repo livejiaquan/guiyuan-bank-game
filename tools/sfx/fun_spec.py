@@ -44,7 +44,7 @@ S['wp_hit_wood']=dict(roll=.35,lv=-9,max=.55,fo=.15,phone=-10,dry=1,vary=.05,v=[
 S['wp_hit_metal']=dict(roll=.35,lv=-10,max=.8,fo=.25,dry=1,vary=.05,v=[[H(m,a,a+.6,0,rate=1.15,dec=3.5),H(RICO,b,b+.8,-3,at=.012,dec=2.5)] for m,a,b in (('R15-07',12.87,.18),('R15-07',20.96,3.61),('R15-05',.73,7.27),('R15-07',17.6,5.19))])
 S['wp_hit_glass']=dict(roll=.35,lv=-8.5,max=.8,fo=.25,dry=1,vary=.05,v=[[H('R28-32',t,t+.25,-6),H(g,a,a+.8,0,at=.004,dec=1.2),H(GC,b,b+.6,-5,at=.1,dec=2)] for t,g,a,b in ((34.9,GB,.37,1.5),(21.6,GB,11.27,3.67),(2.73,GB,23.19,1.5),(32.66,GC,.12,3.67))])
 S['wp_hit_cloth']=dict(roll=.35,lv=-10,max=.35,fo=.14,phone=-8,dry=1,vary=.06,v=[[H(SOFA,a,a+.35,0,dec=6),H('R15-20',b,b+.3,-3,dec=8),H('R18-13',c,c+.2,-9,at=.02,hp=900,dec=12)] for a,b,c in ((6.44,3.04,14.39),(9.32,5.66,18.74),(7.74,9.46,22.84),(10.64,6.83,14.39))])
-S['wp_hit_hard']=dict(roll=.35,lv=-9,max=.5,fo=.2,phone=-10,dry=1,vary=.06,v=[[H(TI,a,a+.3,0,dec=6),H('R28-55',b,b+.3,-2,dec=9),H(SPL,c,c+.45,-4,at=.02,hp=2200,dec=5)] for a,b,c in ((3.29,2.69,10.15),(6.71,12.11,2.85),(9.99,3.41,.14),(12.75,.52,10.2))])
+S['wp_hit_hard']=dict(roll=.35,lv=-9,max=.5,fo=.2,phone=-10,dry=1,vary=.06,v=[[H(TI,a,a+.3,0,dec=6),H('R28-55',b,b+.3,-2,dec=9),H(SPL,c,c+.5,1,at=.02,hp=1800,dec=2.5)] for a,b,c in ((3.29,2.69,10.15),(6.71,12.11,2.85),(9.99,3.41,.14),(12.75,.52,10.2))])
 S['wp_whip']=dict(tr=-20,max=.5,fo=.15,v=[
  [L('WEAPWhip_Whip whoosh',a-.085,a+.02,-8,hp=300,fo=.01),L(crack,.036,.6,0,at=.075,dec=5)] if i<1 else
  [L('WEAPWhip_Whip whoosh',a-.085,a+.12,-5,hp=200),L(crack,.036,.45,0,at=.07,rate=[1,1,1.09,.93][i],dec=6)]

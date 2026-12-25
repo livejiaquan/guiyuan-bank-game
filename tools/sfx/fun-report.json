@@ -704,39 +704,39 @@
 "wp_hit_hard": [
 {
 "f": "wp_hit_hard_1",
-"sec": 0.32,
-"pk": -2.1,
+"sec": 0.37,
+"pk": -2.3,
 "on": 1,
 "half": 5,
-"short": 0,
-"kb": 4.6
-},
-{
-"f": "wp_hit_hard_2",
-"sec": 0.39,
-"pk": -1.9,
-"on": 0,
-"half": 1,
 "short": 0,
 "kb": 5.2
 },
 {
+"f": "wp_hit_hard_2",
+"sec": 0.43,
+"pk": -2.4,
+"on": 0,
+"half": 1,
+"short": 0,
+"kb": 5.8
+},
+{
 "f": "wp_hit_hard_3",
+"sec": 0.47,
+"pk": -2.3,
+"on": 0,
+"half": 1,
+"short": 0,
+"kb": 6.1
+},
+{
+"f": "wp_hit_hard_4",
 "sec": 0.42,
-"pk": -1.9,
+"pk": -2.0,
 "on": 0,
 "half": 2,
 "short": 0,
 "kb": 5.5
-},
-{
-"f": "wp_hit_hard_4",
-"sec": 0.28,
-"pk": -2.0,
-"on": 1,
-"half": 1,
-"short": 0,
-"kb": 4.0
 }
 ],
 "wp_whip": [
