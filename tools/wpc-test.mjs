@@ -90,6 +90,13 @@ async function peipeiHere(T) { for (let i = 0; i < 120; i++) { if (await T.ev(()
 async function callOne(T, tick) {
   await T.ev(() => window.__game.player.onAction('quick:call'));
   for (let i = 0; i < 60; i++) { await T.adv(0.5); if (tick) await tick(); if (await T.ev(() => window.__game.shift.svc?.arrived)) break; }
+  // 客人一到先等你開口：選之前「洽 2 號」那幾顆是灰的，按了沒有用。照玩家的做法點第一句
+  for (let i = 0; i < 40; i++) {
+    const b = await T.ev(() => { const s = window.__game.shift, e = document.querySelector('#sceneSay.open .say:not(:disabled):not(.mine):not(.gone)'); if (!s.svc) return null; const q = e?.getBoundingClientRect(); return { on: !!s.react.greet?.on, at: q && q.width ? [q.left + q.width / 2, q.top + q.height / 2] : null }; });
+    if (!b?.on) break;
+    if (b.at) await T.tap(b.at[0], b.at[1]);
+    await T.adv(0.3); if (tick) await tick();
+  }
   return T.ev(() => { const s = window.__game.shift; return s.svc?.arrived ? s.svc.customer.number : null; });
 }
 // 叫號前先講好下一位是哪一種客人，再走真的叫號流程（不瞬移）。
@@ -101,7 +108,7 @@ async function nextIs(T, kind) {
     const s = window.__game.shift;
     const c = s.crowd.list.filter((x) => x.state === 'waiting' || x.state === 'entering').sort((x, y) => x.number - y.number)[0];
     if (!c) return null;
-    const soft = (e) => !!e.protected || e.arch === 'grandma' || /眼眶紅紅的|快哭出來/.test(e.emo ?? '') || e.cat === '關懷提問與阻詐';
+    const soft = (e) => !!e.protected || !!e.kind /* 日常的好人：被推去 2 號也不客訴，不是這裡要測的 */ || e.arch === 'grandma' || /眼眶紅紅的|快哭出來/.test(e.emo ?? '') || e.cat === '關懷提問與阻詐';
     const ok = k === 'rusher' ? (e) => e.arch === 'rusher' && !soft(e) : (e) => e.arch !== 'rusher' && !soft(e);
     if (!ok(c.event)) c.event = s.deck.events.find(ok); // 原本就符合的不動；不符合才換成事件庫裡第一筆符合的
     s.tutorialPicked = true; // 不要「第一位當教學」那次重抽，不然上面設好的又被換掉
@@ -112,6 +119,8 @@ async function nextIs(T, kind) {
 // ═══ 1. 擺牌 → 走到後面 → 微波 → 吃 → 回來 ═══
 if (want('1')) {
   const T = await open(11);
+  // 會不會把單子塞過來看是誰：體貼的人只說「你先吃」。等著的人全換成不耐煩的，這裡才測得到「塞單子」
+  await T.ev(() => { const s = window.__game.shift, hot = s.deck.events.filter((e) => !e.kind && !e.protected && e.arch !== 'grandma' && /一臉不耐煩|理直氣壯/.test(e.emo ?? '')); s.crowd.list.forEach((c, i) => { c.event = { ...hot[i % hot.length] }; }); });
   await T.ev(() => window.__game.player.onAction('quick:pause'));
   await T.adv(0.4);
   let c = await T.counts();

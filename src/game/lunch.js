@@ -283,7 +283,7 @@ export class Lunch {
       // 繳費單塞過牌子
       const bill = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.004, 0.09), new THREE.MeshStandardMaterial({ color: 0xfdf6e3, roughness: 0.8 }));
       const strip = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.0045, 0.02), new THREE.MeshStandardMaterial({ color: 0x2f7d5b, roughness: 0.8 })); strip.position.z = -0.03; bill.add(strip);
-      bill.position.set(a.pauseOut.pos.x + 0.02, a.docSpot.y + 0.003, a.pauseOut.pos.z + 0.17); bill.rotation.y = rnd(-0.4, 0.4);
+      bill.position.set(a.pauseOut.pos.x - 0.05, a.docSpot.y + 0.003, a.pauseOut.pos.z + 0.17); /* 從位子上看，再右邊一點就被退件章擋住 */ bill.rotation.y = rnd(-0.4, 0.4);
       bill.userData.interact = { id: 'lunch_bill', label: '收下繳費單' };
       const hit = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.3), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
       hit.position.copy(bill.position).setY(bill.position.y + 0.08); hit.userData.interact = bill.userData.interact;

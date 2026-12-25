@@ -1931,6 +1931,7 @@ export class Shift {
     if (tgt) tgt.pos = this.#routeTo(last);
     p.autoTarget = tgt;
     this.want = mark && mark === step ? (want ? idOf(want) : 'customer') : null;
+    if (this.want === 'customer' && /^(dm|stamp|reject_stamp)$/.test(this.held?.kind)) this.want = null; // 手上拿著章、DM：對準什麼就是什麼，不幫你改成後面的客人（不然單子蓋退件會蓋到他額頭上，山羊也餵不到）
     // 自動走到了就停（免得一直鎖住視角）
     if (tgt && p.guideT > 1 && !er?.walkUse && !tgt.pos.via && Math.hypot(p.pos.x - tgt.pos.x, p.pos.z - tgt.pos.z) < 0.25) p.guideT = tgt.frame ? 0.9 : 0.4; // 繞路的中途點（via）不算到；frame：臉和東西都在邊邊，0.4 秒轉不到底會差一點點
     // 外場任務／回櫃檯：點提示條就自動走過去（手機不用自己找路）

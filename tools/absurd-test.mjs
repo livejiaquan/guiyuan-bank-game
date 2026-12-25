@@ -14,7 +14,9 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(e.message + ' ' + (e.stack ?? '').split('\n').slice(1, 3).join(' ')));
 page.on('console', (m) => { if (m.type() === 'error' && !/favicon|Failed to load resource|AudioContext/.test(m.text())) errors.push('console: ' + m.text()); });
 const checks = [];
-const check = (name, ok, info = '') => { checks.push({ name, ok }); console.log(ok ? 'PASS' : 'FAIL', name, info === '' ? '' : typeof info === 'string' ? info : JSON.stringify(info)); };
+const check = (name, ok, info = '') => { checks.push({ name, ok }); console.log(ok ? 'PASS' : 'FAIL', name, info === '' ? '' : typeof info === 'string' ? info : JSON.stringify(info)); if (!ok) ev(now).then((x) => console.log(`     ${name} 當時：${JSON.stringify(x)}`)).catch(() => {}); };
+// 沒過的時候印出當時的狀態：是誰擋住了按鍵、準星對到什麼
+const now = () => { const s = window.__game.shift, r = s.react, v = s.svc; return { 時間: s.minutes.toFixed(1), 階段: s.phase, 窗口: v && [v.customer.number, v.customer.state, v.arrived, s.step], 準星: s.hover?.id, 手上: s.held?.kind, 要點: s.want, 字鍵被選項用掉: s.talkKeys, 招呼: r.greet?.on, 讓不讓辦: r.halt?.on, 對手戲: s.sceneplay?.def.id, 襄理: s.bossState, 發作: r.rage?.list.map((q) => [q.mode, q.lvl]), 警察: s.police.chasing || s.police.holding, 事件: s.absurd?.active.map((e) => e.constructor.name), 位子: s.player.pos.toArray().map((x) => +x.toFixed(1)), 可以動: s.player.enabled, 字條: !!s.note?.(), 等候: s.crowd.waiting.length, 提示: document.querySelector('.toast')?.textContent }; };
 const ev = (fn, arg) => page.evaluate(fn, arg);
 const adv = (sec, step = 0.05) => ev(([t, st]) => window.__game.advance(t, st), [sec, step]);
 
@@ -45,6 +47,8 @@ async function fresh(force, { boss = true } = {}) {
       useAt: (q) => { const P = g.player; P.guideT = 0; P.mine?.(); /* 這是玩家自己轉的頭：不然客人剛到窗口時，鏡頭會被拉去看他的臉，準星就偏掉 */ const dx = q[0] - P.pos.x, dz = q[2] - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(q[1] - 1.62, Math.hypot(dx, dz)); g.advance(0.02); s.tapAt(0, 0, 0, 0); return s.hover?.id ?? null; },
       world: (o) => o.getWorldPosition(new g.camera.position.constructor()).toArray(),
       pick: (id) => { const o = g.branch.interact.find((x) => x.userData.interact?.id === id); return window.__t.useAt(window.__t.world(o)); },
+      // 電腦的做法：準星對準再按一下。這支測試的畫面只有 420×260，用手指點的話，麥克風和旁邊的印章差不到 16px，會算點印章
+      press: (id) => { const o = g.branch.interact.find((x) => x.userData.interact?.id === id), P = g.player, q = window.__t.world(o); P.guideT = 0; P.mine?.(); const dx = q[0] - P.pos.x, dz = q[2] - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(q[1] - 1.62, Math.hypot(dx, dz)); g.advance(0.02); const hit = s.hover?.id; P.onAction('use'); return hit; },
       // 把事件帶來的客人叫到窗口（前提設定，不是玩家操作）
       call: (n) => s.absurd.debugCall(s.absurd.find(n).c),
       // 照流程把剩下的步驟辦完
@@ -59,6 +63,8 @@ async function until(fn, max = 60, arg) {
   for (let t = 0; t < max; t += 2) { if (await ev(fn, arg)) return true; await adv(2); await page.waitForTimeout(40); }
   return ev(fn, arg);
 }
+// 客人一到先等你開口，這時數字鍵是選項：先回他第一句，櫃檯的快捷鍵才有用
+async function hello() { for (let i = 0; i < 30 && await ev(() => window.__game.shift.talkKeys); i++) { if (await ev(() => window.__game.shift.react.greet?.on)) await page.keyboard.press('1'); await adv(0.5); } }
 const seated = (n) => until((n) => window.__t.E(n)?.c.state === 'waiting', 60, n);
 const outcome = (n) => ev((n) => window.__t.A().history.filter((h) => h.name === n).map((h) => h.outcome), n);
 const logs = (re) => ev((src) => window.__t.logs(new RegExp(src)), re.source);
@@ -254,7 +260,7 @@ if (want('coins')) {
   }
   check('零錢：滅火器吹得走硬幣', (await outcome('coins')).join() === 'blown', [await logs(/absurd_coins/), await ev(() => window.__t.E('coins')?.sea.blown)]);
   // 2 號、退件、放著不管
-  await fresh('coins'); await seated('coins'); await ev(() => window.__t.call('coins')); await adv(1); await page.keyboard.press('5'); await adv(4);
+  await fresh('coins'); await seated('coins'); await ev(() => window.__t.call('coins')); await adv(1); await hello(); await page.keyboard.press('5'); await adv(4);
   check('零錢：請他洽 2 號也會收場', ['shoved', 'ignored'].includes((await outcome('coins')).join()), await logs(/absurd_coins/));
   await fresh('coins'); await seated('coins'); await ev(() => window.__t.call('coins')); await adv(1); await ev(() => { window.__t.pick('reject_stamp'); window.__t.useAt(window.__t.form()); }); await adv(4);
   check('零錢：蓋退件章會退件', (await outcome('coins')).join() === 'rejected');
@@ -271,12 +277,12 @@ if (want('vault')) {
     await boot(kind);
     const id = await openIt(); await adv(2);
     check(`金庫（${kind}）：打得開`, id === 'ab:vault' && await ev(() => window.__t.E('vault').open === 1), id);
-    if (kind === 'karaoke') { await page.keyboard.press('1'); await adv(0.3); check('金庫：開著的時候照樣可以叫號', await ev(() => !!window.__game.shift.svc)); }
+    if (kind === 'karaoke') { await ev(() => window.__game.player.pos.set(0, 0, 1.05)); await adv(0.3); /* 叫號要回 3 號座位才按得到 */ await page.keyboard.press('1'); await adv(0.3); check('金庫：開著的時候照樣可以叫號', await ev(() => !!window.__game.shift.svc)); await ev(() => window.__game.player.pos.set(6.5, 0, 2.6)); }
     await ev(() => window.__t.pick('ab:join')); await adv(10);
     check(`金庫（${kind}）：一起${{ karaoke: '唱', nap: '叫他起床', stock: '拿一箱' }[kind]}`, (await outcome('vault')).join() === 'sang', await logs(/absurd_vault/));
     check(`金庫（${kind}）：收乾淨，襄理回到外面`, await until(() => !window.__t.E('vault'), 60) && await home());
     await boot(kind); await openIt(); await adv(2);
-    await ev(() => { window.__game.player.pos.set(0, 0, 1.05); window.__t.pick('mic'); }); await adv(9);
+    await ev(() => { window.__game.player.pos.set(0, 0, 1.05); window.__t.press('mic'); }); await adv(9);
     check(`金庫（${kind}）：廣播給全大廳聽`, (await outcome('vault')).join() === 'broadcast', await logs(/absurd_vault/));
     await boot(kind); await openIt(); await adv(2);
     for (let i = 0; i < 2; i++) { if (await ev(() => window.__t.A().history.length)) break; await ev(() => { window.__game.player.pos.set(7.3, 0, 2.6); return window.__t.pick('ab:vault'); }); await adv(1.5); } // 團購箱子會卡門，要推兩次
@@ -339,6 +345,10 @@ if (want('clock')) {
   await fresh('clock'); await pulled();
   const f = await ev(() => { window.__game.player.pos.set(-2.6, 0, 3.0); return [window.__t.pick('ab:fwd'), +(window.__game.shift.minutes - 900).toFixed(1)]; }); await adv(4);
   check('時鐘：撥回來', (await outcome('clock')).join() === 'fixed' && f[1] > 29, [f, ...await logs(/absurd_clock/)]);
+  await fresh('clock'); await pulled();
+  // 派出所已經在路上：鐘往回撥，他們到的時間要跟著撥，不然窗口那位要多等好幾分鐘
+  const eta = await ev(() => { const g = window.__game, s = g.shift, call = { type: 'assist', svc: {}, at: s.minutes + 1 }; let hit = 0; s.police.calls.push(call); s.ledger.later(1, () => { hit++; }, 'test'); const q = s.ledger.queue.at(-1), m = s.minutes; g.player.pos.set(-4.4, 0, 3.0); window.__t.pick('ab:back'); const o = { back: +(m - s.minutes).toFixed(1), call: +(call.at - s.minutes).toFixed(2), later: +(q.at - s.minutes).toFixed(2) }; s.police.calls = s.police.calls.filter((x) => x !== call); s.ledger.queue = s.ledger.queue.filter((x) => x !== q); return o; });
+  check('時鐘：撥回去以後，已經叫來的員警和排好的後果不會跟著晚到', eta.back > 1 && eta.call <= 1 && eta.later <= 1, eta);
   await fresh('clock'); await pulled();
   for (let i = 0; i < 2; i++) { await ev(() => { window.__game.player.pos.set(-4.4, 0, 3.0); return window.__t.pick('ab:back'); }); await adv(1); }
   await adv(4);
