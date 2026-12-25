@@ -32,6 +32,7 @@ const NEAR = 0.62; // 帶走的時候，離鏡頭這麼近的客人先不畫
 const HIDE_OK = 25; // 這麼久沒看到你就撤
 const COMEBACK = [38, 55]; // 撤了之後多久再來
 const TRIES = 2; // 找了幾趟都沒找到就不再來了
+const SIDE = 0.98; // 你舉手的時候，他站在你旁邊多遠上銬：太近只看得到制服
 const FACE = { come: 'angry', close: 'angry', chase: 'furious', rush: 'furious', aim: 'angry', search: 'neutral', post: 'bored', leave: 'bored', down: 'dizzy' }; // 每一格的臉：追你、舉槍的時候不會笑
 const TOUCH = 0.85, PACE = 3.1, FASTER = 0.03, FASTEST = 4.1; // 碰到你的距離；員警剛進門的跑速、每追一秒快多少、最快多少。玩家逃跑 3.5：剛開始甩得開，拖越久越難，要靠翻櫃檯、轉彎、紅龍、椅子、躲
 const GATE_HOLD = 3.6; // 鐵門關著：拍幾秒門，警衛才去拉
@@ -637,6 +638,7 @@ export class Chase {
     const shot = P.shotDown; this.act = { t: 0, stage: 'pin', u, mate, polite, again, behind, chill, from, press, yaw0, yaw1, pitch0: P.pitch, side: Math.random() < 0.5 ? 1 : -1, cues: new Set(), hurt: P.shotDown, spoke: 0,
       A: polite ? 0.6 : 0.8, B: polite ? 1.4 : 3.3, C: polite ? 3.2 : 5.1, D: polite ? 4.4 : 6.4 };
     this.act.over = behind && (u?.g.z ?? -2) < -0.5; P.shotDown = false; this.hands = 0; if (!chill) { this.arrests = (this.arrests ?? 0) + 1; if (this.arrests < 2) this.#loadBail(); }
+    if (behind && polite && !this.act.over && u) { const x = P.pos.x, d = u.g.x - x; if (Math.abs(d) > 0.2) this.act.side = Math.sign(d); if (x + this.act.side * SIDE > 7.7 || x + this.act.side * SIDE < -7.9) this.act.side *= -1; } // 他從哪一邊來就站哪一邊，那邊是牆就換一邊
     pol_log(s, coop, shot, this.#how(coop)); this.hid = null;
     if (!polite) { P.shake(0.5, 0.12); s.audio.play('thud_body', { volume: 1 }); s.audio.play('oof_m', { volume: 0.8 }); this.#say(u, 'pin', 0); } else this.#say(u, again ? 'again2' : 'polite', again ? 0 : 1);
     if (again) this.#shutOut();
@@ -656,6 +658,14 @@ export class Chase {
     return { seat: '你坐在大廳裝客人，雜誌拿反了，', desk: '你躲在櫃檯底下，鞋子露在外面，', pantry: '你躲在茶水間桌子底下，被便當味道出賣，', vault: '你把自己關進金庫，忘了裡面沒有別的門，' }[this.hid]
       ?? (R.vaults > 2 ? `你翻了 ${R.vaults} 次櫃檯，最後一次腿軟，` : R.misses + R.posts > 1 ? `員警自己跌倒 ${R.misses + R.posts} 次之後，` : sec > 25 ? `你在大廳繞了 ${sec} 秒，` : '');
   }
+  // 上銬的時候鏡頭朝哪裡：臉放在中間偏旁邊一點，上面留一個對話泡泡的高度。手跟著鏡頭走，低不低頭都看得到
+  #copView(a, eye, dt) {
+    const cam = this.s.camera, h = a.u.p.getHeadPosition(v4), H = innerHeight, tall = innerWidth < H, half = Math.tan(cam.fov * Math.PI / 360);
+    if (!a.head) a.head = h.clone(); else for (const k of ['x', 'y', 'z']) a.head[k] = THREE.MathUtils.damp(a.head[k], h[k], k === 'y' ? 5 : 9, dt); // 看他的頭，不是看他站的地方（他彎腰的時候差很多）；點頭、喘氣的時候鏡頭不跟著晃
+    const dx = a.head.x - eye.x, dz = a.head.z - eye.z, room = tall ? 185 : 95; // 直的手機：上面還有時鐘那一塊
+    const dist = Math.hypot(dx, dz), wide = Math.atan(half * cam.aspect) - Math.atan(0.16 / Math.max(0.3, dist)) - 0.04; // 臉旁邊還剩多少空間
+    return { yaw: Math.atan2(-dx, -dz) + a.side * clamp(wide, 0, Math.min(0.2, half * cam.aspect * 0.16)), pitch: clamp(Math.atan2(a.head.y + 0.2 - eye.y, dist) - Math.atan(half * (1 - 2 * room / H)), -0.62, 0.12) };
+  }
   #cue(name, at, fn) { const a = this.act; if (a.t >= at && !a.cues.has(name)) { a.cues.add(name); fn(); } }
   #actTick(dt) {
     const a = this.act, s = this.s, P = this.P, cam = s.camera;
@@ -671,12 +681,13 @@ export class Chase {
       eye.copy(a.from).lerp(v3.set(a.press.x, a.press.y + (a.behind && !a.polite ? 0.02 : 0), a.press.z), down);
       if (!a.polite) eye.y += Math.sin(t * 9) * 0.008 * down;
       eye.y = THREE.MathUtils.lerp(eye.y, 1.5, 1 - down); 
-      yaw = a.yaw0 + wrap((a.polite ? (a.behind ? side * (a.over ? -0.25 : -0.95) : a.yaw0) : a.behind ? side * 0.45 : a.yaw1) - a.yaw0) * smooth(t / (a.A * 1.2)); pitch = THREE.MathUtils.lerp(a.pitch0, 0.02, down) - 0.62 * look; roll = side * 1.05 * down * calm;
+      yaw = a.yaw0 + wrap((a.polite ? a.yaw0 : a.behind ? side * 0.45 : a.yaw1) - a.yaw0) * smooth(t / (a.A * 1.2)); roll = side * 1.05 * down * calm;
       // 一位壓在你身上，一位過來幫忙
-      const ox = a.press.x + (a.behind ? side * 0.72 : Math.cos(a.yaw1) * 0.7 * side), oz = a.behind ? 1.0 : a.press.z - Math.sin(a.yaw1) * 0.7 * side;
-      if (a.polite && a.behind) { const x = a.from.x + side * (a.over ? 0.55 : 0.74), z = a.over ? -1.08 : a.from.z - 0.12; by(a.u, x, z, Math.atan2(a.from.x - x, a.from.z - z), 'offer'); } /* 你在櫃檯後面：他從哪一邊來就站哪一邊，不要站進櫃檯裡 */
-      else if (a.polite) { const f = V(-Math.sin(yaw), -Math.cos(yaw)); by(a.u, a.from.x + f.x * 1.2 + f.z * 0.35, a.from.z + f.z * 1.2 - f.x * 0.35, yaw, 'offer'); } else by(a.u, ox, oz, Math.atan2(a.press.x - ox, a.press.z - oz - 0.4), 'lean_in');
+      const far = 0.71 + 0.3 * smooth((t - a.B) / 0.6), ox = clamp(a.press.x + (a.behind ? side : Math.cos(a.yaw1) * side) * far, -8.3, 8.3), oz = a.behind ? 1.0 : a.press.z - Math.sin(a.yaw1) * far * side; // 扣手銬的時候他直起身、退一點
+      if (a.polite && a.behind) { const x = a.from.x + side * (a.over ? 0.55 : SIDE), z = a.over ? -1.08 : Math.max(0.95, a.from.z - 0.12); by(a.u, x, z, Math.atan2(a.from.x - x, a.from.z - z), 'offer'); } /* 你在櫃檯後面：他從哪一邊來就站哪一邊，不要站進櫃檯裡 */
+      else if (a.polite) { const f = V(-Math.sin(a.yaw0), -Math.cos(a.yaw0)); by(a.u, a.from.x + f.x * 1.2 + f.z * 0.35, a.from.z + f.z * 1.2 - f.x * 0.35, a.yaw0, 'offer'); } else by(a.u, ox, oz, Math.atan2(a.press.x - ox, a.press.z - oz - 0.4), 'lean_in');
       { const f = V(-Math.sin(a.yaw1), -Math.cos(a.yaw1)), mx = a.behind ? a.press.x - side * 0.9 : a.press.x + f.x * 1.9 + f.z * 0.5 * side, mz = a.behind ? -1.2 : a.press.z + f.z * 1.9 - f.x * 0.5 * side; by(a.mate, mx, mz, Math.atan2(a.press.x - mx, a.press.z - mz + (a.behind ? 0.5 : 0)), 'angry_point'); } // 另一位站在你看得到的地方指著你
+      { const q = this.#copView(a, eye, dt), turn = a.polite ? smooth(t / (a.A * 1.2)) : look; yaw += wrap(q.yaw - yaw) * turn; pitch = THREE.MathUtils.lerp(THREE.MathUtils.lerp(a.pitch0, 0.02, down), q.pitch, look); } // 上銬：看著手，也看得到他整張臉
       if (!a.polite) this.#cue('still', 1.9, () => this.#say(a.u, 'pin', 1));
       if (t > a.B) this.#cuffs(true, smooth((t - a.B) / 0.6), 0);
       this.#cue('c1', a.B + 0.75, () => this.#click(1)); this.#cue('c2', a.B + 1.25, () => this.#click(1.12));
@@ -876,7 +887,7 @@ function sign(text) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false });
 }
 const ORDER = ['leave', 'post', 'come', 'search', 'down', 'close', 'chase', 'aim', 'rush', 'pin', 'escort'];
-const v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
+const v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3();
 function pol_log(s, coop, shot, how = '') { // coop：真的舉手或站著等；how：怎麼被抓到的（#how）
   const room = !!s.bossAway, kind = room ? 'police_catch' : 'police_arrest';
   if (shot) return s.ledger.log(kind, room ? '你被員警開槍打中，拖去會議室' : '你被員警開槍打中，倒地後上銬，架出大廳，回派出所做筆錄');

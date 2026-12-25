@@ -49,7 +49,7 @@ const setup = () => {
 const near = (a, b, d = 0.5) => Math.abs(a - b) <= d; // 遊戲分鐘：0.5 分大約 3.3 秒
 // 事件簿跟現場差在哪。回傳一句一句的不一致
 export function compare(F) {
-  const bad = [], E = F.end; if (!E) return ['沒有玩到下班']; const B = E.book, f = E.facts, A = /^A\d+$/;
+  F.excused = []; const bad = [], E = F.end; if (!E) return ['沒有玩到下班']; const B = E.book, f = E.facts, A = /^A\d+$/;
   const code = { 警衛阿龍: 'guard', 珮珮姐: 'coworker', 林襄理: 'boss' }; // 事件簿有時寫名字、有時寫代號
   const did = (who, t, list, d) => list.some((x) => x.who === (code[who] ?? who) && near(x.t, t, d));
   // 1 事件簿寫誰被打、被撞倒：那個人當下身體真的有反應
@@ -62,7 +62,7 @@ export function compare(F) {
   // 4 辦到一半走掉的，事件簿一定有寫為什麼；你離開櫃檯害的，一律算客訴
   for (const x of F.left) {
     if (x.taken || x.scene) continue; const es = B.filter((e) => near(e.min, x.t, 2.5) && (e.who === x.who || e.text?.includes(x.who))); if (es.some((e) => e.kind === 'served')) continue; // 辦完才走的
-    if (!es.length) bad.push(`${x.who} 辦到「${x.step}」走掉，事件簿沒寫`); else if (x.away && !x.rage && es.some((e) => e.kind === 'away') && !es.some((e) => /^(complaint|left_waiting|left_chase)$/.test(e.kind))) /* 心軟的人自己摸摸鼻子走、被警察嚇走：有寫原因，不算客訴 */ bad.push(`${x.who} 被你晾著走掉，沒有算客訴（${x.t.toFixed(1)} 分走；${es.map((e) => `${e.min.toFixed(1)} ${e.kind} ${e.text}`).join('、')}）`);
+    if (!es.length) bad.push(`${x.who} 辦到「${x.step}」走掉，事件簿沒寫`); else if (x.away && !x.rage && es.some((e) => e.kind === 'away') && !es.some((e) => e.kind === 'complaint')) { const why = es.find((e) => /^left_(waiting|chase)$/.test(e.kind)); if (why) F.excused.push(why.text); /* 心軟的人自己摸摸鼻子走、被警察嚇走：有寫原因，不算客訴，筆數印出來 */ else bad.push(`${x.who} 被你晾著走掉，沒有算客訴（${x.t.toFixed(1)} 分走；${es.map((e) => `${e.min.toFixed(1)} ${e.kind} ${e.text}`).join('、')}）`); }
   }
   // 5 事件簿寫誰哭，他真的在哭
   for (const e of B) if (A.test(e.who ?? '') && /哭了|哭出來/.test(e.text) && !did(e.who, e.min, F.cry, 0.8) && !did(e.who, e.min, F.hits, 0.8)) bad.push(`事件簿寫 ${e.text}，現場沒看到`);
@@ -88,6 +88,6 @@ export async function audit(browser, base, mode, seed) {
 }
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [base = 'http://localhost:5173/', seeds = 'calm:1,wild:2'] = process.argv.slice(2), b = await launch(); let no = 0;
-  await Promise.all(seeds.split(',').map(async (x) => { const [m, n] = x.split(':'), r = await audit(b, base, m, +n); no += r.bad.length + r.errors.length; console.log(`${m} #${n}　不一致 ${r.bad.length}　${JSON.stringify(Object.fromEntries(Object.entries(r.F).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.length])))}\n  ${[...r.bad, ...r.errors].join('\n  ')}`); }));
+  await Promise.all(seeds.split(',').map(async (x) => { const [m, n] = x.split(':'), r = await audit(b, base, m, +n); no += r.bad.length + r.errors.length; console.log(`${m} #${n}　不一致 ${r.bad.length}　有寫原因不算客訴 ${r.F.excused?.length ?? 0}　${JSON.stringify(Object.fromEntries(Object.entries(r.F).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.length])))}\n  ${[...r.bad, ...r.errors].join('\n  ')}`); }));
   await b.close(); process.exitCode = no ? 1 : 0;
 }
