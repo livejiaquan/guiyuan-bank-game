@@ -190,7 +190,8 @@ export class Aftermath {
     m.sound.vocal('yelp', info.female, h.at, { pitch: info.pitch });
     if (m.bodies.isDown(p)) { m.bodies.react(p, { zone: h.zone, power: h.power, dir: h.dir, info }); return; }
     const hard = !WEAPONS[h.weapon].tame && !(t.kind === 'guard' && this.job) ; // 推車推到一半的警衛只晃一下
-    m.bodies.react(p, { zone: h.zone, power: hard ? 2 : 0.8, dir: h.dir, type: hard ? (/^sit/.test(p.action) ? 'chair' : 'flat') : null, info: { ...info, quiet: true, lie: hard ? STAFF_DOWN : undefined } }); // 坐著的連椅子一起轉出去
+    const stool = t.kind === 'coworker' && s.peipei.sitting; if (hard && stool) p.setAction('cower'); // 珮珮姐的圓凳固定在地上，轉不出去：從凳子上摔下來
+    m.bodies.react(p, { zone: h.zone, power: hard ? 2 : 0.8, dir: h.dir, type: hard ? (/^sit/.test(p.action) && !stool ? 'chair' : 'flat') : null, info: { ...info, quiet: true, lie: hard ? STAFF_DOWN : undefined } }); // 坐著的連椅子一起轉出去
     if (t.kind === 'coworker' && hard) { s.peipei.hold = Math.max(s.peipei.hold ?? 0, STAFF_DOWN + 3); m.bodies.fumble?.(p, h.dir); }
     p.setExpression?.('shocked');
     const key = t.kind === 'boss' ? 'bossHit' : t.kind === 'coworker' ? 'peipeiHit' : t.kind === 'guard' ? 'guardHit' : null;

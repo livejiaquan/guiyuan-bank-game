@@ -45,6 +45,12 @@ function probe(s, L, x, y, only) {
   return best;
 }
 
+// 這一點離那樣東西的中心多遠（px）
+const off = (s, h, x, y) => {
+  const g = h.obj.geometry; if (!g.boundingBox) g.computeBoundingBox();
+  g.boundingBox.getCenter(v).applyMatrix4(h.obj.matrixWorld).project(s.camera); return Math.hypot((v.x - x) * innerWidth, (v.y - y) * innerHeight) / 2;
+};
+
 // want：現在這一步要點的東西（shift.want）。fat：手指點的
 export function pickAt(s, x = 0, y = 0, fat = false) {
   s.camera.updateMatrixWorld();
@@ -55,6 +61,6 @@ export function pickAt(s, x = 0, y = 0, fat = false) {
   const hit = probe(s, L, x, y), want = s.want;
   if (hit?.id === want && want) return hit;
   const ring = (n, fn) => { for (let i = 0; i < n; i++) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + i * 0.4, r = fn(x + Math.cos(a) * FAT[i] * 2 / innerWidth, y + Math.sin(a) * FAT[i] * 2 / innerHeight); if (r) return r; } return null; };
-  if (want) { const w = probe(s, L, x, y, want) ?? ring(fat ? 3 : 2, (a, b) => probe(s, L, a, b, want)); if (w) return w; }
+  if (want) { const w = probe(s, L, x, y, want), near = w ? null : ring(fat ? 3 : 2, (a, b) => probe(s, L, a, b, want)); if (w) return w; if (near && !(hit?.obj.geometry && near.obj.geometry && off(s, hit, x, y) < off(s, near, x, y))) return near; } // 手指正中別的東西（單子和證件擺在一起）：點哪個就是哪個
   return hit ?? (fat ? ring(EASY, (a, b) => { const h = probe(s, L, a, b); return h && !STRICT.test(h.id) ? h : null; }) : null);
 }
