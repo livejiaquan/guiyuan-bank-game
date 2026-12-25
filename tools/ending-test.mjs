@@ -98,6 +98,7 @@ function audit(name, { f, key, story, forced }) {
   // 日報：好事都在上面、不折起來、不是紅字；同一件事只出現一次
   const good = f.timeline.filter((t) => ['scam_stopped', 'errand', 'mic_kind', 'calm_down'].includes(t.kind) || (t.kind === 'scene' && paperOf(t) !== 'none'));
   const up = [...help, ...nice]; for (const t of good) if (!up.some((x) => x.text.includes(t.help ?? t.text.replace(/（×\d+）$/, '')))) fail(name, '好事沒有出現在日報上面', t.text);
+  if (help.some((t) => t.kind === 'calm_down' && !/^把要衝進櫃檯的/.test(t.text))) fail(name, '安撫那句沒有用短的寫法');
   if ([...help, ...nice].some(isOops)) fail(name, '好事是紅字');
   if (rest.some((t) => good.includes(t))) fail(name, '好事折在其他紀錄裡');
   if (new Set([...help, ...nice, ...top, ...rest].map((t) => t.text)).size !== help.length + nice.length + top.length + rest.length) fail(name, '同一件事出現兩次');

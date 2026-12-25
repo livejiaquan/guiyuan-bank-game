@@ -77,7 +77,7 @@ export function collect(L, s, { bossLevel = 0, bossAway = false, weapons = null,
     // 事件簿：同一件事短時間內一直重複，收成一條「×N」；肚子叫這類小事不列
     timeline: T.filter((e) => e.text && !['served', 'growl', 'w2_served'].includes(e.kind)).reduce((out, e) => {
       const prev = out.slice(-6).find((o) => o.text === e.text);
-      if (prev) prev.n = (prev.n ?? 1) + 1; else out.push({ min: e.min, text: e.text, kind: e.kind, who: e.who, ...(e.scene ? { scene: e.scene, outcome: e.outcome, paper: e.paper } : {}) });
+      if (prev) prev.n = (prev.n ?? 1) + 1; else out.push({ min: e.min, text: e.text, kind: e.kind, who: e.who, ...(e.help ? { help: e.help } : {}), ...(e.scene ? { scene: e.scene, outcome: e.outcome, paper: e.paper } : {}) });
       return out;
     }, []).map((o) => (o.n ? { ...o, text: `${o.text}（×${o.n}）` } : o)),
   };
