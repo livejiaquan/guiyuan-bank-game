@@ -1,6 +1,7 @@
 {
   "id": "memo_2",
   "title": "我帶菜",
+  "kind": "nice",
   "arc": "memo",
   "needs": ["memo_sent"],
   "weight": 3,

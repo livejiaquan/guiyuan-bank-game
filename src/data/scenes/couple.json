@@ -1,0 +1,168 @@
+{
+  "id": "couple",
+  "title": "共同帳戶",
+  "kind": "nice",
+  "arc": null,
+  "needs": [],
+  "weight": 2,
+  "todo": ["能不能兩個人共用一個戶名（共同、聯名帳戶），各行規定不同，待真櫃員校對；劇情最後是一人開一個"],
+  "start": "open",
+  "cast": {
+    "npc": {"name": "新婚的太太", "look": {"arch": "office", "outfit": "情侶裝、婚戒", "prop": "兩個人的證件"}, "voice": "Callirrhoe", "persona": "二十九歲女性，結婚第三天。聲音甜但不尖，標準國語，每句話的尾巴都在笑。一旦聽到不對勁的關鍵字，聲音會瞬間變平，非常快。"},
+    "crowd": {"name": "新婚的先生", "look": {"arch": "office", "outfit": "情侶裝、婚戒", "prop": "太太的包包"}, "voice": "Enceladus", "persona": "三十一歲男性，結婚第三天。聲音軟，氣音多，講話一直在讓。求生本能很強，可是反應永遠慢半拍，講錯話自己會先停住。"}
+  },
+  "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，兩位辦什麼", "who": "you", "say": "兩位好，今天要辦什麼？", "how": "標準笑容", "tone": "polite", "to": "a"},
+        {"label": "恭喜！剛結婚嗎", "who": "you", "say": "恭喜！兩位剛結婚？", "how": "看到一模一樣的衣服", "tone": "warm", "to": "wed"}
+      ],
+      "silence": "a"
+    },
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "我們要開一個，共同的帳戶！", "how": "兩隻手比一個圓", "mood": "cheerful", "vol": "normal"},
+        {"id": "a_2", "who": "crowd", "text": "寶寶你先講，你講得比較好聽。", "how": "站在旁邊，提著她的包包", "mood": "cheerful", "vol": "normal"},
+        {"id": "a_3", "who": "npc", "text": "不要，寶寶你先講。", "how": "頭歪一邊", "mood": "cheerful", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "那請問戶名是誰", "who": "you", "say": "好的。那戶名，要寫誰？", "how": "筆懸在半空中，等", "tone": "polite", "to": "name"},
+        {"label": "我可以先講嗎", "who": "you", "say": "不然，我先講好了。", "how": "看一眼後面的隊伍", "tone": "deadpan", "to": "sick"}
+      ],
+      "silence": "sick"
+    },
+    "wed": {
+      "lines": [
+        {"id": "wed_1", "who": "npc", "text": "第三天！", "how": "兩個人同時舉起手，戒指一起發光", "mood": "cheerful", "vol": "loud"},
+        {"id": "wed_2", "who": "crowd", "text": "第三天，又四個小時。", "how": "補充得很認真", "mood": "cheerful", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "那開戶，戶名寫誰", "who": "you", "say": "真好。那戶名，要寫誰？", "how": "笑容開始有點酸", "tone": "polite", "to": "name"},
+        {"label": "我上班也第三天", "who": "you", "say": "真好。我連續上班，也第三天。", "how": "眼睛沒有在笑", "tone": "snarky", "to": "sick"}
+      ],
+      "silence": "sick"
+    },
+    "sick": {
+      "lines": [
+        {"id": "sick_1", "who": "peipei", "text": "我牙齒好痛。", "how": "摀著臉，椅子轉過去", "mood": "complain", "vol": "normal"},
+        {"id": "sick_2", "who": "guard", "text": "我去巡一下外面。", "how": "走得很快，外面沒有什麼好巡的", "mood": "neutral", "vol": "normal"}
+      ],
+      "to": "name"
+    },
+    "name": {
+      "lines": [
+        {"id": "name_1", "who": "npc", "text": "寫他！他賺比較多。", "how": "手指戳戳他", "mood": "cheerful", "vol": "normal"},
+        {"id": "name_2", "who": "crowd", "text": "寫她！她花比較少。", "how": "也戳回去，很順", "mood": "cheerful", "vol": "normal"},
+        {"id": "name_3", "who": "npc", "text": "……什麼意思？", "how": "笑容還在，聲音已經平了", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "我出一題好了", "who": "you", "say": "這樣好了，我出一題。", "how": "把筆放下，像主持人", "tone": "deadpan", "to": "host"},
+        {"label": "先生，現在道歉", "who": "you", "say": "先生，建議您，現在道歉。", "how": "很小聲，救人要緊", "tone": "blunt", "to": "sorry"}
+      ],
+      "silence": "sorry2"
+    },
+    "sorry": {
+      "lines": [
+        {"id": "sorry_1", "who": "crowd", "text": "對不起寶寶。我也不知道為什麼。", "how": "接得很快，兩手貼好", "mood": "scared", "vol": "low"},
+        {"id": "sorry_2", "who": "npc", "text": "不知道為什麼，那你道歉什麼？", "how": "更平了", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "我出一題好了", "who": "you", "say": "這樣好了，我出一題。", "how": "趕快轉移話題", "tone": "deadpan", "to": "host"},
+        {"label": "一人開一個吧", "who": "you", "say": "不然，一人開一個帳戶？", "how": "提出和平方案", "tone": "polite", "to": "two"}
+      ],
+      "silence": "host"
+    },
+    "sorry2": {
+      "lines": [
+        {"id": "sorry2_1", "who": "crowd", "text": "……我是說，你很會省。", "how": "停了整整兩秒才想到", "mood": "scared", "vol": "low"},
+        {"id": "sorry2_2", "who": "npc", "text": "你上次說，那雙鞋不貴。", "how": "開始翻舊帳", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "我出一題好了", "who": "you", "say": "這樣好了，我出一題。", "how": "趕快插進去", "tone": "deadpan", "to": "host"},
+        {"label": "一人開一個吧", "who": "you", "say": "不然，一人開一個帳戶？", "how": "提出和平方案", "tone": "polite", "to": "two"}
+      ],
+      "silence": "two"
+    },
+    "host": {
+      "lines": [
+        {"id": "host_1", "who": "you", "text": "誰比較了解對方，戶名就寫誰。", "how": "坐直，很有節目效果", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "對方的生日", "who": "you", "say": "請問，對方的生日是？", "how": "送分題", "tone": "warm", "to": "bday"},
+        {"label": "冰箱的布丁誰吃的", "who": "you", "say": "冰箱最後一個布丁，誰吃的？", "how": "送命題", "tone": "snarky", "to": "pudding"}
+      ],
+      "silence": "pudding"
+    },
+    "bday": {
+      "lines": [
+        {"id": "bday_1", "who": "npc", "text": "三月十二！", "how": "秒答", "mood": "cheerful", "vol": "normal"},
+        {"id": "bday_2", "who": "crowd", "text": "十月……農曆還是國曆？", "how": "眼睛看著天花板，在找提示", "mood": "scared", "vol": "normal"},
+        {"id": "bday_3", "who": "npc", "text": "寶寶，今天幾號？", "how": "聲音非常平", "mood": "neutral", "vol": "normal"},
+        {"id": "bday_4", "who": "crowd", "text": "……今天喔？……今天是你生日？", "how": "包包掉在地上", "mood": "scared", "vol": "whisper"},
+        {"id": "bday_5", "who": "npc", "text": "不是。我只是嚇你。", "how": "突然笑開，把包包撿起來還他", "mood": "cheerful", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "那戶名寫太太", "who": "you", "say": "好。戶名，寫太太。", "how": "完全沒有懸念", "tone": "deadpan", "to": "hers"},
+        {"label": "一人開一個吧", "who": "you", "say": "兩位，一人開一個，好嗎？", "how": "為了先生好", "tone": "polite", "to": "two"}
+      ],
+      "silence": "two"
+    },
+    "pudding": {
+      "lines": [
+        {"id": "pudding_1", "who": "npc", "text": "……什麼布丁？", "how": "眨了兩下眼睛", "mood": "neutral", "vol": "normal"},
+        {"id": "pudding_2", "who": "crowd", "text": "對耶。我的布丁呢？", "how": "第一次沒有笑，慢慢轉過去", "mood": "neutral", "vol": "normal"},
+        {"id": "pudding_3", "who": "npc", "text": "……貓吃的。", "how": "看著別的地方", "mood": "scared", "vol": "low"},
+        {"id": "pudding_4", "who": "crowd", "text": "寶寶，我們沒有養貓。", "how": "很溫柔，很致命", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "那一人開一個", "who": "you", "say": "兩位，要不要，一人開一個？", "how": "馬上抽兩張表格", "tone": "polite", "to": "two"},
+        {"label": "戶名就寫布丁", "who": "you", "say": "不然，戶名寫布丁。", "how": "認真寫下去", "tone": "snarky", "to": "pud"}
+      ],
+      "silence": "two"
+    },
+    "pud": {
+      "lines": [
+        {"id": "pud_1", "who": "crowd", "text": "可以。我想紀念它。", "how": "手放在胸口", "mood": "neutral", "vol": "normal"},
+        {"id": "pud_2", "who": "npc", "text": "我賠你啦！我賠你一年的！", "how": "打他一下，自己先笑出來", "mood": "cheerful", "vol": "loud"},
+        {"id": "pud_3", "who": "crowd", "text": "……那我們，養一隻貓好不好？", "how": "小小聲地問", "mood": "cheerful", "vol": "low"},
+        {"id": "pud_4", "who": "peipei", "text": "夠了。我要去看牙醫。", "how": "站起來，真的拿了包包", "mood": "complain", "vol": "normal"}
+      ],
+      "end": {"outcome": "stay_happy", "log": "來賓開戶申請，戶名欄曾填寫「布丁」，經勸導後更正。雙方同意賠償布丁一年份。"}
+    },
+    "two": {
+      "lines": [
+        {"id": "two_1", "who": "npc", "text": "一人一個……那不就，分開了？", "how": "看著兩張表格，笑容小了一點", "mood": "neutral", "vol": "normal"},
+        {"id": "two_2", "who": "you", "text": "分開寫，放在同一個抽屜。", "how": "兩張表格疊在一起，推過去", "mood": "neutral", "vol": "normal"},
+        {"id": "two_3", "who": "crowd", "text": "那我可以，匯布丁的錢給你！", "how": "眼睛亮起來", "mood": "cheerful", "vol": "normal"},
+        {"id": "two_4", "who": "npc", "text": "那我匯回去！", "how": "已經開始了，兩個人都在按手機", "mood": "cheerful", "vol": "loud"},
+        {"id": "two_5", "who": "peipei", "text": "……手續費，會先把他們拆散。", "how": "從隔壁幽幽地飄過來", "mood": "complain", "vol": "low"}
+      ],
+      "end": {"outcome": "stay_happy", "log": "受理新婚夫妻各開立帳戶一戶。雙方於櫃檯前相互匯款十一次，附言均為愛心。"}
+    },
+    "hers": {
+      "lines": [
+        {"id": "hers_1", "who": "crowd", "text": "好！我的，都是她的！", "how": "鬆一口氣，覺得自己過關了", "mood": "cheerful", "vol": "normal"},
+        {"id": "hers_2", "who": "npc", "text": "那我的呢？", "how": "頭歪一邊", "mood": "cheerful", "vol": "normal"},
+        {"id": "hers_3", "who": "crowd", "text": "……也是你的。", "how": "這次沒有慢半拍", "mood": "cheerful", "vol": "normal"},
+        {"id": "hers_4", "who": "guard", "text": "先生，你學得很快。", "how": "剛巡完外面回來，用力點頭", "mood": "neutral", "vol": "normal"}
+      ],
+      "end": {"outcome": "stay_happy", "log": "受理開戶一戶，戶名為配偶之一方。另一方表示無異議，並獲警衛口頭嘉獎。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "crowd", "text": "小姐，你是不是太累了？", "how": "用背擋住太太，包包掉了", "mood": "scared", "vol": "normal"},
+      {"id": "hit_2", "who": "npc", "text": "她是不是，單身很久了？", "how": "小聲問先生，全大廳都聽到", "mood": "neutral", "vol": "normal"}
+    ],
+    "end": {"outcome": "stay_hit", "log": "物品飛出。來賓未提出申訴，惟對承辦行員之感情狀況表示關切。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "她去哪裡了？", "how": "頭靠在先生肩膀上，不太在意", "mood": "cheerful", "vol": "normal"},
+      {"id": "leave_2", "who": "crowd", "text": "沒關係，有你就好。", "how": "也不太在意", "mood": "cheerful", "vol": "normal"},
+      {"id": "leave_3", "who": "peipei", "text": "你回來！不要留我一個人！", "how": "珮珮姐第一次，主動叫你回來", "mood": "complain", "vol": "normal"}
+    ],
+    "end": {"outcome": "wait_happy", "log": "承辦行員離席。來賓未察覺。二號櫃檯緊急呼叫支援。"}
+  }
+}

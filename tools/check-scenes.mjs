@@ -24,7 +24,7 @@ const ARCH = new Set([...names(src('looks.js').slice(src('looks.js').indexOf('co
 
 // 道具和特效（src/scene-play/stagecraft.js 的 $xxx、gear.js 的 GEAR）
 const read = (f) => fs.readFileSync(path.join(ROOT, 'src/scene-play', f), 'utf8'), craft = read('stagecraft.js'), gear = read('gear.js');
-const FX = new Set(names(craft, /^ {2}\$(\w+)\(/gm)), GEAR = new Set(['belly', 'charm', 'mist', 'floor', 'desk', ...names(gear.slice(gear.indexOf('export const GEAR'), gear.indexOf('// 紙：撕的')), /^ {2}(\w+): \{ name/gm), ...names(gear.slice(gear.indexOf('const PAPERS'), gear.indexOf('const charm')), /(\w+): \[/g)]);
+const FX = new Set(names(craft, /^ {2}\$(\w+)\(/gm)), GEAR = new Set(['belly', 'charm', 'mist', 'floor', 'desk', ...names(/const SIGN = \{.*\}/.exec(craft)[0], /(\w+): '/g), ...names(gear.slice(gear.indexOf('export const GEAR'), gear.indexOf('// 紙：撕的')), /^ {2}(\w+): \{ name/gm), ...names(gear.slice(gear.indexOf('const PAPERS'), gear.indexOf('const charm')), /(\w+): \[/g)]);
 const GLOAT = ['dance', 'sniff', 'kiss', 'eyes', 'steal'];
 const badFx = (l) => [l.fx ?? []].flat().flatMap((t) => { const m = /^(?:(\w+)\.)?(\w+)(?::(.*))?$/.exec(t); if (!m || !FX.has(m[2]) || m[1] && !WHO.includes(m[1])) return [`fx「${t}」不認得`]; return (m[3] ?? '').split(',').filter((x) => x && !/^\d+$/.test(x) && !GEAR.has(x) && !WHO.includes(x)).map((x) => `fx「${t}」裡的 ${x} 沒有這個道具`); }).concat(l.prop && !GEAR.has(l.prop) ? [`prop「${l.prop}」沒有這個道具`] : []);
 
@@ -32,8 +32,10 @@ const LIMIT = 28, LONG = 45, LABEL = 10, SEC = [25, 80], PICKS = [2, 6];
 const MOST = 60, LOOSE = new Set(['know_who_i_am', 'taiwan_check', 'wanghong', 'mama_boy']); // 單段最多錄幾句；樣稿不縮
 // 你先開口：start 沒有台詞、直接 2～3 個選項，或只有一句你講的話。跟同事演的、來電的可以例外，但最多一句就輪到你
 const FIRST_OK = new Set(['yu_3']); // 新進行員坐隔壁，算同事
-// 喘息用的，溫馨收場沒關係，連講幾句也只提醒
-const CALM = new Set(['last_one', 'regular_grandma', 'widow_phone', 'nurse_sleep', 'peipei_lunch', 'x_mama_house', 'memo_2', 'ama_300k']);
+// 劇本寫 "kind": "nice" 的是正向的（好人、同事幫忙、喘息用的）：收場不算進奧客的比例，另外統計；連講幾句也只提醒
+const KINDS = ['nice'];
+// 不是正向、但也不是在鬧的奧客：連講幾句只提醒，收場照算
+const CALM = new Set(['x_mama_house', 'ama_300k']);
 const RUN = 2, SHOUTS = 3, SHORT = 15; // 客人最多連講幾句、怒吼可以幾句、一句盡量幾個字內
 const HOT = new Set(['furious', 'angry', 'smug']), GOAL = { hot: 0.55, win: 0.2, soft: 0.25 };
 const PREFIX = /^(stay|wait|left|win|war|back)_/;
@@ -56,7 +58,7 @@ const linesSec = (n) => (n.lines ?? []).reduce((s, l) => s + seconds(l.say ?? l.
 const files = fs.readdirSync(DIR).filter((f) => f.endsWith('.json')).sort(), ids = new Set(files.map((f) => f.slice(0, -5)));
 const voices = new Map(), keys = new Map(), flagsSet = new Set(), flagsNeed = [];
 let errors = 0, warns = 0, chars = 0;
-const all = [], tally = { hot: 0, grump: 0, soft: 0, win: 0, war: 0, back: 0, n: 0 }, voice = { keep: 0, redo: 0, fresh: 0, chars: 0, rows: [] }, npcLines = { n: 0, short: 0 };
+const blank = () => ({ hot: 0, grump: 0, soft: 0, win: 0, war: 0, back: 0, n: 0 }), all = [], tally = blank(), nice = blank(), voice = { keep: 0, redo: 0, fresh: 0, chars: 0, rows: [] }, npcLines = { n: 0, short: 0 };
 // 跟錄音那一版比：字、演法、角色設定都沒變才能沿用；字沒變、只改演法的 id 不換，錄音工具會認出來重錄
 const clips = (s) => new Map([...Object.entries(s.nodes ?? {}), ['hit', s.hit], ['leave', s.leave]].flatMap(([at, n]) => [...(n?.lines ?? []).map((l) => [`${l.id}`, l]), ...(n?.choices ?? []).map((c, i) => [`${at}_c${i + 1}`, c])])
   .map(([k, l]) => [k, { text: l.say ?? l.text, same: JSON.stringify([l.who, l.say ?? l.text, s.cast?.[l.who]?.name]), sig: JSON.stringify([l.who, l.say ?? l.text, l.how, l.vol ?? 'normal', !!l.gloss, s.cast?.[l.who]?.persona, s.cast?.[l.who]?.voice, s.cast?.[l.who]?.name]) }]));
@@ -68,6 +70,8 @@ for (const f of files) {
   const need = (o, ks, at) => { for (const k of ks) if (o?.[k] === undefined || o[k] === '') bad.push(`${at} 少了 ${k}`); };
   const key = (k) => { if (keys.has(k)) bad.push(`語音 key 重複：${k}（${keys.get(k)}）`); keys.set(k, id); };
   need(s, ['id', 'title', 'arc', 'needs', 'weight', 'cast', 'start', 'nodes', 'hit', 'leave'], '劇本');
+  const isNice = s.kind === 'nice', calm = isNice || CALM.has(id);
+  if (s.kind !== undefined && !KINDS.includes(s.kind)) bad.push(`kind「${s.kind}」不認得，現在只有 ${KINDS.join('、')}`);
   if (s.id !== id) bad.push(`id「${s.id}」跟檔名不一樣`);
   if (!Array.isArray(s.needs)) bad.push('needs 要是陣列'); else for (const n of s.needs) flagsNeed.push([id, n]);
   // with：對手是同事（襄理、珮珮姐），不是客人，就不用 cast.npc
@@ -82,6 +86,13 @@ for (const f of files) {
     voices.set(c.name, c.voice);
   }
   const nodes = s.nodes ?? {}, used = new Set();
+  // starts：[["旗標", "節點"], …] 之前發生過什麼，就從哪個節點開始；都沒有就走 start
+  const starts = [...new Set([s.start, ...(s.starts ?? []).map((x) => x[1])])];
+  for (const [f, at] of s.starts ?? []) { flagsNeed.push([id, f]); if (!nodes[at]) bad.push(`starts 指到不存在的 ${at}`); }
+  if (s.side !== undefined && (s.side !== 'left' || s.with !== 'boss')) bad.push('side 只能是 left，而且要 with boss');
+  if (s.seat !== undefined && (s.seat !== true || s.with !== 'peipei')) bad.push('seat 只能是 true，而且要 with peipei');
+  if (s.cast?.crowd?.under !== undefined && (s.cast.crowd.under !== true || s.cast.crowd.look)) bad.push('cast.crowd.under 只能是 true，而且不能有 look');
+  if (s.cast?.npc?.safe !== undefined && s.cast.npc.safe !== true) bad.push('cast.npc.safe 只能是 true');
   const setFlags = (a, at) => { if (a !== undefined && !Array.isArray(a)) { bad.push(`${at}.set 要是陣列`); return; } for (const x of a ?? []) if (/^[a-z][a-z0-9_]*$/.test(x)) flagsSet.add(x); else bad.push(`${at}.set「${x}」不是旗標名稱（小寫英文、數字、底線）；怎麼唸要寫在 how`); };
   const checkText = (text, at, long) => {
     const n = count(text);
@@ -98,7 +109,7 @@ for (const f of files) {
   const later = new Set(), long = [], total = [...Object.values(nodes), s.hit, s.leave].reduce((n, x) => n + (x?.lines?.length ?? 0) + (x?.choices?.length ?? 0), 0);
   chars += [...Object.values(nodes), s.hit, s.leave].reduce((n, x) => n + [...(x?.lines ?? []), ...(x?.choices ?? [])].reduce((m, l) => m + count(l.say ?? l.text), 0), 0);
   for (const [at, n] of [...Object.entries(nodes), ['hit', s.hit], ['leave', s.leave]]) {
-    if (!n?.lines?.length && !(at === s.start && n?.choices)) { bad.push(`${at} 沒有台詞`); continue; }
+    if (!n?.lines?.length && !(starts.includes(at) && n?.choices)) { bad.push(`${at} 沒有台詞`); continue; }
     for (const l of n.lines ?? []) {
       const w = `${at}/${l.id}`;
       need(l, ['id', 'who', 'text', 'how', 'mood', 'vol'], w);
@@ -137,11 +148,13 @@ for (const f of files) {
     for (const t of [...to, n.silence]) if (t && !nodes[t]) bad.push(`${at} 指到不存在的 ${t}`);
   }
   // 誰先開口、一次講多長
-  const opener = nodes[s.start], who1 = opener?.lines ?? [], mate = s.with || s.cast?.phone || FIRST_OK.has(id);
-  if (s.weight === 0) ; // 引擎測試用的不管
-  else if (who1.length > 1) bad.push(`${s.start} 一開場就 ${who1.length} 句，最多一句就要輪到你`);
-  else if (who1.length && who1[0].who !== 'you' && !mate) bad.push(`${s.start} 是別人先開口，要你先講`);
-  if (opener && !who1.length && !(opener.choices?.length >= 2)) bad.push(`${s.start} 沒有台詞的話要有 2～3 個開場選項`);
+  for (const at of starts) {
+    const opener = nodes[at], who1 = opener?.lines ?? [], mate = s.with || s.cast?.phone || FIRST_OK.has(id);
+    if (s.weight === 0) ; // 引擎測試用的不管
+    else if (who1.length > 1) bad.push(`${at} 一開場就 ${who1.length} 句，最多一句就要輪到你`);
+    else if (who1.length && who1[0].who !== 'you' && !mate) bad.push(`${at} 是別人先開口，要你先講`);
+    if (opener && !who1.length && !(opener.choices?.length >= 2)) bad.push(`${at} 沒有台詞的話要有 2～3 個開場選項`);
+  }
   const talky = [];
   for (const [at, n] of [...Object.entries(nodes), ['hit', s.hit], ['leave', s.leave]]) {
     let run = [];
@@ -152,10 +165,11 @@ for (const f of files) {
     }
     if (id !== 'demo_ticket') for (const l of n?.lines ?? []) if (l.who === 'npc') { npcLines.n++; if (count(l.text) <= SHORT) npcLines.short++; }
   }
-  if (talky.length) (CALM.has(id) || s.weight === 0 ? warn : bad).push(`一次講太多：${talky.join('、')}`);
+  if (talky.length) (calm || s.weight === 0 ? warn : bad).push(`一次講太多：${talky.join('、')}`);
   const mine = { hot: 0, n: 0 };
-  if (s.weight !== 0) for (const n of Object.values(nodes)) if (n.end) { const k = kind(n), p = n.end.outcome?.split('_')[0]; tally.n++; tally[k]++; mine.n++; if (k === 'hot') mine.hot++; if (p in tally) tally[p]++; }
-  if (s.weight !== 0 && !CALM.has(id) && mine.hot / mine.n < GOAL.hot) warn.push(`${mine.n} 種收場只有 ${mine.hot} 種還在火大或得意`);
+  const T = isNice ? nice : tally;
+  if (s.weight !== 0) for (const n of Object.values(nodes)) if (n.end) { const k = kind(n), p = n.end.outcome?.split('_')[0]; T.n++; T[k]++; mine.n++; if (k === 'hot') mine.hot++; if (p in T) T[p]++; }
+  if (s.weight !== 0 && !calm && mine.hot / mine.n < GOAL.hot) warn.push(`${mine.n} 種收場只有 ${mine.hot} 種還在火大或得意`);
   if (s.weight !== 0) {
     const was = recorded(id), row = { id, keep: 0, redo: 0, fresh: 0, chars: 0 };
     for (const [k, c] of clips(s)) {
@@ -178,7 +192,7 @@ for (const f of files) {
     for (const c of n.choices ?? []) walk(c.to, way, t + 2 + seconds(c.say ?? ''), picks + 1);
     if (n.silence) walk(n.silence, way, t + 2, picks + 1);
   };
-  walk(s.start, [], 0, 0);
+  for (const at of starts) walk(at, [], 0, 0);
   for (const k of Object.keys(nodes)) if (!used.has(k)) bad.push(`孤兒節點：${k}（從頭走不到）`);
   if (!paths.length) bad.push('沒有一條路走得到結尾');
   const ends = Object.values(nodes).filter((n) => n.end).length;
@@ -204,7 +218,9 @@ for (const f of files) {
 for (const [id, n] of flagsNeed) if (!flagsSet.has(n.replace(/^!/, ''))) { console.log(`✗ ${id} 需要旗標 ${n}，但沒有任何劇本會設`); errors++; }
 const pc = (a) => `${a}/${tally.n}（${(a / tally.n * 100).toFixed(0)}%）`;
 const mark = (ok) => ok ? '✓' : '✗';
-console.log(`\n收場 ${tally.n} 種：${mark(tally.hot / tally.n >= GOAL.hot)} 火大、得意或開打 ${pc(tally.hot)}，目標 ≥55%；${mark(tally.win / tally.n >= GOAL.win)} 他贏了 win_ ${pc(tally.win)}，目標 ≥20%；${mark(tally.soft / tally.n <= GOAL.soft)} 服軟或溫馨 ${pc(tally.soft)}，目標 ≤25%；war_ ${tally.war}、back_ ${tally.back}、碎念 ${tally.grump}`);
+console.log(`\n奧客收場 ${tally.n} 種：${mark(tally.hot / tally.n >= GOAL.hot)} 火大、得意或開打 ${pc(tally.hot)}，目標 ≥55%；${mark(tally.win / tally.n >= GOAL.win)} 他贏了 win_ ${pc(tally.win)}，目標 ≥20%；${mark(tally.soft / tally.n <= GOAL.soft)} 服軟或溫馨 ${pc(tally.soft)}，目標 ≤25%；war_ ${tally.war}、back_ ${tally.back}、碎念 ${tally.grump}`);
+const good = all.filter((s) => s.kind === 'nice');
+console.log(`正向 ${good.length} 段、收場 ${nice.n} 種（不算進上面的比例）：開心或溫馨 ${nice.soft}、碎念 ${nice.grump}、不好的結果或在生氣 ${nice.hot}`);
 if (!only.length && (tally.hot / tally.n < GOAL.hot || tally.win / tally.n < GOAL.win || tally.soft / tally.n > GOAL.soft)) errors++;
 console.log(`客人的話 ${SHORT} 字以內的 ${npcLines.short}/${npcLines.n}（${(npcLines.short / npcLines.n * 100).toFixed(0)}%）`);
 if (args.includes('--voice')) for (const r of voice.rows) console.log(`  ${r.id} 沿用 ${r.keep}、字沒變但演法改了要重錄 ${r.redo}、新錄 ${r.fresh}（${r.chars} 字）`);
@@ -221,7 +237,7 @@ if (docs) {
     const end = (e) => `\n\n> 收場 \`${e.outcome}\`　事件簿：${e.log}${e.set ? `　記住：${e.set.join('、')}` : ''}${e.later ? `　之後：${e.later.scene}` : ''}`;
     const out = [`# ${s.title}`, `\`${s.id}\`　由 \`node tools/check-scenes.mjs --docs\` 產生，要改請改 JSON。`,
       Object.values(s.cast).map((c) => `- **${c.name}**（${c.voice}${c.look ? `；${c.look.outfit}，${c.look.prop}` : ''}）：${c.persona}`).join('\n')];
-    for (const [k, n] of Object.entries(s.nodes)) out.push(`## ${k}${k === s.start && !n.lines?.length ? '（你先開口）' : ''}\n\n${say(n)}${n.choices ? `${n.lines?.length ? '\n\n' : ''}${n.choices.map((c, i) => `${i + 1}. **${c.label}**〔${T[c.tone]}〕「${c.say}」→ [${c.to}](#${c.to})`).join('\n')}\n4. 不講話 → [${n.silence}](#${n.silence})`.replace('\n4. ', `\n${n.choices.length + 1}. `) : ''}${n.to ? `\n\n→ [${n.to}](#${n.to})` : ''}${n.end ? end(n.end) : ''}`);
+    for (const [k, n] of Object.entries(s.nodes)) out.push(`## ${k}${(k === s.start || s.starts?.some((x) => x[1] === k)) && !n.lines?.length ? '（你先開口）' : ''}${(s.starts ?? []).filter((x) => x[1] === k).map((x) => `（之前記住 \`${x[0]}\` 就從這裡開始）`).join('')}\n\n${say(n)}${n.choices ? `${n.lines?.length ? '\n\n' : ''}${n.choices.map((c, i) => `${i + 1}. **${c.label}**〔${T[c.tone]}〕「${c.say}」→ [${c.to}](#${c.to})`).join('\n')}\n4. 不講話 → [${n.silence}](#${n.silence})`.replace('\n4. ', `\n${n.choices.length + 1}. `) : ''}${n.to ? `\n\n→ [${n.to}](#${n.to})` : ''}${n.end ? end(n.end) : ''}`);
     out.push(`## 被丟東西或攻擊\n\n${say(s.hit)}${end(s.hit.end)}`, `## 你走掉\n\n${say(s.leave)}${end(s.leave.end)}`);
     fs.writeFileSync(path.join(DOCS, `${s.id}.md`), out.join('\n\n') + '\n');
   }
@@ -229,13 +245,13 @@ if (docs) {
   const link = (id) => `[${id}](${id}.md)`, ends = (s) => [...Object.entries(s.nodes), ['hit', s.hit], ['leave', s.leave]].filter(([, n]) => n.end);
   const flow = new Map();
   for (const s of all) for (const [k, n] of ends(s)) for (const x of n.end.set ?? []) { const m = flow.get(x) ?? flow.set(x, new Map()).get(x); m.set(s, [...(m.get(s) ?? []), k]); }
-  const wants = (x) => all.filter((s) => s.needs.includes(x));
+  const wants = (x) => all.filter((s) => s.needs.includes(x) || s.starts?.some(([f]) => f === x));
   const row = (x) => `| \`${x}\` | ${[...flow.get(x)].map(([s, ks]) => `${link(s.id)}（${ks.length === ends(s).length ? '每種收場都設，含被打和你走掉' : ks.map((k) => `\`${k}\``).join('、')}）`).join('、')} | ${wants(x).map((s) => link(s.id)).join('、') || '目前沒有劇本用到'} |`;
   const names = [...flow.keys()].sort((a, b) => !wants(a).length - !wants(b).length || (a < b ? -1 : 1));
-  const plan = all.filter((s) => s.arc || s.needs.length || s.slot || s.with).sort((a, b) => ((a.arc ?? '~') < (b.arc ?? '~') ? -1 : (a.arc ?? '~') > (b.arc ?? '~') ? 1 : 0) || a.needs.length - b.needs.length || (a.id < b.id ? -1 : 1));
+  const plan = all.filter((s) => s.arc || s.needs.length || s.slot || s.with || s.kind).sort((a, b) => ((a.arc ?? '~') < (b.arc ?? '~') ? -1 : (a.arc ?? '~') > (b.arc ?? '~') ? 1 : 0) || a.needs.length - b.needs.length || (a.id < b.id ? -1 : 1));
   const next = (s) => [...new Set(ends(s).map(([, n]) => n.end.later).filter(Boolean).map((l) => `${link(l.scene)}，${l.after} 秒後`))].join('、');
-  const auto = ['### 排程要看的', '', '沒有列出來的都是單段、不用等旗標、隨時可以排。', '', '| 劇本 | 線 | 要等的旗標 | weight | 什麼時候、跟誰 | 收場後接 |', '|---|---|---|---|---|---|',
-    ...plan.map((s) => `| ${link(s.id)} ${s.title} | ${s.arc ?? ''} | ${s.needs.map((n) => `\`${n}\``).join('、')} | ${s.weight} | ${[s.slot && `slot ${s.slot}`, s.with && `with ${s.with}`].filter(Boolean).join('、')} | ${next(s)} |`),
+  const auto = ['### 排程要看的', '', '沒有列出來的都是單段、不用等旗標、隨時可以排。', '', '| 劇本 | 種類 | 線 | 要等的旗標 | weight | 什麼時候、跟誰 | 收場後接 |', '|---|---|---|---|---|---|---|',
+    ...plan.map((s) => `| ${link(s.id)} ${s.title} | ${s.kind === 'nice' ? '正向' : ''} | ${s.arc ?? ''} | ${s.needs.map((n) => `\`${n}\``).join('、')} | ${s.weight} | ${[s.slot && `slot ${s.slot}`, s.with && `with ${s.with}`].filter(Boolean).join('、')} | ${next(s)} |`),
     '', '### 旗標流向', '', '| 旗標 | 誰設（哪種收場） | 誰用 |', '|---|---|---|', ...names.map(row)].join('\n');
   const readme = path.join(DOCS, 'README.md'), old = fs.readFileSync(readme, 'utf8'), cut = old.split('<!-- 自動 -->');
   if (cut.length !== 3) throw new Error('README.md 要有兩個 <!-- 自動 --> 記號');

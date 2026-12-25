@@ -1,6 +1,7 @@
 {
   "id": "nurse_sleep",
   "title": "下一位",
+  "kind": "nice",
   "arc": null,
   "needs": [],
   "weight": 2,
