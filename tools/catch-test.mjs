@@ -39,6 +39,7 @@ async function open(chill, extra = 0) {
         const s = T.s;
         for (let i = 0; i < 10; i++) {
           const c = s.debugArch(arch, opts); if (!c) return null;
+          if (opts.fragile && !c.event.protected && !/眼眶|快哭/.test(c.event.emo ?? '')) continue; // 有些案件的台詞會把脾氣換成不耐煩，那就不是要保護的人，換一位
           for (const o of [...s.crowd.list]) if (o !== c && o.state === 'leaving') s.crowd.remove(o);
           g.player.pos.set(0, 0, 1.05); g.advance(0.3); c.person.setAction('idle');
           if (!catcher || T.C.eligible({ kind: 'ticket', v: new V(0, 0, -1) }, c)) return c;

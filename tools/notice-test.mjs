@@ -43,7 +43,7 @@ async function matrix(k) {
     const did = L.map((c) => T.N.people.get(c.person)?.did ?? '-'), acts = L.map((c) => c.person.action); T.hold(null); await T.go(26);
     return { n: L.length, must: must.length, miss, acted, did, acts, said: T.said.map((x) => x.join('：')).slice(0, 5), stuck: L.filter((c) => s.crowd.list.includes(c) && c.state === 'waiting' && /hands_up|cower|film|stunned|beg/.test(c.person.action)).length, left: T.N.people.size };
   }, k);
-  say('大廳其他人（沒對著）', r.must > 0 && !r.miss.length && !r.stuck, r); // miss：看得到、不是長輩弱勢、卻沒反應的人
+  say('大廳其他人（沒對著）', (r.must > 0 || r.acted > 0) /* 看到就走去躲的人，後來離你遠了不算 must，但他有反應 */ && !r.miss.length && !r.stuck, r); // miss：看得到、不是長輩弱勢、卻沒反應的人
   r = await run(async (k) => { const s = await T.fresh(); T.at(-1.6, 1.4); const x = await T.point(s.coworker, k, 2.5, 7); return x; }, k);
   say('珮珮姐，對著她', r.did === 'hands_up' && r.said.some((x) => /珮珮/.test(x)) && !/hands_up/.test(r.back), r);
   r = await run(async (k) => { const s = await T.fresh(); s.peipei.timer = 99; T.at(-0.6, 1.4); const x = await T.point(s.coworker, k, 4, 9, 0.9); return x; }, k);
