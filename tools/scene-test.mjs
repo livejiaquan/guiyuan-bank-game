@@ -2,12 +2,13 @@
 //   SHOW 那 8 段照真的長度從頭演到尾；中途丟東西、拿槍、走開、插嘴、被打死、警察帶走、打烊、抓帳、重新開始。
 // 每次演完，視野、音量、操作、誰能講話都要跟開始前一樣。
 // node tools/scene-test.mjs [baseUrl]    ONLY=break 或 ONLY=show 只跑一組；ONLY=mule_1,x_pitch 在真的畫面裡把那幾段的每個選項都走過（一句只算 0.4 秒）
+//   NEW=1 ONLY=new：網址加 ?new=1，把節目表裡還沒錄音、預設不排的新對手戲全部走過（沒有音檔不算錯，其他標準一樣）
 import { readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
 const SHOW = ['pay_4', 'mule_3', 'foreigner', 'last_one', 'peipei_lunch', 'x_pitch', 'lin_4', 'mama_boy'];
 const DEMO = ['demo_ticket', 'know_who_i_am', 'last_one', 'mama_boy', 'mule_1']; // 中斷那組輪流用這幾段
-const base = process.argv[2] ?? 'http://127.0.0.1:5391/', only = process.env.ONLY?.split(','), t0 = Date.now();
+const base = process.argv[2] ?? 'http://127.0.0.1:5391/', NEW = !!process.env.NEW, LATER = JSON.parse(readFileSync('src/data/scene-plan.json')).filter((d) => d.new).map((d) => d.id), only = process.env.ONLY?.split(',').flatMap((x) => (x === 'new' ? LATER : [x])), t0 = Date.now();
 const defs = Object.fromEntries(readdirSync('src/data/scenes').filter((f) => f.endsWith('.json')).map((f) => [f.slice(0, -5), JSON.parse(readFileSync(`src/data/scenes/${f}`))]));
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const checks = [], errors = [];
@@ -27,7 +28,7 @@ async function open() {
   page.on('pageerror', (e) => { if (!/Pointer Lock/.test(e.message)) errors.push(e.message); });
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|404/.test(m.text())) errors.push(m.text()); });
   await page.addInitScript(() => { window.requestAnimationFrame = () => 0; let a = 77; Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; });
-  await page.goto(base + '?shot=play&absurd=none&quality=low', { waitUntil: 'networkidle' });
+  await page.goto(base + '?shot=play&absurd=none&quality=low' + (NEW ? '&new=1' : ''), { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.__game?.shift?.react?.mayhem?.world?.ready, null, { timeout: 60000, polling: 200 });
   await page.evaluate(() => {
     const g = window.__game, T = window.__t = { get s() { return g.shift; },
@@ -159,7 +160,9 @@ for (const [id, d] of Object.entries(defs)) {
   const ends = Object.keys(d.nodes).filter((k) => d.nodes[k].end), hit = new Set(g.flatMap((x) => [...x.ends])), nodes = new Set(g.flatMap((x) => [...x.nodes])), miss = Object.keys(d.nodes).filter((k) => !nodes.has(k)), bad = g.flatMap((x) => x.bad);
   check(`${id}：${g.reduce((n, x) => n + x.n, 0)} 條路走過每個選項和沉默，${ends.length} 種收場都演到`, !miss.length && ends.every((e) => hit.has(e)) && !bad.length, bad.length || miss.length ? { miss, bad: bad.slice(0, 3) } : '');
 }
-check('演到的句子都有音檔，0 句代唸', ![...noVoice].some((k) => !k.startsWith('sc_demo_')), [...noVoice].filter((k) => !k.startsWith('sc_demo_')).slice(0, 8).join(' '));
+const mute = [...noVoice].filter((k) => !k.startsWith('sc_demo_') && !(NEW && LATER.some((id) => k.startsWith(`sc_${id}_`)))); // ?new=1 才會演的那幾段本來就還沒錄
+check('演到的句子都有音檔，0 句代唸', !mute.length, mute.slice(0, 8).join(' '));
+if (process.env.ONLY === 'new') check(`?new=1 才會演的 ${LATER.length} 段都演過`, LATER.length > 0 && LATER.every((id) => got.some((x) => x.id === id)), LATER.filter((id) => !got.some((x) => x.id === id)).join(' '));
 check('沒有 JS 錯誤', !errors.length, errors.slice(0, 3).join('｜'));
 const fail = checks.filter((c) => !c[1]).length;
 for (const [n, ok, d] of checks) console.log(`${ok ? '✓' : '✗'} ${n}${d ? '　' + d : ''}`);
