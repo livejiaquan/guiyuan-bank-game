@@ -558,9 +558,11 @@ export class Shift {
     for (const m of list) this.leaving.add(m);
     this.#after(() => { this.#clearItems(list); for (const m of list) this.leaving.delete(m); }, ms);
   }
+  // 桌上的東西、等著收的東西現在就收：保釋過場（bail.js）分行整個停住，「幾秒後再收」不會倒數，一回來會看到上一位的單據還擺著
+  clearDesk() { this.#clearItems(); this.#clearItems([...this.leaving]); this.leaving.clear(); }
   // 換班（main.js）：這一班放進場景的東西全部收走。「幾秒後再收」的計時器跟著這一班停了，不能靠它
   sweep() {
-    this.#clearItems(); this.#clearItems([...this.leaving]); this.leaving.clear();
+    this.clearDesk();
     this.#clearErrand(); this.#clearGift(); this.dropStaff(); this.peipei?.sweep(); this.react.rage?.habits?.dispose();
   }
 
