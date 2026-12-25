@@ -23,6 +23,9 @@ import { foresee, stockOpening } from '../audio/stock.js';
 export async function warm() {
   for (const get of [() => import('./mayhem/mayhem.js'), () => import('./pacing.js'), () => import('./greet.js'), () => import('./rage.js'), () => import('./absurd/index.js'), () => import('./chase.js'), () => import('./bail.js'), () => import('../scene-play/index.js')]) await grab(get);
 }
+import { TODAY } from './today.js';
+import { collect, judge, tell } from './endings.js';
+export * as report from '../ui/report.js'; // 日報跟這一包一起載入，不佔首屏
 import { makeCoinBag, makeOrangeBag, makeSeal, makeInkPad } from './props.js';
 
 const START = 14 * 60, CLOSE = 15 * 60 + 30;
@@ -1518,7 +1521,7 @@ export class Shift {
       this.hud.toast('帳平了', '', 2600);
       this.voice.say({ name: '珮珮姐', text: '蛤？你今天帳一次就平了喔？', person: this.coworker, key: null });
       this.hud.task(null);
-      this.#after(() => this.#end(this.#judge()), 2500);
+      this.#after(() => this.#end(), 2500);
       return;
     }
     this.auditT = 75;
@@ -1596,7 +1599,7 @@ export class Shift {
       this.lastAuditToast = Math.floor(this.auditT);
       this.hud.toast(`還剩 ${Math.floor(this.auditT)} 秒`);
     }
-    if (this.auditT <= 0) { this.s.cashNote = '沒找到'; this.ledger.log('cash_lost', `差的 ${this.s.cashDiff} 元到下班都沒找到`); this.#end('overnight'); }
+    if (this.auditT <= 0) { this.s.cashNote = '沒找到'; this.ledger.log('cash_lost', `差的 ${this.s.cashDiff} 元到下班都沒找到`); this.#end(); }
   }
 
   #foundCoin() {
@@ -1615,23 +1618,8 @@ export class Shift {
     this.scene.remove(this.coin.mesh);
     this.coin = null;
     this.hud.task(null);
-    this.#after(() => this.#end(this.#judge()), 2200);
+    this.#after(() => this.#end(), 2200);
   }
-
-  // 結局只看今天真的發生的事
-  #judge() {
-    const s = this.s, L = this.ledger;
-    if (L.count('filmed') >= 2 || L.count('viral') > 0) return 'viral';
-    // 門檻是用 tools/shift-sim.mjs 量的：照流程辦，一班約 16～26 位、攔下 2～6 筆
-    if (Math.max(s.scamsStopped, L.count('scam_stopped')) >= 5) return 'guardian';
-    if (s.served >= 18 && L.complaints.length === 0 && this.#hitCount() === 0 && this.#hurtCount() === 0) return 'legend';
-    if (s.perf < 3 && (this.bossLevel >= 1 || s.boss < 30)) return 'fund';
-    return 'normal';
-  }
-
-  // 丟中人、弄哭人的次數。只數這兩種紀錄：襄理走出來唸你（boss_talk）、警衛過來看（guard_report）不是你打人
-  #hitCount() { return this.ledger.count('throw_hit'); }
-  #hurtCount() { return this.ledger.count('hurt'); }
 
   // 給別的系統直接收班：endNow('arrested')、endNow('fired')
   endNow(key) { this.#end(key); }
@@ -1687,7 +1675,7 @@ export class Shift {
       g.fillStyle = '#fff'; g.font = '900 17px monospace'; g.textBaseline = 'middle';
       g.fillText('REC  CAM-03 3號櫃檯', 52, 37);
       const m = Math.min(this.minutes, CLOSE);
-      const ts = `115/12/21 ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}:${String(Math.floor((m * 60) % 60)).padStart(2, '0')}`;
+      const ts = `${TODAY.roc} ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}:${String(Math.floor((m * 60) % 60)).padStart(2, '0')}`;
       g.fillText(ts, w - 242, 37);
       if (caption) {
         g.fillStyle = 'rgba(0,0,0,0.78)'; g.fillRect(0, h - 46, w, 46);
@@ -1699,7 +1687,8 @@ export class Shift {
     } catch { /* WebGL context lost 等極端狀況略過 */ }
   }
 
-  #end(key) {
+  // 收班：整理今天的事實，選結局（endings.js）。key 只有半路收班才給：arrested、fired、quit
+  #end(forced) {
     if (this.phase === 'ended') return;
     this.phase = 'ended';
     this.player.enabled = false;
@@ -1707,24 +1696,8 @@ export class Shift {
     this.ambience?.stop?.(1); this.street?.stop?.(1);
     this.audio.play('stamp'); // 日報蓋章
     const L = this.ledger, s = this.s;
-    s.facts = {
-      served: s.served,
-      complaints: L.complaints.map((c) => ({ min: c.min, who: c.who, via: c.via, text: c.text })),
-      cashDiff: s.cashDiff, cashNote: s.cashNote, auditNotes: s.auditNotes ?? [],
-      perf: s.perf,
-      bossTalks: L.count('boss_talk'), bossLevel: this.bossLevel, bossAway: this.bossAway,
-      police: L.count('police_visit'), alarms: L.count('alarm_false'),
-      hits: this.#hitCount(), hurt: this.#hurtCount(), filmed: L.count('filmed'),
-      scams: Math.max(s.scamsStopped, L.count('scam_stopped')),
-      bento: L.count('bento_bite'), microwave: L.count('microwave'), cracker: L.count('cracker'),
-      weapons: this.react.mayhem.facts?.() ?? null, // 服務提前終止幾位、警衛代為保管幾位（mayhem/cleanup.js）
-      // 事件簿：同一件事短時間內一直重複，收成一條「×N」；肚子叫這類小事不列
-      timeline: L.report.filter((e) => e.text && !['served', 'growl', 'w2_served'].includes(e.kind)).reduce((out, e) => {
-        const prev = out.slice(-6).find((o) => o.text === e.text);
-        if (prev) prev.n = (prev.n ?? 1) + 1; else out.push({ min: e.min, text: e.text, kind: e.kind });
-        return out;
-      }, []).map((o) => (o.n ? { ...o, text: `${o.text}（×${o.n}）` } : o)),
-    };
+    s.facts = collect(L, s, { bossLevel: this.bossLevel, bossAway: this.bossAway, minutes: this.minutes, weapons: this.react.mayhem.facts?.() ?? null }); // weapons：服務提前終止幾位、警衛代為保管幾位（mayhem/cleanup.js）
+    const key = judge(s.facts, forced); s.story = tell(key, s.facts, key === forced);
     setTimeout(() => this.onEnd?.(key, this.s), 1200);
   }
 
@@ -1742,7 +1715,7 @@ export class Shift {
     this.branch.leds.lobby.draw(n > 100 ? `A${n}` : '----', n > 100 ? '請至 3 號櫃檯' : '');
     this.branch.leds.teller.draw(n > 100 ? `A${n}` : '----', `等候 ${w} 人`);
     const m = Math.min(this.minutes, CLOSE);
-    this.branch.leds.clock.draw(`115/12/21 ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`);
+    this.branch.leds.clock.draw(`${TODAY.roc} ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`);
   }
 
   // 每一格：決定「現在要做什麼」、下一個要點的東西、自動走的目標，並更新提示

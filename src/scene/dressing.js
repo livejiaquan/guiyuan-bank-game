@@ -8,6 +8,7 @@
 //   branch.breakables.mesh 是合併後的那個 mesh。
 //   take() 把這一件從合併的 mesh 裡拿掉，回傳一個獨立的 Mesh（原點在底部正中央），之後要丟、要砸都用它
 import * as THREE from 'three';
+import { TODAY } from '../game/today.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTexture, BRAND, FONT } from './textures.js';
 import { walnut } from './surfaces.js';
@@ -67,7 +68,7 @@ function prints() {
     });
     tile('one', 200, 70, '#fff36b', (w, h) => { t('抽一張就好', w / 2, 24, 26, pen, 800, -0.02); t('謝謝配合', w / 2, 52, 19, pen, 700, -0.02); });
     tile('board', 470, 300, '#f9faf8', (w, h) => {
-      t('12 月業績　櫃檯組', 150, 26, 24, '#111', 800);
+      t(`${TODAY.month}業績　櫃檯組`, 150, 26, 24, '#111', 800);
       g.strokeStyle = '#333'; g.lineWidth = 2;
       [['信用卡', '12', '2'], ['保險', '6', '1'], ['定期定額', '10', '0'], ['數位帳戶', '20', '3']].forEach(([a, b, c], i) => {
         const yy = 82 + i * 42; g.beginPath(); g.moveTo(14, yy + 20); g.lineTo(300, yy + 20); g.stroke();
@@ -77,11 +78,11 @@ function prints() {
       t('月底前補齊！', 388, 96, 25, red, 900, -0.1); t('—襄理', 420, 130, 18, red, 700, -0.1);
       g.strokeStyle = red; g.lineWidth = 3; g.beginPath(); g.ellipse(255, 166, 26, 19, -0.1, 0, 7); g.stroke();
       t('便當 11:00 前登記', 388, 206, 17, pen, 700); t('雞腿 5　排骨 3　素 1', 388, 232, 17, pen, 700); t('逾時自理', 388, 260, 17, pen, 700);
-      t('距月底還有 8 個營業日', 150, 276, 15, '#555', 600);
+      t(`距月底還有 ${TODAY.left} 個營業日`, 150, 276, 15, '#555', 600);
     });
     tile('day', 150, 210, '#fff', (w, h) => {
-      g.fillStyle = red; g.fillRect(0, 0, w, 36); t('12 月', w / 2, 19, 22, '#fff', 800);
-      t('21', w / 2, 100, 92, red, 900); t('星期一', w / 2, 158, 18, '#333', 700);
+      g.fillStyle = red; g.fillRect(0, 0, w, 36); t(TODAY.month, w / 2, 19, 22, '#fff', 800);
+      t(TODAY.day, w / 2, 100, 92, red, 900); t(TODAY.week, w / 2, 158, 18, '#333', 700);
       t('宜 納財', 42, 190, 15, '#333', 700); t('忌 口舌', 108, 190, 15, '#333', 700);
     });
     tile('pantry', 280, 200, paper, (w, h) => {
