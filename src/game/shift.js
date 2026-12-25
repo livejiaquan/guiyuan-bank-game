@@ -1827,7 +1827,7 @@ export class Shift {
     if (!svc) {
       if (this.crowd.waiting.length) { goal = this.note ? '撕掉「本櫃暫停」再叫號' : (this.isTouch ? '按綠色「叫號」' : '按 1 叫號') + (this.s.served === 0 ? '，請第一位客人過來' : '，請下一位過來'); mark = at(a.callButton); if (this.isTouch && !this.note) mark = 'kCall'; }
       else { goal = '大廳暫時沒人，喘口氣'; icon = '☕'; kind = 'wait'; }
-      tgt = { pos: desk, look: this.isTouch ? LOBBY_VIEW : at(a.callButton) }; // 手機按畫面下面的「叫號」：鏡頭看著大廳就好，不要低頭找按鈕
+      tgt = { pos: desk, look: this.isTouch && !(this.note && this.crowd.waiting.length) ? LOBBY_VIEW : at(a.callButton) }; // 手機按畫面下面的「叫號」：鏡頭看著大廳就好，不要低頭找按鈕。要撕「本櫃暫停」的時候就要看著那張紙條
     } else if (!svc.arrived) {
       goal = `${whoIs(svc.customer)} 走過來了…`; icon = '🚶'; kind = 'wait';
       tgt = { pos: desk, look: this.#head(svc.customer) };

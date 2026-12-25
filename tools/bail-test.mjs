@@ -1,12 +1,12 @@
 // 保釋過場（bail.js）的檢查：回來乾不乾淨、略過、暫停、切分頁、轉向、重新開始、太晚被抓、撞上別的事、第二次被抓、襄理請假。
-// node tools/bail-test.mjs [url]　ONLY=clean,skip,pause,restart,late,busy,again,chill,rest 只跑哪幾項。遊戲時間自己推，約一分鐘。
+// node tools/bail-test.mjs [url]　ONLY=clean,skip,pause,restart,late,busy,again,phone,chill,rest 只跑哪幾項。遊戲時間自己推，約一分鐘。
 import { chromium } from 'playwright-core';
 const url = process.argv[2] ?? 'http://127.0.0.1:5382/', only = process.env.ONLY?.split(',');
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--ignore-gpu-blocklist'] });
 let ok = 0, bad = 0;
 const check = (name, pass, info = '') => { pass ? ok++ : bad++; console.log(`${pass ? '✓' : '✗'} ${name}${pass && !process.env.VERBOSE ? '' : '　' + JSON.stringify(info)}`); };
-async function open(q = '&absurd=none') {
-  const page = await browser.newPage({ viewport: { width: 200, height: 360 } }); page.errs = [];
+async function open(q = '&absurd=none', view = { viewport: { width: 200, height: 360 } }) {
+  const page = await browser.newPage(view); page.errs = [];
   page.on('pageerror', (e) => { if (!/Pointer Lock/.test(e.message)) page.errs.push(e.stack.slice(0, 400)); });
   page.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) page.errs.push(m.text().slice(0, 300)); });
   await page.addInitScript(() => { window.requestAnimationFrame = () => 0; let a = 11; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; });
@@ -116,6 +116,15 @@ const G = {
     const r = await run(async () => { const g = window.__game, s = await T.fresh(); T.kill(1); await T.jail(); await T.home(); await T.go(46); T.kill(1); const said = []; const say = s.voice.say.bind(s.voice); s.voice.say = (l) => { said.push(l.text); return say(l); }; s.police.pursue(2, '又來'); let blind = false, bail = false; const sec = await T.go(80, () => { blind ||= !!s.police.chase.blinds; bail ||= !!s.bail; return s.phase === 'ended'; }); for (let i = 0; i < 100 && g.state() !== 'ending'; i++) await T.sleep(50); return { sec, blind, bail, phase: s.phase, ending: g.ending, text: document.getElementById('panel').innerText.slice(0, 120), said: said.slice(0, 12), arr: s.police.chase.arrests }; });
     check('第二次被抓：員警認得你、襄理關百葉窗、直接進結局', r.phase === 'ended' && r.ending === 'arrested' && r.blind && !r.bail && r.said.some((x) => /又是你/.test(x)), r);
     check('結局文字寫的是第二次', /第二次/.test(r.text), r.text);
+  },
+  // 手機：回來要撕「本櫃暫停」，紙條和黃圈要在畫面上，手指點黃圈就撕得掉（曾經便利貼叫你撕，鏡頭卻轉去看大廳）
+  async phone() {
+    const page = await open('&absurd=none', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), run = (f) => page.evaluate(f);
+    const a = await run(async () => { const g = window.__game, s = await T.fresh(); T.kill(1); await T.jail(); await T.home(); await T.go(6); const m = s.markScreen; return { note: !!s.note, wait: s.crowd.waiting.length, goal: document.getElementById('goalText').textContent, on: !!m?.onScreen, x: m?.x, y: m?.y, top: m ? document.elementFromPoint(m.x, m.y)?.id : null, yaw: +g.player.yaw.toFixed(2), pitch: +g.player.pitch.toFixed(2) }; });
+    check('手機保釋回來 6 秒後，「本櫃暫停」的黃圈在畫面上、沒被介面蓋住', a.note && a.wait && a.on && a.top === 'world', a);
+    if (a.on) await page.touchscreen.tap(a.x, a.y); const b = await run(async () => { await T.go(1); return { note: !!window.__game.shift.note, goal: document.getElementById('goalText').textContent }; });
+    check('手機：手指點一下黃圈，紙條就撕掉，接著叫你按叫號', !b.note && /叫號/.test(b.goal) && !/暫停/.test(b.goal), b);
+    check('手機保釋：沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();
   },
   async chill(run) {
     const r = await run(async () => { const s = await T.fresh(); s.bossAway = true; T.kill(1); let bail = false, room = false; for (let i = 0; i < 2; i++) { s.police.pursue(2, '測試'); await T.go(90, () => { bail ||= !!s.bail; room ||= !!s.police.chase.locked; return room && !s.police.chase.locked && !s.police.chase.on; }); await T.go(30); } return { bail, room, phase: s.phase, arr: s.police.chase.arrests ?? 0 }; });

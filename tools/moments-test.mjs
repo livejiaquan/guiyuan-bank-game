@@ -1,10 +1,10 @@
 // 冷場、廣播、一次一件事、辦公椅、開槍後的警察（src/game/moments.js）的檢查。遊戲時間自己推；四頁同時跑，約一分鐘。
-// node tools/moments-test.mjs [url]　ONLY=lines,cold,mic,stage,law,show
+// node tools/moments-test.mjs [url]　ONLY=lines,cold,hits,tour,mic,stage,law,show
 import { readFileSync } from 'node:fs';
 import { SAY, MIC } from '../src/game/moment-lines.js';
 import { textKey } from '../src/audio/voice-id.js';
 import { check, done, launch } from './notice-lib.mjs';
-const url = process.argv[2] ?? 'http://127.0.0.1:5391/', only = (process.env.ONLY ?? 'lines,cold,hits,mic,stage,law,show').split(',');
+const url = process.argv[2] ?? 'http://127.0.0.1:5391/', only = (process.env.ONLY ?? 'lines,cold,hits,tour,mic,stage,law,show').split(',');
 
 if (only.includes('lines')) {
   const man = JSON.parse(readFileSync(new URL('../public/voices/manifest.json', import.meta.url))), has = (v, t) => !!(t[0] === '@' ? man[t.slice(1)] ?? man[`${t.slice(1)}_${v}`] : man[textKey(v, t)]);
@@ -48,12 +48,17 @@ const G = {
       await run(-1.5, 2.3, 2.2); const a = { ...M.stats }; await run(-4, 2.3, 2); const b = { ...M.stats }; M.lookCd = {}; k.pos.set(-2, 0, 2.4); M.shot(); await T.go(2); return { a, b, c: { ...M.stats }, said: T.said.map((x) => x.join('：')) };
     });
     check('滑椅子、滑椅子開槍：珮珮姐和襄理有人看、有人講', r.a.coworker && r.b.bossRide && r.c.ooh && r.said.length >= 3, r);
+    check('冷場：沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();
+  },
+  // 自己一頁：上一班珮珮姐講過看你滑椅子的那兩句，這一班就不帶你參觀（遊戲故意的），跟 cold 放同一頁會被前一項影響
+  async tour() {
+    const page = await open(), run = (f) => page.evaluate(f); let r;
     r = await run(async () => {
-      const s = await T.fresh(), k = s.absurd.rocket, M = T.N.more; s.player.pos.set(0, 0, 1.05); const from = k.pos.clone(); let min = 9, sat = 0, t0 = 0; await T.go(110, (t) => { s.nextArrival = 9; if (s.pace) s.pace.item = null; if (M.stats.tour && !t0) t0 = t; min = Math.min(min, k.pos.distanceTo(s.player.pos)); if (s.coworker.sitHeight > 0.4) sat++; });
+      const s = await T.fresh(), k = s.absurd.rocket, M = T.N.more; s.player.pos.set(0, 0, 1.05); const from = k.pos.clone(); let min = 9, sat = 0, t0 = 0; s.react.rage.off = true; await T.go(110, (t) => { s.nextArrival = 9; if (s.pace) s.pace.item = null; if (!M.tour && !M.stats.tour && /serve|calling/.test(s.peipei.state)) s.peipei.debug('idle'); /* 「沒事的時候」：她現在會自己叫客人來辦，手上有人就不會去滑椅子 */ if (M.stats.tour && !t0) t0 = t; min = Math.min(min, k.pos.distanceTo(s.player.pos)); if (s.coworker.sitHeight > 0.4) sat++; });
       return { tour: M.stats.tour, t0: +t0.toFixed(0), min: +min.toFixed(1), moved: +k.pos.distanceTo(from).toFixed(1), at: k.pos.toArray().map((x) => +x.toFixed(1)), sat: +(sat / 10).toFixed(1), state: s.peipei.state, x: +s.coworker.group.position.x.toFixed(1), left: !!M.tour };
     });
     check('沒事的時候珮珮姐自己滑一下辦公椅，停在你旁邊，然後回座位', r.tour === 1 && r.min < 2.4 && !r.left && r.x < -2, r);
-    check('冷場：沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();
+    await page.close();
   },
   async mic() {
     const page = await open(), run = (f) => page.evaluate(f); let r;
@@ -143,5 +148,5 @@ const G = {
     check('警察：沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();
   },
 };
-await Promise.all(Object.keys(G).filter((k) => only.includes(k)).map((k) => G[k]()));
+const queue = Object.keys(G).filter((k) => only.includes(k)); await Promise.all([1, 2, 3, 4].map(async () => { for (let k; (k = queue.shift());) await G[k](); }));
 await close(); done();
