@@ -95,7 +95,7 @@ export class Player {
   setHeld(mesh) {
     this.holdSlot.clear(); this.holdLeft.clear();
     if (mesh?.isObject3D) (this.offhand ? this.holdLeft : this.holdSlot).add(mesh);
-    this.fitAt = null;
+    this.grip = !this.offhand && !!mesh?.userData?.grip; this.fitAt = null;
   }
   // 手上的東西要整個在畫面裡：照它的外框和視窗比例，算手要往內、往上挪多少。東西或畫面變了才重算
   // 右手伸到世界裡的某一點（蓋章）：k 0＝平常拿著、1＝到那一點；up 離那一點多高。
@@ -106,7 +106,12 @@ export class Player {
     const upright = rq.copy(C.quaternion).invert().multiply(rq2.setFromAxisAngle(UP, this.yaw));
     const hand = rv2.copy(GRIP).applyQuaternion(upright).add(to), q = rq2.setFromRotationMatrix(rm.lookAt(ELBOW, hand, UP));
     this.handR.position.lerp(hand, k); this.handR.quaternion.slerp(q, k);
-    q.invert(); this.holdSlot.position.lerpVectors(HOLD, to.sub(hand).applyQuaternion(q), k); this.holdSlot.quaternion.identity().slerp(q.multiply(upright), k);
+    q.invert(); this.holdSlot.position.lerp(to.sub(hand).applyQuaternion(q), k); this.holdSlot.quaternion.slerp(q.multiply(upright), k);
+  }
+  // 平常拿著章：跟蓋下去同一個握法，手握在木柄上、前臂從右下角伸過來，不是頂在手背上
+  #gripPose() {
+    const R = this.handR, q = rq2.setFromRotationMatrix(rm.lookAt(ELBOW, R.position, UP)); R.quaternion.copy(q);
+    q.invert(); this.holdSlot.position.copy(GRIP).negate().applyQuaternion(q); this.holdSlot.quaternion.copy(q);
   }
 
   #fitHeld() {
@@ -336,9 +341,9 @@ export class Player {
     for (const h of [this.handL, this.handR]) h.position.copy(h.userData.base);
     this.handL.position.y += sway; this.handR.position.y -= sway;
     this.handR.rotation.set(-0.15, -0.12, 0); this.handL.rotation.set(-0.15, 0.12, 0); // 兩隻都要歸位：上過手銬、握過槍之後左手才不會歪在畫面邊邊
-    if (this.holdSlot.visible && this.holdSlot.children.length) { const f = this.#fitHeld(); this.handR.position.x += f[0]; this.handR.position.y += f[1]; }
-    if (this.reach) { this.#reachTo(this.reach); return; }
     this.holdSlot.position.copy(HOLD); this.holdSlot.quaternion.identity();
+    if (this.holdSlot.visible && this.holdSlot.children.length) { if (this.grip) this.#gripPose(); const f = this.#fitHeld(); this.handR.position.x += f[0]; this.handR.position.y += f[1]; if (this.grip) this.#gripPose(); }
+    if (this.reach) { this.#reachTo(this.reach); return; }
     const a = this.anim;
     if (!a.name) return;
     a.t += dt;
@@ -364,7 +369,7 @@ export class Player {
         break;
       }
       case 'count': this.handL.position.z -= k * 0.14; this.handR.position.z -= k * 0.14; this.handL.position.x += k * 0.08; this.handR.position.x -= k * 0.08; break;
-      case 'hurt': { const j = Math.exp(-p * 4) * Math.sin(Math.min(1, p * 6) * Math.PI / 2); this.handR.position.y += j * 0.16; this.handR.position.x += j * 0.1; this.handR.position.z += j * 0.06; this.handR.rotation.set(-0.15 + j * 1.1, -0.12, -j * 0.8 + Math.sin(a.t * 34) * 0.05 * (1 - p)); break; } // 中槍：手被震開、抖
+      case 'hurt': { const j = Math.exp(-p * 4) * Math.sin(Math.min(1, p * 6) * Math.PI / 2); this.handR.position.y += j * 0.16; this.handR.position.x += j * 0.1; this.handR.position.z += j * 0.06; if (this.grip) this.handR.rotateX(j * 0.5); else this.handR.rotation.set(-0.15 + j * 1.1, -0.12, -j * 0.8 + Math.sin(a.t * 34) * 0.05 * (1 - p)); break; } // 中槍：手被震開、抖
       case 'grab': this.handR.position.z -= k * 0.2; this.handR.position.y -= k * 0.12; break;
     }
     if (p >= 1) a.name = null;

@@ -197,6 +197,7 @@ export function makeTicket() {
 
 export function makeStampProp({ reject = false } = {}) {
   const g = new THREE.Group();
+  g.userData.grip = true; // 拿在手上：手握在木柄上（player.js）
   const wood = reject ? 0xb5121b : 0x7a3b17;
   const body = reject ? 0x22252a : 0xd9c9a3;
   const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.026, 0.09, 12), std(wood, 0.45)); handle.position.y = 0.09;
