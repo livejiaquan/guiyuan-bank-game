@@ -38,6 +38,8 @@ const AIM = () => {
     watch() { for (const t of K.W.tracers ?? []) { if (t.scale.logged) continue; const set = t.scale.set.bind(t.scale); t.scale.logged = true; t.scale.set = (x, y, z) => { const r = set(x, y, z); this.lines?.push({ p: t.position.clone(), h: new V(0, 0, 1).applyQuaternion(t.quaternion).multiplyScalar(z / 2) }); return r; }; } },
     // 槍口離模型最前端（沿著準星方向）多遠
     tip(model, muzzle, d) { let far = -1e9, p = null; const v = new V(); model.traverse((o) => { if (!o.isMesh || !K.shown(o) || !o.geometry?.attributes.position) return; const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); const s = v.dot(d); if (s > far) { far = s; p = v.clone(); } } }); return p ? Math.abs(far - muzzle.dot(d)) : 9; },
+    // 這支只看子彈落在哪裡：開槍後警察一定會來，被抓保釋回來槍會被保管 40 秒，後面就沒槍可打。警察另外有測試
+    alone() { const po = K.s.police; po.inspect = po.pursue = () => false; po.call = () => false; po.calls = []; },
     ready() { const W = K.W; for (const k of Object.keys(W.ammo)) W.ammo[k] = Math.max(W.ammo[k], 2); W.reloading = 0; W.cd = 0; W.jamT = 0; W.raise = 1; W.kick = 0; K.P.shakeT = 0; },
     async face(x, z, yaw, pitch) { const P = K.P; P.pos.set(x, 0, z); P.guideT = 0; P.yaw = yaw; P.pitch = pitch; P.vel?.set?.(0, 0, 0); await K.run(0.1); P.yaw = yaw; P.pitch = pitch; await K.run(K.DT); },
   };
@@ -83,14 +85,14 @@ const judge = async (G, r, where) => {
   if (first) { const file = join(OUT, `${G.device}-${where}-${fails.length}.png`.replace(/[\s/]+/g, '_')); await G.shot(file); fails.at(-1).shot = file; }
 };
 const rng = (a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const SPOTS = [['3 號櫃檯', 0, 1.05], ['櫃檯裡走道', -3, 2.2], ['大廳中間', 0, -7], ['門口', 1.5, -11.5]];
+const SPOTS = [['3 號櫃檯', 0, 1.05], ['櫃檯裡走道', -3, 2.2], ['大廳中間', 0, -7], ['門口', 1.5, -11.5], ['騎樓', 1.5, -16.2]];
 
 async function volley(G, gun, n) {
-  const { page } = G, r = rng(SEED * 97 + G.n * 13 + (G.touch ? 5 : 0));
+  const { page } = G, r = rng(SEED * 97 + G.n * 13 + (G.touch ? 5 : 0)); await page.evaluate(() => B.alone());
   await page.evaluate((k) => { K.W.debug('equip', null); K.W.debug('equip', k); K.W.debug('ready'); }, gun);
   await G.run(0.6);
   // 四個位置往四面八方：遠近、牆、玻璃、家具都會碰到
-  for (const [where, x, z] of SPOTS) for (let i = 0; i < n; i++) { const s = await shoot(G, where, x, z, r() * Math.PI * 2 - Math.PI, (r() - 0.55) * 0.9); await judge(G, s, s && !s.sky ? (s.dist < 3 ? '近（3 公尺內）' : s.dist < 8 ? '中（3～8 公尺）' : '遠（8 公尺外）') : where); }
+  for (const [where, x, z] of SPOTS) for (let i = 0; i < n; i++) { const s = await shoot(G, where, x, z, where === '騎樓' ? (r() - 0.5) * 1.8 : r() * Math.PI * 2 - Math.PI, (r() - 0.55) * (where === '騎樓' ? 0.4 : 0.9)); /* 騎樓：朝馬路打，裂痕不能浮在半空 */ await judge(G, s, s && !s.sky ? (s.dist < 3 ? '近（3 公尺內）' : s.dist < 8 ? '中（3～8 公尺）' : '遠（8 公尺外）') : where); }
   // 櫃檯邊：從下往上找準星剛好離開櫃檯的那個角度，往上、往下各偏一點打
   for (const yaw of [0, 0.35, -0.35]) {
     const edge = await page.evaluate(async (y) => { let was = null; await B.face(0, 1.05, y, -0.4); const at = (p) => { K.P.pitch = p; K.g.camera.rotation.x = p; K.g.camera.updateMatrixWorld(true); return B.cross().dist ?? 40; }; for (let p = -0.75; p < 0.15; p += 0.02) { const d = at(p); if (was !== null && d - was > 1.5) return p; was = d; } return null; }, yaw);
@@ -105,18 +107,28 @@ async function volley(G, gun, n) {
 }
 async function people(G) { // 人：正中間、頭、旁邊一點點
   const { page } = G;
-  await page.evaluate(async () => { K.W.debug('equip', null); await K.guest('uncle'); K.W.debug('equip', 'pistol'); K.W.debug('ready'); await K.run(0.6); });
+  await page.evaluate(async () => { K.W.debug('equip', null); await K.guest('uncle', { who: '開計程車的大哥' }); K.W.debug('equip', 'pistol'); K.W.debug('ready'); await K.run(0.6); });
   for (const [where, dx, dy] of [['人的頭', 0, 0], ['人的胸口', 0, -0.35], ['人的旁邊', 0.75, 0]]) {
-    const q = await page.evaluate(async ([ex, ey]) => { if (!K.s.svc) await K.guest('uncle'); if (!K.s.svc) return null; K.P.pos.set(0, 0, 1.05); const h = K.head(K.s.svc.customer.person); h.x += ex; h.y += ey; K.look(h); return [K.P.yaw, K.P.pitch]; }, [dx, dy]);
+    const q = await page.evaluate(async ([ex, ey]) => { if (!K.s.svc) await K.guest('uncle', { who: '開計程車的大哥' }); if (!K.s.svc) return null; K.P.pos.set(0, 0, 1.05); const h = K.head(K.s.svc.customer.person); h.x += ex; h.y += ey; K.look(h); return [K.P.yaw, K.P.pitch]; }, [dx, dy]);
     if (q) await judge(G, await shoot(G, where, 0, 1.05, q[0], q[1]), where);
     await page.evaluate(async () => { K.s.police.calls = []; await K.run(1); });
+  }
+}
+// 長輩打不下去：準星停在胸口一秒再開槍，子彈不能少、人不能倒
+async function elders(G) {
+  for (const [arch, who] of [['uncle', '退休阿伯'], ['grandma', null]]) {
+    const at = await G.page.evaluate(async ([arch, who]) => { await K.fresh(); K.W.debug('equip', null); await K.guest(arch, who ? { who } : {}); const c = window.__elder = K.s.svc?.customer; if (!c) return null; K.W.debug('equip', 'pistol'); K.W.debug('ready'); for (let i = 0; i < 20; i++) { const h = K.head(c.person); h.y -= 0.3; K.look(h); await K.run(0.05); } return { who: c.event?.who, ammo: K.W.ammo.pistol, shots: K.W.shots, guarded: K.W.after.protects({ kind: 'customer', customer: c, person: c.person }) }; }, [arch, who]);
+    if (!at) { bad(G, '長輩：叫不到人，沒測到', who ?? arch); continue; }
+    if (G.touch) await G.I.fire(); else await G.I.fire('f'); await G.run(0.4);
+    const r = await G.page.evaluate(() => ({ ammo: K.W.ammo.pistol, shots: K.W.shots, dead: !!__elder.dead, last: K.W.last })); G.elders = (G.elders ?? 0) + 1;
+    if (!at.guarded || r.dead || r.ammo < at.ammo || r.shots > at.shots) bad(G, '長輩：槍打得下去', `${at.who}：受保護 ${at.guarded}、倒下 ${r.dead}、子彈 ${at.ammo}→${r.ammo}`);
   }
 }
 await Promise.all(DEVICES.map(async (device) => {
   const G = await openGame(browser, { base, seed: SEED, touch: device === 'phone' }); G.device = device; G.touch = device === 'phone'; G.n = 1;
   await G.page.evaluate(AIM); await G.page.evaluate(async () => { K.empty(); await K.run(0.3); });
   if (!opt.people) { await volley(G, 'pistol', G.touch ? Math.ceil(N / 3) : N); await volley(G, 'shotgun', Math.ceil(N / 6)); }
-  await G.page.evaluate(() => K.fresh()); await people(G);
+  await G.page.evaluate(() => K.fresh()); await people(G); await elders(G);
   for (G.n = 2; G.n <= SHIFTS && !opt.people; G.n++) { await G.nextShift(); await G.page.evaluate(async () => { K.empty(); await K.run(0.3); }); await volley(G, 'pistol', 3); }
   for (const e of G.page.jsErrors) bad(G, `JS 錯誤：${e.slice(0, 80)}`, e);
   await G.ctx.close();

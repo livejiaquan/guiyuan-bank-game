@@ -4,6 +4,7 @@
 // 真的按鍵：E 拿和用、按住 Q 走過去；手機那一頁用手指點畫面。電腦和手機各開一頁，三種速度是連著上的三班（按「再上一班」）。
 // node tools/shift-sim.mjs [url] [每個動作停幾秒，逗號分隔，一個數字跑一班]　　DEVICE=pc 或 phone 只跑一種
 import { bridge, launch } from './play-kit.mjs';
+import { voiceLine, watchVoices } from './voice-watch.mjs';
 const base = process.argv[2] ?? 'http://localhost:5173/';
 const paces = (process.argv[3] ?? '1.2,2.5,4').split(',').map(Number);
 const errors = [];
@@ -13,6 +14,7 @@ const browser = await launch();
 async function run(touch, list) {
   const page = await (await browser.newContext(touch ? { viewport: { width: 195, height: 422 }, isMobile: true, hasTouch: true } : { viewport: { width: 200, height: 120 } })).newPage(), out = [];
   page.on('pageerror', (e) => { if (!/pointer lock/i.test(e.message)) errors.push(e.message); });
+  const voices = await watchVoices(page); // 每一句都要有錄音
   await page.goto(base + '?shot=play', { waitUntil: 'networkidle' });
   await bridge(page, { touch });
   for (const [i, pace] of list.entries()) {
@@ -20,6 +22,7 @@ async function run(touch, list) {
     await page.waitForFunction(() => window.__game?.shift?.phase === 'shift' && window.__game.shift.pace, null, { timeout: 60000 });
     out.push({ device: touch ? '手機' : '電腦', nth: i + 1, ...(await shift(page, pace, touch, !touch && i === 0)) });
   }
+  { const v = await voices.end(); console.log(`${touch ? '手機' : '電腦'} ${voiceLine(v)}`); errors.push(...v.bad); }
   await page.context().close(); return out;
 }
 async function shift(page, pace, touch, checkWalk) {

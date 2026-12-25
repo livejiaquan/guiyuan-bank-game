@@ -33,12 +33,17 @@ async function matrix(k) {
   say('阿嬤', r.did === 'soft' && !/hands_up|cower|beg|stunned|faint/.test(r.acts) && !r.left, r);
   r = await run(async (k) => {
     const s = await T.fresh(); for (let i = 0; i < 60 && s.crowd.list.filter((c) => c.state === 'waiting' && !c.path.length).length < 5; i++) await T.go(1);
-    T.N.clear(); T.N.stats = {}; const L = s.crowd.list.filter((c) => c.state === 'waiting'); T.at(0, -3.6); const near = L.slice().sort((a, b) => a.pos.distanceTo(window.__game.player.pos) - b.pos.distanceTo(window.__game.player.pos))[0];
-    T.at(near.pos.x, near.pos.z + 3.2); T.hold(k); T.said.length = 0; window.__game.player.pitch = 0.5; await T.go(5, () => { window.__game.player.yaw = 0; });
+    T.N.clear(); T.N.stats = {}; const L = s.crowd.list.filter((c) => c.state === 'waiting'); T.at(0, -3.6); const open = L.filter((c) => !T.W.after.protects({ kind: 'customer', customer: c, person: c.person })), near = open.slice().sort((a, b) => a.pos.distanceTo(window.__game.player.pos) - b.pos.distanceTo(window.__game.player.pos))[0];
+    { const a = near.person.group.rotation.y; T.at(near.pos.x + Math.sin(a) * 3.2, near.pos.z + Math.cos(a) * 3.2); } T.hold(k); T.said.length = 0; window.__game.player.pitch = 0.5; // 站到一位不受保護的人正前方，每把武器都看得到
+    const P = window.__game.player, seen = L.map(() => 0), far = { whip: 5, knife: 7, pistol: 15, shotgun: 17 }[k]; let ticks = 0;
+    await T.go(5, () => { P.yaw = 0; ticks++; L.forEach((c, i) => { const g = c.person.group, dx = P.pos.x - g.position.x, dz = P.pos.z - g.position.z, d = Math.hypot(dx, dz); let a = Math.abs(g.rotation.y - Math.atan2(dx, dz)) % (2 * Math.PI); if (a > Math.PI) a = 2 * Math.PI - a; if (d < far - 0.5 && (a < 1.8 || d < 2.5)) seen[i]++; }); });
+    // 有反應＝照個性做了什麼（did），或是遠遠地轉頭看（act，鞭子和刀離 4.5 公尺以上只會這樣）
+    const got = (c) => { const st = T.N.people.get(c.person); return !!st && ((st.did ?? '-') !== '-' || !!st.act); };
+    const must = L.filter((c, i) => seen[i] / ticks > 0.8 && !T.N.people.get(c.person)?.soft && !T.W.after.protects({ kind: 'customer', customer: c, person: c.person })), miss = must.filter((c) => !got(c)).map((c) => `A${c.number}`), acted = L.filter(got).length;
     const did = L.map((c) => T.N.people.get(c.person)?.did ?? '-'), acts = L.map((c) => c.person.action); T.hold(null); await T.go(26);
-    return { n: L.length, did, acts, said: T.said.map((x) => x.join('：')).slice(0, 5), stuck: L.filter((c) => s.crowd.list.includes(c) && c.state === 'waiting' && /hands_up|cower|film|stunned|beg/.test(c.person.action)).length, left: T.N.people.size };
+    return { n: L.length, must: must.length, miss, acted, did, acts, said: T.said.map((x) => x.join('：')).slice(0, 5), stuck: L.filter((c) => s.crowd.list.includes(c) && c.state === 'waiting' && /hands_up|cower|film|stunned|beg/.test(c.person.action)).length, left: T.N.people.size };
   }, k);
-  say('大廳其他人（沒對著）', r.did.filter((x) => x !== '-').length >= (gun ? Math.min(3, r.n - 1) : 1) && !r.stuck, r);
+  say('大廳其他人（沒對著）', r.must > 0 && !r.miss.length && !r.stuck, r); // miss：看得到、不是長輩弱勢、卻沒反應的人
   r = await run(async (k) => { const s = await T.fresh(); T.at(-1.6, 1.4); const x = await T.point(s.coworker, k, 2.5, 7); return x; }, k);
   say('珮珮姐，對著她', r.did === 'hands_up' && r.said.some((x) => /珮珮/.test(x)) && !/hands_up/.test(r.back), r);
   r = await run(async (k) => { const s = await T.fresh(); s.peipei.timer = 99; T.at(-0.6, 1.4); const x = await T.point(s.coworker, k, 4, 9, 0.9); return x; }, k);
@@ -50,8 +55,8 @@ async function matrix(k) {
   r = await run(async (k) => { // 他正站在你旁邊講你：槍口轉過去，嘴上可以繼續、手要舉起來
     const s = await T.fresh(); T.at(0, 1.05); s.react.bossComes('測試', '不好意思，他是新人，我會處理……'); for (let i = 0; i < 80 && !(s.bossState === 'summoned' && !s.bossWalker.moving); i++) await T.go(0.3); await T.go(0.6); const st = s.bossState; T.hold(k); const acts = new Set(); await T.go(1.2, () => { T.aim(s.boss); acts.add(s.boss.action); }); return { st, did: T.N.people.get(s.boss)?.did, acts: [...acts].join(' ') }; }, k);
   say('襄理，正在講你', r.st === 'summoned' && (gun || r.did === 'aim' ? /hands_up/.test(r.acts) : true), r);
-  r = await run(async (k) => { const s = await T.fresh(); T.at(1.5, -8.8); const x = await T.point(s.guard, k, 2.5, 6); return x; }, k);
-  say('阿龍，對著他', r.did === 'hands_up' && r.said.some((x) => /阿龍/.test(x)) && !r.left, r);
+  r = await run(async (k) => { const s = await T.fresh(); for (const c of [...s.crowd.list]) s.crowd.remove(c); s.nextArrival = 99; /* 清空大廳：有人走到中間，槍口對著的就是那個人，阿龍放下手是對的 */ T.at(1.5, -8.8); const x = await T.point(s.guard, k, 2.5, 6); return x; }, k);
+  say('阿龍，對著他', r.did === 'hands_up' && !/客人|同事/.test(r.on) && r.said.some((x) => /阿龍/.test(x)) && !r.left, r);
   if (gun) { r = await run(async (k) => { const s = await T.fresh(); T.at(1.5, -6); const x = await T.point(s.guard, k, 3, 6, 0.8); return x; }, k); say('阿龍，沒對著他', r.did === 'wall' && !r.left, r); }
   const cop = async (keep) => run(async ([k, keep]) => {
     const s = await T.fresh(), pol = s.police; T.at(0, 1.05); pol.inspect({ why: 'test' }, { force: true }); for (let i = 0; i < 60 && !(pol.present && pol.officers[0]?.group.position.z > -8); i++) await T.go(0.5);

@@ -4,6 +4,7 @@
 // node tools/monkey.mjs [url] [seed]
 // VOICES=1 node tools/monkey.mjs [url]：順便統計「直接給文字」的台詞有幾句對得到預錄音檔（t_<hash>），幾句落到瀏覽器語音。
 import { bridge, launch } from './play-kit.mjs';
+import { voiceLine, watchVoices } from './voice-watch.mjs';
 const base = process.argv[2] ?? 'http://localhost:5173/';
 const browser = await launch(), touch = !!process.env.PHONE, SHIFTS = +(process.env.SHIFTS ?? 3);
 const page = await (await browser.newContext(touch ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 640, height: 400 } })).newPage();
@@ -11,6 +12,7 @@ const errors = [];
 page.on('pageerror', (e) => { if (!/pointer lock/i.test(e.message)) errors.push(`${e.message}　${(e.stack ?? '').split('\n').slice(1, 6).map((l) => l.trim().replace(/https?:\/\/[^/]+\//, '')).join(' ← ')}`); }); // 附上在哪裡出錯，才查得到
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 if (process.argv[3]) await page.addInitScript((n) => { let a = n * 7919; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, +process.argv[3]);
+const voices = await watchVoices(page); // 每一句都要有錄音
 await page.goto(base + '?shot=play', { waitUntil: 'networkidle' });
 await page.waitForFunction(() => window.__game?.shift, null, { timeout: 30000 });
 await page.waitForTimeout(1500); await bridge(page, { touch });
@@ -125,6 +127,7 @@ if (process.env.VOICES) {
   console.log('VOICE', JSON.stringify({ textLines: log.length, hits: hits.length, rate: log.length ? +(hits.length / log.length).toFixed(3) : null, distinctHitFiles: keys.length, filesMissing: missing.length }));
   console.log('VOICE_MISS', Object.entries(miss).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n}× ${k}`).join('\n'));
 }
+{ const v = await voices.end(); console.log('VOICED', voiceLine(v)); errors.push(...v.bad); }
 console.log('ERRORS', errors.length ? [...new Set(errors)].slice(0, 15).join('\n') : 'none');
 await browser.close();
 process.exit(errors.length ? 1 : 0);
