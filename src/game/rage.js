@@ -245,8 +245,8 @@ export class Rage {
     const how = s.isTouch ? '按紅色「丟」' : '按 F 丟他，或按警鈴'; // 第一秒就寫怎麼辦
     const n = this.#name(r.c), he = /^[A-Z]\d+$/.test(n) ? `${n} ` : n.length <= 4 ? n : '他'; // 同時好幾個人在吵：寫清楚是哪一位
     const text = r.asked && r.mode === 'warn' ? '跟他講點什麼' : r.mode === 'warn' ? (this.talk.on ? `${he}要衝進來了！勸他，或${s.isTouch ? how : '按 F 丟他'}` : `${he}要衝進來了！${how}`) : r.mode === 'war' && r.type === 'sly' ? `${he}溜進來了！${how}` : r.climb ? `${he}要翻過來了！${how}` : r.c.pos.z > INSIDE ? `${he}衝進來了！${how}` : r.acts.cur?.name === 'lie_down' && !r.acts.cur.over ? (s.isTouch ? '他躺在地上不走，點他講兩句' : '他躺在地上不走，按 E 講兩句') : `${he}要衝進來了！${how}`;
-    // 人不在畫面裡：寫清楚他在哪一邊；只是在大廳大聲、你又沒在看他，就不掛
-    const side = this.#side(r); if (side && r.mode !== 'warn' && r.c.pos.z < INSIDE && !r.climb && !r.jump && this.time - (r.seenT ?? this.time) > 2) return null; if (!side) r.seenT = this.time; else r.seenT ??= this.time;
+    // 人不在畫面裡：寫清楚他在哪一邊；只是在大廳大聲、你又沒在看他，就不掛（已經衝過來的一直掛著：這時候叫號那排鍵是收起來的，不能換成「按叫號」）
+    const side = this.#side(r); if (side && !/warn|war/.test(r.mode) && r.c.pos.z < INSIDE && !r.climb && !r.jump && this.time - (r.seenT ?? this.time) > 2) return null; if (!side) r.seenT = this.time; else r.seenT ??= this.time;
     return { goal: side ? text.replace('！', `，在你${side}！`) : text, icon: r.asked ? '💬' : '😡', kind: r.asked ? 'wait' : 'alert', mark: null, tgt: { pos: s.player.pos, look: this.#look(r) } };
   }
   // 便利貼正寫著「按丟他」：你沒有自己在瞄別人的話，這一下丟的就是他，不會飛到坐在正中間、正在辦事的那位頭上（shift.js 的 #throw）
