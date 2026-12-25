@@ -61,10 +61,10 @@ export function lookOf({ name = '', persona = '', look = {} }) {
   return { ...out, ...own };
 }
 // 不抽到快哭的單子：那是別人的心情，會讓演戲的人（連奧客也是）被當成弱勢，丟他一下警察就來、戲演到一半人走掉。要保護的人劇本自己寫 safe
-const eventFor = (s, npc) => {
+const eventFor = (s, npc, sceneId) => {
   const arch = npc.look?.arch ?? 'uncle', ok = (e) => !e.protected && !/眼眶|快哭/.test(e.emo ?? ''), pool = s.deck.events.filter((e) => e.arch === arch && ok(e) && e.cat !== '關懷提問與阻詐');
   const e = pool[Math.floor(Math.random() * pool.length)] ?? s.deck.events.find(ok);
-  return { ...e, arch, who: '', look: lookOf(npc), ...(npc.safe && { protected: true }) }; // safe：長輩、帶小孩的，武器打不到、警察不找
+  return { ...e, arch, who: '', npc: npc.name, sceneId, seed: s.deck.book?.roleSeed(npc.name), look: lookOf(npc), ...(npc.safe && { protected: true }) }; // safe：長輩、帶小孩的，武器打不到、警察不找
 };
 
 // 對手是同事（with）：請他走到你旁邊。回 null 表示現在不行
@@ -116,7 +116,7 @@ export function callTrainee(s, k, def, place) {
 export function cast(s, k, def, who) {
   if (who) return who.person ? who : s.crowd.list.find((c) => c.person === who) ?? { person: who };
   if (s.svc) k.endService({});
-  const c = s.crowd.arrive(eventFor(s, def.cast.npc));
+  const c = s.crowd.arrive(eventFor(s, def.cast.npc, def.id));
   if (c.seat) { c.seat.taken = null; c.seat = null; }
   c.path = []; c.onArrive = null; c.state = 'waiting';
   const keep = c.number; c.number = -1; // 插隊到最前面

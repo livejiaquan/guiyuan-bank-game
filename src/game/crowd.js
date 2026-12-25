@@ -35,7 +35,7 @@ export class Customer {
     this.event = event;
     this.number = number;
     this.colliders = colliders;
-    const female = event?.look?.female ?? (/阿嬤|阿姨|老闆娘|媽媽|會計姐|護理師/.test(event?.who ?? '') || (!/大叔|阿伯|大哥|老闆|業務/.test(event?.who ?? '') && Math.random() < 0.45));
+    const female = event?.look?.female ?? (/阿嬤|阿姨|老闆娘|媽媽|會計姐|護理師/.test(event?.who ?? '') || (!/大叔|阿伯|大哥|大戶|老闆|業務/.test(event?.who ?? '') && Math.random() < 0.45));
     this.voice = event?.arch === 'grandma' ? 'grandma' : female ? 'f' : 'm';
     this.person = prepPerson(createPerson(this.born = { seed: event?.seed ?? seedCounter++, role: 'customer', archetype: event?.arch ?? 'uncle', who: event?.who, look: { ...event?.look, female, ...(event?.protected && { wig: false }) } }));
     this.person.voiceId = this.voice; // 直接給文字的台詞用這個人的聲音（audio/voice-id.js）

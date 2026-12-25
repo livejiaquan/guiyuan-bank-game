@@ -7,13 +7,15 @@ export { recall, openingMsgs } from './report-text.js';
 
 const SERIF = '"Songti TC","Noto Serif TC","Noto Serif CJK TC","PMingLiU",serif';
 const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+// 事件簿用號碼記人（A108），日報印出來的時候在每一行的第一個號碼後面補上他證件上的名字
+const named = (f, t) => String(t).replace(/A\d+/, (a) => (f.names?.[a] ? `${a} ${f.names[a]}` : a));
 const place = (s) => `雲朵路分行・3 號櫃檯${s.chill ? '・襄理請假' : ''}`;
 
 export function endingHtml(key, s, unlocked) {
-  const e = ENDINGS[key], f = s.facts, { help, nice, top, rest } = sections(f);
-  const li = (t) => `<li class="${isOops(t) ? 'bad' : ''}"><time>${fmtClock(t.min)}</time><span>${esc(t.text)}</span></li>`;
-  const helped = help.map((t) => `<li><time>${fmtClock(t.min)}</time><span><em>${t.tag}</em>${esc(t.text)}</span></li>`).join('') + `<li><time></time><span><em>辦好</em>${esc(servedLine(f))}</span></li>`;
-  const rows = factRows(f).map(([k, v, sub, bad]) => `<tr><th>${k}</th><td class="${bad ? 'bad' : ''}">${esc(v)}${sub.map((t) => `<small>${esc(t)}</small>`).join('')}</td></tr>`).join('');
+  const e = ENDINGS[key], f = s.facts, { help, nice, top, rest } = sections(f), who = (t) => esc(named(f, t));
+  const li = (t) => `<li class="${isOops(t) ? 'bad' : ''}"><time>${fmtClock(t.min)}</time><span>${who(t.text)}</span></li>`;
+  const helped = help.map((t) => `<li><time>${fmtClock(t.min)}</time><span><em>${t.tag}</em>${who(t.text)}</span></li>`).join('') + `<li><time></time><span><em>辦好</em>${esc(servedLine(f))}</span></li>`;
+  const rows = factRows(f).map(([k, v, sub, bad]) => `<tr><th>${k}</th><td class="${bad ? 'bad' : ''}">${esc(v)}${sub.map((t) => `<small>${who(t)}</small>`).join('')}</td></tr>`).join('');
   return `<div class="ending-card">
     <div class="rp-scroll">
       <div class="rp-head"><b>桂圓銀行 營業日報</b><span>${place(s)}</span></div>
@@ -23,7 +25,7 @@ export function endingHtml(key, s, unlocked) {
       </div>
       <p class="rp-desc">${esc(s.story)}</p>
       <div class="rp-log rp-help"><h3>今天幫到的人</h3><ol>${helped}</ol></div>
-      <div class="rp-nice"><b>今天對你好的人</b>${niceLine(f, nice).map((t) => `<p>${esc(t)}</p>`).join('')}</div>
+      <div class="rp-nice"><b>今天對你好的人</b>${niceLine(f, nice).map((t) => `<p>${who(t)}</p>`).join('')}</div>
       ${s.cctvUrl ? `<figure class="cctv-box"><img src="${s.cctvUrl}" alt="監視器畫面：${esc(s.cctvCaption)}" /><figcaption>CAM-03　${esc(s.cctvCaption)}</figcaption></figure>` : ''}
       <div class="rp-log"><h3>今天幹的好事</h3>${top.length ? `<ol>${top.map(li).join('')}</ol>` : '<p class="none">沒有。東西都還在桌上。</p>'}</div>
       <div class="rp-desk">
@@ -87,7 +89,7 @@ export async function drawReport(key, s) {
   g.fillStyle = 'rgba(255,253,246,0.9)'; g.strokeStyle = GREEN; g.lineWidth = 3; g.fillRect(box.x, y, box.w, box.h); g.strokeRect(box.x, y, box.w, box.h);
   g.fillStyle = GREEN; g.font = `900 30px ${SERIF}`; g.fillText('今天對你好的人', box.x + 20, y + 46);
   g.fillStyle = INK; g.font = `700 29px ${FONT}`;
-  { const max = Math.floor((box.h - 66) / 42); let ls = breakLines(g, niceLine(f, nice)[0], box.w - 40); if (ls.length > max) { ls = ls.slice(0, max); ls[max - 1] = `${ls[max - 1].slice(0, -1)}…`; } ls.forEach((t, i) => g.fillText(t, box.x + 20, y + 92 + i * 42)); }
+  { const max = Math.floor((box.h - 66) / 42); let ls = breakLines(g, named(f, niceLine(f, nice)[0]), box.w - 40); if (ls.length > max) { ls = ls.slice(0, max); ls[max - 1] = `${ls[max - 1].slice(0, -1)}…`; } ls.forEach((t, i) => g.fillText(t, box.x + 20, y + 92 + i * 42)); }
   y += (img ? ph + 98 : box.h + 30);
   // 兩段清單：一件事最多兩行，放不下就少列一件
   const gy = H - 490, lh = 45, rowsFit = () => Math.max(0, Math.floor((gy - 24 - y) / lh)), cut = W - L - 180;
@@ -95,7 +97,7 @@ export async function drawReport(key, s) {
     g.textAlign = 'left'; g.fillStyle = GREEN; g.font = `900 34px ${SERIF}`; g.fillText(title, L, y + 34); g.fillRect(60, y + 46, W - 120, 3); y += 88; g.font = `700 30px ${FONT}`;
     let used = 0;
     for (const t of items) {
-      let ls = breakLines(g, t.text, cut); if (ls.length > 2) ls = [ls[0], fit(g, ls.slice(1).join(''), cut)];
+      let ls = breakLines(g, named(f, t.text), cut); if (ls.length > 2) ls = [ls[0], fit(g, ls.slice(1).join(''), cut)];
       if (used + ls.length > room) continue;
       g.fillStyle = GREY; g.fillText(t.min == null ? t.tag : fmtClock(t.min), L, y); g.fillStyle = isOops(t) ? BAD : INK;
       for (const ln of ls) { g.fillText(ln, 180, y); y += lh; } used += ls.length;

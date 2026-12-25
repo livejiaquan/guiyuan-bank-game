@@ -58,7 +58,7 @@ export function collect(L, s, { bossLevel = 0, bossAway = false, weapons = null,
   const gateAuto = has(/^gate_flatten$/).filter((e) => e.min >= OPEN).length, gripeAuto = L.complaints.filter((c) => c.min >= OPEN && /鐵捲門壓到/.test(c.text)).length;
   const scenes = T.filter((e) => e.kind === 'scene'), sour = new Set(has(/^(throw_hit|hurt|knockdown|mic_roast|reject_spite|wp_aim|talk_rude)$/).map((e) => e.who)); // 被你丟過、唸過的人，辦完不會跟你揮手
   return {
-    served: s.served ?? 0, min: minutes,
+    served: s.served ?? 0, min: minutes, names: { ...L.names }, passed: has(/^(bad_ok|flaw_missed)$/).map((e) => e.text), // passed：不該辦、你還是讓它過的那幾筆
     complaints: L.complaints.map((c) => ({ min: c.min, who: c.who, via: c.via, text: c.text })),
     cashDiff: s.cashDiff ?? null, cashNote: s.cashNote ?? '', auditNotes: s.auditNotes ?? [], cashLost: !!s.cashDiff && s.cashNote === '沒找到',
     perf: s.perf ?? 0, bossMood: s.boss ?? 50, bossTalks: n('boss_talk'), bossLevel, bossAway,

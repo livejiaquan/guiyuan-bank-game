@@ -62,6 +62,9 @@ for (let i = 0; i < 400; i++) { // 請派出所來的那種要等警察，會久
   if (s.served >= served0 + 2) break;
   // 要自己決定的那一步（核准章還是退件章）不畫黃圈：跟真的玩家一樣，用手指點桌上對的那顆章；泡泡在等你選就點第一個
   const g = await page.evaluate(() => { const G = window.__game, s = G.shift, goal = document.getElementById('goalText').textContent; if (s.markScreen) return { m: s.markScreen, goal };
+    const pickBar = document.querySelector('#pickStamp.bar'), bar = pickBar?.querySelectorAll('button')[+!!(s.svc?.flaw || s.svc?.verdict)], br = bar?.getBoundingClientRect(); // 拿著單子看的時候，兩顆章是畫面下方的兩顆按鈕：真的看得到、沒被蓋住才算
+    if (br?.width > 60 && br.x >= 0 && br.right <= innerWidth && br.bottom <= innerHeight && document.elementFromPoint(br.x + br.width / 2, br.y + br.height / 2) === bar) return { m: { x: br.x + br.width / 2, y: br.y + br.height / 2, onScreen: true }, goal };
+    if (s.react.halt?.on) { const r = document.querySelector('#sceneSay .say[data-i="1"]')?.getBoundingClientRect(); if (r) return { m: { x: r.x + r.width / 2, y: r.y + r.height / 2, onScreen: true }, goal }; } // 這筆要讓他辦嗎：先擋下來
     if (s.react.stall?.open) { const r = document.querySelector('#sceneSay .say')?.getBoundingClientRect(); if (r) return { m: { x: r.x + r.width / 2, y: r.y + r.height / 2, onScreen: true }, goal }; }
     const q = G.player.autoTarget?.pick?.[+!!(s.svc?.flaw || s.svc?.verdict)]?.clone().project(G.camera); if (!q) return { m: null, goal };
     return { m: { x: (q.x * 0.5 + 0.5) * innerWidth, y: (-q.y * 0.5 + 0.5) * innerHeight, onScreen: q.z < 1 && Math.abs(q.x) < 0.95 && Math.abs(q.y) < 0.95 }, goal }; });

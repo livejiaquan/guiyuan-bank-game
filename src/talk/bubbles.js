@@ -136,6 +136,7 @@ export class Bubbles {
     const taken = [...this.blocks], W = innerWidth, H = innerHeight;
     if (!s.isTouch) taken.push({ x: W / 2 - 34, y: H / 2 - 34, w: 68, h: 68 }); // 準星
     if (s.ring?.visible) { const r = this.#project(s.ring.position); if (r.front) taken.push({ x: r.x - 42, y: r.y - 42, w: 84, h: 84 }); } // 要點的東西
+    if (s.look) taken.push(...s.look.rects); // 拿在手上看的單子、證件
     const soft = taken.slice(this.blocks.length); // 廣播那一條自己算臉，不用留這麼大一圈
     const face = s.sceneplay?.face ?? (s.svc?.arrived ? s.svc.customer.person : null), zoom = 0.7 / Math.tan(s.camera.fov / 114.6); // 窗口客人的臉也不蓋
     if (face) { const r = this.#project(face.getHeadPosition(this.face ??= new THREE.Vector3())), k = Math.min(90 * Math.max(1, zoom), 0.2 * H * Math.max(1, zoom) / Math.max(0.5, r.d)); if (r.front) taken.push({ x: r.x - k, y: r.y - k, w: k * 2, h: k * 2.3 }); }
@@ -154,7 +155,7 @@ export class Bubbles {
       if (b.call && !!b.pa !== strip(b)) { b.pa = strip(b); b.el.classList.toggle('pa', b.pa); b.name.hidden = !b.pa || !b.who; b.mode = b.spot = null; b.fit = 0; b.el.style.maxWidth = ''; b.w = b.el.offsetWidth; b.h = b.el.offsetHeight;
         if (b.pa) { b.sizes = [W - 16, W * 0.62, W * 0.39].map((m) => { b.el.style.maxWidth = `${m}px`; return { m, w: b.el.offsetWidth, h: b.el.offsetHeight }; }); b.el.style.maxWidth = `${W - 16}px`; } }
       if (b.pa) { at = this.#strip(b, [...soft, ...shown, ...this.blocks], face, W, H); mode = at ? 'edge' : 'hide'; if (!at && b.live > 0) for (const o of this.list) if (o !== b && o.live <= 0) o.left = 0; } else if (n < this.max) {
-        const on = !b.line?.aside && b.p.front && b.p.x > -10 && b.p.x < W + 10 && b.p.y > 0 && b.p.y < H;
+        const on = !(s.look && s.isTouch && H > W) && !b.line?.aside && b.p.front && b.p.x > -10 && b.p.x < W + 10 && b.p.y > 0 && b.p.y < H;
         const small = !b.dots && !b.a && b.person && b.p.d > FAR;
         if (small !== !!b.small) { b.small = small; b.el.classList.toggle('tiny', small); b.name.nextSibling.textContent = small ? '…' : b.text; if (small) b.svg?.remove(); b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; if (!small) this.#measure(b); }
         if (on) at = this.#above(b, taken, W, H) ?? (b.cust && !b.dots ? this.#hat(b, W, H) : null);

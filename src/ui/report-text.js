@@ -17,6 +17,7 @@ export function factRows(f) {
   const rows = [], w = f.weapons, c = f.cops;
   rows.push(['辦完', `${f.served} 位`, [], false]);
   if (f.scams) rows.push(['攔下', `${f.scams} 筆沒有被騙走`, [], false]);
+  if (f.passed?.length) rows.push(['不該放行', `${f.passed.length} 筆`, f.passed.slice(0, 6), true]); // 哪一筆出去了：別的事再多也擠不掉
   rows.push(['客訴', f.complaints.length ? `${f.complaints.length} 件` : '沒有', gripes(f.complaints), f.complaints.length > 0]);
   const cash = f.cashDiff == null ? '還沒軋帳' : f.cashDiff === 0 ? '帳平' : `差 ${f.cashDiff} 元`;
   rows.push(['軋帳', cash, [f.cashDiff ? f.cashNote : '', ...f.auditNotes].filter(Boolean), f.cashLost]);
@@ -40,7 +41,7 @@ const SPICY = [
   [90, /^(throw_hit|throw_owned|poke|reject_spite|mic_roast|mic_peipei|jelly|grease_slip|alarm_false)$/],
   [88, /^scene$/], // 對手戲怎麼收場（幫到人的那種在上面「今天幫到的人」）
   [86, /^(rage_3|rage_hit|rage_screen|rage_steal|rage_back|rage_gate|hothead|nice_hurt|nice_giftback)$/], // 客人衝進來
-  [85, /^(bad_ok|flaw_back|scam_walkout|dm_pushy|invest_lost)/], // 不能辦的你核准了、沒看出來的，後來找上門
+  [85, /^(bad_ok|flaw_back|scam_walkout|reject_note|dm_pushy|invest_lost)/], // 不能辦的你核准了、沒看出來的，後來找上門
   [80, /^(complaint|filmed|police_visit|police_called|boss_talk|boss_summon|caught_eating|peipei_tattle|catch_end|catch_stray)$/], // catch_end：接住丟回來那一段最後怎麼收場
   [75, /^react$/], // 被丟的人、旁邊的人怎麼反應
   [70, /^(reject|informer_stopped|patrol_forged_found|mule_fled|comeback)$/],
@@ -97,7 +98,7 @@ const OOPS_KINDS = new RegExp('^(' + [
   'police_warn', 'police_id', 'police_arrest', 'patrol_forged_found', 'alarm_false', 'alarm_report', // 驚動警察
   'hurt', 'filmed', 'viral', 'gate_flatten', // 有人受傷、被拍、被壓到
   'bounce', 'shove_fail', 'left_waiting', 'away', 'away_cut_in', 'pause_ignored', // 客人被晾著、被踢皮球
-  'flaw_missed', 'flaw_back', 'bad_ok', 'bad_ok_late', 'scam_walkout', 'nice_hurt', 'dm_pushy', 'cash_diff', 'cash_lost', // 沒看出問題、帳不平
+  'flaw_missed', 'flaw_back', 'bad_ok', 'bad_ok_late', 'bad_ok_back', 'reject_note', 'scam_walkout', 'nice_hurt', 'dm_pushy', 'cash_diff', 'cash_lost', // 沒看出問題、帳不平
 ].join('|') + ')$');
 export function isOops(t) {
   if (t.kind === 'gate_flatten' && t.min >= 930) return false; // 三點半系統放的鐵門
