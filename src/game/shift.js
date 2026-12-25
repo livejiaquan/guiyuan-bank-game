@@ -705,12 +705,12 @@ export class Shift {
 
   // ---------- 互動 ----------
   // 數字鍵同時是「選哪一句」和櫃檯按鍵：客人快到窗口、選項開著、剛選完那一下，數字只管選項，不會變成廣播或立牌子
-  get talkKeys() { const v = this.svc, g = this.react.greet; return !!g?.ui || (!!v && !g?.off && (!v.arrived ? v.customer.pos.distanceTo(this.branch.anchors.custSpot) < 4 : (v.hereT ?? 0) < 1.2)); }
+  get talkKeys() { const v = this.svc, g = this.react.greet; return !!g?.ui || !!this.react.rage?.talk?.on || (!!v && !g?.off && (!v.arrived ? v.customer.pos.distanceTo(this.branch.anchors.custSpot) < 4 : (v.hereT ?? 0) < 1.2)); }
 
   #onAction(a, key = false) {
     if (this.phase === 'ended') return;
     if (key && !this.away && this.talkKeys) return;
-    if (this.react.greet?.on && a.startsWith('quick:')) return; // 等你開口的時候，櫃檯那幾顆是灰的（scene.css）
+    if ((this.react.greet?.on || this.react.rage?.talk?.on) && a.startsWith('quick:')) return; // 等你開口的時候，櫃檯那幾顆是灰的（scene.css）
     if (a === 'pause' || a === 'unlocked') { this.onPause?.(); return; }
     if (a === 'primary') a = this.hand.fires ? 'throw' : 'use'; // 滑鼠左鍵：拿著武器是開火，其他時候是拿、用
     if (this.bail) return a === 'useRelease' || this.bail.tap();
