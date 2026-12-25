@@ -214,6 +214,14 @@ export class Pace {
     if (ab[0]) picks.push(ab[0]);
     while (picks.filter((p) => p.type === 'scene').length < 3) { const d = draw((x) => x.slot !== 'closing' || !picks.some((p) => p.slot === 'closing')); if (!d) break; take(d); }
     { const d = draw((x) => x.slot !== 'closing'); if (d && cost([...picks, d]) < room) take(d); }
+    // 跟最近 12 班的組合一模一樣：換掉一段（說好會再來的不換）
+    { const key = () => picks.filter((p) => p.type === 'scene').map((p) => p.id).sort().join(); S.combos ??= [];
+      for (let n = 0; n < 6 && S.combos.includes(key()); n++) {
+        const l = picks.filter((p) => p.type === 'scene' && !S.carry.includes(p.id)).sort((a, b) => !!a.needs * 2 + isNice(a) - !!b.needs * 2 - isNice(b)), old = l[n % Math.max(1, l.length)]; if (!old) break; // 先換奧客戲，再來正向的；故事線的下一段最後才換（晚一班再演）
+        const i = picks.indexOf(old); picks.splice(i, 1); if (old.arc) arcs.delete(old.arc);
+        const d = draw((x) => isNice(x) === isNice(old) && (x.slot === 'closing') === (old.slot === 'closing')); if (d) take(d); else { picks.splice(i, 0, old); if (old.arc) arcs.add(old.arc); }
+      }
+      S.combos = [key(), ...S.combos].slice(0, 12); }
     if (nAb > 1 && ab[1] && !clock && cost([...picks, ab[1]]) < room) picks.push(ab[1]);
     if (!s.bossAway && !picks.some((p) => p.sec > 120) && cost([...picks, { sec: 17 }]) < room) picks.push({ type: 'boss', id: '襄理巡視', sec: 17, heat: 1.5 });
     // 起伏：最重的留到打烊前，其他的輕的先，荒唐事件夾在中間
