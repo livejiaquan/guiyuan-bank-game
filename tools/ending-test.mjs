@@ -63,6 +63,8 @@ function play(o = {}) {
     letgo: () => { const w = who(); s.served++; L.log('bad_ok', `${w} 那筆 550,000，你蓋了核准，錢匯出去了`, { who: w, verdict: 'scam' }); L.log('bad_ok_late', `165 來電：${w} 那筆錢已經被領走了，追不回來`, { who: w }); },
     letgo_back: () => { for (const e of L.timeline.filter((x) => x.kind === 'bad_ok')) L.log('bad_ok_back', `${e.who} 的女兒來找你：55 萬已經被領走，追不回來`, { who: e.who, boss: 2 }); },
     missed: () => { const w = who(); s.served++; L.log('flaw_missed', `${w} 的單據少一個章，你沒看出來`, { who: w }); },
+    lend: () => { const w = who(); s.served++; L.log('bad_ok', `${w} 說帳戶要借人收錢，你還是幫他開了`, { who: w, verdict: 'lend' }); L.log('bad_ok_late', `派出所來電：${w} 今天開的帳戶，已經有人把被騙的錢匯進去了`, { who: w, boss: 2 }); },
+    docs: () => { const w = who(); s.served++; L.log('bad_ok', `${w} 的繼承文件還沒補齊，你就核准了`, { who: w, verdict: 'docs' }); },
     letgo_last: () => { const w = who(); s.served++; L.log('bad_ok', `${w} 那筆 50,000，你蓋了核准，錢匯出去了`, { who: w, verdict: 'scam' }); }, // 15:30 以後才蓋的：後果還沒找上門
     goat: () => L.log('absurd_goat', '山羊乙隻（耳標 0923）臨櫃辦理開戶完成'),
     calm: () => { const w = who(); L.log('calm_down', `${w} 本來要衝進櫃檯，被你好好講到坐回去`, { who: w, help: `把要衝進櫃檯的 ${w} 勸回去坐好` }); },
@@ -106,6 +108,9 @@ function audit(name, { f, key, story, forced }) {
   no(f.min >= 930, /還沒三點半/, '三點半後被趕回家，寫成還沒三點半');
   // 考績
   const G = grade(key, f); must(key === 'legend', G === '甲', '考績甲等的章不是甲'); must(G === '甲', key === 'legend' || key === 'guardian', `章蓋甲，結局是${ENDINGS[key].title}`); must(f.ended || f.arrests, /[丙丁]/.test(G), '出人命還有乙');
+  { const conned = f.timeline.filter((t) => t.kind === 'bad_ok' && /錢匯出去了|已經被領走|借人收錢/.test(t.text)).length; // 放行過會害人被騙的錢
+    if (conned && (G === '甲' || key === 'legend')) fail(name, `放行過 ${conned} 筆會害人被騙的錢，還拿到${G === '甲' ? '甲' : '考績甲等'}`, story);
+    if (conned && ['normal', 'guardian'].includes(key) && !f.ended && !/蓋了核准|借人收錢/.test(story)) fail(name, '放行過，內文沒有提到', story); if (!conned && /你蓋了核准的|借人收錢/.test(story)) fail(name, '沒有放行，內文卻寫有', story); }
   // 日報：好事都在上面、不折起來、不是紅字；同一件事只出現一次
   const good = f.timeline.filter((t) => ['scam_stopped', 'errand', 'mic_kind', 'calm_down'].includes(t.kind) || (t.kind === 'scene' && paperOf(t) !== 'none'));
   const up = [...help, ...nice]; for (const t of good) if (!up.some((x) => x.text.includes(t.help ?? t.text.replace(/（×\d+）$/, '')))) fail(name, '好事沒有出現在日報上面', t.text);
@@ -186,6 +191,13 @@ const CASES = [
   ['珍奶機自己噴、客人自己滑倒', D({ serve: 9, boba: 1 }), 'normal'],
   ['放行被騙的那筆', D({ serve: 9, letgo: 1 }), 'normal'],
   ['放行三筆，前兩筆的家屬都回來找', D({ serve: 8, letgo: 2, letgo_back: 1, letgo_last: 1 }), 'normal'],
+  // 放行過會害人被騙的錢：客訴再少、辦再多位都拿不到甲
+  ['零客訴辦十四位，放行三筆被騙的', D({ serve: 11, letgo: 3 }), 'normal'],
+  ['零客訴辦十四位，最後一筆放行、後果還沒找上門', D({ serve: 13, letgo_last: 1 }), 'normal'],
+  ['零客訴辦十四位，幫人開了借人收錢的帳戶', D({ serve: 13, lend: 1 }), 'normal'],
+  ['攔下三筆，另外放行一筆', D({ serve: 12, scam: 3, letgo: 1 }), 'guardian'],
+  ['攔下三筆，另外開了一個借人收錢的帳戶', D({ serve: 12, scam: 3, lend: 1 }), 'guardian'],
+  ['零客訴辦十四位，繼承少一份文件就核准（沒有人被騙）', D({ serve: 13, docs: 1 }), 'legend'],
   ['看都不看一直核准，最後一筆是被騙的', D({ missed: 7, letgo_last: 1 }), 'normal'],
   ['出了一堆大事又放行兩筆', D({ serve: 4, gate_early: 1, staff: 1, cop_down: 1, cop_gun: 1, kill: 1, letgo: 2 }), 'overnight'],
   ['來過一隻山羊', D({ serve: 9, goat: 1 }), 'normal'],

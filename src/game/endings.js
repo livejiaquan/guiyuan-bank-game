@@ -64,7 +64,7 @@ export function collect(L, s, { bossLevel = 0, bossAway = false, weapons = null,
     cashDiff: s.cashDiff ?? null, cashNote: s.cashNote ?? '', auditNotes: s.auditNotes ?? [], cashLost: !!s.cashDiff && s.cashNote === '沒找到',
     perf: s.perf ?? 0, bossMood: s.boss ?? 50, bossTalks: n('boss_talk'), bossOut: n('boss_talk') + n('boss_out') + n('boss_summon'), bossLevel, bossAway,
     police: cops.you + cops.care + cops.patrol + cops.other, cops, alarms: n('alarm_false'),
-    letGo: has(/^bad_ok$/).filter((e) => e.verdict === 'scam').length, // 被騙的那筆你蓋了核准
+    letGo: has(/^bad_ok$/).filter((e) => e.verdict === 'scam').length, lent: has(/^bad_ok$/).filter((e) => e.verdict === 'lend').length, // 被騙的那筆你蓋了核准；帳戶借人收錢，你還是開了
     arrests: n('police_arrest'), room: n('police_room') + n('police_catch') > 0, warned: n('police_warn') + n('police_id'),
     hits: n('throw_hit'), hurt: n('hurt'), knocked: n('knockdown'), flattened: has(/^gate_flatten$/).filter((e) => e.min < OPEN).length, gateAuto, yours: L.complaints.length - gripeAuto, raids: n('rage_3'), // yours：真的是客訴你的
     odd: [...new Set(has(/^absurd_/).map((e) => /^absurd_([a-z]+)/.exec(e.kind)[1]))],
@@ -86,6 +86,8 @@ export function collect(L, s, { bossLevel = 0, bossAway = false, weapons = null,
 }
 
 // 救了幾個人：攔下的詐騙、不該辦而沒辦的、好好陪完的
+// 你放行過、有人因此被騙的：客訴再少都拿不到甲
+export const conned = (f) => (f.letGo ?? 0) + (f.lent ?? 0);
 export const rescues = (f) => f.scams + f.declined + f.warm;
 // 鬧多大。開槍打死人一位就算；光丟東西要丟很多次，或是丟到有人倒地、警察上門
 export const havoc = (f) => f.ended * 5 + (f.room ? 5 : 0) + f.cops.you * 3 + f.flattened * 3 + f.hurt * 2 + Math.min(4, f.knocked) + Math.floor(f.hits / 4) + Math.floor(f.shots / 3);
@@ -100,21 +102,24 @@ export function judge(f, forced = null) {
   if (f.fame > 0) return 'viral';
   if (havoc(f) >= HAVOC || f.cashLost) return 'overnight';
   if (f.perf < 3 && !f.bossAway && (f.bossLevel >= 1 || f.bossMood < 30)) return 'fund';
-  if (f.served >= CLEAN && !f.yours && !f.hits && !f.hurt && !f.shots && !f.flattened && !f.cops.you) return 'legend';
+  if (f.served >= CLEAN && !f.yours && !f.hits && !f.hurt && !f.shots && !f.flattened && !f.cops.you && !conned(f)) return 'legend';
   return 'normal';
 }
 
-// 考績：甲乙丙丁，只看今天的事實。甲只給「考績甲等」和沒惹事的感謝狀，不然跟結局對不起來
+// 考績：甲乙丙丁，只看今天的事實。甲只給「考績甲等」和沒惹事的感謝狀，不然跟結局對不起來；放行過會害人被騙的錢，兩種都不給
 export function grade(key, f) {
   if (['arrested', 'fired', 'quit'].includes(key) || f.arrests > 0) return '丁';
   if (f.ended > 0 || (f.yours >= 2 && key !== 'guardian') || f.hurt > 0 || key === 'viral' || key === 'overnight') return '丙'; // 救了三個人的，客訴多也不會跟打人的同一格
-  if (key === 'legend' || (key === 'guardian' && !f.yours && !f.hits && !f.cops.you)) return '甲';
+  if (key === 'legend' || (key === 'guardian' && !f.yours && !f.hits && !f.cops.you && !conned(f))) return '甲';
   return '乙';
 }
 
 // 你做的好事，用一句話講完（接在「……」後面用）
 const company = (f) => (f.warm > 1 || !f.warmWho ? `陪了 ${f.warm} 個人` : `陪了${f.warmWho}`);
 const good = (f) => (f.scams && f.warm ? `攔下 ${f.scams} 筆詐騙、${company(f)}` : f.scams ? `攔下 ${f.scams} 筆詐騙` : f.warm ? company(f) : f.declined ? `擋下 ${f.declined} 件不該辦的` : '');
+
+// 你放行的那筆：事實，一句話
+const slipped = (f) => (f.letGo ? `${f.letGo} 筆你蓋了核准的，錢沒有追回來` : f.lent ? `${f.lent} 個帳戶是借人收錢的，你幫他開了` : '');
 
 const ODD = { goat: '今天大廳來過一隻山羊，除了這個，都很普通。', robber: '今天來了一位搶匪，除了這個，都很普通。', temple: '福德正神親自來過，沒有說對服務滿不滿意。', coins: '地上可能還有幾枚一元硬幣，明天掃地的人會發財。' };
 const STORY = {
@@ -139,7 +144,7 @@ const STORY = {
       : f.warm ? `今天有 ${f.warm} 位客人，事情辦不辦得好，好像都不是重點。關門前有人塞了一張感謝狀進來，寫在號碼牌背面，沒有大章。`
         : `今天有 ${f.declined} 件事不該辦，你都沒辦。派出所說下禮拜來頒感謝狀，要拍照。`;
     const boss = f.bossAway ? '襄理傳訊息' : '襄理';
-    return [open, f.scams && f.warmWho ? `感謝狀上不會寫到${f.warmWho}，那件事也算你的。` : '',
+    return [open, conned(f) ? `另外有 ${slipped(f)}，感謝狀上沒有寫。` : '', f.scams && f.warmWho ? `感謝狀上不會寫到${f.warmWho}，那件事也算你的。` : '',
       f.ended ? `大廳那 ${f.ended} 位的事，員警說領完獎再聊。` : f.cops.you ? '來頒獎的跟今天來找你的，是同一位員警。' : f.cashLost ? `帳還差 ${f.cashDiff} 元，${boss}問感謝狀可不可以抵。` : f.hits ? f.scams && f.warmWho ? `丟到人那 ${f.hits} 次也沒有寫，那個也算。` : `至於你丟到人那 ${f.hits} 次，感謝狀上沒有寫。` : f.complaints.length ? `同一天也有 ${f.complaints.length} 張客訴，${f.bossAway ? '珮珮姐' : '襄理'}把兩邊貼在同一塊公布欄。` : ''];
   },
   overnight(f) {
@@ -154,7 +159,7 @@ const STORY = {
   legend: (f) => [`辦完 ${f.served} 位，${f.complaints.length ? `客訴 ${f.complaints.length} 張都是告鐵捲門的，不算你的，` : '沒有一位客訴，'}${f.cashDiff == null ? '' : '帳也對。'}襄理${f.bossAway ? '請假還是' : ''}在群組貼了你的照片，配字「大家學起來」。你只想回家睡覺。`, good(f) ? `照片下面沒有人提到你${good(f)}，珮珮姐按了一個讚。` : ''],
   normal(f) {
     const open = `鐵門拉下來，${f.cashDiff == null ? '' : '帳對完，'}打卡。`;
-    const oops = f.raids && f.hits ? `客人衝進櫃檯 ${f.raids} 次，你丟到人 ${f.hits} 次，算扯平。` : f.hits ? `東西丟到人 ${f.hits} 次，${f.bossTalks ? '襄理唸過了，你也聽過了。' : '沒有人再提，你也不打算提。'}` : f.yours ? `客訴 ${f.complaints.length} 張，夾在公文裡，明天再說。` : f.cops.you ? '警察來找過你，後來沒事了。' : f.shots ? '櫃檯底下那個抽屜，你記得關上了。'
+    const oops = conned(f) ? `今天有 ${slipped(f)}。` : f.raids && f.hits ? `客人衝進櫃檯 ${f.raids} 次，你丟到人 ${f.hits} 次，算扯平。` : f.hits ? `東西丟到人 ${f.hits} 次，${f.bossTalks ? '襄理唸過了，你也聽過了。' : '沒有人再提，你也不打算提。'}` : f.yours ? `客訴 ${f.complaints.length} 張，夾在公文裡，明天再說。` : f.cops.you ? '警察來找過你，後來沒事了。' : f.shots ? '櫃檯底下那個抽屜，你記得關上了。'
       : f.flattened || f.gateAuto ? '鐵捲門壓到人那件事，總務說明天來看，看的是鐵門。' : f.raids ? `客人衝進櫃檯 ${f.raids} 次，你人還在，算準時。` : '';
     const help = good(f) ? `今天${good(f)}，打卡機一樣只嗶了一聲。` : '';
     if (oops || help) return [open, help, oops];
