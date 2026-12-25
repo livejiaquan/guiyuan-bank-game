@@ -323,11 +323,13 @@ const DEPTH = 0.63;
 
 function torsoRows(build, hem) {
   const [hip, waist, chest, shoulder, belly, bust] = BUILDS[build];
-  const low = (hip + waist) / 2;
+  const low = (hip + waist) / 2, out = hem < 0; // out：沒紮進去，下襬蓋在褲子外面，要比骨盆和大腿寬，不然褲子會穿出來
+  const wide = (v, min) => (out ? Math.max(v, min) : v);
   return [
     [hem, 0, 0, belly * 0.4],
-    [hem, hip * 1.05, hip * DEPTH * 1.06, belly * 0.4],
-    [0.08, low, low * DEPTH + belly * 0.25, belly * 0.75],
+    [hem, wide(hip * 1.05, 0.180), wide(hip * DEPTH * 1.06, 0.122), belly * 0.4],
+    ...(out ? [[0.02, wide(hip * 1.02, 0.168), wide(hip * DEPTH * 1.04, 0.118), belly * 0.6]] : []),
+    [0.08, wide(low, 0.155), wide(low * DEPTH + belly * 0.25, 0.106), belly * 0.75],
     [0.20, waist, waist * DEPTH + belly * 0.30, belly],
     [0.34, chest, chest * DEPTH + bust * 0.4, belly * 0.35 + bust],
     [0.44, chest * 0.4 + shoulder * 0.62, chest * DEPTH * 0.94, bust * 0.3],
@@ -358,7 +360,7 @@ function shape(key, sides, rows) {
 
 const pelvis = lathe(10, [
   [-0.088, 0, 0], [-0.082, 0.070, 0.072], [-0.045, 0.138, 0.096],
-  [0.000, 0.154, 0.102], [0.050, 0.150, 0.098], [0.092, 0.138, 0.090], [0.092, 0, 0],
+  [0.000, 0.154, 0.102], [0.025, 0.150, 0.098], [0.092, 0.108, 0.064], [0.092, 0, 0], // 腰以上往內收：彎腰時補住縫，站直時不會穿出衣服
 ]);
 const armRows = {
   long: [[-ARM, 0, 0], [-ARM, 0.033, 0.036], [-0.50, 0.034, 0.037], [-0.33, 0.041, 0.044],
@@ -372,12 +374,18 @@ const armRows = {
 };
 const legRows = {
   pants: [[-LEG - 0.012, 0, 0], [-LEG - 0.012, 0.058, 0.064], [-0.60, 0.056, 0.061], [-0.45, 0.060, 0.065],
-    [-0.41, 0.063, 0.068], [-0.37, 0.066, 0.071], [-0.20, 0.079, 0.086], [-0.06, 0.089, 0.098],
-    [0.020, 0.076, 0.088], [0.056, 0, 0]],
+    [-0.41, 0.063, 0.068], [-0.37, 0.066, 0.071], [-0.20, 0.079, 0.086], [-0.06, 0.087, 0.096],
+    [0.008, 0.068, 0.084], [0.040, 0, 0]],
+  // 衣服沒紮進去：大腿最上面收窄，藏在下襬裡面
+  'pants-in': [[-LEG - 0.012, 0, 0], [-LEG - 0.012, 0.058, 0.064], [-0.60, 0.056, 0.061], [-0.45, 0.060, 0.065],
+    [-0.41, 0.063, 0.068], [-0.37, 0.066, 0.071], [-0.20, 0.079, 0.086], [-0.105, 0.083, 0.092], [-0.078, 0.074, 0.088],
+    [0.020, 0.058, 0.080], [0.056, 0, 0]],
   bare: [[-LEG, 0, 0], [-LEG, 0.036, 0.040], [-0.66, 0.040, 0.044], [-0.56, 0.050, 0.055], [-0.45, 0.046, 0.050],
     [-0.41, 0.049, 0.053], [-0.37, 0.052, 0.056], [-0.26, 0.060, 0.064], [-0.26, 0, 0]],
   shorts: [[-0.345, 0, 0], [-0.345, 0.081, 0.087], [-0.20, 0.083, 0.089], [-0.05, 0.089, 0.095],
     [0.020, 0.072, 0.082], [0.052, 0, 0]],
+  'shorts-in': [[-0.345, 0, 0], [-0.345, 0.081, 0.087], [-0.20, 0.083, 0.089], [-0.105, 0.083, 0.092], [-0.078, 0.074, 0.088],
+    [0.020, 0.058, 0.080], [0.052, 0, 0]],
 };
 const shoeShape = lathe(8, [
   [-0.5, 0, 0], [-0.5, 0.52, 0.53], [-0.26, 0.54, 0.54],
@@ -402,6 +410,30 @@ function strap(mesh, parent, from, to, width, depth, color) {
   return piece;
 }
 
+// 順著身體弧度鋪一條布：x0～x1 之間、從下襬到領口，比衣服高出 lift。平板放上去只有凸的地方會穿出來，看起來像破洞
+const PANEL_Y = [0, 0.04, 0.08, 0.14, 0.20, 0.27, 0.34, 0.39, 0.44, 0.475, 0.505];
+function panel(key, rows, x0, x1, lift) {
+  if (shapes.has(key)) return shapes.get(key);
+  const hem = rows[1][0], ys = [hem, ...PANEL_Y.filter((y) => y > hem + 0.01)], mid = [0.25, 0.5, 0.75].map((t) => x0 + (x1 - x0) * t);
+  const cols = [[x0, -0.004], [x0, lift], ...mid.map((x) => [x, lift]), [x1, lift], [x1, -0.004]]; // 兩側往下折進衣服裡，側面看不到縫
+  const pos = [], uv = [], index = [], n = cols.length;
+  ys.forEach((y, j) => cols.forEach(([x, up]) => {
+    pos.push(x, y, surface(rows, y, x) + up);
+    uv.push((x - x0) / (x1 - x0), j / (ys.length - 1));
+  }));
+  for (let j = 0; j < ys.length - 1; j++) for (let i = 0; i < n - 1; i++) {
+    const a = j * n + i, b = a + 1, c = a + n, d = c + 1;
+    index.push(a, b, d, a, d, c);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  shapes.set(key, geo);
+  return geo;
+}
+
 // 平貼在衣服上的印花（貼圖集裡的一塊）
 function decal(mesh, parent, print, x, y, z, w, h, turn = 0) {
   const patch = mesh(parent, 'plane', '#ffffff', x, y, z, w, h, 1);
@@ -411,14 +443,17 @@ function decal(mesh, parent, print, x, y, z, w, h, turn = 0) {
   return patch;
 }
 
+// 衣服有沒有紮進褲子裡
+const isTucked = (look) => look.tucked ?? (look.top === 'suit' || look.top === 'vest_uniform' || look.kind === 'guard' || look.top === 'polo');
+
 function addClothes(mesh, torso, look) {
   const { skin, top, topColor, accessories, kind, build } = look;
   const formal = top === 'suit';
   const uniform = top === 'vest_uniform';
   const open = top === 'cardigan' || top === 'vest';
   const collared = formal || uniform || top === 'shirt' || top === 'polo';
-  const tucked = look.tucked ?? (formal || uniform || kind === 'guard' || top === 'polo');
-  const rows = torsoRows(build, tucked ? 0.018 : -0.078);
+  const tucked = isTucked(look);
+  const rows = torsoRows(build, tucked ? 0.030 : -0.078);
   const z = (y, x = 0) => surface(rows, y, x);
   const lift = BUILDS[build][4];
   const tone = look.trim ?? topColor;
@@ -452,7 +487,7 @@ function addClothes(mesh, torso, look) {
       }
     } else {
       // 門襟和鈕扣
-      strap(mesh, torso, [0, 0.508, z(0.508) + 0.002], [0, top === 'polo' ? 0.385 : -0.06, z(top === 'polo' ? 0.385 : 0.02) + 0.003],
+      strap(mesh, torso, [0, 0.508, z(0.508) + 0.002], [0, top === 'polo' ? 0.385 : tucked ? 0.045 : -0.06, z(top === 'polo' ? 0.385 : tucked ? 0.045 : 0.02) + 0.003],
         0.024, 0.008, top === 'polo' ? seam : shade(tone, 1.1));
       for (const y of top === 'polo' ? [0.47, 0.42] : [0.44, 0.35, 0.26, 0.17, 0.08]) {
         mesh(torso, 'detail', top === 'polo' ? shirt : WHITE, 0, y, z(y) + 0.008, 0.012, 0.012, 0.008);
@@ -496,10 +531,9 @@ function addClothes(mesh, torso, look) {
   }
   if (open) {
     // 沒扣的外套：中間露出裡面那件
-    mesh(torso, 'rounded', inner, 0, 0.270, z(0.27) - 0.046, 0.118, 0.470, 0.100).userData.fabric = look.innerFabric && [look.innerFabric, 0.06];
-    for (const side of [-1, 1]) {
-      strap(mesh, torso, [side * 0.060, 0.505, z(0.505, 0.06) + 0.002], [side * 0.058, -0.06, z(0.0, 0.058) + 0.004], 0.018, 0.010, seam);
-    }
+    const id = `${build}-${tucked}`;
+    mesh(torso, panel(`inner-${id}`, rows, -0.056, 0.056, 0.005), inner, 0, 0, 0, 1, 1).userData.fabric = look.innerFabric && [look.innerFabric, 0.06];
+    for (const side of [-1, 1]) mesh(torso, panel(`edge-${id}-${side}`, rows, side * 0.060 - 0.009, side * 0.060 + 0.009, 0.009), seam, 0, 0, 0, 1, 1);
     if (top === 'cardigan') {
       for (const y of [0.12, 0.19, 0.26, 0.33]) mesh(torso, 'detail', '#d0b597', 0.058, y, z(y, 0.058) + 0.010, 0.013, 0.013, 0.007);
     } else {
@@ -661,10 +695,10 @@ function buildLeg(mesh, hips, side, look) {
   };
   if (look.pants === 'shorts') {
     tube('bare', skin);
-    tube('shorts', bottomColor, 'cloth');
+    tube(isTucked(look) ? 'shorts' : 'shorts-in', bottomColor, 'cloth');
     mesh(leg, 'tube', shade(bottomColor, 0.8), 0, -0.340, 0, 0.170, 0.014, 0.182);
   } else {
-    tube('pants', bottomColor, look.pants ?? 'slacks');
+    tube(isTucked(look) ? 'pants' : 'pants-in', bottomColor, look.pants ?? 'slacks');
   }
   const bare = shoes === 'slipper';
   const upper = bare ? skin : look.shoeColor ?? { sneaker: '#e6e4da', boot: '#d6b33c', flat: '#3b2f36' }[shoes] ?? '#3a3538';
