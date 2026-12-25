@@ -171,7 +171,7 @@ export class Pace {
     this.item ??= this.#next();
     const it = this.item;
     if (!it || this.now < it.at - (s.svc || it.tries || this.now < 25 ? 0 : 6) || this.resting || this.hold || (this.small && this.now < it.at + SMALL_WAIT)) return;
-    if (this.#soon() && this.now < it.at + 25 || s.react.greet?.on) return; // 客人在等你選第一句話：先不要插別的事進來
+    if (this.#soon() && this.now < it.at + 25 || this.#cops || s.react.greet?.on) return; // 客人在等你選第一句話：先不要插別的事進來
     if (it.type === 'boss') { this.item = null; this.plan.splice(this.plan.indexOf(it), 1); if (s.bossState === 'office' && !s.bossBusy) { this.bossGo = true; s.bossTimer = 0; this.#take(it.id, 2); } return; }
     if (it.type === 'absurd') { this.item = null; this.plan.splice(this.plan.indexOf(it), 1); this.#take(it.id, 3); s.absurd.cue(it.id); return; }
     if (s.errand || s.player.pos.z < 0.2) return; // 你在大廳忙：對手戲在窗口演，等你回櫃檯
@@ -180,6 +180,8 @@ export class Pace {
 
   // 警察已經在路上，或窗口這位多半會請警察來（關懷提問）：先不要開戲
   #soon() { const s = this.s; return s.police.calls.some((c) => c.at - s.minutes < 6) || this.#caring || !!s.react.rage?.list.some((r) => r.mode !== 'exit'); } // 有人正在悶著，隨時會拍桌：也先等一下
+  // 有人倒下、有人報案，警察在路上（一定會到，不會等太久）：到了再說。不然對手戲演到一半，警察只能站在門外等
+  get #cops() { return /called|coming/.test(this.s.react.mayhem?.weapons?.after?.cops.state ?? ''); }
   get #caring() { const v = this.s.svc; return !!v?.arrived && v.event.cat === '關懷提問與阻詐'; } // 窗口這位正在被騙
 
   // ---------- 這一班演什麼 ----------

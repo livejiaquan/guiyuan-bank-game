@@ -325,8 +325,9 @@ export class Rage {
       this.#loose(r); const x = this.list.some((o) => o !== r && o.mode === 'out' && o.side === 1) ? -1 : 1; r.side = x;
       c.goTo(way(s, c.pos, V(x * 2.1, -1.75)), () => c.face(Math.atan2(s.player.pos.x - c.pos.x, s.player.pos.z - c.pos.z)));
     }
-    if (c.path.length || (r.next -= dt) > 0) return;
-    if (r.outT > 45 + r.limit) return this.#exit(r, 'grudge');
+    if (c.path.length) return;
+    if (r.outT > 45 + r.limit) return this.#exit(r, 'grudge'); // 時間到就走，不等下一個動作（那樣會多拖 5～8 秒）
+    if ((r.next -= dt) > 0) return;
     r.next = rnd(5, 8); const n = r.did++;
     if (n % 4 === 0) { p.setAction('film'); this.#yell(r, 'film'); }
     else if (n === 1 && !s.bossAway) { p.setAction('angry_point'); this.#boss('客人告狀', '不好意思，我會好好講他……'); s.ledger.complaint('當場向襄理告狀，全程錄影', { who: this.#name(c), via: '當場' }); }

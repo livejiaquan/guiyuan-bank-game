@@ -64,7 +64,7 @@ export function collect(L, s, { bossLevel = 0, bossAway = false, weapons = null,
     perf: s.perf ?? 0, bossMood: s.boss ?? 50, bossTalks: n('boss_talk'), bossLevel, bossAway,
     police: cops.you + cops.care + cops.patrol + cops.other, cops, alarms: n('alarm_false'),
     arrests: n('police_arrest'), room: n('police_room') + n('police_catch') > 0, warned: n('police_warn') + n('police_id'),
-    hits: n('throw_hit'), hurt: n('hurt'), knocked: n('knockdown'), flattened: has(/^gate_flatten$/).filter((e) => e.min < OPEN).length, gateAuto, yours: L.complaints.length - gripeAuto, // yours：真的是客訴你的 raids: n('rage_3'),
+    hits: n('throw_hit'), hurt: n('hurt'), knocked: n('knockdown'), flattened: has(/^gate_flatten$/).filter((e) => e.min < OPEN).length, gateAuto, yours: L.complaints.length - gripeAuto, raids: n('rage_3'), // yours：真的是客訴你的
     odd: [...new Set(has(/^absurd_/).map((e) => /^absurd_([a-z]+)/.exec(e.kind)[1]))],
     filmed: n('filmed'), stamped: T.some((e) => e.kind === 'filmed' && /額頭/.test(e.text)), viral: n('viral'),
     fame: scenes.filter((e) => /viral/.test(e.outcome ?? '')).length,

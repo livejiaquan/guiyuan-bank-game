@@ -77,7 +77,9 @@ async function shift(page, pace, touch, checkWalk) {
         // 有話可以選（對手戲、打招呼、勸說）：看一下就挑一句，不要每次都等到時間到
         { const n = document.querySelectorAll('#sceneSay.open .say').length; if (n) { g.advance(pace); const k = 1 + Math.floor(Math.random() * n); if (document.querySelector('#sceneSay.open .say')) { if (touch) await __in.press(`#sceneSay .say:nth-child(${k})`); else await __in.key(String(k)); } g.advance(0.3); continue; } }
         // 外場任務只算玩家真的在處理的時間：珮珮姐把客人指來 3 號時要先辦完那一位（遊戲也是這樣排），那段不算走路
-        trip(s.errand && (!s.svc || P.pos.z < 0.7) ? 'errand' : P.pos.z < 0.7 ? 'back' : null, s.errand?.def.id);
+        // 被抓、坐警車、保釋的過場：人是被帶走的，不是在走回櫃檯
+        const ch = s.police.chase, held = s.bail || ch?.act || ch?.locked || ch?.jailed;
+        trip(held ? null : s.errand && (!s.svc || P.pos.z < 0.7) ? 'errand' : P.pos.z < 0.7 ? 'back' : null, s.errand?.def.id);
         const p2 = s.peipei; // 2 號叫了人，等到逾時都沒走到（人還在往 2 號走才算；叫到一半鐵門拉下、人被趕走這種是叫號被打斷，另外列在 cut2）
         if (p2.state === 'calling') { if (sim.last2 !== p2.cust) { sim.from2 = `${p2.cust.pos.x.toFixed(1)},${p2.cust.pos.z.toFixed(1)}`; sim.t2 = s.minutes; } sim.last2 = p2.cust; } else { if (sim.last2 && p2.state !== 'serve' && !sim.last2.w2at) { const c = sim.last2, walking = s.crowd.list.includes(c) && c.state === 'w2'; if (walking) sim.stuck2++; (walking ? sim.stuck2log : sim.cut2).push(`A${c.number} ${s.crowd.list.includes(c) ? '狀態 ' + c.state : '已經不在場'}，在 ${c.pos.x.toFixed(1)},${c.pos.z.toFixed(1)}，還有 ${c.path?.length ?? 0} 段路，從 ${sim.from2} 出發，叫號後 ${((s.minutes - sim.t2) * 8).toFixed(0)} 秒（逾時是 22 秒），這時 ${Math.floor(s.minutes / 60)}:${String(Math.floor(s.minutes % 60)).padStart(2, '0')} ${s.phase}，珮珮姐 ${p2.state}`); } sim.last2 = null; }
         const svc = s.svc, t = P.autoTarget;
