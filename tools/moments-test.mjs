@@ -107,7 +107,7 @@ const G = {
       let t0 = 0, first = 0, see = 0, early = 0, before = off(); await T.go(75, (t) => { if (!t0 && T.said.some((x) => /氣球/.test(x[1] ?? ''))) t0 = t; if (off() < 0.3) { if (!t0 && !M.eye) early++; first ||= t; see += 0.1; } });
       return { before: +before.toFixed(2), said: +t0.toFixed(1), first: +first.toFixed(1), see: +see.toFixed(1), yaw: +P.yaw.toFixed(2), pitch: +P.pitch.toFixed(2), early, eye: !!M.eye, talk: T.said.slice(-6).map((x) => x.join('：').slice(0, 40)), q: s.director.q.map((o) => o.text?.slice(0, 20)) };
     });
-    check('阿龍跟員警說「剛剛是氣球」：鏡頭帶過去看他約 2 秒，再轉回你原本看的地方', r.before > 0.5 && r.said > 0 && Math.abs(r.first - r.said) < 1.5 && r.see >= 1.8 && r.see <= 4 && !r.early && Math.abs(r.yaw + 1.2) < 0.05 && Math.abs(r.pitch + 0.3) < 0.05 && !r.eye, r);
+    check('阿龍跟員警說「剛剛是氣球」：鏡頭帶過去看他約 2 秒，再轉回你原本看的地方', r.before > 0.5 && r.said > 0 && Math.abs(r.first - r.said) < 1.5 && r.see >= 1.8 && r.see <= 4 && !r.early && Math.abs(Math.atan2(Math.sin(r.yaw + 1.2), Math.cos(r.yaw + 1.2))) < 0.05 /* 阿龍繞到你背後時會轉滿一圈才回來，方向一樣就算 */ && Math.abs(r.pitch + 0.3) < 0.05 && !r.eye, r);
     check('帶鏡頭：沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();
   },
   async stage() {
