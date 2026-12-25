@@ -85,6 +85,7 @@ export class Daily {
     const e = c?.event, s = this.s, R = this.r.rage; if (e?.kind !== 'normal' || !SNAP[by] || c.turned || c.wounded || e.protected || this.r.isFragileCust(c) || !R) return false;
     c.event = { ...e, kind: undefined, was: 'normal', emo: '一臉不耐煩', wait: undefined }; if (!R.can(c)) { c.event = e; return false; }
     if (s.svc?.customer === c) s.svc.event = c.event;
+    { const p = c.person, cross = (a) => (/^sit_/.test(a) ? 'sit_arms_crossed' : 'arms_crossed'), sweet = /nice_/; if (sweet.test(c.idleAction ?? '')) c.idleAction = cross(c.idleAction); if (sweet.test(p.action ?? '')) p.setAction(cross(p.action)); p.setExpression('angry'); } // 哼歌、整理袋子這些好人的小動作收掉
     this.r.traits.delete(c.person); const n = this.#who(c); s.ledger.log('nice_snap', `${n} 本來好好在等，${SNAP[by]}，翻臉了`, { who: n, by });
     this.victims++; if (by === 'throw' && Math.random() < 0.5) this.#hothead(c, 3.4, this.victims < 2); // 旁邊看不下去的人照樣會站起來，但他自己也在氣
     return true;

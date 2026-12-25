@@ -56,11 +56,12 @@ const G = {
       { const [s, c] = await one(N[2]); s.svc.patience = 0.5; await T.go(0.3); s.svc.stepIndex++; s.svc.patience = 0; await T.go(0.3); out.slow = !c.rage; }
       { const [s, c] = await one(N[3]), R = s.react.rage; R.selfR = {}; s.react.daily.snap(c, 'rude'); R.add(c, 2, { prov: true }); c.rage.cap = 'war'; c.rage.type = 'bomb'; await T.go(2); R.add(c, 1, { prov: true }); await T.go(14, () => c.rage?.mode === 'war'); out.war = c.rage?.mode; }
       { const s = await T.fresh(), e = s.deck.people.find((x) => x.kind === 'angel' && !x.protected), c = s.debugArch(null, { id: e.id }); await T.go(1); out.angel = !s.react.daily.snap(c, 'rude') && !s.react.rage.can(c); }
-      { const [s, c] = await one(N[4]), W = s.react.mayhem.weapons, P = c.person.group.position; W.debug('equip', 'pistol'); let up = false; await T.go(3, () => { T.look(P.x, P.y + 1.15, P.z); up ||= c.person.action === 'hands_up'; }); const during = !!c.rage; W.debug('equip', null); await T.go(10, () => !!c.rage); out.aim = { up, during, after: !!c.rage?.prov }; }
+      { const [s, c] = await one(N[4]), W = s.react.mayhem.weapons, P = c.person.group.position; W.debug('equip', 'pistol'); let up = false; await T.go(3, () => { T.look(P.x, P.y + 1.15, P.z); up ||= c.person.action === 'hands_up'; }); const during = !!c.rage; W.debug('equip', null); await T.go(10, () => !!c.rage); await T.go(3); out.aim = { up, during, after: !!c.rage?.prov, others: T.led(/^nice_snap/).length - 1 }; }
       { const [s, c] = await one(N[5]), D = s.react.daily; D.sprayed(c); const a = c.rage?.lvl; D.sprayed(c); const b = c.rage?.lvl; await T.go(4.3); const m = c.rage?.lvl; D.sprayed(c); out.spray = { a, b, m, c: c.rage?.lvl, mode: c.rage?.mode }; }
       return out; });
     check('廣播唸他、催了你還晾著他：正常的客人也會翻臉；你有在辦只是慢，他不會', r.mic && r.idle && r.self && r.slow, r);
     check('拿槍指著正常的客人：指著的時候他舉手不敢動，放下來才翻臉', r.aim.up && !r.aim.during && r.aim.after, r.aim);
+    check('你沒有指著的人，看到武器不會翻臉', r.aim.others === 0, r.aim);
     check('滅火器噴到：翻臉；一直噴每 4 秒才算一次，再算一次就往上一級', r.spray.a === 1 && r.spray.b === 1 && (r.spray.c > r.spray.m || r.spray.mode === 'out' || r.spray.mode === 'exit'), r.spray);
     check('你先惹他的，不受「自己衝進來一班最多一位」限制；天使怎麼罵都不會動手', r.war === 'war' && r.angel, r);
     r = await run(async () => { const s = await T.fresh(), c = s.debugArch(null, { id: 'A02' }); await T.go(4); const put = !!s.gift; s.hover = { id: 'orange' }; s.player.onAction('use'); const held = s.held?.kind; await T.go(0.5); s.hover = null; s.player.onAction('use'); await T.go(0.5); return { put, held, after: s.held?.kind ?? null, led: T.led(/^gift/) }; });
