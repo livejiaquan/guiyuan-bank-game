@@ -1,7 +1,7 @@
 // 評審的過關標準（全部用真的鍵盤滑鼠）：
 //   guns：連玩三班，每班四把武器都看得到。看得到＝把模型藏起來再畫一次，畫面真的少掉一塊；被沒收再還回來也要看得到。
 //   mash：對手戲的每一句、每一次選擇都亂按 R 和 1～5，戲不會斷：最後一定演到劇本自己的收場，中途不會拔出武器、不會打開抽屜。
-//   node tools/judge-test.mjs [網址]  --only=guns,mash  --scenes=know_who_i_am,pay_4 或 --part=1/4（47 段分四份）或不給（抽 8 段）  --seed=1  --shot=資料夾  --json=檔案
+//   node tools/judge-test.mjs [網址]  --only=guns,mash  --scenes=know_who_i_am,pay_4 或 --part=1/4（47 段分四份）或不給（抽 8 段）  --gun=pistol|none  --seed=1  --shot=資料夾  --json=檔案
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -53,9 +53,10 @@ async function guns(browser) {
 async function mash(browser, ids) {
   const G = await openGame(browser, { base, seed: SEED, scenes: [] }), { page, I } = G; await page.evaluate(TOOLS);
   for (const [i, id] of ids.entries()) {
-    const ends = new Set(Object.values(defs[id].nodes).map((n) => n.end?.outcome).filter(Boolean)), gun = i % 2 ? 'pistol' : null; // 一半是槍拿在手上進戲，一半是收在腰間
+    const ends = new Set(Object.values(defs[id].nodes).map((n) => n.end?.outcome).filter(Boolean)), gun = opt.gun ? (opt.gun === 'none' ? null : 'pistol') : i % 2 ? 'pistol' : null; // 一半是槍拿在手上進戲，一半是收在腰間；--gun=pistol 或 none 全部一樣
     const on = await page.evaluate(async ([id, gun]) => {
-      await K.fresh(); const s = K.s; K.empty(); // fresh 會換一個新的 shift，要重開之後才拿 for (const c of [...s.crowd.list]) if (/leaving|visitor/.test(c.state)) s.crowd.remove(c); s.minutes = Math.min(s.minutes, 860); s.nextArrival = 99; K.P.pos.set(0, 0, 1.05); K.P.yaw = 0; K.P.pitch = -0.05;
+      await K.fresh(); const s = K.s; K.empty(); // fresh 會換一個新的 shift，要重開之後才拿
+      for (const c of [...s.crowd.list]) if (/leaving|visitor/.test(c.state)) s.crowd.remove(c); s.minutes = Math.min(s.minutes, 860); s.nextArrival = 99; K.P.pos.set(0, 0, 1.05); K.P.yaw = 0; K.P.pitch = -0.05;
       K.W.debug('equip', 'pistol'); await K.run(1); if (!gun) { K.W.debug('equip', null); await K.run(0.6); }
       if (!s.voice.__fast) { const p = s.voice.play; s.voice.play = function (o) { const t = p.call(this, o); return o.key?.startsWith('sc_') ? Math.min(t, 0.5) : t; }; s.voice.__fast = true; } // 台詞只算半秒，句子照樣一句一句來
       let out = null; window.__P = null; const go = () => s.playScene(id, { place: true }).then((r) => { if (r === 'busy') { K.run(2).then(go); } else out = r; }); go(); for (let k = 0; k < 80 && !s.sceneplay && !out; k++) { await K.run(0.2); await K.wait(10); }
