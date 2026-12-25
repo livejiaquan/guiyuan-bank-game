@@ -127,7 +127,7 @@
         {"id": "you_3", "who": "you", "text": "……跟同一個女生嗎？", "how": "很怕聽到答案", "mood": "scared", "vol": "low"},
         {"id": "you_4", "who": "npc", "text": "問題，就在這裡。", "how": "訂單本翻回前一頁，上面寫著菊花", "mood": "neutral", "vol": "normal"}
       ],
-      "end": {"outcome": "left_happy", "log": "本行打烊前受理顧客抱怨四件，均由最後一位來賓開立花材處理。玫瑰一束，退貨三次，原因不便說明。"}
+      "end": {"outcome": "left_happy", "paper": "both", "log": "本行打烊前受理顧客抱怨四件，均由最後一位來賓開立花材處理。玫瑰一束，退貨三次，原因不便說明。"}
     },
     "night": {
       "lines": [
@@ -136,7 +136,7 @@
         {"id": "night_3", "who": "peipei", "text": "歡迎光臨。", "how": "對著警衛講，面無表情", "mood": "neutral", "vol": "normal"},
         {"id": "night_4", "who": "guard", "text": "……你不要突然這樣。很可怕。", "how": "往後退一步，耳朵紅了", "mood": "scared", "vol": "low"}
       ],
-      "end": {"outcome": "left_happy", "log": "打烊後延長服務二十分鐘。警衛獲向日葵一枝，並獲二號櫃檯補發「歡迎光臨」一句。"}
+      "end": {"outcome": "left_happy", "paper": "both", "log": "打烊後延長服務二十分鐘。警衛獲向日葵一枝，並獲二號櫃檯補發「歡迎光臨」一句。"}
     },
     "gift": {
       "lines": [
@@ -146,7 +146,7 @@
         {"id": "gift_4", "who": "npc", "text": "三十。我們做生意的，不能送。", "how": "手伸出來，笑得很開", "mood": "cheerful", "vol": "normal"},
         {"id": "gift_5", "who": "you", "text": "……要開發票嗎？", "how": "掏零錢的手比腦袋快", "mood": "neutral", "vol": "normal"}
       ],
-      "end": {"outcome": "left_happy", "log": "受理存款三千二百元。承辦行員於打烊前自費購入花卉一枝，計新臺幣三十元整。"}
+      "end": {"outcome": "left_happy", "paper": "with", "log": "受理存款三千二百元。承辦行員於打烊前自費購入花卉一枝，計新臺幣三十元整。"}
     }
   },
   "hit": {
@@ -154,7 +154,7 @@
       {"id": "hit_1", "who": "npc", "text": "你今天，真的很不好喔。", "how": "撿起來，放好，沒有生氣", "mood": "neutral", "vol": "normal"},
       {"id": "hit_2", "who": "npc", "text": "花我放這裡。你明天，再丟。", "how": "花放在檯面上，自己先走了", "mood": "neutral", "vol": "low", "fx": "give:flower"}
     ],
-    "end": {"outcome": "left_hit", "log": "物品擊中最後一位來賓。來賓判斷承辦行員狀況欠佳，留置花卉一枝，供明日丟擲。"}
+    "end": {"outcome": "left_hit", "paper": "kind_to_me", "log": "物品擊中最後一位來賓。來賓判斷承辦行員狀況欠佳，留置花卉一枝，供明日丟擲。"}
   },
   "leave": {
     "lines": [
@@ -162,6 +162,6 @@
       {"id": "leave_2", "who": "guard", "text": "太太，她只是去上廁所。", "how": "小聲更正", "mood": "neutral", "vol": "normal"},
       {"id": "leave_3", "who": "npc", "text": "……那我等她。跟她說，不急。", "how": "自己拉椅子坐下，開始修花", "mood": "neutral", "vol": "normal"}
     ],
-    "end": {"outcome": "wait_happy", "log": "承辦行員離席。最後一位來賓為其鼓掌。警衛更正事由後，來賓表示可以等。"}
+    "end": {"outcome": "wait_happy", "paper": "none", "log": "承辦行員離席。最後一位來賓為其鼓掌。警衛更正事由後，來賓表示可以等。"}
   }
 }

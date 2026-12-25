@@ -113,7 +113,7 @@ export function mergeDeeds(timeline) {
 // 日報三段：幫到誰、誰對你好、幹的好事。同一件事只出現在一段裡。
 export function sections(f, n = 6) {
   const all = mergeDeeds(pairReactions(f.timeline)), late = (t) => (t.who && f.gone.includes(t.who) && !/服務提前終止/.test(t.text) ? '（後來服務提前終止）' : '');
-  const nice = all.map((t) => ({ t, w: niceWeight(t) })).filter((x) => x.w).sort((a, b) => (!!helpTag(a.t) - !!helpTag(b.t)) || b.w - a.w || a.t.min - b.t.min).slice(0, 2).map((x) => x.t);
+  const nice = all.map((t) => ({ t, w: niceWeight(t) })).filter((x) => x.w).sort((a, b) => (!!helpTag(a.t) - !!helpTag(b.t)) || b.w - a.w || a.t.min - b.t.min).filter((x, i) => i < 2 || x.w >= 7).map((x) => x.t); // 小事最多兩件；劇情、送東西、幫你擋的全部列
   const say = (t) => (t.help ? t.help : t.kind === 'scene' && t.who && !t.text.includes(t.who) ? `${t.who}：${t.text}` : t.text) + late(t); // 對手戲的紀錄是公文腔，前面補上是誰
   const help = all.filter((t) => helpTag(t) && !nice.includes(t)).map((t) => ({ ...t, tag: helpTag(t), text: say(t) }));
   const left = all.filter((t) => !nice.includes(t) && !helpTag(t));
@@ -123,7 +123,7 @@ export function sections(f, n = 6) {
     .sort((a, b) => b.w - a.w || a.i - b.i).slice(0, n).sort((a, b) => a.i - b.i).map((x) => x.t);
   return { help, nice: nice.map((t) => ({ ...t, text: say(t) })), top, rest: left.filter((t) => !top.includes(t)) };
 }
-// 「今天對你好的人」一定有字：沒有特別的，就寫最後一位辦完跟你揮手的客人（每位辦完都會揮手）
+// 「今天對你好的人」一定有字：沒有特別的，就寫最後一位辦完跟你揮手的客人（沒被你丟過、唸過的，辦完都會揮手）
 export function niceLine(f, nice) {
   if (nice.length) return nice.map((t) => t.text);
   if (f.lastWho && !f.gone.includes(f.lastWho)) return [`${f.lastWho}，辦完跟你揮了一下手。`];

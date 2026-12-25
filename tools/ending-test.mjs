@@ -2,28 +2,35 @@
 // node tools/ending-test.mjs [隨機班數，預設 20000]　SHOW=1 印出每一班的內文
 import fs from 'node:fs';
 import { Ledger } from '../src/game/ledger.js';
-import { ENDINGS, collect, judge, tell, grade, rescues, havoc, RESCUE, HAVOC } from '../src/game/endings.js';
+import { ENDINGS, collect, judge, tell, grade, rescues, havoc, RESCUE, HAVOC, paperOf, PAPER } from '../src/game/endings.js';
 import { ENDING_IDS } from '../src/game/ending-ids.js';
 import { sections, niceLine, servedLine, memoText, factRows, isOops, recall, openingMsgs, rocDate } from '../src/ui/report-text.js';
 
 let bad = 0; const fail = (name, why, x = '') => { bad++; if (bad <= 25) console.log(`✗ ${name}：${why}　${x}`); };
 
+// 全部對手戲的收場，照劇本檔（跟 scene-play/play.js 記進事件簿的一樣）
+const dir = 'src/data/scenes/', ENDS = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).flatMap((f) => {
+  const d = JSON.parse(fs.readFileSync(dir + f, 'utf8')), who = d.cast.npc?.name ?? { boss: '林襄理', peipei: '珮珮姐' }[d.with];
+  return [...Object.entries(d.nodes), ['hit', d.hit], ['leave', d.leave]].filter(([, n]) => n?.end?.log).map(([at, n]) => ({ at, nice: d.kind === 'nice', text: n.end.log, who, scene: d.id, outcome: n.end.outcome, paper: n.end.paper }));
+});
 // 一班發生的事 → 事件簿。字串照抄遊戲裡真的會記的那一句
 function play(o = {}) {
   let min = 14 * 60, n = 101; const L = new Ledger(() => min), step = () => { min = Math.min(o.min ?? 929, min + 2); };
   const s = { served: 0, scamsStopped: 0, perf: o.perf ?? 0, boss: o.bossMood ?? 50, cashDiff: 0, cashNote: '一次就平', auditNotes: [], chill: !!o.chill };
   const W = { ended: 0, kept: 0, hid: 0, shots: 0, visits: 0, left: 0 }, who = () => `A${n++}`;
+  const put = (x) => L.log('scene', x.text, { who: x.who, scene: x.scene, outcome: x.outcome, paper: x.paper });
+  const scene = (id, re) => { const x = ENDS.find((e) => e.scene === id && (re.test(e.text) || re.test(e.outcome))); if (!x) throw new Error(`劇本 ${id} 找不到 ${re}`); put(x); };
   const does = {
     serve: () => { s.served++; const w = who(); L.log('served', `${w} 開戶／帳戶辦完`, { who: w }); },
     scam: () => { s.served++; s.scamsStopped++; const w = who(); L.log('served', `${w} 提款辦完`, { who: w }); L.log('scam_stopped', `${w} 那筆 300,000沒有匯出去`, { who: w }); },
     cop_scam: () => { s.served++; s.scamsStopped++; const w = who(); L.log('scam_stopped', `${w} 那筆 300,000沒有匯出去（員警到場，陪他打電話回家確認）`, { who: w }); },
     cop_late: () => L.log('police_visit', '員警到場時客人已經離開'),
-    widow: () => L.log('scene', '來賓未辦理任何變更。離去前向承辦行員致謝，事由為「聽這個」。', { who: '來問扣款的太太', scene: 'widow_phone', outcome: 'left_soft' }),
-    nurse: () => L.log('scene', '來賓為承辦行員按壓穴道三十秒後離去，原欲辦理事項雙方均已忘記。', { who: '下大夜的護理師', scene: 'nurse_sleep', outcome: 'left_soft' }),
-    grandma: () => L.log('scene', '來賓於窗口停留十一分鐘，辦理事項：無。橘子半顆，已簽收。', { who: '常來的阿嬤', scene: 'regular_grandma', outcome: 'left_soft' }),
-    mule: () => L.log('scene', '來賓未領款離去，帶走一張寫有 165 之便條。已依規定通報。', { who: '超不會演的車手', scene: 'mule_1', outcome: 'left_thinking' }),
-    bully: () => L.log('scene', '承辦行員奉指示徒手處理寵物排遺一份。來賓給予服務評價三隻腳，滿分四隻。', { who: '貴婦', scene: 'vip_dog', outcome: 'win_poop' }),
-    fame: () => L.log('scene', '剪輯影片獲十萬次觀看。總行來電指示行員檢討，並詢問可否由來賓代言。', { who: '網紅', scene: 'wanghong', outcome: 'win_viral' }),
+    widow: () => scene('widow_phone', /聽這個/),
+    nurse: () => scene('nurse_sleep', /穴道/),
+    grandma: () => scene('regular_grandma', /橘子半顆/),
+    mule: () => scene('mule_1', /165 之便條/),
+    bully: () => scene('vip_dog', /排遺/),
+    fame: () => scene('wanghong', /win_viral/),
     gift: () => L.log('gift', '補摺機那位阿嬤拿了一袋自己種的橘子來放在櫃檯', { who: '阿嬤' }),
     cover: () => L.log('peipei_cover', '襄理巡櫃時你不在，珮珮姐幫你擋掉了'),
     errand: () => L.log('errand', '出去把卡紙的取號機拍好了'),
@@ -56,6 +63,7 @@ function play(o = {}) {
     found: () => { s.cashDiff = 1; s.cashNote = '在垃圾桶裡找到了'; L.log('cash_found', '差的 1 元在垃圾桶裡'); },
   };
   for (const [k, c] of Object.entries(o.do ?? {})) for (let i = 0; i < c; i++) { step(); does[k](); }
+  for (const x of o.scenes ?? []) { step(); put(x); }
   const f = collect(L, s, { bossLevel: Math.min(4, o.do?.boss ?? 0), bossAway: !!o.chill, minutes: o.min ?? 930, weapons: W.shots || W.ended ? W : null });
   if (o.forced && f.cashDiff === 0) f.cashDiff = null; // 半路收班：還沒軋帳
   const key = judge(f, o.forced); return { f, key, story: tell(key, f, key === o.forced), forced: o.forced };
@@ -85,7 +93,7 @@ function audit(name, { f, key, story, forced }) {
   // 考績
   const G = grade(key, f); must(key === 'legend', G === '甲', '考績甲等的章不是甲'); must(G === '甲', key === 'legend' || key === 'guardian', `章蓋甲，結局是${ENDINGS[key].title}`); must(f.ended || f.arrests, /[丙丁]/.test(G), '出人命還有乙');
   // 日報：好事都在上面、不折起來、不是紅字；同一件事只出現一次
-  const good = f.timeline.filter((t) => ['scam_stopped', 'errand', 'mic_kind', 'calm_down'].includes(t.kind) || (t.kind === 'scene' && /soft|thinking/.test(t.outcome)));
+  const good = f.timeline.filter((t) => ['scam_stopped', 'errand', 'mic_kind', 'calm_down'].includes(t.kind) || (t.kind === 'scene' && paperOf(t) !== 'none'));
   const up = [...help, ...nice]; for (const t of good) if (!up.some((x) => x.text.includes(t.help ?? t.text.replace(/（×\d+）$/, '')))) fail(name, '好事沒有出現在日報上面', t.text);
   if ([...help, ...nice].some(isOops)) fail(name, '好事是紅字');
   if (rest.some((t) => good.includes(t))) fail(name, '好事折在其他紀錄裡');
@@ -152,6 +160,15 @@ const CASES = [
   ['鐵捲門壓到人', D({ serve: 12, gate: 1 }, { perf: 3 }), 'normal'],
   ['貴婦的狗、請警衛倒水、珮珮姐擋掉', D({ serve: 9, bully: 1, water: 1, cover: 1, errand: 2 }), 'normal'],
 ];
+// 每一種好收場單獨演一次：日報一定列得出來，而且放對格。之後加劇本忘了寫 paper，這裡會擋
+for (const x of ENDS) {
+  const at = `${x.scene}.${x.at}`, p = paperOf(x); if (!PAPER.includes(p)) { fail(at, `paper「${p}」不認得`); continue; }
+  if (x.nice && !x.paper) fail(at, '正向劇情的收場要寫 paper');
+  if (x.nice && p === 'none' && /_(soft|happy|served|done|thinking|plan|quiet|caught)$/.test(x.outcome) && !['hit', 'leave'].includes(x.at)) fail(at, `收場是 ${x.outcome}，日報卻列不出來`, x.text);
+  const r = play({ do: { serve: 1 }, scenes: [x] }), { help, nice } = sections(r.f), inHelp = help.some((t) => t.text.includes(x.text)), inNice = nice.some((t) => t.text.includes(x.text)); audit(at, r);
+  if (inHelp !== ['caught', 'with', 'helped', 'done'].includes(p) || inNice !== ['kind_to_me', 'both'].includes(p)) fail(at, `paper 是 ${p}，日報放錯格`, x.text);
+}
+console.log(`對手戲收場 ${ENDS.length} 種（正向 ${ENDS.filter((x) => x.nice).length} 種）：日報列得出來 ${ENDS.filter((x) => paperOf(x) !== 'none').length} 種`);
 const tally = (list) => ENDING_IDS.map((k) => { const n = list.filter((x) => x === k).length; return `${ENDINGS[k].title} ${n}（${(n / list.length * 100).toFixed(1)}%）`; }).join('　');
 const got = [];
 for (const [name, o, want] of CASES) {
@@ -173,7 +190,7 @@ for (let i = 0; i < N; i++) {
   if (x.lost) x.found = 0; const j = chill ? 0 : wild ? p(0.45) + p(0.15) : mid ? p(0.05) : 0; if (chill) x.room = wild ? p(0.4) : 0; else x.arrest = j;
   x.boss = chill ? 0 : Math.min(4, x.complain + (wild ? 1 : 0));
   const forced = j >= 2 ? 'arrested' : R() < 0.03 ? 'quit' : x.boss >= 4 && R() < 0.7 ? 'fired' : undefined;
-  const q = play({ do: x, chill, forced, perf: r(0, 3), bossMood: r(15, 70), min: forced ? r(850, 935) : 930 }); runs[how].push(q.key); audit(`隨機 ${i}（${how}）`, q);
+  const q = play({ do: x, scenes: Array.from({ length: r(0, 3) }, () => ENDS[r(0, ENDS.length - 1)]), chill, forced, perf: r(0, 3), bossMood: r(15, 70), min: forced ? r(850, 935) : 930 }); runs[how].push(q.key); audit(`隨機 ${i}（${how}）`, q);
 }
 for (const [k, l] of Object.entries(runs)) console.log(`隨機 ${l.length} 班（${k}）：${tally(l)}`);
 const all = Object.values(runs).flat(); for (const k of ENDING_IDS) if (!all.includes(k)) fail('隨機比例', `拿不到「${ENDINGS[k].title}」`);

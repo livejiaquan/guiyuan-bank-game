@@ -86,7 +86,7 @@
         {"id": "found_3", "who": "you", "text": "……你有跟他講嗎？", "how": "很輕", "mood": "neutral", "vol": "low"},
         {"id": "found_4", "who": "peipei", "text": "沒有啊。講了，他就要寫報告了。", "how": "站起來洗筷子，水聲蓋掉後半句", "mood": "neutral", "vol": "low", "cam": "hold"}
       ],
-      "end": {"outcome": "stay_lunch", "log": "午休期間，資深行員憶及多年前之一元短少案，該案迄今未結。", "set": ["peipei_coin"]}
+      "end": {"outcome": "stay_lunch", "paper": "none", "log": "午休期間，資深行員憶及多年前之一元短少案，該案迄今未結。", "set": ["peipei_coin"]}
     },
     "song": {
       "lines": [
@@ -95,7 +95,7 @@
         {"id": "song_3", "who": "you", "text": "……你早就知道了。", "how": "慢慢瞪大眼睛", "mood": "cheerful", "vol": "low"},
         {"id": "song_4", "who": "peipei", "text": "吃飯啦。一點了，你的號碼在跳。", "how": "敲你的便當蓋，恢復懶洋洋的樣子", "mood": "complain", "vol": "low"}
       ],
-      "end": {"outcome": "stay_lunch", "log": "資深行員就金庫異聲一事，坦承多年來均以「打呼」對外說明。", "set": ["peipei_coin"]}
+      "end": {"outcome": "stay_lunch", "paper": "none", "log": "資深行員就金庫異聲一事，坦承多年來均以「打呼」對外說明。", "set": ["peipei_coin"]}
     },
     "listen": {
       "lines": [
@@ -103,7 +103,7 @@
         {"id": "listen_2", "who": "peipei", "text": "聽完，再決定那封信要不要封口。", "how": "站起來，丟垃圾，門開了一半", "mood": "neutral", "vol": "low", "cam": "close"},
         {"id": "listen_3", "who": "peipei", "text": "膠水在我抽屜。第二格，蛋捲下面。", "how": "沒回頭，說完就出去了", "mood": "smug", "vol": "low", "cam": "hold"}
       ],
-      "end": {"outcome": "stay_lunch", "log": "資深行員告知膠水存放位置。承辦行員未前往取用。"}
+      "end": {"outcome": "stay_lunch", "paper": "none", "log": "資深行員告知膠水存放位置。承辦行員未前往取用。"}
     },
     "listen2": {
       "lines": [
@@ -112,7 +112,7 @@
         {"id": "listen2_3", "who": "you", "text": "別人家的鐵門，不一樣嗎？", "how": "認真問", "mood": "neutral", "vol": "low"},
         {"id": "listen2_4", "who": "peipei", "text": "別人家的，有上油。", "how": "停一拍，拎著垃圾走出去", "mood": "smug", "vol": "low", "cam": "hold"}
       ],
-      "end": {"outcome": "stay_lunch", "log": "本行鐵門多年未上油。資深行員建議維持現狀。"}
+      "end": {"outcome": "stay_lunch", "paper": "none", "log": "本行鐵門多年未上油。資深行員建議維持現狀。"}
     },
     "mum": {
       "lines": [
@@ -120,7 +120,7 @@
         {"id": "mum_2", "who": "peipei", "text": "我那封，在第二格，蛋捲下面。你要抄，可以抄。", "how": "扒一口飯，含糊地說", "mood": "neutral", "vol": "low"},
         {"id": "mum_3", "who": "peipei", "text": "前八版，不要抄。寫得很難看。", "how": "補一句，兩個人安靜地把飯吃完", "mood": "smug", "vol": "low", "cam": "close"}
       ],
-      "end": {"outcome": "stay_lunch", "log": "午休期間，承辦行員獲贈滷蛋一顆。"}
+      "end": {"outcome": "stay_lunch", "paper": "kind_to_me", "log": "午休期間，承辦行員獲贈滷蛋一顆。"}
     }
   },
   "hit": {
@@ -128,13 +128,13 @@
         {"id": "hit_1", "who": "peipei", "text": "欸！三色豆是無辜的！", "how": "從頭髮上撿下一顆玉米，看了看，吃掉", "mood": "complain", "vol": "normal", "cam": "push"},
         {"id": "hit_2", "who": "peipei", "text": "……丟得出來就好。悶著，比較傷。", "how": "抽面紙擦桌子，沒有生氣", "mood": "neutral", "vol": "low"}
       ],
-      "end": {"outcome": "stay_hit", "log": "休息室發生三色豆飛散事件，資深行員未予追究。"}
+      "end": {"outcome": "stay_hit", "paper": "none", "log": "休息室發生三色豆飛散事件，資深行員未予追究。"}
     },
   "leave": {
       "lines": [
         {"id": "leave_1", "who": "peipei", "text": "便當我幫你蓋起來喔。", "how": "對著門說，聲音不大", "mood": "neutral", "vol": "low", "cam": "wide"},
         {"id": "leave_2", "who": "peipei", "text": "……信，我也幫你收回去。", "how": "把抽屜推好，喀，很輕", "mood": "smug", "vol": "low", "cam": "hold"}
       ],
-      "end": {"outcome": "stay_ignored", "log": "承辦行員提前結束午休。抽屜經資深行員代為關妥。"}
+      "end": {"outcome": "stay_ignored", "paper": "none", "log": "承辦行員提前結束午休。抽屜經資深行員代為關妥。"}
     }
 }

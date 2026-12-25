@@ -248,7 +248,7 @@ export class ScenePlay {
 
   #finish(end = {}) {
     const s = this.s, c = this.c, svc = s.svc, out = end.outcome ?? 'done';
-    if (end.log) s.ledger.log('scene', end.log, { who: this.name, scene: this.def.id, outcome: out });
+    if (end.log) s.ledger.log('scene', end.log, { who: this.name, scene: this.def.id, outcome: out, paper: end.paper }); // paper：日報放哪一格（game/endings.js）
     const book = s.scenes ??= { done: {}, flags: new Set(), later: [] }; // 節奏總管看這裡：演過什麼、之後要接哪一段
     book.done[this.def.id] = out; for (const f of [...this.flags, ...end.set ?? []]) book.flags.add(f);
     if (end.later) book.later.push({ ...end.later, at: this.t, from: this.def.id, person: c });

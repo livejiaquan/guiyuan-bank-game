@@ -93,7 +93,7 @@
         {"id": "rice_3", "who": "npc", "text": "那備註，寫「飯我煮」。", "how": "把紙條翻過來，自己寫，字很大", "mood": "neutral", "vol": "low"},
         {"id": "rice_4", "who": "you", "text": "三個字。這次，您讓她。", "how": "打進去，按下送出", "mood": "cheerful", "vol": "low"}
       ],
-      "end": {"outcome": "left_soft", "log": "受理轉帳一筆，新臺幣壹元整。備註：飯我煮。"}
+      "end": {"outcome": "left_soft", "paper": "with", "log": "受理轉帳一筆，新臺幣壹元整。備註：飯我煮。"}
     },
     "phone": {
       "lines": [
@@ -102,7 +102,7 @@
         {"id": "phone_3", "who": "you", "text": "那要講很久喔。", "how": "嘴角動一下", "mood": "neutral", "vol": "low"},
         {"id": "phone_4", "who": "npc", "text": "沒關係。電話費，比手續費便宜。", "how": "笑了一下，走到門口，停在玻璃前面，拿出手機", "mood": "cheerful", "vol": "low", "cam": "close"}
       ],
-      "end": {"outcome": "left_soft", "log": "來賓未辦理轉帳，於本行門口使用電話，至鐵門關閉時仍在通話中。"}
+      "end": {"outcome": "left_soft", "paper": "with", "log": "來賓未辦理轉帳，於本行門口使用電話，至鐵門關閉時仍在通話中。"}
     },
     "mum": {
       "lines": [
@@ -111,7 +111,7 @@
         {"id": "mum_3", "who": "npc", "text": "存摺快用完了。舊的，不要剪太大一刀。", "how": "把本子放在你手上，很放心", "mood": "cheerful", "vol": "low", "cam": "close"},
         {"id": "mum_4", "who": "you", "text": "好。我剪角角就好。", "how": "拿剪刀，剪得很小很小", "mood": "polite", "vol": "low"}
       ],
-      "end": {"outcome": "left_soft", "log": "受理更換存摺一本。舊存摺截角作廢，截角尺寸偏小。"}
+      "end": {"outcome": "left_soft", "paper": "with", "log": "受理更換存摺一本。舊存摺截角作廢，截角尺寸偏小。"}
     }
   },
   "hit": {
@@ -119,13 +119,13 @@
         {"id": "hit_1", "who": "npc", "text": "……沒關係。今天，什麼都沒關係。", "how": "摸一下頭，還是把存摺拿穩", "mood": "neutral", "vol": "low", "cam": "hold"},
         {"id": "hit_2", "who": "npc", "text": "你也早點回家吃飯。", "how": "走之前說，語氣跟平常一樣", "mood": "cheerful", "vol": "low"}
       ],
-      "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，表示今日什麼都沒關係。"}
+      "end": {"outcome": "left_hit", "paper": "none", "log": "來賓遭物品擊中，表示今日什麼都沒關係。"}
     },
   "leave": {
       "lines": [
         {"id": "leave_1", "who": "npc", "text": "我等你。我今天，不趕。", "how": "坐下來，把存摺打開，再看一次", "mood": "neutral", "vol": "low", "cam": "wide"},
         {"id": "leave_2", "who": "npc", "text": "……有。我帶菜。", "how": "唸給自己聽，一個字一個字", "mood": "cheerful", "vol": "low", "cam": "hold"}
       ],
-      "end": {"outcome": "wait_soft", "log": "承辦行員暫離，來賓於窗口前反覆閱讀存摺同一行。"}
+      "end": {"outcome": "wait_soft", "paper": "with", "log": "承辦行員暫離，來賓於窗口前反覆閱讀存摺同一行。"}
     }
 }

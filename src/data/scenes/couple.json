@@ -128,7 +128,7 @@
         {"id": "pud_3", "who": "crowd", "text": "……那我們，養一隻貓好不好？", "how": "小小聲地問", "mood": "cheerful", "vol": "low"},
         {"id": "pud_4", "who": "peipei", "text": "夠了。我要去看牙醫。", "how": "站起來，真的拿了包包", "mood": "complain", "vol": "normal"}
       ],
-      "end": {"outcome": "stay_happy", "log": "來賓開戶申請，戶名欄曾填寫「布丁」，經勸導後更正。雙方同意賠償布丁一年份。"}
+      "end": {"outcome": "stay_happy", "paper": "with", "log": "來賓開戶申請，戶名欄曾填寫「布丁」，經勸導後更正。雙方同意賠償布丁一年份。"}
     },
     "two": {
       "lines": [
@@ -138,7 +138,7 @@
         {"id": "two_4", "who": "npc", "text": "那我匯回去！", "how": "已經開始了，兩個人都在按手機", "mood": "cheerful", "vol": "loud"},
         {"id": "two_5", "who": "peipei", "text": "……手續費，會先把他們拆散。", "how": "從隔壁幽幽地飄過來", "mood": "complain", "vol": "low"}
       ],
-      "end": {"outcome": "stay_happy", "log": "受理新婚夫妻各開立帳戶一戶。雙方於櫃檯前相互匯款十一次，附言均為愛心。"}
+      "end": {"outcome": "stay_happy", "paper": "with", "log": "受理新婚夫妻各開立帳戶一戶。雙方於櫃檯前相互匯款十一次，附言均為愛心。"}
     },
     "hers": {
       "lines": [
@@ -147,7 +147,7 @@
         {"id": "hers_3", "who": "crowd", "text": "……也是你的。", "how": "這次沒有慢半拍", "mood": "cheerful", "vol": "normal"},
         {"id": "hers_4", "who": "guard", "text": "先生，你學得很快。", "how": "剛巡完外面回來，用力點頭", "mood": "neutral", "vol": "normal"}
       ],
-      "end": {"outcome": "stay_happy", "log": "受理開戶一戶，戶名為配偶之一方。另一方表示無異議，並獲警衛口頭嘉獎。"}
+      "end": {"outcome": "stay_happy", "paper": "with", "log": "受理開戶一戶，戶名為配偶之一方。另一方表示無異議，並獲警衛口頭嘉獎。"}
     }
   },
   "hit": {
@@ -155,7 +155,7 @@
       {"id": "hit_1", "who": "crowd", "text": "小姐，你是不是太累了？", "how": "用背擋住太太，包包掉了", "mood": "scared", "vol": "normal"},
       {"id": "hit_2", "who": "npc", "text": "她是不是，單身很久了？", "how": "小聲問先生，全大廳都聽到", "mood": "neutral", "vol": "normal"}
     ],
-    "end": {"outcome": "stay_hit", "log": "物品飛出。來賓未提出申訴，惟對承辦行員之感情狀況表示關切。"}
+    "end": {"outcome": "stay_hit", "paper": "none", "log": "物品飛出。來賓未提出申訴，惟對承辦行員之感情狀況表示關切。"}
   },
   "leave": {
     "lines": [
@@ -163,6 +163,6 @@
       {"id": "leave_2", "who": "crowd", "text": "沒關係，有你就好。", "how": "也不太在意", "mood": "cheerful", "vol": "normal"},
       {"id": "leave_3", "who": "peipei", "text": "你回來！不要留我一個人！", "how": "珮珮姐第一次，主動叫你回來", "mood": "complain", "vol": "normal"}
     ],
-    "end": {"outcome": "wait_happy", "log": "承辦行員離席。來賓未察覺。二號櫃檯緊急呼叫支援。"}
+    "end": {"outcome": "wait_happy", "paper": "with", "log": "承辦行員離席。來賓未察覺。二號櫃檯緊急呼叫支援。"}
   }
 }

@@ -103,7 +103,7 @@
         {"id": "pay_3", "who": "you", "text": "……他以後，會來我們這裡上班。", "how": "對著爸爸講，有點害怕", "mood": "neutral", "vol": "low"},
         {"id": "pay_4", "who": "npc", "text": "……拜託不要。他要當太空人。", "how": "語氣很誠懇", "mood": "neutral", "vol": "low"}
       ],
-      "end": {"outcome": "stay_happy", "log": "受理兒童存款八百三十七元，內含家長清償借款兩百元。利息部分，雙方尚在協商。"}
+      "end": {"outcome": "stay_happy", "paper": "with", "log": "受理兒童存款八百三十七元，內含家長清償借款兩百元。利息部分，雙方尚在協商。"}
     },
     "ask": {
       "lines": [
@@ -122,7 +122,7 @@
         {"id": "night_3", "who": "you", "text": "它……也有可能，明年才來。", "how": "趕快補救", "mood": "scared", "vol": "low"},
         {"id": "night_4", "who": "crowd", "text": "那我等到明年！", "how": "完全沒有被打敗", "mood": "neutral", "vol": "loud"}
       ],
-      "end": {"outcome": "stay_happy", "log": "受理兒童存款六百三十七元。來賓決定徹夜等候利息，家長對承辦行員之說明表示遺憾。"}
+      "end": {"outcome": "stay_happy", "paper": "with", "log": "受理兒童存款六百三十七元。來賓決定徹夜等候利息，家長對承辦行員之說明表示遺憾。"}
     },
     "year": {
       "lines": [
@@ -131,7 +131,7 @@
         {"id": "year_3", "who": "crowd", "text": "可是我長比較快。我比牠會吃。", "how": "完全不感傷，陳述事實", "mood": "neutral", "vol": "normal"},
         {"id": "year_4", "who": "you", "text": "那豬還給你。明年，再一起來。", "how": "塞子塞回去，豬公轉個方向，面對他", "mood": "cheerful", "vol": "normal"}
       ],
-      "end": {"outcome": "stay_happy", "log": "受理兒童存款六百三十七元。豬公一隻經塞回肚臍後發還，預約明年回診。"}
+      "end": {"outcome": "stay_happy", "paper": "with", "log": "受理兒童存款六百三十七元。豬公一隻經塞回肚臍後發還，預約明年回診。"}
     }
   },
   "hit": {
@@ -140,13 +140,13 @@
       {"id": "hit_2", "who": "crowd", "text": "阿姨，丟東西，要說對不起。", "how": "從底下傳上來，跟老師的語氣一樣", "mood": "neutral", "vol": "normal"},
       {"id": "hit_3", "who": "guard", "text": "……小姐。你跟他說一下啦。", "how": "帽子拿下來，替你不好意思", "mood": "neutral", "vol": "low"}
     ],
-    "end": {"outcome": "stay_hit", "log": "物品飛出，未擊中豬公。櫃檯下方民眾要求承辦行員道歉，警衛附議。"}
+    "end": {"outcome": "stay_hit", "paper": "none", "log": "物品飛出，未擊中豬公。櫃檯下方民眾要求承辦行員道歉，警衛附議。"}
   },
   "leave": {
     "lines": [
       {"id": "leave_1", "who": "crowd", "text": "阿姨去幫我拿利息了！", "how": "非常有信心", "mood": "cheerful", "vol": "normal"},
       {"id": "leave_2", "who": "npc", "text": "……應該，是吧。", "how": "看著空椅子，把豬公扶正", "mood": "neutral", "vol": "low"}
     ],
-    "end": {"outcome": "wait_soft", "log": "承辦行員離席。櫃檯下方民眾合理推論，其係前往領取利息。"}
+    "end": {"outcome": "wait_soft", "paper": "with", "log": "承辦行員離席。櫃檯下方民眾合理推論，其係前往領取利息。"}
   }
 }

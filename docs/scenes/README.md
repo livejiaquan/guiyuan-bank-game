@@ -44,6 +44,7 @@ node tools/check-scenes.mjs --docs   # 檢查，並重新產生這裡的 .md 和
 | `set` 的格式 | 只能是旗標名稱（小寫英文、數字、底線）。怎麼唸寫在 `how` |
 | `todo` | 銀行流程還沒跟真櫃員確認的地方 |
 | `outcome` 開頭 | `stay_` 留在窗口繼續辦業務；`wait_` 回去坐著等；`left_` 直接離開；`win_` 他贏了，得意地走；`war_` 戲一結束就衝過來打你；`back_` 之後會再回來 |
+| `paper` | 收場放下班日報哪一格：`caught` 攔下詐騙、`with` 陪了、`helped` 幫忙、`done` 辦好、`kind_to_me` 他對你好（放「今天對你好的人」）、`both` 你陪了他他也對你好、`none` 都不是。`kind` 是 `nice` 的每個收場都要寫；其他的沒寫就看 `outcome` 後半段（`game/endings.js` 的 `paperOf`） |
 | `tone` | `polite` 客氣、`warm` 真心、`deadpan` 面無表情、`snarky` 嗆、`blunt` 直接 |
 
 `act` 用 `src/characters/moves.js` 的動作名或 `performance.js` 的手勢名。約定範例裡的 `point` 沒有這個名字，指人請用 `jab`。奧客發飆的動作只給 `npc` 用：`slam`、`sweep`、`climb`、`charge`、`grab_tie`、`throw_at_you`、`spit_word`、`lie_down`、`call_crowd`。

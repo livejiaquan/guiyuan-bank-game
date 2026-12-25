@@ -3,6 +3,7 @@
 // node tools/check-scenes.mjs --docs         順便把劇本排成好讀的 docs/scenes/<id>.md
 // node tools/check-scenes.mjs --voice        列出每段沿用幾句錄音、要新錄幾句
 // 秒數是估的：國語一秒約 4.3 字，小聲講慢一點，標點和換人另外加停頓，每次選擇算 2 秒。
+import { PAPER } from '../src/game/endings.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -101,6 +102,8 @@ for (const f of files) {
   };
   const checkEnd = (e, at) => {
     need(e, ['outcome', 'log'], `${at}.end`);
+    if (e?.paper !== undefined && !PAPER.includes(e.paper)) bad.push(`${at}.end.paper「${e.paper}」不認得，只有 ${PAPER.join('、')}`);
+    if (s.kind === 'nice' && e && e.paper === undefined) bad.push(`${at}.end 要寫 paper（日報放哪一格：${PAPER.join('、')}）`);
     if (e?.outcome && !PREFIX.test(e.outcome)) bad.push(`${at}.end.outcome「${e.outcome}」要用 stay_／wait_／left_／win_／war_／back_ 開頭`);
     if (e?.gloat && !GLOAT.includes(e.gloat)) bad.push(`${at}.end.gloat「${e.gloat}」不認得`);
     if (e?.later) { need(e.later, ['after', 'scene'], `${at}.end.later`); if (!ids.has(e.later.scene)) later.add(e.later.scene); }

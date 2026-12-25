@@ -17,16 +17,13 @@ const OPEN = 15 * 60 + 30;
 // 警察這一趟是不是衝著你來的（阻詐、巡簽、處理別人都不算）
 const YOU = /是你先丟|到櫃檯前|3 號櫃檯|拔槍|槍聲/;
 export const aboutYou = (e) => !e.good && YOU.test(e.text ?? '');
-// 對手戲的哪幾種收場算「幫到人」：outcome 後半段（docs/scenes/README.md）。served 是有辦好、但談不上救了誰
+// 對手戲的收場放日報哪一格，劇本自己寫：end.paper（docs/scenes/README.md）。沒寫的才看 outcome 後半段
+//   caught 攔下詐騙　with 陪了　helped 幫忙　done 辦好　kind_to_me 他對你好　both 你陪了他、他也對你好　none 都不是
+export const PAPER = ['caught', 'with', 'helped', 'done', 'kind_to_me', 'both', 'none'];
 const WARM = /_(soft|happy|quiet|thinking|caught|arrested|stalled|plan|paid)$/, DONE = /_(served|price)$/;
-// 這幾段是別人對你好（珮珮姐、早餐店老闆娘……），不是你幫了誰
-const TREAT = { peipei_ace: /done/, peipei_cover: /done/, angel_shield: /shamed|ticket/, peipei_lunch: /lunch/ };
-const BOTH = { regular_grandma: /橘子半顆/, nurse_sleep: /穴道|叫號三位/, last_smile: /玫瑰|獲向日葵/, thank_back: /白蘿蔔/, teacher_notes: /甲上/ }; // 你幫了他，他也對你好
-// 這幾段是攔下詐騙，跟櫃檯攔下的一起算（mule_3 的主角就是車手，不能寫「陪了」他）
-const CAUGHT = /^(mule_[123]|same_fiance)$/;
-
 const tail = (s = '') => s.slice(s.indexOf('_')); // 'left_soft' → '_soft'
-export const sceneKind = (e) => (TREAT[e.scene]?.test(e.outcome ?? '') ? 'treat' : TREAT[e.scene] ? '' : WARM.test(tail(e.outcome)) ? (CAUGHT.test(e.scene) ? 'caught' : e.scene === 'pay_4' ? 'help' : 'warm') : DONE.test(tail(e.outcome)) ? 'done' : '');
+export const paperOf = (e) => e.paper ?? (WARM.test(tail(e.outcome)) ? 'with' : DONE.test(tail(e.outcome)) ? 'done' : 'none');
+const sat = (e) => ['with', 'both'].includes(paperOf(e)); // 陪了誰
 
 // 幫到誰：[種類, 日報上的小標]。沒列到的就不是
 const HELP = [
@@ -36,13 +33,13 @@ const HELP = [
   [/^calm_down$/, '安撫'],
 ];
 export function helpTag(e) {
-  if (e.kind === 'scene') return { caught: '攔下', warm: '陪了', help: '幫忙', done: '辦好' }[sceneKind(e)] ?? '';
+  if (e.kind === 'scene') return { caught: '攔下', with: '陪了', both: '陪了', helped: '幫忙', done: '辦好' }[paperOf(e)] ?? '';
   return HELP.find(([re]) => re.test(e.kind ?? ''))?.[1] ?? '';
 }
 // 誰對你好：數字大的先講
 const NICE = [[/^gift$/, 9], [/^(pp_help_rescue|pp_help_shoo|pp_help_boss|peipei_cover)/, 8], [/^nice_excuse$/, 7], [/^(pp_help|pp_ace|boss_nice|guard_nice)/, 6], [/^pause_wait$/, 5], [/^peipei_takeover$/, 4]];
 export function niceWeight(e) {
-  if (e.kind === 'scene') return TREAT[e.scene]?.test(e.outcome ?? '') && (e.scene !== 'peipei_lunch' || /滷蛋/.test(e.text)) ? 8.5 : BOTH[e.scene]?.test(e.text ?? '') && sceneKind(e) ? 7.5 : 0;
+  if (e.kind === 'scene') return { kind_to_me: 8.5, both: 7.5 }[paperOf(e)] ?? 0;
   if (e.kind === 'react' && /說看到你剛剛出去幫忙|講話特別客氣/.test(e.text ?? '')) return 6.5;
   return NICE.find(([re]) => re.test(e.kind ?? ''))?.[1] ?? 0;
 }
@@ -69,7 +66,7 @@ export function collect(L, s, { bossLevel = 0, bossAway = false, weapons = null,
     odd: [...new Set(has(/^absurd_/).map((e) => /^absurd_([a-z]+)/.exec(e.kind)[1]))],
     filmed: n('filmed'), stamped: T.some((e) => e.kind === 'filmed' && /額頭/.test(e.text)), viral: n('viral'),
     fame: scenes.filter((e) => /viral/.test(e.outcome ?? '')).length,
-    scams: Math.max(s.scamsStopped ?? 0, scams.length) + scenes.filter((e) => sceneKind(e) === 'caught').length, warm: scenes.filter((e) => sceneKind(e) === 'warm').length, warmWho: scenes.filter((e) => sceneKind(e) === 'warm').at(-1)?.who ?? '',
+    scams: Math.max(s.scamsStopped ?? 0, scams.length) + scenes.filter((e) => paperOf(e) === 'caught').length, warm: scenes.filter(sat).length, warmWho: scenes.filter(sat).at(-1)?.who ?? '',
     errands: n('errand'), declined: n('declined'),
     bento: n('bento_bite'), microwave: n('microwave'), cracker: n('cracker'),
     weapons, ended: weapons?.ended ?? 0, shots: weapons?.shots ?? 0,
@@ -78,7 +75,7 @@ export function collect(L, s, { bossLevel = 0, bossAway = false, weapons = null,
     // 事件簿：同一件事短時間內一直重複，收成一條「×N」；肚子叫這類小事不列
     timeline: T.filter((e) => e.text && !['served', 'growl', 'w2_served'].includes(e.kind)).reduce((out, e) => {
       const prev = out.slice(-6).find((o) => o.text === e.text);
-      if (prev) prev.n = (prev.n ?? 1) + 1; else out.push({ min: e.min, text: e.text, kind: e.kind, who: e.who, ...(e.scene ? { scene: e.scene, outcome: e.outcome } : {}) });
+      if (prev) prev.n = (prev.n ?? 1) + 1; else out.push({ min: e.min, text: e.text, kind: e.kind, who: e.who, ...(e.scene ? { scene: e.scene, outcome: e.outcome, paper: e.paper } : {}) });
       return out;
     }, []).map((o) => (o.n ? { ...o, text: `${o.text}（×${o.n}）` } : o)),
   };
@@ -112,8 +109,8 @@ export function grade(key, f) {
 }
 
 // 你做的好事，用一句話講完（接在「……」後面用）
-const sat = (f) => (f.warm > 1 || !f.warmWho ? `陪了 ${f.warm} 個人` : `陪了${f.warmWho}`);
-const good = (f) => (f.scams && f.warm ? `攔下 ${f.scams} 筆詐騙、${sat(f)}` : f.scams ? `攔下 ${f.scams} 筆詐騙` : f.warm ? sat(f) : f.declined ? `擋下 ${f.declined} 件不該辦的` : '');
+const company = (f) => (f.warm > 1 || !f.warmWho ? `陪了 ${f.warm} 個人` : `陪了${f.warmWho}`);
+const good = (f) => (f.scams && f.warm ? `攔下 ${f.scams} 筆詐騙、${company(f)}` : f.scams ? `攔下 ${f.scams} 筆詐騙` : f.warm ? company(f) : f.declined ? `擋下 ${f.declined} 件不該辦的` : '');
 
 const ODD = { goat: '今天大廳來過一隻山羊，除了這個，都很普通。', robber: '今天來了一位搶匪，除了這個，都很普通。', temple: '福德正神親自來過，沒有說對服務滿不滿意。', coins: '地上可能還有幾枚一元硬幣，明天掃地的人會發財。' };
 const STORY = {

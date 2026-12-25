@@ -99,7 +99,7 @@
         {"id": "stop_3", "who": "npc", "text": "……還沒。", "how": "愣一下，眼睛紅了，然後笑出來", "mood": "polite", "vol": "low", "cam": "push"},
         {"id": "stop_4", "who": "crowd", "text": "那先去吃鍋貼！我請！他都沒請過！", "how": "勾著她的手，往門口走", "mood": "cheerful", "vol": "loud", "cam": "two"}
       ],
-      "end": {"outcome": "left_happy", "log": "你幫一位小姐攔下三十萬。兩位來賓比對後，確認未婚夫是同一人、同一隻狗。"}
+      "end": {"outcome": "left_happy", "paper": "caught", "log": "你幫一位小姐攔下三十萬。兩位來賓比對後，確認未婚夫是同一人、同一隻狗。"}
     },
     "busy": {
       "lines": [
@@ -109,7 +109,7 @@
         {"id": "busy_4", "who": "you", "text": "……兩位，先打 165，再訂桌。", "how": "把電話轉過去給她們", "mood": "polite", "vol": "low"},
         {"id": "busy_5", "who": "crowd", "text": "好。那你也來，坐主桌。", "how": "已經在撥了", "mood": "cheerful", "vol": "normal", "cam": "two"}
       ],
-      "end": {"outcome": "left_happy", "log": "你幫一位小姐攔下三十萬。兩位來賓決定喜酒照辦，只是不請新郎。"}
+      "end": {"outcome": "left_happy", "paper": "caught", "log": "你幫一位小姐攔下三十萬。兩位來賓決定喜酒照辦，只是不請新郎。"}
     }
   },
   "hit": {
@@ -117,7 +117,7 @@
       {"id": "hit_1", "who": "npc", "text": "你還好嗎？是不是還沒吃飯？", "how": "撿起來，還給你", "mood": "polite", "vol": "normal"},
       {"id": "hit_2", "who": "npc", "text": "你先休息。這三十萬，我也再想一下。", "how": "把匯款單收回去，看了很久", "mood": "neutral", "vol": "low"}
     ],
-    "end": {"outcome": "stay_hit", "log": "你丟到一位要匯三十萬的小姐。她問你吃飯了沒，然後決定再想一下。"}
+    "end": {"outcome": "stay_hit", "paper": "none", "log": "你丟到一位要匯三十萬的小姐。她問你吃飯了沒，然後決定再想一下。"}
   },
   "leave": {
     "lines": [
@@ -125,6 +125,6 @@
       {"id": "leave_2", "who": "crowd", "text": "小姐，你桌布這個人……我也認識。", "how": "後面排隊的小姐，慢慢探出頭來", "mood": "neutral", "vol": "normal"},
       {"id": "leave_3", "who": "npc", "text": "……你也認識？", "how": "手機慢慢放下來", "mood": "scared", "vol": "low"}
     ],
-    "end": {"outcome": "wait_ignored", "log": "你走開的時候，兩位來賓發現未婚夫是同一個人。三十萬沒有匯出去。"}
+    "end": {"outcome": "wait_ignored", "paper": "none", "log": "你走開的時候，兩位來賓發現未婚夫是同一個人。三十萬沒有匯出去。"}
   }
 }

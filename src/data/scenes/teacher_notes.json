@@ -130,7 +130,7 @@
         {"id": "plead_1", "who": "boss", "text": "謝謝……你今天，可以準時下班。", "how": "真的快哭了，小聲跟你講", "mood": "plead", "vol": "low", "cam": "two"},
         {"id": "plead_2", "who": "npc", "text": "幫同學求情，那就一人五十。", "how": "很公平，紅筆寫下兩個名字", "mood": "neutral", "vol": "normal"}
       ],
-      "end": {"outcome": "stay_served", "log": "來賓完成風險問卷並轉介理專。文宣錯字由襄理及承辦行員各罰寫五十遍，期限為明日。"}
+      "end": {"outcome": "stay_served", "paper": "done", "log": "來賓完成風險問卷並轉介理專。文宣錯字由襄理及承辦行員各罰寫五十遍，期限為明日。"}
     },
     "top": {
       "lines": [
@@ -139,7 +139,7 @@
         {"id": "top_3", "who": "npc", "text": "……甲上。貼好，不要給別人看。", "how": "撕一張貼在玻璃上，很小聲", "mood": "cheerful", "vol": "low", "fx": "stick:grade"},
         {"id": "top_4", "who": "boss", "text": "我念三年，都沒有拿過甲上……", "how": "站在旁邊，看著那張紙，眼眶紅紅的", "mood": "complain", "vol": "low", "cam": "two"}
       ],
-      "end": {"outcome": "stay_served", "log": "來賓完成風險問卷並轉介理專。承辦行員獲評「甲上」一張，襄理表示其就學期間未曾取得。"}
+      "end": {"outcome": "stay_served", "paper": "both", "log": "來賓完成風險問卷並轉介理專。承辦行員獲評「甲上」一張，襄理表示其就學期間未曾取得。"}
     },
     "top2": {
       "lines": [
@@ -148,7 +148,7 @@
         {"id": "top2_3", "who": "you", "text": "……那這個甲上，我可以懷疑嗎？", "how": "看著他剛撕下來的那張", "mood": "neutral", "vol": "low"},
         {"id": "top2_4", "who": "npc", "text": "可以。扣一分。", "how": "貼在玻璃上，拍了兩下，很滿意", "mood": "cheerful", "vol": "normal", "fx": "stick:grade"}
       ],
-      "end": {"outcome": "stay_served", "log": "來賓轉介理專，並授予承辦行員「甲上」，嗣因合理懷疑，扣一分。襄理開始罰寫。"}
+      "end": {"outcome": "stay_served", "paper": "both", "log": "來賓轉介理專，並授予承辦行員「甲上」，嗣因合理懷疑，扣一分。襄理開始罰寫。"}
     },
     "dear": {
       "lines": [
@@ -157,7 +157,7 @@
         {"id": "dear_3", "who": "npc", "text": "丁。拿回去，家長簽名。", "how": "在紙上寫一個很大的丁", "mood": "neutral", "vol": "normal"},
         {"id": "dear_4", "who": "npc", "text": "我去別家，再考一次。", "how": "筆記夾好，慢慢走了，背影很直", "mood": "neutral", "vol": "low"}
       ],
-      "end": {"outcome": "left_fail", "log": "承辦行員隨堂考不及格，須由家長簽名。來賓攜筆記前往他行續考。"}
+      "end": {"outcome": "left_fail", "paper": "none", "log": "承辦行員隨堂考不及格，須由家長簽名。來賓攜筆記前往他行續考。"}
     },
     "dear2": {
       "lines": [
@@ -166,7 +166,7 @@
         {"id": "dear2_3", "who": "npc", "text": "字會寫，意思不會。丁。", "how": "寫了一個很大的丁，轉過來給你看", "mood": "neutral", "vol": "normal"},
         {"id": "dear2_4", "who": "npc", "text": "這種話，我筆記裡，叫做詐騙。", "how": "闔上筆記，翻都不用翻", "mood": "neutral", "vol": "low"}
       ],
-      "end": {"outcome": "left_fail", "log": "承辦行員使用「穩賺」一詞，經來賓查閱筆記，歸類於詐騙章節。評定為丁，來賓離去。"}
+      "end": {"outcome": "left_fail", "paper": "none", "log": "承辦行員使用「穩賺」一詞，經來賓查閱筆記，歸類於詐騙章節。評定為丁，來賓離去。"}
     }
   },
   "hit": {
@@ -174,13 +174,13 @@
       {"id": "hit_1", "who": "npc", "text": "你是不是，昨天沒有睡好？", "how": "撿起來，放在桌角，擺正", "mood": "neutral", "vol": "normal"},
       {"id": "hit_2", "who": "npc", "text": "我教過會丟東西的。後來都當警察。", "how": "完全沒有被嚇到", "mood": "neutral", "vol": "normal"}
     ],
-    "end": {"outcome": "stay_hit", "log": "物品飛出。來賓表示教學期間已習慣，並對承辦行員之職涯提出建議。"}
+    "end": {"outcome": "stay_hit", "paper": "none", "log": "物品飛出。來賓表示教學期間已習慣，並對承辦行員之職涯提出建議。"}
   },
   "leave": {
     "lines": [
       {"id": "leave_1", "who": "npc", "text": "上廁所，要先舉手。", "how": "對著你的背影講，不大聲，但是全大廳都聽到", "mood": "neutral", "vol": "normal"},
       {"id": "leave_2", "who": "npc", "text": "其他人，自習。", "how": "轉頭看一眼等候區，大家都坐好了", "mood": "neutral", "vol": "normal"}
     ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員未舉手即離席。等候區全體民眾依指示自習。"}
+    "end": {"outcome": "wait_ignored", "paper": "none", "log": "承辦行員未舉手即離席。等候區全體民眾依指示自習。"}
   }
 }

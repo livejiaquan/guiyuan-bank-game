@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { createPerson } from '../characters/person.js';
 import { TODAY } from './today.js';
+import { paperOf } from './endings.js';
 
 const W = 640, H = 360, CLOSE = 15 * 60 + 30, V = () => new THREE.Vector3(), a = V(), b = V(), p = V(), dir = V();
 const strip = (t) => t.replace(/（.*?）$/, '');
@@ -31,7 +32,7 @@ export class Cctv {
     const kind = e.kind.replace(/_more$/, ''), M = MOMENTS[kind];
     if (kind === 'throw_hit' && /額頭/.test(e.text)) return this.ask({ group: 'stamp', score: 78, caption: `${e.who} 的額頭，已蓋章`, who: e.who, delay: 0.3, pose: 'talk' });
     if (kind === 'scam_stopped') { const cop = /員警/.test(e.text); if (e.who) this.ask({ group: cop ? 'scam' : 'care', score: cop ? 82 : 60, caption: cop ? `員警陪 ${e.who} 講完電話，錢沒有匯出去` : `${e.who}，錢沒有匯出去`, who: e.who, delay: 0.2, pose: 'talk' }); return; }
-    if (kind === 'scene' && /_(soft|happy|quiet|thinking|caught)$/.test(e.outcome ?? '')) return this.ask({ group: 'warm', score: 80, caption: `${e.who}，在 3 號櫃檯`, who: e.who, delay: 0, pose: 'talk' });
+    if (kind === 'scene' && ['with', 'both', 'kind_to_me', 'caught'].includes(paperOf(e))) return this.ask({ group: 'warm', score: 80, caption: `${e.who}，在 3 號櫃檯`, who: e.who, delay: 0, pose: 'talk' });
     if (M) this.ask({ group: M[0], score: M[1], caption: M[2](e), who: M[5] ?? e.who, delay: M[3], pose: M[4], gun: kind === 'wp_kill' && /手槍/.test(e.text) ? 'pistol' : /霰彈/.test(e.text) ? 'shotgun' : null, ready: M[0] === 'arrest' && kind !== 'police_catch' ? () => this.s.police.chase?.act?.cues.has('c2') : null });
   }
 

@@ -151,7 +151,7 @@ export function wireSave(key, s, { btn, box, touch }) {
         catch (e) { tell(e?.name === 'AbortError' ? '你按了取消，圖還沒存。長按這張圖可以直接存。' : '手機不給分享。長按這張圖，選「儲存影像」。'); }
       } else {
         const a = document.createElement('a'); a.download = name; a.href = url; document.body.append(a); a.click(); a.remove();
-        tell(touch ? `已經開始下載：${name}。沒看到的話，長按這張圖也可以存。` : `已經存到「下載」資料夾：${name}`);
+        tell(touch ? `已經開始下載：${name}。沒看到的話，長按這張圖也可以存。` : `開始下載了：${name}，在「下載」資料夾`);
       }
     } catch (e) { console.error(e); tell('圖沒有畫出來，再按一次試試。', true); }
     busy = false; btn.textContent = label;
