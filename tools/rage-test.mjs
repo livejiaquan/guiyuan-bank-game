@@ -16,7 +16,7 @@ async function open(q = '') {
     const g = window.__game; g.renderer.render = () => {};
     window.T = {
       sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
-      async fresh() { g.startShift(); for (let i = 0; i < 200 && !(g.shift.react.greet && g.shift.pace && g.shift.react.mayhem.world?.ready); i++) await T.sleep(20); await T.go(1); g.player.keys = {}; return g.shift; },
+      async fresh() { g.startShift(); for (let i = 0; i < 200 && !(g.shift.deck?.events?.length && g.shift.react.greet && g.shift.pace && g.shift.react.mayhem.world?.ready); i++) await T.sleep(20); await T.go(1); g.player.keys = {}; return g.shift; },
       // each 回傳 true 就停；計時器跟真的時間走，每秒讓它跑一下
       async go(sec, each) { let t = 0; while (t < sec) { g.advance(0.1, 1 / 20); t += 0.1; if (each?.(t)) break; if (Math.round(t * 10) % 10 === 0) await T.sleep(12); } return t; },
     };
