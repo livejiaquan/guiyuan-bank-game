@@ -1750,7 +1750,7 @@ export class Shift {
       goal = this.#outside() ? '回 3 號櫃檯（走 5 號旁邊的員工通道）' : '走回 3 號座位'; icon = '↩️'; kind = 'wait';
       mark = this.#outside() ? new THREE.Vector3(STAFF_PASS.minX + 0.2, 1.0, 0.2) : null; tgt = { pos: desk, look: a.callButton ? at(a.callButton) : null };
     }
-    if (!er && !this.#outside()) { const lg = this.lunch.goal(svc); if (lg) ({ goal, icon, kind, mark, tgt } = lg); } // 午餐流程的指路（WP-C）
+    if (!er && !this.#outside()) { const lg = this.lunch.goal(svc); if (lg) ({ goal, icon, kind, mark, tgt } = lg); const ag = svc?.arrived && !svc.waitPolice && this.absurd?.goal(svc); if (ag) ({ goal, icon, kind, mark, tgt } = ag); } // 午餐流程的指路（WP-C）；惡搞事件的（土地公擲筊）
     if (this.phase === 'closing' && !svc) { goal = '鐵門拉下了，等抓帳…'; icon = '🔒'; kind = 'wait'; mark = null; }
     { const rg = !this.police.chasing && this.react.rage?.goal(); if (rg) ({ goal, icon, kind, mark, tgt } = rg); if (this.react.greet?.on) { mark = null; if (!rg) { goal = '跟他打個招呼，或直接開始辦'; icon = '💬'; kind = 'wait'; } } } // 有人衝進來了（rage.js）
     if (tgt && this.isTouch && svc?.arrived && mark) tgt.face = this.#head(svc.customer);
