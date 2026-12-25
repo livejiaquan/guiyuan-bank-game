@@ -9,6 +9,7 @@
 //   警察的事結束 → 看戲的說一句就走，不會接著打你。襄理送贈品送到一半也不算數，他沒贏
 import { Habits } from './habits.js';
 import * as THREE from 'three';
+import { huff } from './first-words.js';
 import { Acts, beside, INSIDE, way } from './rage-acts.js';
 import { RAGE, STAFF_SAY } from './rage-lines.js';
 import { TalkDown } from './talkdown.js';
@@ -84,8 +85,10 @@ export class Rage {
   // 惹到他（被唸、被退件、被晾著、開場就被兇）
   // mild：只是一句話不中聽，嘴上唸、拍拍桌就好，不會為了這個衝進來
   // prov：是你先惹他的（罵、廣播唸、拿東西指著他）。不受「自己衝進來一班最多一位」限制，再惹一次一定往上一級
-  add(c, n = 1, { mild = false, prov = false } = {}) {
+  // by：他被怎樣了，第一句要講得出來（first-words.js）
+  add(c, n = 1, { mild = false, prov = false, by } = {}) {
     if (!this.can(c) || c.calmed) return false; // 你剛剛講到他坐回去了：沒有再丟他就不會又來一次
+    huff(this.s, c, by);
     if (mild && !c.rage) { const r = this.#start(c, 1); r.next = 3.2; r.prov = prov; if (r.cap === 'war' && !this.only) r.cap = 'out'; return true; }
     if (!c.rage) { const r = this.#start(c, n > 1 ? 2 : 1); r.next = 3.2; r.prov = prov; return true; }
     if (prov) { const r = c.rage; if (r.mode === 'exit') return true; if (r.prov && r.cap === 'out') { r.cap = 'war'; if (r.mode === 'out') r.mode = 'stew'; } r.prov = true; }
@@ -93,9 +96,9 @@ export class Rage {
     return true;
   }
   // 被你丟到、蓋到。回傳 true 表示這裡接手，不用再走原本的反應表
-  hit(c, { hard = false } = {}) {
+  hit(c, { hard = false, by = 'throw' } = {}) {
     if (!this.can(c)) return false;
-    c.calmed = false;
+    c.calmed = false; huff(this.s, c, by);
     let r = c.rage; const first = !r;
     r ??= this.#start(c, hard ? 2 : 1); r.hits++; r.hitT = this.time;
     if (r.mode === 'exit') return true;
@@ -104,6 +107,7 @@ export class Rage {
     if (r.hits >= (r.cap === 'out' ? 2 : 3) && r.cap !== 'war') { r.cap = 'war'; if (r.mode === 'out') r.mode = 'stew'; }
     if (r.mode === 'war' && !r.climb && !r.jump) this.#daze(r);
     if (r.loot) this.#dropLoot(r);
+    if (first && hard) this.r.later(0.6, () => { if (c.rage === r && c.person.huff) this.#yell(r, 'up'); }); // 一開始就這麼重：馬上叫出來，不要等到拍桌
     if (first && !hard) { r.next = 3.4; return false; } // 第一下先照每種人自己的反應，然後開始算帳
     // 夠狠才嚇得跑：連打好幾下
     if (r.lvl >= 3 && r.hits >= 6 && Math.random() < (r.type === 'bomb' ? 0.08 : 0.18) + (r.hits - 6) * 0.05) { this.#exit(r, 'scared'); return true; }
@@ -154,7 +158,7 @@ export class Rage {
     this.#riot();
     for (const c of s.crowd.list) if (c.state === 'waiting' && !c.event?.kind && /聲音越來越大|理直氣壯|一臉不耐煩/.test(c.event?.emo ?? '')) { c.itch ??= rnd(...ITCH.wait); c.itch -= 1; }
     if (this.itchCd > 0 || (this.itched ?? 0) >= ITCH.max || this.busy || s.sceneplay?.on || s.police?.chasing || s.pace?.resting || !(s.pace?.room(24) ?? true) || !(s.pace?.spare(40) ?? true)) return;
-    const c = s.crowd.list.find((x) => x.itch <= 0 && x.state === 'waiting' && !x.path.length && !x.rage && this.can(x)); if (!c || !this.add(c, 2)) return;
+    const c = s.crowd.list.find((x) => x.itch <= 0 && x.state === 'waiting' && !x.path.length && !x.rage && this.can(x)); if (!c || !this.add(c, 2, { by: 'idle' })) return;
     this.itched = (this.itched ?? 0) + 1; this.itchCd = ITCH.gap; s.ledger.log('rage_itch', `${this.#name(c)} 等到自己火大，在大廳開始大小聲`, { who: this.#name(c) });
   }
   // 有人衝進來了：叫號那排鍵收起來，同事不聊天了，改成對現場講話

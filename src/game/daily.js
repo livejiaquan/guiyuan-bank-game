@@ -9,6 +9,7 @@ import './recorded-lines.js';
 import { OBJ_NAME } from './reaction-tables.js';
 import { makeDrinkCup, makeOrangeBag, makeGuavaBag, makeRiceBall } from './props.js';
 import { act } from './stage.js';
+import { huff } from './first-words.js';
 
 const V = (x, z) => new THREE.Vector3(x, 0, z);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -86,7 +87,7 @@ export class Daily {
     c.event = { ...e, kind: undefined, was: 'normal', emo: '一臉不耐煩', wait: undefined }; if (!R.can(c)) { c.event = e; return false; }
     if (s.svc?.customer === c) s.svc.event = c.event;
     { const p = c.person, cross = (a) => (/^sit_/.test(a) ? 'sit_arms_crossed' : 'arms_crossed'), sweet = /nice_/; if (sweet.test(c.idleAction ?? '')) c.idleAction = cross(c.idleAction); if (sweet.test(p.action ?? '')) p.setAction(cross(p.action)); p.setExpression('angry'); } // 哼歌、整理袋子這些好人的小動作收掉
-    this.r.traits.delete(c.person); const n = this.#who(c); s.ledger.log('nice_snap', `${n} 本來好好在等，${SNAP[by]}，翻臉了`, { who: n, by });
+    huff(s, c, by); this.r.traits.delete(c.person); const n = this.#who(c); s.ledger.log('nice_snap', `${n} 本來好好在等，${SNAP[by]}，翻臉了`, { who: n, by });
     this.victims++; if (by === 'throw' && Math.random() < 0.5) this.#hothead(c, 3.4, this.victims < 2); // 旁邊看不下去的人照樣會站起來，但他自己也在氣
     return true;
   }
@@ -94,7 +95,7 @@ export class Daily {
   // 滅火器噴到（absurd/rocket.js）：一直噴的話，每 4 秒算一次
   sprayed(c) {
     const R = this.r.rage; if (!c || !R || R.time - (c.sprayT ?? -9) < 4) return;
-    c.sprayT = R.time; this.snap(c, 'spray'); R.add(c, 1, { prov: true });
+    c.sprayT = R.time; this.snap(c, 'spray'); R.add(c, 1, { prov: true, by: 'spray' });
   }
   // ---------- 你對好人亂來 ----------
   // 回傳 false：不歸這裡管；{ say }：長輩這些需要保護的人第二次（或一開始就很重），走原本受傷的那一套，講自己的這一句；true：這裡處理完了

@@ -57,10 +57,11 @@ const rows = await page.evaluate(() => {
   v = at('id'); const ring = document.getElementById('aimRing'); adv(0.1); const empty = ring.className;
   use('ticket_roll'); adv(0.3); const face = (q) => { P.pos.set(0, 0, 1.05); adv(1 / 60); const e = g.camera.position; P.yaw = Math.atan2(-(q.x - e.x), -(q.z - e.z)); P.pitch = Math.atan2(q.y - e.y, Math.hypot(q.x - e.x, q.z - e.z)); P.guideT = 0; adv(1 / 60); };
   const c = v.customer.person, chest = c.getHeadPosition(new V()); chest.y -= 0.35; face(chest); const on = ring.className, tg = s.throwTarget()?.person === c;
-  const r = ring.getBoundingClientRect(), h = c.getHeadPosition(new V()).project(g.camera), px = Math.hypot(r.x + r.width / 2 - (h.x * 0.5 + 0.5) * innerWidth, r.y + r.height / 2 - (-h.y * 0.5 + 0.5) * innerHeight);
+  const r = ring.getBoundingClientRect(), low = (d) => { const h = c.getHeadPosition(new V()); h.y -= d; h.project(g.camera); return [(h.x * 0.5 + 0.5) * innerWidth, (-h.y * 0.5 + 0.5) * innerHeight]; }, [hx, hy] = low(0.36), hint = document.getElementById('hint'), hb = hint.classList.contains('on') && getComputedStyle(hint).display !== 'none' ? hint.getBoundingClientRect() : null;
+  const ry = r.y + r.height / 2, px = Math.hypot(r.x + r.width / 2 - hx, ry - Math.max(hy, hb ? hb.bottom + r.height / 2 : 0)), chin = low(0.21)[1], clear = r.top >= chin - 1 && (!hb || hb.top >= chin - 1 && r.top >= hb.bottom - 1); // 圈在胸口（有「E 說話」就在它下面），兩樣都不蓋到臉
   P.onAction('throw'); let struck = false; for (let i = 0; i < 90 && !struck; i++) { adv(1 / 60); struck = s.projectiles.list.some((q) => q.hits.includes(c) || q.catcher?.person === c); }
   P.pitch = 0.85; P.guideT = 0; use('ticket_roll'); adv(1 / 30); P.pitch = 0.85; adv(1 / 60); const free = ring.className;
-  check('準星圈：空手沒有、對到人套在頭上、沒對到只剩小點，丟出去真的打到圈起來的人', empty === '' && on === 'on' && tg && px < 6 && struck && free === 'on free', { empty, on, tg, px: +px.toFixed(1), struck, free });
+  check('準星圈：空手沒有、對到人套在胸口（不蓋臉）、沒對到只剩小點，丟出去真的打到圈起來的人', empty === '' && on === 'on' && tg && px < 6 && clear && struck && free === 'on free', { empty, on, tg, px: +px.toFixed(1), clear, chin: Math.round(chin), ring: [Math.round(r.top), Math.round(r.bottom)], hint: hb && [Math.round(hb.top), Math.round(hb.bottom)], struck, free });
   s.audio.play = play; return out;
 });
 // 蓋到一半收班：下一班手不能卡在桌上

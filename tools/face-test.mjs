@@ -22,7 +22,7 @@ async function open(opt, q = '&absurd=none') {
     const say = s.voice.say.bind(s.voice); s.voice.say = (o) => { if (o.own) log.push(o.text); return say(o); };
     let ray = null;
     window.T = {
-      own: log, hold() { s.minutes = Math.min(s.minutes, 14 * 60 + 12); s.errandCd = 9999; },
+      own: log, hold() { s.minutes = Math.min(s.minutes, 14 * 60 + 12); s.errandCd = 9999; if (s.react.rage) s.react.rage.itched = 99; } /* 大廳有人等到自己火大衝進來是另一件事，不要插進來 */,
       go(sec, f, step = 0.05) { for (let i = 0; i < sec / step; i++) { this.hold(); g.advance(step, step); if (f?.()) return true; } return false; },
       // 他的臉在畫面哪裡、多大、有沒有被擋住
       face(person = s.svc?.customer.person) {
@@ -169,7 +169,7 @@ async function look(W, H, items = ['證件', '鍵盤', '印章', '單據', '退�
   for (const [k, name] of items.entries()) {
     const r = await ev(([line0, step, held, flaw]) => {
       const g = window.__game, s = g.shift, P = g.player, v = s.svc, p = v.customer.person, on = () => !!s.markScreen?.onScreen, V = P.pos.constructor, fin = () => { const q = p.getHeadPosition(new V()).project(g.camera); return q.z < 1 && Math.abs(q.x) < 0.9 && q.y < 0.72 && q.y > -0.45; }, cur = () => s.director.cur?.person === p; v.customer.patience = v.patience = 1;
-      v.steps = ['ask', step, 'give']; v.stepIndex = 0; v.flaw = null; v.flawState = 'none'; if (!held && s.held) { P.onAction('use'); s.held = null; P.setHeld(null); } s.eyes.zoom = null; s.director.clear?.(); T.go(6, () => !s.director.cur); T.go(1);
+      v.steps = ['ask', step, 'give']; v.stepIndex = 0; v.flaw = null; v.flawState = 'none'; if (!held && s.held) { s.hover = { id: s.held.kind }; P.onAction('use'); s.held = null; P.setHeld(null); } /* 放回印台：準星可能正對著他，直接按會蓋到他額頭上 */ s.eyes.zoom = null; s.director.clear?.(); T.go(6, () => !s.director.cur); T.go(1);
       P.guideT = P.gazeT = 0; P.yaw = 0; P.pitch = -0.2; if (held) { v.stepIndex = 1; T.go(1.5); const m = s.markScreen; P.onTap((m.x / innerWidth) * 2 - 1, 1 - (m.y / innerHeight) * 2, m.x, m.y); P.onAction('useRelease'); T.go(0.2); }
       v.stepIndex = 0; T.go(0.2); s.voice.say({ name: '客人', text: line0, person: p, tier: 'A' }); const said = T.go(8, () => cur() && s.director.cur.text === line0) /* 他可能正在講自己的另一句：等到要量的這一句才開始算 */, line = s.director.cur, y0 = P.yaw, p0 = P.pitch; v.stepIndex = 1; if (flaw) { v.flaw = 'form'; v.flawState = 'shown'; }
       let talk = 0, face = 0, both = 0, t = 0, late = 0, first = null, turn = 0; const o = {};

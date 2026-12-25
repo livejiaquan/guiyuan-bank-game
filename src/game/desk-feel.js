@@ -1,6 +1,7 @@
 // 櫃檯上三個動作的手感：蓋章、點鈔、丟東西的準星。
 // 規則（算不算對、扣多少）都在 shift.js；這裡只管「什麼時候算蓋下去、點完」，和手、聲音、震動怎麼配。
 import * as THREE from 'three';
+import { belowFace } from './aim.js';
 
 const DOWN = 0.17, LIFT = 0.42, UP = 0.62;   // 蓋章：第幾秒落到紙上、開始抬起來、收回來
 const RUN = 0.75, JAM = 0.42;                // 點鈔：跑幾秒停、抓到偽鈔的話跑到一半就卡住
@@ -12,8 +13,8 @@ const v = new THREE.Vector3();
 // 手機震一下。iPhone 的 Safari 沒有這個功能，會自動略過；設定關掉晃動的人也不震
 export function buzz(ms, calm = false) { if (!calm) try { navigator.vibrate?.(ms); } catch { /* 有的瀏覽器沒碰過畫面不給震 */ } }
 
-const CSS = `#aimRing{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid #ffd21f;box-shadow:0 0 0 2px #111,inset 0 0 0 1.5px #111;pointer-events:none;display:none;z-index:3}
-#aimRing.on{display:block}#aimRing.free{width:10px;height:10px;margin:-5px 0 0 -5px;border-width:0;background:rgba(255,255,255,.9)}
+const CSS = `#aimRing{position:absolute;left:0;top:0;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:3px solid #ffd21f;box-shadow:0 0 0 2px #111,inset 0 0 0 1.5px #111;pointer-events:none;display:none;z-index:3}
+#aimRing.on{display:block}#aimRing.free{width:10px;height:10px;margin:-5px 0 0 -5px;border-width:0;background:rgba(255,255,255,.9)}#aimRing.free.mad{background:#ffd21f}
 body:not(.touch) #aimRing.free{display:none}`;
 
 export class DeskFeel {
@@ -111,15 +112,20 @@ export class DeskFeel {
   }
 
   // ---------- 丟東西的準星 ----------
-  // 手上有東西時，在「現在丟出去會打到的那個人」頭上畫圈；沒對到人只留一個小點（電腦本來就有準星）
+  // 手上有東西時，在「現在丟出去會打到的那個人」胸口畫小圈（臉要看得到）；沒對到人只留一個小點（電腦本來就有準星）。
+  // 他正在發作：不畫圈，手機在胸口留一個黃點
   #tickRing() {
     const s = this.s, el = this.ring; if (!el) return;
     const on = s.phase !== 'ended' && s.hand.mode === 'item' && !this.press && !s.inScene && s.player.enabled;
-    const t = on ? s.throwTarget() : null, cls = on ? t ? 'on' : 'on free' : '';
+    const t = on ? s.throwTarget() : null, mad = !!t && s.crowd.list.some((c) => c.person === t.person && c.rage), cls = on ? mad ? 'on free mad' : t ? 'on' : 'on free' : '';
     if (el.className !== cls) el.className = cls;
+    this.at = t?.person ?? null; // 圈在誰身上
     if (!on) return;
     let x = innerWidth / 2, y = innerHeight / 2, k = 1;
-    if (t) { s.camera.updateMatrixWorld(); v.copy(t.at).project(s.camera); x = (v.x * 0.5 + 0.5) * innerWidth; y = (-v.y * 0.5 + 0.5) * innerHeight; k = Math.min(2.4, Math.max(0.6, 2.6 / t.at.distanceTo(s.camera.position))); }
+    if (t) { // 底下有「E 說話」就再往下讓一格
+      const b = belowFace(s.camera, t.person); x = b.x; y = b.chest; if (!mad) k = Math.min(1.3, Math.max(0.6, 2.6 / t.at.distanceTo(s.camera.position)));
+      if (s.hintY && s.hover?.obj === t.person) y = Math.max(y, s.hintY + 30 + 16 * k);
+    }
     el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${k.toFixed(2)})`;
   }
 

@@ -135,9 +135,12 @@ export class Hud {
     const b = $('taskBadge'); b.className = 'safe'; b.textContent = where ? where : '';
   }
 
-  hint(text, key = 'E') {
+  // y：從上面算幾 px（對著人的時候在下巴下面），沒給就在準星下面
+  hint(text, key = 'E', y = 0) {
     const h = $('hint');
+    $('cross').classList.toggle('man', !!text && y > 0);
     if (!text) { h.classList.remove('on'); $('cross').classList.remove('on'); return; }
+    h.style.top = y ? `${y.toFixed(0)}px` : '';
     h.innerHTML = `<kbd>${key}</kbd>${text}`;
     h.classList.add('on'); $('cross').classList.add('on');
   }
