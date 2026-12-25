@@ -3,16 +3,20 @@
 // 1. 直接拿 scene/nav.js 的 routeTo 連續走（照 player.update 一格一格走，和 shift-sim 那種「瞬移到下一個點」），
 //    紅龍全站著、推倒一部分、全部推倒各跑一次。
 // 2. 在真的遊戲迴圈裡按住 Q、點提示條各走一輪（會經過 shift.js「走到了就停」的判斷）。
-// node tools/walk-test.mjs [url]
+// 四種紅龍狀態、遊戲迴圈（格點切三份、外場任務一份）互不相干，分到不同頁同時算，一次開三頁；路線一條都沒少。
+// node tools/walk-test.mjs [url]　ONLY=紅龍0,紅龍1,紅龍2,紅龍3,格點0,格點1,格點2,任務 只跑哪幾份
 import { chromium } from 'playwright-core';
+import { fromSrc } from './from-src.mjs';
 const base = process.argv[2] ?? 'http://localhost:5173/';
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const errors = [], ALL = ['紅龍0', '紅龍1', '紅龍2', '紅龍3', '格點0', '格點1', '格點2', '任務'], todo = process.env.ONLY ? process.env.ONLY.split(',') : [...ALL], done = {}, t0 = Date.now();
+if (todo.some((k) => !ALL.includes(k))) { console.error(`沒有這一份：${todo.join('、')}`); process.exit(2); }
+const part = async (which) => {
 const page = await (await browser.newContext({ viewport: { width: 200, height: 120 } })).newPage();
-const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
-await page.goto(base + '?shot=play', { waitUntil: 'networkidle' });
+await fromSrc(page, base); await page.goto(base + '?shot=play', { waitUntil: 'networkidle' });
 await page.waitForFunction(() => window.__game?.shift?.phase === 'shift', null, { timeout: 120000 });
-const res = await page.evaluate(async () => {
+const res = await page.evaluate(async (which) => {
   const g = window.__game, P = g.player, s = g.shift, a = g.branch.anchors, V = P.pos.constructor;
   const { routeTo } = await import('/src/scene/nav.js');
   const { ERRANDS } = await import('/src/game/errands.js');
@@ -54,13 +58,10 @@ const res = await page.evaluate(async () => {
     rows.sort((p, q) => q.sec - p.sec);
     return { label, n: pairs.length, bad, slow: rows.slice(0, 6), maxHops: Math.max(...rows.map((r) => r.hops)) };
   };
-  const out = [run('紅龍全站著')];
   const posts = g.branch.stanchions.posts;
   const down = (ids) => { for (const p of posts) g.branch.stanchions.setStanding(p, !ids.includes(p.id)); };
-  down(['b1']); out.push(run('推倒 b1（中間那根）'));
-  down(['a0', 'b0', 'c2']); out.push(run('推倒 a0、b0、c2'));
-  down(posts.map((p) => p.id)); out.push(run('全部推倒'));
-  down([]);
+  const SETS = [['紅龍全站著', []], ['推倒 b1（中間那根）', ['b1']], ['推倒 a0、b0、c2', ['a0', 'b0', 'c2']], ['全部推倒', posts.map((p) => p.id)]];
+  if (which.startsWith('紅龍')) { const [label, ids] = SETS[+which.slice(2)]; down(ids); return run(label); }
   // ---- 在真的遊戲迴圈裡走：shift.update 每格重設目標，包含「走到了就停」的判斷 ----
   const hold = () => { s.minutes = 14 * 60 + 5; s.errandCd = 9999; }; // 時間停在 14:05，不讓這一班結束、不自己冒出外場任務
   s.endNow = () => {}; // 這裡一直沒在辦客人，襄理會來把人請回家；測試只看走路，不讓這一班提早結束
@@ -77,12 +78,12 @@ const res = await page.evaluate(async () => {
   const rows = [], bad = [];
   const note = (name, r) => { rows.push({ name, sec: r.t }); if (!r.ok) bad.push(`${name} 停在 ${r.at}（${r.t} 秒）`); };
   let k = 0;
-  for (let x = -8.2; x <= 8.21; x += 0.82) for (let z = -13.2; z <= -1.2; z += 0.8) {
+  if (which.startsWith('格點')) for (let x = -8.2; x <= 8.21; x += 0.82) for (let z = -13.2; z <= -1.2; z += 0.8) {
     const q = new V(x, 0, z); if (!free(q)) continue;
-    const mode = k++ % 2 ? 'tap' : 'q';
+    const mode = k++ % 2 ? 'tap' : 'q'; if ((k - 1 >> 1) % 3 !== +which.slice(2)) continue; // 兩個兩個分，每一份都有按住 Q 和點提示條
     P.pos.copy(q); note(`${mode === 'q' ? '按住 Q' : '點提示條'} ${xz(q)}→3 號座位`, live(mode, () => far(desk) < 0.3));
   }
-  for (const mode of ['q', 'tap']) for (const [id, stop] of errands) {
+  if (which === '任務') for (const mode of ['q', 'tap']) for (const [id, stop] of errands) {
     const label = mode === 'q' ? '按住 Q' : '點提示條';
     P.pos.copy(desk); s.debugErrand(id);
     const n0 = s.s.errands;
@@ -94,11 +95,13 @@ const res = await page.evaluate(async () => {
     note(`${label} ${id}→3 號座位`, live(mode, () => far(desk) < 0.3));
   }
   rows.sort((p, q) => q.sec - p.sec);
-  out.push({ label: '遊戲迴圈裡實際走（格點→3 號座位、3 號座位↔每個外場任務）', n: rows.length, bad, slow: rows.slice(0, 6), maxHops: 0 });
   P.pos.copy(keep); P.autoTarget = null; P.guideT = 0;
-  return out;
-});
-await browser.close();
+  return { label: which === '任務' ? '遊戲迴圈裡實際走：3 號座位↔每個外場任務' : `遊戲迴圈裡實際走：格點→3 號座位（第 ${+which.slice(2) + 1} 份）`, n: rows.length, bad, slow: rows.slice(0, 6), maxHops: 0 };
+}, which);
+await page.context().close(); done[which] = res; console.log(`  （${which} 算完，第 ${((Date.now() - t0) / 1000).toFixed(0)} 秒）`);
+};
+const list = [...todo]; await Promise.all([0, 1, 2].map(async () => { while (list.length) await part(list.shift()); }));
+await browser.close(); const res = todo.map((k) => done[k]);
 let fail = errors.length;
 for (const r of res) {
   console.log(`${r.label}：${r.n} 條路線，${r.bad.length} 條有問題${r.maxHops ? `，瞬移最多 ${r.maxHops} 跳` : ''}`);
