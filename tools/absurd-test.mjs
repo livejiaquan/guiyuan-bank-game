@@ -42,7 +42,7 @@ async function fresh(force, { boss = true } = {}) {
     window.__t = {
       A: () => s.absurd, E: (n) => s.absurd.find(n),
       // 轉頭看某個點、按「用」
-      useAt: (q) => { const P = g.player; P.guideT = 0; const dx = q[0] - P.pos.x, dz = q[2] - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(q[1] - 1.62, Math.hypot(dx, dz)); g.advance(0.02); s.tapAt(0, 0, 0, 0); return s.hover?.id ?? null; },
+      useAt: (q) => { const P = g.player; P.guideT = 0; P.mine?.(); /* 這是玩家自己轉的頭：不然客人剛到窗口時，鏡頭會被拉去看他的臉，準星就偏掉 */ const dx = q[0] - P.pos.x, dz = q[2] - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(q[1] - 1.62, Math.hypot(dx, dz)); g.advance(0.02); s.tapAt(0, 0, 0, 0); return s.hover?.id ?? null; },
       world: (o) => o.getWorldPosition(new g.camera.position.constructor()).toArray(),
       pick: (id) => { const o = g.branch.interact.find((x) => x.userData.interact?.id === id); return window.__t.useAt(window.__t.world(o)); },
       // 把事件帶來的客人叫到窗口（前提設定，不是玩家操作）
