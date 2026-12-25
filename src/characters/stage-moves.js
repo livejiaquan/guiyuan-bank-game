@@ -131,6 +131,29 @@ addMotions({
     p.free = 1; p.leftLeg = p.rightLeg = -0.55 * dip - 0.35 * air; p.leftKnee = p.rightKnee = 0.95 * dip + 0.8 * air; p.lift += 0.24 * air - 0.12 * dip;
     const k = ease(t, 0.14, 0.32) * (1 - ease(t, 0.75, 0.95)); right(p, 0.3, 0.98, 0.1, k); left(p, -0.3, 0.98, 0.1, k); p.rCurl = p.lCurl = 0.9; p.nod = -0.2 * k;
   },
+  // 兩手伸到腦後把頭髮綁起來
+  stage_bun(p, t) {
+    const k = ease(t, 0, 0.35) * (1 - ease(t, 1.75, 2.1)), w = Math.sin(t * 13) * 0.025 * ease(t, 0.35, 0.5);
+    right(p, 0.06 + w, 0.86, -0.15, k); left(p, -0.06 + w, 0.86 - w, -0.15, k); p.rPole = p.lPole = 0.9 * k; p.rCurl = p.lCurl = 0.7 * k; p.nod = 0.2 * k; p.lean = 0.05 * k;
+  },
+  // 一手點鈔、一手蓋章，停不下來
+  stage_ace(p, t) {
+    const c = (t * 2.7) % 1, down = ease(c, 0.32, 0.46) * (1 - ease(c, 0.6, 0.86)), f = Math.sin(t * 40);
+    p.lean = 0.15 + 0.06 * down; p.nod = 0.26; p.turn = 0.3 * Math.sin(t * 2.2); p.lift -= 0.012 * down;
+    right(p, 0.17, mix(0.54, 0.3, down), 0.36); p.rCurl = 0.85; left(p, -0.16, 0.36 + 0.014 * f, 0.34); p.lCurl = 0.5 + 0.3 * f;
+  },
+  // 隔著客人比手勢（襄理）：搓手指要錢、比六、抹脖子、拜託、假裝看天花板
+  stage_money(p, t) {
+    const k = ease(t, 0, 0.2), r = Math.sin(t * 22); right(p, 0.17, 0.72, 0.26, k); p.rCurl = 0.62 + 0.2 * r; p.rIndex = 0.4; left(p, -0.05, 0.5 + 0.03 * Math.sin(t * 7), 0.42, k); p.lIndex = k; p.lCurl = 0.9 * k; p.lean = 0.1; p.jut = 0.03;
+  },
+  stage_six(p, t) {
+    const k = ease(t, 0, 0.2), w = Math.sin(t * 15); right(p, 0.27, 0.8 + 0.02 * w, 0.18, k); p.rTurn = 0.4 * w; p.rCurl = 0.55; left(p, -0.24, 0.66, 0.24, k); p.lCurl = 0; p.lift += 0.02 * Math.max(0, w); p.nod = -0.06;
+  },
+  stage_cut(p, t) {
+    const c = (t * 1.25) % 1, go = ease(c, 0.15, 0.5); right(p, mix(-0.13, 0.24, go), 0.6, 0.17); p.rCurl = 0; p.rTurn = -1; p.nod = -0.1; p.tilt = 0.12 * go; left(p, -0.2, 0.3, 0.2);
+  },
+  stage_pray(p, t) { const s = Math.sin(t * 16) * 0.035; hands(p, 0.025, 0.6 + s, 0.27); p.rCurl = p.lCurl = 0; p.lean = 0.2 + s; p.nod = 0.12; p.leftKnee = p.rightKnee = 0.2; },
+  stage_ceiling(p, t) { const k = ease(t, 0, 0.16); p.nod = -0.5 * k; p.turn = 0.35 * Math.sin(t * 1.1) * k; right(p, 0.09, -0.02, -0.17, k); left(p, -0.09, -0.02, -0.17, k); p.rightFoot = -0.25 * Math.max(0, Math.sin(t * 6)); },
   // 不耐煩：叉腰、腳尖打拍子、仰頭吐氣
   stage_tap(p, t) {
     const tap = Math.max(0, Math.sin(t * 9)), sigh = ease(t % 4.6, 2.6, 3.0) * (1 - ease(t % 4.6, 3.7, 4.1));

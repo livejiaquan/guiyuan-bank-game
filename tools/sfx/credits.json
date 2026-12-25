@@ -58,6 +58,30 @@
   ],
   "footstep_5": [
    "Red_Library_Footsteps_2__R10-55-Slow Confident Footsteps.mp3"
+  ],
+  "footstep_6": [
+   "Red_Library_Footsteps_1__R10-05-Footsteps on Hard Tile Floor.mp3"
+  ],
+  "footstep_7": [
+   "Red_Library_Footsteps_1__R10-05-Footsteps on Hard Tile Floor.mp3"
+  ],
+  "footstep_8": [
+   "Red_Library_Footsteps_1__R10-05-Footsteps on Hard Tile Floor.mp3"
+  ],
+  "footstep_9": [
+   "Red_Library_Footsteps_1__R10-05-Footsteps on Hard Tile Floor.mp3"
+  ],
+  "footstep_10": [
+   "Red_Library_Footsteps_1__R10-05-Footsteps on Hard Tile Floor.mp3"
+  ],
+  "footstep_11": [
+   "Red_Library_Footsteps_1__R10-05-Footsteps on Hard Tile Floor.mp3"
+  ],
+  "footstep_12": [
+   "Red_Library_Footsteps_1__R10-05-Footsteps on Hard Tile Floor.mp3"
+  ],
+  "footstep_13": [
+   "Red_Library_Footsteps_1__R10-05-Footsteps on Hard Tile Floor.mp3"
   ]
  },
  "keyboard": {
@@ -82,7 +106,7 @@
  },
  "amb_lobby": {
   "amb_lobby_1": [
-   "SSE_Library_AMBIENCE__PUBLIC PLACE__AMBPubl_Hotel lobby; bg walla_CS_USC.mp3"
+   "GOLD_TAPE_16_17_18_Ambience__G17-01-Bank Ambience.mp3"
   ]
  },
  "amb_street": {
@@ -161,6 +185,15 @@
  "door_slide": {
   "door_slide_1": [
    "Red_Library_Doors__R09-06-Sliding Door.mp3"
+  ],
+  "door_slide_2": [
+   "GOLD_TAPE_31_Doors__G31-33-Sliding Door.mp3"
+  ],
+  "door_slide_3": [
+   "GOLD_TAPE_31_Doors__G31-33-Sliding Door.mp3"
+  ],
+  "door_slide_4": [
+   "Red_Library_Doors__R09-05-Sliding Door.mp3"
   ]
  },
  "door_chime": {
@@ -204,6 +237,12 @@
    "COMMONS__Coins_dropped_in_wooden_moneybox.mp3"
   ],
   "coin_single_3": [
+   "COMMONS__Coins_dropped_in_wooden_moneybox.mp3"
+  ],
+  "coin_single_4": [
+   "COMMONS__Coins_dropped_in_wooden_moneybox.mp3"
+  ],
+  "coin_single_5": [
    "COMMONS__Coins_dropped_in_wooden_moneybox.mp3"
   ]
  },
@@ -271,6 +310,18 @@
  },
  "passbook_printer": {
   "passbook_printer_1": [
+   "GOLD_TAPE_32_Electricity__G32-07-Sped Up IBM Typewriter.mp3",
+   "Red_Library_Communications__R20-17-Teletype Machine.mp3",
+   "Red_Library_Foley_Props_2__R17-54-Turning Magazine Pages.mp3",
+   "Red_Library_Foley_Props_2__R19-09-Putting Objects onto Wooden Table.mp3"
+  ],
+  "passbook_printer_2": [
+   "GOLD_TAPE_32_Electricity__G32-07-Sped Up IBM Typewriter.mp3",
+   "Red_Library_Communications__R20-17-Teletype Machine.mp3",
+   "Red_Library_Foley_Props_2__R17-54-Turning Magazine Pages.mp3",
+   "Red_Library_Foley_Props_2__R19-09-Putting Objects onto Wooden Table.mp3"
+  ],
+  "passbook_printer_3": [
    "GOLD_TAPE_32_Electricity__G32-07-Sped Up IBM Typewriter.mp3",
    "Red_Library_Communications__R20-17-Teletype Machine.mp3",
    "Red_Library_Foley_Props_2__R17-54-Turning Magazine Pages.mp3",
@@ -367,6 +418,58 @@
    "SSE_Library_BELLS__BELLHand_Glass bell; medium size_CS_USC.mp3"
   ]
  },
+ "footstep_heel": {
+  "footstep_heel_1": [
+   "Red_Library_Footsteps_1__R10-19-High Heels on Tile Floor.mp3"
+  ],
+  "footstep_heel_2": [
+   "Red_Library_Footsteps_1__R10-19-High Heels on Tile Floor.mp3"
+  ],
+  "footstep_heel_3": [
+   "Red_Library_Footsteps_1__R10-19-High Heels on Tile Floor.mp3"
+  ],
+  "footstep_heel_4": [
+   "Red_Library_Footsteps_1__R10-19-High Heels on Tile Floor.mp3"
+  ],
+  "footstep_heel_5": [
+   "Red_Library_Footsteps_1__R10-19-High Heels on Tile Floor.mp3"
+  ],
+  "footstep_heel_6": [
+   "Red_Library_Footsteps_1__R10-19-High Heels on Tile Floor.mp3"
+  ],
+  "footstep_heel_7": [
+   "Red_Library_Footsteps_1__R10-19-High Heels on Tile Floor.mp3"
+  ],
+  "footstep_heel_8": [
+   "Red_Library_Footsteps_1__R10-19-High Heels on Tile Floor.mp3"
+  ]
+ },
+ "footstep_me": {
+  "footstep_me_1": [
+   "Red_Library_Footsteps_2__R10-51-Interior Footsteps.mp3"
+  ],
+  "footstep_me_2": [
+   "Red_Library_Footsteps_2__R10-51-Interior Footsteps.mp3"
+  ],
+  "footstep_me_3": [
+   "Red_Library_Footsteps_2__R10-51-Interior Footsteps.mp3"
+  ],
+  "footstep_me_4": [
+   "Red_Library_Footsteps_2__R10-51-Interior Footsteps.mp3"
+  ],
+  "footstep_me_5": [
+   "Red_Library_Footsteps_2__R10-51-Interior Footsteps.mp3"
+  ],
+  "footstep_me_6": [
+   "Red_Library_Footsteps_2__R10-51-Interior Footsteps.mp3"
+  ],
+  "footstep_me_7": [
+   "Red_Library_Footsteps_2__R10-51-Interior Footsteps.mp3"
+  ],
+  "footstep_me_8": [
+   "Red_Library_Footsteps_2__R10-51-Interior Footsteps.mp3"
+  ]
+ },
  "footsteps_leather": {
   "footsteps_leather_1": [
    "Red_Library_Footsteps_2__R10-55-Slow Confident Footsteps.mp3"
@@ -403,6 +506,12 @@
   ],
   "cough_2": [
    "Red_Library_Voices_Men_1__R15-24-Man Clearing Throat and Coughing.mp3"
+  ],
+  "cough_3": [
+   "Red_Library_Voices_Men_1__R15-24-Man Clearing Throat and Coughing.mp3"
+  ],
+  "cough_4": [
+   "Red_Library_Voices_Men_1__R15-25-Man Coughing Once.mp3"
   ]
  },
  "sniffle_keys": {
@@ -441,6 +550,14 @@
  },
  "phone_buzz": {
   "phone_buzz_1": [
+   "Red_Library_Machines_2__R18-18-Chair with Little Wheels Rattles.mp3",
+   "SSE_Library_MACHINES__APPLIANCE__MACHAppl_Hand massager or vibrator_CHS_USC.mp3"
+  ],
+  "phone_buzz_2": [
+   "Red_Library_Machines_2__R18-18-Chair with Little Wheels Rattles.mp3",
+   "SSE_Library_MACHINES__APPLIANCE__MACHAppl_Hand massager or vibrator_CHS_USC.mp3"
+  ],
+  "phone_buzz_3": [
    "Red_Library_Machines_2__R18-18-Chair with Little Wheels Rattles.mp3",
    "SSE_Library_MACHINES__APPLIANCE__MACHAppl_Hand massager or vibrator_CHS_USC.mp3"
   ]

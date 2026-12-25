@@ -211,6 +211,7 @@ export class Crowd {
     this.nextNumber = 101;
     this.calledNumber = 100;
     this.colliders = branch.colliders.filter((c) => c.maxZ < -0.6); // 大廳裡的障礙物
+    for (const q of branch.anchors.seats) q.taken = null; // 椅子整個網頁共用一份：上一班坐著的人不要繼續佔著，不然新客人都站著等
     // 櫃檯：客人的上半身進不去（彎腰、被打到往前倒的時候頭不會穿進檯面）。位置從分行的碰撞框裡找
     const counter = branch.colliders.find((c) => c.minZ > -0.8 && c.minZ < -0.4 && c.maxZ > 0.4 && c.maxX - c.minX > 8);
     this.counter = counter ? { x: 0, z: 1, d: counter.minZ, top: COUNTER_TOP + 0.06 } : null;

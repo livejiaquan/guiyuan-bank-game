@@ -44,7 +44,7 @@ export class Greet {
       s.voice.say({ name: '你', speaker: 'self', key, text, own: true, tier: 'A', flow: true, mood: rude ? 'complain' : 'polite' });
     } else s.audio.play('stamp', { at: { x: 0.4, y: 1, z: 0.3 }, volume: 0.8 });
     const who = this.r.nameOf(c);
-    if (rude || !text) { s.ledger.log('greet_rude', rude ? `你對 ${who} 說：「${text}」` : `${who} 站在窗口，你頭也沒抬，繼續蓋章`, { who }); this.r.rage?.add(c); }
+    if (rude || !text) { s.ledger.log('greet_rude', rude ? `你對 ${who} 說：「${text}」` : `${who} 站在窗口，你頭也沒抬，繼續蓋章`, { who }); this.r.rage?.add(c, 1, { mild: true }); }
     this.#his();
   }
 

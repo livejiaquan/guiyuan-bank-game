@@ -1,0 +1,172 @@
+{
+  "id": "thank_back",
+  "title": "那五題",
+  "kind": "nice",
+  "arc": null,
+  "needs": ["ama_met"],
+  "weight": 3,
+  "todo": ["客人送的農產品、點心能不能收，待真櫃員校對；劇情裡用襄理嘴上說不能收帶過", "客人在櫃檯接到詐騙電話時，行員的通報與協助流程，待真櫃員校對"],
+  "start": "open",
+  "starts": [["ama_hit", "hurt"], ["ama_cold", "cold"]],
+  "cast": {
+    "npc": {"name": "領三十萬的阿嬤", "look": {"arch": "grandma", "outfit": "碎花衫、毛背心、菜籃", "prop": "菜籃和一條白蘿蔔"}, "voice": "Gacrux", "persona": "八十歲女性。聲音沙、有力，台語為主，語速不慢，沒耐性，罵人不帶髒字。腦袋比誰都清楚，最討厭被當成老番顛。照真實長輩演，不要裝可愛。", "safe": true},
+    "phone": {"name": "電話裡的檢察官", "voice": "Zubenelgenubi", "persona": "三十歲男性，詐騙集團的菜鳥，假裝檢察官，有電話音質。一開始壓低聲音裝威嚴，像在念稿；被問第二題就開始結巴，最後變成一個很餓、很累的年輕人。國語。"}
+  },
+  "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "阿嬤，今天領多少", "who": "you", "say": "阿嬤好，今天要領多少？", "how": "手已經去拿那張五題了", "tone": "polite", "to": "back"},
+        {"label": "阿嬤，減肥了沒", "who": "you", "say": "阿嬤，您有減肥了嗎？", "how": "記得她上次被自己騙", "tone": "snarky", "to": "diet"}
+      ],
+      "silence": "back"
+    },
+    "cold": {
+      "lines": [],
+      "choices": [
+        {"label": "阿嬤，上次歹勢", "who": "you", "say": "阿嬤，上次對您不好意思。", "how": "先站起來再講", "tone": "warm", "to": "face"},
+        {"label": "今天也要問五題", "who": "you", "say": "阿嬤，今天也是五題喔。", "how": "先講清楚", "tone": "deadpan", "to": "back"}
+      ],
+      "silence": "face"
+    },
+    "hurt": {
+      "lines": [],
+      "choices": [
+        {"label": "今天我手上沒東西", "who": "you", "say": "阿嬤，您看，我手上沒東西。", "how": "兩隻手攤開給她檢查", "tone": "deadpan", "to": "hands"},
+        {"label": "上次丟到您，對不起", "who": "you", "say": "阿嬤，上次丟到您，對不起。", "how": "站起來，頭低低的", "tone": "warm", "to": "sorry"}
+      ],
+      "silence": "hands2"
+    },
+    "back": {
+      "lines": [
+        {"id": "back_1", "who": "npc", "text": "今天不領！今天來謝謝你！", "say": "今仔日無欲領！今仔日來共你說多謝！", "gloss": "今仔日無欲領！今仔日來共你說多謝！", "how": "聲音跟上次罵人一樣大", "mood": "cheerful", "vol": "normal"},
+        {"id": "back_2", "who": "npc", "text": "上次那五題，我有背起來。", "say": "頂擺彼五題，我有背起來。", "gloss": "頂擺彼五題，我有背起來。", "how": "手指點點自己的頭", "mood": "neutral", "vol": "normal"}
+      ],
+      "to": "ring"
+    },
+    "diet": {
+      "lines": [
+        {"id": "diet_1", "who": "npc", "text": "有！我問她，她說有！", "say": "有！我問伊，伊講有！", "gloss": "有！我問伊，伊講有！", "how": "指著自己的肚子", "mood": "angry", "vol": "normal"},
+        {"id": "diet_2", "who": "npc", "text": "……又被她騙了。", "say": "……閣予伊騙去矣。", "gloss": "……閣予伊騙去矣。", "how": "摸摸肚子，已經習慣了", "mood": "complain", "vol": "low"}
+      ],
+      "to": "ring"
+    },
+    "face": {
+      "lines": [
+        {"id": "face_1", "who": "npc", "text": "你上次，臉有夠臭。", "say": "你頂擺，面有夠臭。", "gloss": "你頂擺，面有夠臭。", "how": "不是在抱怨，是在陳述事實", "mood": "neutral", "vol": "normal"},
+        {"id": "face_2", "who": "npc", "text": "臉臭歸臭，你有問我五題。", "say": "面臭歸面臭，你有問我五題。", "gloss": "面臭歸面臭，你有問我五題。", "how": "點頭，算你過關", "mood": "cheerful", "vol": "normal"}
+      ],
+      "to": "ring"
+    },
+    "hands": {
+      "lines": [
+        {"id": "hands_1", "who": "npc", "text": "你上次丟我，不對。", "say": "你頂擺擲我，毋著。", "gloss": "你頂擺擲我，毋著。", "how": "一條一條算", "mood": "neutral", "vol": "normal"},
+        {"id": "hands_2", "who": "npc", "text": "問我那五題，有對。", "say": "問我彼五題，有著。", "gloss": "問我彼五題，有著。", "how": "另外一條，也算給你", "mood": "neutral", "vol": "normal"}
+      ],
+      "to": "ring"
+    },
+    "sorry": {
+      "lines": [
+        {"id": "sorry_1", "who": "npc", "text": "有道歉就好。我孫子都不會。", "say": "有會失禮就好。阮孫攏袂曉。", "gloss": "有會失禮就好。阮孫攏袂曉。", "how": "揮揮手，已經過去了", "mood": "neutral", "vol": "normal"},
+        {"id": "sorry_2", "who": "npc", "text": "你那五題，我有背起來。", "say": "你彼五題，我有背起來。", "gloss": "你彼五題，我有背起來。", "how": "手指點點自己的頭", "mood": "neutral", "vol": "normal"}
+      ],
+      "to": "ring"
+    },
+    "hands2": {
+      "lines": [
+        {"id": "hands2_1", "who": "npc", "text": "不敢講話？那就是知道錯了。", "say": "毋敢講話？彼就是知影毋著矣。", "gloss": "毋敢講話？彼就是知影毋著矣。", "how": "替你下結論，自己點頭", "mood": "neutral", "vol": "normal"},
+        {"id": "hands2_2", "who": "npc", "text": "好啦。那五題，我有背起來。", "say": "好啦。彼五題，我有背起來。", "gloss": "好啦。彼五題，我有背起來。", "how": "手指點點自己的頭", "mood": "neutral", "vol": "normal"}
+      ],
+      "to": "ring"
+    },
+    "ring": {
+      "lines": [
+        {"id": "ring_1", "who": "npc", "text": "等一下，又是他！昨天打三次！", "say": "小等一下，閣是伊！昨昏敲三擺！", "gloss": "小等一下，閣是伊！昨昏敲三擺！", "how": "從菜籃裡挖出手機，拿得很遠看", "mood": "angry", "vol": "normal", "act": "phone"},
+        {"id": "ring_2", "who": "phone", "text": "老太太！我是檢察官！你涉案了！", "how": "壓低聲音裝威嚴，像在念稿", "mood": "angry", "vol": "loud"}
+      ],
+      "choices": [
+        {"label": "阿嬤，掛掉打 165", "who": "you", "say": "阿嬤，掛掉，我們打 165。", "how": "手已經伸向電話", "tone": "polite", "to": "hang"},
+        {"label": "阿嬤，開擴音", "who": "you", "say": "阿嬤，開擴音。大家都想聽。", "how": "眼睛亮起來", "tone": "snarky", "to": "ask"}
+      ],
+      "silence": "ask"
+    },
+    "hang": {
+      "lines": [
+        {"id": "hang_1", "who": "npc", "text": "我知道。讓我先練習一下。", "say": "我知影。予我先練習一下。", "gloss": "我知影。予我先練習一下。", "how": "對你搖手，像要上場的選手", "mood": "neutral", "vol": "normal"}
+      ],
+      "to": "ask"
+    },
+    "ask": {
+      "lines": [
+        {"id": "ask_1", "who": "npc", "text": "好！第一題！你認識你自己嗎？", "say": "好！第一題！你敢熟識你家己？", "gloss": "好！第一題！你敢熟識你家己？", "how": "坐直，學你的口氣，連停頓都學", "mood": "neutral", "vol": "loud", "act": "phone"},
+        {"id": "ask_2", "who": "phone", "text": "……認、認識啊。我是王檢察官。", "how": "稿子上沒有這一題", "mood": "scared", "vol": "normal"},
+        {"id": "ask_3", "who": "npc", "text": "第二題！有人叫你打這通電話嗎？", "say": "第二題！有人叫你敲這通電話無？", "gloss": "第二題！有人叫你敲這通電話無？", "how": "完全沒有要放過他", "mood": "neutral", "vol": "loud"},
+        {"id": "ask_4", "who": "phone", "text": "……有。我們組長。", "how": "老實到自己都嚇一跳", "mood": "scared", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "第三題，用途是什麼", "who": "you", "say": "第三題，這筆錢的用途是？", "how": "湊到手機旁邊，職業本能", "tone": "polite", "to": "use"},
+        {"label": "問他吃飽了沒", "who": "you", "say": "阿嬤，問他吃飽了沒？", "how": "突然有點同情", "tone": "warm", "to": "eat"}
+      ],
+      "silence": "eat"
+    },
+    "use": {
+      "lines": [
+        {"id": "use_1", "who": "phone", "text": "……發薪水。我們兩個月沒領了。", "how": "完全忘記自己是檢察官", "mood": "scared", "vol": "low"},
+        {"id": "use_2", "who": "npc", "text": "你也被騙了！你還幫人家騙！", "say": "你嘛予人騙去矣！你閣咧替人騙！", "gloss": "你嘛予人騙去矣！你閣咧替人騙！", "how": "比剛剛還生氣，是替他生氣", "mood": "angry", "vol": "normal"},
+        {"id": "use_3", "who": "phone", "text": "……阿嬤，那五題，可以再講一次嗎？", "how": "有拿筆的聲音", "mood": "scared", "vol": "low"}
+      ],
+      "to": "gift"
+    },
+    "eat": {
+      "lines": [
+        {"id": "eat_1", "who": "npc", "text": "你吃飽了沒？", "say": "你食飽未？", "gloss": "你食飽未？", "how": "語氣突然變成在問孫子", "mood": "neutral", "vol": "normal"},
+        {"id": "eat_2", "who": "phone", "text": "……還沒。", "how": "停了很久，很小聲", "mood": "scared", "vol": "low"},
+        {"id": "eat_3", "who": "npc", "text": "那去吃飯！不要再打了！", "say": "按呢去食飯！莫閣敲矣！", "gloss": "按呢去食飯！莫閣敲矣！", "how": "罵得很大聲，跟罵孫子一樣", "mood": "angry", "vol": "normal"},
+        {"id": "eat_4", "who": "phone", "text": "……好。阿嬤再見。", "how": "乖乖掛掉了", "mood": "polite", "vol": "low"}
+      ],
+      "to": "gift"
+    },
+    "gift": {
+      "lines": [
+        {"id": "gift_1", "who": "npc", "text": "我兒子打來，都只問密碼幾號。", "say": "阮後生敲來，攏干焦問密碼幾號。", "gloss": "阮後生敲來，攏干焦問密碼幾號。", "how": "看著手機螢幕暗掉", "mood": "neutral", "vol": "low"},
+        {"id": "gift_2", "who": "npc", "text": "只有你，問我五題。這個給你！", "say": "干焦你，問我五題。這予你！", "gloss": "干焦你，問我五題。這予你！", "how": "一條白蘿蔔，咚一聲放上檯面，剛剛的感傷立刻沒了", "mood": "neutral", "vol": "normal", "fx": "give:radish"}
+      ],
+      "choices": [
+        {"label": "謝謝阿嬤", "who": "you", "say": "謝謝阿嬤。……好重。", "how": "兩隻手才抱得起來", "tone": "warm", "to": "boss"},
+        {"label": "我不吃蘿蔔", "who": "you", "say": "阿嬤，我不吃蘿蔔。", "how": "誠實過頭", "tone": "blunt", "to": "thin"}
+      ],
+      "silence": "boss"
+    },
+    "thin": {
+      "lines": [
+        {"id": "thin_1", "who": "npc", "text": "不吃！難怪瘦成這樣！", "say": "毋食！莫怪瘦甲按呢！", "gloss": "毋食！莫怪瘦甲按呢！", "how": "上下打量你，非常不滿意", "mood": "angry", "vol": "loud"},
+        {"id": "thin_2", "who": "npc", "text": "明天，我拿十條來！", "say": "明仔載，我提十條來！", "gloss": "明仔載，我提十條來！", "how": "這是懲罰，也是決定", "mood": "neutral", "vol": "loud"},
+        {"id": "thin_3", "who": "you", "text": "……阿嬤，那我現在開始吃。", "how": "看著蘿蔔，吞口水", "mood": "scared", "vol": "low"}
+      ],
+      "end": {"outcome": "left_happy", "log": "來賓致贈白蘿蔔一條。因承辦行員表示不吃，數量將自明日起調整為十條。"}
+    },
+    "boss": {
+      "lines": [
+        {"id": "boss_1", "who": "boss", "text": "阿嬤，規定不能收……這有機的嗎？", "how": "小跑步過來，手已經放在蘿蔔上了", "mood": "polite", "vol": "normal", "fx": "boss.enter", "cam": "two"},
+        {"id": "boss_2", "who": "npc", "text": "你也五題！你認識你自己嗎？", "say": "你嘛五題！你敢熟識你家己？", "gloss": "你嘛五題！你敢熟識你家己？", "how": "手指到他鼻子前面", "mood": "neutral", "vol": "loud"},
+        {"id": "boss_3", "who": "boss", "text": "……最近，比較不熟。", "how": "想了很久，看著地板，領帶垂下來", "mood": "neutral", "vol": "low", "cam": "two"},
+        {"id": "boss_4", "who": "npc", "text": "……可憐。蘿蔔，分你半條。", "say": "……可憐。菜頭，分你半條。", "gloss": "……可憐。菜頭，分你半條。", "how": "拍拍他的手，是真的可憐他", "mood": "neutral", "vol": "low"}
+      ],
+      "end": {"outcome": "left_happy", "log": "來賓以本行關懷提問五題，自行阻擋詐騙一件。襄理作答第一題時未能確認本人身分，獲分白蘿蔔半條。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "你是不是沒睡飽！臉色這麼難看！", "say": "你是毋是無睏飽！面色遮爾歹看！", "gloss": "你是毋是無睏飽！面色遮爾歹看！", "how": "被丟到，先罵你沒照顧自己", "mood": "angry", "vol": "normal"},
+      {"id": "hit_2", "who": "npc", "text": "蘿蔔不給你了！等你睡飽再說！", "say": "菜頭無欲予你矣！等你睏飽才講！", "gloss": "菜頭無欲予你矣！等你睏飽才講！", "how": "抱著蘿蔔轉身，走兩步又回頭看你一眼", "mood": "angry", "vol": "normal"}
+    ],
+    "end": {"outcome": "left_hit", "log": "物品飛出。來賓認定係睡眠不足所致，白蘿蔔一條暫緩發放。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "又跑！第六題！你要跑去哪？", "say": "閣走！第六題！你欲走去佗位？", "gloss": "閣走！第六題！你欲走去佗位？", "how": "對著你的背影喊，已經自己加題了", "mood": "neutral", "vol": "loud"},
+      {"id": "leave_2", "who": "npc", "text": "……蘿蔔我放這裡喔。", "say": "……菜頭我囥佇遮喔。", "gloss": "……菜頭我囥佇遮喔。", "how": "咚一聲，放在檯面上，自己去找位子坐", "mood": "neutral", "vol": "normal"}
+    ],
+    "end": {"outcome": "wait_ignored", "log": "承辦行員離席。來賓將關懷提問擴充至六題，並留置白蘿蔔一條。"}
+  }
+}

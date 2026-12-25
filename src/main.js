@@ -6,6 +6,7 @@ import { Crowd } from './game/crowd.js';
 import { EventDeck } from './game/events.js';
 import { Projectiles, MoneyRain } from './game/props.js';
 import { loadActing } from './characters/person.js';
+import { hideClose } from './characters/near-fade.js';
 import { LOW, QUALITY, REFLECT } from './game/quality.js';
 import { GameAudio } from './audio/sfx.js';
 import { VoicePlayer } from './audio/voice.js';
@@ -85,7 +86,7 @@ function startShift() {
   crowd?.list.forEach((c) => crowd.remove(c));
   crowd = new Crowd(scene, branch, deck);
   shift?.sceneplay?.abort();
-  if (shift) { for (const p of [shift.coworker, shift.boss, shift.guard]) { scene.remove(p.group); p.dispose(); } scene.remove(shift.ring); shift.ring.material.map.dispose(); for (const o of shift.dynamic) scene.remove(o); /* 桌上的東西、抓帳沒找到的 1 元 */ shift.dropStaff(); shift.police?.dispose(); shift.react.greet?.end(); shift.react.rage?.dispose(); }
+  if (shift) { for (const p of [shift.coworker, shift.boss, shift.guard]) { scene.remove(p.group); p.dispose(); } scene.remove(shift.ring); shift.ring.material.map.dispose(); for (const o of shift.dynamic) scene.remove(o); /* 桌上的東西、抓帳沒找到的 1 元 */ shift.dropStaff(); shift.police?.dispose(); shift.react.greet?.end(); shift.react.rage?.dispose(); shift.react.notice?.dispose(); }
   shift = new Shift({ startTalk: talk.startTalk, scene, camera, branch, player, crowd, deck, audio, voice, hud, projectiles, money });
   shift.onStaticChange = refreshShadows;
   refreshShadows();
@@ -105,7 +106,8 @@ function pause() {
   hud.view('paused');
   hush();
   document.exitPointerLock?.();
-  hud.panel(`<h1>暫停</h1>
+  const armed = shift?.hand?.gear?.unlocked && !player.isTouch; // 拿過防身用品：把按鍵寫出來
+  hud.panel(`<h1>暫停</h1>${armed ? '<p class="fine">防身用品：左鍵出手、R 換彈、滾輪換一把、H 收起來</p>' : ''}
     <div class="row"><button class="primary" id="resume">繼續上班</button><button class="ghost" id="howto2">怎麼玩</button><button class="ghost" id="toMenu">回標題</button></div>`, 'slim');
   document.getElementById('resume').onclick = resume;
   document.getElementById('howto2').onclick = () => { hud.panel(hud.howtoHtml() + '<div class="row"><button class="primary" id="resume">繼續上班</button></div>'); document.getElementById('resume').onclick = resume; };
@@ -174,6 +176,9 @@ document.getElementById('endingsBtn').onclick = () => {
   hud.panel(hud.endingsListHtml(unlocked()), 'passbook');
   document.getElementById('closePanel').onclick = () => hud.view('menu');
 };
+
+// 人貼到鏡頭上：那一格不畫，不要看到頭的裡面
+hideClose(scene, () => (shift ? [...crowd.list, ...(crowd.extras ?? [])].map((c) => c.person).concat((shift.police?.chase?.units ?? []).map((u) => u.p)) : []));
 
 // 主迴圈
 const clock = new THREE.Clock();

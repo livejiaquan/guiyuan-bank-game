@@ -23,7 +23,7 @@ export class Player {
     this.enabled = false;
     this.bob = 0;
     this.moving = false;
-    this.onAction = null; // (type: 'use'|'useHold'|'useRelease'|'throw'|'pause')
+    this.onAction = null; // (type: 'primary'|'use'|'useRelease'|'throw'|'pause'|'quick:*')；primary＝滑鼠左鍵，拿著武器是開火、其他時候是拿
     this.#buildHands();
     this.#bindInput();
   }
@@ -34,6 +34,7 @@ export class Player {
     const cuff = new THREE.MeshStandardMaterial({ color: 0xf3f4f0, roughness: 0.5 });  // 挺括白襯衫袖口
     const gold = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.25, metalness: 0.85 });
     const steel = new THREE.MeshStandardMaterial({ color: 0xc8cdd4, roughness: 0.22, metalness: 0.9 });
+    this.look0 = { skin, vest, cuff, gold }; // 握武器的手（mayhem/weapon-models.js）用同一套
     const mk = (side) => {
       const g = new THREE.Group();
       // 深綠制服外袖＋白色襯衫內袖口＋金色袖釦
@@ -76,6 +77,8 @@ export class Player {
     this.handL = mk(-1); this.handR = mk(1);
     this.hands.add(this.handL, this.handR);
     this.holdSlot = new THREE.Group(); this.holdSlot.position.set(0, 0.04, -0.1); this.handR.add(this.holdSlot);
+    this.holdLeft = new THREE.Group(); this.holdLeft.position.copy(this.holdSlot.position); this.handL.add(this.holdLeft);
+    this.offhand = false; // 右手拿著武器：按、拿、吃零食換左手（hand.js 寫）
     this.camera.add(this.hands);
     this.anim = { name: null, t: 0, dur: 0 };
   }
@@ -83,9 +86,11 @@ export class Player {
   playHands(name, dur = 0.35) { this.anim = { name, t: 0, dur }; }
 
   setHeld(mesh) {
-    this.holdSlot.clear();
-    if (mesh) this.holdSlot.add(mesh);
+    this.holdSlot.clear(); this.holdLeft.clear();
+    if (mesh?.isObject3D) (this.offhand ? this.holdLeft : this.holdSlot).add(mesh);
   }
+  // 左手正在忙（按東西、拿著零食）：雙手武器先讓它離開護木
+  get leftBusy() { return this.offhand && (!!this.anim.name || this.holdLeft.children.length > 0); }
 
   #bindInput() {
     const dom = this.dom;
@@ -115,7 +120,7 @@ export class Player {
     dom.addEventListener('mousedown', (e) => {
       if (!this.enabled || this.isTouch) return;
       if (document.pointerLockElement !== dom) { dom.requestPointerLock?.(); return; }
-      if (e.button === 0) this.onAction?.('use');
+      if (e.button === 0) this.onAction?.('primary');
       if (e.button === 2) this.onAction?.('throw');
     });
     addEventListener('mouseup', (e) => { if (e.button === 0 && this.enabled) this.onAction?.('useRelease'); });
@@ -263,11 +268,18 @@ export class Player {
     const sway = this.moving ? Math.sin(this.bob) * 0.012 : Math.sin(t * 1.6) * 0.004;
     for (const h of [this.handL, this.handR]) h.position.copy(h.userData.base);
     this.handL.position.y += sway; this.handR.position.y -= sway;
-    this.handR.rotation.set(-0.15, -0.12, 0);
+    this.handR.rotation.set(-0.15, -0.12, 0); this.handL.rotation.set(-0.15, 0.12, 0); // 兩隻都要歸位：上過手銬、握過槍之後左手才不會歪在畫面邊邊
+    // 手機直式畫面窄：手上有東西時往中間、往上帶，不然整個在畫面外
+    if (this.camera.aspect < 1 && this.holdSlot.visible && this.holdSlot.children.length) { this.handR.position.x -= Math.max(0, 0.13 + this.holdSlot.children[0].position.x); this.handR.position.y += 0.08; }
     const a = this.anim;
     if (!a.name) return;
     a.t += dt;
     const p = Math.min(1, a.t / a.dur), k = Math.sin(p * Math.PI);
+    if (this.offhand && a.name !== 'count') { // 右手拿著武器：左手伸過去按、拿
+      this.handL.position.z -= k * 0.2; this.handL.position.y -= k * 0.02 - 0.03 * k; this.handL.position.x += k * 0.1;
+      if (p >= 1) a.name = null;
+      return;
+    }
     switch (a.name) {
       case 'press': this.handR.position.z -= k * 0.16; this.handR.position.y -= k * 0.05; break;
       case 'stamp': this.handR.position.y += (p < 0.5 ? p * 2 * 0.12 : (1 - p) * 2 * 0.12) - (p > 0.45 && p < 0.65 ? 0.15 : 0); this.handR.position.z -= k * 0.15; break;
@@ -284,6 +296,7 @@ export class Player {
         break;
       }
       case 'count': this.handL.position.z -= k * 0.14; this.handR.position.z -= k * 0.14; this.handL.position.x += k * 0.08; this.handR.position.x -= k * 0.08; break;
+      case 'hurt': { const j = Math.exp(-p * 4) * Math.sin(Math.min(1, p * 6) * Math.PI / 2); this.handR.position.y += j * 0.16; this.handR.position.x += j * 0.1; this.handR.position.z += j * 0.06; this.handR.rotation.set(-0.15 + j * 1.1, -0.12, -j * 0.8 + Math.sin(a.t * 34) * 0.05 * (1 - p)); break; } // 中槍：手被震開、抖
       case 'grab': this.handR.position.z -= k * 0.2; this.handR.position.y -= k * 0.12; break;
     }
     if (p >= 1) a.name = null;

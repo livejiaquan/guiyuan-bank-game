@@ -233,7 +233,7 @@ export class Bail {
     if (this.hurt) this.#cue('glare', 0.12, () => this.#say(this.hurt.label || `A${this.hurt.number}`, this.sit, this.glare, { speaker: this.sit.voiceId, ...POSE }));
     this.#cue('ask', h + 0.1, () => { this.#say(this.copName, cop, L.cop.ask[this.q], POSE); cop.lookAt(s.camera.position); });
     this.#cue('menu', h + 0.7, () => { this.ui = new Choices(s, this); this.ui.show(L.self[`ask${this.q}`].map(([label]) => ({ label }))); });
-    if (this.ui?.open) this.ui.fade((t - h - 0.7) / (this.len - h - 0.7));
+    if (this.ui?.open) this.ui.left(this.len - t);
     if (q > this.mine) this.#cue('noted', 0, () => this.#say(this.copName, cop, L.cop.noted[this.chose], POSE));
     this.sit.lookAt(this.hurt || side > 0.5 ? s.camera.position : null);
   }
@@ -325,7 +325,7 @@ export class Bail {
     this.c.grace = this.c.clock + CALM; s.camera.userData.fovOverride = undefined; s.audio.setScene?.(1, 1, 0.2); document.body.classList.remove('cuffed'); this.tip.remove(); this.veil.remove();
     toss(this.cab); toss(this.room); this.cab = this.room = null; s.bail = null; s.lastGoalKey = ''; s.introT = 0;
     s.hud.clock(Math.min(CLOSE, s.minutes), s.minutes >= 15 * 60 + 15); s.hud.queue(s.s.served, s.crowd.waiting.length);
-    if (s.phase === 'closing') { for (const c of s.crowd.waiting) s.crowd.leave(c, { angry: true }); s.closingT = 2.5; }
+    if (s.phase === 'closing') { for (const c of s.crowd.waiting) s.crowd.leave(c, { angry: true }); s.closingT = 2.5; } else s.react.notice?.more.back(); // 坐回位子：大廳的人都在看你
   }
   // chase.js 每格叫：打烊了還沒撕，就當作有人幫你收走
   watch() { if (this.paper && this.s.phase !== 'shift') this.peel(); }

@@ -86,12 +86,12 @@ export class Mayhem {
   // ---------- Projectiles 的回呼 ----------
   thrown(p) {
     this.sound.whoosh(p.K.m, p.mesh.position);
-    this.breakables.release(p.kind, true);
+    this.breakables.release(p.kind, true, p);
   }
 
   // 砸到人。回 false = 這個人不搞笑
   hitPerson(p, target, dir, speed) {
-    const at = p.mesh.position.clone(), power = p.power, info = this.infoOf(target);
+    const at = p.mesh.position.clone(), power = p.power * (target.customer ? this.react?.notice?.more.force(target.customer) ?? 1 : 1), info = this.infoOf(target); // 同一個人越丟倒得越誇張
     this.stats.hits++;
     if (!this.canSlapstick(target)) {
       this.sound.hit('soft', 'body', 3, at, { why: '人:不搞笑' });

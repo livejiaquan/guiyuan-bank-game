@@ -173,7 +173,7 @@ export class Chase {
   }
   surrender() {
     if (!this.on || this.act || this.hands) return;
-    if (this.armed) this.W.debug('equip', null);
+    this.W?.lose('hands');
     this.hands = 0.01; this.log.push('hands'); this.s.audio.play('cloth_rustle');
     this.s.ledger.log('police_hands', '你把手舉起來了');
     for (const u of this.units) if (['aim', 'close', 'chase'].includes(u.st)) this.#set(u, 'chase');
@@ -292,7 +292,7 @@ export class Chase {
     if (!hit) { to.x += rnd(0.5, 1) * (Math.random() < 0.5 ? -1 : 1); to.y += 0.3; }
     this.#bang(at, to.addScaledVector(to.clone().sub(at).normalize(), hit ? 0 : 2));
     if (!hit) return;
-    P.shotDown = true; this.shotAt = this.clock; this.W.debug('equip', null); this.log.push('shot');
+    P.shotDown = true; this.shotAt = this.clock; this.W?.lose('shot'); this.log.push('shot');
     this.#flash(); P.shake(0.6, 0.16); this.s.audio.play('s_body_1', { volume: 1 }); this.s.audio.play('oof_m', { volume: 0.7 });
     this.s.ledger.log('police_shot', '腳一軟，跪在地上');
     this.#say(u, 'shoot');
@@ -487,7 +487,7 @@ export class Chase {
   hide(key) {
     if (key === 'chair') return this.#pushChair();
     const h = HIDES[key]; if (!h || this.hidden || this.act || this.hands || this.P.shotDown) return;
-    if (this.armed) this.W.debug('equip', null);
+    this.W?.lose('hide');
     const saw = this.on && this.inside && this.units.some((u) => u.climb || this.#sees(u, 6));
     this.hidden = { key, ...h, t: 0, from: this.P.pos.clone() }; this.log.push(`hide:${key}${saw ? ':seen' : ''}`);
     if (saw) { this.told = true; this.asked = true; } // 有人看著你鑽進去：直接走過來拉你
@@ -569,15 +569,15 @@ export class Chase {
     const mate = this.units.filter((q) => q !== u && !['come', 'down'].includes(q.st)).sort((a, b) => flat(a.g, P.pos) - flat(b.g, P.pos))[0] ?? this.units.find((q) => q !== u);
     this.catchAt = this.clock; this.log.push(polite ? 'polite' : 'tackle');
     for (const q of this.units) { q.climb = null; q.g.y = 0; this.#gunOff(q); s.react.mayhem.bodies.busy(q.p) || q.p.setAction('idle'); }
-    P.pace = polite ? 0 : 0.25; if (this.armed) this.W.debug('equip', null);
+    P.pace = polite ? 0 : 0.25; this.W?.lose('caught');
     this.fx.off(); this.btn.classList.add('hidden'); document.body.classList.remove('chased'); document.body.classList.add('cuffed');
     if (flat(this.chair.position, P.pos) < 2) { this.chair.position.set(7.4, 0, 3.6); this.chair.userData.v.set(0, 0, 0); } // 椅子不要擋在鏡頭前面
     const from = cam.position.clone(), press = behind ? V(clamp(P.pos.x, -7.8, 7.5), 0.74, 1.22) : V(clamp(P.pos.x, -7.6, 7.3), clamp(P.pos.z, -12.6, -1.7), 0.34);
     const yaw0 = P.yaw, to = V(0, press.z > -5 ? -9.5 : -3.5), yaw1 = behind ? 0 : Math.atan2(-(to.x - press.x), -(to.z - press.z)); // 臉貼著地板，看得到大廳的人
-    this.act = { t: 0, stage: 'pin', u, mate, polite, again, behind, chill, from, press, yaw0, yaw1, pitch0: P.pitch, side: Math.random() < 0.5 ? 1 : -1, cues: new Set(), hurt: P.shotDown, spoke: 0,
+    const shot = P.shotDown; this.act = { t: 0, stage: 'pin', u, mate, polite, again, behind, chill, from, press, yaw0, yaw1, pitch0: P.pitch, side: Math.random() < 0.5 ? 1 : -1, cues: new Set(), hurt: P.shotDown, spoke: 0,
       A: polite ? 0.6 : 0.8, B: polite ? 1.4 : 3.3, C: polite ? 3.2 : 5.1, D: polite ? 4.4 : 6.4 };
     P.shotDown = false; this.hands = 0; if (!chill) { this.arrests = (this.arrests ?? 0) + 1; if (this.arrests < 2) this.#loadBail(); }
-    pol_log(s, polite);
+    pol_log(s, polite, shot);
     if (!polite) { P.shake(0.5, 0.12); s.audio.play('thud_body', { volume: 1 }); s.audio.play('oof_m', { volume: 0.8 }); this.#say(u, 'pin', 0); } else this.#say(u, again ? 'again2' : 'polite', again ? 0 : 1);
     if (again) this.#shutOut();
     // 聽到警笛進來看熱鬧的人：沿路才有人錄影
@@ -758,6 +758,7 @@ export class Chase {
 #chaseUi .fl{position:absolute;inset:0;pointer-events:none;opacity:0;background:#fff}
 .chaseSlit{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#07090b 0 23%,rgba(7,9,11,.6) 25%,transparent 29% 73%,rgba(7,9,11,.6) 77%,#07090b 79%);transition:opacity .35s}
 #chaseUi button{position:absolute;left:50%;bottom:calc(30% + env(safe-area-inset-bottom));transform:translateX(-50%);min-width:132px;height:58px;border:3px solid #fff;border-radius:29px;background:#174f8f;color:#fff;font:800 21px/1 inherit;letter-spacing:.1em;pointer-events:auto;box-shadow:0 5px 0 #0c2d55;touch-action:manipulation}
+body:not(.touch) #chaseUi button{bottom:22px;height:46px;min-width:120px;font-size:18px} /* 電腦：靠下緣，準星下面要看得到人 */
 #chaseUi button:active{transform:translate(-50%,4px);box-shadow:0 1px 0 #0c2d55}
 .chaseSlit.hidden,#chaseUi .hidden{display:none;opacity:0}
 body.chased #consoleDeck .deck-keys,body.chased #wpGuard,body.chased #wpSwitch,body.chased #keys{visibility:hidden!important}body.chased #consoleDeck .deck-keys *{visibility:hidden!important}
@@ -802,4 +803,4 @@ function sign(text) {
 }
 const ORDER = ['leave', 'post', 'come', 'search', 'down', 'close', 'chase', 'aim', 'rush', 'pin', 'escort'];
 const v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
-function pol_log(s, polite) { if (s.bossAway) s.ledger.log('police_catch', polite ? '你配合員警，被帶去會議室' : '被員警壓制，拖去會議室'); else s.ledger.log('police_arrest', polite ? '你配合員警，上銬後走出大廳，回派出所做筆錄' : '被員警壓制上銬，架出大廳，回派出所做筆錄'); }
+function pol_log(s, polite, shot) { if (shot) return s.ledger.log(s.bossAway ? 'police_catch' : 'police_arrest', s.bossAway ? '你被員警開槍打中，拖去會議室' : '你被員警開槍打中，倒地後上銬，架出大廳，回派出所做筆錄'); if (s.bossAway) s.ledger.log('police_catch', polite ? '你配合員警，被帶去會議室' : '被員警壓制，拖去會議室'); else s.ledger.log('police_arrest', polite ? '你配合員警，上銬後走出大廳，回派出所做筆錄' : '被員警壓制上銬，架出大廳，回派出所做筆錄'); }

@@ -1,6 +1,7 @@
 {
   "id": "regular_grandma",
   "title": "我明天也有事要辦",
+  "kind": "nice",
   "arc": null,
   "needs": [],
   "weight": 2,

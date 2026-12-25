@@ -16,6 +16,8 @@ export const OBJECT = {
   soft: [['o_soft'], 0.7, 1],
   metal: [['s_metal_1', 's_metal_2'], 0.8, 1.25],
 };
+// 子彈打到的面 → 聲音（wood／metal／glass／cloth／hard 五種）
+const BULLET = { wood: 'wp_hit_wood', metal: 'wp_hit_metal', helmet: 'wp_hit_metal', glass: 'wp_hit_glass', screen: 'wp_hit_glass', soft: 'wp_hit_cloth', body: 'wp_hit_cloth', head: 'wp_hit_cloth' };
 // 面的聲音 → [版本, 基本音量]
 export const SURFACE = {
   hard: [['s_hard_1', 's_hard_2'], 0.75],
@@ -33,6 +35,7 @@ export const SURFACE = {
 export const DRIVE = { paper: 0.12, book: 0.7, wood: 1, plastic: 0.8, click: 0.3, coinbag: 1.1, coin: 0.25, food: 0.75, soft: 0.6, metal: 1 };
 
 import { LOW } from '../game/quality.js';
+import './stand-in.js';
 
 const MAX_LOG = 400;
 const LEVEL = 0.8; // 整套的總音量（跟語音、叫號比，不要蓋過去）
@@ -50,9 +53,13 @@ export class Impacts {
     this.clock = 0;
     this.live = []; // 這邊還在響的聲音各自的結束時間
     this.budget = LOW ? 8 : 11;
+    this.soon = []; // 等一下才播的 {t, fn}
   }
 
-  tick(dt) { this.clock += dt; }
+  tick(dt) {
+    this.clock += dt;
+    for (let i = this.soon.length - 1; i >= 0; i--) if (this.soon[i].t <= this.clock) this.soon.splice(i, 1)[0].fn();
+  }
 
   #pick(names, key) {
     if (names.length === 1) return names[0];
@@ -102,6 +109,13 @@ export class Impacts {
       at, volume: s[1] * force * drive * scale, rate: rnd(0.92, 1.1) * (small ? 1.25 : 1), detune: rnd(-70, 70),
       key: 's' + surface, gap: 0.07, prio,
     });
+  }
+
+  // 子彈打到東西：照材質挑（wood／metal／glass／screen／soft／hard／tile…，跟 hit() 的面同一套名字）。
+  // 晚 0.06 秒才出來，不然會被槍聲自己蓋掉、聽不出打到什麼；一槍好幾顆打在同一種面只響一次
+  bullet(surface, at, { volume = 1, delay = 0.06, why = `子彈打到${surface}` } = {}) {
+    const name = BULLET[surface] ?? 'wp_hit_hard', p = { x: at.x, y: at.y, z: at.z };
+    this.soon.push({ t: this.clock + delay, fn: () => this.emit(why, name, { at: p, volume, rate: rnd(0.93, 1.08), detune: rnd(-60, 60), gap: 0.05, prio: 2 }) });
   }
 
   // 砸到人：東西的聲音＋身體部位

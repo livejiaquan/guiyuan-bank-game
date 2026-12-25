@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { LOW } from '../quality.js';
 import { KINDS, kindOf } from './kinds.js';
-import { makeCalculator, makePen, makeFolder, makeVouchers } from './items.js';
+import { makePen, makeFolder, makeVouchers } from './items.js';
 
 // bank 線的小東西 → 我們這邊的種類（kinds.js）、叫什麼、多重（公斤）。grab: false 是太重不能拿來丟，只能撞倒
 const BANK = {
@@ -112,7 +112,7 @@ function standInExisting(branch) {
     // 筆筒：一個桶身加三支筆的小群組
     if (o.isGroup && o.children.length === 4 && o.children.every((ch) => ch.geometry?.type === 'CylinderGeometry') && Math.abs((o.children[0].geometry.parameters.height ?? 0) - 0.105) < 1e-3) penCup ??= o;
   });
-  if (calc) out.push({ object: calc, kind: 'calculator', material: 'plastic', mass: 0.2, grab: true, label: '拿計算機', make: makeCalculator });
+  if (calc) out.push({ object: calc, kind: 'calculator', material: 'plastic', mass: 0.2, grab: true, label: '拿計算機' }); // 不給 make：拿起來、飛出去的都照抄桌上這一台，不會變成另一款
   if (penCup) out.push({ object: penCup, kind: 'pen', material: 'plastic', mass: 0.12, grab: true, label: '拿原子筆', make: () => makePen([0xd7141a, 0x1f6fd6, 0x1c1c1c][Math.floor(Math.random() * 3)]), keep: true, spill: 'pens' });
   return out;
 }
@@ -250,11 +250,11 @@ export class Breakables {
     return { kind: it.kind, mesh, name: it.label.replace(/^拿/, '') };
   }
   // 丟出去或換手之後：原位過一陣子再補一個（跟印章一樣）
-  release(kind, thrown) {
+  release(kind, thrown, p = null) {
     const it = this.items.find((x) => x.kind === kind && x.state === 'held');
     if (!it) return;
     if (!thrown) { this.#show(it, true); it.state = 'home'; return; }
-    it.state = 'gone'; it.back = this.m.clock + (it.src ? 25 : 5);
+    it.state = 'gone'; it.back = this.m.clock + (it.src ? 25 : 5); it.flown = p;
   }
   // 丟出去的時候用哪個模型
   meshFor(kind) {
@@ -402,7 +402,7 @@ export class Breakables {
     const mesh = this.#copy(it);
     if (it.obj) it.obj.getWorldQuaternion(mesh.quaternion); else mesh.rotation.y = it.src?.ry ?? 0;
     const p = P.spawn(it.kind, from, v, { mesh, spin: it.floor ? 3 : 9 });
-    p.hit = true;
+    p.hit = true; it.flown = p;
     if (it.floor) {
       p.K = { ...p.K, e: 0.15, f: 0.9 };
       if (it.mass > 1) this.m.sound.one('重的東西倒了', 'post_fall', from, { volume: 0.8, rate: 0.8 });
@@ -456,7 +456,11 @@ export class Breakables {
       } else if (s.state === 'up' && s.a !== 0) { s.a = 0; this.#pose(s); }
     }
     this.#belts();
-    for (const it of this.items) if (it.state === 'gone' && now > it.back) { it.state = 'home'; this.#show(it, true); }
+    for (const it of this.items) if (it.state === 'gone' && now > it.back) {
+      const p = it.flown; it.flown = null; // 飛出去的那個還躺在旁邊：同一個東西，收掉再放回原位
+      if (p && !p.dead && Math.hypot(p.mesh.position.x - it.pos.x, p.mesh.position.z - it.pos.z) < 2.5) m.projectiles.remove(p);
+      it.state = 'home'; this.#show(it, true);
+    }
     // 倒了一陣子、沒有再倒新的：請警衛過來一根一根扶（reactions.js 的 guardTidy；他在忙就晚點再問）
     if (!this.tidy && now > (this.askAt ?? 0)) {
       const down = this.posts.filter((s) => s.state === 'down');

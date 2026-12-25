@@ -1,6 +1,9 @@
 import { grab } from '../load.js'
-import { MUSIC_PITCH, SAMPLE_RATE, renderSounds, LATE_SOUNDS } from './sfx-synthesis.js'
-export { SOUND_NAMES } from './sfx-synthesis.js'
+import { MUSIC_PITCH, SAMPLE_RATE } from './sfx-const.js'
+
+// 合成音不佔首屏：標題畫面出來後在背景抓，按「開始上班」時（#prepare）才等它
+export const SOUND_NAMES = [] // 抓到之後填進來
+const synthesis = grab(() => import('./sfx-synthesis.js')).then(m => (SOUND_NAMES.push(...m.SOUND_NAMES), m))
 
 const MAX_VOICES = 24
 const AMBIENCE = {
@@ -31,6 +34,8 @@ const TENSE_CHORDS = [
   [[63, 67, 71, 74], 36, 43], // Cm(maj9)
   [[63, 67, 69, 74], 36, 43], // Cm6/9
 ]
+
+export const STAND_IN = {} // 沒有自己聲音的名字由誰代打，內容在 stand-in.js（跟武器一起延後載入）
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
 const finite = (value, fallback) => Number.isFinite(value) ? value : fallback
@@ -172,10 +177,11 @@ export class GameAudio {
     analyser.fftSize = this.#voiceSamples.length
     analyser.connect(compressor)
     const voice = gainNode(ctx, analyser, this.#volumes.voice)
-    this.#buses = { master, sfx, ambience, music, voice, manualDuck, voiceDuck, analyser, bed, fx }
+    this.#buses = { master, sfx, hush: sfx, loud: sfx, ambience, music, voice, manualDuck, voiceDuck, analyser, bed, fx }
   }
 
   async #prepare() {
+    const { renderSounds, LATE_SOUNDS } = await synthesis
     let chunkStarted = performance.now()
     const store = ([library, name, samples]) => {
       const buffer = this.#ctx.createBuffer(1, samples.length, SAMPLE_RATE)
@@ -195,7 +201,7 @@ export class GameAudio {
     this.samplesReady = grab(() => import('./samples/index.js'), { tries: 6 })
       .then(({ loadSamples }) => loadSamples(this.#ctx, this.#samples, name => {
         for (const voice of this.#voices) if (voice.name === name) voice.swap?.()
-      }))
+      }, this, this.#buses))
       .catch(() => null)
     // 第二批：亂丟亂砸的撞擊聲、人聲、環境音。不擋開場，在背景一次算一點（還沒算好的先不出聲）
     this.lateReady = (async () => {
@@ -269,19 +275,20 @@ export class GameAudio {
   }
 
   #registerVoice(voice) {
-    if (this.#voices.size >= MAX_VOICES) this.#voices.values().next().value.steal()
+    // 滿了擠掉最舊的一次性聲音；環境音、警鈴這種一直在響的不擠，不然吵完大廳會突然靜掉
+    if (this.#voices.size >= MAX_VOICES) [...this.#voices].find(v => !v.loop)?.steal()
     this.#voices.add(voice)
   }
 
   // 有錄音就挑一個跟上次不一樣的，沒有就用合成音
   #clip(name) {
     const entry = this.#samples.get(name)
-    if (!entry) return { buffer: this.#buffers.get(name), gain: 1, vary: 0 }
+    if (!entry) return STAND_IN[name] && !this.#buffers.has(name) ? this.#clip(STAND_IN[name]) : { buffer: this.#buffers.get(name), gain: 1, vary: 0 }
     const count = entry.clips.length
     let index = Math.floor(random() * count)
     if (index === entry.last) index = (index + 1) % count
     entry.last = index
-    return { ...entry.clips[index], gain: entry.gain, vary: entry.vary, recorded: true }
+    return { ...entry, ...entry.clips[index], recorded: true }
   }
 
   #source(clip, loop) {
@@ -301,7 +308,7 @@ export class GameAudio {
     let clip = this.#clip(name)
     if (!clip.buffer) return silentHandle
     const ambience = AMBIENCE[name]
-    const output = ambience ? this.#buses.ambience : this.#buses.sfx
+    const output = this.#buses[ambience ? 'ambience' : clip.dry ? 'loud' : 'hush'] // 開槍時 hush 會壓低（samples/kit.js）
     let source = this.#source(clip, loop)
     const cents = finite(detune, 0)
     const rateFactor = source.detune ? 1 : 2 ** (cents / 1200)
@@ -317,6 +324,7 @@ export class GameAudio {
       panner.panningModel = 'equalpower'
       panner.distanceModel = 'inverse'
       panner.refDistance = 1.5
+      if (clip.roll) panner.rolloffFactor = clip.roll // 槍聲遠了還是很大聲
       position(panner, at.x, at.y, at.z)
       gain.connect(panner)
       panner.connect(output)
@@ -341,6 +349,7 @@ export class GameAudio {
     }
     const voice = {
       name,
+      loop,
       ambience,
       // 循環音先用合成的開始播，錄音到了就換過去
       swap: loop && !clip.recorded ? () => {
