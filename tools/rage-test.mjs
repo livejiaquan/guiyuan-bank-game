@@ -1,7 +1,7 @@
 // 奧客發作（src/game/rage.js）和你先開口（greet.js）的檢查。遊戲時間自己推，不看畫面；分三頁同時跑，約一分鐘。
-// node tools/rage-test.mjs [url]　ONLY=type,rule,greet 只跑哪幾組
+// node tools/rage-test.mjs [url]　ONLY=type,rule,aim,greet 只跑哪幾組
 import { chromium } from 'playwright-core';
-const url = process.argv[2] ?? 'http://127.0.0.1:5391/', only = (process.env.ONLY ?? 'type,type2,rule,greet').split(',');
+const url = process.argv[2] ?? 'http://127.0.0.1:5391/', only = (process.env.ONLY ?? 'type,type2,rule,aim,greet').split(',');
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let ok = 0, bad = 0;
 const check = (name, pass, info = '') => { pass ? ok++ : bad++; console.log(`${pass ? '✓' : '✗'} ${name}${info !== '' ? '　' + (typeof info === 'string' ? info : JSON.stringify(info)) : ''}`); };
@@ -63,6 +63,18 @@ const G = {
     check('沒人處理：阿龍進來把人架走，再回門口', r.end === 'guard' && !r.busy && r.z < -11, r);
     r = await run(async () => { const s = await T.fresh(), R = s.react.rage; const c = s.debugArch('uncle'); await T.go(1); R.add(c); let m = 0; for (let i = 0; i < 9; i++) { s.svc.stepIndex = i % 2; await T.go(2); m = Math.max(m, c.rage?.lvl ?? 0); } return m; });
     check('你一直在幫他辦：他忍著，不會往上鬧', r <= 1, r);
+    check('沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();
+  },
+  async aim() {
+    const page = await open('&greet=off'), run = (f) => page.evaluate(f);
+    const r = await run(async () => { // 窗口坐著一位、旁邊有人鬧：照提示按「丟」丟的是鬧的那位，你自己瞄著誰就是誰
+      const s = await T.fresh(), R = s.react.rage, g = window.__game, P = g.player, c = s.debugArch('office'); await T.go(1);
+      for (const e of s.deck.events) { if (s.crowd.list.some((x) => x !== c && R.can(x))) break; if (!e.protected && /理直氣壯/.test(e.emo) && e.cat !== '關懷提問與阻詐') s.crowd.arrive(e); }
+      const o = s.crowd.list.find((x) => x !== c && R.can(x)); R.only = 'bomb'; R.add(o, 2); o.rage.lvl = 3; o.rage.next = 0; o.rage.limit = 80; let goal = null; await T.go(40, () => { P.yaw = 0; if (!o.rage) return true; const q = R.star === o.rage && R.goal(); return q?.kind === 'alert' && Math.abs(o.pos.x - c.pos.x) > 0.4 && (goal = q.goal); });
+      const L = s.projectiles.list, hit = (turnT) => { P.yaw = 0; P.pitch = -0.05; P.turnT = turnT; const n = L.length; P.onAction('throw'); return L[n]?.mark === o.person ? '鬧的' : L[n]?.mark === c.person ? '窗口' : '別人'; };
+      return { goal, name: s.react.nameOf(o), at: [o.pos.x - c.pos.x, o.pos.z].map((v) => +v.toFixed(1)), mode: o.rage?.mode, prompt: hit(99), mine: hit(0) };
+    });
+    check('照提示丟：丟中鬧事的那位，不會打到窗口正在辦的人；自己瞄著誰就是誰', r.prompt === '鬧的' && r.mine === '窗口' && r.goal?.startsWith(r.name), r);
     check('沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();
   },
   async greet() {

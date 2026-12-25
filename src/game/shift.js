@@ -1394,7 +1394,10 @@ export class Shift {
     };
     if (kind === 'bento') this.#after(() => { if (this.branch.anchors.bento) this.branch.anchors.bento.visible = true; }, 3500);
     if (kind !== 'ticket' || this.hand.slung) this.#clearHeld(); // 號碼牌整捲丟不完；武器插在腰間的話，丟一張就拔回來
-    const dir = this.player.forward(), tg = this.throwTarget(dir, true), aim = tg?.at ?? null;
+    const dir = this.player.forward(); let tg = this.throwTarget(dir, true);
+    const foe = this.player.turnT > 0.8 && !this.police.chasing && !this.sceneplay ? this.react.rage?.foe() : null; // 你照著提示按，沒有自己在瞄誰：丟給鬧事的那位；不在畫面裡就順便轉過去
+    if (foe && !tg?.person?.dead && !this.react.rage.list.some((r) => r.p === tg?.person && r.mode === 'war')) { tg = foe; if (foe.off) this.eyes.glance(foe.person, 1.4); }
+    const aim = tg?.at ?? null;
     if (tg) dir.copy(tg.at).sub(this.camera.position).normalize().add(new THREE.Vector3(0, 0.04, 0)).normalize();
     const from = this.camera.position.clone().addScaledVector(dir, 0.35).add(new THREE.Vector3(0, -0.12, 0));
     // 東西真正的起點在鏡頭正前方 35 公分，照實畫的話丟出去第一格會把畫面中間整個蓋住。
@@ -2231,6 +2234,7 @@ export class Shift {
     if (!c) return null;
     const h = c.person.getHeadPosition(new THREE.Vector3()), P = this.player, dx = h.x - P.pos.x, dz = h.z - P.pos.z;
     P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(h.y - this.camera.position.y, Math.hypot(dx, dz));
+    this.player.turnT = 0; // 算你自己瞄的
     this.held = kind === 'ticket' ? null : { kind, mesh: new THREE.Group() };
     const n = this.projectiles.list.length;
     this.#throw();
