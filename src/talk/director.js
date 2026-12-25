@@ -30,7 +30,7 @@ globalThis.addEventListener?.('pagehide', () => { if (live?.size > 20) { last = 
 
 export class Director {
   constructor(shift) {
-    this.s = shift; this.v = shift.voice; this.v.stop(); this.v.director = this;
+    this.s = shift; this.v = shift.voice; this.v.stop(); shift.hud.subtitleOff(); this.v.director = this; // 上一班還沒講完的：聲音和字幕一起停
     this.pack = null; // 對話框、髒話、消音（index.js）
     shift.ledger.on((e) => { if (ACTS.test(e.kind)) this.acted = this.now; });
     this.reset();

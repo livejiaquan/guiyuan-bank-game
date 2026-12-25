@@ -157,6 +157,9 @@ export class Hud {
     this.subTimer = Math.max(2.2, seconds + 1.2); this.subLine = null; // 跟著哪一句收（talk/bubbles.js）
   }
 
+  // 換班：上一班最後一句的字幕馬上收掉
+  subtitleOff() { this.subTimer = 0; this.subLine = null; $('subtitle').classList.add('hidden'); $('subWho').textContent = $('subText').textContent = ''; }
+
   // 以前是畫面中央的大字卡，現在只是一則普通通知
   caption(text, seconds = 2.4) { this.toast(text, '', seconds * 1000 + 600); }
 

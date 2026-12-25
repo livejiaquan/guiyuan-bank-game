@@ -50,6 +50,29 @@ await Promise.all(String(opt.device ?? 'pc,phone').split(',').map(async (device)
     let left; try { left = await change(G, await f(G)); } catch (e) { R.fail(`${zh}　${name}`, `沒有測到：${e.message.split('\n')[0]}`); await change(G).catch(() => {}); continue; }
     R.check(`${zh}　${name}，馬上換班`, !left.length, left.length ? `上一班留下 ${left.length} 樣：${left.slice(0, 4).join('、')}` : '');
   }
+  if (!opt.only || /字幕/.test(opt.only)) { // 上一班最後一句話：字幕、對話框、聲音都不能跟進新的一班
+    const HOW = {
+      話講到一半: () => { K.s.director.reset(); K.s.voice.say({ text: '上一班最後一句話，講得很長很長很長。', name: '你', tier: 'A' }); },
+      音檔還沒抓到: () => { K.s.director.reset(); const v = K.s.voice, b = v.buffer; v.buffer = (k) => K.wait(700).then(() => b.call(v, k)); K.s.playScene('know_who_i_am', { place: true }); return K.wait(300).then(() => { K.s.voice.say({ group: 'cust_angry', index: 0, speaker: 'm', name: '客人', person: K.s.crowd.list[0]?.person, tier: 'A' }); v.buffer = b; }); },
+      排隊等著講: () => { K.s.director.reset(); for (const n of ['一', '二', '三']) K.s.voice.say({ text: `上一班排隊的第${n}句。`, name: '廣播', tier: 'A' }); },
+      對手戲演到一半: async () => { K.s.playScene('know_who_i_am', { place: true }); await K.until(() => K.s.sceneplay?.on, 40); await K.run(5); },
+    };
+    for (const [how, f] of Object.entries(HOW)) for (const end of ['走到結局再上一班', '直接重開']) {
+      await ev(G, `(async () => { await (${f})(); })()`); await G.run(0.4);
+      await ev(G, () => { const s = K.s, d = s.director; window.__was = [...d.q, d.cur].filter(Boolean); window.__sub = document.getElementById('subText').textContent.trim(); window.__say = []; const v = K.s.voice; v.__play ??= v.play; v.play = function (o) { __say.push([K.s, o]); return v.__play.call(v, o); }; });
+      if (end === '直接重開') await ev(G, async () => { window.__old = K.s; K.g.startShift(); await K.ready(); K.calm(); }); else { await ev(G, async () => { K.s.endNow('fired'); await K.until(() => K.g.state() === 'ending', 30); window.__old = K.s; document.getElementById('again')?.scrollIntoView({ block: 'center' }); }); await G.I.press('#again'); await ev(G, async () => { for (let i = 0; i < 100 && K.s === window.__old; i++) await K.wait(50); await K.ready(); K.calm(); }); }
+      const bad = await ev(G, async () => {
+        const out = new Set(), old = window.__old, look = () => {
+          const b = document.getElementById('subtitle'), t = document.getElementById('subText').textContent.trim(); if (!b.classList.contains('hidden') && t && t === window.__sub) out.add(`字幕還掛著「${t.slice(0, 16)}」`);
+          for (const x of document.querySelectorAll('#bubbles .bb')) if (![...K.s.director.pack.view.list].some((q) => q.el === x)) out.add(`對話框還在「${x.textContent.slice(0, 16)}」`);
+          const c = K.s.voice.current; if (c && (window.__was.includes(c.o) || old.director.cur === c.o)) out.add(`聲音還在放「${(c.o.text ?? '').slice(0, 16)}」`);
+          for (const [s, o] of window.__say) if (s === K.s && (window.__was.includes(o) || (o.person && !o.person.group.parent) || /^sc_know/.test(o.key ?? '') || /^上一班/.test(o.text ?? ''))) out.add(`新的一班裡講出上一班的「${(o.text ?? '').slice(0, 16)}」`);
+        };
+        look(); for (let i = 0; i < 30; i++) { await K.wait(50); await K.run(0.1); look(); } K.s.voice.play = K.s.voice.__play; return [...out];
+      });
+      R.check(`${zh}　${how}，${end}：上一班的話沒有跟過來`, !bad.length, bad.slice(0, 4).join('、'));
+    }
+  }
   if (!opt.only || /直接重開/.test(opt.only)) { // 窗口有單據時按「請洽 2 號」，0.1 秒就開新的一班，連做三次：單據不能一份一份疊在桌上
     const n = []; for (let i = 0; i < 3; i++) { await guest(G); if (await ev(G, () => K.aim('shove_sign'))) await G.I.use(); await G.run(0.1); n.push(await ev(G, async () => { L.mark(); K.g.startShift(); await K.ready(); K.calm(); await K.run(0.5); return L.left().length; })); }
     R.check(`${zh}　請客人去2號，0.1 秒後直接重開，連三次`, n.every((x) => !x), `每次留下 ${n.join('、')} 樣`);
