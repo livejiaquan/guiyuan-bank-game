@@ -408,14 +408,14 @@ addMotions({
   // 接東西：右手舉到臉前等它飛進來；接住之後手往回收一點、低頭看手上的東西
   catch_reach(pose) {
     pose.rx = 0.15; pose.ry = 0.70; pose.rz = 0.41;
-    pose.rightPalmX = -1.25;
+    pose.rightPalmX = -2.55; pose.rCurl = 0.22; // 指尖朝上、掌心朝外，像接手套；不要垂著手腕，看起來會像在抹臉
     pose.lean = -0.05;
     pose.nod = -0.05;
   },
   catch_hold(pose, time) {
     const give = 1 - easeBetween(time, 0, 0.16);
     pose.rx = 0.16; pose.ry = 0.63 - 0.05 * give; pose.rz = 0.36 - 0.11 * give;
-    pose.rightPalmX = -1.25;
+    pose.rightPalmX = -2.35; pose.rCurl = 0.62;
     pose.lean = -0.05 - 0.07 * give;
     pose.nod = 0.12;
     pose.turn = -0.25;
@@ -425,7 +425,7 @@ addMotions({
     const k = easeBetween(time, 0, 0.3);
     pose.rx = mix(0.16, 0.36, k); pose.ry = mix(0.58, 0.86, k); pose.rz = mix(0.30, -0.02, k);
     pose.twist = 0.32 * k;
-    pose.rightPalmX = -1.25;
+    pose.rightPalmX = mix(-2.35, -3.0, k); pose.rCurl = 0.62;
     pose.lean = -0.14 * k;
     pose.lx = -0.10; pose.ly = mix(restY, 0.40, k); pose.lz = mix(0.04, 0.36, k);
     pose.nod = -0.08;
@@ -436,6 +436,7 @@ addMotions({
     const k = easeBetween(time, 0, 0.13);
     pose.rx = mix(0.26, 0.12, k); pose.ry = mix(0.80, 0.34, k); pose.rz = mix(-0.16, 0.50, k);
     pose.twist = mix(0.55, -0.38, k);
+    pose.rightPalmX = mix(-3.0, -1.0, k); pose.rCurl = mix(0.62, 0.05, k);
     pose.lean = mix(-0.14, 0.26, k);
     pose.lx = -0.20; pose.ly = mix(0.40, 0.10, k); pose.lz = mix(0.36, -0.05, k);
     pose.nod = -0.1;
