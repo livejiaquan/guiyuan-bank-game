@@ -94,7 +94,8 @@ export class Weapons {
     if (this.view.parent !== this.s.camera) this.s.camera.add(this.view); // 總管整場只有一份：鏡頭上的武器被誰拿掉了，開班一定掛回來
     this.s.hand.gear = this; this.s.hand.slung = null;
     if (this.cur) this.s.hand.to(null, { instant: true, quiet: true });
-    this.out = null; this.owe = null; this.#show(null); this.#sweep(); this.unlocked = this.hinted = false; this.prev = 'pistol';
+    this.out = null; this.owe = null; this.#show(null); this.#sweep();
+    if (this.bound !== this.s) { this.bound = this.s; this.unlocked = this.hinted = false; this.prev = 'pistol'; } // 新的一班從頭來；同一班保釋回來，抽屜開過就是開過（不然不會說槍在警衛那邊）
     this.cd = 0; this.reloading = 0; this.lockT = 0; this.jamT = 0; this.swing = 0; this.raise = 0; this.trigger = false; this.shots = 0; this.half = null; this.#calm();
     for (const k of ORDER) if (WEAPONS[k].mag) this.ammo[k] = WEAPONS[k].mag;
     this.fx.clear();
