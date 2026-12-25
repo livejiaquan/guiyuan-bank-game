@@ -31,7 +31,7 @@ export class Bubbles {
   get max() { return innerWidth < 741 || innerHeight < 521 ? 2 : 3; }
 
   show(who, text, sec, line) {
-    if (line.own) { const ui = this.mine; if (ui) return ui.speak(line, sec); } // 對手戲裡你自己講的話
+    if (line.own) { const ui = this.mine; if (ui && !ui.open) return ui.speak(line, sec); /* 選項還開著、等你選：不能把它蓋掉，這句照一般的話顯示 */ } // 對手戲裡你自己講的話
     const person = line.anchor ?? line.person ?? null, call = /廣播/.test(who);
     if (PREF.sub === 'bottom' || !(person?.getHeadPosition || call)) return this.#low(who, line.gloss ? `${text}（${line.gloss}）` : text, sec, line);
     this.list = this.list.filter((b) => { if (b.person !== person || b.call !== call) return true; b.el.remove(); return false; });
@@ -131,6 +131,7 @@ export class Bubbles {
     }
     if (PREF.sub === 'head') for (const o of d.q) if (o.person && o.wait > 0.3 && o.tier !== 'A' && !this.list.some((b) => b.person === o.person)) this.#add({ person: o.person, line: o, dots: true, left: 9, live: 0, who: '', mood: 'dots' });
     if (!this.list.length) return;
+    s.camera.updateMatrixWorld(); // 鏡頭這一格剛轉過：不更新的話，框會照上一格的方向擺，轉頭時會蓋到桌上要點的東西
     if ((this.blockT -= dt) <= 0) { this.blockT = 0.25; this.#blocks(); }
 
     const taken = [...this.blocks], W = innerWidth, H = innerHeight;

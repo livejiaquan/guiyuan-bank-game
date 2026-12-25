@@ -42,7 +42,7 @@ export class Greet {
     c.person.setAction('idle');
     if (text) {
       if (key) s.voice.manifest[key] ??= { text, seconds };
-      s.voice.say({ name: '你', speaker: 'self', key, text, own: true, tier: 'A', flow: true, mood: rude ? 'complain' : 'polite' });
+      s.voice.say({ name: '你', speaker: 'self', key, text, own: true, tier: 'A', flow: true, mood: rude ? 'complain' : 'polite', gone: () => s.svc !== svc }); // 前面還有人在講、輪到你時這位已經走了：不講了，不要對著下一位講
     } else s.audio.play('stamp', { at: { x: 0.4, y: 1, z: 0.3 }, volume: 0.8 });
     const who = this.r.nameOf(c);
     if (rude || !text) { s.ledger.log('greet_rude', rude ? `你對 ${who} 說：「${text}」` : `${who} 站在窗口，你頭也沒抬，繼續蓋章`, { who }); if (rude && this.r.daily?.is(c) && !this.r.daily.snap(c, 'rude')) this.scold = true; else this.r.rage?.add(c, 1, { mild: true, prov: true, by: rude ? 'rude' : 'cold' }); }

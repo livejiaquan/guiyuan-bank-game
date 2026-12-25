@@ -169,7 +169,7 @@ export class Reactions {
     const cls = stampFace ? 'face' : OBJ[kind] ?? 'light';
     const hard = cls === 'heavy' || cls === 'face';
     c.hits = (c.hits ?? 0) + 1; feel(this.s, c.person, stampFace ? 'face' : 'throw');
-    const fragile = t.fragile >= 0.6;
+    const fragile = this.isFragileCust(c); // 長輩外型的也算（guarded.js），不是只看個性
     const what = stampFace ? `把退件章蓋在 ${name} 額頭上` : `用${OBJ_NAME[kind] ?? '東西'}丟中 ${name}`;
     this.ledger.log(fragile ? 'hurt' : 'throw_hit', what, { who: name, arch, obj: kind, cls, nth: c.hits });
     this.k.snap?.(what);
@@ -179,7 +179,7 @@ export class Reactions {
     this.s.police?.incident({ fragile, heavy: hard, who: name });
     if (kind === 'coinbag') this.#coinsSpill(c);
     this.notice?.more.pelt(c); // 連續丟同一個人：一次比一次大
-    const play = this.s.sceneplay; if (play?.on && play.c === c && play.warm && !fragile) return; // 戲裡的好人被丟：他自己有寫好的那幾句，不要又去抄你名牌、氣得走人
+    const play = this.s.sceneplay; if (play?.on && play.c === c && play.warm && t.fragile < 0.6) return; // 戲裡的好人被丟：他自己有寫好的那幾句，不要又去抄你名牌、氣得走人
     this.mayhem.catches?.sawMore(c); // 還在等你給交代的人看到你又去丟別人，不管丟的是好人還是奧客
     const nice = this.daily?.wrong(c, { atWindow, kind, heavy: hard }); if (nice === true) return; // 日常的好人：先替你找理由，再來才是受傷（daily.js）
     if (this.rage?.hit(c, { hard, by: stampFace ? 'face' : 'throw' })) return; // 惹毛了：不走下面的反應表
@@ -934,7 +934,7 @@ export class Reactions {
     const t = this.custTraits(c);
     c.pokes = (c.pokes ?? 0) + 1; if (c.pokes >= 2) feel(this.s, c.person, 'poke');
     if (this.daily?.poke(c)) return;
-    const soft = t.fragile >= 0.6 || t.temper < 0.3;
+    const soft = this.isFragileCust(c) || t.temper < 0.3;
     const stage = Math.min(c.pokes - 1, 3);
     const line = pickOne((soft ? LINES.pokeSoft : LINES.poke)[stage]);
     if (c.pokes >= 3) this.rage?.add(c);

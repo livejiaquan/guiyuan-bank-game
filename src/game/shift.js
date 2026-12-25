@@ -473,7 +473,7 @@ export class Shift {
       if (e.arch === 'rusher') {
         this.voice.say({ group: 'rusher', speaker: c.voice, person: c.person, name: whoIs(c), at: this.#head(c) });
       } else if (openLine) {
-        this.voice.say({ name: whoIs(c), text: openLine, flow: true, gone: () => this.svc !== svc, person: c.person, at: this.#head(c) }); // flow：你問了他一定要答，不會因為別人講過就不講
+        this.voice.say({ name: whoIs(c), text: openLine, flow: true, open: true, gone: () => this.svc !== svc, person: c.person, at: this.#head(c) }); // flow：你問了他一定要答，不會因為別人講過就不講
       } else {
         const group = EMO_GROUP[e.emo] ?? 'cust_angry';
         this.voice.say({ group, speaker: c.voice, person: c.person, name: whoIs(c), at: this.#head(c) });
