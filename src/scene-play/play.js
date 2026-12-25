@@ -66,6 +66,17 @@ export class ScenePlay {
     this.node = this.def.nodes[id]; this.at = id; this.path.push(id); this.voices?.node(id);
     this.kin?.cue(id); this.craft?.cue(this.node);
     this.i = 0; this.line = null; this.phase = 'line'; this.wait = 0.12;
+    const w = this.#client; if (w && this.path.length > 1) { w.person.setAction('idle'); w.person.setAction(['check_watch', 'lean_in', 'tap_counter'][this.path.length % 3]); }
+  }
+  // 對手是同事的時候，窗口那位客人還在等
+  get #client() { const v = this.s.svc, w = v?.arrived && v.customer; return this.c.staff && w && !w.dead && !w.rage ? w : null; }
+  // 同事的戲演完：客人催你一句（用錄好的），剛剛那段不算他等的時間
+  #resume() {
+    const s = this.s, w = this.#client, v = s.svc; if (!w || s.phase !== 'shift') return;
+    const who = `A${w.number}`, soft = v.event.protected || /客氣|裝沒事|快哭|眼眶/.test(v.event.emo ?? '');
+    v.patience = 1; v.warned = 0; w.person.setAction('idle');
+    s.ledger.log('overheard', `${who} 在窗口等，把${this.name}那件事從頭聽到尾`, { who });
+    s.react.later(0.9, () => { if (s.svc === v && !s.sceneplay?.on && !w.dead) s.voice.say({ ...(soft ? { group: 'cust_calm' } : { text: '請問還要多久？' }), speaker: w.voice, person: w.person, name: who, at: w.person.getHeadPosition(new THREE.Vector3()), interrupt: false }); });
   }
 
   // ---------- 誰在講 ----------
@@ -222,11 +233,17 @@ export class ScenePlay {
   #break(kind) {
     this.path.push(kind);
     if (this.line) this.s.director.cutOff(this.line);
-    this.craft?.end(kind); this.#release();
+    this.craft?.end(kind); this.#release(); this.#calm();
     this.free = true;
     const n = this.def[kind];
     this.node = { lines: n.lines ?? [], end: { outcome: kind, ...n.end } };
     this.i = 0; this.line = null; this.phase = 'line'; this.wait = 0.2;
+  }
+
+  // 正向劇本的人被丟第一下是替你找理由，不是翻過櫃檯來：把剛剛記上去的那筆帳劃掉。戲演完再丟，就照一般客人算
+  #calm() {
+    const R = this.s.react.rage, r = this.c.rage; if (this.def.kind !== 'nice' || !R || !r) return;
+    r.acts.stop(); this.c.rage = null; R.list.splice(R.list.indexOf(r), 1);
   }
 
   #finish(end = {}) {
@@ -247,7 +264,7 @@ export class ScenePlay {
       else if (inside && !go && c.goTo) { this.home2 = true; if (svc) { svc.patience = 1; svc.warned = 0; } } // 衝進來過、談好了：走回窗口外面
       else if (svc?.customer === c) { if (go) { this.k.endService({ angry, stay: back }); if (back) s.crowd.requeue(c); } else { svc.patience = 1; svc.warned = 0; } } else if (go && c.state === 'visitor') s.crowd.leave(c, { angry });
     }
-    this.#close(out);
+    this.#calm(); this.#close(out); this.#resume();
     if (this.war) s.react.rage.war(c, this.name);
     if (this.home2) { const p = this.p, A = this.acts; c.state = 'visitor'; c.goTo(way(s, c.pos, s.branch.anchors.custSpot), () => { A.wall(p); c.face(0); if (s.svc?.customer === c) c.state = 'at_window'; }); }
   }

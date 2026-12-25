@@ -62,6 +62,7 @@ node tools/check-scenes.mjs --docs   # 檢查，並重新產生這裡的 .md 和
 | `npc.away` | 窗口的客人自己走去重抽號碼牌，旁邊那位（`cast.crowd`）站到正中間 |
 | `lobby`、`lone` | 看一眼大廳；還在等的人都回家了 |
 | `off:peipei` | 襄理走回辦公室，剩下的戲跟珮珮姐演 |
+| `book` | 刷存摺：鏡頭低頭看桌上那本，存摺機響 |
 | `rise:piggy`、`count` | 豬公從櫃檯外面慢慢升上來；硬幣倒進點鈔機 |
 
 ## 全部劇本
@@ -97,6 +98,9 @@ node tools/check-scenes.mjs --docs   # 檢查，並重新產生這裡的 .md 和
 - [共同帳戶](couple.md)：新婚第三天的夫妻
 - [穿拖鞋的大哥](slippers.md)：襄理以貌取人，結果他是最大的客戶
 - [最後一位](last_smile.md)：打烊前的花店老闆，換他聽你講
+- [他都拿兩顆糖](dad_book.md)：來辦爸爸的遺產，你記得他爸爸
+- [我來送芭樂](guava.md)：阿嬤有一封信不敢看，冰了三天
+- [他每天問我吃飽了沒](same_fiance.md)：要匯三十萬給未婚夫，後面排隊的小姐也有同一個
 
 ### 安靜的
 
@@ -143,7 +147,9 @@ node tools/check-scenes.mjs --docs   # 檢查，並重新產生這裡的 .md 和
 | [yu_3](yu_3.md) 坐隔壁的新人 |  | yu | `yu_2_done` | 3 |  |  |
 | [angel_shield](angel_shield.md) 我幫你罵 | 正向 |  |  | 3 |  |  |
 | [couple](couple.md) 共同帳戶 | 正向 |  |  | 2 |  |  |
+| [dad_book](dad_book.md) 他都拿兩顆糖 | 正向 |  |  | 3 |  |  |
 | [first_pay](first_pay.md) 第一份薪水 | 正向 |  |  | 3 |  |  |
+| [guava](guava.md) 我來送芭樂 | 正向 |  |  | 3 |  |  |
 | [last_smile](last_smile.md) 最後一位 | 正向 |  |  | 2 | slot closing |  |
 | [nurse_sleep](nurse_sleep.md) 下一位 | 正向 |  |  | 2 |  |  |
 | [peipei_ace](peipei_ace.md) 迴光返照 | 正向 |  |  | 3 | with peipei |  |
@@ -151,6 +157,7 @@ node tools/check-scenes.mjs --docs   # 檢查，並重新產生這裡的 .md 和
 | [peipei_lunch](peipei_lunch.md) 差一塊錢 | 正向 |  |  | 2 | slot lunch、with peipei |  |
 | [piggy](piggy.md) 豬公 | 正向 |  |  | 3 |  |  |
 | [regular_grandma](regular_grandma.md) 我明天也有事要辦 | 正向 |  |  | 2 |  |  |
+| [same_fiance](same_fiance.md) 他每天問我吃飽了沒 | 正向 |  |  | 3 |  |  |
 | [slippers](slippers.md) 穿拖鞋的大哥 | 正向 |  |  | 3 |  |  |
 | [teacher_notes](teacher_notes.md) 老師有備而來 | 正向 |  |  | 2 |  |  |
 | [widow_phone](widow_phone.md) 我現在不方便接電話 | 正向 |  |  | 2 |  |  |

@@ -46,7 +46,7 @@ class Bits {
   dispose() { this.scene.remove(this.m); this.m.geometry.dispose(); this.m.material.dispose(); this.m.dispose(); }
 }
 const UP = V(0, 1, 0), mixTo = (a, b, k) => a + (b - a) * k;
-const LEFT = new Set(['notebook', 'radish', 'flower']); // 立著的東西放左邊：手機直式畫面才看得到，也不會被你的選項蓋住
+const LEFT = new Set(['notebook', 'radish', 'flower', 'guava']); // 立著的東西放左邊：手機直式畫面才看得到，也不會被你的選項蓋住
 const SIGN = { money: 'smug', six: 'happy', cut: 'angry', pray: 'sad', ceiling: 'neutral' }; // 手勢 → 表情
 // 掉到櫃檯、地上的聲音（真實錄音）和音高
 const LAND = { penholder: ['clatter_small', 1], mouse: ['o_plastic_1', 1.1], candy: ['o_click', 1.2], pen: ['o_click', 1], shoe: ['o_wood_1', 0.8], tape: ['o_plastic_2', 0.8], wallet: ['o_book_1', 1], button: ['o_click', 1.5], whistle: ['o_click', 0.9], sample: ['o_paper_1', 1.1], card: ['o_paper_1', 1.3], raincoat: ['cloth_rustle', 0.9], hat: ['o_soft', 1.1], oil: ['o_click', 0.85], cookie: ['o_paper_1', 0.9], calculator: ['o_plastic_2', 1], clipboard: ['o_wood_2', 1] };
@@ -285,6 +285,13 @@ export class Craft {
       m.position.set(x + 0.008 * Math.sin(t * 17) * (1 - over), DECK - 0.42 + 0.42 * mixTo(y, 1, over), z + (-0.34 - z) * over); m.rotation.z = 0.09 * Math.sin(t * 8) * (1 - over); if (over < 1) return false; this.sound('o_plastic_2', m.position, { volume: 1, rate: 0.8 }); return true; });
   }
   // 豬公肚子的塞子拔掉：零錢嘩啦啦倒出來，點鈔機數一輪
+  // 刷存摺：桌上那本抖一抖，鏡頭低頭看一眼
+  $book() {
+    const m = this.table.get('passport'), at = m?.position ?? V(0.2, DECK, 0.02); let t = 0; this.sound('passbook_printer', at, { volume: 0.9 });
+    this.play.rig?.insert?.(this.p, 0.16, 0, (h) => h.copy(at), 1.3); if (!m) return; const x = m.position.x;
+    this.run((dt) => { t += dt; const go = t < 1.2; m.position.x = x + (go ? Math.sin(t * 60) * 0.0025 : 0); return !go; });
+  }
+
   $count() {
     const s = this.s, m = this.star; if (!m) return; const y0 = m.position.y; let t = 0, n = 0;
     this.play.rig?.stage?.(this.p, 0.15, 0, (h) => h.lerp(m.position, 0.7)); s.audio.play('coin_spill', { at: m.position, volume: 1 }); this.later(1.5, () => s.audio.play('coin_counter', { at: m.position, volume: 1 }));

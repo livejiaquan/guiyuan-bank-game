@@ -36,10 +36,10 @@
         {"id": "kneel_2", "who": "npc", "text": "以後看到我，都這樣講話。", "how": "彎下腰，一字一字", "mood": "smug", "vol": "low", "cam": "close", "act": "lean_in"}
       ],
       "choices": [
-        {"label": "四萬九，少一張", "who": "you", "say": "四萬九。先生，您少一張。", "how": "抬頭，把鈔票在桌上敲齊", "tone": "blunt", "to": "count"},
+        {"label": "四萬九，少一張", "who": "you", "say": "四萬九。先生，您少一張。", "how": "抬頭，把鈔票在桌上敲齊", "tone": "blunt", "to": "stand"},
         {"label": "你鞋底黏衛生紙", "who": "you", "say": "這個高度很好。您鞋底黏著衛生紙。", "how": "很認真地幫他看，音量全大廳都聽得到", "tone": "snarky", "to": "tie"}
       ],
-      "silence": "sorry"
+      "silence": "stand"
     },
     "count": {
       "lines": [
@@ -218,6 +218,13 @@
         {"id": "back_2", "who": "npc", "text": "我表弟專門處理你這種的。等著。", "how": "走兩步又回頭，指指你的名牌，笑", "mood": "smug", "vol": "low", "cam": "close", "act": "jab"}
       ],
       "end": {"outcome": "back_cousin", "log": "來賓離去，並預告將偕同表弟再次光臨。本行原子筆折損七支。", "set": ["know_grudge"]}
+    },
+    "stand": {
+      "lines": [
+        {"id": "stand_1", "who": "crowd", "text": "先生，最後一張，在您鞋子底下。", "how": "從等候區慢慢站起來，很客氣，像在提醒人家鞋帶掉了", "mood": "polite", "vol": "normal", "cam": "two"},
+        {"id": "stand_2", "who": "npc", "text": "你誰啊！我跟他們董事長，吃過飯的！", "how": "鞋子沒有移開，轉頭先兇再說", "mood": "angry", "vol": "loud", "cam": "two"}
+      ],
+      "to": "shame"
     },
     "shame": {
       "lines": [

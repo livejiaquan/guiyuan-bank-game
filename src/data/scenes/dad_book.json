@@ -1,0 +1,138 @@
+{
+  "id": "dad_book",
+  "title": "他都拿兩顆糖",
+  "kind": "nice",
+  "arc": null,
+  "needs": [],
+  "weight": 3,
+  "todo": ["繼承要準備的文件、由誰辦，待真櫃員校對；劇情裡只說「一次寫給您」，沒有列名稱", "過世客戶的存摺能不能先補登給家屬看，待真櫃員校對"],
+  "start": "open",
+  "cast": {
+    "npc": {"name": "來辦繼承的先生", "look": {"arch": "office", "outfit": "深色外套、很舊的便當袋", "prop": "裝文件的便當袋"}, "voice": "Algieba", "persona": "四十六歲男性，爸爸上個月過世。聲音低、穩，國語帶一點台灣腔，講話很平，累但是客氣。不哭，難過的時候是停一下。一想到爸爸做過的事就會先笑出來。", "safe": true}
+  },
+  "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，請坐", "who": "you", "say": "您好，請坐。今天辦什麼？", "how": "抬頭，看到一個很舊的便當袋", "tone": "polite", "to": "a"},
+        {"label": "存摺是您本人的嗎", "who": "you", "say": "這本存摺，是您本人的嗎？", "how": "照規定，先問這句", "tone": "blunt", "to": "own"}
+      ],
+      "silence": "a"
+    },
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "辦我爸的存摺。他上個月走了。", "how": "存摺放上來，講得很平", "mood": "neutral", "vol": "normal", "fx": "give:passport", "cam": "close"},
+        {"id": "a_2", "who": "npc", "text": "這是第三家。前兩家都叫我再跑一趟。", "how": "不是抱怨，只是有點累", "mood": "neutral", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "我一次寫給您", "who": "you", "say": "請節哀。要什麼，我一次寫給您。", "how": "拿一張白紙，筆已經在動", "tone": "warm", "to": "list"},
+        {"label": "文件要很多份", "who": "you", "say": "這個要的文件，很多份喔。", "how": "先把壞消息講完", "tone": "blunt", "to": "bag"}
+      ],
+      "silence": "book"
+    },
+    "own": {
+      "lines": [
+        {"id": "own_1", "who": "npc", "text": "是我爸的。他，上個月走了。", "how": "停了一下，才把話說完", "mood": "neutral", "vol": "low", "fx": "give:passport", "cam": "close"},
+        {"id": "own_2", "who": "you", "text": "……不好意思。您坐，慢慢來。", "how": "把寫著規定的那張紙，翻到背面", "mood": "neutral", "vol": "low"},
+        {"id": "own_3", "who": "npc", "text": "沒關係。前兩家，也是先問這句。", "how": "反過來安慰你", "mood": "polite", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "這次不用再跑了", "who": "you", "say": "這次不用再跑。我一次寫給您。", "how": "拿一張白紙，筆已經在動", "tone": "warm", "to": "list"},
+        {"label": "我先刷到最新", "who": "you", "say": "我先幫您，把存摺刷到最新。", "how": "兩隻手接過來", "tone": "polite", "to": "book"}
+      ],
+      "silence": "book"
+    },
+    "bag": {
+      "lines": [
+        {"id": "bag_1", "who": "npc", "text": "都在這。我媽裝的，她有照順序。", "how": "打開便當袋，一層一層", "mood": "neutral", "vol": "normal"},
+        {"id": "bag_2", "who": "npc", "text": "飯那格是證明，滷蛋那格是印章。", "how": "指給你看，像在介紹菜色", "mood": "neutral", "vol": "normal"}
+      ],
+      "to": "book"
+    },
+    "list": {
+      "lines": [
+        {"id": "list_1", "who": "npc", "text": "……第一次有人，用寫的給我。", "how": "看了很久，摺好，放進胸前口袋", "mood": "polite", "vol": "normal", "fx": "you.give:list", "cam": "close"}
+      ],
+      "to": "book"
+    },
+    "book": {
+      "lines": [
+        {"id": "book_1", "who": "you", "text": "刷好了。最後一筆，存一千。", "how": "存摺機響完，翻到最後一頁給他看", "mood": "neutral", "vol": "normal", "fx": "book"},
+        {"id": "book_2", "who": "npc", "text": "他每個禮拜都來。說這裡冷氣最涼。", "how": "摸摸存摺的邊，笑了一下", "mood": "neutral", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "我記得他", "who": "you", "say": "我認得他。藍色夾克，愛吃糖。", "how": "想起那件藍色夾克", "tone": "warm", "to": "candy"},
+        {"label": "他每次都嫌我慢", "who": "you", "say": "我認得他。他每次都嫌我慢。", "how": "學一下他敲檯面的樣子", "tone": "snarky", "to": "slow"}
+      ],
+      "silence": "note"
+    },
+    "note": {
+      "lines": [
+        {"id": "note_1", "who": "npc", "text": "這一欄備註，是他自己寫的？", "how": "指著存摺最後面那一欄", "mood": "neutral", "vol": "normal", "cam": "close"},
+        {"id": "note_2", "who": "you", "text": "「騙兒子說沒錢。」……每個月都寫。", "how": "照著念，念完有點不好意思", "mood": "neutral", "vol": "low"},
+        {"id": "note_3", "who": "npc", "text": "難怪！他都說家裡沒錢，叫我省一點！", "how": "笑出來，拍了一下存摺", "mood": "cheerful", "vol": "normal"}
+      ],
+      "to": "candy"
+    },
+    "candy": {
+      "lines": [
+        {"id": "candy_1", "who": "you", "text": "他每次拿兩顆糖，說一顆給兒子。", "how": "比一個二", "mood": "neutral", "vol": "low"},
+        {"id": "candy_2", "who": "npc", "text": "……我四十六歲了。", "how": "愣住，過了很久才講", "mood": "neutral", "vol": "low", "cam": "push"},
+        {"id": "candy_3", "who": "npc", "text": "他跟我說，銀行很小氣，只給一顆！", "how": "自己先笑出來，用手背抹一下鼻子", "mood": "cheerful", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "那今天也是兩顆", "who": "you", "say": "那今天，也是兩顆。", "how": "把糖果推過去", "tone": "warm", "to": "two"},
+        {"label": "他在門口就吃掉了", "who": "you", "say": "您那顆，他在門口就吃掉了。", "how": "作證的口氣", "tone": "deadpan", "to": "ate"}
+      ],
+      "silence": "two"
+    },
+    "slow": {
+      "lines": [
+        {"id": "slow_1", "who": "npc", "text": "對！他也嫌我，走路慢，吃飯也慢。", "how": "第一次笑出來", "mood": "cheerful", "vol": "normal"},
+        {"id": "slow_2", "who": "npc", "text": "……現在沒人嫌，我走得更慢了。", "how": "笑還掛著，聲音掉下來", "mood": "neutral", "vol": "low", "cam": "push"}
+      ],
+      "choices": [
+        {"label": "那您今天慢慢辦", "who": "you", "say": "那您慢慢來。這裡冷氣開到五點。", "how": "把「請加快速度」的牌子轉過去", "tone": "warm", "to": "two"},
+        {"label": "我幫他嫌您", "who": "you", "say": "先生，動作快一點！頭髮也不剪！", "how": "敲檯面，學他爸爸學得很像", "tone": "snarky", "to": "scold"}
+      ],
+      "silence": "two"
+    },
+    "scold": {
+      "lines": [
+        {"id": "scold_1", "who": "npc", "text": "對！就是這樣！一模一樣！", "how": "笑到低頭，拿手背擦眼睛", "mood": "cheerful", "vol": "loud"},
+        {"id": "scold_2", "who": "npc", "text": "……小姐，可以再罵一次嗎？", "how": "坐得很直，準備好了", "mood": "polite", "vol": "normal"},
+        {"id": "scold_3", "who": "you", "text": "頭髮！去剪！", "how": "整個大廳都摸了一下自己的頭髮", "mood": "neutral", "vol": "loud"}
+      ],
+      "end": {"outcome": "left_happy", "log": "你幫一位先生辦爸爸的遺產，並依家屬要求，代替他爸爸罵了他兩次。"}
+    },
+    "ate": {
+      "lines": [
+        {"id": "ate_1", "who": "npc", "text": "難怪！他外套口袋，全是糖果紙！", "how": "恍然大悟，笑出聲", "mood": "cheerful", "vol": "normal"},
+        {"id": "ate_2", "who": "you", "text": "那這顆，算他欠您的。", "how": "推一顆過去，很小聲", "mood": "neutral", "vol": "low", "fx": "give:candy", "cam": "close"},
+        {"id": "ate_3", "who": "npc", "text": "……好。我收到了。", "how": "握在手心，站起來，跟你點頭", "mood": "polite", "vol": "low"}
+      ],
+      "end": {"outcome": "left_happy", "log": "你幫一位先生辦爸爸的遺產，順便補發他爸爸欠他的糖果一顆。"}
+    },
+    "two": {
+      "lines": [
+        {"id": "two_1", "who": "npc", "text": "一顆給我，一顆給我女兒。", "how": "兩顆糖收好，跟存摺放在一起", "mood": "polite", "vol": "normal", "fx": "you.give:candy", "cam": "close"},
+        {"id": "two_2", "who": "npc", "text": "我會跟她說，銀行只給一顆。", "how": "手擋著嘴，跟他爸爸一模一樣", "mood": "cheerful", "vol": "whisper"}
+      ],
+      "end": {"outcome": "left_happy", "log": "你幫一位先生辦爸爸的遺產。支出糖果兩顆，他對外只承認收到一顆。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "沒關係。你們一天，要看很多人。", "how": "撿起來，放回你桌上，擺整齊", "mood": "polite", "vol": "normal"},
+      {"id": "hit_2", "who": "npc", "text": "我爸說，這裡的小姐很兇，但是會辦。", "how": "坐回去，沒有生氣", "mood": "neutral", "vol": "low"}
+    ],
+    "end": {"outcome": "stay_hit", "log": "你丟到一位來辦爸爸遺產的先生。他把東西撿起來，還幫你擺整齊。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "沒關係，你忙。我坐著等。", "how": "把便當袋抱回腿上", "mood": "polite", "vol": "normal"},
+      {"id": "leave_2", "who": "npc", "text": "……爸，這裡冷氣真的很涼。", "how": "對著存摺說", "mood": "neutral", "vol": "low"}
+    ],
+    "end": {"outcome": "wait_ignored", "log": "一位先生來辦爸爸的遺產，你走開了。他說沒關係，他等。"}
+  }
+}

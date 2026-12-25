@@ -26,7 +26,7 @@ const WEAR = [
   [/宮廟背心/, c1('#b5452c', { top: 'vest', innerColor: '#f0e6d0', hair: 'short', shoes: 'slipper', accessories: [] })],
   [/風衣/, c1('#c9b28c', { top: 'jacket', hair: 'bob', expression: 'bored', accessories: ['bag'] })],
   [/整套名牌/, c1('#efe6d8', { top: 'cardigan', innerColor: '#2c2b2f', hair: 'long', accessories: ['sunglasses', 'bag'] })],
-  [/名牌運動服/, c1('#e9e6ef', { top: 'hoodie', hair: 'ponytail', shoes: 'sneaker', accessories: ['bag'] })],
+  [/名牌運動服/, c1('#d98fb0', { top: 'hoodie', hair: 'long', hairColor: '#a5653a', height: 1.64, width: 0.93, expression: 'bored', shoes: 'sneaker', accessories: ['bag'] })],
   [/套裝/, c1('#a8475f', { top: 'suit', bottomColor: '#4c3a48', hair: 'perm', expression: 'happy', accessories: ['bag', 'lanyard'] })],
   [/寬鬆洋裝/, c1('#dcc3c8', { top: 'tshirt', hair: 'long', accessories: ['bag'] })],
   [/露肩洋裝/, c1('#f0c7c9', { top: 'tank', hair: 'long', expression: 'happy', accessories: ['phone'] })],
@@ -41,6 +41,10 @@ const WEAR = [
   [/情侶裝/, c1('#f1a7b5', { top: 'tshirt', bottomColor: '#5b7596', shoes: 'sneaker', expression: 'happy', accessories: [] })],
   [/藍白拖/, c1('#efece2', { top: 'tshirt', skin: '#c98f66', feature: 'elder', hair: 'short', hairColor: '#9b978f', bottomColor: '#6d6a5e', pants: 'shorts', shoes: 'slipper', expression: 'happy', accessories: [] })],
   [/花店圍裙/, c1('#5f8f62', { top: 'vest', innerColor: '#efe7da', innerFabric: 'cloth', hair: 'bob', bottomColor: '#4c5562', shoes: 'sneaker', expression: 'happy', accessories: [] })],
+  [/很舊的便當袋/, c1('#3f4348', { top: 'jacket', hair: 'short', hairColor: '#4a4643', feature: 'tired', bottomColor: '#33373d', shoes: 'leather', accessories: ['tote'] })],
+  [/碎花袖套/, c1('#c9b7a0', { top: 'shirt', hair: 'cap', plainCapColor: '#7fa06a', accessories: ['sleevelets'] })],
+  [/米色洋裝/, c1('#ead3bd', { top: 'cardigan', innerColor: '#fbf6ee', hair: 'perm', hairColor: '#6e4a34', expression: 'happy', accessories: ['bag'] })],
+  [/牛仔外套/, c1('#5b7ba3', { top: 'jacket', hair: 'ponytail', bottomColor: '#3b3f47', shoes: 'sneaker', accessories: [] })],
   [/開襟毛衣/, c1('#8a7460', { top: 'cardigan', accessories: ['tote'] })],
 ];
 const SKIN = ['#efc1a5', '#dfa785', '#edb696', '#d39c77'];

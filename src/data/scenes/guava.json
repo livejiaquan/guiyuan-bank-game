@@ -1,0 +1,139 @@
+{
+  "id": "guava",
+  "title": "我來送芭樂",
+  "kind": "nice",
+  "arc": null,
+  "needs": [],
+  "weight": 3,
+  "boss": true,
+  "todo": ["客人送的水果能不能收，待真櫃員校對；劇情裡襄理說「代為保管」", "定存到期續存的臨櫃步驟，待真櫃員校對"],
+  "start": "open",
+  "cast": {
+    "npc": {"name": "送芭樂的阿嬤", "look": {"arch": "grandma", "outfit": "防曬帽、碎花袖套", "prop": "一袋自己種的芭樂"}, "voice": "Vindemiatrix", "persona": "七十四歲女性，自己種芭樂。聲音亮、中氣足，國語帶很自然的台灣國語，講話像在田裡喊人。擔心的時候聲音才會變小。腦袋很清楚，照真實長輩演，不要裝可愛。", "safe": true}
+  },
+  "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "阿嬤，今天辦什麼", "who": "you", "say": "阿嬤好，今天要辦什麼？", "how": "看到一個很重的塑膠袋", "tone": "polite", "to": "a"},
+        {"label": "袋子好重，放這裡", "who": "you", "say": "阿嬤，那袋好重，先放這裡。", "how": "站起來，伸手去接", "tone": "warm", "to": "b"}
+      ],
+      "silence": "a"
+    },
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "我來送芭樂！", "how": "袋子舉高，整個大廳都轉頭", "mood": "cheerful", "vol": "loud", "fx": "give:guava"}
+      ],
+      "to": "ticket"
+    },
+    "b": {
+      "lines": [
+        {"id": "b_1", "who": "npc", "text": "不重啦！芭樂而已！我自己種的！", "how": "咚一聲放上來", "mood": "cheerful", "vol": "loud", "fx": "give:guava"}
+      ],
+      "to": "ticket"
+    },
+    "ticket": {
+      "lines": [
+        {"id": "ticket_1", "who": "boss", "text": "芭樂票？誰的票跳了！", "how": "從後面衝過來，領帶甩到肩膀上", "mood": "scared", "vol": "loud", "cam": "two"}
+      ],
+      "choices": [
+        {"label": "是水果的芭樂", "who": "you", "say": "襄理，是水果。可以吃的那種。", "how": "拿一顆起來給他看", "tone": "polite", "to": "fruit"},
+        {"label": "跳了，還滿脆的", "who": "you", "say": "對，跳了。聽說還滿脆的。", "how": "完全不解釋", "tone": "snarky", "to": "bite"}
+      ],
+      "silence": "fruit"
+    },
+    "fruit": {
+      "lines": [
+        {"id": "fruit_1", "who": "npc", "text": "你臉色那麼白，先吃一顆。", "how": "直接塞到襄理手裡", "mood": "neutral", "vol": "normal"},
+        {"id": "fruit_2", "who": "boss", "text": "……我先，代為保管。", "how": "已經咬下去了，很脆", "mood": "polite", "vol": "low", "cam": "two"}
+      ],
+      "to": "letter"
+    },
+    "bite": {
+      "lines": [
+        {"id": "bite_1", "who": "boss", "text": "多少錢！開票人是誰！", "how": "計算機已經拿出來了", "mood": "scared", "vol": "loud", "cam": "two"},
+        {"id": "bite_2", "who": "npc", "text": "一斤三十！開票人，我啦！", "how": "拍胸口", "mood": "cheerful", "vol": "loud"},
+        {"id": "bite_3", "who": "boss", "text": "……喔。那個芭樂。", "how": "慢慢把領帶拉回來", "mood": "neutral", "vol": "low", "cam": "two"}
+      ],
+      "to": "letter"
+    },
+    "letter": {
+      "lines": [
+        {"id": "letter_1", "who": "npc", "text": "小姐，還有這張。我冰了三天。", "how": "聲音忽然變小，紙摺得很小，還是涼的", "mood": "scared", "vol": "low", "fx": "give:notice", "cam": "close"},
+        {"id": "letter_2", "who": "npc", "text": "字印那麼小，一定不是好事。", "how": "手壓著那張紙，不太想放開", "mood": "scared", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "我念給您聽", "who": "you", "say": "我念給您聽。念慢一點。", "how": "把紙轉正，手指放在第一個字", "tone": "warm", "to": "read"},
+        {"label": "您的時間到了", "who": "you", "say": "上面寫……您的時間到了。", "how": "照著標題念，念完才發現不對", "tone": "blunt", "to": "time"}
+      ],
+      "silence": "read"
+    },
+    "time": {
+      "lines": [
+        {"id": "time_1", "who": "npc", "text": "誰的時間到了！", "how": "芭樂差點掉下來", "mood": "scared", "vol": "loud", "cam": "push"},
+        {"id": "time_2", "who": "you", "text": "錢！是錢！定存的時間到了！", "how": "兩隻手一起搖", "mood": "scared", "vol": "normal"},
+        {"id": "time_3", "who": "npc", "text": "……你講話，要把話講完。", "how": "拍著胸口，坐回去", "mood": "complain", "vol": "low"}
+      ],
+      "to": "big"
+    },
+    "read": {
+      "lines": [
+        {"id": "read_1", "who": "you", "text": "定存到期通知。您的錢，存滿一年了。", "how": "手指跟著字走", "mood": "polite", "vol": "normal"},
+        {"id": "read_2", "who": "npc", "text": "就這樣？我三天沒睡好耶！", "how": "整個人鬆下來", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "我寫一張大字的", "who": "you", "say": "就這樣。下次，我寫大字的給您。", "how": "拿最粗的那支筆", "tone": "warm", "to": "big"},
+        {"label": "那要領還是繼續存", "who": "you", "say": "就這樣。要領，還是繼續存？", "how": "印章已經在手上", "tone": "polite", "to": "keep"}
+      ],
+      "silence": "big"
+    },
+    "big": {
+      "lines": [
+        {"id": "big_1", "who": "you", "text": "「沒事，錢還在。」這樣夠大嗎？", "how": "整張紙，只寫這幾個字", "mood": "polite", "vol": "normal", "fx": "give:bigword", "cam": "close"},
+        {"id": "big_2", "who": "npc", "text": "以前，都是我先生念給我聽。", "how": "很輕，像在說別人", "mood": "neutral", "vol": "low", "cam": "push"},
+        {"id": "big_3", "who": "npc", "text": "他都亂念。每次都說我中三百萬。", "how": "馬上笑出來", "mood": "cheerful", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "以後拿來我念", "who": "you", "say": "以後拿來，我念。我不亂念。", "how": "舉手保證", "tone": "warm", "to": "next"},
+        {"label": "恭喜您中三百萬", "who": "you", "say": "阿嬤，恭喜您！中三百萬！", "how": "看著同一張紙，大聲念", "tone": "snarky", "to": "win"}
+      ],
+      "silence": "next"
+    },
+    "keep": {
+      "lines": [
+        {"id": "keep_1", "who": "npc", "text": "繼續放。放你們這裡，比放冰箱好。", "how": "想都沒想", "mood": "neutral", "vol": "normal"},
+        {"id": "keep_2", "who": "boss", "text": "阿嬤，明年到期，也帶芭樂嗎？", "how": "嘴巴還在咬", "mood": "cheerful", "vol": "normal", "cam": "two"},
+        {"id": "keep_3", "who": "npc", "text": "你先把這顆吃完！", "how": "手一指，像在管孫子", "mood": "neutral", "vol": "loud"}
+      ],
+      "end": {"outcome": "left_happy", "log": "你幫送芭樂的阿嬤，念完一封她冰了三天不敢看的信。是好消息。"}
+    },
+    "next": {
+      "lines": [
+        {"id": "next_1", "who": "npc", "text": "好！這張我貼冰箱。下次帶蓮霧！", "how": "大字條摺好，袋子留給你", "mood": "cheerful", "vol": "normal"},
+        {"id": "next_2", "who": "boss", "text": "蓮霧票？那是什麼票！", "how": "又從後面衝出來", "mood": "scared", "vol": "loud", "cam": "two"}
+      ],
+      "end": {"outcome": "left_happy", "log": "你幫送芭樂的阿嬤寫了一張大字條：沒事，錢還在。她說要貼冰箱。"}
+    },
+    "win": {
+      "lines": [
+        {"id": "win_1", "who": "npc", "text": "夭壽喔！你跟他，念得一模一樣！", "how": "笑到拍檯面，眼睛瞇起來", "mood": "cheerful", "vol": "loud"},
+        {"id": "win_2", "who": "npc", "text": "……那我明天，再拿一張來給你念。", "how": "把紙摺好，這次摺得很小心", "mood": "cheerful", "vol": "low"}
+      ],
+      "end": {"outcome": "left_happy", "log": "你幫送芭樂的阿嬤念信，內容念錯三百萬。她很滿意，明天還要來。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "你是不是沒吃飯？丟得沒力。", "how": "撿起來看一看，還給你", "mood": "neutral", "vol": "normal"},
+      {"id": "hit_2", "who": "npc", "text": "來，先吃！要丟，丟這顆，比較硬！", "how": "挑一顆最大的推過來", "mood": "cheerful", "vol": "loud"}
+    ],
+    "end": {"outcome": "stay_hit", "log": "你丟到送芭樂的阿嬤。她認為你是餓到了，並提供比較好丟的芭樂。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "芭樂我放這裡，要洗過再吃喔！", "how": "對著你的背影喊", "mood": "neutral", "vol": "normal"},
+      {"id": "leave_2", "who": "npc", "text": "……那這張，我再拿回去冰。", "how": "把信摺回去", "mood": "scared", "vol": "low"}
+    ],
+    "end": {"outcome": "wait_ignored", "log": "送芭樂的阿嬤有一封信想請你念，你走開了。芭樂留在檯面上。"}
+  }
+}

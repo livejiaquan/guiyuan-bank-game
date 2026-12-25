@@ -1,0 +1,130 @@
+{
+  "id": "same_fiance",
+  "title": "他每天問我吃飽了沒",
+  "kind": "nice",
+  "arc": null,
+  "needs": [],
+  "weight": 3,
+  "todo": ["疑似詐騙匯款的關懷提問、暫緩匯款、請警察到場的流程，待真櫃員校對", "已經匯出去的那位要怎麼申請圈存、報案，待真櫃員校對；劇情裡只說去報案"],
+  "start": "open",
+  "cast": {
+    "npc": {"name": "要匯款的小姐", "look": {"arch": "accountant", "outfit": "米色洋裝、新燙的頭髮", "prop": "手機"}, "voice": "Erinome", "persona": "四十八歲女性，在公司管帳，做事很仔細。聲音乾淨、客氣，國語標準。她不笨，心裡早就有懷疑，只是不想先講出來。難過的時候聲音變小、講得更平。", "safe": true},
+    "crowd": {"name": "排後面的小姐", "look": {"arch": "office", "outfit": "牛仔外套、綁馬尾", "prop": "手機"}, "voice": "Kore", "persona": "四十三歲女性，賣鍋貼的。聲音乾脆、爽快，國語帶台灣腔。發現自己也被騙的時候沒有哭，先生氣，再照顧旁邊的人。", "safe": true}
+  },
+  "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，今天匯多少", "who": "you", "say": "您好，今天要匯多少？", "how": "已經看到單子上好幾個零", "tone": "polite", "to": "a"},
+        {"label": "您今天很漂亮", "who": "you", "say": "您今天，很漂亮喔。", "how": "頭髮是新燙的", "tone": "warm", "to": "pretty"}
+      ],
+      "silence": "a"
+    },
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "三十萬。匯給我未婚夫。", "how": "匯款單推過來，字寫得很整齊", "mood": "polite", "vol": "normal"}
+      ],
+      "to": "job"
+    },
+    "pretty": {
+      "lines": [
+        {"id": "pretty_1", "who": "npc", "text": "有嗎？我下個月，要結婚了。", "how": "摸一下頭髮，很開心", "mood": "cheerful", "vol": "normal"},
+        {"id": "pretty_2", "who": "npc", "text": "先匯三十萬給他，付罰款。", "how": "匯款單推過來，字寫得很整齊", "mood": "polite", "vol": "normal"}
+      ],
+      "to": "job"
+    },
+    "job": {
+      "lines": [
+        {"id": "job_1", "who": "npc", "text": "他在海上鑽油，有時候也幫人開刀。", "how": "講得很快，自己也覺得哪裡怪怪的", "mood": "neutral", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "您見過他本人嗎", "who": "you", "say": "您見過他本人嗎？", "how": "匯款單先壓在手底下", "tone": "polite", "to": "met"},
+        {"label": "開刀還是鑽油", "who": "you", "say": "他到底是開刀，還是鑽油？", "how": "筆停下來", "tone": "snarky", "to": "sis"}
+      ],
+      "silence": "met"
+    },
+    "met": {
+      "lines": [
+        {"id": "met_1", "who": "npc", "text": "沒有。海上訊號不好，視訊打不開。", "how": "馬上回答，像背過的", "mood": "neutral", "vol": "normal"},
+        {"id": "met_2", "who": "npc", "text": "……八個月，都打不開。", "how": "自己說完，自己停住", "mood": "neutral", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "你們都聊什麼", "who": "you", "say": "那他平常，都跟您聊什麼？", "how": "沒有在寫字，在聽", "tone": "warm", "to": "lonely"},
+        {"label": "照片借我看一下", "who": "you", "say": "他的照片，可以借我看嗎？", "how": "手伸出來", "tone": "blunt", "to": "photo"}
+      ],
+      "silence": "lonely"
+    },
+    "sis": {
+      "lines": [
+        {"id": "sis_1", "who": "npc", "text": "你跟我姐，問得一模一樣。", "how": "有點生氣，但是沒有走", "mood": "angry", "vol": "normal"},
+        {"id": "sis_2", "who": "npc", "text": "我兩個月，沒跟她講話了。", "how": "眼睛看旁邊", "mood": "neutral", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "她是擔心您", "who": "you", "say": "她是擔心您。我也是。", "how": "筆放下來", "tone": "warm", "to": "lonely"},
+        {"label": "照片借我看一下", "who": "you", "say": "那他的照片，借我看一下。", "how": "手伸出來", "tone": "blunt", "to": "photo"}
+      ],
+      "silence": "photo"
+    },
+    "lonely": {
+      "lines": [
+        {"id": "lonely_1", "who": "npc", "text": "他每天都問我，吃飽了沒。", "how": "看著手機，很輕", "mood": "neutral", "vol": "low", "cam": "push"},
+        {"id": "lonely_2", "who": "npc", "text": "好幾年，沒有人問我這句了。", "how": "沒有要你安慰，只是講給你聽", "mood": "neutral", "vol": "low"},
+        {"id": "lonely_3", "who": "crowd", "text": "……他也每天問我。", "how": "後面排隊的小姐，慢慢探出頭來", "mood": "neutral", "vol": "normal", "cam": "two"}
+      ],
+      "to": "twist"
+    },
+    "photo": {
+      "lines": [
+        {"id": "photo_1", "who": "npc", "text": "這張。他在船上，抱著一隻狗。", "how": "手機轉過來，挑了最好看的一張", "mood": "polite", "vol": "normal", "act": "phone", "cam": "close"},
+        {"id": "photo_2", "who": "crowd", "text": "不好意思……這隻狗，我認識。", "how": "後面排隊的小姐，慢慢探出頭來", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "photo_3", "who": "npc", "text": "你認識他的狗？", "how": "轉過去", "mood": "scared", "vol": "normal"}
+      ],
+      "to": "twist"
+    },
+    "twist": {
+      "lines": [
+        {"id": "twist_1", "who": "crowd", "text": "他是我未婚夫。下個月，十五號。", "how": "把自己的手機，放到旁邊", "mood": "neutral", "vol": "low", "act": "phone", "cam": "two"},
+        {"id": "twist_2", "who": "npc", "text": "……我也是十五號。", "how": "兩支手機擺在一起，同一張照片", "mood": "scared", "vol": "low", "cam": "close"}
+      ],
+      "choices": [
+        {"label": "這筆我先不送", "who": "you", "say": "這三十萬，我先不送。我們打 165。", "how": "匯款單翻到背面", "tone": "polite", "to": "stop"},
+        {"label": "那天他會很忙", "who": "you", "say": "那他十五號，會很忙。", "how": "看著兩支手機，講完才閉嘴", "tone": "snarky", "to": "busy"}
+      ],
+      "silence": "stop"
+    },
+    "stop": {
+      "lines": [
+        {"id": "stop_1", "who": "crowd", "text": "我上個月，已經匯三萬了。走，去報案。", "how": "講得很平，手已經在幫她收包包", "mood": "neutral", "vol": "normal", "cam": "two"},
+        {"id": "stop_2", "who": "crowd", "text": "欸，你吃飽了沒？", "how": "走兩步又回頭，問得很順口", "mood": "polite", "vol": "normal", "cam": "two"},
+        {"id": "stop_3", "who": "npc", "text": "……還沒。", "how": "愣一下，眼睛紅了，然後笑出來", "mood": "polite", "vol": "low", "cam": "push"},
+        {"id": "stop_4", "who": "crowd", "text": "那先去吃鍋貼！我請！他都沒請過！", "how": "勾著她的手，往門口走", "mood": "cheerful", "vol": "loud", "cam": "two"}
+      ],
+      "end": {"outcome": "left_happy", "log": "你幫一位小姐攔下三十萬。兩位來賓比對後，確認未婚夫是同一人、同一隻狗。"}
+    },
+    "busy": {
+      "lines": [
+        {"id": "busy_1", "who": "npc", "text": "……對。一天，要娶兩個。", "how": "先愣住，然後真的笑了", "mood": "cheerful", "vol": "normal"},
+        {"id": "busy_2", "who": "crowd", "text": "我要穿白的去！看他怎麼選！", "how": "拳頭握起來", "mood": "angry", "vol": "loud", "cam": "two"},
+        {"id": "busy_3", "who": "npc", "text": "我也穿白的！這三十萬，我自己辦桌！", "how": "把匯款單抽回來，對摺", "mood": "angry", "vol": "loud"},
+        {"id": "busy_4", "who": "you", "text": "……兩位，先打 165，再訂桌。", "how": "把電話轉過去給她們", "mood": "polite", "vol": "low"},
+        {"id": "busy_5", "who": "crowd", "text": "好。那你也來，坐主桌。", "how": "已經在撥了", "mood": "cheerful", "vol": "normal", "cam": "two"}
+      ],
+      "end": {"outcome": "left_happy", "log": "你幫一位小姐攔下三十萬。兩位來賓決定喜酒照辦，只是不請新郎。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "你還好嗎？是不是還沒吃飯？", "how": "撿起來，還給你", "mood": "polite", "vol": "normal"},
+      {"id": "hit_2", "who": "npc", "text": "你先休息。這三十萬，我也再想一下。", "how": "把匯款單收回去，看了很久", "mood": "neutral", "vol": "low"}
+    ],
+    "end": {"outcome": "stay_hit", "log": "你丟到一位要匯三十萬的小姐。她問你吃飯了沒，然後決定再想一下。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "欸？我還沒匯耶。", "how": "看著你的背影", "mood": "polite", "vol": "normal"},
+      {"id": "leave_2", "who": "crowd", "text": "小姐，你桌布這個人……我也認識。", "how": "後面排隊的小姐，慢慢探出頭來", "mood": "neutral", "vol": "normal"},
+      {"id": "leave_3", "who": "npc", "text": "……你也認識？", "how": "手機慢慢放下來", "mood": "scared", "vol": "low"}
+    ],
+    "end": {"outcome": "wait_ignored", "log": "你走開的時候，兩位來賓發現未婚夫是同一個人。三十萬沒有匯出去。"}
+  }
+}
