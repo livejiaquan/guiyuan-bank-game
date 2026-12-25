@@ -10,7 +10,7 @@ export const OBJ = { ticket: 'light', dm: 'light', stamp: 'heavy', reject_stamp:
 export const OBJ_NAME = { ticket: '號碼牌', dm: 'DM', stamp: '印章', reject_stamp: '退件章', coinbag: '零錢袋', passbook: '客人的存摺', bento: '便當盒', lunch: '便當', orange: '橘子', drink: '飲料',
   calculator: '計算機', folder: '文件夾', vouchers: '一整疊傳票', sign: '「小心地滑」立牌', pen: '原子筆',
   sanitizer: '乾洗手', mug: '馬克杯', cactus: '仙人掌盆栽', stapler: '釘書機', inkpad: '印泥', invoicebox: '發票箱', clipboard: '板夾', coinroll: '硬幣捲', tray: '文件盤',
-  glasses: '老花眼鏡', tissue: '面紙盒', deskcal: '桌曆', plush: '娃娃', flyers: '一疊傳單', snack: '餅乾' };
+  wig: '假髮', glasses: '老花眼鏡', tissue: '面紙盒', deskcal: '桌曆', plush: '娃娃', flyers: '一疊傳單', snack: '餅乾' };
 
 export const HIT = {
   uncle: {

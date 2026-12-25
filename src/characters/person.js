@@ -371,14 +371,15 @@ class Person {
   // 走路風格的名字（motion.js 的 GAITS）
   get gait() { return this._look.gait ?? 'normal'; }
 
-  stampFace(text = '退件', color = '#d9141a') {
+  // big：蓋一個大的，整個額頭都是（隔著瀏海也看得到字）
+  stampFace(text = '退件', color = '#d9141a', big = false) {
     if (this._disposed) return;
     if (this._stamps.length === 3) this._disposeStamp(this._stamps.shift());
     const index = this._stampIndex++;
     const slot = index % 3;
     const material = makeStampMaterial(String(text), color, index);
     const masked = this._look.accessories.has('mask');
-    const patch = facePatch([-0.037, 0.037, 0][slot], [0.045, 0.035, masked ? 0.063 : -0.066][slot],
+    const patch = big ? facePatch([0, -0.012, 0.014][slot], [0.062, 0.056, 0.066][slot], 0.112, 0.1, [0.16, -0.22, 0.05][slot], 0.027 + slot * 0.002) : facePatch([-0.037, 0.037, 0][slot], [0.045, 0.035, masked ? 0.063 : -0.066][slot],
       0.061, 0.057, [0.24, -0.29, 0.13][slot], 0.006 + slot * 0.001);
     const stamp = this._parts.mesh(this._model.head, patch, material, 0, 0, 0, 1, 1, 1);
     stamp.castShadow = this._castShadow;

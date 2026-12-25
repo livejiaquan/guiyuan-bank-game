@@ -26,6 +26,7 @@ export const KINDS = {
   coin: K({ m: 0.004, r: 0.011, e: 0.5, f: 0.12, drag: 0.02, roll: 1, spin: 30, snd: 'coin', lie: [0, 0, 0.001], ttl: 20 }),
   orange: K({ m: 0.6, r: 0.09, e: 0.3, f: 0.7, drag: 0.05, speed: 11, spin: 6, snd: 'soft', burst: 'oranges', lie: [0, 0, 0.0] }),
   orange1: K({ m: 0.12, r: 0.035, e: 0.45, f: 0.3, drag: 0.05, roll: 0.8, spin: 10, snd: 'soft', lie: [0, 0, 0.035], ttl: 20 }),
+  wig: K({ m: 0.03, r: 0.1, e: 0.05, f: 0.8, drag: 1.1, flutter: 0.4, speed: 9, spin: 7, snd: 'soft', lie: [0, 0, 0.0] }),
   hat: K({ m: 0.06, r: 0.1, e: 0.2, f: 0.6, drag: 0.9, flutter: 0.3, spin: 7, snd: 'soft', lie: [0, 0, 0.0], ttl: 14 }),
   phone: K({ m: 0.18, r: 0.05, e: 0.35, f: 0.4, drag: 0.05, spin: 14, snd: 'plastic', lie: [Math.PI / 2, 0, 0.006], ttl: 14 }),
   // 場景裡拿得起來的小東西（breakables.js 的 BANK 對照表）

@@ -55,6 +55,7 @@ const BOSS_LINES = {
   told: ['剛剛那位客人在門口跟我講，說 3 號櫃檯有狀況。你注意一下。', '又是 3 號。我站這裡看你辦完這一位。', '你，下班來我辦公室一趟。'],
   heard: ['我在裡面都聽到了，說 3 號櫃檯有狀況。你注意一下。', '又是 3 號。我站這裡看你辦完這一位。', '你，下班來我辦公室一趟。'],
 };
+const OWN = /^(ticket|wig|orange|snack|drink|cactus)$/; // 你自己的東西：客人走了還拿在手上
 const BOSS_HEAT = [2, 5, 9, 14]; // 火氣累積到幾分升到第 1～4 級
 // 升到第 1、2、3 級之後，至少隔幾秒才會再走出來升下一級（他走出來講話、站著盯的時間不算在內）。
 // 越後面隔越久：前面很快就有人來唸你，最後那一步留比較長的時間。警察那邊的節奏在 police.js 開頭。
@@ -112,7 +113,7 @@ export class Shift {
       leds: () => this.#leds(),
       bossReturn: (ms) => this.#bossReturn(ms),
       snap: (text, d = 0.15) => this.#scheduleSnap(text, d),
-      drop: () => this.#drop(),
+      drop: () => this.#drop(), clearHeld: () => this.#clearHeld(),
       gift: (g) => (g ? this.#placeGift(g) : this.#clearGift()), // 客人請你的東西放在櫃檯上（daily.js）
     };
     this.hand = new RightHand(this, (it) => this.#putBack(it)); // 右手拿什麼：全部從這裡算（hand.js）
@@ -502,8 +503,8 @@ export class Shift {
   #placeGift(g = { kind: 'orange', label: '阿嬤送的橘子', make: makeOrangeBag }) {
     this.#clearGift();
     const m = g.make();
-    m.position.set(-0.78, COUNTER_TOP + 0.052, -0.2);
-    const tag = { id: 'orange', label: g.label };
+    m.position.set(-0.35, COUNTER_TOP + 0.052, -0.4); // 客人手邊、印章後面：坐著就看得到（原本那個位置被叫號機和點鈔機擋住）
+    const tag = { id: 'orange', label: g.label }, hit = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); hit.position.y = 0.06; m.add(hit); // 看不見的大球：小東西也對得準
     m.userData.interact = tag; // 掛在最外層：branch.interact 裡的東西都是這樣
     this.scene.add(m); this.branch.interact.push(m);
     this.gift = m; m.userData.gift = g;
@@ -676,7 +677,7 @@ export class Shift {
     const svc = this.svc; if (!svc) return;
     if (angry) { this.combo = 0; this.hud.combo(0); }
     this.svc = null;
-    if (this.held && this.held.kind !== 'ticket') this.#drop(); // 客人走了，手上的印章／存摺放回桌上
+    if (this.held && !OWN.test(this.held.kind)) this.#drop(); // 客人走了，手上的印章／存摺放回桌上
     const old = this.dynamic; this.dynamic = [];
     this.#clearLater(old, 600); // 只清這位客人的東西，不會誤刪下一位的單據
     if (!stay) this.crowd.leave(svc.customer, { angry, dazed });
@@ -815,7 +816,7 @@ export class Shift {
   get away() { const d = this.branch.anchors.playerSpot; return Math.hypot(this.player.pos.x - d.x, this.player.pos.z - d.z) > 1.5 || this.#outside(); }
 
   #labelFor(h) {
-    const st = this.step, held = this.held?.kind;
+    const st = this.step, held = this.held?.kind, prank = this.react.pranks?.label(h); if (prank) return prank; // 章蓋同事、假髮、分東西、金庫門（pranks.js）
     switch (h.id) {
       case 'customer': {
         if (held === 'stamp' || held === 'reject_stamp') return '往他額頭蓋【退件】！';
@@ -847,6 +848,7 @@ export class Shift {
     const h = this.hover;
     if (this.look && this.deck.paper.drop(this) && ['form', 'idcard', undefined].includes(h?.id) && !this.held) return this.audio.play('paper'); // 看完放回去
     if (this.absurd?.use(h)) return;
+    if (this.react.pranks?.use(h)) return;
     if (!h && this.react.daily?.use()) return; // 客人請的飲料：喝掉
     if (!h) { if (this.held) this.hud.toast(this.isTouch ? '按紅色大鍵把手上的東西丟出去' : '右鍵／F 把手上的東西丟出去'); return; }
     if (this.desk.busy) return; // 章還沒落下去、點鈔機還在跑
@@ -1136,7 +1138,7 @@ export class Shift {
   #handOff() {
     const svc = this.svc;
     if (!svc?.arrived) return null;
-    if (this.held && this.held.kind !== 'ticket') this.#drop();
+    if (this.held && !OWN.test(this.held.kind)) this.#drop();
     const old = this.dynamic; this.dynamic = [];
     this.#clearLater(old, 500);
     this.svc = null;
@@ -1315,7 +1317,7 @@ export class Shift {
   #throw() {
     const kind = this.held?.kind ?? 'ticket', from0 = this.player.holdSlot.getWorldPosition(new THREE.Vector3());
     const mkMesh = () => {
-      const own = this.react.mayhem.meshFor(kind); if (own) return own;
+      const own = this.react.mayhem.meshFor(kind) ?? this.react.pranks?.meshFor(kind); if (own) return own;
       if (kind === 'stamp') return makeStampProp();
       if (kind === 'reject_stamp') return makeStampProp({ reject: true });
       if (kind === 'passbook') return makePassbook();
@@ -1660,7 +1662,7 @@ export class Shift {
       return;
     }
     this.auditT = 75;
-    const chasePeipei = !this.coinRuns && Math.random() < 0.42; // coinRuns：測試用，true 一定會跑、false 一定不跑
+    const deal = this.coinRuns === undefined && this.react.pranks?.coinReady(), chasePeipei = !deal && !this.coinRuns && Math.random() < 0.42; // coinRuns：測試用，true 一定會跑、false 一定不跑
     this.s.cashDiff = chasePeipei ? 100 : 1; this.s.cashNote = '還在找';
     this.ledger.log('cash_diff', `軋帳，帳差 ${this.s.cashDiff} 元`);
     if (chasePeipei) {
@@ -1694,6 +1696,7 @@ export class Shift {
     // 珮珮姐下班
     const w = new Walker(this.coworker); this.coworkerWalker = w;
     this.#after(() => w.go([new THREE.Vector3(-3, 0, 2.2), new THREE.Vector3(6, 0, 2.6), new THREE.Vector3(8.6, 0, 2.6)], () => { this.coworker.group.visible = false; }), 2500);
+    if (deal) { this.coin = this.react.pranks.coinDeal(() => this.#foundCoin()); this.scene.add(this.coin.mesh); this.dynamic.push(this.coin.mesh); this.hud.task(null); return; } // 珮珮姐講過的那一塊錢（pranks.js）
     // 一半機率：那 1 元長腳在大廳亂跑（mayhem/coinrun.js）
     if (this.coinRuns ?? Math.random() < 0.5) {
       this.coin = this.react.mayhem.runCoin?.(() => this.#foundCoin());
@@ -1936,11 +1939,11 @@ export class Shift {
   #auditTarget() {
     const p = this.player, c = this.coin; this.hud.aside(null);
     if (!c) { p.autoTarget = null; this.want = null; this.#mark(null); this.hud.goal(null); return; }
-    const who = c.follow, at = who ? who.group.position : c.run?.pos ?? c.mesh.position, known = who || c.run || this.auditT < 60, gap = who ? 1.1 : c.run ? 0.5 : 0.9;
-    this.want = who ? 'coworker' : 'coin';
-    p.autoTarget = known ? { pos: this.#routeTo(this.#closeTo(at, gap)), look: who ? this.tmp2.copy(at).setY(1.35) : c.mesh.position } : null;
+    const who = c.follow, at = who ? who.group.position : c.run?.pos ?? c.mesh.position, known = who || c.run || c.deal || this.auditT < 60, gap = who ? 1.1 : c.deal ? 1.5 : c.run ? 0.5 : 0.9;
+    this.want = who ? 'coworker' : c.deal ? 'boss' : 'coin';
+    p.autoTarget = known ? { pos: this.#routeTo(this.#closeTo(at, gap)), look: who || c.deal ? this.tmp2.copy(at).setY(1.35) : c.mesh.position } : null;
     if (this.grab && !(p.guideT > 0)) this.grab = false;
-    if (this.grab && Math.hypot(p.pos.x - at.x, p.pos.z - at.z) < gap + 0.45 && this.#outside() === at.z < 0.7) { this.grab = false; p.guideT = 0; p.playHands('grab'); this.#foundCoin(); return; }
+    if (this.grab && Math.hypot(p.pos.x - at.x, p.pos.z - at.z) < gap + 0.45 && this.#outside() === at.z < 0.7) { this.grab = false; p.guideT = 0; if (c.deal) return void this.react.pranks.use({ id: 'boss' }); p.playHands('grab'); this.#foundCoin(); return; }
     this.hud.goal(who ? '快攔住落跑的珮珮姐討回 100 元！' : c.goal ?? (known ? `叮的一聲，好像在${c.spot.where}` : '跟著「叮」聲和閃光，找出 1 元'), who ? '🏃‍♀️' : '👂', 'alert', known ? () => { this.grab = true; p.guide(75); } : null);
     this.#mark(who ? c.mesh.position : c.run?.mark ?? (known || c.flash > 0 ? c.mesh.position : null)); // 還沒找到：叮的那一下箭頭指一下方向
   }

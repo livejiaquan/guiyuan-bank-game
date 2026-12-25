@@ -60,7 +60,7 @@ const hidden = (s, h, x, y) => {
 // want：現在這一步要點的東西（shift.want）。fat：手指點的
 export function pickAt(s, x = 0, y = 0, fat = false) {
   s.camera.updateMatrixWorld();
-  const L = { objs: [...s.branch.interact, ...s.dynamic, ...(s.errand?.hits ?? []), ...(s.react.mayhem.loose?.() ?? [])], men: [['coworker', s.coworker]] };
+  const L = { objs: [...s.branch.interact, ...s.dynamic, ...(s.errand?.hits ?? []), ...(s.react.mayhem.loose?.() ?? []), ...(s.react.pranks?.objs() ?? [])], men: [['coworker', s.coworker]] };
   if (s.svc?.customer.state === 'at_window') L.men.unshift(['customer', s.svc.customer.person]);
   if (!s.bossAway) L.men.push(['boss', s.boss]);
   if (s.errand?.npc) L.men.push(['errand', s.errand.npc.person]);
