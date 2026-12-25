@@ -112,7 +112,7 @@ export class Catches {
   whyNot(p, c) {
     const person = c.person, r = this.m.react, s = this.m.s;
     if (p.owned || !OBJ[p.kind] || NO_CATCH.has(p.kind)) return '這樣東西不能接';
-    if (c.event?.arch === 'grandma' || c.event?.protected || r.isFragileCust(c)) return '弱勢長輩'; // 長輩、弱勢的人不走這一段
+    if (r.isFragileCust(c)) return '弱勢長輩'; // 長輩、弱勢的人不走這一段
     if (c.event?.kind) return '好人'; // 日常的好人不會丟回來（daily.js）
     if (this.#gone(c.person)) return '倒下了、手上拿著沒收的武器，或正在逃';
     if (this.#of(c)) return '他自己還沒收場';
@@ -243,7 +243,7 @@ export class Catches {
 
   // ---------- 來回對打 ----------
   // 現在按下去接得到的那一段；沒有就 null
-  #canRally(q) { return !!q.c && !!OBJ[q.kind] && q.c.event?.arch !== 'grandma' && !q.c.event?.protected && !this.m.react.isFragileCust(q.c); } // 弱勢、長輩不對打
+  #canRally(q) { return !!q.c && !!OBJ[q.kind] && !this.m.react.isFragileCust(q.c); } // 弱勢、長輩不對打
   // 正要丟、或已經往你這邊飛（還沒落地、沒打中）
   #incoming(q) { const p = q.back; return this.#canRally(q) && (q.stage === 'windup' || (q.stage === 'thrown' && !q.result && !!p && !p.dead && !p.hit && !p.bounces)); }
   // 武器那邊問：現在紅鍵是「接」不是「開槍」（weapons.js 的 act、update）

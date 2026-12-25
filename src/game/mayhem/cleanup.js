@@ -8,6 +8,7 @@ import { LOW } from '../quality.js';
 import { WEAPON_LINES as L } from './weapon-lines.js';
 import { wetFloorSign } from './breakables.js';
 import { WEAPONS } from './weapon-table.js';
+import { guardedLook, guardedName } from '../guarded.js';
 
 // ---------- 數字都在這裡（時間單位：遊戲秒，一班 594 秒） ----------
 const HP = 2; // 客人幾格：拆信刀一下一格、手槍打身體一格打頭兩格、霰彈槍近距離兩格
@@ -27,9 +28,6 @@ const LOAD_SEC = 0.9, COVER_SEC = 0.5, MOP_SEC = 1.0;
 const DRAG_HOLD = 0.3; // 按住互動多久變成拖著走
 const HIDE_PLANTS = [[8.2, -13.2], [-8.2, -2], [8.2, -2]], HIDE_R = 1.4; // 大廳三盆發財樹；櫃檯後面（z > 0.7）也算藏好
 const REFILL_BELOW = 5, REFILL = [4, 8]; // 動過手之後，等候的人少於幾位就加快補人（幾秒來一位）
-// 武器一律打不到的人（事件資料的 protected 沒有涵蓋長輩和抱小孩的人，所以照稱呼和長相再擋一次）
-const GUARDED_WHO = /阿嬤|阿公|阿伯|老師|抱小孩|移工/;
-const GUARDED_ARCH = new Set(['grandma', 'scam_victim']);
 const BOSS_GAP = 90; // 襄理出來看一次之後隔多久才會再出來
 const MAX_WET = 4; // 「小心地滑」最多留幾個
 const LOBBY = { minX: -8.2, maxX: 8.2, minZ: -13.2, maxZ: -1.25 };
@@ -129,11 +127,10 @@ export class Aftermath {
   // ---------- 誰打不下去 ----------
   protects(t) {
     if (t.kind !== 'customer' && t.kind !== 'errand') return false;
-    const c = t.customer, def = this.s.errand?.def, look = t.person._look;
-    if (c?.abOwner) return false; // 荒唐事件帶來的人（稱呼有「阿伯」的也是壯年）：打得到，收場由那個事件接（absurd/index.js 的 #watchDead）
-    if (look?.feature === 'elder' || look?.build === 'elder' || GUARDED_ARCH.has(look?.kind)) return true; // 長相是長輩、阿嬤、被騙的人（大廳訪客、外場任務也一樣）
-    if (t.kind === 'errand') return !def?.canHit || !!def.scam || GUARDED_WHO.test(def.npc?.who ?? '');
-    return !!c.flattened || GUARDED_WHO.test(`${c.event?.who ?? ''}${c.label ?? ''}`) || GUARDED_ARCH.has(c.event?.arch) || !!c.event?.protected || !!this.m.react.isFragileCust(c);
+    const c = t.customer, def = this.s.errand?.def;
+    if (t.kind === 'errand') return !def?.canHit || !!def.scam || guardedLook(t.person._look) || guardedName(def.npc?.who);
+    if (c.abOwner) return false; // 荒唐事件帶來的人：打得到，收場由那個事件接（absurd/index.js 的 #watchDead）
+    return !!c.flattened || this.m.react.isFragileCust(c); // 誰是弱勢只有 guarded.js 說了算；已經被鐵門壓扁的也不用再補
   }
   // 對著弱勢的人按下去：打不出去。阿嬤、退休老師在旁邊就直接沒收。回傳要卡幾秒
   refuse(t, weapon) {

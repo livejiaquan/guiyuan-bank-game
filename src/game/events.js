@@ -3,6 +3,7 @@
 // TODO(待真櫃員校對)：各類業務的步驟順序是遊戲化簡化版，不代表實際作業規範。
 
 import { grab } from '../load.js';
+import { grown } from './guarded.js';
 
 export const STEP_DEFS = {
   ask: { label: '問清楚用途', short: '問用途', target: 'customer', icon: '💬' },
@@ -66,7 +67,7 @@ export class EventDeck {
     if (!r.ok) throw new Error(`事件庫 ${r.status}`);
     const dress = book?.dressAll ?? ((l) => l), events = (await r.json()).events, all = dress(daily ? daily.warmUp(events) : events);
     this.book = book; this.paper = paper;
-    this.events = all.filter((e) => !e.kind); // 只留難搞的和關懷提問：對手戲、測試從這裡挑人，不會挑到好人
+    this.events = all.filter((e) => !e.kind).map(grown); // 只留難搞的和關懷提問：對手戲、測試從這裡挑人，不會挑到好人。會吵架的一律壯年（guarded.js）
     this.people = daily ? [...dress(daily.PEOPLE), ...all.filter((e) => e.kind)] : []; // 抓不到就照以前的樣子開門
   }
 

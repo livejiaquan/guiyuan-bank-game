@@ -454,7 +454,7 @@ export class Goat {
   #downPosts() { return this.s.react.mayhem.breakables?.posts?.filter((x) => x.state !== 'up').length ?? 0; }
 
   // 不能頂的人：受保護的、阿嬤、快哭的，還有看起來就是長輩的（退休阿伯、退休老師）。後面在追的飼主不算
-  #frail(o) { return o !== this.c && (!!o.event?.protected || this.s.react.isFragileCust(o) || o.person._look?.feature === 'elder'); }
+  #frail(o) { return o !== this.c && this.s.react.isFragileCust(o); }
 
   // 頂飛：停一下、撞擊聲、整個人往前飛出去，假髮和手上的東西由 mayhem 那邊噴掉
   #launch(t, dir) {

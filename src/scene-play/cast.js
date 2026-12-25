@@ -22,7 +22,7 @@ const WEAR = [
   [/皮外套/, c1('#3a2f33', { top: 'jacket', hair: 'bob', accessories: ['bag'] })],
   [/迷彩帽/, c1('#66704c', { top: 'vest', innerColor: '#e6e0d0', hair: 'cap', plainCapColor: '#5c6844', accessories: [] })],
   [/印著台灣的帽子/, c1('#e6e3da', { top: 'polo', hair: 'cap', plainCapColor: '#3b7a57', accessories: ['lanyard'] })],
-  [/計程車背心/, c1('#6b6a52', { top: 'vest', innerColor: '#d9d5c8', innerFabric: 'plaid', hair: 'short', hairColor: '#8d8a84', accessories: [] })],
+  [/計程車背心/, c1('#6b6a52', { top: 'vest', innerColor: '#d9d5c8', innerFabric: 'plaid', hair: 'short', hairColor: '#3f3a36', accessories: [] })], // 談崩會動手：壯年的樣子，不是長輩（game/guarded.js）
   [/宮廟背心/, c1('#b5452c', { top: 'vest', innerColor: '#f0e6d0', hair: 'short', shoes: 'slipper', accessories: [] })],
   [/風衣/, c1('#c9b28c', { top: 'jacket', hair: 'bob', expression: 'bored', accessories: ['bag'] })],
   [/整套名牌/, c1('#efe6d8', { top: 'cardigan', innerColor: '#2c2b2f', hair: 'long', accessories: ['sunglasses', 'bag'] })],
@@ -39,7 +39,7 @@ const WEAR = [
   [/三支紅筆/, c1('#7c5a3c', { top: 'vest', innerColor: '#f3efe4', innerFabric: 'cloth', feature: 'elder', hair: 'short', hairColor: '#c3c0b8', bottomColor: '#4b4a46', shoes: 'leather', accessories: ['glasses'] })],
   [/運動外套、頭髮沒梳/, c1('#4f7f8c', { top: 'jacket', feature: 'tired', hair: 'flat', bottomColor: '#3d434c', shoes: 'sneaker', accessories: [] })],
   [/情侶裝/, c1('#f1a7b5', { top: 'tshirt', bottomColor: '#5b7596', shoes: 'sneaker', expression: 'happy', accessories: [] })],
-  [/藍白拖/, c1('#efece2', { top: 'tshirt', skin: '#c98f66', feature: 'elder', hair: 'short', hairColor: '#9b978f', bottomColor: '#6d6a5e', pants: 'shorts', shoes: 'slipper', expression: 'happy', accessories: [] })],
+  [/^(?!.*宮廟).*藍白拖/, c1('#efece2', { top: 'tshirt', skin: '#c98f66', feature: 'elder', hair: 'short', hairColor: '#9b978f', bottomColor: '#6d6a5e', pants: 'shorts', shoes: 'slipper', expression: 'happy', accessories: [] })],
   [/花店圍裙/, c1('#5f8f62', { top: 'vest', innerColor: '#efe7da', innerFabric: 'cloth', hair: 'bob', bottomColor: '#4c5562', shoes: 'sneaker', expression: 'happy', accessories: [] })],
   [/很舊的便當袋/, c1('#3f4348', { top: 'jacket', hair: 'short', hairColor: '#4a4643', feature: 'tired', bottomColor: '#33373d', shoes: 'leather', accessories: ['tote'] })],
   [/碎花袖套/, c1('#7d5f95', { top: 'cardigan', innerColor: '#f3e9d8', hair: 'perm', hairColor: '#d6d2ca', accessories: ['sleevelets'] })],
