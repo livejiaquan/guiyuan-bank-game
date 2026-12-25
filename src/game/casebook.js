@@ -3,6 +3,8 @@
 // 做法參考 Papers, Please：同一個人的每一份文件講的是同一件事，對不起來的時候就是真的有問題。
 // 金額的規則：領錢、匯款的，戶頭裡一定比單子多；開戶、掛失、刷本子的不寫金額；餘額只剩幾百塊的只來吵手續費。
 // TODO(待真櫃員校對)：各業務的名稱和步驟順序是遊戲化簡化版。
+import { FORM, oldDate } from './faults.js';
+import { TODAY } from './today.js';
 import { openingLineFor, askReplyFor } from './events.js';
 
 const LOUD = '聲音越來越大', SURE = '理直氣壯', BORED = '一臉不耐煩', RUSH = '小聲但很急', FIRM = '笑得很客氣但很堅持', COOL = '裝沒事', TEAR = '眼眶紅紅的', CRY = '快哭出來';
@@ -68,7 +70,7 @@ function account(c, amount, e) {
   if (c.broke) { const bal = pick(['NT$ 368', 'NT$ 142', 'NT$ 87', 'NT$ 520'], k); return { balance: `${bal}（含活存息 $1）`, tag: '往來等級：一般戶', vip: false, brokeBully: true, rawBal: bal }; }
   if (c.rich || e.who === '真・大戶') return { balance: `NT$ ${pick(['84,260,000', '128,500,000', '56,900,000'], k)}`, tag: '往來等級：VIP', vip: true, brokeBully: false };
   const room = pick([1.35, 1.8, 2.6, 4.2], k), base = pick([18640, 42950, 61200, 91230, 186450], `${k}2`);
-  return { balance: `NT$ ${comma(Math.max(base, n * room + (base % 7919)))}`, tag: c.tag ?? (e.cat === '關懷提問與阻詐' ? '!警示：近期異常大額提匯' : e.arch === 'grandma' ? '往來等級：定存戶' : '往來等級：一般戶'), vip: false, brokeBully: false };
+  return { balance: `NT$ ${comma(Math.max(base, n * room + (base % 7919)))}`, tag: c.tag ?? (e.cat === '關懷提問與阻詐' ? `近 30 天大額提匯：${pick([2, 3, 4], `${k}3`)} 次` : e.arch === 'grandma' ? '往來等級：定存戶' : '往來等級：一般戶'), vip: false, brokeBully: false };
 }
 
 // 需要保護的人（長輩、移工、帶小孩的……）不會來罵人：原本配到罵人的話就換成好講話的
@@ -109,11 +111,18 @@ export function words(n) {
 }
 const swap = (n) => { const s = String(n), i = [...s].findIndex((ch, k) => k + 1 < s.length && ch !== s[k + 1] && (k || s[k + 1] !== '0')); return i < 0 ? n * 10 : +(s.slice(0, i) + s[i + 1] + s[i] + s.slice(i + 2)); }; // 28400 → 82400
 
-// 這位的單子寫什麼。wrong：寫錯一個字的那種
-export function paperOf({ biz, amount, wrong = false, scribble = false }) {
-  const n = dollars(amount), slip = wrong && n >= 100 && Math.random() < 0.4;
-  const name = wrong && !slip ? WRONG[Math.floor(Math.random() * WRONG.length)] : NAME, sum = slip ? swap(n) : n;
-  return { biz, name, sum, was: scribble && words(sum).replace('圓整', ''), wrong: wrong && (slip ? `單子寫 ${sum.toLocaleString('en-US')}，螢幕是 ${n.toLocaleString('en-US')}` : `單子寫「${name}」，證件是「${NAME}」`), label: `${name}${sum ? '・' + sum.toLocaleString('en-US') : ''}` };
+// 這位的單子寫什麼。flaw 是 faults.js 的 FORM 其中一種：國字（words）、數字（num）、戶名、日期哪一格不對
+export function paperOf({ biz, amount, flaw = null }) {
+  const n = dollars(amount), p = { biz, name: NAME, date: TODAY.roc, sum: n, words: n ? words(n) : '', num: n ? n.toLocaleString('en-US') : '', wrong: null };
+  let x = '';
+  if (flaw === 'name') x = p.name = WRONG[Math.floor(Math.random() * WRONG.length)];
+  else if (flaw === 'date') x = p.date = oldDate;
+  else if (flaw === 'digits') x = p.num = swap(n).toLocaleString('en-US');
+  else if (flaw === 'sum') { p.sum = swap(n); p.words = words(p.sum); x = p.num = p.sum.toLocaleString('en-US'); }
+  else if (flaw === 'over') { p.over = words(n * 10); x = p.over; }
+  else if (flaw === 'white') { p.white = true; x = p.num = (n + 10 ** String(Math.round(n)).length).toLocaleString('en-US'); }
+  if (flaw) p.wrong = FORM.find((f) => f.id === flaw).wrong.replace('{x}', x);
+  return p;
 }
 
 // 對手戲演完，人還在窗口：他演的那件事已經講完了，單子上不要冒出別的金額和開場白

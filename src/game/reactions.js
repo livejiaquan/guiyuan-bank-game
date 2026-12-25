@@ -43,13 +43,13 @@ export class Reactions {
       }).catch((e) => console.warn('[mayhem] 載入失敗，維持簡單版', e));
     }
     // 奧客的怒氣、你先開口、日常的好人：一樣延後載入
-    this.rage = this.greet = this.daily = null;
-    grab(() => Promise.all([import('./rage.js'), import('./greet.js'), import('./daily.js')])).then(([a, b, d]) => { if (shift.projectiles.latest !== this) return; this.rage = new a.Rage(this); this.greet = new b.Greet(this); this.daily = new d.Daily(this); });
+    this.rage = this.greet = this.daily = this.stall = null;
+    grab(() => Promise.all([import('./rage.js'), import('./greet.js'), import('./daily.js'), import('./stall.js')])).then(([a, b, d, w]) => { if (shift.projectiles.latest !== this) return; this.rage = new a.Rage(this); this.greet = new b.Greet(this); this.daily = new d.Daily(this); this.stall = new w.Stall(this); });
     this.reset();
   }
 
   reset() {
-    this.rage?.clear(); this.greet?.end(); this.daily?.clear();
+    this.rage?.clear(); this.greet?.end(); this.stall?.end(); this.daily?.clear();
     this.stage.reset();
     this.time = 0; this.presses = []; this.spamCd = 0;
     this.lobbyTick = 0; this.lobbyCd = 2;
@@ -122,7 +122,7 @@ export class Reactions {
     if (this.spamCd > 0) this.spamCd -= dt;
     if (this.informCd > 0) this.informCd -= dt;
     this.stage.tick(dt, this.s.camera.position);
-    this.rage?.tick(dt); this.greet?.tick(dt); this.daily?.tick(dt);
+    this.rage?.tick(dt); this.greet?.tick(dt); this.stall?.tick(dt); this.daily?.tick(dt);
     if (this.s.phase !== 'shift' && this.s.phase !== 'closing') return;
     this.#tickAway(dt);
     this.#tickInformer(dt);
@@ -1010,11 +1010,11 @@ export class Reactions {
   }
 
   // ---------- 退件章 ----------
-  caught(c, flaw) {
+  caught(c, f) {
     const name = this.#name(c);
     c.person.setExpression('shocked');
-    this.ledger.log('reject', flaw === 'supermarket' ? `${name} 拿超市會員卡當證件，被你退件` : flaw === 'typo' ? `${name} 的單子寫錯一個字，被你看出來，請他重寫` : `${name} 的憑條金額有塗改，被你退件`, { who: name });
-    this.#say(c.person, name, this.daily?.caught(c, flaw) ?? flaw === 'typo' ? '就寫錯一個字而已……好啦我重寫。' : pickOne(CAUGHT[flaw] ?? CAUGHT.scribble));
+    this.ledger.log('reject', `${name} ${f.wrong}，被你看出來，退回去`, { who: name });
+    this.#say(c.person, name, this.daily?.caught(c, f) ?? pickOne(f.id === 'market' ? CAUGHT.supermarket : f.kind === 'card' ? CAUGHT.supermarket.slice(f.own ? 1 : 2) : /name|date/.test(f.id) ? CAUGHT.scribble.slice(1, 2) : CAUGHT.scribble));
     act(c.person, 'sigh', 'shrug');
   }
 
@@ -1062,7 +1062,7 @@ export class Reactions {
     if (cell.regret) { // 沒講清楚就讓人簽的，不算業績：過幾分鐘打來取消
       this.ledger.later(rnd(5, 8), () => {
         this.ledger.complaint('當初沒講清楚就叫我簽，我要取消', { who: name, via: '0800' });
-        this.s.s.perf = Math.max(0, this.s.s.perf - 1);
+        if (this.s.s.perf > 0) { this.s.s.perf--; this.s.hud.toast(`協銷 −1：${name} 打來取消了`, 'bad'); }
       }, 'dm_regret');
     }
     return cell.sold ? cell.n ?? 1 : 0;

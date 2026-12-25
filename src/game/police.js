@@ -576,6 +576,8 @@ export class Police {
 
   // 這位在等警察嗎；他的事都辦完了就快一點到，不要讓他一直站著
   waitingFor(svc) { return !!svc && this.holdSvc === svc && (this.job?.type === 'assist' || this.calls.some((c) => c.type === 'assist' && c.svc === svc)); }
+  hold(svc, min) { const c = this.calls.find((x) => x.svc === svc); if (c) c.at = this.s.minutes + min; return !!c; } // 還在跟他說話：晚一點進門
+  cancel(svc) { this.calls = this.calls.filter((x) => x.svc !== svc); if (this.holdSvc === svc) this.holdSvc = null; }
   hurry(svc) { const c = this.calls.find((x) => x.svc === svc); if (c) c.at = Math.min(c.at, this.s.minutes + 0.4); }
 
   // 臨櫃阻詐：員警到場，耐心解說、舉最近的案例，陪客人當場打電話給家人確認

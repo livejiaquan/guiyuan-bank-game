@@ -201,7 +201,7 @@ const WORTH = /^(throw_hit|hit_me|mic_|hurt|filmed|alarm_false|police_visit|grow
 const CHAT_ODDS = 0.12;
 const STOOL = { y: 0.59, z: 1.25 }; // 圓凳的椅面高度和前後位置（scene/branch.js 的櫃員椅）
 const SITTING = new Set(['scroll', 'ticket', 'peek', 'rummage', 'check_watch', 'phone', 'sigh', 'talk', 'arms_crossed', 'desk_type', 'type', 'eat', 'drink', 'idle']);
-const CHAT_MAX = 2; // 沒人問她、她自己要講的評論，一班最多幾句（幫忙的不算，peipei-help.js）
+const CHAT_MAX = 1; // 沒人問她、她自己要講的評論，一班最多幾句（幫忙的不算，peipei-help.js）
 
 // 珮珮姐這邊每次出發都講好速度（沒講就 1.35）；怎麼走在 walk.js，跟襄理、客人共用
 class Mover extends Walker {
@@ -440,6 +440,8 @@ export class Peipei {
   }
 
   // 點她一定有反應：看你一眼，沒在忙就再加一個動作（話講過了、有人在講話的時候也看得出來她有聽到）
+  // 你抓到一張有問題的單子：她沒講話，看你一眼、點個頭
+  saw() { if (this.present && !this.busy && this.hold <= 0 && this.flinch <= 0) { this.p.lookAt(this.s.camera.position.clone()); this.after(2.4, () => this.p.lookAt(null)); this.p.nudge?.('head', 0.3, 0, 0); } }
   #notice() {
     if (this.flinch > 0) return;
     this.p.lookAt(this.s.camera.position.clone()); this.after(2.4, () => this.p.lookAt(null));

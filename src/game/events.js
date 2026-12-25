@@ -59,7 +59,7 @@ export class EventDeck {
   }
 
   // 新的一班（crowd.js 開班時叫）：比例和「連續幾個在生氣」重新算
-  newShift() { this.got = { normal: 0, angel: 0, invest: 0 }; this.today = new Set(); this.angry = 0; this.types = {}; this.lastType = null; this.careNext = false; }
+  newShift() { this.got = { normal: 0, angel: 0, invest: 0 }; this.today = new Set(); this.angry = 0; this.types = {}; this.lastType = null; this.careNext = false; this.n = 0; }
 
   async load(url) {
     const [r, daily, book, paper] = await Promise.all([fetch(url), grab(() => import('./daily-people.js'), { tries: 6 }).catch(() => null), grab(() => import('./casebook.js'), { tries: 6 }).catch(() => null), grab(() => import('./paper.js'), { tries: 6 }).catch(() => null)]);
@@ -78,6 +78,7 @@ export class EventDeck {
   // spare：等一下有固定要來的人也在生氣（15:29 衝刺哥），先幫他留位子
   draw({ late = false, at = 0, cat = null, book = false, spare = 0 } = {}) {
     if (cat || book || !this.people.length) return this.#came(this.#fromBook({ late, cat }));
+    if (++this.n === 3) { this.angry = 0; return this.#came(this.#nice('angel')); } // 開門第三位一定是個溫暖的人：14:15 前就會遇到
     const calm = this.angry >= 2 - spare; // 前面兩位都在生氣：這一位不要再生氣
     let r = Math.random(); const care = late ? 0 : CARE;
     if (r < care && this.lastType === 'care') { this.careNext = true; r = care + Math.random() * (1 - care); } // 被騙的不連著來兩位：這一位先換別人，下一位再補
@@ -101,11 +102,11 @@ export class EventDeck {
   }
 
   // 日常的客人：看哪一種還欠最多。同一個人一班只來一次
-  #nice() {
+  #nice(want = null) {
     const kinds = Object.keys(MIX), nice = kinds.reduce((a, k) => a + this.got[k], 0) + 1;
     const owe = kinds.map((k) => Math.max(0.15, MIX[k] / 70 * nice - this.got[k]));
     let r = Math.random() * owe.reduce((a, b) => a + b, 0);
-    const kind = kinds[owe.findIndex((x) => (r -= x) < 0)] ?? 'normal';
+    const kind = want ?? kinds[owe.findIndex((x) => (r -= x) < 0)] ?? 'normal';
     const ok = (e) => !this.today.has(e.core) && !this.#again(e);
     let pool = this.people.filter((e) => e.kind === kind && ok(e));
     if (!pool.length) pool = this.people.filter((e) => e.kind === 'normal' && ok(e));
@@ -121,11 +122,11 @@ export class EventDeck {
     if (pool.length < 40) pool = this.events.filter((e) => !this.#again(e)); // 題目用得差不多了：可以再用，但是同一班還是不重複
     const narrow = (f) => { const l = pool.filter(f); if (l.length) pool = l; };
     if (cat) pool = pool.filter((e) => e.cat === cat);
+    if (calm) narrow((e) => !HOT.test(e.emo)); // 先挑不生氣的，再挑是哪一種：不然那一種剩下的都在氣，就會連著三位
     if (care !== null) narrow((e) => isCare(e) === care);
     if (late) narrow((e) => LATE_CATS.includes(e.cat));
-    if (calm) narrow((e) => !HOT.test(e.emo));
     // 剩下的位子不多，難搞的就要夠難搞：八成是真的在生氣的那種
-    else if (care === false && Math.random() < 0.8) narrow((e) => HOT.test(e.emo) && !e.protected);
+    if (!calm && care === false && Math.random() < 0.8) narrow((e) => HOT.test(e.emo) && !e.protected);
     // 事件庫有將近一半是需要保護的客人；現場抽的時候壓到四分之一左右
     if (!cat && Math.random() < 0.5) narrow((e) => !e.protected || isCare(e));
     if (!pool.length) pool = this.events;

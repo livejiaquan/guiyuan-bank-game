@@ -93,7 +93,7 @@ export class Help {
     const s = this.s, q = this.#queue(), all = s.crowd.list.filter((c) => c.state === 'waiting' || (c.state === 'entering' && c.pos.z > -13)).length;
     if (all <= min || q.length < 2 || !this.#can('queue')) return false;
     const c = q[1]; if (!this.P.take(c, rnd(14, 19))) return false;
-    this.#say(this.#line(HELP.queue)); return this.#done('queue', `大廳排了 ${all} 個人，珮珮姐自己收走 ${whoIs(c)}`);
+    if (!this.n.queue) this.#say(this.#line(HELP.queue)); return this.#done('queue', `大廳排了 ${all} 個人，珮珮姐自己收走 ${whoIs(c)}`);
   }
 
   // 你的客人在大小聲：她一句話把他弄走。已經衝進來的不歸她管
@@ -139,7 +139,7 @@ export class Help {
   #treat() {
     const s = this.s; if (!this.#can('treat') || this.d.gift || s.gift || this.P.playerAway) return false;
     const k = this.lastTreat === 'water' || (!this.lastTreat && Math.random() < 0.5) ? 'shrimp' : 'water', g = TREAT[k]; this.lastTreat = k;
-    this.#turn(4); this.P.p.setAction('idle'); this.P.p.setAction('stage_give'); this.#say(this.#line(HELP[k]), { mood: 'cheerful' });
+    this.#turn(4); this.P.p.setAction('idle'); this.P.p.setAction('stage_give'); if (!this.n.treat) this.#say(this.#line(HELP[k]), { mood: 'cheerful' });
     this.r.later(0.8, () => { if (s.phase === 'shift' && !this.d.gift && !s.gift) this.d.place(g, '珮珮姐', null, '給的'); this.P.p.setAction('idle'); });
     return this.#done('treat', `珮珮姐${g.gave}`);
   }
@@ -147,7 +147,7 @@ export class Help {
 
   // 襄理出來巡、往你這邊走：她把他支開。跟她交惡的時候不會（她會出賣你，peipei.js）
   #boss() {
-    const s = this.s, P = this.P; if (s.bossState !== 'patrol' || !P.present || P.mood === 'cold' || s.sceneplay?.on || this.asked === s.bossWalker || !this.#can('boss')) return false;
+    const s = this.s, P = this.P; if (s.bossState !== 'patrol' || !P.present || P.playerAway || P.mood === 'cold' || s.sceneplay?.on || this.asked === s.bossWalker || !this.#can('boss')) return false;
     if (s.boss.group.position.distanceTo(P.p.group.position) > 6.5) return false;
     this.asked = s.bossWalker; if (P.mood !== 'warm' && Math.random() < 0.45) { this.r.later(40, () => { this.asked = null; }); return false; } // 有時候她在滑手機，沒看到
     this.r.later(40, () => { this.asked = null; });
@@ -163,8 +163,8 @@ export class Help {
   #startAce() {
     const s = this.s, m = s.minutes; if (this.aceOff || m < this.aceAt || m > 15 * 60 + 14 || this.aceOdds > (ACE[this.P.mood] ?? 0.5)) return false;
     if ([...(s.pace?.plan ?? []), s.pace?.item, s.pace?.run].some((x) => x?.id === 'peipei_ace') || s.pace?.played?.includes('peipei_ace') ) return false;
-    const q = this.#queue(); if (q.length < 4 || !(s.pace?.book(66) ?? true)) return false; // 三位給她，還要留一位給你
-    const p = this.P.p; this.aceOff = true; this.next = rnd(70, 90); this.ace = { q: q.slice(1, 4), t: 0, n: 0, tap: 0, on: false };
+    const q = this.#queue(); const rest = s.crowd.list.filter((c) => c.state === 'waiting' || c.state === 'entering').length; if (q.length < 3 || rest < 4 || !(s.pace?.book(60) ?? true)) return false; // 三位給她，還要留一位給你
+    const p = this.P.p; this.aceOff = true; this.next = rnd(70, 90); this.ace = { q: q.length > 3 ? q.slice(1, 4) : q.slice(), t: 0, n: 0, tap: 0, on: false };
     p.setAction('idle'); p.setAction('nice_crack'); p.setExpression('smug'); this.P.hold = 6; this.#say(this.#line(HELP.ace), { mood: 'neutral' });
     s.ledger.log('pp_ace', '珮珮姐突然把手機蓋起來，連辦三位，然後說額度用完了', { who: '珮珮姐' });
     this.r.later(2.6, () => { if (!this.ace || s.phase !== 'shift') return (this.ace = null); const L = this.ace.q.filter((c) => c.state === 'waiting' && !c.rage); this.ace.all = L.length; this.ace.on = true; if (!L.length || !this.P.take(L[0], 18, L.slice(1))) this.ace = null; });
