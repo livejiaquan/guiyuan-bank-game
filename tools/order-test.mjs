@@ -135,7 +135,7 @@ async function aim(browser, touch) {
   for (const act of acts.filter((x) => !touch || x !== 'stamp')) for (const who of ['now', 'left', 'right']) {
     const o = { n: 0, right: 0, books: 0, red: 0, shot: 0, bad: [] };
     for (let k = 0; k < N; k++) {
-      const a = await set(who, k, act); if (!a || a.no) { o.bad.push(a?.no ?? '擺不出來'); continue; }
+      let a = await set(who, k, act); for (let i = 1; i < 3 && (!a || a.no); i++) a = await set(who, k + i * 50, act); /* 他剛好躲到看不見：重擺 */ if (!a || a.no) { o.bad.push(a?.no ?? '擺不出來'); continue; }
       if (act === 'throw' || act === 'gun') await G.I.fire(); else if (touch) await G.I.tap(a.x, a.y); else await G.I.use();
       const r = await get(act); o.n++; if (r.err.length) R.fail(`${dev} 錯誤`, r.err.join('；'));
       if (r.red) o.red++; if (act === 'gun' && r.gunWho === r.want) o.shot++; const okWho = act === 'gun' && !r.red ? true /* 準星沒變紅：可以打到後面的東西 */ : act === 'throw' ? r.hits.length === 1 && r.hits[0] === r.want : act === 'gun' ? r.gunWho === r.want : act === 'stamp' ? (r.hits.length === 1 && r.hits[0] === r.want) || (r.far && !r.hits.length) : who === 'now' ? !r.talk : r.talk === r.want;
