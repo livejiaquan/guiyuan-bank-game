@@ -58,7 +58,11 @@ for (let i = 0; i < 220; i++) {
   s = await state();
   if (s.phase !== 'shift') break;
   if (s.served >= served0 + 2) break;
-  const g = await page.evaluate(() => ({ m: window.__game.shift.markScreen, goal: document.getElementById('goalText').textContent }));
+  // 要自己決定的那一步（核准章還是退件章）不畫黃圈：跟真的玩家一樣，用手指點桌上對的那顆章；泡泡在等你選就點第一個
+  const g = await page.evaluate(() => { const G = window.__game, s = G.shift, goal = document.getElementById('goalText').textContent; if (s.markScreen) return { m: s.markScreen, goal };
+    if (s.react.stall?.open) { const r = document.querySelector('#sceneSay .say')?.getBoundingClientRect(); if (r) return { m: { x: r.x + r.width / 2, y: r.y + r.height / 2, onScreen: true }, goal }; }
+    const q = G.player.autoTarget?.pick?.[+!!(s.svc?.flaw || s.svc?.verdict)]?.clone().project(G.camera); if (!q) return { m: null, goal };
+    return { m: { x: (q.x * 0.5 + 0.5) * innerWidth, y: (-q.y * 0.5 + 0.5) * innerHeight, onScreen: q.z < 1 && Math.abs(q.x) < 0.95 && Math.abs(q.y) < 0.95 }, goal }; });
   if (goalLog[goalLog.length - 1] !== g.goal) goalLog.push(g.goal);
   if (g.m?.onScreen) {
     await touch('touchStart', [[g.m.x, g.m.y]]); await wait(70); await touch('touchEnd', []); taps++;

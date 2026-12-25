@@ -100,6 +100,7 @@ if (want('rules')) {
       s.minutes = 15 * 60 + 30 - (need + 24 + clock + more) / s.secPerMin; p.restAt = 0; p.on = null; p.hold = null; p.played = ['演過一段']; p.item = null; p.plan = [{ type: 'boss', id: '襄理巡視', sec: 17, heat: 1.5 }, sc('甲'), sc('乙', true)];
       g.advance(0.1, 0.1); o[k] = p.plan.some((x) => x.type === 'boss'); o[k + 'Scenes'] = p.plan.filter((x) => x.type === 'scene').length; o[k + 'On'] = p.on;
     }
+    if (!o.roomy) o.why = { log: p.log.map((x) => `${x.t} ${x.what}`), item: p.item?.id, rest: +(p.restAt - p.now).toFixed(1), left: +p.left.toFixed(1), clock, small: p.small, hold: p.hold?.k, rage: s.react.rage?.list.map((r) => r.mode), ace: !!s.react.daily?.help?.ace }; // 沒排到：印出是誰把它拿掉
     return o;
   });
   check('只演過 1 段、時間剛好：巡視讓給對手戲；時間寬裕：巡視照排', !bp.tight && bp.roomy && bp.tightScenes === 2 && bp.roomyScenes === 2, bp);
