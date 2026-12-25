@@ -47,6 +47,9 @@ async function matrix(k) {
   say('襄理，在辦公室', r.did === 'duck' && r.y < -0.7 && r.y2 === 0, r);
   r = await run(async (k) => { const s = await T.fresh(); s.bossTimer = 0; for (let i = 0; i < 40 && s.bossState !== 'patrol_wait'; i++) { s.bossTimer = Math.min(s.bossTimer, 0); await T.go(0.5); } const st = s.bossState; T.N.clear(); s.bossTimer = 1e9; T.N.stats = {}; const x = await T.point(s.boss, k, 1.5, 5); return { ...x, st, state: s.bossState, ran: T.N.stats.boss?.retreat }; }, k);
   say('襄理，出來巡櫃', r.st === 'patrol_wait' && r.ran && /returning|office/.test(r.state), r);
+  r = await run(async (k) => { // 他正站在你旁邊講你：槍口轉過去，嘴上可以繼續、手要舉起來
+    const s = await T.fresh(); T.at(0, 1.05); s.react.bossComes('測試', '不好意思，他是新人，我會處理……'); for (let i = 0; i < 80 && !(s.bossState === 'summoned' && !s.bossWalker.moving); i++) await T.go(0.3); await T.go(0.6); const st = s.bossState; T.hold(k); const acts = new Set(); await T.go(1.2, () => { T.aim(s.boss); acts.add(s.boss.action); }); return { st, did: T.N.people.get(s.boss)?.did, acts: [...acts].join(' ') }; }, k);
+  say('襄理，正在講你', r.st === 'summoned' && (gun || r.did === 'aim' ? /hands_up/.test(r.acts) : true), r);
   r = await run(async (k) => { const s = await T.fresh(); T.at(1.5, -8.8); const x = await T.point(s.guard, k, 2.5, 6); return x; }, k);
   say('阿龍，對著他', r.did === 'hands_up' && r.said.some((x) => /阿龍/.test(x)) && !r.left, r);
   if (gun) { r = await run(async (k) => { const s = await T.fresh(); T.at(1.5, -6); const x = await T.point(s.guard, k, 3, 6, 0.8); return x; }, k); say('阿龍，沒對著他', r.did === 'wall' && !r.left, r); }
