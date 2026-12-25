@@ -73,7 +73,9 @@ export class ScenePlay {
   }
   // 不用講話的回報：等候區的先生自己站起來，走過去把他鞋子底下那張鈔票撿起來，放回櫃檯。旁邊的人都在看
   #pickBill() {
-    this.#speaker('crowd'); const s = this.s, c = this.fan, R = s.react; if (!c || this.guest || !this.craft) return; // 沒有人站得出來：直接往下演
+    this.#speaker('crowd'); const eye = this.p.group.position, no = (c) => (c.event?.protected ? 1 : 0) + (c.event?.early ? 1 : 0); // 沒有看得到臉的先生：找坐在別處的一位，他會自己走過來
+    this.fan ??= this.s.crowd.list.filter((c) => c !== this.c && c !== this.kin?.c && c.state === 'waiting' && !c.dead && !c.rage && c.voice === 'm').sort((a, b) => no(a) - no(b) || a.pos.distanceTo(eye) - b.pos.distanceTo(eye))[0] ?? null;
+    const s = this.s, c = this.fan, R = s.react; if (!c || this.guest || !this.craft) return; // 沒有人站得出來：直接往下演
     const g = this.p.group.position, side = c.pos.x < g.x ? -1 : 1, at = new THREE.Vector3(g.x + side * 0.3, 0, g.z - 0.12), spot = new THREE.Vector3(g.x + side * 0.72, 0, g.z - 0.05), was = c.speed, bill = make('bill'), on = () => !this.over && this.lend === c && !c.dead, V = () => new THREE.Vector3();
     this.lend = c; this.lendSpeed = was; c.standing = true; c.speed = Math.max(was ?? 0, 2.1); this.wait = 9; bill.position.copy(at).setY(0.012); s.scene.add(bill); this.bill = bill;
     this.rig.shot('two', 'normal', c.person);

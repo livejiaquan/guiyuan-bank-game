@@ -78,7 +78,7 @@ export class EventDeck {
   // spare：等一下有固定要來的人也在生氣（15:29 衝刺哥），先幫他留位子
   draw({ late = false, at = 0, cat = null, book = false, spare = 0 } = {}) {
     if (cat || book || !this.people.length) return this.#came(this.#fromBook({ late, cat }));
-    if (++this.n === 2) { this.angry = 0; return this.#came({ ...this.#nice('angel'), early: true }); } // 開門第二位一定是個溫暖的人：14:15 前就會遇到（early：珮珮姐不會把他叫走）
+    if (++this.n === 1) { this.angry = 0; return this.#came({ ...this.#nice('angel'), early: true }); } // 開門第二位一定是個溫暖的人（第一位是 first() 挑的教學客人，不經過這裡）：14:15 前就會遇到（early：珮珮姐不會把他叫走）
     const calm = this.angry >= 2 - spare; // 前面兩位都在生氣：這一位不要再生氣
     let r = Math.random(); const care = late ? 0 : CARE;
     if (r < care && this.lastType === 'care') { this.careNext = true; r = care + Math.random() * (1 - care); } // 被騙的不連著來兩位：這一位先換別人，下一位再補
