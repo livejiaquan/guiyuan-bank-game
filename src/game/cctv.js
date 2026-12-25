@@ -99,7 +99,7 @@ export class Cctv {
     let best = -1, at = V();
     for (const r of [2.4, 3.1, 3.9]) for (const y of [2.25, 2.6]) for (let k = 0; k < 16; k++) {
       const t = k / 16 * Math.PI * 2; p.set(mid.x + Math.sin(t) * r, y, mid.z + Math.cos(t) * r);
-      if (Math.abs(p.x) > 8.3 || p.z < -13.2 || p.z > 4.1) continue;
+      if (Math.abs(p.x) > 8.3 || p.z < -13.2 || p.z > 4.1 || (w.group === 'gate' && p.z < him.z + 1.4)) continue; // 鐵捲門：從大廳裡面往外拍，不要貼著門板
       const see = this.#clear(p, him), seeYou = !both || this.#clear(p, you); if (!see && !seeYou) continue;
       const front = Math.cos(t - face), spread = both ? 1 - Math.abs(dir.copy(him).sub(you).setY(0).normalize().dot(a.copy(mid).sub(p).setY(0).normalize())) : 0.5; // 從旁邊拍，兩個人才不會疊在一起
       const crowd = this.s.crowd.list.some((c) => c.person !== w.person && Math.hypot(c.pos.x - p.x, c.pos.z - p.z) < 0.7) ? 1 : 0;
@@ -123,14 +123,21 @@ export class Cctv {
       const pr = renderer.getPixelRatio(), pw = Math.min(W, cv.width), ph = Math.round(pw * H / W), old = renderer.getViewport(new THREE.Vector4());
       renderer.setViewport(0, 0, pw / pr, ph / pr); renderer.setScissor(0, 0, pw / pr, ph / pr); renderer.setScissorTest(true); renderer.render(s.scene, this.cam);
       const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-      g.filter = 'saturate(55%) contrast(118%)'; g.drawImage(cv, 0, cv.height - ph, pw, ph, 0, 0, W, H); g.filter = 'none';
+      g.filter = 'saturate(55%) brightness(88%) contrast(116%)'; g.drawImage(cv, 0, cv.height - ph, pw, ph, 0, 0, W, H); g.filter = 'none';
       renderer.setScissorTest(false); renderer.setViewport(old);
+      if (this.#blank(c)) return; // 被什麼東西整個擋住：這張不要
       this.#print(g); this.took[w.group] = (this.took[w.group] ?? 0) + 1;
       this.shots[w.group] = { url: c.toDataURL('image/jpeg', 0.84), caption: w.caption, score: w.score, group: w.group };
     } finally {
       renderer.setScissorTest(false); for (const o of off) o.visible = true; this.me.group.removeFromParent(); this.gun?.removeFromParent(); this.gun = null;
       renderer.render(s.scene, cam);
     }
+  }
+
+  #blank(c) {
+    const t = document.createElement('canvas'); t.width = 32; t.height = 18; const g = t.getContext('2d'); g.drawImage(c, 0, 0, 32, 18);
+    const d = g.getImageData(0, 0, 32, 18).data; let sum = 0, sq = 0; for (let i = 0; i < d.length; i += 4) { const v = d[i] * 0.3 + d[i + 1] * 0.6 + d[i + 2] * 0.1; sum += v; sq += v * v; }
+    const n = d.length / 4; return Math.sqrt(sq / n - (sum / n) ** 2) < 16;
   }
 
   // 掃描線、四角、時間：日期跟牆上的鐘一樣

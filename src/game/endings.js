@@ -21,10 +21,12 @@ export const aboutYou = (e) => !e.good && YOU.test(e.text ?? '');
 const WARM = /_(soft|happy|quiet|thinking|caught|arrested|stalled|plan|paid)$/, DONE = /_(served|price)$/;
 // 這幾段是別人對你好（珮珮姐、早餐店老闆娘……），不是你幫了誰
 const TREAT = { peipei_ace: /done/, peipei_cover: /done/, angel_shield: /shamed|ticket/, peipei_lunch: /lunch/ };
-const BOTH = { regular_grandma: /橘子半顆/, nurse_sleep: /穴道|叫號三位/, guava: /芭樂|happy/, last_smile: /花|向日葵/, thank_back: /白蘿蔔/ }; // 你幫了他，他也對你好
+const BOTH = { regular_grandma: /橘子半顆/, nurse_sleep: /穴道|叫號三位/, last_smile: /玫瑰|獲向日葵/, thank_back: /白蘿蔔/, teacher_notes: /甲上/ }; // 你幫了他，他也對你好
+// 這幾段是攔下詐騙，跟櫃檯攔下的一起算（mule_3 的主角就是車手，不能寫「陪了」他）
+const CAUGHT = /^(mule_[123]|same_fiance)$/;
 
 const tail = (s = '') => s.slice(s.indexOf('_')); // 'left_soft' → '_soft'
-export const sceneKind = (e) => (TREAT[e.scene]?.test(e.outcome ?? '') ? 'treat' : TREAT[e.scene] ? '' : WARM.test(tail(e.outcome)) ? 'warm' : DONE.test(tail(e.outcome)) ? 'done' : '');
+export const sceneKind = (e) => (TREAT[e.scene]?.test(e.outcome ?? '') ? 'treat' : TREAT[e.scene] ? '' : WARM.test(tail(e.outcome)) ? (CAUGHT.test(e.scene) ? 'caught' : e.scene === 'pay_4' ? 'help' : 'warm') : DONE.test(tail(e.outcome)) ? 'done' : '');
 
 // 幫到誰：[種類, 日報上的小標]。沒列到的就不是
 const HELP = [
@@ -34,13 +36,13 @@ const HELP = [
   [/^calm_down$/, '安撫'],
 ];
 export function helpTag(e) {
-  if (e.kind === 'scene') return { warm: '陪了', done: '辦好' }[sceneKind(e)] ?? '';
+  if (e.kind === 'scene') return { caught: '攔下', warm: '陪了', help: '幫忙', done: '辦好' }[sceneKind(e)] ?? '';
   return HELP.find(([re]) => re.test(e.kind ?? ''))?.[1] ?? '';
 }
 // 誰對你好：數字大的先講
 const NICE = [[/^gift$/, 9], [/^(pp_help_rescue|pp_help_shoo|pp_help_boss|peipei_cover)/, 8], [/^nice_excuse$/, 7], [/^(pp_help|pp_ace|boss_nice|guard_nice)/, 6], [/^pause_wait$/, 5], [/^peipei_takeover$/, 4]];
 export function niceWeight(e) {
-  if (e.kind === 'scene') return TREAT[e.scene]?.test(e.outcome ?? '') && (e.scene !== 'peipei_lunch' || /滷蛋/.test(e.text)) ? 8.5 : BOTH[e.scene]?.test(e.text ?? '') && sceneKind(e) === 'warm' ? 7.5 : 0;
+  if (e.kind === 'scene') return TREAT[e.scene]?.test(e.outcome ?? '') && (e.scene !== 'peipei_lunch' || /滷蛋/.test(e.text)) ? 8.5 : BOTH[e.scene]?.test(e.text ?? '') && sceneKind(e) ? 7.5 : 0;
   if (e.kind === 'react' && /說看到你剛剛出去幫忙|講話特別客氣/.test(e.text ?? '')) return 6.5;
   return NICE.find(([re]) => re.test(e.kind ?? ''))?.[1] ?? 0;
 }
@@ -67,7 +69,7 @@ export function collect(L, s, { bossLevel = 0, bossAway = false, weapons = null,
     odd: [...new Set(has(/^absurd_/).map((e) => /^absurd_([a-z]+)/.exec(e.kind)[1]))],
     filmed: n('filmed'), stamped: T.some((e) => e.kind === 'filmed' && /額頭/.test(e.text)), viral: n('viral'),
     fame: scenes.filter((e) => /viral/.test(e.outcome ?? '')).length,
-    scams: Math.max(s.scamsStopped ?? 0, scams.length), warm: scenes.filter((e) => sceneKind(e) === 'warm').length, warmWho: scenes.filter((e) => sceneKind(e) === 'warm').at(-1)?.who ?? '',
+    scams: Math.max(s.scamsStopped ?? 0, scams.length) + scenes.filter((e) => sceneKind(e) === 'caught').length, warm: scenes.filter((e) => sceneKind(e) === 'warm').length, warmWho: scenes.filter((e) => sceneKind(e) === 'warm').at(-1)?.who ?? '',
     errands: n('errand'), declined: n('declined'),
     bento: n('bento_bite'), microwave: n('microwave'), cracker: n('cracker'),
     weapons, ended: weapons?.ended ?? 0, shots: weapons?.shots ?? 0,
@@ -136,7 +138,7 @@ const STORY = {
       : f.warm ? `今天有 ${f.warm} 位客人，事情辦不辦得好，好像都不是重點。關門前有人塞了一張感謝狀進來，寫在號碼牌背面，沒有大章。`
         : `今天有 ${f.declined} 件事不該辦，你都沒辦。派出所說下禮拜來頒感謝狀，要拍照。`;
     const boss = f.bossAway ? '襄理傳訊息' : '襄理';
-    return [open, f.scams && f.warm ? `${f.warmWho || '另外一位'}沒有寫感謝狀，只說下次還要找 3 號。` : '',
+    return [open, f.scams && f.warmWho ? `感謝狀上不會寫到${f.warmWho}，那件事也算你的。` : '',
       f.ended ? `大廳那 ${f.ended} 位的事，員警說領完獎再聊。` : f.cops.you ? '來頒獎的跟今天來找你的，是同一位員警。' : f.cashLost ? `帳還差 ${f.cashDiff} 元，${boss}問感謝狀可不可以抵。` : f.hits ? `至於你丟到人那 ${f.hits} 次，感謝狀上沒有寫。` : f.complaints.length ? `同一天也有 ${f.complaints.length} 張客訴，${f.bossAway ? '珮珮姐' : '襄理'}把兩邊貼在同一塊公布欄。` : ''];
   },
   overnight(f) {

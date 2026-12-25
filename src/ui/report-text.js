@@ -10,7 +10,7 @@ export const rocDate = () => TODAY.roc.replaceAll('/', '.'); // 考績章：遊�
 export function factRows(f) {
   const rows = [], w = f.weapons, c = f.cops;
   rows.push(['辦完', `${f.served} 位`, [], false]);
-  if (f.scams) rows.push(['攔下', `${f.scams} 筆沒有匯出去`, [], false]);
+  if (f.scams) rows.push(['攔下', `${f.scams} 筆沒有被騙走`, [], false]);
   rows.push(['客訴', f.complaints.length ? `${f.complaints.length} 件` : '沒有', f.complaints.map((q) => `${fmtClock(q.min)} ${q.who ? q.who + ' ' : ''}${q.via && q.via !== '當場' ? '（' + q.via + '）' : ''}${q.text}`), f.complaints.length > 0]);
   const cash = f.cashDiff == null ? '還沒軋帳' : f.cashDiff === 0 ? '帳平' : `差 ${f.cashDiff} 元`;
   rows.push(['軋帳', cash, [f.cashDiff ? f.cashNote : '', ...f.auditNotes].filter(Boolean), f.cashLost]);
