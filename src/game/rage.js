@@ -29,7 +29,7 @@ const HELP = [2.5, 4.5]; // 你真的挨打了：阿龍幾秒後就動身過來�
 const ENOUGH = { bomb: 8 }, QUIT = 6; // 衝進來之後被你丟中幾下就自己退出去（大的東西一下算兩下）
 const WILD = 20; // 鬧完這麼多秒內按警鈴都算按對了
 const TOO_LONG = 65;    // 再怎樣也不會鬧超過這麼久
-// 每種人鬧到哪裡：[衝進來, 留在外面叫囂錄影告狀]，剩下的撂一句話就走。再被你丟（第三下起）誰都會衝進來
+// 每種人鬧到哪裡：[衝進來, 留在外面叫囂錄影告狀]，剩下的撂一句話就走。留在外面叫囂的，再被你丟一次（跟罵、廣播唸一樣，第二次）就衝進來；只敢撂話的要第三次
 const ODDS = { bomb: [0.82, 0.06], sly: [0.57, 0.27], victim: [0.67, 0.16], leader: [0.71, 0.12], flop: [0.78, 0.05], runner: [0.6, 0.06] };
 const DOOR = V(0.4, -12.3), GUARD_HOME = V(3.3, -12.7);
 // 個性。bomb 一上來就爆、sly 陰的、victim 裝可憐、leader 吆喝大家、flop 賴著躺、runner 打了就跑
@@ -101,7 +101,7 @@ export class Rage {
     if (r.mode === 'exit') return true;
     if (r.mode === 'warn') { this.talk.end(); r.mode = 'stew'; r.prov = true; r.next = 0.3; } // 他還在撂話你就丟他：不用談了
     if ((r.mode === 'war' || r.in) && !r.climb && !r.jump && (r.took = (r.took ?? 0) + (hard ? 2 : 1)) >= (ENOUGH[r.type] ?? QUIT)) { this.#exit(r, 'beaten'); return true; } // 丟夠多下，他一定會退
-    if (r.hits >= 3 && r.cap !== 'war') { r.cap = 'war'; if (r.mode === 'out') r.mode = 'stew'; }
+    if (r.hits >= (r.cap === 'out' ? 2 : 3) && r.cap !== 'war') { r.cap = 'war'; if (r.mode === 'out') r.mode = 'stew'; }
     if (r.mode === 'war' && !r.climb && !r.jump) this.#daze(r);
     if (r.loot) this.#dropLoot(r);
     if (first && !hard) { r.next = 3.4; return false; } // 第一下先照每種人自己的反應，然後開始算帳
