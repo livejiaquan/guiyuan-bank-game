@@ -74,6 +74,7 @@ function position(node, x, y, z) {
 
 const silentHandle = Object.freeze({ active: false, stop() {}, setVolume() {}, setRate() {} })
 
+const NOISY = /^(snicker|laugh|claps|ooh|gasp|crowd_|mutter|cracker|chew|slurp|rimshot|sting_|boing)/; // 大廳的笑聲、吃東西、起鬨
 export class GameAudio {
   #frozen = false
   #waking = false
@@ -267,6 +268,7 @@ export class GameAudio {
   }
 
   play(name, opts = {}) {
+    if (this.hush && NOISY.test(name)) return silentHandle; // 感人的段落（habits.js）
     return this.#play(name, opts, false)
   }
 

@@ -67,6 +67,7 @@ export class ScenePlay {
   #go(id) {
     const N = this.def.nodes[id], quiet = N.quiet && !NEW && !(N.lines ?? []).every((l) => this.s.voice?.manifest?.[`sc_${this.def.id}_${l.id}`]); // quiet：這個節點的新句子還沒錄音，先演不用新句子的版本（?new=1 或錄好了就演原本的）
     this.node = quiet ? { ...N, ...N.quiet } : N; this.at = id; this.path.push(id); this.voices?.node(id);
+    if (id === 'glasses' && this.c.specs) for (let i = 1; i <= 8; i++) this.s.afterTimers.push({ t: 0.5 + i * 0.05, fn: () => this.c.specs(i / 8) }); // 被你提醒：摸到眼鏡，拉下來戴好
     this.kin?.cue(id); this.craft?.cue(this.node);
     this.i = 0; this.line = null; this.phase = 'line'; this.wait = 0.12;
     if (this.node.stage === 'pick_bill') this.#pickBill();

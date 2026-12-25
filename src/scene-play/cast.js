@@ -1,5 +1,6 @@
 // 找人來演。有指定人就用他；沒有的話從街上帶一個長相對的人，走幾步到窗口。
 import * as THREE from 'three';
+import { glassesOn } from '../characters/head.js';
 
 // 劇本裡寫給人看的打扮 → 模型做得到的樣子（characters/looks.js 的欄位）。上面的先套，下面的蓋過去
 const c1 = (c, o = {}) => ({ topColor: c, topColors: [c], fabric: 'cloth', trim: null, ...o });
@@ -7,6 +8,7 @@ const WEAR = [
   [/過大的西裝/, c1('#4a4650', { top: 'suit', bottomColor: '#3a3740', hair: 'combover', width: 1.22, accessories: ['tie', 'watch'] })],
   [/訂做西裝/, c1('#2b3242', { top: 'suit', bottomColor: '#2b3242', hair: 'short', hairColor: '#6f6a66', accessories: ['tie', 'watch'] })],
   [/合身西裝/, c1('#31466b', { top: 'suit', bottomColor: '#31466b', hair: 'short', shoes: 'leather', expression: 'happy', accessories: ['tie', 'lanyard'] })],
+  [/皮外套/, c1('#2b2a30', { top: 'jacket', hair: 'long', hairColor: '#3a2a26', bottomColor: '#2f3440', shoes: 'sneaker', female: true, accessories: ['bag'] })],
   [/舊夾克/, c1('#6d6552', { top: 'jacket', feature: 'elder', hair: 'short', hairColor: '#8d8a84' })],
   [/新買的襯衫/, c1('#f4f3ee', { skin: '#edb696', top: 'shirt', tucked: true, hair: 'flat', bottomColor: '#28314a', pants: 'slacks', accessories: [] })],
   [/油漆的工作服/, c1('#7d8791', { skin: '#edb696', top: 'jacket', hair: 'helmet', helmetColor: '#e0b13a', bottomColor: '#4a5058', shoes: 'boot', accessories: [] })],
@@ -53,6 +55,7 @@ const hash = (s) => [...s].reduce((h, c) => (h * 31 + c.codePointAt(0)) >>> 0, 7
 export function lookOf({ name = '', persona = '', look = {} }) {
   const { arch, outfit = '', prop, ...own } = look, h = hash(/阿凱|車手/.test(name) ? '阿凱' : name), out = { expression: 'neutral', skin: SKIN[h % SKIN.length], hairColor: undefined };
   for (const [re, w] of WEAR) if (re.test(outfit)) Object.assign(out, w);
+  if (/戴著老花眼鏡/.test(outfit)) out.accessories = [...(out.accessories ?? []), 'glasses'];
   if (!out.hairColor) delete out.hairColor;
   out.wig = false;
   const sex = persona.match(/([男女])性/)?.[1];
@@ -116,6 +119,7 @@ export function cast(s, k, def, who) {
   if (who) return who.person ? who : s.crowd.list.find((c) => c.person === who) ?? { person: who };
   if (s.svc) k.endService({});
   const c = s.crowd.arrive(eventFor(s, def.cast.npc));
+  if (/頭上推著老花眼鏡/.test(def.cast.npc.look?.outfit ?? '')) c.specs = glassesOn(c.person);
   if (c.seat) { c.seat.taken = null; c.seat = null; }
   c.path = []; c.onArrive = null; c.state = 'waiting';
   const keep = c.number; c.number = -1; // 插隊到最前面

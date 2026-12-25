@@ -423,7 +423,7 @@ export class Shift {
     this.audio.play('number_beep', { at: { x: 0, y: 3, z: -0.3 } });
     this.player.playHands('press');
     if (!c) return;
-    this.#leds();
+    this.s.called = (this.s.called ?? 0) + 1; this.#leds();
     this.#after(() => this.voice.say({ key: `call_${c.number}`, name: '叫號廣播', text: `來賓，A${c.number}號，請到，3號櫃檯。`, display: `來賓 A${c.number} 號，請到 3 號櫃檯` }), 900);
     if (this.s.served === 0 && !this.tutorialPicked) {
       // 第一位當教學：步驟少、不是需要保護的客人
@@ -778,7 +778,7 @@ export class Shift {
   #onAction(a, key = false) {
     if (this.phase === 'ended') return;
     if (key && !this.away && this.talkKeys) return;
-    if ((this.react.greet?.on || this.react.rage?.talk?.on) && a.startsWith('quick:')) return; // 等你開口的時候，櫃檯那幾顆是灰的（scene.css）
+    if ((this.react.greet?.on || this.react.rage?.talk?.on) && a.startsWith('quick:')) { if (!/^quick:(call|mic)$/.test(a) && !(this.waitCd > performance.now())) { this.waitCd = performance.now() + 2500; this.audio.play('number_beep', { volume: 0.4 }); this.hud.toast('他在等你開口，先選一句', '', 2200); } return; } // 等你開口的時候，櫃檯那幾顆是灰的（scene.css）
     if (a === 'pause' || a === 'unlocked') { this.onPause?.(); return; }
     if (a === 'primary') a = this.hand.fires ? 'throw' : 'use'; // 滑鼠左鍵：拿著武器是開火，其他時候是拿、用
     if (this.bail) return a === 'useRelease' || this.bail.tap();
@@ -1088,7 +1088,7 @@ export class Shift {
   #badOk(svc) {
     const who = whoIs(svc.customer), v = svc.verdict, amt = amountOf(svc.event), text = (t) => t.replace('{n}', who).replace('{amt}', amt ? ` ${amt}` : '錢');
     this.ledger.log('bad_ok', text(v.bad), { who, verdict: v.id }); this.#applyFx({ accuracy: -14, conscience: -10 });
-    const [a, b] = v.late[0], hit = () => { if (svc.sued) return; svc.sued = true; this.audio.play('phone_notify'); this.ledger.log('bad_ok_late', text(v.late[1]), { who, boss: 2 }); };
+    const [a, b] = v.late[0], hit = () => { if (svc.sued) return; svc.sued = true; this.audio.play('phone_notify'); this.hud.toast(text(v.late[1]), 'bad', 5200); this.ledger.log('bad_ok_late', text(v.late[1]), { who, boss: 2 }); };
     this.ledger.later(a + Math.random() * (b - a), hit, 'bad_ok_late'); this.ledger.atAudit(() => { hit(); }); // 太晚核准的，抓帳的時候才接到電話
   }
   #paidScam(svc) {
@@ -1125,7 +1125,7 @@ export class Shift {
   // 請洽 2 號：客人真的走去 2 號，結果看珮珮姐在做什麼、她怎麼看你
   #shoveToCoworker() {
     const svc = this.svc;
-    if (!svc?.arrived) return;
+    if (!svc?.arrived) { this.audio.play('number_beep', { volume: 0.4 }); this.player.playHands('press'); this.hud.toast(svc ? '他還沒走到窗口，等他站好' : '窗口現在沒有人。有客人站在這裡，才能請他去 2 號', '', 2600); return; }
     if (svc.event === RUSHER_EVENT) { this.talk.say(svc.customer, '我不要去 2 號！我就要在這裡辦！', { urgent: true }); return; }
     this.player.playHands('press');
     if (!this.peipei.tryShove(svc)) return;
@@ -1154,7 +1154,7 @@ export class Shift {
     svc.dmPushed = true;
     this.player.playHands('grab');
     this.audio.play('paper');
-    const sold = this.react.dm(c, svc.acct?.vip);
+    const sold = this.react.dm(c, svc.acct?.vip); this.react.pranks?.dmShow(c, sold);
     if (sold > 0) {
       this.s.perf += sold; this.s.dmSold += sold; this.#pop(`協銷 +${sold}　${whoIs(c)} 填了單子`, 'good');
       this.hud.deckBadges?.(this.bentoBites, this.s.perf);
@@ -1271,6 +1271,7 @@ export class Shift {
     if (kind === 'bento' && this.branch.anchors.bento) this.branch.anchors.bento.visible = true;
     if (kind === 'passbook' && this.svc?.items.passbook) {
       // 放回櫃檯
+      if (!this.#oneBook(true)) return;
       const m = makePassbook(); const b = this.branch.anchors.docSpot;
       m.position.set(b.x + 0.22, b.y + 0.006, b.z - 0.05);
       m.userData.interact = { id: 'passbook', label: '拿存摺' };
@@ -1350,10 +1351,18 @@ export class Shift {
     this.player.playHands('throw', 0.32);
   }
 
+  // 櫃檯上永遠只有一本存摺：丟出去、被接住丟回來、撿回來的都算同一本。回傳 false：還在你手上，不用再放
+  #oneBook(back = false) {
+    if (!back && this.held?.kind === 'passbook') return false;
+    this.dynamic = this.dynamic.filter((m) => { if (m.userData.interact?.id !== 'passbook') return true; this.scene.remove(m); return false; });
+    for (const p of this.projectiles.list.filter((q) => q.kind === 'passbook')) this.projectiles.remove(p);
+    return true;
+  }
   // 被丟出去的存摺／零錢袋撿回來了，放回櫃檯
   #returnOwned(svc, kind) {
     if (this.svc !== svc) return;
     if (kind === 'coinbag') { svc.items.coinbag = this.#placeOwned('coinbag'); return; }
+    if (!this.#oneBook()) return;
     const m = makePassbook(); const b = this.branch.anchors.docSpot;
     m.position.set(b.x + 0.22, b.y + 0.006, b.z - 0.05);
     m.userData.interact = { id: 'passbook', label: '拿存摺' };
@@ -1830,7 +1839,7 @@ export class Shift {
     }
     if (this.phase === 'ended') { this.hud.goal(null); this.#mark(null); return; }
     if (!svc) {
-      if (this.crowd.waiting.length) { goal = this.note ? '撕掉「本櫃暫停」再叫號' : (this.isTouch ? '按綠色「叫號」' : '按 1 叫號') + (this.s.served === 0 ? '，請第一位客人過來' : '，請下一位過來'); mark = at(a.callButton); if (this.isTouch && !this.note) mark = 'kCall'; }
+      if (this.crowd.waiting.length) { goal = this.note ? '撕掉「本櫃暫停」再叫號' : (this.isTouch ? '按綠色「叫號」' : '按 1 叫號') + (this.s.called ? '，請下一位過來' : '，請第一位客人過來'); mark = at(a.callButton); if (this.isTouch && !this.note) mark = 'kCall'; }
       else { goal = '大廳暫時沒人，喘口氣'; icon = '☕'; kind = 'wait'; }
       tgt = { pos: desk, look: this.isTouch && !(this.note && this.crowd.waiting.length) ? LOBBY_VIEW : at(a.callButton) }; // 手機按畫面下面的「叫號」：鏡頭看著大廳就好，不要低頭找按鈕。要撕「本櫃暫停」的時候就要看著那張紙條
     } else if (!svc.arrived) {

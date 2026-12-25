@@ -85,8 +85,9 @@ const G = {
   },
   async late(run) {
     const r = await run(async () => { const o = {}; for (const [name, m, wait] of [['1455', 895], ['1510', 910], ['1529', 929.2], ['closing', 929.95]]) { const s = await T.fresh(); s.minutes = m - 1.5; if (name === 'closing') { s.minutes = m; } T.kill(1); await T.jail(); const at = +s.minutes.toFixed(1), ph = s.phase; await T.home(); const back = +s.minutes.toFixed(1), dirt = T.dirt().filter((x) => !/^排隊人數/.test(x)), note = !!s.note; await T.go(200, () => s.phase === 'audit' || (name === '1455')); o[name] = { at, ph, back, dirt, note, end: s.phase }; } return o; });
-    check('14:55 被抓：回來還有 25 分鐘以上', r[1455].back <= 905.2 && r[1455].back > r[1455].at && r[1455].note && !r[1455].dirt.length, r[1455]);
-    for (const k of ['1510', '1529', 'closing']) check(`${k} 被抓：直接接到打烊，走得到抓帳`, r[k].back >= 930 && !r[k].note && r[k].end === 'audit' && !r[k].dirt.length, r[k]);
+    check('14:55 被抓：扣 20 分鐘，回來繼續上班', Math.abs(r[1455].back - r[1455].at - 20) < 0.6 && r[1455].note && !r[1455].dirt.length, r[1455]);
+    check('15:10 被抓：至少留 10 分鐘，回來繼續上班，之後走得到抓帳', r[1510].back > r[1510].at && r[1510].back <= 920.2 && r[1510].note && r[1510].end === 'audit' && !r[1510].dirt.length, r[1510]);
+    for (const k of ['1529', 'closing']) check(`${k} 被抓：直接接到打烊，走得到抓帳`, r[k].back >= 930 && !r[k].note && r[k].end === 'audit' && !r[k].dirt.length, r[k]);
   },
   async busy(run) {
     const r = await run(async () => { const g = window.__game, o = {};

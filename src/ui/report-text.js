@@ -30,23 +30,32 @@ export function factRows(f) {
   return rows;
 }
 
-// 「今天幹的好事」：從事件簿挑最有戲的幾件放最上面（只挑，不改寫內容）
+// 「今天幹的好事」：你做的事照荒唐程度排，最荒唐的寫第一行。數字越大越前面；MUST 以上的一定列，不會被擠掉
+const MUST = 110;
 const SPICY = [
-  [96, /^wp_(kill|cart|hide|police_clean|confiscate|staff)$/], // 防身用品（同一種只有前兩筆叫這個名字，見 mayhem/cleanup.js）
-  [100, /^(police_arrest|viral|hurt|knockdown|rice_face|gate_flatten|phone_smash)$/], // knockdown：有人被打倒在地上
-  [95, /^absurd_/], // 荒唐事件：一班最多三件，各一兩筆
+  [130, /^wp_kill/], // 服務提前終止（好幾位併成一行）
+  [126, /^police_(down|hit)$/], // 打員警
+  [122, /^wp_staff/], // 轟襄理、打珮珮姐
+  [118, /^gate_early$/], // 還沒三點半就拉鐵門
+  [116, /^police_arrest$/], [114, /^wp_fire$/], [112, /^gate_flatten$/],
+  [108, /^(wp_hide|wp_whip_down|absurd_rocket|absurd_temple_turn)/],
+  [106, /^(stamp_boss|stamp_coworker|wig_shred|wig_on|wig_gone)$/], [104, /^(viral|hurt|knockdown|rice_face|phone_smash|police_slip|police_hide)$/],
+  [102, /^(wig_wear|wig_take|absurd_goat_dm|wp_whip|wp_property)/], [100, /^(boss_glass|stamp_glass|vault_push|dm_shred)$/],
   [98, /^catch_back$/], // 客人接住你丟的東西丟回來（有沒有打中你）
   [92, /^(obj_monitor|obj_glass|obj_atm|obj_kiosk|obj_water|guard_tidy)$/], // 砸到東西、紅龍被撞倒由警衛扶起來
-  [90, /^(throw_hit|throw_owned|poke|reject_spite|mic_roast|mic_peipei|jelly|grease_slip|alarm_false)$/],
+  [90, /^(throw_hit|throw_owned|poke|reject_spite|mic_roast|mic_peipei|jelly|grease_slip|alarm_false|patrol_forged)$/],
   [88, /^scene$/], // 對手戲怎麼收場（幫到人的那種在上面「今天幫到的人」）
-  [86, /^(rage_3|rage_hit|rage_screen|rage_steal|rage_back|rage_gate|hothead|nice_hurt|nice_giftback)$/], // 客人衝進來
+  [86, /^(nice_hurt|nice_giftback|nice_snap)$/],
   [85, /^(bad_ok|flaw_back|scam_walkout|dm_pushy|invest_lost)/], // 不能辦的你核准了、沒看出來的，後來找上門
   [80, /^(complaint|filmed|police_visit|police_called|boss_talk|boss_summon|caught_eating|peipei_tattle|catch_end|catch_stray)$/], // catch_end：接住丟回來那一段最後怎麼收場
   [75, /^react$/], // 被丟的人、旁邊的人怎麼反應
   [70, /^(reject|informer_stopped|patrol_forged_found|mule_fled|comeback)$/],
-  [60, /^(shove|shove_done|shove_fail|peipei_takeover|peipei_dump|cover_peipei|share_snack|left_waiting|gate_early|flaw_missed|errand_missed|cash_lost|cash_found|cash_diff)$/],
+  [60, /^(shove|shove_done|shove_fail|peipei_takeover|peipei_dump|cover_peipei|share_snack|left_waiting|flaw_missed|errand_missed|cash_lost|cash_found|cash_diff)$/],
   [10, /^(pause_|microwave|bento|tea_|cracker|mic_test|cash_ok)/],
 ];
+// 不是你做的，是店裡自己發生的（珍奶機、山羊、搶匪、客人衝進來、警衛收屍）：另外一段，不算在你頭上
+const HAPPENED = /^(absurd_(?!rocket|temple_turn|goat_dm)|rage_|hothead|stamp_seen|wp_(cart|confiscate|police_clean|boss|report)|orphan)/;
+const happened = (t) => HAPPENED.test(t.kind ?? '') || (t.kind === 'police_visit' && !aboutYou(t));
 const spice = (kind = '') => (SPICY.find(([, re]) => re.test(kind)) ?? [40])[0];
 // 同一下的紀錄接成一行：丟中某人＋他被打倒＋他的反應 →「用印章丟中 A101，跌坐在地上：說要驗傷，打了 110」。
 // 每一段都是事件簿裡真的有的，只是日報上讀成一句、不重複列；找不到對應的照原樣列。
@@ -90,6 +99,13 @@ export function pairReactions(timeline) {
   });
   return timeline.flatMap((t, i) => (used.has(i) ? [] : [merged.get(i) ?? t]));
 }
+// 同一種大事併成一行：「A101、A105、A108 服務提前終止（霰彈槍、手槍）」
+function fold(list) {
+  const kills = list.filter((t) => /^wp_kill/.test(t.kind ?? '')), cut = kills.map((t) => /^(.+?) 服務提前終止（(.+?)）/.exec(t.text ?? ''));
+  if (kills.length < 2 || cut.some((m) => !m)) return list;
+  const who = cut.map((m) => m[1]), how = [...new Set(cut.map((m) => m[2]))], one = { ...kills[0], who: '', text: `${who.slice(0, 5).join('、')}${who.length > 5 ? ` 等 ${who.length} 位` : ''} 服務提前終止（${how.join('、')}）` };
+  return list.flatMap((t) => (t === kills[0] ? [one] : kills.includes(t) ? [] : [t]));
+}
 // 日報上的字色只有一條規則，面板和分享圖共用：出包（後果找上門、漏接、帳不對）紅字，其他——你做的事和好事——黑字。
 const OOPS_KINDS = new RegExp('^(' + [
   'complaint', 'boss_talk', 'boss_out', 'boss_empty_seat', 'caught_eating', // 客訴、被襄理唸
@@ -118,18 +134,22 @@ export function mergeDeeds(timeline) {
   }
   return out.map((o) => ({ ...o, text: o.n > 1 ? `${o.text}（×${o.n}）` : o.text }));
 }
-// 日報三段：幫到誰、誰對你好、幹的好事。同一件事只出現在一段裡。
+// 日報四段：幫到誰、誰對你好、你幹的好事、店裡還發生什麼。同一件事只出現在一段裡。
 export function sections(f, n = 6) {
-  const all = mergeDeeds(pairReactions(f.timeline)), late = (t) => (t.who && f.gone.includes(t.who) && !/服務提前終止/.test(t.text) ? '（後來服務提前終止）' : '');
+  const all = fold(mergeDeeds(pairReactions(f.timeline))), late = (t) => (t.who && f.gone.includes(t.who) && !/服務提前終止/.test(t.text) ? '（後來服務提前終止）' : '');
   const nice = all.map((t) => ({ t, w: niceWeight(t) })).filter((x) => x.w).sort((a, b) => (!!helpTag(a.t) - !!helpTag(b.t)) || b.w - a.w || a.t.min - b.t.min).filter((x, i) => i < 2 || x.w >= 7).map((x) => x.t); // 小事最多兩件；劇情、送東西、幫你擋的全部列
   const say = (t) => (t.help ? t.help : t.kind === 'scene' && t.who && !t.text.includes(t.who) ? `${t.who}：${t.text}` : t.text) + late(t); // 對手戲的紀錄是公文腔，前面補上是誰
   const help = all.filter((t) => helpTag(t) && !nice.includes(t)).map((t) => ({ ...t, tag: helpTag(t), text: say(t) }));
   const left = all.filter((t) => !nice.includes(t) && !helpTag(t));
-  // 荒唐事件最多三件，每件保證列一筆（用種類的頭兩段認是哪一件），不會被一長串「誰被山羊打倒」擠掉
+  const rank = (list, w) => list.map((t, i) => ({ t, i, w: w(t) })).filter((x) => x.w > 10).sort((a, b) => b.w - a.w || a.i - b.i);
+  // 你做的：一定要列的先放，其他同一種最多兩筆，照荒唐程度由上往下
+  const mine = rank(left.filter((t) => !happened(t)), (t) => Math.max(t.down ? 105 : t.paired ? 95 : 0, spice(t.kind))), must = mine.filter((x) => x.w >= MUST), kinds = {};
+  const some = mine.filter((x) => x.w < MUST && (kinds[x.t.kind] = (kinds[x.t.kind] ?? 0) + 1) <= 2).slice(0, Math.max(2, n - must.length)), fill = mine.filter((x) => x.w < MUST && !some.includes(x)).slice(0, Math.max(0, n - must.length - some.length));
+  const top = [...must, ...[...some, ...fill].sort((a, b) => b.w - a.w || a.i - b.i)].map((x) => x.t);
+  // 店裡發生的：最多三件，荒唐事件每件先保證一筆（用種類的頭兩段認是哪一件），不會被一長串「誰被山羊打倒」擠掉
   const met = new Set(), lead = (t) => { const k = /^absurd_[a-z]+/.exec(t.kind ?? '')?.[0]; return !!k && !met.has(k) && !!met.add(k); };
-  const top = left.map((t, i) => ({ t, i, w: lead(t) ? 101 : t.down ? 100 : t.paired ? 95 : spice(t.kind) })).filter((x) => x.w > 10)
-    .sort((a, b) => b.w - a.w || a.i - b.i).slice(0, n).sort((a, b) => a.i - b.i).map((x) => x.t);
-  return { help, nice: nice.map((t) => ({ ...t, text: say(t) })), top, rest: left.filter((t) => !top.includes(t)) };
+  const also = rank(left.filter(happened), (t) => (lead(t) ? 101 : /^absurd_/.test(t.kind) ? 95 : /^(rage_3|rage_hit|rage_screen|rage_steal|rage_back|rage_gate|hothead)$/.test(t.kind) ? 90 : 60)).slice(0, 3).sort((a, b) => a.i - b.i).map((x) => x.t);
+  return { help, nice: nice.map((t) => ({ ...t, text: say(t) })), top, also, rest: left.filter((t) => !top.includes(t) && !also.includes(t)) };
 }
 // 「今天對你好的人」一定有字：沒有特別的，就寫最後一位辦完跟你揮手的客人（沒被你丟過、唸過的，辦完都會揮手）
 export function niceLine(f, nice) {
@@ -173,6 +193,7 @@ export function recall(key, f) {
   if (key === 'viral') return [m(G, '上一班那支影片，我媽也看到了'), m(B, '請大家不要按讚'), m(P, '我按了')];
   if (key === 'guardian') return thanks ?? [m(B, '櫃檯上那張感謝狀寫在號碼牌背面，總行說不能報獎'), m(P, '我幫你貼在螢幕旁邊了')];
   if (key === 'legend') return [m(B, `上一班 3 號辦了 ${f.served} 位，${f.complaints.length ? '客訴都是告鐵捲門的' : '零客訴'}，大家學起來`), m(P, '學不起來')];
+  if (f.letGo) return [m(B, '165 上一班打來，3 號核准的那筆錢追不回來了，家屬早上在門口站很久'), m(P, '@3號 下次覺得怪怪的，先叫我一聲'), ...(f.scams ? [m(G, `他也有攔下 ${f.scams} 筆啦`)] : [])];
   if (f.cashLost) return [m(P, `上一班差的那 ${f.cashDiff} 元找到了嗎`), m(B, '沒有'), m(G, '宵夜的錢也還沒有人給我')];
   if (f.ended) return [m(G, `上一班大廳那 ${f.ended} 位，結案單我這邊有收到`), m(B, '「服務滿意度」那格不要空著')];
   if (key === 'fund') return [m(B, '@3號 上一班談的那檔基金，對帳單寄出了'), ...(f.scams ? [m(P, `他攔下 ${f.scams} 筆詐騙，你叫他買基金`)] : [m(P, '你自己怎麼不買')])];

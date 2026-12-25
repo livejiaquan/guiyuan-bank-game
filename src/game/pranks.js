@@ -4,7 +4,7 @@
 // 參考：Untitled Goose Game（東西被拿走，主人會停下手邊的事來找）、惡搞之屋（每個人看到同一件怪事的反應不一樣）、女神異聞錄（送同事東西，看他喜不喜歡）。
 import * as THREE from 'three';
 import { COUNTER_TOP, WINDOWS_X } from '../scene/branch.js';
-import { makeStampMark, makeOrangeBag, makeCoin } from './props.js';
+import { makeStampMark, makeOrangeBag, makeCoin, makeDmFlyer } from './props.js';
 import { act } from './stage.js';
 import { SAY } from './pranks-lines.js';
 
@@ -22,7 +22,7 @@ export class Pranks {
 
   clear() {
     for (const p of this.marks?.keys() ?? []) p.clearStamps?.();
-    this.#undress(); this.wig = null; this.marks = new Map(); this.n = {}; this.t = 0; this.pushes = 0; this.spin = 0; this.deal = null; this.gifts?.forEach((m) => m.removeFromParent()); this.gifts = []; this.fringe?.removeFromParent(); this.fringe = null;
+    this.#undress(); this.wig = null; this.marks = new Map(); this.n = {}; this.t = 0; this.pushes = 0; this.spin = 0; this.deal = null; this.gifts?.forEach((m) => m.removeFromParent()); this.gifts = []; this.dms?.clear(); this.back = 0; this.fringe?.removeFromParent(); this.fringe = null;
     this.s.boss?.attachHeadwear?.();
   }
 
@@ -288,8 +288,28 @@ export class Pranks {
     L(6.3, () => { b.setAction('nice_nod'); b.lookAt(null); });
   }
 
+  // ---------- 塞 DM：看得到那張紙去了哪裡 ----------
+  // 推到他面前 → 簽了留著、收進袋子、揉掉、原封不動推回來。退回來的會在你這邊疊起來
+  dmShow(c, sold) {
+    const s = this.s, last = s.ledger.timeline.findLast((e) => /^dm/.test(e.kind))?.text ?? '', p = c.person, m = makeDmFlyer(), A = s.branch.anchors.docSpot;
+    const how = sold > 0 ? 'sign' : /收進袋子/.test(last) ? 'bag' : /丟回來/.test(last) ? 'ball' : 'back', from = new THREE.Vector3(A.x - 0.3, COUNTER_TOP + 0.06, 0.12), to = new THREE.Vector3(A.x - 0.3, COUNTER_TOP + 0.056, -0.42);
+    m.rotation.set(0, rnd(-0.1, 0.1), 0); m.position.copy(from); s.scene.add(m); this.gifts.push(m); const fly = this.dms ??= new Set();
+    const go = (a, b, then) => { const q = { m, a: a.clone(), b, k: 0, then }; fly.add(q); };
+    const gone = () => { m.removeFromParent(); }, live = () => c.person.group.parent && !c.dead;
+    go(from, () => to, () => {
+      if (how === 'ball') { this.r.later(0.15, gone); s.hud.toast('揉成一團丟回來了', '', 2200); return; }
+      if (how === 'sign') { s.audio.play('pen_scribble', { at: to }); this.r.later(5, gone); return; }
+      this.r.later(1.3, () => {
+        if (how === 'bag') { go(to, () => (live() ? p.getHandPosition(new THREE.Vector3(), 1) : to), () => { gone(); s.audio.play('paper', { at: to, volume: 0.6 }); }); s.hud.toast('他折起來收進袋子了', '', 2200); return; }
+        this.back = (this.back ?? 0) + 1; s.audio.play('paper', { at: to }); s.hud.toast(this.back > 1 ? `又推回來了。這是第 ${this.back} 張` : '他看了一眼，原封不動推回來', '', 2400);
+        const pile = new THREE.Vector3(-0.56 + rnd(-0.02, 0.02), COUNTER_TOP + 0.054 + this.back * 0.002, -0.03); m.rotation.y = rnd(-0.35, 0.35); go(to, () => pile, () => {});
+      });
+    });
+  }
+
   // ---------- 每格 ----------
   tick(dt) {
+    for (const q of this.dms ?? []) { q.k = Math.min(1, q.k + dt / 0.45); const k = q.k * q.k * (3 - 2 * q.k), b = q.b(); q.m.position.lerpVectors(q.a, b, k); q.m.position.y += Math.sin(k * Math.PI) * 0.03; if (q.k >= 1) { this.dms.delete(q); q.then(); } }
     if (dt <= 0) return; this.t += dt;
     if (this.marks.size) this.#marksTick(dt); this.#wigTick(dt);
     if (this.spin) { const w = this.vault.userData.wheel; w.rotation.z += this.spin * dt; this.spin = Math.abs(this.spin) < 0.05 ? 0 : this.spin * Math.exp(-dt * 1.5); }

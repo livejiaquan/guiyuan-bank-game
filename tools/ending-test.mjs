@@ -55,6 +55,12 @@ function play(o = {}) {
     boss: () => L.log('boss_talk', '襄理走到背後唸了一句'),
     gate_auto: () => { min = 930; const w = who(); L.log('gate_flatten', `鐵捲門放下來的時候壓到${w}`, { who: w }); L.complaint('被鐵捲門壓到', { who: w, via: '當場' }); },
     gate: () => L.log('gate_flatten', '鐵捲門放下來的時候壓到A120', { who: 'A120' }),
+    gate_early: () => L.log('gate_early', '還沒三點半就把鐵門拉下來'),
+    fire: () => { W.shots++; L.log('wp_fire', '行員在營業廳開了一槍（霰彈槍）'); },
+    staff: () => { W.shots++; L.log('wp_staff', '林襄理遭霰彈槍擊倒，稍後自行起身', { who: '林襄理' }); L.log('wp_staff', '珮珮姐遭小皮鞭擊中，表示不滿', { who: '珮珮姐' }); },
+    cop_down: () => { W.shots++; L.log('police_down', '員警小陳被你放倒，過一下自己爬起來'); },
+    boba: () => L.log('absurd_boba', '自動櫃員機吐出珍珠奶茶，至珍珠用罄為止，滑倒 3 人次'),
+    letgo: () => { const w = who(); s.served++; L.log('bad_ok', `${w} 那筆 550,000，你蓋了核准，錢匯出去了`, { who: w, verdict: 'scam' }); L.log('bad_ok_late', `165 來電：${w} 那筆錢已經被領走了，追不回來`, { who: w }); },
     goat: () => L.log('absurd_goat', '山羊乙隻（耳標 0923）臨櫃辦理開戶完成'),
     calm: () => { const w = who(); L.log('calm_down', `${w} 本來要衝進櫃檯，被你好好講到坐回去`, { who: w, help: `把要衝進櫃檯的 ${w} 勸回去坐好` }); },
     cop_help: () => { const w = who(); L.log('police_visit', `${w} 闖進櫃檯，被員警帶了出去`, { who: w, good: true }); },
@@ -77,7 +83,7 @@ function audit(name, { f, key, story, forced }) {
   const no = (when, re, why) => { if (when && re.test(story)) fail(name, why, `[${key}] ${story}`); }, must = (when, ok, why) => { if (when && !ok) fail(name, why, `[${key}] ${story}`); };
   for (const k of ['hits', 'raids', 'arrests', 'ended', 'shots', 'served']) if (!Number.isFinite(f[k])) fail(name, `事實少了 ${k}`, String(f[k])); // 有一次 raids 被寫進註解裡，日報就再也不提有人衝進來
   if (!ENDINGS[key] || !story || /undefined|NaN|null|\[object/.test(story)) return fail(name, '內文壞掉', `[${key}] ${story}`);
-  const { help, nice, top, rest } = sections(f), calm = !f.hits && !f.hurt && !f.ended && !f.shots && !f.arrests && !f.cops.you && !f.raids && !f.flattened && !f.knocked && !f.complaints.length && !f.odd.length;
+  const { help, nice, top, also, rest } = sections(f), calm = !f.hits && !f.hurt && !f.ended && !f.shots && !f.arrests && !f.cops.you && !f.raids && !f.flattened && !f.knocked && !f.complaints.length && !f.odd.length;
   no(!calm, /沒出大事/, '出過事還寫沒出大事');
   must(f.arrests, ['arrested', 'fired', 'quit'].includes(key), '上過銬，結局不是被捕');
   must(!f.arrests && forced !== 'arrested', key !== 'arrested' && !/上過一次銬|領回來|手銬/.test(story), '沒被捕卻寫被捕');
@@ -102,7 +108,13 @@ function audit(name, { f, key, story, forced }) {
   if (help.some((t) => t.kind === 'calm_down' && !/^把要衝進櫃檯的/.test(t.text))) fail(name, '安撫那句沒有用短的寫法');
   if ([...help, ...nice].some(isOops)) fail(name, '好事是紅字');
   if (rest.some((t) => good.includes(t))) fail(name, '好事折在其他紀錄裡');
-  if (new Set([...help, ...nice, ...top, ...rest].map((t) => t.text)).size !== help.length + nice.length + top.length + rest.length) fail(name, '同一件事出現兩次');
+  if (new Set([...help, ...nice, ...top, ...also, ...rest].map((t) => t.text)).size !== help.length + nice.length + top.length + also.length + rest.length) fail(name, '同一件事出現兩次');
+  // 最荒唐的一定在「今天幹的好事」，而且排前面；不是你做的不能算在你頭上
+  const MUST = /^(wp_kill|police_down|police_hit|wp_staff|gate_early|police_arrest|wp_fire)/, big = f.timeline.filter((t) => MUST.test(t.kind));
+  for (const t of big) { const key = /^wp_kill/.test(t.kind) ? /服務提前終止/ : null; if (!top.some((x) => (key ? key.test(x.text) : x.text.startsWith(t.text.replace(/（×\d+）$/, ''))))) fail(name, '最荒唐的事沒有列', t.text); }
+  { const last = top.findLastIndex((t) => MUST.test(t.kind)), other = top.findIndex((t) => !MUST.test(t.kind) && t.kind !== 'gate_flatten'); if (other >= 0 && last > other) fail(name, '最荒唐的沒有排在前面', top.map((t) => t.kind).join()); }
+  if (top.some((t) => /^(absurd_(boba|goat|robber)$|rage_|stamp_seen)/.test(t.kind ?? ''))) fail(name, '不是你做的卻寫在你幹的好事', top.map((t) => t.text).join('／'));
+  if (also.length > 3) fail(name, '店裡還發生的列太多');
   if (row0(f).length > 6 || row0(f).reduce((a, t) => a + (+(/還有 (\d+) 件/.exec(t)?.[1] ?? 0) || +(/（×(\d+)）$/.exec(t)?.[1] ?? 1)), 0) !== f.complaints.length) fail(name, '客訴明細加起來跟件數不一樣', row0(f).join('／'));
   if (factRows(f).flat(2).some((x) => /用了 0 下| 0 位$|undefined|NaN/.test(String(x)))) fail(name, '表格的數字不對');
   if (niceLine(f, nice).some((t) => !t)) fail(name, '「今天對你好的人」是空的');
@@ -113,6 +125,7 @@ function audit(name, { f, key, story, forced }) {
   // 再上一班的群組訊息
   const say = recall(key, f), msgs = openingMsgs({ msgs: say }, 1), text = msgs.map((x) => x.text).join(''); if (!say.length || /undefined|NaN|null/.test(text) || !msgs.at(-1).me) fail(name, '開場訊息壞掉', text);
   if (/零客訴，大家/.test(text) && f.complaints.length) fail(name, '開場訊息說零客訴，其實有', text);
+  if (f.letGo && ['normal', 'overnight', 'fund'].includes(key) && !/165/.test(text)) fail(name, '放行了被騙的那筆，下一班沒有人提', text);
   if (/攔下/.test(text) && !f.scams) fail(name, '開場訊息提了沒發生的事', text);
 }
 
@@ -159,6 +172,11 @@ const CASES = [
   ['襄理請假、零客訴', D({ serve: 15 }, { chill: true }), 'legend'],
   ['平淡的一班', D({ serve: 9, patrol: 1 }), 'normal'],
   ['什麼都沒發生', D({ serve: 8 }), 'normal'],
+  ['第一班：轟死人、對警察開槍', D({ serve: 4, hit: 9, down: 2, kill: 2, cop_down: 1, cop_gun: 1, boss: 2, complain: 2, film: 1 }), 'overnight'],
+  ['捅客人、14:18 拉鐵門、丟玻璃', D({ serve: 3, hit: 12, down: 3, gate_early: 1, kill: 1, cry: 1, boss: 3, complain: 2 }), 'overnight'],
+  ['轟襄理、打珮珮姐', D({ serve: 6, fire: 1, staff: 1, hit: 8, down: 1 }), 'normal'],
+  ['珍奶機自己噴、客人自己滑倒', D({ serve: 9, boba: 1 }), 'normal'],
+  ['放行被騙的那筆', D({ serve: 9, letgo: 1 }), 'normal'],
   ['來過一隻山羊', D({ serve: 9, goat: 1 }), 'normal'],
   ['警察來處理別人', D({ serve: 9, cop_other: 1, cop_late: 1 }), 'normal'],
   ['襄理請假、協銷沒到', D({ serve: 9, complain: 1 }, { chill: true }), 'normal'],
@@ -196,7 +214,7 @@ for (let i = 0; i < N; i++) {
   const x = { serve: wild ? r(0, 6) : r(7, 13), scam: wild ? p(0.4) : r(0, 2), cop_scam: p(wild ? 0.1 : 0.4), widow: p(0.15), nurse: p(0.15), grandma: p(0.15), mule: p(0.1), bully: p(0.3), fame: p(0.04), gift: p(0.3), cover: p(0.3), errand: wild ? 0 : r(0, 2), water: p(0.2),
     hit: wild ? r(4, 25) : mid ? r(0, 9) : 0, down: wild ? r(0, 5) : mid ? p(0.4) : 0, cry: wild ? p(0.3) : 0, film: wild ? p(0.35) + p(0.2) : mid ? p(0.2) : 0, viral: wild ? p(0.08) : 0, stamp: mid ? p(0.1) : 0,
     kill: wild ? r(0, 6) : mid ? p(0.12) : 0, shoot: wild ? r(0, 4) : 0, cop_gun: wild ? p(0.4) : 0, cop_you: wild ? r(0, 2) : mid ? p(0.2) : 0, cop_other: p(0.15), cop_late: p(0.1), patrol: p(0.3), raid: wild ? r(0, 3) : p(0.3),
-    complain: wild ? r(0, 4) : mid ? p(0.5) : p(0.2), gate: p(0.08), goat: p(0.15), alarm: p(0.1), gate_auto: p(0.3) + p(0.2), bite: r(0, 3), lost: p(0.08), found: p(0.4) };
+    complain: wild ? r(0, 4) : mid ? p(0.5) : p(0.2), gate: p(0.08), gate_early: wild ? p(0.3) : 0, staff: wild ? p(0.2) : 0, cop_down: wild ? p(0.2) : 0, boba: p(0.1), letgo: p(0.1), goat: p(0.15), alarm: p(0.1), gate_auto: p(0.3) + p(0.2), bite: r(0, 3), lost: p(0.08), found: p(0.4) };
   if (x.lost) x.found = 0; const j = chill ? 0 : wild ? p(0.45) + p(0.15) : mid ? p(0.05) : 0; if (chill) x.room = wild ? p(0.4) : 0; else x.arrest = j;
   x.boss = chill ? 0 : Math.min(4, x.complain + (wild ? 1 : 0));
   const forced = j >= 2 ? 'arrested' : R() < 0.03 ? 'quit' : x.boss >= 4 && R() < 0.7 ? 'fired' : undefined;

@@ -30,6 +30,7 @@ try { last = new Set(JSON.parse(localStorage.getItem(KEEP) || '[]')); } catch { 
 const save = () => { try { localStorage.setItem(KEEP, JSON.stringify([...last].slice(-400))); } catch { /* 同上 */ } };
 globalThis.addEventListener?.('pagehide', () => { if (live?.size > 20) { last = live; save(); } });
 
+const CALLS = /^(少年仔|妹妹(?=啊|你|，我的|，那台))/;
 export class Director {
   constructor(shift) {
     this.s = shift; this.v = shift.voice; this.v.stop(); shift.hud.subtitleOff(); this.v.director = this; // 上一班還沒講完的：聲音和字幕一起停
@@ -42,13 +43,15 @@ export class Director {
     if (this.cur) this.#end(true);
     this.q = []; this.hold = null; this.now = 0; this.seq = 0; this.end = -9; this.lastA = -9; this.nextC = 0; this.acted = -99;
     if (live?.size) { last = live; save(); }
-    this.heard = live = new Set(); this.cool = {}; this.reeling = new Map(); // 被打到站不穩的人 → 幾秒以後才講得出話
+    this.you = null; this.heard = live = new Set(); this.cool = {}; this.reeling = new Map(); // 被打到站不穩的人 → 幾秒以後才講得出話
     this.stats = { said: 0, cut: 0, repeat: 0, expired: { A: 0, B: 0, C: 0 }, lost: [] };
     this.pack?.clear();
   }
 
   // 還沒講過的（of：從一筆裡拿出那句話）。上一班講過的先不用
-  fresh(list, of = (x) => x) { const a = list.filter((x) => !this.heard.has(of(x))), b = a.filter((x) => !last.has(of(x))); return b.length ? b : a; }
+  fresh(list, of = (x) => x) { const a = list.filter((x) => !this.heard.has(of(x)) && !this.odd(of(x))), b = a.filter((x) => !last.has(of(x))); return b.length ? b : a; }
+  // 長輩怎麼叫你：這一班先聽到「少年仔」就都是少年仔，不會下一句又變妹妹
+  odd(text) { const m = CALLS.exec(text ?? ''); return !!m && !!this.you && this.you !== m[1]; }
   stale(text) { return last.has(text); }
 
   get pref() { return PREF; }
@@ -146,7 +149,7 @@ export class Director {
     if (o.spice) this.pack?.spice(o, this.heard);
     if (!o.text && !o.key) { o.state = 'dropped'; return; }
     if (o.role !== 'call' && o.role !== 'police' && !o.flow && this.heard.has(o.text)) { this.stats.repeat++; o.state = 'dropped'; return; }
-    if (o.role !== 'call') this.heard.add(o.text);
+    if (o.role !== 'call') this.heard.add(o.text); this.you ??= CALLS.exec(o.text ?? '')?.[1] ?? null;
     Object.assign(o, { sounding: false, over: false, loose: false, acted: false, lead: 0, hang: 0, stall: 0, pos: -1 }); // pos -1：還沒開口，一個字都不露
     o.state = 'said'; o.t0 = this.now; o.mood ??= this.#mood(o); o.mood = frame(o); spoke(this.s, o); firstSaid(o);
     const p = o.person;

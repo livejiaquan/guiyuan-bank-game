@@ -10,7 +10,7 @@ const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&
 const place = (s) => `雲朵路分行・3 號櫃檯${s.chill ? '・襄理請假' : ''}`;
 
 export function endingHtml(key, s, unlocked) {
-  const e = ENDINGS[key], f = s.facts, { help, nice, top, rest } = sections(f);
+  const e = ENDINGS[key], f = s.facts, { help, nice, top, also, rest } = sections(f);
   const li = (t) => `<li class="${isOops(t) ? 'bad' : ''}"><time>${fmtClock(t.min)}</time><span>${esc(t.text)}</span></li>`;
   const helped = help.map((t) => `<li><time>${fmtClock(t.min)}</time><span><em>${t.tag}</em>${esc(t.text)}</span></li>`).join('') + `<li><time></time><span><em>辦好</em>${esc(servedLine(f))}</span></li>`;
   const rows = factRows(f).map(([k, v, sub, bad]) => `<tr><th>${k}</th><td class="${bad ? 'bad' : ''}">${esc(v)}${sub.map((t) => `<small>${esc(t)}</small>`).join('')}</td></tr>`).join('');
@@ -25,7 +25,7 @@ export function endingHtml(key, s, unlocked) {
       <div class="rp-log rp-help"><h3>今天幫到的人</h3><ol>${helped}</ol></div>
       <div class="rp-nice"><b>今天對你好的人</b>${niceLine(f, nice).map((t) => `<p>${esc(t)}</p>`).join('')}</div>
       ${s.cctvUrl ? `<figure class="cctv-box"><img src="${s.cctvUrl}" alt="監視器畫面：${esc(s.cctvCaption)}" /><figcaption>CAM-03　${esc(s.cctvCaption)}</figcaption></figure>` : ''}
-      <div class="rp-log"><h3>今天幹的好事</h3>${top.length ? `<ol>${top.map(li).join('')}</ol>` : '<p class="none">沒有。東西都還在桌上。</p>'}</div>
+      <div class="rp-log"><h3>今天幹的好事</h3>${top.length ? `<ol>${top.map(li).join('')}</ol>` : '<p class="none">沒有。東西都還在桌上。</p>'}${also.length ? `<h3>店裡還發生</h3><ol>${also.map(li).join('')}</ol>` : ''}</div>
       <div class="rp-desk">
         <div class="rp-memo"><b>2 號櫃檯留的</b>${esc(memoText(f))}</div>
         <div class="rp-sign"><div>經辦<i>桂圓</i></div><div>覆核</div></div>
@@ -103,9 +103,9 @@ export async function drawReport(key, s) {
     y -= 8;
   };
   const total = rowsFit() - 4, mine = [...help, { tag: '辦好', text: servedLine(f) }];
-  const forTop = Math.min(top.length ? 3 : 1, Math.floor(total / 2));
+  const forTop = Math.min(top.length ? 4 : 1, Math.floor(total / 2));
   list('今天幫到的人', mine.length > 1 ? [mine.at(-1), ...help] : mine, Math.max(1, total - forTop));
-  list('今天幹的好事', top.length ? top.slice().sort((a, b) => b.text.length > 60 ? -1 : 0) : [{ tag: '', text: '沒有。東西都還在桌上。' }], Math.max(1, rowsFit() - 2));
+  list('今天幹的好事', top.length ? top : [{ tag: '', text: '沒有。東西都還在桌上。' }], Math.max(1, rowsFit() - 2));
   // 表格：六格
   const cw = (W - 120) / 3, ch = 104, tiles = factRows(f).filter(([k]) => ['辦完', '客訴', '軋帳', '協銷', '襄理', '警察'].includes(k));
   g.strokeStyle = GREEN; g.lineWidth = 3;

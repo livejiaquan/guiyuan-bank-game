@@ -15,7 +15,7 @@ const v = new THREE.Vector3();
 export class Habits {
   constructor(s) { this.s = s; this.busy = new Map(); this.next = 4; this.look = 1; this.seen = new WeakSet(); }
 
-  dispose() { for (const b of this.busy.values()) b.prop?.removeFromParent(); this.busy.clear(); } // 換班：手上那顆章收掉
+  dispose() { this.s.audio.hush = false; this.play = null; for (const b of this.busy.values()) b.prop?.removeFromParent(); this.busy.clear(); } // 換班：手上那顆章收掉
   tick(dt) {
     const s = this.s;
     for (const [c, b] of this.busy) { // 做完的放回去；中途被別的事叫走的就不管他
@@ -24,7 +24,7 @@ export class Habits {
       if (gone || b.t <= 0) { this.busy.delete(c); b.off?.(); if (!gone) { if (!b.walk) p.setAction(b.then ?? (b.act.startsWith('sit_') ? 'sit' : 'idle')); if (b.gaze) p.lookAt(null); if (b.face) p.setExpression('neutral'); if (b.after) b.after(); } }
     }
     const P = this.play;
-    if (P && (P.over || P.free)) { this.play = null; for (const [c, b] of this.busy) if (b.show && !b.clap) b.t = 0; }
+    if (P && (P.over || P.free)) { this.play = null; this.s.audio.hush = false; for (const [c, b] of this.busy) if (b.show && !b.clap) b.t = 0; }
     if (this.play) return void this.#audience(dt);
     if (s.react?.rage?.hot || s.police?.chasing || s.sceneplay || s.phase !== 'shift') return;
     this.#called(); this.#window(dt);
@@ -67,8 +67,8 @@ export class Habits {
   // ---------- 對手戲的觀眾 ----------
   watch(play, node) {
     if (play.c.staff && play.def.slot === 'lunch') return; // 茶水間沒有觀眾
-    this.play = play; this.look = Math.min(this.look, 0.8);
-    if (WON.test(node.end?.outcome ?? '')) this.won = 0.9; // 他要被你講到走人了：先笑，最後拍手
+    this.play = play; this.quiet = this.s.audio.hush = play.def.kind === 'nice'; this.look = Math.min(this.look, 0.8);
+    if (!this.quiet && WON.test(node.end?.outcome ?? '')) this.won = 0.9; // 他要被你講到走人了：先笑，最後拍手
   }
   #near() {
     const P = this.play, at = P.p.group.position;
@@ -84,6 +84,7 @@ export class Habits {
     if (this.clap > 0 && (this.clap -= dt) <= 0) { for (const c of this.#near().slice(0, 6)) { const b = this.#show(c, 'clap', rnd(2.4, 3.6), 'happy'); if (b) b.clap = true; } this.#hear('claps_few', P.c, 0.8); return; }
     if ((this.look -= dt) > 0 || n >= (LOW ? 3 : 4)) return;
     this.look = rnd(1.1, 2.2); const L = this.#near().slice(0, 7), c = pick(L); if (!c) return;
+    if (this.quiet) { if (Math.random() < 0.5) this.#show(c, 'peek', rnd(3, 5), 'neutral'); return; } // 感人的段落：有人轉頭看一下，沒有人笑、沒有人拍
     const pal = L.find((o) => o !== c && o.pos.distanceTo(c.pos) < 1.4), r = Math.random();
     if (pal && r < 0.36) { this.#show(c, 'stage_whisper', 3, 'smug', pal); const b = this.#show(pal, 'stage_snicker', 3.2, 'happy', c); if (b) b.t += 0.3; if (Math.random() < 0.4) this.#hear('snicker_1', c, 0.3); }
     else if (r < 0.66 && !OLD.has(c.event?.arch)) this.#show(c, 'film', rnd(4, 7), 'smug');

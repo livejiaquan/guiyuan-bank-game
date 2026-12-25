@@ -179,7 +179,7 @@ export class Aftermath {
     this.m.react.notice?.more.hit(); // 這幾秒讓給這一下，不要有別的事搶戲
     if (t.kind === 'customer') return this.#hitCustomer(t, h);
     if (t.kind === 'police' && this.s.police.chasing) return this.s.police.chase.hit(t.person, WEAPONS[h.weapon].tame ? 1 : 2);
-    if (t.kind === 'police') { this.m.bodies.react(t.person, { zone: h.zone, power: 0.8, dir: h.dir, type: 'stagger', info: { ...this.m.infoOf(t), quiet: true } }); return this.#caught('hit'); }
+    if (t.kind === 'police') { this.m.bodies.react(t.person, { zone: h.zone, power: 0.8, dir: h.dir, type: 'stagger', info: { ...this.m.infoOf(t), quiet: true } }); this.#log('police_hit', `${WEAPONS[h.weapon].name}打到員警身上`); return this.#caught('hit'); }
     return this.#hitStaff(t, h);
   }
 
@@ -460,7 +460,7 @@ export class Aftermath {
   }
   // 開了一槍（很大聲）
   shot(weapon, at) {
-    this.count.shots++; this.shotAt = this.clock;
+    this.count.shots++; this.shotAt = this.clock; if (this.count.shots === 1) this.#log('wp_fire', `行員在營業廳開了一槍（${WEAPONS[weapon]?.name ?? '防身用品'}）`);
     this.#adopt();
     this.#panic(at, { loud: true });
     this.m.react.notice?.shot();
