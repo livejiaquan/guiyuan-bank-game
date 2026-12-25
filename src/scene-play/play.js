@@ -274,7 +274,10 @@ export class ScenePlay {
     this.i = 0; this.line = null; this.phase = 'line'; this.wait = 0.2;
   }
 
-  // 正向劇本的人被丟第一下是替你找理由，不是翻過櫃檯來：把剛剛記上去的那筆帳劃掉。戲演完再丟，就照一般客人算
+  // 窗口這位是好人。rude：這一段溫暖的是別人，他是來罵人的（angel_shield）
+  get warm() { return this.def.kind === 'nice' && !this.def.cast.npc?.rude; }
+
+  // 正向劇本的人被丟第一下是替你找理由，不是翻過櫃檯來：把剛剛記上去的那筆帳劃掉
   #calm() {
     const R = this.s.react.rage, r = this.c.rage; if (this.def.kind !== 'nice' || !R || !r) return;
     r.acts.stop(); this.c.rage = null; R.list.splice(R.list.indexOf(r), 1);
@@ -296,9 +299,12 @@ export class ScenePlay {
       if (out.startsWith('back') && !c.staff) s.react.rage?.promise(c, this.name);
       if (war && s.react.rage) { if (svc?.customer === c) this.k.endService({ angry, stay: true }); this.war = true; }
       else if (inside && !go && c.goTo) { this.home2 = true; if (svc) { svc.patience = 1; svc.warned = 0; } } // 衝進來過、談好了：走回窗口外面
-      else if (svc?.customer === c) { if (go) { this.k.endService({ angry, stay: back }); if (back) s.crowd.requeue(c); } else { svc.patience = 1; svc.warned = 0; } } else if (go && c.state === 'visitor') s.crowd.leave(c, { angry });
+      else if (svc?.customer === c) { if (go) { this.k.endService({ angry, stay: back }); if (back) s.crowd.requeue(c); } else { svc.patience = 1; svc.warned = 0; s.afterScene(this.def.id, end.log); } } else if (go && c.state === 'visitor') s.crowd.leave(c, { angry });
     }
-    this.#calm(); this.#close(out); this.#resume();
+    this.#calm();
+    // 戲演完他還是好人，跟日常的好人同一套（game/daily.js）：第一次丟他，他替你找理由；第二次難過、走人。戲裡已經被你弄到過就算一次
+    if (this.warm && c.event && !c.staff) { c.event = { ...c.event, kind: c.event.kind ?? 'guest' }; if (s.svc?.customer === c) s.svc.event = c.event; if (this.struck) c.wronged = Math.max(c.wronged ?? 0, 1); }
+    this.#close(out); this.#resume();
     if (this.war) s.react.rage.war(c, this.name);
     if (this.home2) { const p = this.p, A = this.acts; c.state = 'visitor'; c.goTo(way(s, c.pos, s.branch.anchors.custSpot), () => { A.wall(p); c.face(0); if (s.svc?.customer === c) c.state = 'at_window'; }); }
   }

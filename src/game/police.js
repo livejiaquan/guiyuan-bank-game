@@ -4,6 +4,7 @@
 // 最多同時兩位員警，離開就移除。所有事情記在 ledger，畫面上不跳任何數值。
 // TODO: 待真櫃員校對——以下流程是照新聞稿和公開資料拼的，細節（誰打電話、要不要填表）請真的櫃員看過。
 import * as THREE from 'three';
+import { bizOf } from './events.js';
 import { createPerson } from '../characters/person.js';
 import { prepPerson } from './quality.js';
 import { grab } from '../load.js';
@@ -698,7 +699,7 @@ export class Police {
         if (gone()) return;
         const amt = svc.event?.amount ? ` ${svc.event.amount}` : '錢';
         s.s.scamsStopped++; s.s.served++;
-        this.ledger.log('scam_stopped', `${name} 那筆${amt}沒有匯出去（員警到場，陪他打電話回家確認）`, { who: name });
+        this.ledger.log('scam_stopped', `${name} 那筆${amt}沒有${/匯/.test(bizOf(svc.event)) ? '匯' : '領'}出去（員警到場，陪他打電話回家確認）`, { who: name });
         s.witness('kind', c.pos, { radius: 9, except: c });
         this.holdSvc = null;
         this.k.endService({});

@@ -68,7 +68,7 @@ const KIT = () => {
     async guest(arch = 'uncle', o) { const s = this.s; if (s.note) { s.note(); await this.run(0.3); } /* 保釋回來叫號鈕上貼著「本櫃暫停」：第一下是撕紙條，再按才叫人 */ const c = s.debugArch(arch, { fragile: arch === 'grandma', ...o }); await this.run(1.2); this.P.pos.set(0, 0, 1.05); return !!c; },
     // 場上的客人請走、不再進新客人：只看手上東西的窮舉用，推時間快很多
     empty() { const s = this.s; if (s.svc) s.react.k.endService({}); for (const c of [...s.crowd.list]) { if (c.seat) c.seat.taken = null; c.seat = null; s.crowd.remove(c); } s.nextArrival = 1e6; },
-    draw() { g.scene.updateMatrixWorld(); g.camera.updateMatrixWorld(); g.renderer.render(g.scene, g.camera); g.shift?.afterRender?.(g.renderer); },
+    draw() { g.scene.updateMatrixWorld(); g.camera.updateMatrixWorld(); g.shift?.beforeRender?.(g.renderer); g.renderer.render(g.scene, g.camera); g.shift?.afterRender?.(g.renderer); },
   };
   const toast = g.hud.toast.bind(g.hud); g.hud.toast = (text, ...a) => { K.toasts.push({ t: K.t, text: String(text) }); return toast(text, ...a); };
   const sub = g.hud.subtitle.bind(g.hud); g.hud.subtitle = (who, text, ...a) => { K.toasts.push({ t: K.t, text: String(text), who }); return sub(who, text, ...a); };

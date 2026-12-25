@@ -46,9 +46,9 @@ export class Hud {
 
   task(svc) {
     const box = $('task');
+    if ($('taskSteps').dataset.audit) { delete $('taskSteps').dataset.audit; document.querySelector('#kCall span').textContent = '叫號'; } // 換班的時候沒有客人：也要從「不找了」改回來
     if (!svc) { box.classList.add('hidden'); return; }
     box.classList.remove('hidden');
-    if ($('taskSteps').dataset.audit) { delete $('taskSteps').dataset.audit; document.querySelector('#kCall span').textContent = '叫號'; }
     const e = svc.event;
     $('taskNo').textContent = 'A' + svc.customer.number;
     $('taskWho').textContent = bizOf(e);

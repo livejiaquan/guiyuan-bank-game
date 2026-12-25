@@ -162,6 +162,7 @@ export function resolveLook({ seed = 0, role = 'customer', archetype, who, look 
   // 沒指定性別的類型（上班族、學生…）男女都有：體型和髮型跟著換
   const female = result.female ?? result.build === 'f';
   result.build ??= female ? 'f' : 'm';
+  if (female && result.feature === 'stubble') result.feature = null;
   if (result.female !== undefined && !look.hair && !WHO[who]?.hair && !employee) {
     const fits = (female ? FEMALE_HAIR : [...MALE_HAIR, 'bald', 'cap', 'helmet', 'combover']).includes(result.hair) || result.hair === 'perm';
     if (!fits) result.hair = female ? preset.hairF ?? choose(FEMALE_HAIR) : choose(MALE_HAIR);

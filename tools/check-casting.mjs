@@ -12,7 +12,7 @@ const events = dressAll(warmUp(JSON.parse(fs.readFileSync(new URL('../public/dat
 
 // castings.mjs 是照 crowd.js 抄的，兩邊不一樣這支就白跑了
 const src = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8'), crowd = src('../src/game/crowd.js'), mine = src('./castings.mjs');
-for (const s of ['/阿嬤|阿姨|老闆娘|媽媽|會計姐|護理師/', '/大叔|阿伯|大哥|老闆|業務/', "['硬幣換鈔與現金', '存提匯款與票據', '奧客台詞與排隊', '證件印章與密碼']", "['student', 'uncle', 'office']", '/眼眶|快哭/']) if (!crowd.includes(s) || !mine.includes(s)) throw new Error(`castings.mjs 跟 crowd.js 對不上：${s}`);
+for (const s of ['/阿嬤|阿姨|老闆娘|媽媽|會計姐|護理師/', '/大叔|阿伯|大哥|大戶|老闆|業務/', "['硬幣換鈔與現金', '存提匯款與票據', '奧客台詞與排隊', '證件印章與密碼']", "['student', 'uncle', 'office']", '/眼眶|快哭/']) if (!crowd.includes(s) || !mine.includes(s)) throw new Error(`castings.mjs 跟 crowd.js 對不上：${s}`);
 
 const has = (re) => (c) => re.test(c.e.who), not = (re) => (c) => !re.test(c.e.who), YOUNG = /學生|新鮮人|年輕人/;
 const RULES = [

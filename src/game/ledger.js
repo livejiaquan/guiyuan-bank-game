@@ -11,6 +11,7 @@ export class Ledger {
   reset() {
     this.timeline = []; // { min, kind, text, who }
     this.counts = {}; // kind -> 次數
+    this.names = {}; // A108 → 證件上的名字，日報用
     this.complaints = []; // { min, text, who, via }
     this.queue = []; // 延後的後果 { at, fn, label }
     this.nextCustomer = []; // 下一位客人到窗口時觸發

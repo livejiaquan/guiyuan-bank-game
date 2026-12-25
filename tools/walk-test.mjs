@@ -56,7 +56,13 @@ const res = await page.evaluate(async (which) => {
       if (!h.ok) bad.push(`${name} 瞬移走法在 ${h.at} 附近來回`);
     }
     rows.sort((p, q) => q.sec - p.sec);
-    return { label, n: pairs.length, bad, slow: rows.slice(0, 6), maxHops: Math.max(...rows.map((r) => r.hops)) };
+    // 客人走到 2、3 號窗口和 2 號後面排隊的位置（peipei.js 的 take）：路上每個點都要踩得到，不能壓在紅龍或家具上（壓到的話他會站在旁邊一直走不過去）
+    const C = s.crowd, W3 = g.branch.anchors.custSpot, x2 = W3.x - 3, near = (q) => C.colliders.some((c) => c.minZ > -1e5 && Math.hypot(q.x - Math.max(c.minX, Math.min(c.maxX, q.x)), q.z - Math.max(c.minZ, Math.min(c.maxZ, q.z))) < 0.29);
+    let cn = 0; for (const [name, x, z] of [['3 號窗口', W3.x, W3.z], ['2 號窗口', x2, W3.z], ...[0, 1, 2, 3].map((i) => [`2 號後面排第 ${i + 1} 位`, x2 + 0.62 + 0.15 * i, -1.75 - 0.75 * i])]) {
+      let k = 0, ex = ''; for (let a = -7.5; a <= 7.5; a += 0.5) for (let b = -12.5; b <= -1.5; b += 0.5) { const from = new V(a, 0, b); if (near(from)) continue; cn++; const path = C.pathToWindow(from, new V(x, 0, z)), q = path.slice(0, -1).find(near); if (q) { k++; ex ||= `從 ${xz(from)} 出發，中途點 ${xz(q)}`; } }
+      if (k) bad.push(`客人走到${name}：${k} 條路壓在紅龍或家具上（${ex}）`);
+    }
+    return { label: `${label}（另外算客人走到窗口 ${cn} 條）`, n: pairs.length, bad, slow: rows.slice(0, 6), maxHops: Math.max(...rows.map((r) => r.hops)) };
   };
   const posts = g.branch.stanchions.posts;
   const down = (ids) => { for (const p of posts) g.branch.stanchions.setStanding(p, !ids.includes(p.id)); };

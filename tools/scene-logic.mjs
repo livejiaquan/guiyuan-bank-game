@@ -2,6 +2,7 @@
 // 用的是遊戲裡真的那份 play.js、cast.js、check.js 和對話總管 director.js；鏡頭、泡泡、選項按鈕、人物模型換成空的。
 // 每條路檢查：該講的每一句都真的輪到、順序對、講的人對；收場對；旗標和後續有記到；演完場子有還、人有放走、同事有回去。
 // 另外每一段都試：被打、你走開、他死了、打烊、插嘴。   node tools/scene-logic.mjs [id…]　　NEW=1 …：照 ?new=1（新句子沒錄音也演）走
+import { sceneJob } from '../src/game/casebook.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import * as THREE from 'three';
 globalThis.location ??= { search: process.env.NEW ? '?new=1' : '' }; globalThis.matchMedia ??= () => ({ matches: false }); globalThis.window ??= globalThis; globalThis.innerWidth ??= 390; globalThis.innerHeight ??= 844;
@@ -27,6 +28,7 @@ const parts = {
 function world(flags = []) {
   const said = [], s = {
     phase: 'shift', player: { pos: new V(0, 0, 1.05) }, camera: { position: new V(0, 1.62, 1.05), quaternion: new THREE.Quaternion() }, scene: { traverseVisible() {}, add() {}, remove() {} }, tmp: new V(), hud: { goal() {}, task() {}, subtitleOff() {} },
+    afterScene(id, log = '') { const j = sceneJob(id, log); if (!j?.biz || !j.steps?.length || !j.acct?.balance) throw new Error(`${id} 演完沒有接到要辦的業務`); this.job = j; }, // 演完人還在窗口：換成他剛剛講的那件事
     ledger: { rows: [], log(k, t, d) { this.rows.push([k, t, d]); }, on() {} }, boss: new Person(-7, 3), coworker: new Person(-3, 1.15), guard: new Person(3, -4), bossState: 'office', scenes: { done: {}, flags: new Set(flags), later: [] },
     branch: { anchors: { custSpot: new V(0, 0, -1.05), entrance: new V(0, 0, -13), bossDoor: new V(-5, 0, 1.6), pantry: { spot: new V(0.1, 0, 3.3) } } },
     deck: { events: ['grandma', 'auntie', 'uncle', 'office', 'rich', 'accountant', 'rusher', 'student', 'delivery'].map((arch) => ({ arch, cat: '' })) },

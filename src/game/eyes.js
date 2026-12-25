@@ -102,6 +102,10 @@ export class Eyes {
   tick(dt) {
     if (this.zoom && this.#peek(dt)) return;
     const s = this.s, P = s.player, g = this.who;
+    if (s.look && s.isTouch && s.svc?.arrived && !this.#off()) { // 手機拿著證件：他的臉放在畫面上面四分之一，下面留給證件和單子，才能比是不是同一個人
+      this.busy = true; if (P.guideT > 0 && P.guideT < 5) P.guideT = 0;
+      P.watch = (this.lw ??= { at: new THREE.Vector3(), desk: s.branch.anchors.playerSpot, drop: 0.38 }); s.svc.customer.person.getHeadPosition(P.watch.at); return;
+    }
     if (g) {
       if ((g.t -= dt) <= 0 || !g.person.group.parent || s.inScene || s.bail || s.police?.holding) { this.who = null; P.watch = null; } else {
         if (P.guideT > 0 && P.guideT < 5) P.guideT = 0;
