@@ -12,6 +12,7 @@ await page.evaluate(() => {
 // 一、壓低和回復
 if (await page.evaluate(() => !!__game.audio.hushes)) for (const [title, name, o] of [['手槍', 'wp_shot', {}], ['霰彈槍', 'wp_boom', { volume: 0.96 }], ['10 公尺外的手槍', 'wp_shot', { z: -10 }]]) {
   const c = await page.evaluate(async ([name, o]) => { const h = __game.audio.hushes[0].gain, ctx = __game.audio.ctx, t0 = ctx.currentTime, out = []; P(name, GUN(o)); while (ctx.currentTime < t0 + 1.2) { out.push([ctx.currentTime - t0, h.value]); await wait(4); } return out; }, [name, o]);
+  const gap = Math.max(...c.slice(1).map((x, i) => x[0] - c[i][0])); if (gap > 0.04) { check(`${title}：機器太忙，中間 ${(gap * 1000).toFixed(0)} 毫秒沒量到`, false, '重跑一次'); continue; }
   const low = Math.min(...c.map((x) => x[1])), at = c.find((x) => x[1] < low + 0.02)[0], back = c.findLast((x) => x[1] < 0.9)?.[0] ?? 0;
   check(`${title}：別的聲音壓到 ${(20 * Math.log10(low)).toFixed(1)} dB`, low < 0.95 && back < 0.8 && c.at(-1)[1] > 0.97, `${(at * 1000).toFixed(0)} 毫秒壓到底，${(back * 1000).toFixed(0)} 毫秒後回到九成`);
 }
@@ -29,7 +30,8 @@ const talk = (gun) => page.evaluate(async (gun) => {
 }, gun);
 for (const [title, gun] of [['沒有開槍', null], ['手槍一直開（0.3 秒一發）', ['wp_shot', 0.3]], ['霰彈槍一直開（1.1 秒一發）', ['wp_boom', 1.1]]]) { const r = await talk(gun); check(`講話時${title}`, r && r.v - r.b >= 6, r ? `講話比背景高 ${(r.v - r.b).toFixed(1)} dB，${(r.clear * 100).toFixed(0)}% 的時間話比較大聲（${r.n} 格）` : '沒有開口'); await page.waitForTimeout(500); }
 // 三、左右、遠近、破音
-await page.evaluate(() => { for (const l of window.amb) l.stop(0); }); await page.waitForTimeout(400);
+// 剛剛有人說話，遊戲會把鏡頭轉過去：停掉遊戲迴圈，面向正前方再量，左右才有意義
+await page.evaluate(() => { for (const l of window.amb) l.stop(0); const g = __game; window.requestAnimationFrame = () => 0; g.shift.voice.current?.stop?.(); g.camera.position.set(0, 1.62, 1.05); g.camera.rotation.set(0, 0, 0); g.camera.updateMatrixWorld(true); g.audio.update(0.016); }); await page.waitForTimeout(400);
 const pow = (x) => { let e = 0; for (const v of x) e += (v / 32768) ** 2; return 10 * Math.log10(e / x.length + 1e-12); }, peak = (c) => { let p = 0; for (const x of [c.L, c.R]) for (const v of x) p = Math.max(p, Math.abs(v)); return 20 * Math.log10(p / 32768 + 1e-9); };
 // 引擎每次會隨機挑變化版；量遠近時釘住第一次挑到的那幾個檔，不然量到的是「哪個檔比較大聲」
 await page.evaluate(() => {
