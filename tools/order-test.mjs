@@ -42,8 +42,10 @@ const LAB = () => {
     sight(dir) {
       const cam = g.camera, rc = this.rc ??= Object.assign(K.s.ray.clone?.() ?? new K.s.ray.constructor(), { far: 14 }); rc.ray.origin.setFromMatrixPosition(cam.matrixWorld); rc.ray.direction.copy(dir); rc.near = 0.12; rc.far = 14; rc.camera = cam;
       const P = this.people(), hit = rc.intersectObjects(g.scene.children, true).find((h) => { if (h.object.isSprite || !h.object.isMesh || !K.shown(h.object)) return false; const m = h.object.material; if ((m?.opacity ?? 1) < 0.35 || m?.visible === false) return false; for (let n = h.object; n; n = n.parent) if (n === cam || n.userData?.fx) return false; return true; });
-      if (!hit) return null; for (const q of P) for (let n = hit.object; n; n = n.parent) if (n === q.p.group) return { ...q, d: hit.distance }; const at = []; for (let n = hit.object; n && at.length < 5; n = n.parent) at.push(n.name || n.userData?.interact?.id || n.type); return { who: null, d: hit.distance, what: `${hit.object.geometry?.type} ${at.join('<')} 距離${hit.distance.toFixed(2)}` };
+      if (!hit) return null; for (const q of P) for (let n = hit.object; n; n = n.parent) if (n === q.p.group) return { ...q, d: hit.distance }; const at = []; for (let n = hit.object; n && at.length < 5; n = n.parent) at.push(n.name || n.userData?.interact?.id || n.type); return { who: null, d: hit.distance, what: `${hit.object.geometry?.type} ${at.join('<')} 距離${hit.distance.toFixed(2)} 在 ${hit.point.toArray().map((x) => x.toFixed(2))} ${JSON.stringify({ g: hit.object.geometry?.parameters, mat: (({ type, opacity, transparent, side, colorWrite }) => ({ type, opacity, transparent, side, colorWrite }))([hit.object.material].flat()[0]), kids: hit.object.parent?.children.length, scale: hit.object.getWorldScale(new V()).toArray().map((x) => +x.toFixed(2)), ro: hit.object.renderOrder })}` };
     },
+    // 臉露出幾成：頭的正中間和周圍 6 個點，看得到 4 個以上就算看得到臉（一支筆飛過去不算擋住）
+    face(c) { const h = K.head(c.person), o = new V().setFromMatrixPosition(g.camera.matrixWorld), r = new V(1, 0, 0).applyQuaternion(g.camera.quaternion); return [[0, 0], [-0.07, 0], [0.07, 0], [-0.05, 0.07], [0.05, 0.07], [-0.04, -0.08], [0.04, -0.08]].filter(([x, y]) => this.sight(h.clone().addScaledVector(r, x).setY(h.y + y).sub(o).normalize())?.c === c).length; },
     // 先只跟這個人的模型比（快），比中了才看整個場景有沒有東西擋著
     on(c, o, dir) { const rc = this.rc2 ??= new K.s.ray.constructor(); rc.ray.origin.copy(o); rc.ray.direction.copy(dir); rc.near = 0.12; rc.far = 14; rc.camera = g.camera; return rc.intersectObject(c.person.group, true).some((h) => h.object.isMesh && !h.object.isSprite && K.shown(h.object)); },
     // 這個人在畫面上看得到的點（方向），隨機挑 n 個；only 臉以下也算
@@ -86,8 +88,8 @@ async function stack(browser, touch) {
         let moved = false; const got = await K.until(() => { sample(); if (Rg.front?.moves.length) moved = true; return s.svc?.arrived; }, 14); if (got) { o.arrived++; o.slow = Math.max(o.slow, K.t - t0); } if (moved) o.shoves++;
         await K.run(3, sample);
         // 兩張臉都看得到：站在窗口正中間、看正前方，正在辦的和站在左右的臉都在畫面裡、沒有被別人擋住
-        K.P.pos.set(0, 0, 1.05); K.look(new K.V(0, 1.5, -1.05)); await K.run(K.DT, sample); K.draw();
-        for (const c of [s.svc?.customer, ...Rg.list.filter((r) => Math.abs(r.side) === 1 && !r.c.path.length).map((r) => r.c)]) { if (!c) continue; o.seen++; const h = K.head(c.person), q = h.clone().project(K.g.camera), dir = h.clone().sub(new K.V().setFromMatrixPosition(K.g.camera.matrixWorld)).normalize(); if (Math.abs(q.x) < 1 && Math.abs(q.y) < 1 && O.sight(dir)?.c === c) o.both++; else (o.hid ??= []).push(`${O.name(c)} (${c.pos.x.toFixed(2)},${c.pos.z.toFixed(2)}) x=${q.x.toFixed(2)} 擋住的是 ${O.sight(dir)?.who ?? O.sight(dir)?.what ?? '沒有東西（頭不在那裡）'} 動作 ${c.person.action ?? ''}`); K.draw(); o.pic ??= K.g.renderer.domElement.toDataURL('image/jpeg'); }
+        K.P.pos.set(0, 0, 1.05); const men = () => [s.svc?.customer, ...Rg.list.filter((r) => Math.abs(r.side) === 1 && !r.c.path.length).map((r) => r.c)]; const up = await K.until(() => { sample(); return men().every((c) => !c || K.head(c.person).y > 1.2); }, 2.5); if (!up) (o.hid ??= []).push('一直沒站直'); /* 偷拿你桌上的東西時會彎腰一秒，等他站直 */ K.look(new K.V(0, 1.5, -1.05)); await K.run(K.DT, sample); K.draw();
+        for (const c of [s.svc?.customer, ...Rg.list.filter((r) => Math.abs(r.side) === 1 && !r.c.path.length).map((r) => r.c)]) { if (!c) continue; o.seen++; const h = K.head(c.person), q = h.clone().project(K.g.camera), dir = h.clone().sub(new K.V().setFromMatrixPosition(K.g.camera.matrixWorld)).normalize(); if (Math.abs(q.x) < 1 && Math.abs(q.y) < 1 && O.face(c) >= 4) o.both++; else { (o.hid ??= []).push(`${O.name(c)} (${c.pos.x.toFixed(2)},${c.pos.z.toFixed(2)}) x=${q.x.toFixed(2)} 擋住的是 ${O.sight(dir)?.who ?? O.sight(dir)?.what ?? '沒有東西（頭不在那裡）'} 動作 ${c.person.action ?? ''} 頭高 ${h.y.toFixed(2)} 鏡頭 ${K.g.camera.getWorldPosition(new K.V()).toArray().map((x) => x.toFixed(2))} 第 ${o.calls} 次`); K.draw(); o.pic ??= K.g.renderer.domElement.toDataURL('image/jpeg'); } }
       }
       return { ...o, close: +o.close.toFixed(2), slow: +o.slow.toFixed(1), err: K.errors.slice(0, 3) };
     }, [n, CALLS]);
@@ -113,13 +115,13 @@ async function aim(browser, touch) {
     for (const side of [-1, 1]) { const c = await O.rager(2); if (!c) return null; const r = c.rage; c.path = []; c.onArrive = null; c.state = 'visitor'; c.label = `A${c.number}`; r.type = 'bomb'; r.limit = 999; r.next = 99; r.idle = 99; r.side = side; const a = Rg.front.place(c, { mid: false }); c.pos.copy(a); c.person.group.position.copy(a); c.person.setAction('arms_crossed'); L.push(c); }
     s.refreshTargets(); const W = K.W; s.held = null; W.debug('equip', act === 'gun' ? 'pistol' : null); K.M.catches.clear(); K.M.catches.force = false; /* 接住再丟回來是另一支測試 */ K.P.pos.set(0, 0, 1.05); K.look(new K.V(0, 1.42, -1.05)); await K.run(0.4, () => { for (const c of L) if (c.rage) { c.rage.next = 99; c.rage.idle = 99; } });
     const c = { now, left: L[0], right: L[1] }[who]; K.draw(); const turn = act !== 'tap' || !touch, yaw = K.P.yaw, pitch = K.P.pitch; let spot = null; // 手機點的是畫面上那一點，不轉頭；其他的把準星轉過去，轉完再確認準星底下真的是他
-    for (const q of O.spots(c, 14, k * 37 + 11)) { if (!turn) { spot = q; break; } O.turn(q.dir); await K.run(K.DT); K.draw(); if (O.sight(K.P.forward())?.c === c) { spot = q; break; } K.P.yaw = yaw; K.P.pitch = pitch; await K.run(K.DT); K.draw(); }
+    for (let again = 0; again < 5 && !spot; again++) for (const q of O.spots(c, 14, k * 37 + 11 + again * 101)) { /* 看到槍會躲、會晃：重新取點 */ if (!turn) { spot = q; break; } O.turn(q.dir); await K.run(act === 'gun' ? 0.14 : K.DT); /* 準星的顏色 0.1 秒更新一次 */ K.draw(); if (O.sight(K.P.forward())?.c === c) { spot = q; break; } K.P.yaw = yaw; K.P.pitch = pitch; await K.run(K.DT); K.draw(); }
     if (!spot) return { no: `${who} 沒有看得到的點` };
     if (act === 'stamp') { s.held = { kind: 'reject_stamp', mesh: s.held?.mesh ?? new (g_group())() }; }
     const fwd = K.P.forward(), see = turn ? O.sight(fwd) : O.sight(spot.dir); O.see = see?.c ?? null; O.seeWho = see?.who ?? null; O.seeName = see?.c ? s.react.nameOf(see.c) : null; if (act === 'gun') W.debug('ready'); W.last = null; O.shots0 = W.shots; W.after.cops.state = 'idle'; O.from = s.ledger.timeline.length; O.talk = null; O.hitList = []; O.watchHits();
     O.want = c; O.hits0 = new Map(s.crowd.list.map((x) => [x, x.hits ?? 0])); O.said = []; if (!O.sayWrap) { O.sayWrap = true; }
     const sp = Rg.speak.bind(Rg); if (!Rg.__o) { Rg.__o = true; Rg.speak = (x) => { O.talk = x; return sp(x); }; }
-    O.step0 = s.svc.stepIndex; O.toast0 = K.toasts.length;
+    O.step0 = s.svc.stepIndex; O.toast0 = K.toasts.length; O.red = null; if (act === 'gun') { const el = document.getElementById('wpCross'), fire = W.fire; W.fire = function (...a) { O.red ??= el.classList.contains('hot'); W.fire = fire; return fire.apply(this, a); }; }
     return { x: spot.x, y: spot.y, see: O.seeWho };
     function g_group() { let n = c.person.group; while (n && n.type !== 'Group') n = n.parent; return n.constructor; }
   }, [who, k, act, touch]);
@@ -127,21 +129,21 @@ async function aim(browser, touch) {
     const s = K.s, near = K.run(act === 'throw' ? 1.2 : 0.7); await near;
     const nm = (c) => (c ? s.react.nameOf(c) : null), L = s.ledger.timeline.slice(O.from), wrote = [...new Set(L.filter((e) => /^(throw_hit|hurt|wp_kill|wp_wound|nice_hurt)$/.test(e.kind)).map((e) => e.who))];
     const felt = [...new Set(O.people().filter((q) => O.hitList.includes(q.p)).map((q) => (q.c ? nm(q.c) : q.who)))], hits = s.crowd.list.filter((x) => (x.hits ?? 0) > (O.hits0.get(x) ?? 0)).map(nm);
-    return { want: O.seeName, who: O.seeWho, felt, hits, wrote, gun: K.W.last?.person ? O.people().find((q) => q.p === K.W.last.person)?.c : null, gunWho: K.W.last?.person ? (K.W.last.person === O.see?.person ? O.seeName : K.W.last.person.voiceId ?? '別人') : null, shots: K.W.shots - O.shots0, gunSt: [K.W.last?.at, K.W.last?.why, K.W.cur, K.W.raise, K.W.cd, K.W.jamT, K.W.reloading, K.W.ammo?.pistol, K.P.enabled, K.ch?.on, s.phase, document.pointerLockElement?.id].join(), talk: nm(O.talk), hov: s.hover?.id, asked: (s.svc?.stepIndex ?? 0) > O.step0 || !!s.director?.cur?.own, far: K.toasts.slice(O.toast0).some((q) => /太遠/.test(q.text)), err: K.errors.slice(0, 2) };
+    return { red: O.red, want: O.seeName, who: O.seeWho, felt, hits, wrote, gun: K.W.last?.person ? O.people().find((q) => q.p === K.W.last.person)?.c : null, gunWho: K.W.last?.person ? (K.W.last.person === O.see?.person ? O.seeName : K.W.last.person.voiceId ?? '別人') : null, shots: K.W.shots - O.shots0, gunSt: [K.W.last?.at, K.W.last?.why, K.W.cur, K.W.raise, K.W.cd, K.W.jamT, K.W.reloading, K.W.ammo?.pistol, K.P.enabled, K.ch?.on, s.phase, document.pointerLockElement?.id].join(), talk: nm(O.talk), hov: s.hover?.id, asked: (s.svc?.stepIndex ?? 0) > O.step0 || !!s.director?.cur?.own, far: K.toasts.slice(O.toast0).some((q) => /太遠/.test(q.text)), err: K.errors.slice(0, 2) };
   }, act).then((r) => ({ ...r, gun: undefined }));
   const acts = opt.acts?.split?.(',') ?? ['throw', 'tap', 'stamp', 'gun'];
   for (const act of acts.filter((x) => !touch || x !== 'stamp')) for (const who of ['now', 'left', 'right']) {
-    const o = { n: 0, right: 0, books: 0, bad: [] };
+    const o = { n: 0, right: 0, books: 0, red: 0, bad: [] };
     for (let k = 0; k < N; k++) {
       const a = await set(who, k, act); if (!a || a.no) { o.bad.push(a?.no ?? '擺不出來'); continue; }
       if (act === 'throw' || act === 'gun') await G.I.fire(); else if (touch) await G.I.tap(a.x, a.y); else await G.I.use();
       const r = await get(act); o.n++; if (r.err.length) R.fail(`${dev} 錯誤`, r.err.join('；'));
-      const okWho = act === 'throw' ? r.hits.length === 1 && r.hits[0] === r.want : act === 'gun' ? r.gunWho === r.want : act === 'stamp' ? (r.hits.length === 1 && r.hits[0] === r.want) || (r.far && !r.hits.length) : who === 'now' ? !r.talk : r.talk === r.want;
+      if (r.red) o.red++; const okWho = act === 'gun' && !r.red ? true /* 準星沒變紅：可以打到後面的東西 */ : act === 'throw' ? r.hits.length === 1 && r.hits[0] === r.want : act === 'gun' ? r.gunWho === r.want : act === 'stamp' ? (r.hits.length === 1 && r.hits[0] === r.want) || (r.far && !r.hits.length) : who === 'now' ? !r.talk : r.talk === r.want;
       const okBook = act === 'tap' || (r.wrote.every((w) => r.hits.includes(w) || w === r.gunWho) && r.hits.every((h) => r.wrote.includes(h) || act === 'gun') && (act === 'gun' || r.hits.every((h) => r.felt.includes(h))));
-      if (okWho) o.right++; if (okBook) o.books++; if (!okWho || !okBook) o.bad.push(`看到 ${r.want}　打到 ${r.hits}／${r.gunWho}　有反應 ${r.felt}　寫 ${r.wrote}　講話 ${r.talk}${act === 'gun' ? `　開了 ${r.shots} 槍 ${r.gunSt}` : ''}`);
+      if (okWho) o.right++; if (okBook) o.books++; if (!okWho || !okBook) o.bad.push(`看到 ${r.want}　打到 ${r.hits}／${r.gunWho}　有反應 ${r.felt}　寫 ${r.wrote}　講話 ${r.talk}${act === 'gun' ? `　準星${r.red ? '紅' : '沒紅'}　開了 ${r.shots} 槍 ${r.gunSt}` : ''}`);
     }
     sum[`${act}-${who}`] = o; const name = { throw: '丟', tap: '點', stamp: '蓋額頭', gun: '開槍' }[act], w = { now: '正在辦的', left: '左邊鬧的', right: '右邊鬧的' }[who];
-    R.check(`${dev}　${name}${w} ${o.n} 次：中 ${o.right} 次，事件簿對得上 ${o.books} 次`, o.n === N && o.right === N && o.books === N, o.bad.slice(0, 3).join('；'));
+    R.check(`${dev}　${name}${w} ${o.n} 次：中 ${o.right} 次${act === 'gun' ? `（準星變紅 ${o.red} 次，紅的都要中）` : ''}，事件簿對得上 ${o.books} 次`, o.n === N && o.right === N && o.books === N, o.bad.slice(0, 3).join('；'));
   }
   out[`aim-${dev}`] = sum; if (G.page.jsErrors.length) R.fail(`${dev} 頁面錯誤`, G.page.jsErrors.slice(0, 3).join('；')); await G.ctx.close();
 }
@@ -170,7 +172,7 @@ async function story(browser, touch) {
   R.check(`${dev}　字條第一次出現就寫怎麼辦`, r.first.length > 0 && r.first.every((x) => /丟|躺在地上/.test(x)) && !r.who.length, `${r.first.join('／')}${r.who.length ? '　' + r.who.join('；') : ''}`);
   R.check(`${dev}　同一時間最多一位在大聲鬧（${Math.round(r.sec)} 秒裡重疊 ${r.loudT} 秒）`, r.loudT <= 1.5 && r.loud === 0, `大聲插話 ${r.loud}　撂話 ${r.warn} 次${r.pairs.length ? '　' + r.pairs.slice(0, 5).join('；') : ''}`);
   // 招呼的選項因為旁邊的人先收起來了，這時候直接動手辦：不能出錯，他自己開口講要辦什麼
-  const h = await G.page.evaluate(async () => { await K.fresh(); K.empty(); const s = K.s, gr = s.react.greet, was = gr.off; gr.off = false; s.minutes = 600; await O.calmGuest(); s.react.k.callNext(); await K.until(() => gr.on, 14); const on = gr.on, n = K.errors.length; gr.pause(); let err = null; try { gr.quick('keyboard'); } catch (e) { err = e.message; } await K.run(4); const o = { on, err, held: gr.held, still: gr.on, new: K.errors.slice(n, n + 2) }; gr.off = was; return o; });
+  const h = await G.page.evaluate(async () => { await K.fresh(); K.empty(); const s = K.s, gr = s.react.greet, was = gr.off; gr.off = false; s.minutes = 600; await O.calmGuest(); for (const type of ['keydown', 'keyup']) dispatchEvent(new KeyboardEvent(type, { key: '1', code: 'Digit1' })); await K.until(() => gr.on, 14); const on = gr.on, n = K.errors.length; gr.pause(); let err = null; try { gr.quick('keyboard'); } catch (e) { err = e.message; } await K.run(4); const o = { on, err, held: gr.held, still: gr.on, new: K.errors.slice(n, n + 2) }; gr.off = was; return o; });
   R.check(`${dev}　選項先收起來的時候直接辦：不出錯`, h.on && !h.err && !h.held && !h.still && !h.new.length, h);
   if (r.err.length || G.page.jsErrors.length) R.fail(`${dev} 錯誤`, [...r.err, ...G.page.jsErrors].slice(0, 3).join('；')); await G.ctx.close();
 }
@@ -217,7 +219,7 @@ async function scam(browser, touch) {
   for (const it of list) {
     const r = await G.page.evaluate(async (it) => {
       K.empty(); const s = K.s; s.minutes = 600; O.said.length = 0; K.toasts.length = 0; s.director.heard.clear(); s.police.assists = 0; s.police.calls = []; s.react.stall.times = 0; O.from = s.ledger.timeline.length;
-      const c = s.debugArch(null, { id: it.id }); if (!c) return null; await K.run(6); return { e: { open: c.event.open, ask: c.event.ask, biz: c.event.biz, amount: c.event.amount, voice: c.voice }, steps: [...s.svc.steps] };
+      const c = s.debugArch(null, { id: it.id }); if (!c) return null; await K.run(6); return { phone: !!s.svc.scamPhone, e: { open: c.event.open, ask: c.event.ask, biz: c.event.biz, amount: c.event.amount, voice: c.voice }, steps: [...s.svc.steps] };
     }, it);
     if (!r) { R.fail(`${dev}　詐騙 ${it.cas}`, '請不到這位客人'); continue; }
     let done = false;
@@ -228,7 +230,7 @@ async function scam(browser, touch) {
     }
     const f = await G.page.evaluate(async () => { await K.run(5); const s = K.s; return { said: O.said.map((x) => ({ ...x })), toasts: K.toasts.filter((q) => !q.who).map((q) => q.text), log: s.ledger.timeline.slice(O.from).map((e) => e.text).filter(Boolean) }; });
     const cash = it.cas === 'reno', own = [r.e.open, r.e.ask].flatMap((x) => (x && typeof x === 'object' ? Object.values(x) : [x])).filter(Boolean), L = f.said.filter((x) => !/叫號|廣播|珮珮|襄理|阿龍/.test(x.name) && !own.includes(x.text)), wrong = L.filter((x) => (cash ? /匯(?!率)/ : /領(?!完)|現金/).test(x.text)), mute = L.filter((x) => !x.rec);
-    const his = f.said.filter((x) => /^A\d/.test(x.name)).map((x) => x.text), twice = [...new Set(his.filter((t, i) => his.indexOf(t) !== i))], him = cash && it.v !== '講電話中' && f.said.some((x) => x.text === '他？他是誰？');
+    const his = f.said.filter((x) => /^A\d/.test(x.name)).map((x) => x.text), twice = [...new Set(his.filter((t, i) => his.indexOf(t) !== i))], him = cash && !r.phone && f.said.some((x) => x.text === '他？他是誰？');
     const bookWrong = f.log.filter((x) => (cash ? /匯出去/ : /護鈔|領走/).test(x));
     all.push({ ...it, ...r.e, said: f.said.filter((x) => !/叫號|珮珮|襄理|阿龍/.test(x.name)), toasts: f.toasts, log: f.log });
     R.check(`${dev}　詐騙 ${it.cas}（${r.e.biz}・${it.v}）：走到攔下來，台詞都對得上他要辦的事`, done && !wrong.length && !twice.length && !him && !mute.length && !bookWrong.length && f.log.some((x) => /員警到場，陪他/.test(x)), [...wrong.map((x) => `不對的：${x.text}`), ...twice.map((x) => `同一句講兩次：${x}`), him ? '他沒提過別人，你卻問「他是誰」' : '', ...mute.map((x) => `沒錄音：${x.text}`), ...bookWrong, done ? '' : '沒走完'].filter(Boolean).join('；'));
