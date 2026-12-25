@@ -53,7 +53,7 @@ s = await state();
 check('左下搖桿可以走路（往後退）', Math.hypot(s.pos[0] - p0[0], s.pos[2] - p0[2]) > 0.2, `${p0} → ${s.pos}`);
 // 只靠「點發光的東西」辦完客人：讀遊戲標出來的目標位置，直接用手指點下去
 let served0 = s.served, taps = 0, missed = 0;
-const goalLog = [];
+const goalLog = [], hits = []; // hits：每一步點了幾下、點完變怎樣（卡住時才看得出卡在哪）
 for (let i = 0; i < 220; i++) {
   s = await state();
   if (s.phase !== 'shift') break;
@@ -62,6 +62,7 @@ for (let i = 0; i < 220; i++) {
   if (goalLog[goalLog.length - 1] !== g.goal) goalLog.push(g.goal);
   if (g.m?.onScreen) {
     await touch('touchStart', [[g.m.x, g.m.y]]); await wait(70); await touch('touchEnd', []); taps++;
+    const q = await page.evaluate(() => { const s = window.__game.shift; return `手上 ${s.held?.kind ?? s.hand?.weapon ?? '空'}、準星 ${s.hover?.id ?? '空'}、${s.sceneplay ? '對手戲中' : s.react.greet?.on ? '打招呼中' : s.react.rage?.hot ? '有人在鬧' : '平常'}、鏡頭 ${window.__game.player.pitch.toFixed(2)}`; }); const h = hits[hits.length - 1]; if (h?.goal === g.goal) { h.n++; h.last = q; } else hits.push({ goal: g.goal, n: 1, at: `${g.m.x.toFixed(0)},${g.m.y.toFixed(0)}`, last: q });
   } else if (g.m) { missed++; if (await page.evaluate(() => document.getElementById('goal').classList.contains('tap'))) await tap(...(await center('#goal'))); }
   await page.evaluate(() => window.__game.advance(0.6));
   await wait(20);
@@ -69,6 +70,7 @@ for (let i = 0; i < 220; i++) {
 s = await state();
 check('只靠點發光目標辦完 2 位客人', s.served >= served0 + 2, `服務 ${served0} → ${s.served}，點了 ${taps} 下，目標在畫面外 ${missed} 次`);
 console.log('目標提示順序：' + goalLog.join(' → '));
+if (s.served < served0 + 2) for (const h of hits.filter((q) => q.n > 2)) console.log(`  「${h.goal}」點了 ${h.n} 下（第一下在 ${h.at}）還沒過，最後：${h.last}`);
 if (out) await page.screenshot({ path: `${out}/touch-serve.png` });
 // 外場任務：點上方提示條 → 自動走出櫃檯 → 到了自動處理 → 再點提示條走回櫃檯
 await page.evaluate(() => window.__game.shift.debugErrand('grandma_pb'));
@@ -79,7 +81,8 @@ let outMax = 0;
 for (let i = 0; i < 60; i++) { await page.evaluate(() => window.__game.advance(0.4)); const z = await page.evaluate(() => window.__game.player.pos.z); outMax = Math.min(outMax, z); if (await page.evaluate((e) => window.__game.shift.s.errands > e, e0)) break; }
 s = await state();
 const e1 = await page.evaluate(() => window.__game.shift.s.errands);
-check('點提示條自動走出櫃檯處理外場任務', e1 > e0, `外場支援 ${e0} → ${e1}，走到 z=${outMax.toFixed(2)}，位置 ${s.pos}`);
+const why = e1 > e0 ? '' : await page.evaluate(() => { const g = window.__game, q = g.shift, P = g.player; return `；提示「${document.getElementById('goalText').textContent}」、${q.svc ? '窗口有客人' : '窗口沒人'}、${q.sceneplay ? '對手戲中' : q.police.chasing ? '被追' : q.react.rage?.hot ? '有人在鬧' : q.absurd?.plan?.some((x) => x.on) ? '荒唐事件中' : '平常'}、任務 ${q.errand?.def?.id ?? q.errand?.id ?? '沒有'}、帶路 ${P.guideT.toFixed(1)}、能動 ${P.enabled}、目標 ${P.autoTarget ? `${P.autoTarget.pos.x.toFixed(1)},${P.autoTarget.pos.z.toFixed(1)}` : '沒有'}`; });
+check('點提示條自動走出櫃檯處理外場任務', e1 > e0, `外場支援 ${e0} → ${e1}，走到 z=${outMax.toFixed(2)}，位置 ${s.pos}${why}`);
 if (out) await page.screenshot({ path: `${out}/touch-errand.png` });
 await page.evaluate(() => window.__game.advance(0.5));
 await tap(...(await center('#goal')));
@@ -115,9 +118,11 @@ check('抓帳用觸控點硬幣後出現結局', s.view === 'ending' || /今日�
 if (out) await page.screenshot({ path: `${out}/touch-ending.png` });
 // 結局「再上一班」
 const again = await page.$('#overlay button.primary');
-if (again) { const r = await again.boundingBox(); await tap(r.x + r.width / 2, r.y + r.height / 2); await wait(2500); }
+if (again) { await again.scrollIntoViewIfNeeded(); // 日報比手機畫面長，要捲下去才點得到
+  const r = await again.boundingBox(); await tap(r.x + r.width / 2, r.y + r.height / 2); await page.waitForFunction(() => window.__game.shift.minutes < 14 * 60 + 5, null, { timeout: 20000 }).catch(() => {}); }
 s = await state();
 check('點「再上一班」可以重開', ['opening', 'play'].includes(s.view) && s.minutes < 14 * 60 + 5, `${s.view} ${Math.floor(s.minutes / 60)}:${String(Math.floor(s.minutes % 60)).padStart(2, '0')}`);
 console.log('ERRORS', errors.length ? errors.join('\n') : 'none');
 console.log(`SUMMARY ${checks.filter((c) => c.ok).length}/${checks.length} passed`);
+process.exitCode = checks.some((c) => !c.ok) || errors.length ? 1 : 0; // 有沒過的要回報失敗，不然驗收會當成過
 await browser.close();
