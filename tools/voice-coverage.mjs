@@ -92,4 +92,4 @@ for (const f of [...new Set(fail)]) console.log('✗', f);
 console.log(`有錄音：${Object.entries(Object.entries(ok).reduce((m, [k, n]) => { const g = k.replace(/（.*/, ''); m[g] = (m[g] ?? 0) + n; return m; }, {})).map(([k, n]) => `${k} ${n}`).join('、')}；沒有字可以唸（只有動作或停頓）${silent.size} 種：${[...silent].slice(0, 8).join('、')}`);
 if (DEF) console.log(`預設關著：新句子 ${offN['句子']} 個音檔、新對手戲 ${offScene.size} 段（錄好以後自己會打開）`);
 console.log(fail.length ? `FAIL 有 ${new Set(fail).size} 處沒有錄音或查不到` : 'PASS 每一句都有錄音');
-process.exit(fail.length ? 1 : 0);
+process.exitCode = fail.length ? 1 : 0; // 不用 process.exit：接到管線時輸出很長，會被切掉

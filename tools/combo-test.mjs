@@ -78,7 +78,7 @@ const group = (name, title, fn) => {
     const page = await (await browser.newContext({ viewport: { width: 420, height: 260 } })).newPage(), rows = [];
     page.on('pageerror', (e) => { if (!/Pointer Lock/.test(e.message)) errors.push(`${name}: ${e.message} ${(e.stack ?? '').split('\n')[1] ?? ''}`); });
     page.on('console', (m) => { if (m.type() === 'error' && !/favicon|Failed to load|AudioContext/.test(m.text())) errors.push(`${name}: ${m.text()}`); });
-    await fromSrc(page, base); await page.goto(base + '?shot=play&quality=low&absurd=none', { waitUntil: 'networkidle' });
+    await fromSrc(page, base); await page.goto(base + '?shot=play&quality=low&absurd=none&new=1', { waitUntil: 'networkidle' });
     await page.waitForFunction(() => window.__game?.shift?.react?.mayhem?.weapons && window.__game.shift.absurd, null, { timeout: 90000 });
     await page.evaluate(HELPERS);
     try { await fn(page, (n, ok, info) => rows.push([n, !!ok, info])); } catch (e) { rows.push(['跑完', false, e.message.slice(0, 300)]); }

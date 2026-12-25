@@ -166,6 +166,10 @@ node tools/combo-test.mjs               # 武器 × 荒唐事件 × 對打接在
 node tools/talk-report.mjs               # 一班講幾句、被打斷、重複、插嘴、珮珮姐佔幾成（正常和亂玩各 3 局，約 40 秒）
 node tools/check-tts.mjs                 # 沒錄音的台詞：瀏覽器代唸、唸不出來、沒有語音功能，字幕和時間都要正常
 node tools/voice-coverage.mjs            # 每一句會講出來的話都有錄音：掃整個 src（含現場組字、直接上字幕），有缺就列出來。加了台詞一定要跑
+node tools/voice-coverage.mjs --default  # 只查預設設定會講到的（上線的版本）：要 PASS。關著的新句子由 recorded-test 確認換得到錄好的
+node tools/recorded-test.mjs             # 每一句沒錄音的新台詞換成哪一句（--list 全部印出來），換上去的都要是那個人聲錄過的；不用開瀏覽器
+node tools/voice-share.mjs 量測.json     # 一班裡講出口的話有幾成沒錄音（讀 daily-report --json 存的檔）
+node tools/gate-test.mjs                 # 三點半系統放的鐵門先等人走出去；玩家自己亂按照樣會壓到人
 node tools/voice-keep.mjs                # 跟 v6 比，舊句子的錄音一句都不能掉；新寫還沒錄的只數有幾句（--base=版本）
 node tools/chaos-test.mjs --voices       # 亂玩時真的講到的句子有沒有錄音（加 --only 和 --seed 指定劇本、種子）；辨識核對結果在 docs/voices/語音核對.md
 node tools/check-casting.mjs             # 客人講的話跟年紀、性別、身分對不對得上（事件庫全部跑過，不用開瀏覽器）；改開場白或事件庫之後要跑
@@ -249,6 +253,14 @@ node tools/build-motion-stage.mjs        # 動作展示頁包成一個 html（di
 對話框（`src/talk/bubbles.js`）：同一個人只有一個框；正在講的人先挑位子，後面的框不能疊上去，講完或被打斷的直接收掉，兩個人真的同時在講才挪到旁邊。檢查 `node tools/bubble-test.mjs [vite 網址]`，手機直式每一格量有沒有疊到。
 
 檢查：`node tools/scene-logic.mjs` 不開瀏覽器，1 秒走完全部劇本的每一條路；`node tools/scene-test.mjs [網址]` 先跑它，再在真的畫面演 8 段、試各種中斷（`ONLY=show`、`ONLY=break` 可以分開並行）。拍照錄影用 `tools/shoot-scene.mjs`。
+
+## 只用錄好的句子（recorded.js、recorded-lines.js）
+
+- **預設**：每一句講出口以前先看那個人聲錄過沒有。沒錄過的換成意思最接近、錄過、今天還沒講過的一句；都講過了或對照表裡沒有，就不開口、只做動作，不會只跳出字。阿嬤只用阿嬤自己錄的。
+- **網址加 `?new=1`**：新句子和新對手戲全部上場，沒錄的由瀏覽器代唸（iPhone 上等於沒聲音）。
+- **錄好以後**：音檔進 `public/voices/manifest.json`，那一句就自己上場。對手戲錄好後重跑 `node tools/build-scene-plan.mjs`，`scene-plan.json` 的 `new` 會消失，那一段就排得進來。
+- 新增台詞：在 `recorded-lines.js` 寫一條「新句子 → 錄好的句子」，跑 `recorded-test.mjs`。拿新台詞測對話框的測試要加 `?new=1`。
+- 對手戲的節點可以寫 `quiet`：還沒錄音時改演的版本，只能用同一段戲裡已經有的句子（`reuse`）和不講話的動作（`stage`）。例：`know_who_i_am` 的 `stand`，第八桌的先生走過去把鞋底那張鈔票撿起來放回櫃檯。
 
 ## 日常的客人和同事好的時候（daily-people.js、daily.js、peipei-help.js，延後載入）
 
