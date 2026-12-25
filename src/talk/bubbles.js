@@ -16,6 +16,15 @@ const SPEAKER = new THREE.Vector3(0, 2.9, -0.3); // 廣播：3 號窗口上面�
 const BLOCKS = ['sceneSay', 'consoleDeck', 'goal', 'taskNo', 'task', 'toasts', 'stick', 'keys', 'hint'];
 const NS = 'http://www.w3.org/2000/svg';
 const v = new THREE.Vector3(), w = new THREE.Vector3();
+// 一樣東西自己的外框（照它自己的方向）。鍵盤、號碼紙捲、桌上小物是好幾個零件組成的：算整組，算一次記起來
+const boxes = new WeakMap(), m4 = new THREE.Matrix4(), b3 = new THREE.Box3();
+function frameOf(o) {
+  if (o.geometry) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); return o.geometry.boundingBox; }
+  let box = boxes.get(o); if (box) return box;
+  box = new THREE.Box3(); o.updateWorldMatrix(true, true); const inv = o.matrixWorld.clone().invert();
+  o.traverse((q) => { if (!q.geometry) return; if (!q.geometry.boundingBox) q.geometry.computeBoundingBox(); box.union(b3.copy(q.geometry.boundingBox).applyMatrix4(m4.multiplyMatrices(inv, q.matrixWorld))); });
+  if (box.isEmpty()) box.set(new THREE.Vector3(), new THREE.Vector3()); boxes.set(o, box); return box;
+}
 const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
 export class Bubbles {
@@ -69,10 +78,10 @@ export class Bubbles {
     const s = this.s, out = [], at = this.th ??= new THREE.Vector3();
     for (const o of [...s.branch.interact, ...s.dynamic]) {
       if (!o.visible || !o.parent) continue;
-      const g = o.geometry; if (g && !g.boundingBox) g.computeBoundingBox();
+      const { min, max } = frameOf(o);
       let x0 = 1e4, y0 = 1e4, x1 = -1e4, y1 = -1e4, near = 1e4;
-      for (let i = 0; i < (g ? 8 : 1); i++) {
-        if (g) { const { min, max } = g.boundingBox; at.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).applyMatrix4(o.matrixWorld); } else o.getWorldPosition(at);
+      for (let i = 0; i < 8; i++) {
+        at.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).applyMatrix4(o.matrixWorld);
         const q = this.#project(at); if (!q.front) continue;
         near = Math.min(near, q.d); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y);
       }
@@ -159,7 +168,7 @@ export class Bubbles {
       if (!b.dots && b.line.state === 'said' && !d.open(b.line)) continue; // 還沒出聲：等一下聲音
       let at = null, mode = 'hide';
       if (b.call && !!b.pa !== strip(b)) { b.pa = strip(b); b.el.classList.toggle('pa', b.pa); b.name.hidden = !b.pa || !b.who; b.mode = b.spot = null; b.fit = 0; b.el.style.maxWidth = ''; b.w = b.el.offsetWidth; b.h = b.el.offsetHeight;
-        if (b.pa) { b.sizes = [W - 16, W * 0.62, W * 0.39].map((m) => { b.el.style.maxWidth = `${m}px`; return { m, w: b.el.offsetWidth, h: b.el.offsetHeight }; }); b.el.style.maxWidth = `${W - 16}px`; } }
+        if (b.pa) { b.sizes = [W - 16, W * 0.62, W * 0.39].map((m) => { b.el.style.maxWidth = `${m}px`; return { m, w: b.el.offsetWidth, h: b.el.offsetHeight }; }); b.el.classList.add('one'); for (const m of [W - 16, W * 0.62]) { b.el.style.maxWidth = `${m}px`; b.sizes.push({ m, w: b.el.offsetWidth, h: b.el.offsetHeight }); } b.el.classList.remove('one'); b.el.style.maxWidth = `${W - 16}px`; } }
       if (b.pa) { at = this.#strip(b, [...soft, ...shown, ...this.blocks], face, W, H); mode = at ? 'edge' : 'hide'; if (!at && b.live > 0) for (const o of this.list) if (o !== b && o.live <= 0) o.left = 0; } else if (n < this.max) {
         const on = !(s.look && s.isTouch && H > W) && !b.line?.aside && b.p.front && b.p.x > -10 && b.p.x < W + 10 && b.p.y > 0 && b.p.y < H;
         const small = !b.dots && !b.a && b.person && b.p.d > FAR;
@@ -185,6 +194,7 @@ export class Bubbles {
       if (!at) { b.el.style.visibility = 'hidden'; if (shown.length && (b.live <= 0 || b.stop)) b.left = 0; continue; }
       n++;
       if (b.x != null && slip(b.x + (at.x - b.x) * Math.min(1, dt * 16), b.y + (at.y - b.y) * Math.min(1, dt * 16))) b.x = null; // 滑過去的路上會疊到：直接跳到新位子
+      if (b.pa) b.x = null; // 廣播那一條換位子直接跳過去：用滑的，半路會蓋到桌上要點的東西
       const k = b.x == null ? 1 : Math.min(1, dt * 16);
       b.x = b.x == null ? at.x : b.x + (at.x - b.x) * k; b.y = k === 1 ? at.y : b.y + (at.y - b.y) * k;
       b.el.style.transform = `translate3d(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px,0)`;
@@ -232,15 +242,18 @@ export class Bubbles {
     return by > base + 70 ? null : { x: bx, y: by, tx: Math.max(16, Math.min(b.w - 16, x - bx)), ty: b.h, r: 0 };
   }
 
-  // 手機直式的廣播：便利貼正下方一條橫的；放不下就窄一點、多幾行，排到他臉旁邊。真的沒位子才不寫：聽得到，號碼也在叫號燈上
+  // 手機直式的廣播：便利貼正下方一條橫的；放不下就窄一點、多幾行，排到他臉旁邊，再不行就剩一行。真的沒位子才不寫：聽得到，號碼也在叫號燈上
   #strip(b, no, face, W, H) {
-    const note = document.getElementById('goal')?.getBoundingClientRect(); no.push(...this.#things());
-    if (face) { const r = this.#project(face.getHeadPosition(this.face)), k = H / 2 / Math.tan(this.s.camera.fov / 114.6) / Math.max(0.5, r.d); if (r.front) no.push({ x: r.x - 0.13 * k, y: r.y - 0.1 * k, w: 0.26 * k, h: 0.28 * k }); } // 頭髮可以蓋到一點，臉不行
-    const top = note?.height ? note.bottom + 6 : 86, near = top + 44, put = (i, x, y) => { const { m, w, h } = b.sizes[i];
-      if (y + h > H * 0.45 || no.some((r) => hit({ x, y, w, h }, r))) return null;
-      if (i !== b.fit) { b.fit = i; b.el.style.maxWidth = `${m}px`; } b.w = w; b.h = h; b.spot = [i, x, y]; return { x, y, tx: 0, ty: 0, r: 0 }; };
-    const keep = b.spot && b.spot[2] >= top - 2 && put(...b.spot); if (keep) return keep; // 原來的位子還空著就不動
-    for (const [from, to] of [[top, near], [near, H * 0.45]]) for (const i of [0, 1, 2]) for (let y = from; y < to; y += 6) for (const x of [(W - b.sizes[i].w) / 2, W - b.sizes[i].w - PAD, PAD]) { const at = put(i, x, y); if (at) return at; } // 先挑便利貼正下方，再往下
+    const note = document.getElementById('goal')?.getBoundingClientRect(); const things = this.#things(); let chin = null;
+    if (face) { const r = this.#project(face.getHeadPosition(this.face)), k = H / 2 / Math.tan(this.s.camera.fov / 114.6) / Math.max(0.5, r.d); if (r.front) chin = { x: r.x - 0.13 * k, y: r.y - 0.1 * k, w: 0.26 * k, h: 0.28 * k }; } // 頭髮可以蓋到一點，臉不行
+    const top = note?.height ? note.bottom + 6 : 86, near = top + 44, trim = (r, n) => ({ x: r.x + n, y: r.y + n, w: r.w - n * 2, h: r.h - n * 2 });
+    // tight：臉和桌上的東西中間剛好塞得下的時候，外面多留的那幾 px 不算。他一呼吸就差 1 px，字條不能跟著一閃一閃
+    const put = (i, x, y, tight) => { const { m, w, h } = b.sizes[i];
+      if (y + h > H * 0.45 || no.some((r) => hit({ x, y, w, h }, r)) || things.some((r) => hit({ x, y, w, h }, tight ? trim(r, 4) : r)) || (chin && hit({ x, y, w, h }, tight ? trim(chin, 8) : chin))) return null;
+      if (i !== b.fit) { b.fit = i; b.el.style.maxWidth = `${m}px`; b.el.classList.toggle('one', i > 2); } b.w = w; b.h = h; b.spot = [i, x, y]; return { x, y, tx: 0, ty: 0, r: 0 }; };
+    const keep = b.spot && b.spot[2] >= top - 2 && put(...b.spot, true); if (keep) return keep; // 原來的位子還空著就不動
+    for (const tight of [false, true]) for (const [from, to] of [[top, near], [near, H * 0.45]]) for (const i of [0, 1, 2]) for (let y = from; y < to; y += 6) for (const x of [(W - b.sizes[i].w) / 2, W - b.sizes[i].w - PAD, PAD]) { const at = put(i, x, y, tight); if (at) return at; } // 先挑便利貼正下方，再往下
+    for (const i of [3, 4]) for (let y = top; y < H * 0.45; y += 4) for (const x of [(W - b.sizes[i].w) / 2, W - b.sizes[i].w - PAD, PAD]) { const at = put(i, x, y, true); if (at) return at; } // 最小的手機低頭看桌面，兩行塞不下：剩一行，後面用「…」，全文用聽的
     return null;
   }
 

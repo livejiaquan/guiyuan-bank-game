@@ -36,6 +36,8 @@
 /* 手機直式的廣播：一條橫的，名字和字排同一行，不用尾巴 */
 .bb.pa { max-width: calc(100vw - 16px); }
 .bb.pa .bb-in { font-size: 15.5px; padding: 3px 10px 4px; }
+.bb.pa.one .bb-in { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bb.pa.one span { text-wrap: nowrap; }
 .bb.pa b:not([hidden]) { display: inline; margin-right: 7px; }
 .bb.pa > i { display: none; }
 @media (prefers-reduced-motion: reduce) { .bb .bb-in { animation: none; } }

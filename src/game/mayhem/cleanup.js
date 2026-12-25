@@ -123,7 +123,7 @@ export class Aftermath {
 
   later(t, fn) { this.#later(t, fn); } // fear.js 用
   #later(t, fn) { this.timers.push({ t, fn }); }
-  #say(person, name, text, speaker, interrupt = true, o) { if (!person?.group?.parent) return; this.s.voice.say({ name, text, person, speaker, interrupt, fear: true, ...o }); } // fear：嚇到了也講得出來的話（fear.js）
+  #say(person, name, text, speaker, interrupt = true, o) { if (!person?.group?.parent) return null; return this.s.voice.say({ name, text, person, speaker, interrupt, fear: true, ...o }); } // fear：嚇到了也講得出來的話（fear.js）
   #name(c) { return c.abName ?? this.m.react.nameOf?.(c) ?? `A${c.number}`; }
   // 同一種事記到第三筆以後種類加 _more：事件簿照記，日報「今天幹的好事」只把前兩筆排在最上面，才不會整排都是同一件事
   #log(kind, text, extra) { const n = this.logN[kind] = (this.logN[kind] ?? 0) + 1; this.s.ledger.log(n > 2 && REPEATS.has(kind) ? kind + '_more' : kind, text, extra); }
@@ -509,7 +509,10 @@ export class Aftermath {
         () => P.say(0, shot ? lines('copIn')[0] : this.count.visits > 1 ? '派出所。又是 3 號櫃檯。' : '手先放桌上，我看得到的地方。'),
         3.6,
         (next) => { let n = 0; const t = () => (s.voice.busy && n++ < 10 ? this.#later(0.4, t) : next()); t(); }, // 前一句還沒講完：鏡頭先不要轉過去
-        () => { this.m.react.notice?.more.show(g, 2.4); if (!this.job) { g.setAction('idle'); g.setAction('salute'); } this.#say(g, '警衛阿龍', lines('guardCover')[0], 'guard'); },
+        (next) => { // 珮珮姐剛好也在講：排她後面，輪到他開口鏡頭才帶過去（flow：排久一點也要講，不然你看著他、他沒出聲）
+          if (!this.job) { g.setAction('idle'); g.setAction('salute'); } const o = this.#say(g, '警衛阿龍', lines('guardCover')[0], 'guard', true, { flow: true }); let n = 0;
+          const t = () => { if (o?.state === 'wait' && n++ < 40) return this.#later(0.2, t); if (o?.state === 'said') this.m.react.notice?.more.show(g, 2.4); next(); }; t();
+        },
         (next) => P.walk(0, [new THREE.Vector3(-2.6, 0, -4.2), new THREE.Vector3(2.4, 0, -6.4)], next),
         () => { if (this.visible() > 0) found(); },
         () => P.say(0, lines('copWet')[0]),
