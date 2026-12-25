@@ -197,7 +197,7 @@ export class Shift {
     this.police.reset(); this.earlyGates = 0; this.#clearGift();
     this.phase = 'shift';
     this.svc = null;
-    this.#clearHeld(); // 上一班下班時手上拿著的（模型和字都要收掉）
+    this.player.setHeld(null); this.#clearHeld(); // 上一班下班時手上拿著的（玩家的手整頁共用一份，模型和字都要收掉）
     this.thrownFx = []; // 剛丟出去、畫面上還在從手滑進飛行路線的東西
     this.awakened = false;
     this.awakenT = 0;
