@@ -53,6 +53,7 @@ function play(o = {}) {
     raid: () => { const w = who(); L.log('rage_3', `${w} 越過了紅龍，決定親自進櫃檯處理`, { who: w }); L.log('rage_end', `${w} 被警衛阿龍架了出去`, { who: w }); },
     complain: () => L.complaint('等太久', { who: who(), via: '意見表' }),
     boss: () => L.log('boss_talk', '襄理走到背後唸了一句'),
+    gate_auto: () => { min = 930; const w = who(); L.log('gate_flatten', `鐵捲門放下來的時候壓到${w}`, { who: w }); L.complaint('被鐵捲門壓到', { who: w, via: '當場' }); },
     gate: () => L.log('gate_flatten', '鐵捲門放下來的時候壓到A120', { who: 'A120' }),
     goat: () => L.log('absurd_goat', '山羊乙隻（耳標 0923）臨櫃辦理開戶完成'),
     calm: () => { const w = who(); L.log('calm_down', `${w} 本來要衝進櫃檯，被你好好講到坐回去`, { who: w, help: `把要衝進櫃檯的 ${w} 勸回去坐好` }); },
@@ -109,6 +110,7 @@ function audit(name, { f, key, story, forced }) {
   if (!f.cops.you && top.concat(rest).some((t) => t.kind === 'police_visit' && isOops(t))) fail(name, '警察為了別的事來卻是紅字');
   // 再上一班的群組訊息
   const say = recall(key, f), msgs = openingMsgs({ msgs: say }, 1), text = msgs.map((x) => x.text).join(''); if (!say.length || /undefined|NaN|null/.test(text) || !msgs.at(-1).me) fail(name, '開場訊息壞掉', text);
+  if (/零客訴，大家/.test(text) && f.complaints.length) fail(name, '開場訊息說零客訴，其實有', text);
   if (/攔下/.test(text) && !f.scams) fail(name, '開場訊息提了沒發生的事', text);
 }
 
@@ -162,6 +164,8 @@ const CASES = [
   ['有人闖進來、一位勸回去、一位給警察帶走', D({ serve: 9, calm: 1, raid: 1, cop_help: 1 }), 'normal'],
   ['協銷有到、丟了兩次', D({ serve: 12, hit: 2, boss: 1 }, { perf: 3 }), 'normal'],
   ['鐵捲門壓到人', D({ serve: 12, gate: 1 }, { perf: 3 }), 'normal'],
+  ['三點半的鐵門自己壓到兩個人，好人班', D({ serve: 19, widow: 1, grandma: 1, errand: 1, gate_auto: 2 }, { perf: 3 }), 'legend'],
+  ['三點半的鐵門壓到一個人，辦得少', D({ serve: 8, gate_auto: 1 }, { perf: 3 }), 'normal'],
   ['貴婦的狗、請警衛倒水、珮珮姐擋掉', D({ serve: 9, bully: 1, water: 1, cover: 1, errand: 2 }), 'normal'],
 ];
 // 每一種好收場單獨演一次：日報一定列得出來，而且放對格。之後加劇本忘了寫 paper，這裡會擋
@@ -190,7 +194,7 @@ for (let i = 0; i < N; i++) {
   const x = { serve: wild ? r(0, 6) : r(7, 13), scam: wild ? p(0.4) : r(0, 2), cop_scam: p(wild ? 0.1 : 0.4), widow: p(0.15), nurse: p(0.15), grandma: p(0.15), mule: p(0.1), bully: p(0.3), fame: p(0.04), gift: p(0.3), cover: p(0.3), errand: wild ? 0 : r(0, 2), water: p(0.2),
     hit: wild ? r(4, 25) : mid ? r(0, 9) : 0, down: wild ? r(0, 5) : mid ? p(0.4) : 0, cry: wild ? p(0.3) : 0, film: wild ? p(0.35) + p(0.2) : mid ? p(0.2) : 0, viral: wild ? p(0.08) : 0, stamp: mid ? p(0.1) : 0,
     kill: wild ? r(0, 6) : mid ? p(0.12) : 0, shoot: wild ? r(0, 4) : 0, cop_gun: wild ? p(0.4) : 0, cop_you: wild ? r(0, 2) : mid ? p(0.2) : 0, cop_other: p(0.15), cop_late: p(0.1), patrol: p(0.3), raid: wild ? r(0, 3) : p(0.3),
-    complain: wild ? r(0, 4) : mid ? p(0.5) : p(0.2), gate: p(0.08), goat: p(0.15), alarm: p(0.1), bite: r(0, 3), lost: p(0.08), found: p(0.4) };
+    complain: wild ? r(0, 4) : mid ? p(0.5) : p(0.2), gate: p(0.08), goat: p(0.15), alarm: p(0.1), gate_auto: p(0.3) + p(0.2), bite: r(0, 3), lost: p(0.08), found: p(0.4) };
   if (x.lost) x.found = 0; const j = chill ? 0 : wild ? p(0.45) + p(0.15) : mid ? p(0.05) : 0; if (chill) x.room = wild ? p(0.4) : 0; else x.arrest = j;
   x.boss = chill ? 0 : Math.min(4, x.complain + (wild ? 1 : 0));
   const forced = j >= 2 ? 'arrested' : R() < 0.03 ? 'quit' : x.boss >= 4 && R() < 0.7 ? 'fired' : undefined;

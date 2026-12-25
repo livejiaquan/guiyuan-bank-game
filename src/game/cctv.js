@@ -33,7 +33,7 @@ export class Cctv {
     if (kind === 'throw_hit' && /額頭/.test(e.text)) return this.ask({ group: 'stamp', score: 78, caption: `${e.who} 的額頭，已蓋章`, who: e.who, delay: 0.3, pose: 'talk' });
     if (kind === 'scam_stopped') { const cop = /員警/.test(e.text); if (e.who) this.ask({ group: cop ? 'scam' : 'care', score: cop ? 82 : 60, caption: cop ? `員警陪 ${e.who} 講完電話，錢沒有匯出去` : `${e.who}，錢沒有匯出去`, who: e.who, delay: 0.2, pose: 'talk' }); return; }
     if (kind === 'scene' && ['with', 'both', 'kind_to_me', 'caught'].includes(paperOf(e))) return this.ask({ group: 'warm', score: 80, caption: `${e.who}，在 3 號櫃檯`, who: e.who, delay: 0, pose: 'talk' });
-    if (M) this.ask({ group: M[0], score: M[1], caption: M[2](e), who: M[5] ?? e.who, delay: M[3], pose: M[4], gun: kind === 'wp_kill' && /手槍/.test(e.text) ? 'pistol' : /霰彈/.test(e.text) ? 'shotgun' : null, ready: M[0] === 'arrest' && kind !== 'police_catch' ? () => this.s.police.chase?.act?.cues.has('c2') : null });
+    if (M) this.ask({ group: M[0], score: kind === 'gate_flatten' && e.min >= CLOSE ? 44 : M[1], caption: M[2](e), who: M[5] ?? e.who, delay: M[3], pose: M[4], gun: kind === 'wp_kill' && /手槍/.test(e.text) ? 'pistol' : /霰彈/.test(e.text) ? 'shotgun' : null, ready: M[0] === 'arrest' && kind !== 'police_catch' ? () => this.s.police.chase?.act?.cues.has('c2') : null });
   }
 
   // 同一類最多拍兩次（每拍一次要多畫兩遍畫面），第二次比較好才換

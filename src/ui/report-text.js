@@ -100,6 +100,7 @@ const OOPS_KINDS = new RegExp('^(' + [
   'flaw_missed', 'flaw_back', 'bad_ok', 'bad_ok_late', 'scam_walkout', 'nice_hurt', 'dm_pushy', 'cash_diff', 'cash_lost', // 沒看出問題、帳不平
 ].join('|') + ')$');
 export function isOops(t) {
+  if (t.kind === 'gate_flatten' && t.min >= 930) return false; // 三點半系統放的鐵門
   if (OOPS_KINDS.test(t.kind ?? '')) return true;
   // 同一個種類裡有好有壞的，看內容：警察是來抓車手還是來找你；旁人的反應是不是鬧大了
   if (t.kind === 'police_visit') return aboutYou(t);
@@ -171,7 +172,7 @@ export function recall(key, f) {
   if (key === 'quit') return [m(P, '@3號 你上一班不是從後門走了'), m(B, '我先寫「外出洽公」。人回來就好，後門記得關')];
   if (key === 'viral') return [m(G, '上一班那支影片，我媽也看到了'), m(B, '請大家不要按讚'), m(P, '我按了')];
   if (key === 'guardian') return thanks ?? [m(B, '櫃檯上那張感謝狀寫在號碼牌背面，總行說不能報獎'), m(P, '我幫你貼在螢幕旁邊了')];
-  if (key === 'legend') return [m(B, `上一班 3 號辦了 ${f.served} 位，零客訴，大家學起來`), m(P, '學不起來')];
+  if (key === 'legend') return [m(B, `上一班 3 號辦了 ${f.served} 位，${f.complaints.length ? '客訴都是告鐵捲門的' : '零客訴'}，大家學起來`), m(P, '學不起來')];
   if (f.cashLost) return [m(P, `上一班差的那 ${f.cashDiff} 元找到了嗎`), m(B, '沒有'), m(G, '宵夜的錢也還沒有人給我')];
   if (f.ended) return [m(G, `上一班大廳那 ${f.ended} 位，結案單我這邊有收到`), m(B, '「服務滿意度」那格不要空著')];
   if (key === 'fund') return [m(B, '@3號 上一班談的那檔基金，對帳單寄出了'), ...(f.scams ? [m(P, `他攔下 ${f.scams} 筆詐騙，你叫他買基金`)] : [m(P, '你自己怎麼不買')])];
