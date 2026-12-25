@@ -1,12 +1,15 @@
 // 頭頂對話框。一句話只出現在一個地方：
 //   說話的人在畫面裡 → 框在他頭上，跟著他走
 //   在畫面外或背後 → 框貼在畫面邊緣，箭頭指過去，寫名字（廣播的位置算在叫號燈那裡）
+//   手機直式的廣播 → 便利貼正下方一條橫的，最後才找位子：讓開泡泡、臉和所有點得到的東西，唸完就收
 //   窗口那位客人在畫面外、沒有人的聲音（你、手機那頭）、或怎麼排都會擋到按鍵 → 走下方字幕
 // 同時最多 3 個（手機 2 個）：正在講的 > 窗口客人 > 罵你的 > 近的 > 遠的。還在排隊等開口的人頭上是小小的「…」。
 import * as THREE from 'three';
 import { PREF } from './director.js';
 import { typed } from './timing.js';
 
+const REACH = 2.6; // 幾公尺內的東西點得到（shift.js 的 REACH 再寬一點）
+const strip = (b) => b.call && innerWidth < 741;
 const FAR = 9; // 超過幾公尺的路人只剩「…」
 const PAD = 8, TAIL = 11, HOLD = 0.3;
 const SPEAKER = new THREE.Vector3(0, 2.9, -0.3); // 廣播：3 號窗口上面的叫號燈
@@ -61,6 +64,23 @@ export class Bubbles {
     this.list.push(b);
   }
 
+  // 點得到的東西在畫面哪裡（照真的外框，不是大概一圈）：廣播那一條不准蓋
+  #things() {
+    const s = this.s, out = [], at = this.th ??= new THREE.Vector3();
+    for (const o of [...s.branch.interact, ...s.dynamic]) {
+      if (!o.visible || !o.parent) continue;
+      const g = o.geometry; if (g && !g.boundingBox) g.computeBoundingBox();
+      let x0 = 1e4, y0 = 1e4, x1 = -1e4, y1 = -1e4, near = 1e4;
+      for (let i = 0; i < (g ? 8 : 1); i++) {
+        if (g) { const { min, max } = g.boundingBox; at.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).applyMatrix4(o.matrixWorld); } else o.getWorldPosition(at);
+        const q = this.#project(at); if (!q.front) continue;
+        near = Math.min(near, q.d); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y);
+      }
+      if (near < REACH) out.push({ x: x0 - 4, y: y0 - 4, w: x1 - x0 + 8, h: y1 - y0 + 8 });
+    }
+    return out;
+  }
+
   #measure(b) {
     b.w = b.el.offsetWidth; b.h = b.el.offsetHeight;
     if (b.mood !== 'furious' || b.dots) return;
@@ -103,7 +123,7 @@ export class Bubbles {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const b = this.list[i];
       b.age = (b.age ?? 0) + step;
-      if (c && b.line === c) { b.live = c.left; b.left = Math.max(c.left + 0.9, 1.8 - b.age); } else { b.left -= step; b.live -= step; }
+      if (c && b.line === c) { b.live = c.left; b.left = Math.max(c.left + (strip(b) ? 0.2 : 0.9), 1.8 - b.age); } else { b.left -= step; b.live -= step; }
       if (b.vol && b.line.state === 'said') { const n = b.line === c ? typed(c) : b.text.length; if (n !== b.n && !b.stop) { b.n = n; b.now.textContent = b.text.slice(0, n); b.rest.textContent = b.text.slice(n); if (b.sub && s.hud.subLine === b.line) document.getElementById('subText').textContent = this.#sub(b); } }
       if (b.left <= 0 || (b.person?.group && !b.person.group.parent) || (b.dots && b.line.state !== 'wait')) { b.el.remove(); this.list.splice(i, 1); }
     }
@@ -114,21 +134,24 @@ export class Bubbles {
     const taken = [...this.blocks], W = innerWidth, H = innerHeight;
     if (!s.isTouch) taken.push({ x: W / 2 - 34, y: H / 2 - 34, w: 68, h: 68 }); // 準星
     if (s.ring?.visible) { const r = this.#project(s.ring.position); if (r.front) taken.push({ x: r.x - 42, y: r.y - 42, w: 84, h: 84 }); } // 要點的東西
+    const soft = taken.slice(this.blocks.length); // 廣播那一條自己算臉，不用留這麼大一圈
     const face = s.sceneplay?.face ?? (s.svc?.arrived ? s.svc.customer.person : null), zoom = 0.7 / Math.tan(s.camera.fov / 114.6); // 窗口客人的臉也不蓋
     if (face) { const r = this.#project(face.getHeadPosition(this.face ??= new THREE.Vector3())), k = Math.min(90 * Math.max(1, zoom), 0.2 * H * Math.max(1, zoom) / Math.max(0.5, r.d)); if (r.front) taken.push({ x: r.x - k, y: r.y - k, w: k * 2, h: k * 2.3 }); }
-    if (s.sceneplay?.keep && !s.sceneplay.low) { const r = this.#project(this.keep = (this.keep ?? new THREE.Vector3()).copy(s.sceneplay.keep)); if (r.front) taken.push({ x: r.x - 60, y: r.y - 45, w: 120, h: 100 }); }
+    if (s.sceneplay?.keep && !s.sceneplay.low) { const r = this.#project(this.keep = (this.keep ?? new THREE.Vector3()).copy(s.sceneplay.keep)); if (r.front) { const k = { x: r.x - 60, y: r.y - 45, w: 120, h: 100 }; taken.push(k); soft.push(k); } }
     for (const b of this.list) {
       const p = b.person ? b.person.getHeadPosition(b.at ??= new THREE.Vector3()) : SPEAKER;
       if (b.person && b.person === s.sceneplay?.low) p.copy(b.person.group.position).setY(0.86); // 彎著腰看不到臉：貼在他背上方，不擋手上捧的
       b.p = this.#project(b.person ? p.setY(p.y + 0.2) : p);
-      b.rank = (b.dots ? 50 : 0) - (b.live > 0 && !b.stop ? 20 : 0) - (b.cust ? 10 : 0) - (b.angry ? 5 : 0) + b.p.d;
+      b.rank = (strip(b) ? 99 : 0) + (b.dots ? 50 : 0) - (b.live > 0 && !b.stop ? 20 : 0) - (b.cust ? 10 : 0) - (b.angry ? 5 : 0) + b.p.d;
     }
     this.list.sort((a, b) => a.rank - b.rank);
     let n = 0; const shown = []; // 這一格已經放好的框，後面的一律不准疊上去
     for (const b of this.list) {
       if (!b.dots && b.line.state === 'said' && !d.open(b.line)) continue; // 還沒出聲：等一下聲音
       let at = null, mode = 'hide';
-      if (n < this.max) {
+      if (b.call && !!b.pa !== strip(b)) { b.pa = strip(b); b.el.classList.toggle('pa', b.pa); b.name.hidden = !b.pa || !b.who; b.mode = b.spot = null; b.fit = 0; b.el.style.maxWidth = ''; b.w = b.el.offsetWidth; b.h = b.el.offsetHeight;
+        if (b.pa) { b.sizes = [W - 16, W * 0.62, W * 0.39].map((m) => { b.el.style.maxWidth = `${m}px`; return { m, w: b.el.offsetWidth, h: b.el.offsetHeight }; }); b.el.style.maxWidth = `${W - 16}px`; } }
+      if (b.pa) { at = this.#strip(b, [...soft, ...shown, ...this.blocks], face, W, H); mode = at ? 'edge' : 'hide'; if (!at && b.live > 0) for (const o of this.list) if (o !== b && o.live <= 0) o.left = 0; } else if (n < this.max) {
         const on = !b.line?.aside && b.p.front && b.p.x > -10 && b.p.x < W + 10 && b.p.y > 0 && b.p.y < H;
         const small = !b.dots && !b.a && b.person && b.p.d > FAR;
         if (small !== !!b.small) { b.small = small; b.el.classList.toggle('tiny', small); b.name.nextSibling.textContent = small ? '…' : b.text; if (small) b.svg?.remove(); b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; if (!small) this.#measure(b); }
@@ -157,7 +180,7 @@ export class Bubbles {
       b.x = b.x == null ? at.x : b.x + (at.x - b.x) * k; b.y = k === 1 ? at.y : b.y + (at.y - b.y) * k;
       b.el.style.transform = `translate3d(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px,0)`;
       b.el.style.visibility = '';
-      shown.push(box(b.x, b.y)); taken.push(box(at.x, at.y), { x: b.x - 5, y: b.y - 5, w: b.w + 10, h: b.h + TAIL + 8 });
+      shown.push(box(b.x, b.y)); taken.push(box(at.x, at.y), { x: b.x - 5, y: b.y - 5, w: b.w + 10, h: b.h + TAIL + 8 }); soft.push(taken.at(-1));
       b.tail.style.transform = `translate(${at.tx.toFixed(1)}px,${at.ty.toFixed(1)}px) rotate(${at.r.toFixed(2)}rad)`;
     }
   }
@@ -198,6 +221,18 @@ export class Bubbles {
     let by = Math.max(PAD, base);
     for (const r of [...this.blocks].sort((p, q) => p.y - q.y)) if (r.y < y && hit({ x: bx, y: by, w: b.w, h: b.h }, r)) by = r.y + r.h;
     return by > base + 70 ? null : { x: bx, y: by, tx: Math.max(16, Math.min(b.w - 16, x - bx)), ty: b.h, r: 0 };
+  }
+
+  // 手機直式的廣播：便利貼正下方一條橫的；放不下就窄一點、多幾行，排到他臉旁邊。真的沒位子才不寫：聽得到，號碼也在叫號燈上
+  #strip(b, no, face, W, H) {
+    const note = document.getElementById('goal')?.getBoundingClientRect(); no.push(...this.#things());
+    if (face) { const r = this.#project(face.getHeadPosition(this.face)), k = H / 2 / Math.tan(this.s.camera.fov / 114.6) / Math.max(0.5, r.d); if (r.front) no.push({ x: r.x - 0.13 * k, y: r.y - 0.1 * k, w: 0.26 * k, h: 0.28 * k }); } // 頭髮可以蓋到一點，臉不行
+    const top = note?.height ? note.bottom + 6 : 86, near = top + 44, put = (i, x, y) => { const { m, w, h } = b.sizes[i];
+      if (y + h > H * 0.45 || no.some((r) => hit({ x, y, w, h }, r))) return null;
+      if (i !== b.fit) { b.fit = i; b.el.style.maxWidth = `${m}px`; } b.w = w; b.h = h; b.spot = [i, x, y]; return { x, y, tx: 0, ty: 0, r: 0 }; };
+    const keep = b.spot && b.spot[2] >= top - 2 && put(...b.spot); if (keep) return keep; // 原來的位子還空著就不動
+    for (const [from, to] of [[top, near], [near, H * 0.45]]) for (const i of [0, 1, 2]) for (let y = from; y < to; y += 6) for (const x of [(W - b.sizes[i].w) / 2, W - b.sizes[i].w - PAD, PAD]) { const at = put(i, x, y); if (at) return at; } // 先挑便利貼正下方，再往下
+    return null;
   }
 
   // 畫面外：貼左右或上緣，箭頭朝外指向他
