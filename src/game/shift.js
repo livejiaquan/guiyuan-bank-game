@@ -1032,7 +1032,7 @@ export class Shift {
   // 手抬起來：算蓋好
   #stamped(held, svc) {
     if (this.svc !== svc) return; // 手還沒抬起來客人就走了
-    const st = this.step;
+    const st = this.step; if (svc) svc.again = false; // 上一張蓋到一半章被丟出去：記號不要留到最後一張
     if (held === 'reject_stamp') return this.#handleRejectForm();
     if (svc?.verdict?.id === 'scam') return this.#paidScam(svc); // 正在被騙的那筆，你蓋了核准
     if (st === 'stamp' && svc.sheets > 1) { svc.sheets--; svc.again = true; this.#pop(`還有 ${svc.sheets} 張`, 'good'); return; } // 一次帶好幾張的：一張一張蓋

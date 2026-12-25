@@ -52,7 +52,7 @@ async function decide(page, k) {
 async function desk(page) {
   const r = await page.evaluate(async () => {
     const out = {}; let s = await T.fresh(), c = s.debugArch(null, { id: 'N14' }); await T.go(2); s.svc.stepIndex = s.svc.steps.indexOf('stamp');
-    let n = 0; while (s.step === 'stamp' && n < 12) { T.stamp(s, 'stamp'); n++; await T.go(0.6); } out.sheets = { n, step: s.step };
+    let n = 0, kept = 0; while (s.step === 'stamp' && n < 12) { T.stamp(s, 'stamp'); n++; if (n === 3) { await T.go(0.2); window.__game.player.onAction('throw'); } await T.go(0.8); if (s.step === 'stamp' && s.held?.kind === 'stamp') kept++; } out.sheets = { n, kept, held: s.held?.kind ?? null, step: s.step };
     s = await T.fresh(); c = s.debugArch(null, { id: 'N01' }); await T.go(2); const v = s.svc; T.flaw(s, 'form', 'name'); v.stepIndex = v.steps.indexOf('stamp'); const n0 = s.s.served;
     s.hover = { id: 'form' }; window.__game.player.onAction('use'); const look = !!s.look; await T.go(2.2); out.typo = { look, seen: v.flawState, wrong: v.paper.wrong }; T.stamp(s, 'reject_stamp'); await T.go(7); Object.assign(out.typo, { served: s.s.served - n0, led: T.led(s, /^(reject|flaw)/) });
     s = await T.fresh(); s.debugArch(null, { id: 'N01' }); await T.go(2); out.same = { hud: document.getElementById('taskTitle').textContent, paper: s.svc.paper.num, bal: s.svc.acct.balance, perf: s.s.perf };
@@ -61,6 +61,7 @@ async function desk(page) {
   }).catch((e) => ({ err: String(e.message).slice(0, 500) }));
   if (r.err) return check('桌上的事跑完', false, r.err);
   check('一次帶七張：蓋七下才往下一步', r.sheets.n === 7 && r.sheets.step !== 'stamp', r.sheets);
+  check('一次帶七張：中間章留在手上；蓋到一半把章丟出去，最後一張蓋完還是會自己放回去', r.sheets.kept === 5 && !r.sheets.held, r.sheets);
   check('寫錯一個字：點單子看得出來，退件算對、算辦完一位', r.typo.look && r.typo.served === 1 && r.typo.led.some((x) => /戶名寫成/.test(x)), r.typo);
   check('提示、單子、戶頭是同一份資料；協銷不會辦一辦自己跳', /28,400/.test(r.same.hud) && /28,400/.test(r.same.paper) && r.same.perf === r.same.perfAfter, r.same);
   check('珮珮姐在位子上是坐著的；要站起來的動作就站在凳子前面', r.pp.a === 'sit_phone' && r.pp.h > 0.5 && Math.abs(r.pp.z - 1.25) < 0.06 && r.pp2.a === 'clap' && !r.pp2.h && r.pp2.z < 0.95, r);
