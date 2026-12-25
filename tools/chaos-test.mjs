@@ -94,7 +94,7 @@ const INSIDE = () => {
         if (this.held('fov', calm && !ch?.act?.again && cam.userData.fovOverride !== undefined) > 3) this.fail(2, 'cam:fov', `鏡頭視野沒還回來（停在 ${cam.fov.toFixed(0)}）`);
         if (this.held('far', calm && Math.hypot(cam.position.x - P.pos.x, cam.position.z - P.pos.z) > 0.8) > 3) this.fail(2, 'cam:far', `鏡頭離玩家 ${Math.hypot(cam.position.x - P.pos.x, cam.position.z - P.pos.z).toFixed(1)} 公尺`);
         if (this.held('mix', calm && (g.audio.sceneMix ?? [1, 1]).some((x) => x !== 1)) > 3) this.fail(2, 'vol:scene', `對手戲演完，環境音和音效沒還回來（${g.audio.sceneMix}）`);
-        if (this.held('cls', calm && (document.body.classList.contains('in-scene') || (!!document.getElementById('sceneSay') && !s.react.greet?.ui && !s.react.rage?.talk?.ui && !s.react.stall?.ui))) > 3) this.fail(2, 'cam:ui', '對手戲演完，選項或上下黑邊還留在畫面上');
+        if (this.held('cls', calm && (document.body.classList.contains('in-scene') || (!!document.getElementById('sceneSay') && !s.react.greet?.ui && !s.react.rage?.talk?.ui && !s.react.stall?.ui && !s.react.halt?.ui /* 要放行可疑的錢，再問你一次：沒選就一直等（halt.js） */))) > 3) this.fail(2, 'cam:ui', `對手戲演完，選項或上下黑邊還留在畫面上（${document.body.classList.contains('in-scene') ? '黑邊' : ''}${document.getElementById('sceneSay')?.textContent.trim().slice(0, 40) ?? ''}）`);
         if (this.held('talkdown', !!s.react.rage?.talk?.ui) > 13) this.fail(2, 'talk:down', '奧客要衝進來時勸他的選項，7 秒沒選就該收掉，13 秒了還在'); // talkdown.js：等 7 秒，選了之後最多再講 4.5 秒
         if (this.held('hold', calm && !!s.director.hold) > 3) this.fail(2, 'talk:hold', '對手戲演完，說話權沒還回來，其他人都不能開口');
         if (this.held('slow', s.timeScale < 1) > 8) this.fail(2, 'cam:slow', '慢動作超過 8 秒');
@@ -104,8 +104,8 @@ const INSIDE = () => {
       if (st === 'play' && s.phase !== 'ended') {
         const ch = pol.chase, R = s.react.rage; let inn = 0;
         for (const q of R?.list ?? [] /* 剛開班還在載 */) {
-          // 對手戲在演、員警在問你話的時候，奧客照設計停在旁邊瞪（rage.js #one），這段不算；戲演太久、員警追太久各有自己的檢查（scene:long、cop:hunt）
-          if (!((q.lvl >= 3 || q.mode === 'out') && !/exit|watch/.test(q.mode))) q.chaos0 = undefined; else if (q.chaos0 === undefined) q.chaos0 = this.t; else if (s.sceneplay?.on || pol.holding) q.chaos0 += this.t - (this.rageT ?? this.t);
+          // 對手戲在演、員警在問你話的時候，奧客照設計停在旁邊瞪（rage.js #one），這段不算；有別人在大聲鬧、還沒輪到他的時間也不算（rage.js #outside、#queue），但是排隊本身另外限 120 秒（遊戲自己是 90 秒，QUEUE）；戲演太久、員警追太久各有自己的檢查（scene:long、cop:hunt）
+          if (!((q.lvl >= 3 || q.mode === 'out') && !/exit|watch/.test(q.mode))) q.chaos0 = undefined; else if (q.chaos0 === undefined) q.chaos0 = this.t; else { const d = this.t - (this.rageT ?? this.t), talk = s.sceneplay?.on || pol.holding, queue = !talk && R.star && R.star !== q; if (talk || queue) q.chaos0 += d; if (queue && (q.queue0 = (q.queue0 ?? 0) + d) > 120) this.fail(3, 'rage:wait', `${this.who(q.c)} 站在旁邊等別人鬧完，等了 120 秒還沒輪到（${q.type}、第 ${q.lvl} 級、${q.mode}，在 ${xz(q.c.pos)}；正在鬧的是 ${this.who(R.star.c)} ${R.star.mode}）`); }
           if (q.mode === 'war' && q.c.pos.z > 0.68) inn++;
           if (this.t - (q.chaos0 ?? this.t) > 90) this.fail(3, 'rage:long', `${this.who(q.c)} 發作 90 秒還沒有結果（${q.type}、第 ${q.lvl} 級、${q.mode}，在 ${xz(q.c.pos)}；在外面 ${(q.outT ?? 0).toFixed(0)} 秒、上限 ${(45 + q.limit).toFixed(0)} 秒、還有 ${q.c.path?.length ?? 0} 段路、下一個動作 ${(q.next ?? 0).toFixed(1)} 秒後、演過 ${q.did} 次；${[s.sceneplay && '對手戲 ' + s.sceneplay.def.id, pol.holding && '員警在問話', R.law && '員警在場'].filter(Boolean).join('、') || '現場沒別的事'}）`);
         }
@@ -126,6 +126,7 @@ const INSIDE = () => {
       if (w && this.held('ghost', w.arrived && !s.crowd.list.includes(w.customer)) > 3) this.fail(3, 'call:ghost', `窗口的業務還開著，但客人 ${this.who(w.customer)} 已經不在場`);
       if (w?.customer.dead && this.held('deadsvc', true) > 3) this.fail(3, 'call:dead', '窗口的客人已經倒下，業務還沒結掉'); else if (!w?.customer.dead) delete this.since.deadsvc;
       // 4 員警：到場 100 秒內要有結果（走人或帶走）；說會到就要到
+      { const j = pol.job; if (j && j !== this.copJob) { if (this.copGone) delete this.since.cop; this.copJob = j; } this.copGone = !j || !!j.leaving; } // 一趟一趟算：上一趟的人已經在往外走，又有新的一趟進來，重新計時（以前把連著來的兩趟加在一起）
       if (this.held('cop', pol.officers.length > 0 && pol.present && s.phase !== 'ended') > (pol.chasing ? 190 : pol.job?.type === 'patrol' ? 130 : 100)) this.fail(3, 'cop:stay', `員警在場超過 ${pol.chasing ? 190 : pol.job?.type === 'patrol' ? 130 : 100} 秒沒有結果（${pol.job?.type ?? '沒有工作'}，在 ${pol.officers.map((o) => xz(o.group.position)).join(' / ')}）`);
       if (this.held('copwalk', pol.officers.length > 0 && !pol.present && s.phase !== 'ended') > 40) this.fail(3, 'cop:door', `員警進場 40 秒還沒進到門裡（${xz(pol.officers[0].group.position)}）`);
       if (this.held('copjob', !!pol.job && !pol.officers.length && s.phase !== 'ended') > 40) this.fail(3, 'cop:nobody', `派出所的事（${pol.job?.type}）掛著 40 秒，但一個員警都沒有`);
@@ -160,6 +161,7 @@ const INSIDE = () => {
     blocked(q) { const b = q && g.branch.colliders.find((k) => q.x > k.minX - 0.3 && q.x < k.maxX + 0.3 && q.z > k.minZ - 0.3 && q.z < k.maxZ + 0.3); return b ? `，那一點壓在${g.branch.stanchions?.colliders?.includes(b) ? '紅龍' : '家具'}上（x ${b.minX.toFixed(1)}～${b.maxX.toFixed(1)}、z ${b.minZ.toFixed(1)}～${b.maxZ.toFixed(1)}）` : ''; },
     people() {
       const s = this.s, B = s.react.mayhem.bodies, seen = new Set(), all = [];
+      const talk = s.sceneplay?.on || s.police.holding ? this.t - (this.peopleT ?? this.t) : 0; this.peopleT = this.t; // 對手戲在演、員警在問你話：發作的人照設計站在旁邊等，跟 rage:long 一樣不算（排隊等別人鬧完的照算）
       for (const c of s.crowd.list) all.push([c, c.person, this.who(c), c.state, c.path?.length > 0, this.LIMIT[c.state]]);
       if (!s.bossAway) all.push([s.boss, s.boss, '林襄理', `襄理:${s.bossState}`, false, s.bossState === 'office' ? 0 : 150]);
       all.push([s.guard, s.guard, '警衛阿龍', `警衛:${this.D.job ? `收屍/${this.D.job.state}` : s.react.guardBusy ? '忙' : '站崗'}`, false, this.D.job ? 60 : s.react.guardBusy ? 150 : 0]);
@@ -170,6 +172,7 @@ const INSIDE = () => {
         if (![q.x, q.y, q.z].every(Number.isFinite)) { this.fail(3, `npc:nan`, `${name} 的位置變成 NaN（${state}）`); continue; }
         if (!o || o.state !== state) { this.trackers.set(key, { state, t: this.t, x: q.x, z: q.z, moved: this.t }); continue; }
         if (Math.hypot(q.x - o.x, q.z - o.z) > 0.25 || busy || !walking) { o.x = q.x; o.z = q.z; o.moved = this.t; }
+        if (talk && key.rage && state === 'visitor') o.t += talk;
         const kind = state.replace(/^.*:/, ''), live = s.phase === 'shift' || s.phase === 'closing';
         if (live && walking && this.t - o.moved > 15) this.fail(2, `npc:walk:${kind}`, `${name} 走路走不動 15 秒：狀態 ${state}，在 ${xz(q)}，下一點 ${key.path?.[0] ? xz(key.path[0]) : '無'}${this.blocked(key.path?.[0])}`);
         if (live && limit && this.t - o.t > limit && !(walking && this.t - o.moved > 15)) /* 走不動的上面已經報了 */ this.fail(state === 'called' ? 3 : 2, `npc:state:${state}`, `${name} 停在同一個狀態超過 ${limit} 秒：${state}，在 ${xz(q)}${key.path ? `，還有 ${key.path.length} 段路` : ''}`);
@@ -332,7 +335,9 @@ const INSIDE = () => {
   def('cop-shoot', '直接對員警開槍', async () => { await calm(); await C.massacre(1); if (C.ok('員警到場', await C.police())) { for (let i = 0; i < 6 && C.playing(); i++) { const o = pick(C.s.police.officers); if (!o) break; const n = C.D.count.shots; await C.shoot(o, pick(['pistol', 'shotgun', 'knife', 'whip'])); C.ok('對員警動手', C.D.count.shots > n || true); await C.run(rnd(0.2, 3)); } } C.desk(); await C.finish(); });
   def('cop-patrol', '例行巡簽的員警來簽名時對他動手', async () => { await calm(); C.s.police.patrols = [C.s.minutes]; const ok = C.s.pace ? (C.s.pace.off = true) : 0; void ok; C.ok('員警來巡簽', await C.until(() => C.s.police.present, 60)); C.s.pace.off = false; await C.run(rnd(1, 12)); const o = C.s.police.officers[0]; if (o) { await C.shoot(o); C.ok('對巡簽員警開槍'); await C.run(1); await C.massacre(2); } C.desk(); await C.finish(); });
   def('cop-throw', '一直拿東西丟員警', async () => { await calm(); await C.massacre(1); C.D.callGuard(true); C.equip(null); C.desk(); if (C.ok('員警到場', await C.police(90))) for (let i = 0; i < 25 && C.playing(); i++) { const o = pick(C.s.police.officers); if (!o) break; C.look(C.head(o)); await C.run(0.1); C.P.onAction('throw'); C.ok('丟員警'); await C.run(rnd(0.3, 1.5)); } await C.finish(); });
-  def('cop-assist-kill', '打電話請警察來陪櫃檯這位，人來之前把他殺掉', async () => { await calm(); const c = await C.customer(); if (c) { c.rowdy = true /* 當他在櫃檯咆哮，電話才打得出去 */, C.ok('打電話叫警察', !!C.s.police.phone(C.s.svc)); await C.run(rnd(1, 14)); C.ok('殺掉當事人', await C.kill(c)); } C.desk(); await C.finish(); });
+  // 叫到一位打得到的：要保護的客人（長輩、抱小孩、被騙的…）本來就不能當他在咆哮、也打不到，換下一位
+  const hittable = async (sec) => { for (let i = 0; i < 5 && C.playing(); i++) { const c = await C.customer(sec); if (!c || !(C.s.react.isFragileCust(c) || C.D.protects({ kind: 'customer', customer: c, person: c.person }))) return c; C.s.react.k.endService({}); await C.run(1); } return null; };
+  def('cop-assist-kill', '打電話請警察來陪櫃檯這位，人來之前把他殺掉', async () => { await calm(); const c = await hittable(); if (c) { c.rowdy = true /* 當他在櫃檯咆哮，電話才打得出去 */, C.ok('打電話叫警察', !!C.s.police.phone(C.s.svc)); await C.run(rnd(1, 14)); C.ok('殺掉當事人', await C.kill(c)); } C.desk(); await C.finish(); });
 
   const sceneRun = (ids, act, what) => async () => { await calm(); C.desk(); const id = pick(ids), P = await C.scene(id); if (!C.ok(`開演 ${id}`, !!P)) return C.finish(); if (!C.ok('演到選項', await middle(P))) return C.finish(); await act(P); C.ok(what); await C.run(8); C.desk(); await C.finish(); };
   def('scene-kill-npc', '對手戲演到一半殺掉對手', sceneRun(SOLO, async (P) => { C.ok('對手倒下', await C.kill(P.c, 'pistol')); }, '殺對手'));
@@ -387,7 +392,7 @@ const INSIDE = () => {
 
   const late = (act) => async () => { await calm(); C.jump(15 * 60 + 25); await C.workFor(8); await act(async () => { C.jump(15 * 60 + 29.85); await C.run(0.2); }); C.desk(); await C.finish(); };
   def('last-kill', '打烊前最後一秒殺光', late(async (go) => { await go(); C.ok('最後一秒殺人', await C.massacre(5) > 0); }));
-  def('last-window', '打烊前最後一秒殺窗口這位', late(async (go) => { const c = await C.customer(20); await go(); C.ok('殺窗口這位', !!c && await C.kill(c)); }));
+  def('last-window', '打烊前最後一秒殺窗口這位', late(async (go) => { const c = await hittable(20); await go(); C.ok('殺窗口這位', !!c && await C.kill(c)); }));
   def('last-scene', '打烊前最後一秒開演對手戲，演到一半亂來', late(async (go) => { const P = await C.scene(pick(SOLO)); C.ok('開演', !!P); await go(); await C.run(rnd(1, 10)); if (P && rng() < 0.6) C.ok('殺對手', await C.kill(P.c)); }));
   def('last-cop', '打烊前最後一秒員警剛進門', late(async (go) => { await C.massacre(1); C.D.debug('eta', 0); C.ok('員警出發', await C.until(() => C.s.police.officers.length > 0, 20)); await C.run(rnd(0, 6)); await go(); const o = C.s.police.officers[0]; if (o && rng() < 0.6) { await C.shoot(o); C.ok('對員警開槍'); } }));
   def('last-assist', '打烊前最後一秒打電話請警察來', late(async (go) => { const c = await C.customer(20); if (c) c.rowdy = true; await go(); C.ok('打電話', !!c && !!C.s.police.phone(C.s.svc)); }));
@@ -475,6 +480,7 @@ const INSIDE = () => {
     '打烊後收不掉': { should: /^time:closing/, f: () => { C.jump(CLOSE); return () => { C.s.closingT = 9; }; }, sec: 170 },
     '叫號的人走不動': { should: /^call:walk/, f: () => () => { const w = C.s.svc; if (w && !w.arrived) { w.customer.speed = 0; w.walkT = 0; } }, sec: 60, work: true },
     '玩家走路被擋死': { should: /^player:walk/, f: () => { C.feet = true; const k = new V(2.5, 0, 1.05); return () => { C.P.pos.copy(k); }; }, sec: 60, work: true },
+    '奧客一直輪不到': { should: /^rage:wait/, f: async () => { R_().only = 'bomb'; await C.enrage(2); return () => { const L = R_().list; if (L.length < 2) return; for (const q of L) { q.warT = q.lost = 0; q.limit = 1e9; q.help = true; q.loiter = 0; } L[1].mode = 'out'; L[1].outT = 0; R_().star = L[0]; }; }, sec: 260, idle: true },
     '奧客一直鬧': { should: /^rage:long/, f: async () => { R_().only = 'bomb'; await C.enrage(1); return () => { for (const q of R_().list) { q.warT = q.lost = 0; q.limit = 1e9; q.help = true; /* 阿龍也不來架他走 */ } }; }, sec: 220 /* 中間有對手戲、員警問話的時間不算 */, idle: true },
     '奧客擠進太多位': { should: /^rage:inside/, f: async () => { await C.enrage(5); return () => { R_().list.forEach((q, i) => { q.mode = 'war'; q.lvl = 4; q.c.state = 'visitor'; q.c.pos.set(i - 2, 0, 1.8); }); }; }, sec: 10, idle: true },
     '玩家一直被控住': { should: /^rage:hold/, f: () => () => { C.P.stunT = 1; }, sec: 8, idle: true },
@@ -499,6 +505,7 @@ const INSIDE = () => {
     '沒人管的人留在場上': { should: /^npc:orphan/, f: () => { let c; return () => { if (!c && C.t > 1) { c = C.s.crowd.list[0]; C.s.crowd.list.splice(0, 1); } }; }, sec: 30, idle: true },
     '業務開著但客人不在': { should: /^call:ghost/, f: () => () => { const w = C.s.svc; if (w?.arrived) C.s.crowd.list = C.s.crowd.list.filter((c) => c !== w.customer); }, sec: 40, work: true },
     '招呼選完泡泡不收': { should: /^greet:left/, f: async () => { await C.customer(60); const G = C.s.react.greet; if (!G.on) throw new Error('這位沒有開場選項'); G.pick(0); return () => { G.doneT = 5; }; }, sec: 30, idle: true },
+    '對手戲的黑邊沒收': { should: /^cam:ui/, f: () => () => { if (!C.s.sceneplay) document.body.classList.add('in-scene'); }, sec: 20, idle: true },
     '選項掛著沒人在等': { should: /^say:orphan/, f: async () => { await C.customer(60); const G = C.s.react.greet; if (!G.on) throw new Error('這位沒有開場選項'); return () => { G.on = false; }; }, sec: 10, idle: true },
     ...(C.s.react.stall ? { // 用話留住客人等警察（stall.js）
       '留住客人的對話不結束': { should: /^stall:long/, f: async () => { await C.scam(); return () => { const L = C.s.react.stall; if (L.on) L.t = Math.min(L.t ?? 0, 1); }; }, sec: 60, idle: true },
