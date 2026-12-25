@@ -28,6 +28,8 @@ function reach() {
   return [...seen.values()];
 }
 const src = readFileSync(new URL('../src/game/shift.js', import.meta.url), 'utf8'), coins = [...src.matchAll(/\{ pos: \[([-\d.]+), [-\d.]+, ([-\d.]+)\], where: '([^']+)'/g)].map((m) => [`1 元在${m[3]}`, V(+m[1], +m[2])]);
+// 員工通道口每 1 公分都試：曾經有 5 公分的死角，走到那裡就以為到了
+const MOUTH = []; for (let z = 0; z < 1.5; z += 0.01) MOUTH.push(V(8.45, z));
 const goals = [['3 號座位', desk], ['補登機', V(2.6, 3.45)], ['茶水間', B.anchors.pantry.spot.clone().setY(0)], ...coins,
   ...[[5.6, 2.5], [1.8, 3.35], [-2.6, 2.4]].map(([x, z]) => [`珮珮姐走到 ${x},${z}`, V(x, z)]),
   ...ERRANDS.map((e) => { const s = V(...e.at); return [e.goal, s.clone().addScaledVector(V(-1, -7).sub(s).normalize(), 1.6)]; })];
@@ -35,11 +37,12 @@ for (const [x, z] of [[-7.5, 1.4], [-4, 1], [7.6, 1], [8.4, 4.1], [5.6, 4.2], [0
 for (let x = -8; x <= 8.1; x += 3.2) for (let z = -13.2; z <= -1; z += 2.4) goals.push([`大廳 ${x.toFixed(1)},${z.toFixed(1)}`, V(x, z)]);
 let bad = 0, total = 0;
 const run = (label, every) => {
-  const all = reach(), starts = all.filter((_, i) => i % every === 0), fails = []; let slow = [0, ''], n = 0, off = [0, ''];
+  const all = reach(), starts = [...all.filter((_, i) => i % every === 0), ...MOUTH.filter((_, i) => i % (every > 36 ? 3 : 1) === 0)], fails = []; let slow = [0, ''], n = 0, off = [0, ''];
   // 走得到的目標要走到；目標在家具裡面就走到旁邊（最近站得到的地方再多 0.5 公尺以內）
-  for (const [name, to] of goals) {
+  for (const [g, [name, to]] of goals.entries()) {
     const best = Math.min(...all.map((q) => flat(q, to))); if (best > off[0]) off = [best, name];
     for (const from of starts) {
+      if (g > 9 && MOUTH.includes(from)) continue;
       put(from); let t = 0, calm = 0; const old = new THREE.Vector3();
       while (t < 40 && calm < 6) { old.copy(P.pos); const pos = routeTo(cols, STAFF_PASS, P.pos, to); P.autoTarget = { pos }; P.guideT = 9; P.update(dt, t); t += dt; calm = flat(P.pos, old) < 0.004 ? calm + 1 : 0; }
       n++; const d = flat(P.pos, to), ok = d < best + (best < 0.15 ? 0.15 : 0.5);

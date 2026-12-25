@@ -16,16 +16,16 @@ export class Eyes {
   // 手機：電腦螢幕、螢幕上貼的便條字太小，拉近讓你讀 sec 秒。滑一下、換了客人就放掉
   peek(what = 'monitor', sec = 3) {
     const s = this.s, mon = s.branch.anchors.monitor.mesh; if (!s.isTouch || s.away || s.inScene || s.bail || s.react.rage?.hot) return;
-    const memo = what === 'memo', o = memo ? s.branch.anchors.memo : mon;
-    this.zoom = { t: sec, svc: s.svc, at: o.getWorldPosition(new THREE.Vector3()), w: memo ? 0.17 : 0.6 };
+    const cam = s.camera, memo = what === 'memo', o = memo ? s.branch.anchors.memo : mon;
+    this.zoom = { t: sec, svc: s.svc, at: o.getWorldPosition(new THREE.Vector3()), w: memo ? 0.17 : cam.aspect < 1 ? 0.35 : 0.6 }; // 直式：整台螢幕本來就快塞滿了，拉近中間有字的那一塊
   }
   #peek(dt) {
     const s = this.s, P = s.player, z = this.zoom, cam = s.camera;
     if ((z.t -= dt) <= 0 || P.gazeT > 0 || z.svc !== s.svc || s.away || s.inScene || s.bail || s.react.rage?.hot) { this.zoom = null; cam.userData.fovOverride = undefined; P.watch = null; this.busy = false; return; }
-    this.busy = true; if (P.guideT > 0 && P.guideT < 5) P.guideT = 0;
+    this.busy = true; if (P.guideT > 0 && P.guideT < 5) { P.guideT = 0; s.lastGoalKey = null; }
     P.watch = { at: z.at, desk: null, drop: 0.02 };
     const d = cam.position.distanceTo(z.at), base = cam.aspect < 1 ? 78 : 70; // 寬度剛好塞滿畫面
-    cam.userData.fovOverride = Math.min(base, Math.max(z.w / d / cam.aspect, 0.42 / d * (z.w / 0.6)) * 57.3 * 1.04);
+    cam.userData.fovOverride = Math.min(base, Math.atan(Math.max(z.w / cam.aspect, z.w * 0.72) / 2 / d) * 114.6);
   }
 
   #off() {
@@ -61,7 +61,7 @@ export class Eyes {
     const s = this.s, P = s.player, who = this.#off() ? null : this.#who(dt);
     this.busy = who != null && who !== undefined;
     if (!who) { P.watch = null; return; }
-    if (P.guideT > 0 && P.guideT < 5) P.guideT = 0;
+    if (P.guideT > 0 && P.guideT < 5) { P.guideT = 0; s.lastGoalKey = null; } // 被我打斷的「看下一步」：看完人再補
     P.watch = (this.w ??= { at: new THREE.Vector3(), desk: null });
     who.getHeadPosition(v); P.watch.at.copy(v);
     P.watch.desk = s.isTouch && s.svc ? s.branch.anchors.playerSpot : null; // 手機：順便站回窗口正中間，臉才不會被螢幕擋住

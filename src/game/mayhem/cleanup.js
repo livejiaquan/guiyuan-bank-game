@@ -520,7 +520,7 @@ export class Aftermath {
     const P = s.player.pos, d = (c) => Math.hypot(c.p.group.position.x - P.x, c.p.group.position.z - P.z);
     const todo = this.corpses.filter((c) => (c.state === 'floor' || c.state === 'fall') && !c.hidden && !c.wanted).sort((a, b) => d(a) - d(b))[0];
     const on = here || k.state === 'onsite' ? '員警在看了' : '警察快到了';
-    if (todo) { const at = todo.p.group.position; return { goal: `${on}，還有 ${n} 具沒處理`, icon: '🚨', kind: 'alert', mark: at.clone().setY(0.45), tgt: { pos: at, look: at.clone().setY(0.3), near: 1.3 }, onTap: () => this.callGuard(true) }; }
+    if (todo) { const at = todo.proxy?.position ?? todo.p.group.position; /* 身體中間，不是腳 */ return { goal: `${on}，還有 ${n} 具沒處理`, icon: '🚨', kind: 'alert', mark: at.clone().setY(0.45), tgt: { pos: at, look: at.clone().setY(0.3), near: 1.3 }, onTap: () => this.callGuard(true) }; }
     if (s.svc) return null;
     if (n) return { goal: `${on}，警衛在搬了`, icon: '🚨', kind: 'alert', onTap: null };
     if (here) return { goal: '員警在巡，裝沒事', icon: '🚨', kind: 'alert', onTap: null };

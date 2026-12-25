@@ -144,8 +144,8 @@ export function routeTo(colliders, pass, p, dest) {
   dest = dest.clone().setY(0);
   const meIn = p.z > 0.7, destIn = dest.z > 0.7, r = 0.28;
   let lo = pass.minX; for (const c of colliders) if (c.maxZ > pass.minZ && c.minZ < pass.maxZ && c.maxX < pass.maxX) lo = Math.max(lo, c.maxX + r);
-  const gx = (lo + pass.maxX) / 2, inner = via(new THREE.Vector3(gx, 0, 1.25)), outer = via(new THREE.Vector3(gx, 0, -1.4));
-  if (p.z > -1.1 && (p.z <= 0.7 ? p.x > pass.minX : p.z < 1.2 && p.x > lo - 0.06)) return destIn ? inner : outer; // 正在通道裡（含裡面那個口）
+  const gx = (lo + pass.maxX) / 2, inner = via(new THREE.Vector3(gx, 0, 1.32)), outer = via(new THREE.Vector3(gx, 0, -1.4));
+  if (p.z > -1.1 && (p.z <= 0.7 ? p.x > pass.minX : p.z < 1.25 && p.x > lo - 0.06)) return destIn ? inner : outer; // 正在通道裡（含裡面那個口）
   if (meIn === destIn) return inRoom(colliders, p, dest);
   if (Math.abs(p.x - gx) < 0.06 && Math.abs(p.z) < 1.5) return meIn ? outer : inner; // 對準了
   return via(inRoom(colliders, p, meIn ? inner : outer));

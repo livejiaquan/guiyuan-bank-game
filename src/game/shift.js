@@ -1811,7 +1811,7 @@ export class Shift {
     const last = tgt && (tgt.near ? this.#closeTo(tgt.pos, tgt.near) : tgt.pos); // 真正要去的地方；中間怎麼繞交給 scene/nav.js
     if (tgt) tgt.pos = this.#routeTo(last);
     p.autoTarget = tgt;
-    this.want = mark && mark === step ? (want ? idOf(want) : 'customer') : null;
+    this.want = wg?.tgt ? 'wp:body' : mark && mark === step ? (want ? idOf(want) : 'customer') : null;
     // 自動走到了就停（免得一直鎖住視角）
     if (tgt && p.guideT > 1 && !er?.walkUse && !this.walkUse && !tgt.pos.via && Math.hypot(p.pos.x - tgt.pos.x, p.pos.z - tgt.pos.z) < 0.25) p.guideT = 0.4; // 繞路的中途點（via）不算到
     // 外場任務／回櫃檯：點提示條就自動走過去（手機不用自己找路）

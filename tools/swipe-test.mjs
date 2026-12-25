@@ -128,7 +128,7 @@ async function taps() {
     await F.tap(q.x, q.y); const px = () => { const a = window.__game.shift.branch.anchors, o = window.__w === 'memo' ? a.memo : a.monitor.mesh, V = window.__game.player.pos.constructor, W = window.__w === 'memo' ? 0.0675 : 0.27, C = window.__game.camera; C.updateMatrixWorld(); const l = o.localToWorld(new V(-W, 0, 0)).project(C), r = o.localToWorld(new V(W, 0, 0)).project(C); return Math.round(Math.abs(l.x - r.x) * innerWidth / 2); };
     await ev((w) => { window.__w = w; }, what); const big = await ev(() => T.go(1.6)) ?? await ev(px); if (shot) { await ev(() => window.__game.renderer.render(window.__game.scene, window.__game.camera)); await t.page.screenshot({ path: `${shot}/peek-${what}.png` }); }
     await F.slide(330, 500, -60, 0); await ev(() => T.go(1)); const small = await ev(px);
-    check(`點${what === 'memo' ? '便條' : '電腦螢幕'}：拉近到看得清楚，滑一下就放掉`, big > 230 && small < big * 0.8, `寬 ${small}px → ${big}px（畫面寬 390）`);
+    check(`點${what === 'memo' ? '便條' : '電腦螢幕'}：拉近到看得清楚，滑一下就放掉`, big > (what === 'memo' ? 230 : 480) && small < big * 0.8, `寬 ${small}px → ${big}px（畫面寬 390）`);
   }
   // 便利貼：點了才走、滑過去不走
   const g = await ev(() => { const s = window.__game.shift, P = window.__game.player; if (s.svc) s.react.k.endService({}); T.go(1); T.look(0, 0); P.pos.set(2, 0, -4); T.go(0.2); const b = document.getElementById('goal').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
