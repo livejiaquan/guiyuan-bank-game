@@ -1849,7 +1849,7 @@ export class Shift {
       if (held === 'stamp' || held === 'reject_stamp') { goal = '點單據，蓋章'; mark = at(svc.items.form); tgt = { pos: desk, look: mark }; }
       else if (!this.s.served && !svc.verdict) { goal = '先拿起印章'; mark = at(a.stamp); tgt = { pos: desk, look: mark }; }
       else if (svc.paper && !svc.looked) { goal = '點單子拿起來看，跟證件、螢幕對一對'; icon = '🔍'; mark = at(svc.items.form); tgt = { pos: desk, look: mark }; }
-      else { goal = svc.verdict ? '他講的那件事可以辦嗎？核准章、退件章選一個' : '都對得起來嗎？核准章、退件章選一個'; icon = '🤔'; tgt = { pos: desk, look: at(a.stamp).lerp(at(a.rejectStamp), 0.5), pick: [at(a.stamp), at(a.rejectStamp)] }; } // pick：[辦, 不辦]，試玩機器人選的時候用
+      else { goal = svc.verdict ? '他講的可以辦嗎？蓋核准或退件' /* 短到小手機一行放得下，廣播才有位子 */ : '都對得起來嗎？蓋核准或退件'; icon = '🤔'; tgt = { pos: desk, look: at(a.stamp).lerp(at(a.rejectStamp), 0.5), pick: [at(a.stamp), at(a.rejectStamp)] }; } // pick：[辦, 不辦]，試玩機器人選的時候用
     } else if (st === 'passbook') {
       if (held === 'passbook') { goal = '拿去後面的補登機'; mark = new THREE.Vector3(2.6, 0.95, 4.1); tgt = { pos: new THREE.Vector3(2.6, 0, 3.45), look: mark }; }
       else { goal = '拿起客人的存摺'; mark = at(svc.items.passbook ?? a.docSpot); tgt = { pos: desk, look: mark }; }
