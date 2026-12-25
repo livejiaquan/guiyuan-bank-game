@@ -96,5 +96,5 @@ export class BulletFx {
     });
     this.streaks.instanceMatrix.needsUpdate = true; if (!any) this.on = this.streaks.visible = false;
   }
-  clear() { for (const h of this.holes) h.removeFromParent(); this.holes.length = 0; for (const t of this.tracers) t.visible = false; for (const o of this.puffs) { o.visible = false; o.userData.t = 1; } }
+  clear(keep = false) { if (!keep) { for (const h of this.holes) h.removeFromParent(); this.holes.length = 0; } for (const t of this.tracers) t.visible = false; for (const o of this.puffs) { o.visible = false; o.userData.t = 1; } }
 }

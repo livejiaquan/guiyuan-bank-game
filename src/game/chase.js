@@ -27,6 +27,7 @@ export const STATES = {
   leave: { name: '撤', max: 18, next: 'gone' }, //         走出門就移除；走太久直接移除
 };
 const CAP = 80; // 從第一位進門算起，追到這麼久就全速撲上去或收隊：最晚 90 秒有結果
+const NEAR = 0.62; // 帶走的時候，離鏡頭這麼近的客人先不畫
 const HIDE_OK = 25; // 這麼久沒看到你就撤
 const COMEBACK = [38, 55]; // 撤了之後多久再來
 const TOUCH = 0.85, RUN = [0, 0, 3.85, 4]; // 碰到你的距離；第二、第三段的跑速。玩家逃跑 3.5：直線跑一定被追上，要靠轉彎、推椅子、丟東西、躲
@@ -60,7 +61,7 @@ export class Chase {
   get state() { return this.act ? this.act.stage : this.units.map((u) => u.st).sort((a, b) => ORDER.indexOf(b) - ORDER.indexOf(a))[0] ?? null; }
 
   reset() {
-    for (const u of this.units) this.#gunOff(u);
+    this.#clearNear(null); for (const u of this.units) this.#gunOff(u);
     this.units = []; this.on = false; this.act = null; this.hidden = null; this.hands = 0; this.lv = 0; this.T = 0; this.comeback = null; this.rounds = 0;
     this.burned.clear(); this.log = []; if (this.chair) { this.chair.position.set(5.2, 0, 1.75); this.chair.userData.v.set(0, 0, 0); } this.sayCd = 0; this.locked = null; this.grace = -99; this.clock = 0; this.scared = [];
     if (this.P) { this.P.pace = 1; this.P.shotDown = false; }
@@ -546,7 +547,7 @@ export class Chase {
   // ---------- 大廳的人 ----------
   #scare() {
     const s = this.s; let n = 0;
-    if (s.svc) { const c = s.svc.customer; this.pol.k.endService({}); if (!s.react.isFragileCust(c)) s.crowd.leave(c, { angry: true }); }
+    if (s.svc) { const c = s.svc.customer, n = s.react.nameOf(c); if (s.svc.arrived && !c.dead) s.ledger.log('left_chase', `${n} 辦到一半，看到員警衝著你來，先走了`, { who: n }); this.pol.k.endService({}); if (!s.react.isFragileCust(c)) s.crowd.leave(c, { angry: true }); }
     for (const c of [...s.crowd.list]) {
       if (c.dead || c.abOwner || !['waiting', 'entering', 'visitor'].includes(c.state)) continue;
       c.person.setExpression('shocked');
@@ -576,7 +577,7 @@ export class Chase {
     const yaw0 = P.yaw, to = V(0, press.z > -5 ? -9.5 : -3.5), yaw1 = behind ? 0 : Math.atan2(-(to.x - press.x), -(to.z - press.z)); // 臉貼著地板，看得到大廳的人
     const shot = P.shotDown; this.act = { t: 0, stage: 'pin', u, mate, polite, again, behind, chill, from, press, yaw0, yaw1, pitch0: P.pitch, side: Math.random() < 0.5 ? 1 : -1, cues: new Set(), hurt: P.shotDown, spoke: 0,
       A: polite ? 0.6 : 0.8, B: polite ? 1.4 : 3.3, C: polite ? 3.2 : 5.1, D: polite ? 4.4 : 6.4 };
-    P.shotDown = false; this.hands = 0; if (!chill) { this.arrests = (this.arrests ?? 0) + 1; if (this.arrests < 2) this.#loadBail(); }
+    this.act.over = behind && (u?.g.z ?? -2) < -0.5; P.shotDown = false; this.hands = 0; if (!chill) { this.arrests = (this.arrests ?? 0) + 1; if (this.arrests < 2) this.#loadBail(); }
     pol_log(s, polite, shot);
     if (!polite) { P.shake(0.5, 0.12); s.audio.play('thud_body', { volume: 1 }); s.audio.play('oof_m', { volume: 0.8 }); this.#say(u, 'pin', 0); } else this.#say(u, again ? 'again2' : 'polite', again ? 0 : 1);
     if (again) this.#shutOut();
@@ -605,10 +606,11 @@ export class Chase {
       eye.copy(a.from).lerp(v3.set(a.press.x, a.press.y + (a.behind && !a.polite ? 0.02 : 0), a.press.z), down);
       if (!a.polite) eye.y += Math.sin(t * 9) * 0.008 * down;
       eye.y = THREE.MathUtils.lerp(eye.y, 1.5, 1 - down); 
-      yaw = a.yaw0 + wrap((a.polite ? a.yaw0 : a.behind ? side * 0.45 : a.yaw1) - a.yaw0) * smooth(t / (a.A * 1.2)); pitch = THREE.MathUtils.lerp(a.pitch0, 0.02, down) - 0.62 * look; roll = side * 1.05 * down * calm;
+      yaw = a.yaw0 + wrap((a.polite ? (a.behind ? side * (a.over ? -0.25 : -0.95) : a.yaw0) : a.behind ? side * 0.45 : a.yaw1) - a.yaw0) * smooth(t / (a.A * 1.2)); pitch = THREE.MathUtils.lerp(a.pitch0, 0.02, down) - 0.62 * look; roll = side * 1.05 * down * calm;
       // 一位壓在你身上，一位過來幫忙
       const ox = a.press.x + (a.behind ? side * 0.72 : Math.cos(a.yaw1) * 0.7 * side), oz = a.behind ? 1.0 : a.press.z - Math.sin(a.yaw1) * 0.7 * side;
-      if (a.polite) { const f = V(-Math.sin(yaw), -Math.cos(yaw)); by(a.u, a.from.x + f.x * 1.2 + f.z * 0.35, a.from.z + f.z * 1.2 - f.x * 0.35 + (a.behind ? 0.55 : 0), yaw, 'offer'); } else by(a.u, ox, oz, Math.atan2(a.press.x - ox, a.press.z - oz - 0.4), 'lean_in');
+      if (a.polite && a.behind) { const x = a.from.x + side * (a.over ? 0.55 : 0.74), z = a.over ? -1.08 : a.from.z - 0.12; by(a.u, x, z, Math.atan2(a.from.x - x, a.from.z - z), 'offer'); } /* 你在櫃檯後面：他從哪一邊來就站哪一邊，不要站進櫃檯裡 */
+      else if (a.polite) { const f = V(-Math.sin(yaw), -Math.cos(yaw)); by(a.u, a.from.x + f.x * 1.2 + f.z * 0.35, a.from.z + f.z * 1.2 - f.x * 0.35, yaw, 'offer'); } else by(a.u, ox, oz, Math.atan2(a.press.x - ox, a.press.z - oz - 0.4), 'lean_in');
       { const f = V(-Math.sin(a.yaw1), -Math.cos(a.yaw1)), mx = a.behind ? a.press.x - side * 0.9 : a.press.x + f.x * 1.9 + f.z * 0.5 * side, mz = a.behind ? -1.2 : a.press.z + f.z * 1.9 - f.x * 0.5 * side; by(a.mate, mx, mz, Math.atan2(a.press.x - mx, a.press.z - mz + (a.behind ? 0.5 : 0)), 'angry_point'); } // 另一位站在你看得到的地方指著你
       if (!a.polite) this.#cue('still', 1.9, () => this.#say(a.u, 'pin', 1));
       if (t > a.B) this.#cuffs(true, smooth((t - a.B) / 0.6), 0);
@@ -639,9 +641,15 @@ export class Chase {
       P.pos.set(x, 0, z);
       if (t > a.D + a.sec + 1.6) this.#leave(a);
     }
-    cam.position.copy(eye); cam.rotation.set(pitch, yaw, roll); P.yaw = yaw; P.pitch = pitch;
+    cam.position.copy(eye); cam.rotation.set(pitch, yaw, roll); P.yaw = yaw; P.pitch = pitch; this.#clearNear(eye);
     if (P.shakeT > 0) { cam.position.x += (Math.random() - 0.5) * P.shakeAmp; cam.position.y += (Math.random() - 0.5) * P.shakeAmp; }
     if (this.car?.parent) this.#blink();
+  }
+  // 貼到鏡頭前面的人先不畫：不然手銬會從他的頭穿過去。eye 給 null＝全部放回來
+  #clearNear(eye) {
+    for (const c of this.s?.crowd?.list ?? []) {
+      const near = !!eye && c !== this.act?.rival && Math.hypot(c.pos.x - eye.x, c.pos.z - eye.z) < NEAR; if (near === !!c.tooNear) continue; c.tooNear = near; c.person.group.visible = !near;
+    }
   }
   // 第二次：襄理不出來了，站在玻璃後面看你一眼，把百葉窗放下來
   #shutOut() {
@@ -666,7 +674,7 @@ export class Chase {
     if (T > a.sec + 1.4) this.#leave(a);
     if (this.car?.parent) this.#blink();
   }
-  #leave(a) { a.stage = 'gone'; this.took = +(this.clock - this.catchAt).toFixed(1); this.total = +this.T.toFixed(1); this.#jail(a); }
+  #leave(a) { this.#clearNear(null); a.stage = 'gone'; this.took = +(this.clock - this.catchAt).toFixed(1); this.total = +this.T.toFixed(1); this.#jail(a); }
 
   // 沿路的人：錄影、拍手、嗆你。回傳現在最值得看的那個人的位置
   #onlooker(x, z, head) {
@@ -724,7 +732,7 @@ export class Chase {
     const a = this.act, s = this.s, P = this.P;
     this.took = +(this.clock - this.catchAt).toFixed(1); this.total = +this.T.toFixed(1);
     const [u, m] = [a.u, a.mate];
-    this.act = null; this.locked = { t: 0, u, out: false };
+    this.#clearNear(null); this.act = null; this.locked = { t: 0, u, out: false };
     this.#cuffs(false); document.body.classList.remove('cuffed');
     P.pos.set(-6.6, 0, 3.1); P.yaw = 0; P.pitch = -0.05; P.enabled = true; P.pace = 0.6; this.W?.confiscate(25);
     if (this.W) this.W.after.keeper = '警察先生';
