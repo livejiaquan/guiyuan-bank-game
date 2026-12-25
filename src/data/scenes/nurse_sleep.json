@@ -94,7 +94,7 @@
         {"id": "sleep_4", "who": "npc", "text": "……幾點了？有人罵我嗎？", "how": "抬頭，額頭一個紅紅的印子", "mood": "scared", "vol": "low", "cam": "close"},
         {"id": "sleep_5", "who": "crowd", "text": "有。我罵得，很小聲。", "how": "排隊的先生，很認真地用氣音說", "mood": "cheerful", "vol": "whisper", "cam": "two"}
       ],
-      "end": {"outcome": "stay_soft", "paper": "with", "log": "來賓於窗口小憩十九分鐘。期間大廳以手勢叫號，無人提出申訴。"}
+      "end": {"outcome": "stay_soft", "paper": "with", "log": "來賓於窗口小憩片刻。期間大廳以手勢叫號，無人提出申訴。"}
     },
     "laugh": {
       "lines": [

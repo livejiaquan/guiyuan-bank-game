@@ -462,7 +462,7 @@ export class Aftermath {
   }
   // 開了一槍（很大聲）
   shot(weapon, at) {
-    this.count.shots++; this.shotAt = this.clock; this.fear.shot(); if (this.count.shots === 1) this.#log('wp_fire', `行員在營業廳開了一槍（${WEAPONS[weapon]?.name ?? '防身用品'}）`);
+    this.count.shots++; this.shotAt = this.clock; this.fear.shot(); if (this.count.shots === 1) { this.#log('wp_fire', `行員在營業廳開了一槍（${WEAPONS[weapon]?.name ?? '防身用品'}）`); this.fired = this.s.ledger.timeline.findLast((e) => e.kind === 'wp_fire'); } else if (this.fired) this.fired.text = `行員在營業廳開了 ${this.count.shots} 槍`; // 日報上那一行跟著改，不會開四槍只寫一槍
     this.#adopt();
     this.#panic(at, { loud: true });
     this.m.react.notice?.shot();

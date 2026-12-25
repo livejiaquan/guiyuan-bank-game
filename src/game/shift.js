@@ -1072,7 +1072,7 @@ export class Shift {
   #stampFace(c, held) {
     this.player.playHands('stamp', 0.4);
     this.audio.play('stamp_face', { at: this.#head(c) });
-    c.person.stampFace('退件');
+    if (held === 'stamp') c.person.stampFace('核准', '#0b7a45'); else c.person.stampFace('退件'); // 手上拿哪一顆就蓋哪一顆
     c.person.hit(new THREE.Vector3(0, 0, -1), 0.5);
     this.#drop();
     return this.react.hitCustomer(c, { atWindow: this.svc?.customer === c, kind: held, stampFace: true });

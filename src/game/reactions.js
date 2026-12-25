@@ -171,7 +171,7 @@ export class Reactions {
     const hard = cls === 'heavy' || cls === 'face';
     c.hits = (c.hits ?? 0) + 1; feel(this.s, c.person, stampFace ? 'face' : 'throw');
     const fragile = this.isFragileCust(c); // 長輩外型的也算（guarded.js），不是只看個性
-    const what = stampFace ? `把退件章蓋在 ${name} 額頭上` : `用${OBJ_NAME[kind] ?? '東西'}丟中 ${name}`;
+    const what = stampFace ? `把${kind === 'stamp' ? '核准章' : '退件章'}蓋在 ${name} 額頭上` : `用${OBJ_NAME[kind] ?? '東西'}丟中 ${name}`;
     this.ledger.log(fragile ? 'hurt' : 'throw_hit', what, { who: name, arch, obj: kind, cls, nth: c.hits });
     this.k.snap?.(what);
     const seen = this.s.witness(fragile ? 'hurt' : 'throw_hit', c.pos, { radius: 9, except: c });
@@ -187,8 +187,8 @@ export class Reactions {
     if (this.mayhem.catches?.hitAgain(c)) return; // 剛接住丟回來、還在氣頭上又被丟：這次真的報警
     if (c.informing) return this.#informerHit(c);
     if (fragile) return this.#hurt(c, atWindow, cls, nice?.say);
-    const row = HIT[arch][cls];
-    const cell = row[Math.min(c.hits - 1, row.length - 1)];
+    const row = HIT[arch][cls], n = Math.min(c.hits - 1, row.length - 1);
+    const cell = stampFace && kind === 'stamp' && /退件/.test(row[n].say) ? row.find((x) => !/退件/.test(x.say)) ?? row[n] : row[n]; // 蓋的是核准章：不會唸「退件」
     this.#verb(cell, c, { atWindow, kind, proj });
   }
 

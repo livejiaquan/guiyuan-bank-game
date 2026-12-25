@@ -22,7 +22,7 @@ export function factRows(f) {
   const cash = f.cashDiff == null ? '還沒軋帳' : f.cashDiff === 0 ? '帳平' : `差 ${f.cashDiff} 元`;
   rows.push(['軋帳', cash, [f.cashDiff || /襄理/.test(f.cashNote) ? f.cashNote : '', ...f.auditNotes].filter(Boolean), f.cashLost]);
   rows.push(['協銷', `${f.perf} / 3`, [], false]);
-  rows.push(['襄理', f.bossAway ? '今天請假' : (f.bossOut ?? f.bossTalks) ? `走出來 ${f.bossOut ?? f.bossTalks} 次` : '沒為了你走出辦公室', [], f.bossTalks >= 3]);
+  rows.push(['襄理', f.bossAway ? '今天請假' : (f.bossOut ?? f.bossTalks) ? `走出來 ${f.bossOut ?? f.bossTalks} 次` : f.arrests ? '去派出所領你回來' : '沒為了你走出辦公室', [], f.bossTalks >= 3]);
   // 紅字只留給「來找你」的那幾次：陪客人防詐騙、巡簽、處理別人都不是你的錯
   rows.push(['警察', f.police ? `來了 ${f.police} 次` : '沒來', f.police || f.alarms ? [c.care ? `來幫忙攔詐騙 ${c.care} 次` : '', c.you ? `來找你 ${c.you} 次` : '', c.other ? `處理別的客人 ${c.other} 次` : '', c.patrol ? `巡簽 ${c.patrol} 次` : '', f.alarms ? `誤觸警鈴 ${f.alarms} 次` : ''].filter(Boolean) : [], c.you > 0]);
   if (w) rows.push(['防身用品', f.arrests || f.room || !w.shots ? '用過，次數以警方筆錄為準' : `用了 ${w.shots} 下`, // 被帶走過的班次，槍的計數會歸零
