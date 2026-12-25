@@ -574,10 +574,10 @@ export class Chase {
     if (flat(this.chair.position, P.pos) < 2) { this.chair.position.set(7.4, 0, 3.6); this.chair.userData.v.set(0, 0, 0); } // 椅子不要擋在鏡頭前面
     const from = cam.position.clone(), press = behind ? V(clamp(P.pos.x, -7.8, 7.5), 0.74, 1.22) : V(clamp(P.pos.x, -7.6, 7.3), clamp(P.pos.z, -12.6, -1.7), 0.34);
     const yaw0 = P.yaw, to = V(0, press.z > -5 ? -9.5 : -3.5), yaw1 = behind ? 0 : Math.atan2(-(to.x - press.x), -(to.z - press.z)); // 臉貼著地板，看得到大廳的人
-    this.act = { t: 0, stage: 'pin', u, mate, polite, again, behind, chill, from, press, yaw0, yaw1, pitch0: P.pitch, side: Math.random() < 0.5 ? 1 : -1, cues: new Set(), hurt: P.shotDown, spoke: 0,
+    const shot = P.shotDown; this.act = { t: 0, stage: 'pin', u, mate, polite, again, behind, chill, from, press, yaw0, yaw1, pitch0: P.pitch, side: Math.random() < 0.5 ? 1 : -1, cues: new Set(), hurt: P.shotDown, spoke: 0,
       A: polite ? 0.6 : 0.8, B: polite ? 1.4 : 3.3, C: polite ? 3.2 : 5.1, D: polite ? 4.4 : 6.4 };
     P.shotDown = false; this.hands = 0; if (!chill) { this.arrests = (this.arrests ?? 0) + 1; if (this.arrests < 2) this.#loadBail(); }
-    pol_log(s, polite);
+    pol_log(s, polite, shot);
     if (!polite) { P.shake(0.5, 0.12); s.audio.play('thud_body', { volume: 1 }); s.audio.play('oof_m', { volume: 0.8 }); this.#say(u, 'pin', 0); } else this.#say(u, again ? 'again2' : 'polite', again ? 0 : 1);
     if (again) this.#shutOut();
     // 聽到警笛進來看熱鬧的人：沿路才有人錄影
@@ -803,4 +803,4 @@ function sign(text) {
 }
 const ORDER = ['leave', 'post', 'come', 'search', 'down', 'close', 'chase', 'aim', 'rush', 'pin', 'escort'];
 const v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
-function pol_log(s, polite) { if (s.bossAway) s.ledger.log('police_catch', polite ? '你配合員警，被帶去會議室' : '被員警壓制，拖去會議室'); else s.ledger.log('police_arrest', polite ? '你配合員警，上銬後走出大廳，回派出所做筆錄' : '被員警壓制上銬，架出大廳，回派出所做筆錄'); }
+function pol_log(s, polite, shot) { if (shot) return s.ledger.log(s.bossAway ? 'police_catch' : 'police_arrest', s.bossAway ? '你被員警開槍打中，拖去會議室' : '你被員警開槍打中，倒地後上銬，架出大廳，回派出所做筆錄'); if (s.bossAway) s.ledger.log('police_catch', polite ? '你配合員警，被帶去會議室' : '被員警壓制，拖去會議室'); else s.ledger.log('police_arrest', polite ? '你配合員警，上銬後走出大廳，回派出所做筆錄' : '被員警壓制上銬，架出大廳，回派出所做筆錄'); }

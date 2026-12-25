@@ -44,11 +44,14 @@ export class Reactions {
     // 奧客的怒氣、你先開口：一樣延後載入
     this.rage = this.greet = null;
     grab(() => Promise.all([import('./rage.js'), import('./greet.js')])).then(([a, b]) => { if (shift.projectiles.latest !== this) return; this.rage = new a.Rage(this); this.greet = new b.Greet(this); });
+    // 大家看到你手上拿著武器（notice.js）
+    this.notice = null;
+    grab(() => import('./notice.js')).then((m) => { if (shift.projectiles.latest === this) this.notice = new m.Notice(this); });
     this.reset();
   }
 
   reset() {
-    this.rage?.clear(); this.greet?.end();
+    this.rage?.clear(); this.greet?.end(); this.notice?.clear();
     this.stage.reset();
     this.time = 0; this.presses = []; this.spamCd = 0;
     this.lobbyTick = 0; this.lobbyCd = 2;
@@ -121,7 +124,7 @@ export class Reactions {
     if (this.spamCd > 0) this.spamCd -= dt;
     if (this.informCd > 0) this.informCd -= dt;
     this.stage.tick(dt, this.s.camera.position);
-    this.rage?.tick(dt); this.greet?.tick(dt);
+    this.rage?.tick(dt); this.greet?.tick(dt); this.notice?.tick(dt);
     if (this.s.phase !== 'shift' && this.s.phase !== 'closing') return;
     this.#tickAway(dt);
     this.#tickInformer(dt);
@@ -171,6 +174,7 @@ export class Reactions {
     if (fragile || stampFace) this.s.police?.struckPerson?.(); // 弱勢的人被打到（彈到的也算）、蓋章在額頭：都算對人動手
     this.s.police?.incident({ fragile, heavy: hard, who: name });
     if (kind === 'coinbag') this.#coinsSpill(c);
+    this.notice?.more.pelt(c); // 連續丟同一個人：一次比一次大
     if (this.rage?.hit(c, { hard })) return; // 惹毛了：不走下面的反應表
     if (this.mayhem.catches?.hitAgain(c)) return; // 剛接住丟回來、還在氣頭上又被丟：這次真的報警
     if (c.informing) return this.#informerHit(c);
@@ -935,7 +939,7 @@ export class Reactions {
 
   // ---------- 全行廣播 ----------
   roast(c) {
-    const s = this.s, name = this.#name(c), arch = this.archOf(c); this.#later(3.5, () => this.rage?.add(c));
+    const s = this.s, name = this.#name(c), arch = this.archOf(c); c.roasted = true; this.#later(3.5, () => this.rage?.add(c));
     this.ledger.log('mic_roast', `用全行廣播唸了 ${name}`, { who: name, ...this.#again('mic_roast') });
     this.k.snap?.(`全行廣播唸 ${name}`);
     const seen = s.witness('mic_roast', c.pos, { loud: true, except: c });
@@ -960,17 +964,19 @@ export class Reactions {
   }
 
   // 沒客人時亂用麥克風
-  micIdle() {
-    const s = this.s;
+  // picked：moments.js 已經看現在的狀況挑好、也廣播出去了，這裡只管大廳的人怎麼反應；沒有就照舊輪流
+  micIdle(picked = null) {
+    const s = this.s, say = (o) => picked || s.voice.say(o);
+    if (picked) this.lastMicLobby = { atm: '', peipei: 'atm', group: 'atm' }[picked.id] ?? 'peipei';
     this.micUses++;
     const waiting = s.crowd.list.filter((c) => c.state === 'waiting' && !c.event?.protected && c !== s.rusher && !c.informing);
     const extra = this.micUses >= 4 ? { boss: 1 } : {};
     if (waiting.length && this.lastMicLobby === '') {
       this.lastMicLobby = 'atm';
       const target = waiting[waiting.length - 1];
-      s.voice.say({ name: '3 號櫃檯廣播', text: '各位來賓，領一千塊跟補摺不用抽號碼牌，左手邊的自動櫃員機不用等。' });
+      say({ name: '3 號櫃檯廣播', text: '各位來賓，領一千塊跟補摺不用抽號碼牌，左手邊的自動櫃員機不用等。' });
       this.ledger.log('mic_atm', '用廣播請排隊的人去用 ATM', extra);
-      this.#later(2.4, () => {
+      this.#later(picked ? 5 : 2.4, () => {
         if (target.state !== 'waiting') return;
         this.#say(target.person, this.#name(target), '……對吼，那我排什麼。', { interrupt: false });
         s.crowd.leave(target);
@@ -978,13 +984,13 @@ export class Reactions {
       });
     } else if (this.lastMicLobby === 'atm') {
       this.lastMicLobby = 'peipei';
-      s.voice.say({ name: '3 號櫃檯廣播', text: '報告各位來賓，隔壁 2 號櫃檯的團購已經結單了，她現在可以幫忙叫號。' });
+      say({ name: '3 號櫃檯廣播', text: '報告各位來賓，隔壁 2 號櫃檯的團購已經結單了，她現在可以幫忙叫號。' });
       this.ledger.log('mic_peipei', '用全行廣播講珮珮姐的團購', { who: 'coworker', ...extra });
       s.witness('mic_peipei', s.player.pos, { loud: true });
       s.crowd.list.filter((c) => c.state === 'waiting').slice(0, 4).forEach((o) => { this.#watch(o.person, 3); o.person.setExpression('happy'); });
     } else {
       this.lastMicLobby = '';
-      s.voice.say({ name: '3 號櫃檯廣播', text: '來賓……呃，試音，一、二、三。沒事。' });
+      say({ name: '3 號櫃檯廣播', text: '來賓……呃，試音，一、二、三。沒事。' });
       this.ledger.log('mic_test', '對著全大廳試音', extra);
       s.crowd.list.filter((c) => c.state === 'waiting').forEach((o) => this.#watch(o.person, 2.5));
       const o = waiting.length ? pickOne(waiting) : null;

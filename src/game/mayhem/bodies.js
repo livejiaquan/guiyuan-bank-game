@@ -460,6 +460,7 @@ export class Bodies {
 
   // ---------- 手上拿的東西被打掉，過幾秒自己彎腰撿回來 ----------
   // 回傳掉了幾樣（只算存摺、公文袋、雨傘、環保袋、零錢袋、飲料這些一直拿著的）
+  fumble(person, dir) { return this.#goods(person, dir); } // 沒被打到，自己嚇到掉的（notice.js）
   #goods(person, dir) {
     if (typeof person.carry !== 'function') return 0;
     const P = this.m.projectiles, now = this.m.clock;

@@ -162,6 +162,11 @@ export function buildBranch(scene) {
     label(i === 1 ? 'screenSheet' : 'screenLock', 0.51, 0.32, x + 0.5 + Math.sin(0.2) * 0.0205, COUNTER_TOP + 0.3, 0.32 + Math.cos(0.2) * 0.0205, { ry: 0.2 });
     B.box(0.45, 0.03, 0.16, x + 0.35, COUNTER_TOP + 0.02, 0.42, M.darkSteel);
     // 櫃員椅
+    if (i === 1) { // 珮珮姐這張會滑（notice.js），不併進大批次
+      const g = anchors.peipeiStool = new THREE.Group();
+      for (const [r, h, y, m] of [[0.24, 0.08, 0.55, M.black], [0.03, 0.5, 0.28, M.darkSteel], [0.2, 0.03, 0.03, M.darkSteel]]) { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 18), m); o.position.set(x, y, 1.25); g.add(o); }
+      root.add(g); return;
+    }
     B.cyl(0.24, 0.24, 0.08, x, 0.55, 1.25, M.black);
     B.cyl(0.03, 0.03, 0.5, x, 0.28, 1.25, M.darkSteel);
   });

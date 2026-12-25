@@ -85,7 +85,7 @@ function startShift() {
   crowd?.list.forEach((c) => crowd.remove(c));
   crowd = new Crowd(scene, branch, deck);
   shift?.sceneplay?.abort();
-  if (shift) { for (const p of [shift.coworker, shift.boss, shift.guard]) { scene.remove(p.group); p.dispose(); } scene.remove(shift.ring); shift.ring.material.map.dispose(); for (const o of shift.dynamic) scene.remove(o); /* 桌上的東西、抓帳沒找到的 1 元 */ shift.dropStaff(); shift.police?.dispose(); shift.react.greet?.end(); shift.react.rage?.dispose(); }
+  if (shift) { for (const p of [shift.coworker, shift.boss, shift.guard]) { scene.remove(p.group); p.dispose(); } scene.remove(shift.ring); shift.ring.material.map.dispose(); for (const o of shift.dynamic) scene.remove(o); /* 桌上的東西、抓帳沒找到的 1 元 */ shift.dropStaff(); shift.police?.dispose(); shift.react.greet?.end(); shift.react.rage?.dispose(); shift.react.notice?.dispose(); }
   shift = new Shift({ startTalk: talk.startTalk, scene, camera, branch, player, crowd, deck, audio, voice, hud, projectiles, money });
   shift.onStaticChange = refreshShadows;
   refreshShadows();

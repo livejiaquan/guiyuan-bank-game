@@ -17,11 +17,12 @@ import { Lunch } from './lunch.js';
 import { makeTicket, makeStampProp, makePassbook, makeIdCard, makeForm, makeCash, makeCoin, makeStampMark, makeDmFlyer, makeBentoBox } from './props.js';
 import { routeTo } from '../scene/nav.js';
 import { grab } from '../load.js';
+import { helpedList, copForYou } from './helped.js';
 import { foresee, stockOpening } from '../audio/stock.js';
 
 // 上班中第一次用到才需要的分塊：標題畫面閒著的時候先抓好，用到時就不用等、斷網也照演。一個一個來，不跟畫面搶
 export async function warm() {
-  for (const get of [() => import('./mayhem/mayhem.js'), () => import('./pacing.js'), () => import('./greet.js'), () => import('./rage.js'), () => import('./absurd/index.js'), () => import('./chase.js'), () => import('./bail.js'), () => import('../scene-play/index.js')]) await grab(get);
+  for (const get of [() => import('./mayhem/mayhem.js'), () => import('./pacing.js'), () => import('./greet.js'), () => import('./rage.js'), () => import('./notice.js'), () => import('./absurd/index.js'), () => import('./chase.js'), () => import('./bail.js'), () => import('../scene-play/index.js')]) await grab(get);
 }
 import { makeCoinBag, makeOrangeBag, makeSeal, makeInkPad } from './props.js';
 
@@ -349,6 +350,7 @@ export class Shift {
     const eye = this.camera.position;
     if (this.svc?.customer.state === 'at_window' && !this.sceneplay?.on) this.svc.customer.person.lookAt(eye);
     this.guard.lookAt(this.svc?.customer.pos ? this.tmp.copy(this.svc.customer.pos).setY(1.5) : null);
+    this.react.notice?.eyes(eye);
   }
 
   #tickClock(dt) {
@@ -583,9 +585,10 @@ export class Shift {
       this.s.scamsStopped++;
       this.ledger.log('scam_stopped', `${who} 那筆${e.amount ? ' ' + e.amount : '錢'}沒有匯出去`, { who });
     }
-    c.person.setExpression('happy'); c.person.setAction('wave');
+    const sour = c.roasted || (c.hits ?? 0) > 0; // 被你廣播唸過、丟過的人，走的時候不會說「下次還找你」
+    c.person.setExpression(sour ? 'angry' : 'happy'); c.person.setAction(sour ? 'arms_crossed' : 'wave');
     const snack = e.arch === 'grandma' || e.cat === '常客溫暖與突發';
-    this.voice.say({ tier: snack ? 'A' : 'B', group: snack ? 'grandma_snack' : 'cust_thanks', speaker: c.voice, person: c.person, name: who, at: this.#head(c) });
+    if (!sour) this.voice.say({ tier: snack ? 'A' : 'B', group: snack ? 'grandma_snack' : 'cust_thanks', speaker: c.voice, person: c.person, name: who, at: this.#head(c) });
     this.#endService({});
   }
 
@@ -662,7 +665,7 @@ export class Shift {
       }
       return;
     }
-    if (!svc || this.sceneplay?.on) return; // 對手戲：先不催、不扣耐心
+    if (!svc || this.sceneplay?.on || this.react.notice?.frozen) return; // 對手戲、被你拿武器指著：先不催、不扣耐心
     const c = svc.customer;
     if (svc.scamPhone && !svc.phoneSmashed) {
       svc.scamTimer -= dt;
@@ -879,6 +882,7 @@ export class Shift {
         if (this.police.phone(svc)) return; // 阻詐請派出所以護鈔名義到場；或櫃檯有人咆哮
         this.audio.play('phone_notify');
         if (st === 'phone') return this.#advance('已通報 165，主管也知道了');
+        if (svc?.arrived || this.police.job || this.police.calls.length || this.react.rage?.busy) return this.hud.toast('總行總機：「目前線路忙線中，請稍後再撥。」'); // 正事進行中，不是開玩笑的時候
         this.hud.toast('電話那頭：「您撥的號碼是珮珮姐的團購專線。」');
         return;
       case 'drawer':
@@ -895,6 +899,7 @@ export class Shift {
         this.audio.play('stamp'); this.audio.play('success');
         this.player.playHands('grab');
         this.#pop('抓到偽鈔！+200', 'good');
+        this.react.notice?.more.fake(svc);
         if (this.step === 'count') this.#advance('點鈔完成');
         return;
       case 'errand': return this.#doErrand();
@@ -914,6 +919,7 @@ export class Shift {
         this.peipei.onPoke();
         return;
       case 'boss':
+        if (this.react.notice?.more.report()) return; // 看今天出了什麼事回你（moments.js）
         this.voice.say({ tier: 'B', group: 'boss_patrol', person: this.boss, name: '林襄理' });
         return;
       case 'boss_bell': return this.#summonBoss();
@@ -936,6 +942,7 @@ export class Shift {
 
   #useCustomer() {
     const svc = this.svc, c = svc.customer, e = svc.event, st = this.step, held = this.held?.kind;
+    if (this.react.notice?.talk(c)) return; // 你剛剛拿武器指著他，他還在緩
     if (held === 'stamp' || held === 'reject_stamp') {
       // 把章蓋在客人額頭上：他怎麼反應看他是誰、第幾次（反應表）
       this.player.playHands('stamp', 0.4);
@@ -983,22 +990,23 @@ export class Shift {
   }
 
   #useMic() {
-    if (this.micCd > 0) { this.audio.play('number_beep', { volume: 0.4 }); return; }
+    if (this.micCd > 0 || this.director.hold) { this.audio.play('number_beep', { volume: 0.4 }); return; } // 對手戲演到一半：麥克風被佔著
     this.micCd = 8;
     this.player.playHands('press');
     this.audio.play('dingdong');
-    const svc = this.svc;
+    const svc = this.svc, picked = this.react.notice?.more.mic(svc) ?? null; // 看狀況挑一句，馬上播（moments.js）
+    if (picked && !['water', 'bully', 'noid', 'rush', 'late'].includes(picked.id)) return this.react.micIdle(picked);
     if (svc?.arrived) {
       const c = svc.customer, who = `A${c.number}`;
       if (this.react.isFragileCust(c)) {
-        this.voice.say({ name: '3 號櫃檯廣播', text: '警衛阿龍請到 3 號窗口，幫這位來賓倒杯溫開水。' });
+        if (!picked) this.voice.say({ name: '3 號櫃檯廣播', text: '警衛阿龍請到 3 號窗口，幫這位來賓倒杯溫開水。' });
         svc.patience = Math.min(1, svc.patience + 0.25);
         this.ledger.log('mic_kind', `用廣播請警衛幫 ${who} 倒杯水`, { who });
         this.witness('kind', c.pos, { loud: true, except: c });
         return;
       }
       this.s.roasts++;
-      this.voice.say({ name: '3 號櫃檯廣播', text: roastLineFor(svc.event, c.number, svc.acct, c.voice) });
+      if (!picked) this.voice.say({ name: '3 號櫃檯廣播', text: roastLineFor(svc.event, c.number, svc.acct, c.voice) });
       c.person.setExpression('shocked'); c.person.setAction('stunned');
       return this.react.roast(c);
     }
@@ -1263,6 +1271,7 @@ export class Shift {
       return;
     }
     c.person.hit(dir, 1);
+    if (!atWindow) this.react.notice?.more.stray(c); // 窗口前面那位會回頭看
     this.react.hitCustomer(c, { atWindow, kind, proj: p });
   }
 
@@ -1457,7 +1466,8 @@ export class Shift {
     // 每一句都有錄音：照客訴是哪一種挑一句，不要把客訴的字組進去
     const text = why?.kind === 'complaint' ? why.text?.split('：').pop() ?? '' : '';
     const sort = /丟|弄髒|監視器|壓到/.test(text) ? 'throw' : /沒人理|不見人影|皮球/.test(text) ? 'wait' : /退件|推回來|沒講清楚/.test(text) ? 'refuse' : why?.via === '0800' ? 'phone' : why?.via === '當場' && text ? 'told' : 'heard';
-    const line = level === 4 ? '你東西收一收，先回家。剩下的我請珮珮接。' : BOSS_LINES[sort][level - 1];
+    const guns = sort === 'throw' && this.react.mayhem.weapons?.after.count.shots > 0; // 今天開過槍：不要還在唸丟東西
+    const line = level === 4 ? '你東西收一收，先回家。剩下的我請珮珮接。' : guns && level < 3 ? ['（小聲）你到底想怎樣？', '又是 3 號。我站這裡看你辦完這一位。'][level - 1] : BOSS_LINES[sort][level - 1];
     this.bossWalker.go([this.branch.anchors.bossDoor, new THREE.Vector3(-2, 0, 2.6), behind], () => {
       this.bossBusy = false;
       if (this.phase === 'ended') return;
@@ -1625,6 +1635,7 @@ export class Shift {
     // 門檻是用 tools/shift-sim.mjs 量的：照流程辦，一班約 16～26 位、攔下 2～6 筆
     if (Math.max(s.scamsStopped, L.count('scam_stopped')) >= 5) return 'guardian';
     if (s.served >= 18 && L.complaints.length === 0 && this.#hitCount() === 0 && this.#hurtCount() === 0) return 'legend';
+    if (L.count('police_arrest') > 0) return 'bailed'; // 今天上過銬：不會是「自己買基金」或「沒出大事」
     if (s.perf < 3 && (this.bossLevel >= 1 || s.boss < 30)) return 'fund';
     return 'normal';
   }
@@ -1717,6 +1728,8 @@ export class Shift {
       hits: this.#hitCount(), hurt: this.#hurtCount(), filmed: L.count('filmed'),
       scams: Math.max(s.scamsStopped, L.count('scam_stopped')),
       bento: L.count('bento_bite'), microwave: L.count('microwave'), cracker: L.count('cracker'),
+      copsHelped: L.timeline.filter(copForYou).length, // 你請來幫忙的那幾趟，日報不用紅字
+      helped: helpedList(L.timeline), // 今天幫了誰（日報第一段）
       weapons: this.react.mayhem.facts?.() ?? null, // 服務提前終止幾位、警衛代為保管幾位（mayhem/cleanup.js）
       // 事件簿：同一件事短時間內一直重複，收成一條「×N」；肚子叫這類小事不列
       timeline: L.report.filter((e) => e.text && !['served', 'growl', 'w2_served'].includes(e.kind)).reduce((out, e) => {

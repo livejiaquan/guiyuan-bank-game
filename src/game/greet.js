@@ -40,7 +40,7 @@ export class Greet {
       s.voice.say({ name: '你', speaker: 'self', key, text, own: true, tier: 'A', flow: true, mood: rude ? 'complain' : 'polite' });
     } else s.audio.play('stamp', { at: { x: 0.4, y: 1, z: 0.3 }, volume: 0.8 });
     const who = this.r.nameOf(c);
-    if (rude || !text) { s.ledger.log('greet_rude', rude ? `你對 ${who} 說：「${text}」` : `${who} 站在窗口，你頭也沒抬，繼續蓋章`, { who }); this.r.rage?.add(c); }
+    if (rude || !text) { s.ledger.log('greet_rude', rude ? `你對 ${who} 說：「${text}」` : `${who} 站在窗口，你頭也沒抬，繼續蓋章`, { who }); this.r.rage?.add(c, 1, { mild: true }); }
     if (busy && svc.steps[svc.stepIndex] === 'ask') return; // 你已經直接問他要辦什麼了，他接的是那一句
     if (this.seen) { s.voice.say({ name: who, text: this.seen.line, person: c.person, interrupt: false, tier: 'A' }); s.afterTimers.push({ t: 5.5, fn: () => { if (s.svc === svc && svc.stepIndex === 0 && !c.rage) this.opening(); } }); } else this.opening();
   }
