@@ -106,7 +106,7 @@ const INSIDE = () => {
         for (const q of R?.list ?? [] /* 剛開班還在載 */) {
           if ((q.lvl >= 3 || q.mode === 'out') && !/exit|watch/.test(q.mode)) q.chaos0 ??= this.t; else q.chaos0 = undefined;
           if (q.mode === 'war' && q.c.pos.z > 0.68) inn++;
-          if (this.t - (q.chaos0 ?? this.t) > 90) this.fail(3, 'rage:long', `${this.who(q.c)} 發作 90 秒還沒有結果（${q.type}、第 ${q.lvl} 級、${q.mode}，在 ${xz(q.c.pos)}）`);
+          if (this.t - (q.chaos0 ?? this.t) > 90) this.fail(3, 'rage:long', `${this.who(q.c)} 發作 90 秒還沒有結果（${q.type}、第 ${q.lvl} 級、${q.mode}，在 ${xz(q.c.pos)}；在外面 ${(q.outT ?? 0).toFixed(0)} 秒、上限 ${(45 + q.limit).toFixed(0)} 秒、還有 ${q.c.path?.length ?? 0} 段路、下一個動作 ${(q.next ?? 0).toFixed(1)} 秒後、演過 ${q.did} 次；${[s.sceneplay && '對手戲 ' + s.sceneplay.def.id, pol.holding && '員警在問話', R.law && '員警在場'].filter(Boolean).join('、') || '現場沒別的事'}）`);
         }
         if (this.held('inside', inn > 3) > 0.5) this.fail(2, 'rage:inside', `櫃檯裡同時有 ${inn} 位奧客在動手，超過 3 位`);
         const ring = (R?.list ?? []).filter((q) => q.mode === 'war' && q.type !== 'sly' && !(q.daze > 0) && !q.climb && Math.hypot(q.c.pos.x - P.pos.x, q.c.pos.z - P.pos.z) < 1.7);
@@ -131,7 +131,7 @@ const INSIDE = () => {
       if (this.held('chase', !!pol.chasing && s.phase !== 'ended') > 130) this.fail(3, 'cop:chase', `追捕 130 秒還沒有結果（${pol.chase?.state}）`);
       if (this.held('arrest', pol.holding && !pol.chasing /* 追捕另外算 */ && s.phase !== 'ended') > 20) this.fail(3, 'cop:arrest', '員警說要帶走玩家，20 秒後還沒帶走');
       if (D.cops.state !== 'coming') this.dueAt = null; else if (pol.present && this.dueAt != null) this.dueAt = D.clock; /* 別件事的員警在場：等他辦完才開始算 */ else if (D.clock >= D.cops.eta - DT * 2) this.dueAt ??= D.clock; // 派出所在忙時遊戲會一直把 eta 往後延 3 秒，所以記第一次該到的時間
-      if (s.phase === 'shift' && this.dueAt != null && D.clock - this.dueAt > 45) this.fail(3, 'cop:late', `報案後預定到場時間過了 45 秒，員警還沒來（派出所正在忙：${pol.job?.type ?? '沒有'}）`);
+      if (s.phase === 'shift' && this.dueAt != null && D.clock - this.dueAt > 45) this.fail(3, 'cop:late', `報案後預定到場時間過了 45 秒，員警還沒來（派出所正在忙：${pol.job?.type ?? '沒有'}；對手戲：${s.sceneplay?.def.id ?? '沒有'}；已經等別的員警 ${(D.cops.lateT ?? 0).toFixed(0)} 秒；離上次開槍 ${(D.clock - (D.shotAt ?? -99)).toFixed(0)} 秒）`);
       if (this.held('onsite', D.cops.state === 'onsite' && !pol.officers.length && s.phase === 'shift') > 15) this.fail(3, 'cop:state', '員警已經不在，殺人報案那邊還停在「在場」，之後不會再有人來');
       // 4b 選項、泡泡：上面只看「還在等你選」多久。選完了還掛著、掛著卻沒有人在等、客人一直走不掉，這裡抓
       const G = s.react.greet, L = s.react.stall, own = !!s.director.cur?.own;
@@ -274,7 +274,8 @@ const INSIDE = () => {
     },
     async event(name) { const s = this.s; if (s.absurd.find(name)) return s.absurd.find(name); s.absurd.cue(name); await this.run(1); return s.absurd.find(name); },
     // 讓員警因為殺人報案馬上到場
-    async police(sec = 60) { this.D.debug('eta', 0); return this.until(() => this.s.police.present || this.s.phase === 'ended', sec).then(() => this.s.police.present); },
+    // 叫員警馬上到。對手戲演到一半不叫：遊戲會讓員警在門外等戲演完，真的報案也要 30～40 秒才到，不會 0 秒就到
+    async police(sec = 60) { await this.until(() => !this.s.sceneplay || this.s.phase === 'ended', 120); this.D.debug('eta', 0); return this.until(() => this.s.police.present || this.s.phase === 'ended', sec).then(() => this.s.police.present); },
     // 攔下一位詐騙的客人、請了派出所，單子辦完，留他在窗口等（shift.js 的 waitPolice）
     async scam() {
       const s = this.s; s.pace.off = true; s.debugArch(null, { cat: '關懷提問與阻詐', fragile: true }) ?? s.debugArch(null, { cat: '關懷提問與阻詐' }); await this.run(2); const w = s.svc; s.react.greet?.end();

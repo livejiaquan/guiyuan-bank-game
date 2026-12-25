@@ -75,6 +75,7 @@ const row0 = (f) => factRows(f).find((r) => r[0] === '客訴')[2];
 // 內文、日報跟事實對帳。每一條都是玩家真的抱怨過的那種矛盾
 function audit(name, { f, key, story, forced }) {
   const no = (when, re, why) => { if (when && re.test(story)) fail(name, why, `[${key}] ${story}`); }, must = (when, ok, why) => { if (when && !ok) fail(name, why, `[${key}] ${story}`); };
+  for (const k of ['hits', 'raids', 'arrests', 'ended', 'shots', 'served']) if (!Number.isFinite(f[k])) fail(name, `事實少了 ${k}`, String(f[k])); // 有一次 raids 被寫進註解裡，日報就再也不提有人衝進來
   if (!ENDINGS[key] || !story || /undefined|NaN|null|\[object/.test(story)) return fail(name, '內文壞掉', `[${key}] ${story}`);
   const { help, nice, top, rest } = sections(f), calm = !f.hits && !f.hurt && !f.ended && !f.shots && !f.arrests && !f.cops.you && !f.raids && !f.flattened && !f.knocked && !f.complaints.length && !f.odd.length;
   no(!calm, /沒出大事/, '出過事還寫沒出大事');

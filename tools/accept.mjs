@@ -50,7 +50,7 @@ const run = (j, lock) => new Promise((done) => {
 });
 const queue = jobs.filter((j) => !j.plain); for (const j of jobs.filter((x) => x.plain && !x.last)) await run(j);
 // 所有測試加起來最多開 6 頁：開太多，機器忙不過來，量時間的測試就不準。沒列的算 2 頁；一支自己就要 6 頁的輪到它時別支先等
-const PAGES = [[/^(melee|mix|cross|restart|bubble|check-tts|scene-check|decide|police-stuck|sfx|goto|swipe)/, 3], [/^(monkey|bullet|state|hand-known|touchtest|right-hand|desk|face|weapons|wpc|absurd|chill|shift-sim|rage-count|gate|prop)/, 1], [/^(leave|finger|fresh|hand|judge|sync|served|scene|bail|pacing|chaos|prompt|nice|gone)/, 2], [/^(rage|loud|stage|coin)/, 5], [/^(catch|combo|notice|moments|rush|net)/, 6]];
+const PAGES = [[/^(melee|mix|cross|restart|bubble|check-tts|scene-check|decide|police-stuck|sfx|goto|swipe)/, 3], [/^(monkey|bullet|state|hand-known|touchtest|right-hand|desk|face|weapons|wpc|absurd|chill|shift-sim|rage-count|gate|prop)/, 1], [/^(leave|finger|fresh|hand|judge|sync|served|scene|bail|pacing|chaos|prompt|nice|gone)/, 2], [/^(rage|loud|stage|coin)/, 5], [/^moments/, 4], [/^(catch|combo|notice|rush|net)/, 6]];
 const pages = (n) => (/^(leave|finger|fresh)/.test(n) ? 2 : PAGES.find(([re]) => re.test(n))?.[1] ?? 2), MAX = +(opt.pages ?? 6); let used = 0; const line = [];
 const enter = (n) => new Promise((ok) => { line.push([n, ok]); step(); }), step = () => { while (line.length && (!used || used + line[0][0] <= MAX)) { const [n, ok] = line.shift(); used += n; ok(); } };
 await Promise.all(String(opt.locks ?? 'a,b,c').split(',').map(async (l) => { while (queue.length) { const j = queue.shift(), n = pages(j.name); await enter(n); await run(j, l); used -= n; step(); } }));
