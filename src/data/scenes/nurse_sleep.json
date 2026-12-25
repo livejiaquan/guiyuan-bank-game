@@ -47,7 +47,7 @@
         {"id": "shift_2", "who": "npc", "text": "我要，換地址。我搬家了。", "how": "想起來了，慢慢把證件放上來", "mood": "neutral", "vol": "low"}
       ],
       "choices": [
-        {"label": "新家遠嗎", "who": "you", "say": "好。新家，住得習慣嗎？", "how": "接過證件，閒聊的口氣", "tone": "polite", "to": "form"},
+        {"label": "新家住得慣嗎", "who": "you", "say": "好。新家，住得習慣嗎？", "how": "接過證件，閒聊的口氣", "tone": "polite", "to": "form"},
         {"label": "十二床怎麼了", "who": "you", "say": "十二床……怎麼了？", "how": "問得很小聲，她可以不答", "tone": "blunt", "to": "score"}
       ],
       "silence": "mum"
@@ -94,7 +94,7 @@
         {"id": "sleep_4", "who": "npc", "text": "……幾點了？有人罵我嗎？", "how": "抬頭，額頭一個紅紅的印子", "mood": "scared", "vol": "low", "cam": "close"},
         {"id": "sleep_5", "who": "crowd", "text": "有。我罵得，很小聲。", "how": "排隊的先生，很認真地用氣音說", "mood": "cheerful", "vol": "whisper", "cam": "two"}
       ],
-      "end": {"outcome": "stay_soft", "log": "來賓於窗口小憩十九分鐘。期間大廳以手勢叫號，無人提出申訴。"}
+      "end": {"outcome": "stay_soft", "paper": "with", "log": "來賓於窗口小憩十九分鐘。期間大廳以手勢叫號，無人提出申訴。"}
     },
     "laugh": {
       "lines": [
@@ -103,7 +103,7 @@
         {"id": "laugh_3", "who": "npc", "text": "對喔。我家，只有我一床。", "how": "笑到趴在櫃檯上，肩膀一抖一抖", "mood": "cheerful", "vol": "low"},
         {"id": "laugh_4", "who": "npc", "text": "好了，我想起來了。永安街，十二號。……又是十二。", "how": "慢慢寫，寫完看著那個數字，點點頭", "mood": "polite", "vol": "low", "cam": "hold"}
       ],
-      "end": {"outcome": "stay_soft", "log": "來賓辦理通訊地址變更。新址門牌與某病床號碼相同，來賓表示可以接受。"}
+      "end": {"outcome": "stay_soft", "paper": "with", "log": "來賓辦理通訊地址變更。新址門牌與某病床號碼相同，來賓表示可以接受。"}
     },
     "mum": {
       "lines": [
@@ -112,7 +112,7 @@
         {"id": "mum_3", "who": "npc", "text": "……二十八，二十九。", "how": "數到一半自己快睡著，還是數完了", "mood": "neutral", "vol": "low", "cam": "close"},
         {"id": "mum_4", "who": "npc", "text": "好了。下一位。", "how": "鬆手，拿起咖啡，慢慢走出去，忘記要辦什麼", "mood": "polite", "vol": "low"}
       ],
-      "end": {"outcome": "left_soft", "log": "來賓為承辦行員按壓穴道三十秒後離去，原欲辦理事項雙方均已忘記。"}
+      "end": {"outcome": "left_soft", "paper": "both", "log": "來賓為承辦行員按壓穴道三十秒後離去，原欲辦理事項雙方均已忘記。"}
     }
   },
   "hit": {
@@ -120,7 +120,7 @@
         {"id": "hit_1", "who": "npc", "text": "……意識清楚。沒有流血。", "how": "摸一下自己的額頭，檢查完，還是很平靜", "mood": "neutral", "vol": "low", "cam": "hold"},
         {"id": "hit_2", "who": "npc", "text": "你比較嚴重。你，要不要坐一下？", "how": "看著你，是真的在問", "mood": "neutral", "vol": "low"}
       ],
-      "end": {"outcome": "stay_hit", "log": "來賓遭物品擊中，自行評估後，認為承辦行員狀況較為嚴重。"}
+      "end": {"outcome": "stay_hit", "paper": "none", "log": "來賓遭物品擊中，自行評估後，認為承辦行員狀況較為嚴重。"}
     },
   "leave": {
       "lines": [
@@ -128,6 +128,6 @@
         {"id": "leave_2", "who": "npc", "text": "下一位，哪裡不舒服？", "how": "對排隊的先生說，很自然", "mood": "neutral", "vol": "low", "cam": "two"},
         {"id": "leave_3", "who": "crowd", "text": "……都不太舒服。", "how": "想了一下，在她面前坐下來", "mood": "neutral", "vol": "low", "cam": "two"}
       ],
-      "end": {"outcome": "wait_soft", "log": "承辦行員離席，來賓代為叫號三位，均獲得休息建議。"}
+      "end": {"outcome": "wait_soft", "paper": "both", "log": "承辦行員離席，來賓代為叫號三位，均獲得休息建議。"}
     }
 }

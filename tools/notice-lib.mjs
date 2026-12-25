@@ -31,10 +31,11 @@ export async function launch(url, SHOTS = '') {
         // 站好、拿出來、對著 sec 秒；收起來 after 秒。回傳過程
         async point(p, k, sec, after, off = 0) {
           T.aim(p, off); T.hold(k); T.said.length = 0; const acts = new Set(), z0 = p.group.position.clone(); let look = 0, n = 0;
-          await T.go(sec, () => { T.aim(p, off); acts.add(p.action); });
+          const on = []; // 準星壓在誰身上：連續一樣的合成一段，例如「他 1.8、客人 0.7」
+          await T.go(sec, () => { T.aim(p, off); acts.add(p.action); const t = T.N.target, c = t && t !== p && g.shift.crowd.list.find((x) => x.person === t), w = t === p ? '他' : c ? `客人 ${c.number}（${c.state}）` : t ? '別的同事' : '沒有人'; if (on.at(-1)?.[0] === w) on.at(-1)[1]++; else on.push([w, 1]); });
           const did = T.N.people.get(p)?.did ?? null, lvl = T.N.people.get(p)?.lvl ?? 0, said = T.said.map((x) => x.join('：')), y = p.group.position.y, moved = +p.group.position.distanceTo(z0).toFixed(2);
           T.hold(null); await T.go(after, () => { n++; });
-          return { did, lvl, acts: [...acts].join(' '), said, y: +y.toFixed(2), moved, back: p.action, y2: +p.group.position.y.toFixed(2), left: T.N.people.has(p) };
+          return { did, lvl, on: on.map(([w, n]) => `${w} ${(n / 10).toFixed(1)} 秒`).join('、'), acts: [...acts].join(' '), said, y: +y.toFixed(2), moved, back: p.action, y2: +p.group.position.y.toFixed(2), left: T.N.people.has(p) };
         },
       };
     }, !!SHOTS);

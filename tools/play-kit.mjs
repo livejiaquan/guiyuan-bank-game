@@ -68,7 +68,7 @@ const KIT = () => {
     async guest(arch = 'uncle', o) { const s = this.s; const c = s.debugArch(arch, { fragile: arch === 'grandma', ...o }); await this.run(1.2); this.P.pos.set(0, 0, 1.05); return !!c; },
     // 場上的客人請走、不再進新客人：只看手上東西的窮舉用，推時間快很多
     empty() { const s = this.s; if (s.svc) s.react.k.endService({}); for (const c of [...s.crowd.list]) { if (c.seat) c.seat.taken = null; c.seat = null; s.crowd.remove(c); } s.nextArrival = 1e6; },
-    draw() { g.scene.updateMatrixWorld(); g.camera.updateMatrixWorld(); g.renderer.render(g.scene, g.camera); g.shift?.afterRender?.(document.getElementById('world')); },
+    draw() { g.scene.updateMatrixWorld(); g.camera.updateMatrixWorld(); g.renderer.render(g.scene, g.camera); g.shift?.afterRender?.(g.renderer); },
   };
   const toast = g.hud.toast.bind(g.hud); g.hud.toast = (text, ...a) => { K.toasts.push({ t: K.t, text: String(text) }); return toast(text, ...a); };
   const sub = g.hud.subtitle.bind(g.hud); g.hud.subtitle = (who, text, ...a) => { K.toasts.push({ t: K.t, text: String(text), who }); return sub(who, text, ...a); };
@@ -106,7 +106,11 @@ export async function openGame(browser, { base, seed = 1, touch = false, vp, que
     }
     await page.evaluate(() => K.until(() => window.__game.state() === 'ending', 30));
     if ((await st()) !== 'ending') throw new Error(`走後門沒有走到結局畫面：${await page.evaluate(() => JSON.stringify({ phase: K.s.phase, state: K.g.state(), 追捕: K.ch?.state ?? !!K.ch?.on, 能動: K.P.enabled, 準星: K.s.hover?.id ?? null, 手上: K.s.held?.kind ?? null, 武器: K.W.cur, 人在: [K.P.pos.x, K.P.pos.z].map((x) => +x.toFixed(2)), 帶路: K.P.guideT, 關起來: !!K.ch?.jailed, 荒唐事件: K.s.absurd?.cur?.id ?? K.s.absurd?.cur?.constructor?.name ?? null, 警察擋門: !!K.ch?.on }))}；${log.join(' → ')}`);
-    await I.press('#again'); await page.evaluate(async () => { await K.ready(); K.calm(); await K.run(0.5); });
+    // 手機的日報比畫面長，「再上一班」要捲下去才看得到。點不到或沒換成新的一班一定要停下來：以前沒檢查，後面量到的還是上一班
+    await page.evaluate(() => { window.__old = K.s; document.getElementById('again')?.scrollIntoView({ block: 'center' }); });
+    const hit = await I.press('#again'), fresh = await page.evaluate(async () => { for (let i = 0; i < 100 && K.s === window.__old; i++) await K.wait(50); return K.s !== window.__old; });
+    if (!fresh) throw new Error(`按「再上一班」沒有開始新的一班（${hit ? '點到了，沒反應' : '點不到那顆鍵'}）`);
+    await page.evaluate(async () => { await K.ready(); K.calm(); await K.run(0.5); });
   };
   return { ctx, page, I, run, nextShift, touch, shot: async (path) => { await page.evaluate(() => K.draw()); await page.screenshot({ path }).catch(() => {}); } };
 }

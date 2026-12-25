@@ -47,3 +47,4 @@
   .panel { max-height: 94vh; }
   .panel p, .panel li { font-size: 14px; line-height: 1.55; margin: 5px 0; }
 }
+.pb td small { display: block; margin-top: 2px; font: 700 13px/1.45 var(--font); letter-spacing: 0; color: #6b675c; }

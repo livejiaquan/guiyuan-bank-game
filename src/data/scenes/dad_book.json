@@ -103,7 +103,7 @@
         {"id": "scold_2", "who": "npc", "text": "……小姐，可以再罵一次嗎？", "how": "坐得很直，準備好了", "mood": "polite", "vol": "normal"},
         {"id": "scold_3", "who": "you", "text": "頭髮！去剪！", "how": "整個大廳都摸了一下自己的頭髮", "mood": "neutral", "vol": "loud"}
       ],
-      "end": {"outcome": "left_happy", "log": "你幫一位先生辦爸爸的遺產，並依家屬要求，代替他爸爸罵了他兩次。"}
+      "end": {"outcome": "left_happy", "paper": "with", "log": "你幫一位先生辦爸爸的遺產，並依家屬要求，代替他爸爸罵了他兩次。"}
     },
     "ate": {
       "lines": [
@@ -111,14 +111,14 @@
         {"id": "ate_2", "who": "you", "text": "那這顆，算他欠您的。", "how": "推一顆過去，很小聲", "mood": "neutral", "vol": "low", "fx": "give:candy", "cam": "close"},
         {"id": "ate_3", "who": "npc", "text": "……好。我收到了。", "how": "握在手心，站起來，跟你點頭", "mood": "polite", "vol": "low"}
       ],
-      "end": {"outcome": "left_happy", "log": "你幫一位先生辦爸爸的遺產，順便補發他爸爸欠他的糖果一顆。"}
+      "end": {"outcome": "left_happy", "paper": "with", "log": "你幫一位先生辦爸爸的遺產，順便補發他爸爸欠他的糖果一顆。"}
     },
     "two": {
       "lines": [
         {"id": "two_1", "who": "npc", "text": "一顆給我，一顆給我女兒。", "how": "兩顆糖收好，跟存摺放在一起", "mood": "polite", "vol": "normal", "fx": "you.give:candy", "cam": "close"},
         {"id": "two_2", "who": "npc", "text": "我會跟她說，銀行只給一顆。", "how": "手擋著嘴，跟他爸爸一模一樣", "mood": "cheerful", "vol": "whisper"}
       ],
-      "end": {"outcome": "left_happy", "log": "你幫一位先生辦爸爸的遺產。支出糖果兩顆，他對外只承認收到一顆。"}
+      "end": {"outcome": "left_happy", "paper": "with", "log": "你幫一位先生辦爸爸的遺產。支出糖果兩顆，他對外只承認收到一顆。"}
     }
   },
   "hit": {
@@ -126,13 +126,13 @@
       {"id": "hit_1", "who": "npc", "text": "沒關係。你們一天，要看很多人。", "how": "撿起來，放回你桌上，擺整齊", "mood": "polite", "vol": "normal"},
       {"id": "hit_2", "who": "npc", "text": "我爸說，這裡的小姐很兇，但是會辦。", "how": "坐回去，沒有生氣", "mood": "neutral", "vol": "low"}
     ],
-    "end": {"outcome": "stay_hit", "log": "你丟到一位來辦爸爸遺產的先生。他把東西撿起來，還幫你擺整齊。"}
+    "end": {"outcome": "stay_hit", "paper": "kind_to_me", "log": "你丟到一位來辦爸爸遺產的先生。他把東西撿起來，還幫你擺整齊。"}
   },
   "leave": {
     "lines": [
       {"id": "leave_1", "who": "npc", "text": "沒關係，你忙。我坐著等。", "how": "把便當袋抱回腿上", "mood": "polite", "vol": "normal"},
       {"id": "leave_2", "who": "npc", "text": "……爸，這裡冷氣真的很涼。", "how": "對著存摺說", "mood": "neutral", "vol": "low"}
     ],
-    "end": {"outcome": "wait_ignored", "log": "一位先生來辦爸爸的遺產，你走開了。他說沒關係，他等。"}
+    "end": {"outcome": "wait_ignored", "paper": "none", "log": "一位先生來辦爸爸的遺產，你走開了。他說沒關係，他等。"}
   }
 }

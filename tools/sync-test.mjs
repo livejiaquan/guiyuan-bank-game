@@ -71,7 +71,7 @@ function install({ cond, id }) {
       if (cond === 'pause') document.getElementById('resume')?.click(); else { window.__hid = false; document.dispatchEvent(new Event('visibilitychange')); } }, 1200);
   }, 900);
   const P = g.player, any = (l) => l[Math.floor(Math.random() * l.length)];
-  setInterval(() => { if (shut()) return; const c = s.bail?.ui ?? s.sceneplay?.choices ?? s.react.greet?.ui; if (c?.open && c.list.length && Math.random() < (d.cur && !d.cur.own ? 0.04 : 0.4)) { window.__skip = true; (s.bail ?? s.sceneplay ?? s.react.greet).pick(Math.floor(Math.random() * c.list.length)); window.__skip = false; } }, 600);
+  setInterval(() => { if (shut()) return; const T = s.react.rage?.talk, c = s.bail?.ui ?? s.sceneplay?.choices ?? T?.ui ?? s.react.greet?.ui; if (c?.open && c.list.length && Math.random() < (d.cur && !d.cur.own ? 0.04 : 0.4)) { window.__skip = true; (s.bail ?? s.sceneplay ?? (T?.ui ? T : s.react.greet)).pick(Math.floor(Math.random() * c.list.length)); window.__skip = false; } }, 600);
   if (id === 'shift' || id === 'rage' || id === 'mess') setInterval(() => {
     if (shut() || s.sceneplay?.on || s.bail) return;
     if (id === 'mess' && Math.random() < 0.5) { P.yaw += (Math.random() - 0.5) * 1.6; P.onAction(any(['use', 'throw', 'quick:call', 'quick:mic', 'use', 'drop'])); return; }

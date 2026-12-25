@@ -57,6 +57,9 @@ export class Rage {
   // 換班：砸壞的螢幕換新、他搶在手上的東西收掉（分行整場只有一間，不收會留到下一班）
   dispose() { this.#fixScreen(); for (const r of this.list) { r.loot?.mesh.removeFromParent(); r.loot = null; } this.clear(); }
 
+  // 換班：砸壞的螢幕換新、他搶在手上的東西收掉（分行整場只有一間，不收會留到下一班）
+  dispose() { this.#fixScreen(); for (const r of this.list) { r.loot?.mesh.removeFromParent(); r.loot = null; } this.clear(); }
+
   // ---------- 誰會被惹毛 ----------
   can(c) {
     const e = c?.event;
@@ -166,7 +169,7 @@ export class Rage {
   // 上面那條提示和手機的自動轉頭：有人在追你的時候，看的是他，不是叫號鈕
   goal() {
     const s = this.s, r = this.list.filter((o) => (o.mode === 'warn' || (o.lvl >= 3 && !/exit|watch/.test(o.mode) && o.c.state === 'visitor')) && !o.down && !o.c.dead && s.crowd.list.includes(o.c)).sort((a, b) => flat(a.c.pos, s.player.pos) - flat(b.c.pos, s.player.pos))[0]; if (!r) return null;
-    return { goal: r.mode === 'warn' ? (this.talk.on ? '他要衝進來了！講點什麼，或是先跑' : '他要衝進來了！') : r.mode !== 'war' ? '他越鬧越大了' : r.type === 'sly' ? '他溜進來了，丟他或躲開' : r.climb ? '他要翻過來了！' : '他衝進來了！丟他，或是快跑', icon: '😡', kind: 'alert', mark: null, tgt: { pos: s.player.pos, look: this.#look(r) } };
+    return { goal: r.mode === 'warn' ? (this.talk.on ? '他要衝進來了！講點什麼，或是先跑' : '他要衝進來了！') : r.mode !== 'war' ? '他越鬧越大了' : r.type === 'sly' ? '他溜進來了，丟他或躲開' : r.climb ? '他要翻過來了！' : r.c.pos.z > INSIDE ? '他衝進來了！丟他，或是快跑' : '他要衝進來了！', icon: '😡', kind: 'alert', mark: null, tgt: { pos: s.player.pos, look: this.#look(r) } };
   }
   #look(r) { const v = r.p.getHeadPosition(this.eye ??= new THREE.Vector3()); if (r.jump) v.y = Math.min(v.y, 1.6); return v; } // 從頭上跳過來的時候不要跟著仰頭看天花板
   get inside() { return this.list.filter((r) => r.in).length; }
@@ -356,7 +359,7 @@ export class Rage {
     if (k < 1) return;
     r.jump = null; g.y = 0; r.acts.cur = null; p.setAction('idle'); r.chaseT = 0;
     this.r.mayhem.sound?.one?.('跳進櫃檯', 'thud_body', g, { volume: 1, force: true }); this.s.player.shake?.(0.25, 0.04);
-    const P = this.s.player; if (flat(P.pos, c.pos) < 1.1) P.knock?.({ x: 0, z: 1 }, 5.5, 0.4);
+    const P = this.s.player; if (flat(P.pos, c.pos) < 1.1) { P.knock?.({ x: 0, z: 1 }, 5.5, 0.4); this.s.eyes?.glance(c.person); }
     this.#yell(r, 'face');
   }
 
@@ -452,7 +455,7 @@ export class Rage {
     if (r.landed === 1 && !r.help) { r.help = true; this.r.later(rnd(...HELP), () => this.#rescue(r)); } // 真的動手了：阿龍不能只在門口看
     const back = kind === 'grab' ? -0.9 : kind === 'shove' ? 5 : 2.8, stun = (kind === 'grab' ? 1.1 : kind === 'shove' ? 0.7 : 0.6) * (this.ran > 0 ? 0.55 : 1); // 邊跑邊被打到的比較快站穩
     this.sore = (this.sore ?? 0) + stun;
-    P.knock?.({ x: dx / d, z: dz / d }, back, Math.min(STUN, stun));
+    P.knock?.({ x: dx / d, z: dz / d }, back, Math.min(STUN, stun)); s.eyes?.glance(r.p); // 從背後動手的：帶你看一眼是誰
     // 畫面被扯過去：推＝往後仰，揪＝整個人被拉近、頭低下去，打＝往旁邊甩
     const side = Math.random() < 0.5 ? -1 : 1;
     P.yank?.(kind === 'grab' ? { pitch: -0.2, roll: 0.16 * side, x: -dx / d * 0.16, y: -0.1, z: -dz / d * 0.16, hold: 0.95 } : kind === 'shove' ? { pitch: 0.38, roll: 0.1 * side, x: dx / d * 0.1, z: dz / d * 0.1, hold: 0.08 } : { yaw: 0.5 * side, pitch: -0.2, roll: -0.3 * side, y: -0.08, hold: 0.06 });

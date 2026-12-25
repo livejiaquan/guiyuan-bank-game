@@ -1,9 +1,11 @@
 // 你能講的話：浮在他旁邊的回話泡泡，尾巴朝你這邊，像還沒講出口的話。
 // 桌機在臉的旁邊（1／2／3、滑鼠點、滾輪選了再按左鍵）；手機在右下拇指按得到的地方，每顆至少 48px 高。
-// 沒有倒數條：你一直不講，泡泡自己慢慢淡掉。選了的那一顆會長大變成你真的講出口的話。
+// 等你選，不催：WAIT 秒都沒選才算不講話，最後 5 秒每顆底下出現一條縮短的紅線。泡泡從頭到尾都是實心的，看起來就是可以按。
+// 選了的那一顆會長大變成你真的講出口的話。
 import { typed } from '../talk/timing.js';
 import * as THREE from 'three';
 const p = new THREE.Vector3();
+export const WAIT = 25, LAST = 5; // 幾秒沒選算不講話；最後幾秒看得出來快沒了
 
 export class Choices {
   constructor(s, play) {
@@ -25,21 +27,21 @@ export class Choices {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'say'; b.dataset.i = i;
       const key = document.createElement('kbd'); key.textContent = i + 1;
       const t = document.createElement('span'); t.textContent = c.label;
-      b.append(key, t); b.style.animationDelay = `${i * 70}ms`;
-      b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); if (this.open && this.s.player.enabled) this.play.pick(i); });
+      b.append(key, t);
+      this.s.player.touch.button(b, () => { if (this.open && this.s.player.enabled) this.play.pick(i); }); // 從選項上滑過去是轉視角，放開才算選
       this.el.append(b);
       return b;
     });
-    this.el.className = 'open'; this.el.style.opacity = '';
+    this.el.className = 'open';
     this.place();
   }
   #mark(i) { this.cur = i; this.list.forEach((b, k) => b.classList.toggle('cur', k === i)); }
 
-  // 沉默的時間過了幾成：前三成不變，之後慢慢淡
-  fade(x) { if (this.open) this.el.style.opacity = (1 - 0.82 * Math.max(0, (x - 0.3) / 0.7)).toFixed(3); }
+  // 還剩幾秒：最後 5 秒才看得出來
+  left(sec) { if (!this.open) return; const last = sec < LAST; this.el.classList.toggle('last', last); if (last) this.el.style.setProperty('--left', Math.max(0, sec / LAST).toFixed(3)); }
 
   chosen(i) {
-    this.open = false; this.el.style.opacity = '';
+    this.open = false; this.el.classList.remove('last');
     this.list.forEach((b, k) => { b.disabled = true; b.classList.add(k === i ? 'mine' : 'gone'); });
     this.mine = this.list[i];
   }

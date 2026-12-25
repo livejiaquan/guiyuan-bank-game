@@ -10,7 +10,7 @@ import { args, launch, openGame } from './play-kit.mjs';
 const { opt, base } = args(), DEVICES = String(opt.device ?? 'pc').split(','), SEED = +(opt.seed ?? 5), t0 = Date.now();
 const OUT = typeof opt.shot === 'string' ? opt.shot : mkdtempSync(join(tmpdir(), 'fresh-test-')); mkdirSync(OUT, { recursive: true });
 // 本來就會每班不同的（考績、日期、客人、叫號、講話）；其他的不一樣都要說得出理由
-const ALLOW = /^(按鈕|畫面):(#clock|#bubbles|#subtitle|#toast|#queue|#stats|#ticket|#talk|\.bub)|^班:(第幾班|種子)/;
+const ALLOW = /^(按鈕|畫面):(#clock|#bubbles|#subtitle|#feed|#subWho|#subText|#toast|#queue|#stats|#ticket|#talk|\.bub)|^班:(第幾班|種子)/;
 
 const SNAP = () => {
   const { g, V } = K; window.SNAP = () => {
@@ -54,17 +54,22 @@ const ROW = async (n) => {
 };
 
 const browser = await launch(), results = [];
+// 開班時誰在講話每班不同，不比；但上一班最後那句還掛著就是沒清乾淨
+const SUB = () => { const b = document.getElementById('subtitle'), t = document.getElementById('subText').textContent.trim(); return b && !b.classList.contains('hidden') ? t : ''; };
 const play = async (device, wild) => {
   const G = await openGame(browser, { base, seed: SEED, touch: device === 'phone', query: 'absurd=none' }); await G.page.evaluate(SNAP);
-  const first = await G.page.evaluate(() => { return SNAP(); }), log = []; if (wild) await G.shot(join(OUT, `${device}-第1班.png`));
-  for (const n of [2, 1]) { if (wild) log.push(await G.page.evaluate(`(${ROW.toString()})(${n})`)); else await G.run(6); await G.nextShift(); }
-  const third = await G.page.evaluate(async () => { await K.wait(600); return SNAP(); }); // 提示字淡出走的是真的時間，等它淡完 if (wild) await G.shot(join(OUT, `${device}-第3班.png`));
+  const first = await G.page.evaluate(() => { return SNAP(); }), log = [], was = []; if (wild) await G.shot(join(OUT, `${device}-第1班.png`));
+  for (const n of [2, 1]) { if (wild) log.push(await G.page.evaluate(`(${ROW.toString()})(${n})`)); else await G.run(6); was.push(await G.page.evaluate(SUB)); await G.nextShift(); }
+  const third = await G.page.evaluate(async () => { await K.wait(600); return SNAP(); }); // 提示字淡出走的是真的時間，等它淡完
+  if (wild) await G.shot(join(OUT, `${device}-第3班.png`));
+  const sub = await G.page.evaluate(SUB);
   // 每班重建的東西 uuid 會變：同一個名字、同樣的樣子和位置就算同一個，兩邊抵銷掉；藏著的多一個少一個也不算（看不到）
   const diff = {}, bare = (k) => k.replace(/#[0-9a-f]{8}$/, ''), gone = [], more = new Map();
   for (const k of Object.keys(third)) if (!(k in first) && third[k] !== '藏著' && third[k] !== '沒有') { const w = `${bare(k)}|${third[k]}`; more.set(w, [...(more.get(w) ?? []), k]); }
   for (const k of Object.keys(first)) { if (first[k] === third[k]) continue; if (k in third) { diff[k] = [first[k], third[k]]; continue; } if (first[k] !== '藏著') gone.push(k); }
   for (const k of gone) { const l = more.get(`${bare(k)}|${first[k]}`); if (l?.length) l.pop(); else diff[k] = [first[k], '沒有']; }
   for (const k of [...more.values()].flat()) diff[k] = ['沒有', third[k]];
+  if (sub && was.includes(sub)) diff['字幕:上一班的'] = ['沒有', `還掛著「${sub.slice(0, 20)}」`];
   const err = [...G.page.jsErrors, ...(await G.page.evaluate(() => K.errors))]; await G.ctx.close(); return { diff, log, err, n: Object.keys(first).length };
 };
 let bad = 0;

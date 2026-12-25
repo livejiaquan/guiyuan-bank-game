@@ -89,7 +89,7 @@
         {"id": "cookie_6", "who": "you", "text": "十二筆，都進去了。", "how": "按下確認，鬆一口氣", "mood": "neutral", "vol": "low"},
         {"id": "cookie_7", "who": "npc", "text": "轉完，全部開除！一個都不留！", "how": "錢按出去了才翻臉，保溫杯砸在地上", "mood": "furious", "vol": "shout", "cam": "wide", "act": "throw_at_you"}
       ],
-      "end": {"outcome": "left_paid", "log": "薪資十二筆當場轉帳完成。來賓隨即宣布全員開除，全員鼓掌。蘇打餅一盒列入損耗。", "set": ["payroll_won"]}
+      "end": {"outcome": "left_paid", "paper": "helped", "log": "薪資十二筆當場轉帳完成。來賓隨即宣布全員開除，全員鼓掌。蘇打餅一盒列入損耗。", "set": ["payroll_won"]}
     },
     "stamp": {
       "lines": [
@@ -111,7 +111,7 @@
         {"id": "chase_6", "who": "you", "text": "十二筆，成功。", "how": "按下確認，只講給自己聽", "mood": "neutral", "vol": "low"},
         {"id": "chase_7", "who": "npc", "text": "我記住你們每一個！每一個！", "how": "鞋子只剩一隻，單腳跳著罵出去", "mood": "furious", "vol": "shout", "cam": "wide"}
       ],
-      "end": {"outcome": "left_paid", "log": "來賓繞行大廳三圈後辦理薪資轉帳，全場歡呼。皮鞋一隻待領，來賓表示不會來領。", "set": ["payroll_won"]}
+      "end": {"outcome": "left_paid", "paper": "helped", "log": "來賓繞行大廳三圈後辦理薪資轉帳，全場歡呼。皮鞋一隻待領，來賓表示不會來領。", "set": ["payroll_won"]}
     },
     "mum": {
       "lines": [

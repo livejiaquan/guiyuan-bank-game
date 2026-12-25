@@ -94,7 +94,7 @@
       ],
       "choices": [
         {"label": "那您不就等更久", "who": "you", "say": "那您不就，要等很久？", "how": "輕輕問", "tone": "deadpan", "to": "tomorrow"},
-        {"label": "謝謝您", "who": "you", "say": "……難怪，那天都沒有人罵我。", "how": "想起那一天，慢慢說", "tone": "warm", "to": "read"}
+        {"label": "難怪沒人罵我", "who": "you", "say": "……難怪，那天都沒有人罵我。", "how": "想起那一天，慢慢說", "tone": "warm", "to": "read"}
       ],
       "silence": "mum"
     },
@@ -104,7 +104,7 @@
         {"id": "tomorrow_2", "who": "you", "text": "有啊。", "how": "沒有多想", "mood": "neutral", "vol": "low"},
         {"id": "tomorrow_3", "who": "npc", "text": "那我明天，也有事要辦。", "how": "點點頭，安排好了，慢慢走出去", "mood": "cheerful", "vol": "low", "cam": "close"}
       ],
-      "end": {"outcome": "left_soft", "log": "來賓辦理刷摺一次，餘額未變動。預告明日有事要辦，事由未定。"}
+      "end": {"outcome": "left_soft", "paper": "with", "log": "來賓辦理刷摺一次，餘額未變動。預告明日有事要辦，事由未定。"}
     },
     "read": {
       "lines": [
@@ -113,7 +113,7 @@
         {"id": "read_3", "who": "npc", "text": "「有同學，撿到，一把雨傘。」", "how": "用當年的聲音，字正腔圓，大廳慢慢安靜下來", "mood": "polite", "vol": "low", "cam": "hold"},
         {"id": "read_4", "who": "crowd", "text": "……是我的。", "how": "排隊的先生半睡半醒，舉手，幾個人笑了", "mood": "neutral", "vol": "low", "cam": "two"}
       ],
-      "end": {"outcome": "left_soft", "log": "來賓於窗口示範失物招領廣播一則。無人遺失雨傘。"}
+      "end": {"outcome": "left_soft", "paper": "with", "log": "來賓於窗口示範失物招領廣播一則。無人遺失雨傘。"}
     },
     "mum": {
       "lines": [
@@ -121,7 +121,7 @@
         {"id": "mum_2", "who": "npc", "text": "來，這半給你。甜的那邊。", "how": "放在你的印泥旁邊，下面墊著號碼牌", "mood": "cheerful", "vol": "low", "cam": "close"},
         {"id": "mum_3", "who": "you", "text": "……謝謝阿嬤。", "how": "吃了，鼻音有一點重，沒有多說", "mood": "polite", "vol": "low"}
       ],
-      "end": {"outcome": "left_soft", "log": "來賓於窗口停留十一分鐘，辦理事項：無。橘子半顆，已簽收。"}
+      "end": {"outcome": "left_soft", "paper": "both", "log": "來賓於窗口停留十一分鐘，辦理事項：無。橘子半顆，已簽收。"}
     }
   },
   "hit": {
@@ -129,13 +129,13 @@
         {"id": "hit_1", "who": "npc", "text": "……你是不是，還沒吃飯？", "how": "嚇一跳，手按著胸口，第一句還是問這個", "mood": "scared", "vol": "low", "cam": "hold"},
         {"id": "hit_2", "who": "npc", "text": "橘子放這裡。我明天，再來。", "how": "把橘子放好，擺正，慢慢站起來", "mood": "polite", "vol": "low"}
       ],
-      "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，留下橘子一顆。"}
+      "end": {"outcome": "left_hit", "paper": "kind_to_me", "log": "來賓遭物品擊中，留下橘子一顆。"}
     },
   "leave": {
       "lines": [
         {"id": "leave_1", "who": "npc", "text": "去忙，去忙。我坐一下。", "how": "揮揮手，很習慣", "mood": "polite", "vol": "low", "cam": "wide"},
         {"id": "leave_2", "who": "npc", "text": "你旁邊，有沒有人坐？", "how": "轉頭，問隔壁排隊的先生", "mood": "cheerful", "vol": "low", "cam": "two"}
       ],
-      "end": {"outcome": "wait_soft", "log": "承辦行員離席，來賓改至等候區，與另一位來賓比鄰而坐。"}
+      "end": {"outcome": "wait_soft", "paper": "none", "log": "承辦行員離席，來賓改至等候區，與另一位來賓比鄰而坐。"}
     }
 }

@@ -35,7 +35,7 @@
 /* 監視器截圖：用迴紋針夾在日報上的一張照片 */
 .cctv-box { position: relative; margin: 10px auto 6px; width: min(300px, 82%); padding: 6px 6px 22px; background: #fff; transform: rotate(1.4deg); box-shadow: 0 5px 12px rgba(0,0,0,.28); }
 .cctv-box img { width: 100%; height: auto; display: block; }
-.cctv-box figcaption { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font: 700 10.5px/1.2 var(--mono); color: #555; letter-spacing: .04em; }
+.cctv-box figcaption { position: absolute; left: 4px; right: 4px; bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; font: 700 10.5px/1.2 var(--mono); color: #555; letter-spacing: .04em; }
 .cctv-box::before { content: ""; position: absolute; left: 18px; top: -10px; width: 16px; height: 36px; border: 2.5px solid #8d9499; border-radius: 9px; border-bottom-color: transparent; transform: rotate(-8deg); }
 
 /* 今天幹的好事 */
@@ -82,3 +82,18 @@
   .rp-actions { padding-top: 7px; padding-bottom: 7px; }
   .rp-actions button { min-height: 44px; }
 }
+
+/* 今天幫到的人：第一段。小標是一個綠色方框 */
+.rp-log li em { display: inline-block; margin-right: 6px; padding: 0 5px; border: 1.3px solid var(--form-line); border-radius: 2px; color: var(--form-line); font: 800 12px/1.55 var(--font); font-style: normal; }
+/* 今天對你好的人：固定一格 */
+.rp-nice { margin: 14px 0 4px; padding: 8px 11px 9px; border: 2px solid var(--form-line); background: rgba(255,253,246,.9); }
+.rp-nice b { display: block; font: 900 13.5px/1.4 var(--serif); letter-spacing: .2em; color: var(--form-line); }
+.rp-nice p { margin: 3px 0 0; font: 800 15px/1.5 var(--font); color: var(--pen); }
+
+/* 存成圖片之後的那一條：縮圖（手機可以長按存）和結果 */
+.rp-saved { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #dfeee4; border-top: 1.5px solid var(--form-line); }
+.rp-saved[hidden] { display: none; }
+.rp-saved.bad { background: #f6dcd6; }
+.rp-saved img { flex: none; width: 74px; height: auto; box-shadow: 0 2px 6px rgba(0,0,0,.35); -webkit-touch-callout: default; user-select: auto; -webkit-user-select: auto; }
+.rp-saved p { flex: 1; margin: 0; font: 800 14px/1.5 var(--font); color: #1d3a2d; word-break: break-word; }
+.rp-saved button { flex: none; min-width: 52px; min-height: 44px; }

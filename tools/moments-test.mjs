@@ -47,16 +47,20 @@ const G = {
   async mic() {
     const page = await open(), run = (f) => page.evaluate(f); let r;
     r = await run(async () => {
-      const s = await T.fresh(), out = []; for (let i = 0; i < 10; i++) {
+      const s = await T.fresh(), out = [], gray = window.__gray = []; for (let i = 0; i < 10; i++) {
         if (i === 3) s.debugArch('office'); if (i === 6) s.debugArch('grandma'); if (i === 7) s.debugArch('uncle');
-        s.micCd = 0; s.voice.say({ name: '林襄理', person: s.boss, text: '大家記得，服務熱忱！微笑！', key: 'boss_patrol_0', tier: 'A', flow: true }); await T.go(1); T.said.length = 0; let at = null; 
+        // 對手戲演到一半、客人在等你選哪一句（他要發作了、剛到窗口）：那排鍵是灰的，按了本來就不算。跟玩家一樣等鍵亮了再按，次數不變
+        const wait = () => s.director.hold || s.sceneplay || s.react.greet?.on || s.react.rage?.talk?.on, asking = () => s.react.greet?.on || s.react.rage?.talk?.on;
+        for (let k = 0; k < 6; k++) { for (let q = 0; q < 120 && wait(); q++) { await T.go(1); if (asking()) gray.push(+getComputedStyle(document.querySelector('.deck-keys')).opacity); } s.micCd = 0; s.voice.say({ name: '林襄理', person: s.boss, text: '大家記得，服務熱忱！微笑！', key: 'boss_patrol_0', tier: 'A', flow: true }); await T.go(1); if (!wait()) break; }
+        const why = `cd ${s.micCd.toFixed(1)} hold ${!!s.director.hold} 對手戲 ${!!s.sceneplay} 等你開口 ${!!asking()} 階段 ${s.phase}`; T.said.length = 0; let at = null; 
         const c = s.svc?.arrived ? (s.react.isFragileCust(s.svc.customer) ? 'soft' : 'cust') : 'none'; window.__game.player.onAction('quick:mic');
-        await T.go(1.2, (t) => { if (at === null && s.director.cur?.name === '3 號櫃檯廣播') at = t; }); out.push([c, T.N.more.mics.at(-1), at, s.director.cur?.text?.slice(0, 16)]); await T.go(8);
+        await T.go(1.2, (t) => { if (at === null && s.director.cur?.name === '3 號櫃檯廣播') at = t; }); out.push([c, T.N.more.mics.at(-1), at, s.director.cur?.text?.slice(0, 16), ...(at === null ? [why] : [])]); await T.go(8);
       } return out;
     });
     const ids = r.map((x) => x[1]);
     check('廣播：按下去 1 秒內一定開始播，別人在講也插隊', r.every((x) => x[2] !== null && x[2] <= 1), r);
     check('廣播：同一句隔三次以上才會再用；長輩在窗口就請警衛倒水', ids.every((x, i) => x === 'water' || (x !== ids[i - 1] && x !== ids[i - 2])) && r.filter((x) => x[0] === 'soft').every((x) => x[1] === 'water'), ids);
+    const gray = await run(() => window.__gray); check(`廣播：客人在等你選哪一句的時候，那排鍵是灰的（看了 ${gray.length} 次）`, gray.every((o) => o < 0.6), gray);
     check('廣播：沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();
   },
   async show() {
@@ -123,8 +127,8 @@ const G = {
     check('報案電話打第二次：不會變成團購專線', r.t.length > 0 && !r.t.some((x) => /團購/.test(x)) && r.asked, r);
     r = await run(async () => { const s = await T.fresh(); T.at(-1.6, 1.4); const w = s.coworker; let far = 0; const y0 = w.getHeadPosition(new w.group.position.constructor()).y; let low = 9; T.W.after.hit({ kind: 'coworker', person: w }, { weapon: 'shotgun', zone: 'body', power: 2.4, dir: new w.group.position.constructor(-1, 0, 0), at: w.group.position.clone() }); await T.go(4, () => { low = Math.min(low, w.getHeadPosition(new w.group.position.constructor()).y); }); T.said.length = 0; await T.go(8); return { y0: +y0.toFixed(2), low: +low.toFixed(2), after: +w.getHeadPosition(new w.group.position.constructor()).y.toFixed(2) }; });
     check('珮珮姐吃霰彈：真的倒下，過一下爬起來', r.low < r.y0 - 0.5 && r.after > r.y0 - 0.25, r);
-    r = await run(async () => { const s = await T.fresh(); s.ledger.log('police_arrest', '你被員警開槍打中，倒地後上銬，架出大廳，回派出所做筆錄'); s.s.perf = 0; s.s.boss = 10; T.W.after.count.ended = 2; T.W.after.count.names.push('A101 高先生', 'A102 陳小姐'); s.endNow('bailed'); await T.go(1); return s.s.facts.weapons; });
-    check('日報：列出被打倒的是誰', r?.names?.length === 2, r);
+    r = await run(async () => { const s = await T.fresh(); s.ledger.log('police_arrest', '你被員警開槍打中，倒地後上銬，架出大廳，回派出所做筆錄'); s.s.perf = 0; s.s.boss = 10; T.W.after.count.ended = 2; T.W.after.count.names.push('A101 高先生', 'A102 陳小姐'); s.endNow(); await T.go(1); return { names: s.s.facts.gone, key: window.__game.ending }; });
+    check('日報：列出被打倒的是誰', r?.names?.length === 2, r); check('上過一次銬、保釋回來下班：結局是派出所那個', !r?.key || r.key === 'arrested', r);
     check('警察：沒有錯誤', !page.errs.length, page.errs.slice(0, 3)); await page.close();
   },
 };

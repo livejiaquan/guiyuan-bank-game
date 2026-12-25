@@ -48,7 +48,7 @@
       ],
       "choices": [
         {"label": "有人付嗎", "who": "you", "say": "有人笨到真的付嗎？", "how": "探頭看那疊單子", "tone": "snarky", "to": "fine"},
-        {"label": "您手機殼好特別", "who": "you", "say": "隊長，您的手機殼在哪裡買的？", "how": "視線落在他手上，很客氣", "tone": "deadpan", "to": "phone"}
+        {"label": "手機殼哪裡買的", "who": "you", "say": "隊長，您的手機殼在哪裡買的？", "how": "視線落在他手上，很客氣", "tone": "deadpan", "to": "phone"}
       ],
       "silence": "bosspay"
     },
@@ -59,7 +59,7 @@
       ],
       "choices": [
         {"label": "不要香菜", "who": "you", "say": "老闆，不要香菜。", "how": "面不改色，火上加油", "tone": "snarky", "to": "cilantro"},
-        {"label": "您手機殼好特別", "who": "you", "say": "您的手機殼，在哪裡買的？", "how": "視線落在他手上，很客氣", "tone": "blunt", "to": "phone"}
+        {"label": "手機殼哪裡買的", "who": "you", "say": "您的手機殼，在哪裡買的？", "how": "視線落在他手上，很客氣", "tone": "blunt", "to": "phone"}
       ],
       "silence": "fine"
     },
@@ -70,7 +70,7 @@
       ],
       "choices": [
         {"label": "不好意思喔", "who": "you", "say": "不好意思，真的很不好意思。", "how": "鞠躬兩次，加倍奉還", "tone": "warm", "to": "fine"},
-        {"label": "您手機殼好特別", "who": "you", "say": "您手機殼，在哪裡買的？", "how": "視線落在他手上，很客氣", "tone": "blunt", "to": "phone"}
+        {"label": "手機殼哪裡買的", "who": "you", "say": "您手機殼，在哪裡買的？", "how": "視線落在他手上，很客氣", "tone": "blunt", "to": "phone"}
       ],
       "silence": "fine"
     },
@@ -81,7 +81,7 @@
       ],
       "choices": [
         {"label": "食飽未", "who": "you", "say": "歹勢，食飽未？", "how": "認命，補上去，很真心", "tone": "warm", "to": "fine"},
-        {"label": "您手機殼好特別", "who": "you", "say": "您手機殼，在哪裡買的？", "how": "視線落在他手上，很客氣", "tone": "blunt", "to": "phone"}
+        {"label": "手機殼哪裡買的", "who": "you", "say": "您手機殼，在哪裡買的？", "how": "視線落在他手上，很客氣", "tone": "blunt", "to": "phone"}
       ],
       "silence": "bosspay"
     },
@@ -92,7 +92,7 @@
       ],
       "choices": [
         {"label": "這章誰蓋的", "who": "you", "say": "罰單上這個章，誰蓋的？", "how": "把罰單對著燈光看", "tone": "blunt", "to": "stamp"},
-        {"label": "發票要不要", "who": "you", "say": "我沒有三百。發票要不要？沒中的。", "how": "從抽屜撈出一把，推過去", "tone": "snarky", "to": "invoice"}
+        {"label": "沒中的發票要嗎", "who": "you", "say": "我沒有三百。發票要不要？沒中的。", "how": "從抽屜撈出一把，推過去", "tone": "snarky", "to": "invoice"}
       ],
       "silence": "bosspay"
     },

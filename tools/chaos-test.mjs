@@ -11,9 +11,11 @@
 //   setTimeout 跟著遊戲秒數倒數（不然快轉時「5 秒後移除」會變成好幾分鐘後）、每一格重新設定亂數種子、
 //   AudioContext 換成只記帳的假貨（數得到還在播的聲音和循環音，也看得到音量有沒有還回來）。
 // 說明和已知問題在 docs/chaos/README.md。
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { BEFORE } from './virtual.mjs';
+import { fromSrc } from './from-src.mjs';
+const SCENE_IDS = readdirSync(new URL('../src/data/scenes', import.meta.url)).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
 
 const argv = process.argv.slice(2), opt = Object.fromEntries(argv.filter((a) => a.startsWith('--')).map((a) => { const [k, ...v] = a.slice(2).split('='); return [k, v.join('=') || true]; }));
 const base = argv.find((a) => !a.startsWith('--')) ?? 'http://127.0.0.1:5460/';
@@ -91,7 +93,8 @@ const INSIDE = () => {
         if (this.held('fov', calm && !ch?.act?.again && cam.userData.fovOverride !== undefined) > 3) this.fail(2, 'cam:fov', `鏡頭視野沒還回來（停在 ${cam.fov.toFixed(0)}）`);
         if (this.held('far', calm && Math.hypot(cam.position.x - P.pos.x, cam.position.z - P.pos.z) > 0.8) > 3) this.fail(2, 'cam:far', `鏡頭離玩家 ${Math.hypot(cam.position.x - P.pos.x, cam.position.z - P.pos.z).toFixed(1)} 公尺`);
         if (this.held('mix', calm && (g.audio.sceneMix ?? [1, 1]).some((x) => x !== 1)) > 3) this.fail(2, 'vol:scene', `對手戲演完，環境音和音效沒還回來（${g.audio.sceneMix}）`);
-        if (this.held('cls', calm && (document.body.classList.contains('in-scene') || (!!document.getElementById('sceneSay') && !s.react.greet?.ui))) > 3) this.fail(2, 'cam:ui', '對手戲演完，選項或上下黑邊還留在畫面上');
+        if (this.held('cls', calm && (document.body.classList.contains('in-scene') || (!!document.getElementById('sceneSay') && !s.react.greet?.ui && !s.react.rage?.talk?.ui))) > 3) this.fail(2, 'cam:ui', '對手戲演完，選項或上下黑邊還留在畫面上');
+        if (this.held('talkdown', !!s.react.rage?.talk?.ui) > 13) this.fail(2, 'talk:down', '奧客要衝進來時勸他的選項，7 秒沒選就該收掉，13 秒了還在'); // talkdown.js：等 7 秒，選了之後最多再講 4.5 秒
         if (this.held('hold', calm && !!s.director.hold) > 3) this.fail(2, 'talk:hold', '對手戲演完，說話權沒還回來，其他人都不能開口');
         if (this.held('slow', s.timeScale < 1) > 8) this.fail(2, 'cam:slow', '慢動作超過 8 秒');
         if (this.held('scene', !!s.sceneplay) > 200) this.fail(3, 'scene:long', `對手戲 ${s.sceneplay?.def.id} 演了 200 秒還沒收（${s.sceneplay?.phase}）`);
@@ -496,20 +499,20 @@ async function open(seed, { trace = opt.trace, shot = opt.shot } = {}) {
   page.on('pageerror', (e) => { if (!/Pointer Lock|pointer lock/.test(e.message)) page.jsErrors.push(`${e.message} ${(e.stack ?? '').split('\n').slice(1, 3).join(' ← ').replace(/https?:\/\/[^/]+\//g, '')}`); });
   if (trace) page.on('console', (m) => { if (m.text().startsWith('TRACE')) console.log(m.text().slice(6)); });
   await page.addInitScript(BEFORE, seed);
-  await page.goto(`${base}?shot=play&quality=low`, { waitUntil: 'load' });
+  await fromSrc(page, base); await page.goto(`${base}?shot=play&quality=low`, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__game?.shift, null, { polling: 100 });
   // 該載的先載完，再重開一班：從這裡開始時間才歸測試管
-  await page.evaluate(async ([seed, trace, shot]) => {
+  await page.evaluate(async ([seed, trace, shot, ids]) => {
     window.__seed = seed; window.__trace = !!trace; window.__shot = !!shot;
     const g = window.__game, wait = (ms) => new Promise((r) => window.__time.real.set(r, ms));
     await g.audio.unlock(); g.audio.setListener(g.camera); await Promise.all([g.audio.samplesReady, g.audio.lateReady]);
-    const m = await import('/src/scene-play/index.js'); await Promise.all(m.sceneIds().map((id) => m.loadScene(id).then(() => fetch(`/voices/scenes/${id}.json`)).catch(() => {})));
+    await Promise.all(ids.map((id) => { g.shift.prepScene(id); return fetch(`/voices/scenes/${id}.json`).catch(() => {}); })); await wait(500); // 劇本先抓好，演的時候不用等網路
     window.__ready = async () => { for (let i = 0; i < 600; i++) { const s = g.shift; if (s.absurd && s.pace && s.police.chase && s.react.greet && s.react.rage && s.react.mayhem?.weapons && s.react.mayhem.world?.ready) return true; await wait(20); } throw new Error('這一班載不完'); };
     await window.__ready(); await wait(200);
     localStorage.clear(); window.__reseed(0); window.__time.on = true; g.startShift(); await window.__ready();
     const sizes = [[320, 180], [180, 390], [390, 180], [640, 200]];
     window.__resize = (i) => { const [w, h] = sizes[i]; for (const [k, v] of [['innerWidth', w], ['innerHeight', h]]) Object.defineProperty(window, k, { value: v, configurable: true, writable: true }); dispatchEvent(new Event('resize')); dispatchEvent(new Event('orientationchange')); };
-  }, [seed, trace, shot]);
+  }, [seed, trace, shot, SCENE_IDS]);
   await page.evaluate(INSIDE);
   if (opt.voices) await page.evaluate(() => {
     // 兩個地方都記：交給總管排隊的（可能被擠掉、沒真的講出來）和真的出聲的（罵人的話這時候才加上去）

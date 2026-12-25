@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { wayAround, routeLength } from '../../scene/nav.js';
 import { STAFF_PASS } from '../../scene/branch.js';
 
-const TIRED = 25, EASE = 4;                 // 幾秒後開始累、再幾秒慢到底
+const TIRED = 16, EASE = 4;                 // 幾秒後開始累、再幾秒慢到底（你從座位走到大廳就要 7 秒）
 const JOG = 1.9, FLEE = 2.9, SLOW = 0.6;    // 平常晃、你靠近時跑、累了（玩家走路 2.6）
 const NEAR = 2.4, CLEAR = 0.3, HIT = 0.55;  // 你多近它會逃；離家具多遠；東西飛到多近算打中
 const Y = 0.3;                              // 幣面中心離地
@@ -95,7 +95,7 @@ export class CoinRun {
   update(dt) {
     if (this.m.s.coin !== this.coin) return false; // 抓到了、下班了
     if (dt <= 0) return true;
-    this.t += dt;
+    this.t += dt * (this.wasNear ? 1.6 : 1); // 被你追著跑累得比較快
     const me = this.m.player.pos, k = this.tired, near = Math.hypot(me.x - this.pos.x, me.z - this.pos.z) < NEAR;
     if (near && !this.wasNear) { this.to = this.#pick(); this.rest = 0; }
     this.wasNear = near;

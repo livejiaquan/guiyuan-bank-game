@@ -37,7 +37,7 @@
       ],
       "choices": [
         {"label": "那您示範一下", "who": "you", "say": "那您示範一下。", "how": "下巴往大廳一抬", "tone": "snarky", "to": "tie"},
-        {"label": "姐，三十七位", "who": "you", "say": "姐，現在是三十八位了。", "how": "數字又跳了一下", "tone": "blunt", "to": "shout"}
+        {"label": "姐，三十八位了", "who": "you", "say": "姐，現在是三十八位了。", "how": "數字又跳了一下", "tone": "blunt", "to": "shout"}
       ],
       "silence": "shout"
     },
@@ -125,7 +125,7 @@
         {"id": "teach_5", "who": "you", "text": "三號是我耶。", "how": "突然發現重點", "mood": "neutral", "vol": "normal"},
         {"id": "teach_6", "who": "peipei", "text": "對啊。你要加油喔。", "how": "手機翻回來，下一集已經開始了", "mood": "neutral", "vol": "normal"}
       ],
-      "end": {"outcome": "left_done", "log": "二號櫃檯於兩分鐘內完成九位來賓業務。經辦人員表示，此為十八年來累積之額度。"}
+      "end": {"outcome": "left_done", "paper": "kind_to_me", "log": "二號櫃檯於兩分鐘內完成九位來賓業務。經辦人員表示，此為十八年來累積之額度。"}
     },
     "teach2": {
       "lines": [
@@ -134,7 +134,7 @@
         {"id": "teach2_3", "who": "peipei", "text": "看襄理，還有看那天的便當。", "how": "手機已經拿起來了", "mood": "complain", "vol": "normal"},
         {"id": "teach2_4", "who": "peipei", "text": "好，我今天的份用完了。", "how": "耳機塞回去，世界跟她無關", "mood": "neutral", "vol": "normal"}
       ],
-      "end": {"outcome": "left_done", "log": "二號櫃檯設備運轉正常，惟需長時間保養。下次啟用時間未定，視便當內容而定。"}
+      "end": {"outcome": "left_done", "paper": "kind_to_me", "log": "二號櫃檯設備運轉正常，惟需長時間保養。下次啟用時間未定，視便當內容而定。"}
     },
     "done": {
       "lines": [
@@ -143,7 +143,7 @@
         {"id": "done_3", "who": "peipei", "text": "好，我今天的份用完了。", "how": "髮圈彈掉，坐回去，手機拿起來，一氣呵成", "mood": "complain", "vol": "normal", "fx": "unbun"},
         {"id": "done_4", "who": "guard", "text": "小姐，那我們，是不是可以關門了？", "how": "站在空蕩蕩的大廳中間，很有希望", "mood": "neutral", "vol": "normal", "fx": "lobby"}
       ],
-      "end": {"outcome": "left_done", "log": "大廳等候人數於一分五十八秒內歸零。二號櫃檯隨即恢復平日營運狀態。"}
+      "end": {"outcome": "left_done", "paper": "kind_to_me", "log": "大廳等候人數於一分五十八秒內歸零。二號櫃檯隨即恢復平日營運狀態。"}
     }
   },
   "hit": {
@@ -151,13 +151,13 @@
       {"id": "hit_1", "who": "peipei", "text": "你是不是太累了。", "how": "東西從她頭髮旁邊飛過去，她眼睛都沒眨", "mood": "neutral", "vol": "normal"},
       {"id": "hit_2", "who": "peipei", "text": "要丟，丟襄理那邊。那邊比較大。", "how": "指路指得很隨便，順手把東西收進抽屜", "mood": "complain", "vol": "normal"}
     ],
-    "end": {"outcome": "stay_hit", "log": "物品飛向二號櫃檯，由資深行員沒收。該員建議日後調整投擲方向。"}
+    "end": {"outcome": "stay_hit", "paper": "none", "log": "物品飛向二號櫃檯，由資深行員沒收。該員建議日後調整投擲方向。"}
   },
   "leave": {
     "lines": [
       {"id": "leave_1", "who": "peipei", "text": "你走了，我綁頭髮給誰看。", "how": "髮圈在手上轉一圈，又收回口袋", "mood": "complain", "vol": "normal"},
       {"id": "leave_2", "who": "crowd", "text": "兩個都不見了？有沒有王法啊！", "how": "站在大廳中間，對著兩個空窗口喊", "mood": "angry", "vol": "loud"}
     ],
-    "end": {"outcome": "wait_ignored", "log": "三號櫃檯離席。二號櫃檯因缺乏觀眾，取消原訂之表現。"}
+    "end": {"outcome": "wait_ignored", "paper": "none", "log": "三號櫃檯離席。二號櫃檯因缺乏觀眾，取消原訂之表現。"}
   }
 }

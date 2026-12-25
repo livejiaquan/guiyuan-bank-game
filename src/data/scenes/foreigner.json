@@ -71,7 +71,7 @@
       ],
       "choices": [
         {"label": "我懂里長", "who": "you", "say": "我懂他的心情。……那居留證呢？", "how": "深深點頭，回到正題", "tone": "deadpan", "to": "bag"},
-        {"label": "那你最懂的是？", "who": "you", "say": "那台灣，你最喜歡哪裡？", "how": "被他感染，真的想知道", "tone": "warm", "to": "matsu"}
+        {"label": "你最喜歡哪裡", "who": "you", "say": "那台灣，你最喜歡哪裡？", "how": "被他感染，真的想知道", "tone": "warm", "to": "matsu"}
       ],
       "silence": "mum"
     },

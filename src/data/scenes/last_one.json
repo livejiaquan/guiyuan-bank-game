@@ -149,7 +149,7 @@
         {"id": "send_3", "who": "npc", "text": "這麼快喔。", "how": "愣一下，看著螢幕背面", "mood": "neutral", "vol": "low"},
         {"id": "send_4", "who": "npc", "text": "以前寄信，還可以後悔三天。", "how": "慢慢收起存摺，像在笑，又不太像", "mood": "neutral", "vol": "low", "cam": "hold", "fx": "take:passport"}
       ],
-      "end": {"outcome": "left_soft", "log": "受理轉帳一筆，新臺幣壹元整。備註：過年有空嗎。", "set": ["memo_sent"]}
+      "end": {"outcome": "left_soft", "paper": "with", "log": "受理轉帳一筆，新臺幣壹元整。備註：過年有空嗎。", "set": ["memo_sent"]}
     },
     "win": {
       "lines": [
@@ -158,7 +158,7 @@
         {"id": "win_3", "who": "guard", "text": "先生，鐵門要下來囉。慢慢走，不急。", "how": "遠遠地說，手扶著開關，沒有按", "mood": "neutral", "vol": "normal", "cam": "wide"},
         {"id": "win_4", "who": "npc", "text": "好。你也早點下班。", "how": "把存摺放進胸前的口袋，拍一下", "mood": "polite", "vol": "low", "cam": "hold"}
       ],
-      "end": {"outcome": "left_soft", "log": "受理轉帳一筆，新臺幣壹元整。備註：過年有空嗎，爸。", "set": ["memo_sent","memo_dad"]}
+      "end": {"outcome": "left_soft", "paper": "with", "log": "受理轉帳一筆，新臺幣壹元整。備註：過年有空嗎，爸。", "set": ["memo_sent","memo_dad"]}
     },
     "fight": {
       "lines": [
@@ -166,7 +166,7 @@
         {"id": "fight_2", "who": "npc", "text": "只記得，電話是我先掛的。", "how": "看著那本存摺，說得很平", "mood": "neutral", "vol": "low", "cam": "close"},
         {"id": "fight_3", "who": "npc", "text": "你幫我送吧，不改了。", "how": "把那張紙往前推一點點，手指停了一下才放開", "mood": "neutral", "vol": "low"}
       ],
-      "end": {"outcome": "left_soft", "log": "受理轉帳一筆，新臺幣壹元整。備註：過年有空嗎。來賓於窗口前停留四分鐘。", "set": ["memo_sent"]}
+      "end": {"outcome": "left_soft", "paper": "with", "log": "受理轉帳一筆，新臺幣壹元整。備註：過年有空嗎。來賓於窗口前停留四分鐘。", "set": ["memo_sent"]}
     },
     "type": {
       "lines": [
@@ -174,7 +174,7 @@
         {"id": "type_2", "who": "npc", "text": "謝謝。這樣就不用改了。", "how": "鬆一口氣，把紙條對摺收好", "mood": "neutral", "vol": "low"},
         {"id": "type_3", "who": "npc", "text": "下個月五號，我再來。號碼一樣，過三次。", "how": "走兩步又回頭說，像約好了一件事", "mood": "neutral", "vol": "low", "cam": "hold"}
       ],
-      "end": {"outcome": "left_soft", "log": "受理轉帳一筆，新臺幣壹元整。備註：過年有空嗎。雙方均未多言。", "set": ["memo_sent"]}
+      "end": {"outcome": "left_soft", "paper": "with", "log": "受理轉帳一筆，新臺幣壹元整。備註：過年有空嗎。雙方均未多言。", "set": ["memo_sent"]}
     }
   },
   "hit": {
@@ -182,13 +182,13 @@
         {"id": "hit_1", "who": "npc", "text": "……你今天，很累喔。", "how": "沒有生氣，揉一下額頭，看著你", "mood": "neutral", "vol": "low", "cam": "hold"},
         {"id": "hit_2", "who": "npc", "text": "沒關係。我下個月再來。", "how": "彎腰把存摺撿起來，拍一拍灰塵", "mood": "polite", "vol": "low"}
       ],
-      "end": {"outcome": "left_hit", "log": "來賓遭物品擊中，自行拾回存摺離去，未提出申訴。"}
+      "end": {"outcome": "left_hit", "paper": "none", "log": "來賓遭物品擊中，自行拾回存摺離去，未提出申訴。"}
     },
   "leave": {
       "lines": [
         {"id": "leave_1", "who": "npc", "text": "去忙，去忙。", "how": "對著你的背影揮揮手", "mood": "polite", "vol": "low", "cam": "wide"},
         {"id": "leave_2", "who": "npc", "text": "我坐一下。鐵門下來以前，我會走。", "how": "自己坐回去，講給空的大廳聽", "mood": "neutral", "vol": "low", "cam": "hold"}
       ],
-      "end": {"outcome": "wait_ignored", "log": "承辦行員離席。最後一位來賓於鐵門關閉前自行離去，存摺未補登。"}
+      "end": {"outcome": "wait_ignored", "paper": "none", "log": "承辦行員離席。最後一位來賓於鐵門關閉前自行離去，存摺未補登。"}
     }
 }

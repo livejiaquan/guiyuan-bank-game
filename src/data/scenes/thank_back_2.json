@@ -91,7 +91,7 @@
       ],
       "choices": [
         {"label": "他有跟您要錢嗎", "who": "you", "say": "他有跟您要錢嗎？", "how": "抓回重點", "tone": "blunt", "to": "money"},
-        {"label": "他應該聊得很累", "who": "you", "say": "他們按件計酬，他虧大了。", "how": "替對方算工時", "tone": "snarky", "to": "tired"}
+        {"label": "他按件計酬，虧大了", "who": "you", "say": "他們按件計酬，他虧大了。", "how": "替對方算工時", "tone": "snarky", "to": "tired"}
       ],
       "silence": "money"
     },
@@ -102,7 +102,7 @@
         {"id": "money_3", "who": "npc", "text": "結果他說，阿姨，你早點睡！", "how": "馬上笑出來，學那個年輕人的聲音", "mood": "cheerful", "vol": "normal"}
       ],
       "choices": [
-        {"label": "您有報案嗎", "who": "you", "say": "您有打 165 嗎？", "how": "筆拿起來", "tone": "polite", "to": "police"},
+        {"label": "您有打 165 嗎", "who": "you", "say": "您有打 165 嗎？", "how": "筆拿起來", "tone": "polite", "to": "police"},
         {"label": "比真的還體貼", "who": "you", "say": "比真的那個，還體貼。", "how": "沒忍住", "tone": "snarky", "to": "kind"}
       ],
       "silence": "police"
@@ -144,7 +144,7 @@
         {"id": "rec_3", "who": "you", "text": "井字鍵。", "how": "很輕", "mood": "neutral", "vol": "low"},
         {"id": "rec_4", "who": "npc", "text": "……對。你比他，會按。", "how": "按下去，笑了，手機收進包包", "mood": "cheerful", "vol": "normal"}
       ],
-      "end": {"outcome": "left_happy", "log": "來賓完成個人語音信箱錄製，結尾依規定按井字鍵。原每月扣款一百八十元，維持不變。"}
+      "end": {"outcome": "left_happy", "paper": "with", "log": "來賓完成個人語音信箱錄製，結尾依規定按井字鍵。原每月扣款一百八十元，維持不變。"}
     },
     "soy": {
       "lines": [
@@ -153,7 +153,7 @@
         {"id": "soy_3", "who": "guard", "text": "太太，我家也是第二層。", "how": "從門口認真地回報", "mood": "neutral", "vol": "normal"},
         {"id": "soy_4", "who": "npc", "text": "你看，會做家事的，都放第二層！", "how": "指著警衛，非常欣賞", "mood": "cheerful", "vol": "loud"}
       ],
-      "end": {"outcome": "left_happy", "log": "來賓錄製語音信箱一則，內容為醬油存放位置。警衛表示其住家位置相同，獲來賓肯定。"}
+      "end": {"outcome": "left_happy", "paper": "with", "log": "來賓錄製語音信箱一則，內容為醬油存放位置。警衛表示其住家位置相同，獲來賓肯定。"}
     }
   },
   "hit": {
@@ -161,13 +161,13 @@
       {"id": "hit_1", "who": "npc", "text": "你是不是太累了？手都沒力了。", "how": "接住了，還幫你摺好", "mood": "neutral", "vol": "normal"},
       {"id": "hit_2", "who": "npc", "text": "我先生丟襪子，也是這個弧度。", "how": "放回你桌上，拍了拍", "mood": "cheerful", "vol": "normal"}
     ],
-    "end": {"outcome": "left_hit", "log": "物品遭來賓單手接獲。來賓對投擲弧度表示熟悉。"}
+    "end": {"outcome": "left_hit", "paper": "none", "log": "物品遭來賓單手接獲。來賓對投擲弧度表示熟悉。"}
   },
   "leave": {
     "lines": [
       {"id": "leave_1", "who": "npc", "text": "你也不方便喔。沒關係，我習慣了。", "how": "對著空椅子講，自己笑了", "mood": "neutral", "vol": "normal"},
       {"id": "leave_2", "who": "npc", "text": "我打給你們分機，看會不會進語音信箱。", "how": "真的拿起手機", "mood": "neutral", "vol": "low"}
     ],
-    "end": {"outcome": "wait_soft", "log": "承辦行員離席。來賓撥打本行分機，等候留言。"}
+    "end": {"outcome": "wait_soft", "paper": "with", "log": "承辦行員離席。來賓撥打本行分機，等候留言。"}
   }
 }

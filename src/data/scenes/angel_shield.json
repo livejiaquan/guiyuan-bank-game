@@ -16,7 +16,7 @@
       "lines": [],
       "choices": [
         {"label": "名字寫錯了", "who": "you", "say": "先生，這裡的名字，寫錯了。", "how": "第六次把單子轉過去給他看", "tone": "polite", "to": "wrong"},
-        {"label": "第六次了，您請罵", "who": "you", "say": "第六次了。您請說。", "how": "站好，表情像在等紅燈", "tone": "deadpan", "to": "again"}
+        {"label": "第六次了，您請說", "who": "you", "say": "第六次了。您請說。", "how": "站好，表情像在等紅燈", "tone": "deadpan", "to": "again"}
       ],
       "silence": "stare"
     },
@@ -91,7 +91,7 @@
       ],
       "choices": [
         {"label": "那她先生點什麼", "who": "you", "say": "大姐，那她先生都點什麼？", "how": "很認真在確認客戶身分", "tone": "deadpan", "to": "busted"},
-        {"label": "大姐，您請", "who": "you", "say": "大姐，要不要您來說？", "how": "往旁邊讓半步", "tone": "polite", "to": "three"}
+        {"label": "大姐，您來說", "who": "you", "say": "大姐，要不要您來說？", "how": "往旁邊讓半步", "tone": "polite", "to": "three"}
       ],
       "silence": "busted"
     },
@@ -103,7 +103,7 @@
         {"id": "busted_4", "who": "npc", "text": "……小姐，我想，我改天再來。", "how": "倒退著走，眼睛不敢看大姐", "mood": "scared", "vol": "whisper", "fx": "away"},
         {"id": "busted_5", "who": "crowd", "text": "小姐，不好意思。我要存五百。", "how": "整個人突然變小聲，雙手把鈔票遞過來", "mood": "polite", "vol": "low", "cam": "close", "fx": "give:bill500"}
       ],
-      "end": {"outcome": "left_shamed", "log": "來賓經同業店家指認身分後，自行終止申訴。該店家存款五百元，附贈飯糰一顆，襄理表示不能收，並已食用完畢。"}
+      "end": {"outcome": "left_shamed", "paper": "kind_to_me", "log": "來賓經同業店家指認身分後，自行終止申訴。該店家存款五百元，附贈飯糰一顆，襄理表示不能收，並已食用完畢。"}
     },
     "three": {
       "lines": [
@@ -137,7 +137,7 @@
         {"id": "redraw_4", "who": "you", "text": "……好的，大姐。馬上。", "how": "還沒回神，接得很慢", "mood": "neutral", "vol": "low"},
         {"id": "redraw_5", "who": "crowd", "text": "我剛剛，有沒有太大聲？", "how": "真的在不好意思，遮著嘴", "mood": "polite", "vol": "whisper"}
       ],
-      "end": {"outcome": "wait_ticket", "log": "來賓於民眾協助下釐清三點，自行重新抽號。協助民眾存入五百元，並詢問本人音量是否過大。"}
+      "end": {"outcome": "wait_ticket", "paper": "kind_to_me", "log": "來賓於民眾協助下釐清三點，自行重新抽號。協助民眾存入五百元，並詢問本人音量是否過大。"}
     },
     "redraw2": {
       "lines": [
@@ -147,7 +147,7 @@
         {"id": "redraw2_4", "who": "you", "text": "大姐，您可以每天來存嗎？", "how": "完全是真心的", "mood": "neutral", "vol": "normal"},
         {"id": "redraw2_5", "who": "crowd", "text": "可以啊。你明天，要不要加蛋？", "how": "笑開，三十年招呼客人的那種", "mood": "cheerful", "vol": "normal"}
       ],
-      "end": {"outcome": "wait_shamed", "log": "來賓自行重新抽號，前方尚有三十一位。早餐店業者存入五百元，本行行員預約明日加蛋。"}
+      "end": {"outcome": "wait_shamed", "paper": "kind_to_me", "log": "來賓自行重新抽號，前方尚有三十一位。早餐店業者存入五百元，本行行員預約明日加蛋。"}
     }
   },
   "hit": {
@@ -156,13 +156,13 @@
       {"id": "hit_2", "who": "npc", "text": "你們看！她丟東西！", "how": "躲到大姐後面去了", "mood": "scared", "vol": "loud"},
       {"id": "hit_3", "who": "crowd", "text": "你閉嘴。她是被你罵到累的！", "how": "替你找理由，找得比你還快", "mood": "angry", "vol": "loud"}
     ],
-    "end": {"outcome": "left_hit", "log": "物品飛出。民眾表示係行員疲勞所致，並當場指定責任歸屬為來賓。"}
+    "end": {"outcome": "left_hit", "paper": "none", "log": "物品飛出。民眾表示係行員疲勞所致，並當場指定責任歸屬為來賓。"}
   },
   "leave": {
     "lines": [
       {"id": "leave_1", "who": "crowd", "text": "妹妹你去喝水，這裡我顧。", "how": "對你的背影揮手，很放心", "mood": "polite", "vol": "normal"},
       {"id": "leave_2", "who": "npc", "text": "……小姐，你不要走。", "how": "第一次想要你留下來", "mood": "plead", "vol": "low"}
     ],
-    "end": {"outcome": "wait_ignored", "log": "承辦行員離席喝水，由早餐店業者代為看管來賓。"}
+    "end": {"outcome": "wait_ignored", "paper": "kind_to_me", "log": "承辦行員離席喝水，由早餐店業者代為看管來賓。"}
   }
 }

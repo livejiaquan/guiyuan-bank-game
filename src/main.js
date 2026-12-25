@@ -10,7 +10,8 @@ import { hideClose } from './characters/near-fade.js';
 import { LOW, QUALITY, REFLECT } from './game/quality.js';
 import { GameAudio } from './audio/sfx.js';
 import { VoicePlayer } from './audio/voice.js';
-import { Hud, ENDINGS } from './ui/hud.js';
+import { Hud } from './ui/hud.js';
+import { ENDING_IDS } from './game/ending-ids.js';
 import { grab, net } from './load.js';
 
 // 開始上班才用得到的：叫號辦業務、客人反應、珮珮姐、午餐、警察（shift.js 一整包），標題畫面在背景先抓。
@@ -40,12 +41,13 @@ const audio = new GameAudio();
 const voice = new VoicePlayer(audio);
 const deck = new EventDeck();
 const player = new Player(camera, canvas, branch.colliders);
+player.touch.button('goal', () => hud.goalTap?.()); player.touch.button('aside', () => hud.asideTap?.()); // 便利貼：點了自動走過去
 const projectiles = new Projectiles(scene);
 const money = new MoneyRain(scene);
-let crowd = null, shift = null, Shift = null;
+let crowd = null, shift = null, Shift = null, report = null; // report：日報（ui/report.js），跟 shift 同一包
 let state = 'menu', talk = null; // talk：誰能開口、對話框、髒話（src/talk/），不佔首屏
 
-const ready = Promise.all([shiftCode.then((m) => { Shift = m.Shift; }), grab(() => deck.load(import.meta.env.BASE_URL + 'data/events.json')), voice.load(), grab(() => import('./talk/index.js')).then((m) => { talk = m; }), loadActing()]); // 人物動作也先載好：蓄力、丟東西的姿勢沒到，丟回來的東西會從腰間飛出去撞櫃檯
+const ready = Promise.all([shiftCode.then((m) => { Shift = m.Shift; report = m.report; }), grab(() => deck.load(import.meta.env.BASE_URL + 'data/events.json')), voice.load(), grab(() => import('./talk/index.js')).then((m) => { talk = m; }), loadActing()]); // 人物動作也先載好：蓄力、丟東西的姿勢沒到，丟回來的東西會從腰間飛出去撞櫃檯
 
 ready.then(() => shiftCode).then((m) => m.warm()); // 上班中才會用到的也先抓：警察、奧客、荒唐事件、亂丟亂砸、對手戲
 
@@ -58,26 +60,32 @@ function menuCamera(dt) {
   camera.rotation.set(-0.08, Math.sin(menuCam.t) * 0.35, 0);
 }
 
-function unlocked() { try { return JSON.parse(localStorage.getItem('guiyuan.endings') || '[]').filter((k) => k in ENDINGS); } catch { return []; } }
+function unlocked() { try { return JSON.parse(localStorage.getItem('guiyuan.endings') || '[]').filter((k) => ENDING_IDS.includes(k)); } catch { return []; } }
 function saveEnding(k) { const u = new Set(unlocked()); u.add(k); localStorage.setItem('guiyuan.endings', JSON.stringify([...u])); }
-function refreshEndingCount() { document.getElementById('endingCount').textContent = `${unlocked().length}/${Object.keys(ENDINGS).length}`; }
+function refreshEndingCount() { document.getElementById('endingCount').textContent = `${unlocked().length}/${ENDING_IDS.length}`; }
 refreshEndingCount();
 
-async function begin() {
-  await audio.unlock();
-  audio.setListener(camera);
-  await ready;
-  voice.prefetch(['coworker_nag_0', 'cust_angry_0_m', 'cust_angry_0_f', 'call_101', 'call_102', 'call_103']);
-  const skip = document.getElementById('skipIntro').checked;
+// 開場的群組訊息：每一班不一樣，上過班的話會有人提上一班發生的一件事（report-text.js）。可以略過
+const note = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
+async function intro() {
+  const skip = params.has('shot') || document.getElementById('skipIntro').checked;
   if (!skip) {
     hud.view('opening');
     const ac = new AbortController();
     const onSkip = (e) => { if (e.type === 'click' || e.code === 'Space') ac.abort(); };
     addEventListener('keydown', onSkip); document.getElementById('skip').addEventListener('click', onSkip);
     audio.play('phone_notify');
-    await hud.playOpening(ac.signal);
-    removeEventListener('keydown', onSkip);
+    const turn = note('guiyuan.opening') ?? 0; note('guiyuan.opening', turn + 1);
+    await hud.playOpening(ac.signal, report.openingMsgs(note('guiyuan.last'), turn));
+    removeEventListener('keydown', onSkip); document.getElementById('skip').removeEventListener('click', onSkip);
   }
+}
+async function begin() {
+  await audio.unlock();
+  audio.setListener(camera);
+  await ready;
+  voice.prefetch(['coworker_nag_0', 'cust_angry_0_m', 'cust_angry_0_f', 'call_101', 'call_102', 'call_103']);
+  await intro();
   startShift();
 }
 
@@ -130,9 +138,10 @@ function onEnd(key, s) {
   saveEnding(key);
   refreshEndingCount();
   hud.view('ending');
-  hud.panel(hud.endingHtml(key, s, unlocked().length), 'report');
-  document.getElementById('again').onclick = () => { startShift(); };
-  document.getElementById('share').onclick = () => hud.shareImage(key, s);
+  hud.panel(report.endingHtml(key, s, unlocked().length), 'report');
+  note('guiyuan.last', { key, msgs: report.recall(key, s.facts) });
+  const free = report.wireSave(key, s, { btn: document.getElementById('share'), box: document.getElementById('saved'), touch: isTouch });
+  document.getElementById('again').onclick = async (e) => { e.target.disabled = true; free(); await intro(); startShift(); };
 }
 
 // 標題畫面按鈕
@@ -145,6 +154,8 @@ document.getElementById('begin').onclick = () => {
   stuck = 0; starting = begin().finally(() => { starting = null; tell(); });
   setTimeout(tell, 300); // 一下就好的不用閃字
 };
+// 開著說明、暫停選單的時候按 Esc＝按那顆「返回」「繼續上班」
+addEventListener('keydown', (e) => { if (e.key !== 'Escape' || e.repeat) return; const b = document.getElementById('closePanel') ?? document.getElementById('resume'); if (b?.offsetParent) { e.preventDefault(); e.stopImmediatePropagation(); b.click(); } }, true);
 document.getElementById('howto').onclick = () => {
   hud.view('ending');
   hud.panel(hud.howtoHtml() + '<div class="row"><button class="ghost" id="closePanel">返回</button></div>');
@@ -168,9 +179,10 @@ document.getElementById('settingsBtn').onclick = async () => {
   [vSfx, vVoice].forEach((el) => { el.oninput = upd; });
   document.getElementById('closePanel').onclick = () => hud.view('menu');
 };
-document.getElementById('endingsBtn').onclick = () => {
+document.getElementById('endingsBtn').onclick = async () => {
+  await ready;
   hud.view('ending');
-  hud.panel(hud.endingsListHtml(unlocked()), 'passbook');
+  hud.panel(report.endingsListHtml(unlocked()), 'passbook');
   document.getElementById('closePanel').onclick = () => hud.view('menu');
 };
 
@@ -189,14 +201,18 @@ function frame() {
     player.update(state === 'play' ? dt * shift.timeScale : 0, t);
     shift.update(dt, t);
     voice.step = null;
-    const baseFov = camera.userData.fovOverride ?? (innerWidth < innerHeight ? 78 : 70); // 直向手機用廣一點
-    camera.fov = THREE.MathUtils.damp(camera.fov, baseFov, 8, dt);
-    camera.updateProjectionMatrix();
+    zoom(dt);
   }
   audio.update?.(dt);
   renderer.render(scene, camera);
-  shift?.afterRender?.(canvas);
+  shift?.afterRender?.(renderer);
   requestAnimationFrame(frame);
+}
+
+function zoom(dt) {
+  const baseFov = camera.userData.fovOverride ?? (innerWidth < innerHeight ? 78 : 70); // 直向手機用廣一點
+  camera.fov = THREE.MathUtils.damp(camera.fov, baseFov, 8, dt);
+  camera.updateProjectionMatrix();
 }
 
 function resize() {
@@ -215,7 +231,7 @@ function advance(sec, step = 1 / 30) {
   for (let k = 0; k < sec / step; k++) {
     clock.elapsedTime += step;
     scene.updateMatrixWorld();
-    if (shift && (state === 'play' || state === 'ending')) { shift.refreshTargets(); player.update(step * shift.timeScale, clock.elapsedTime); shift.update(step, clock.elapsedTime); }
+    if (shift && (state === 'play' || state === 'ending')) { shift.refreshTargets(); player.update(step * shift.timeScale, clock.elapsedTime); shift.update(step, clock.elapsedTime); zoom(step); }
   }
 }
 window.__game = { get shift() { return shift; }, get ending() { return lastEnding; }, get ledger() { return shift?.ledger; }, startShift, player, camera, hud, branch, audio, advance, renderer, scene, state: () => state };
