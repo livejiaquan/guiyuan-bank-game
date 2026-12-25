@@ -88,7 +88,9 @@ export class Rig {
     this.#put(eye);
     // 旁邊壓暗：一塊中間透明的大圖，移到臉的位置（只動 transform，不重畫）
     v3.copy(this.face).project(cam);
-    this.dim.style.transform = `translate3d(${((v3.x * 0.5 + 0.5) * innerWidth).toFixed(0)}px,${((0.5 - v3.y * 0.5) * innerHeight).toFixed(0)}px,0) translate(-50%,-50%)`;
+    // 轉去看旁邊或背後的人時，臉的位置會落在畫面外很遠：中心最多離畫面這麼遠，圖才蓋得滿，不會露出一條硬邊
+    const M = Math.max(innerWidth, innerHeight) * 1.28, s = v3.z > 1 ? -1 : 1, at = (k, full) => Math.min(M, Math.max(full - M, (k * s * 0.5 + 0.5) * full)).toFixed(0);
+    this.dim.style.transform = `translate3d(${at(v3.x, innerWidth)}px,${at(-v3.y, innerHeight)}px,0) translate(-50%,-50%)`;
   }
 
   // 能往前傾多少：頭和兩隻手都要離鏡頭一段距離，指過來、撐著櫃檯俯身的時候才不會穿過去

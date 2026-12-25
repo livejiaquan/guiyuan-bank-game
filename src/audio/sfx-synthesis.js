@@ -1,6 +1,7 @@
 import { mayhemSounds, MAYHEM_SOFT } from './sfx-mayhem.js'
+import { SAMPLE_RATE, MUSIC_PITCH } from './sfx-const.js'
+export { SAMPLE_RATE, MUSIC_PITCH }
 
-export const SAMPLE_RATE = 32000
 const TAU = 2 * Math.PI
 const sineTable = Float32Array.from({ length: 4096 }, (_, i) => Math.sin(i * TAU / 4096))
 
@@ -891,7 +892,6 @@ export const LATE_SOUNDS = new Set(Object.keys(late))
 
 export const SOUND_NAMES = Object.freeze(Object.keys(sounds))
 
-export const MUSIC_PITCH = Object.freeze({ piano: 60, bass: 36 })
 const music = {
   piano: [1.15, s => electricPiano(s, 0, 1.15, MUSIC_PITCH.piano, 1)],
   bass: [0.68, s => {

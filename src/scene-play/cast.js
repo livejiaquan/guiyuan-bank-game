@@ -26,13 +26,25 @@ const WEAR = [
   [/宮廟背心/, c1('#b5452c', { top: 'vest', innerColor: '#f0e6d0', hair: 'short', shoes: 'slipper', accessories: [] })],
   [/風衣/, c1('#c9b28c', { top: 'jacket', hair: 'bob', expression: 'bored', accessories: ['bag'] })],
   [/整套名牌/, c1('#efe6d8', { top: 'cardigan', innerColor: '#2c2b2f', hair: 'long', accessories: ['sunglasses', 'bag'] })],
-  [/名牌運動服/, c1('#e9e6ef', { top: 'hoodie', hair: 'ponytail', shoes: 'sneaker', accessories: ['bag'] })],
+  [/名牌運動服/, c1('#d98fb0', { top: 'hoodie', hair: 'long', hairColor: '#a5653a', height: 1.64, width: 0.93, expression: 'bored', shoes: 'sneaker', accessories: ['bag'] })],
   [/套裝/, c1('#a8475f', { top: 'suit', bottomColor: '#4c3a48', hair: 'perm', expression: 'happy', accessories: ['bag', 'lanyard'] })],
   [/寬鬆洋裝/, c1('#dcc3c8', { top: 'tshirt', hair: 'long', accessories: ['bag'] })],
   [/露肩洋裝/, c1('#f0c7c9', { top: 'tank', hair: 'long', expression: 'happy', accessories: ['phone'] })],
   [/針織外套/, { hair: 'bun' }],
   [/還穿著工作服/, c1('#c9dfe0', { top: 'cardigan', hair: 'bun', feature: 'tired', expression: 'sleepy', shoes: 'sneaker', accessories: ['lanyard'] })],
   [/素色外套/, c1('#8b8f96', { top: 'cardigan', hair: 'bob', hairColor: '#5c5750', accessories: ['bag'] })],
+  [/早餐店圍裙/, c1('#e8b23a', { top: 'vest', innerColor: '#f6efe2', innerFabric: 'cloth', hair: 'bun', bottomColor: '#4a4f5a', pants: 'slacks', shoes: 'sneaker', accessories: ['sleevelets'] })],
+  [/皺掉的西裝/, c1('#5d5a52', { top: 'suit', bottomColor: '#4a473f', hair: 'combover', expression: 'angry', accessories: ['tie'] })],
+  [/吊牌沒剪/, c1('#f4f3ee', { top: 'shirt', tucked: true, hair: 'ponytail', bottomColor: '#39424f', pants: 'slacks', shoes: 'sneaker', expression: 'happy', accessories: ['backpack'] })],
+  [/三支紅筆/, c1('#7c5a3c', { top: 'vest', innerColor: '#f3efe4', innerFabric: 'cloth', feature: 'elder', hair: 'short', hairColor: '#c3c0b8', bottomColor: '#4b4a46', shoes: 'leather', accessories: ['glasses'] })],
+  [/運動外套、頭髮沒梳/, c1('#4f7f8c', { top: 'jacket', feature: 'tired', hair: 'flat', bottomColor: '#3d434c', shoes: 'sneaker', accessories: [] })],
+  [/情侶裝/, c1('#f1a7b5', { top: 'tshirt', bottomColor: '#5b7596', shoes: 'sneaker', expression: 'happy', accessories: [] })],
+  [/藍白拖/, c1('#efece2', { top: 'tshirt', skin: '#c98f66', feature: 'elder', hair: 'short', hairColor: '#9b978f', bottomColor: '#6d6a5e', pants: 'shorts', shoes: 'slipper', expression: 'happy', accessories: [] })],
+  [/花店圍裙/, c1('#5f8f62', { top: 'vest', innerColor: '#efe7da', innerFabric: 'cloth', hair: 'bob', bottomColor: '#4c5562', shoes: 'sneaker', expression: 'happy', accessories: [] })],
+  [/很舊的便當袋/, c1('#3f4348', { top: 'jacket', hair: 'short', hairColor: '#4a4643', feature: 'tired', bottomColor: '#33373d', shoes: 'leather', accessories: ['tote'] })],
+  [/碎花袖套/, c1('#7d5f95', { top: 'cardigan', innerColor: '#f3e9d8', hair: 'perm', hairColor: '#d6d2ca', accessories: ['sleevelets'] })],
+  [/淺紫洋裝/, c1('#9d8ac7', { top: 'cardigan', innerColor: '#fbf6ee', hair: 'perm', hairColor: '#6e4a34', expression: 'happy', accessories: ['bag'] })],
+  [/牛仔外套/, c1('#5b7ba3', { top: 'jacket', hair: 'long', hairColor: '#5a3a2a', bottomColor: '#3b3f47', shoes: 'sneaker', accessories: [] })],
   [/開襟毛衣/, c1('#8a7460', { top: 'cardigan', accessories: ['tote'] })],
 ];
 const SKIN = ['#efc1a5', '#dfa785', '#edb696', '#d39c77'];
@@ -51,7 +63,7 @@ export function lookOf({ name = '', persona = '', look = {} }) {
 const eventFor = (s, npc) => {
   const arch = npc.look?.arch ?? 'uncle', pool = s.deck.events.filter((e) => e.arch === arch && !e.protected && e.cat !== '關懷提問與阻詐');
   const e = pool[Math.floor(Math.random() * pool.length)] ?? s.deck.events.find((x) => !x.protected);
-  return { ...e, arch, who: '', look: lookOf(npc) };
+  return { ...e, arch, who: '', look: lookOf(npc), ...(npc.safe && { protected: true }) }; // safe：長輩、帶小孩的，武器打不到、警察不找
 };
 
 // 對手是同事（with）：請他走到你旁邊。回 null 表示現在不行
@@ -62,10 +74,19 @@ export function callStaff(s, k, def, place) {
   const face = () => Math.atan2(P.pos.x - to.x, P.pos.z - to.z);
   if (def.with === 'boss') {
     if (s.bossAway || s.bossState !== 'office') return null;
-    if (Math.abs(P.pos.x) < 1 && P.pos.z < 1.9) to.set(1.0, 0, 1.0); else to.set(Math.max(-2, Math.min(2, P.pos.x)), 0, Math.min(P.pos.z + 1.3, 3.5));
+    if (Math.abs(P.pos.x) < 1 && P.pos.z < 1.9) def.side === 'left' ? to.set(-0.95, 0, 1.75) : to.set(1.0, 0, 1.0); // side: left → 站你和珮珮姐中間，兩個人都有戲的時候鏡頭不用整個轉過去
+     else to.set(Math.max(-2, Math.min(2, P.pos.x)), 0, Math.min(P.pos.z + 1.3, 3.5));
     const c = { person: s.boss, staff: true, ready: false, done: () => k.bossReturn(1200) };
     s.bossState = 'scene'; s.bossWalker.speed = 2;
     s.bossWalker.go([s.branch.anchors.bossDoor, new THREE.Vector3(-1, 0, 1.9), to], () => { s.bossWalker.yaw = face(); c.ready = true; });
+    return c;
+  }
+  // seat：珮珮姐留在自己的座位上演，你在你的櫃檯看著她
+  if (def.seat) {
+    const at = s.coworker.group.position, c = { person: s.coworker, staff: true, ready: false };
+    if (place) P.pos.set(0, 0, 1.05);
+    if (!s.peipei?.borrow([at.clone()], Math.atan2(P.pos.x - at.x, P.pos.z - at.z), () => { c.ready = true; })) return null;
+    c.done = () => s.peipei.giveBack([]);
     return c;
   }
   // 珮珮姐：午休站在流理台那邊跟你講話；平常走到你旁邊

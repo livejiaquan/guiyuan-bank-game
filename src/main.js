@@ -6,6 +6,7 @@ import { Crowd } from './game/crowd.js';
 import { EventDeck } from './game/events.js';
 import { Projectiles, MoneyRain } from './game/props.js';
 import { loadActing } from './characters/person.js';
+import { hideClose } from './characters/near-fade.js';
 import { LOW, QUALITY, REFLECT } from './game/quality.js';
 import { GameAudio } from './audio/sfx.js';
 import { VoicePlayer } from './audio/voice.js';
@@ -181,6 +182,9 @@ document.getElementById('endingsBtn').onclick = async () => {
   hud.panel(report.endingsListHtml(unlocked()), 'passbook');
   document.getElementById('closePanel').onclick = () => hud.view('menu');
 };
+
+// 人貼到鏡頭上：那一格不畫，不要看到頭的裡面
+hideClose(scene, () => (shift ? [...crowd.list, ...(crowd.extras ?? [])].map((c) => c.person).concat((shift.police?.chase?.units ?? []).map((u) => u.p)) : []));
 
 // 主迴圈
 const clock = new THREE.Clock();

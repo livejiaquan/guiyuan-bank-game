@@ -1,6 +1,7 @@
 {
   "id": "peipei_lunch",
   "title": "差一塊錢",
+  "kind": "nice",
   "arc": null,
   "needs": [],
   "weight": 2,

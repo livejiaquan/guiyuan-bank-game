@@ -1,7 +1,7 @@
 // 穿幫：東西浮在半空、客人走了東西還在、同一樣東西變成兩個或換了長相、人和人或櫃檯疊在一起。連玩三班。
 //   蓋章：三位客人在窗口自己拿印章蓋單子。印子要在單子上，客人走了要一起收掉
 //   桌上：桌上每一樣拿得起來的東西被掃出去、被你丟出去。飛出去的要跟桌上那個長得一樣；桌上補回來的時候旁邊不能還躺著一個
-//   大廳：放倒三個人、員警來、追捕。站著的人不能踩在倒地的人身上，兩個人不能站在同一點，誰都不能站進櫃檯裡
+//   大廳：放倒三個人、員警來、追捕（三班分別在窗口、櫃檯裡走道、大廳中間被捕）。站著的人不能踩在倒地的人身上，兩個人不能站在同一點，誰都不能站進櫃檯裡
 //   node tools/prop-test.mjs [網址]  --only=蓋章,桌上,大廳  --shifts=3  --seed=1  --shot=資料夾  --json=檔案
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -42,7 +42,7 @@ const PAGE = () => {
         for (const o of L) if (o !== p) {
           const r = o.group.position, key = [id, o.group.uuid];
           if (lying(o)) { const h = K.head(o), dx = h.x - r.x, dz = h.z - r.z, k = Math.max(0, Math.min(1, ((q.x - r.x) * dx + (q.z - r.z) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(q.x - r.x - dx * k, q.z - r.z - dz * k); this.hold(`踩${key}`, d < 0.16, 1.5, '站在倒地的人身上', () => `${n} 站在倒地的人身上 ${(K.t - this.since.get(`踩${key}`).t).toFixed(1)} 秒，離他身體中線 ${(d * 100).toFixed(0)} 公分（${this.what(p)}）`); }
-          else if (!o.sitHeight && !K.M.bodies.busy(o) && key[0] < key[1]) { const d = Math.hypot(q.x - r.x, q.z - r.z); if (d < this.near.d) this.near = { d: +d.toFixed(2), who: `${n}和${this.who(o)}`, t: +K.t.toFixed(0) }; this.hold(`疊${key}`, d < 0.28, 1.5, '兩個人站在同一點', () => `${n} 和 ${this.who(o)} 只隔 ${(d * 100).toFixed(0)} 公分，超過 1.5 秒（${this.what(p)}／${this.what(o)}）`); }
+          else if (!o.sitHeight && !K.M.bodies.busy(o) && key[0] < key[1]) { const d = Math.hypot(q.x - r.x, q.z - r.z); if (d < this.near.d) this.near = { d: +d.toFixed(2), who: `${n}和${this.who(o)}`, t: +K.t.toFixed(0) }; this.hold(`疊${key}`, d < 0.4, 1.5, '兩個人站在同一點', () => `${n} 和 ${this.who(o)} 只隔 ${(d * 100).toFixed(0)} 公分，超過 1.5 秒（${this.what(p)}／${this.what(o)}）`); }
         }
       }
     },
@@ -100,7 +100,7 @@ const T = {
         for (let k = 0; k < 6 && !t.dead; k++) { W.debug('ready'); K.look(K.head(t.person)); await K.run(0.07); K.look(K.head(t.person)); await K.run(0.04); K.P.onAction('throw'); await K.run(0.35); } if (t.dead) down++; }
       
     });
-    for (const [what, sec] of [['員警到場', 45], ['追捕', 40]]) { await P_(G, async ([w, t]) => { R.name = `大廳：${w}`; if (w === '追捕' && !K.ch.on && !K.s.bail) K.s.police.pursue(2, '測試'); for (let q = 0; q < t; q += 5) { await K.run(5); if (K.s.bail) { await K.until(() => !K.s.bail, 70); break; } } }, [what, sec]); if (what === '員警到場') await G.shot(join(OUT, `大廳-${G.n}.png`)); }
+    for (const [what, sec] of [['員警到場', 45], ['追捕', 40]]) { await P_(G, async ([w, t, at]) => { R.name = `大廳：${w}`; if (w === '追捕' && !K.ch.on && !K.s.bail) { K.P.pos.set(...at); K.s.police.pursue(2, '測試'); } for (let q = 0; q < t; q += 5) { await K.run(5); if (K.s.bail) { await K.until(() => !K.s.bail, 70); break; } } }, [what, sec, [[0, 0, 1.05], [-3, 0, 2.2], [0, 0, -7]][(G.n - 1) % 3]]); if (what === '員警到場') await G.shot(join(OUT, `大廳-${G.n}.png`)); }
     rows.push({ what: '大廳', shift: G.n, ...(await P_(G, () => { const o = { 倒地: 0, 員警: 0, ...R.max, 最近: R.near }; R.max = {}; R.near = { d: 9 }; return o; })) });
     const hall = rows.at(-1); if (!hall.倒地 || !hall.員警) await P_(G, (t) => R.fail('大廳沒測到', t), `倒地 ${hall.倒地} 人、員警 ${hall.員警} 位，站在一起的檢查等於沒做`);
     await P_(G, async () => { R.watch = ''; await K.until(() => !K.s.bail && !K.ch.act, 80); });

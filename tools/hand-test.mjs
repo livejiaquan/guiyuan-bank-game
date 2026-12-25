@@ -54,12 +54,12 @@ const HAND = () => {
     onScreen(list) {
       const cam = g.camera, v = new V(); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; g.scene.updateMatrixWorld(); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
       for (const o of list) { if (!o.geometry) continue; o.geometry.boundingBox ?? o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; for (let i = 0; i < 8; i++) { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(o.matrixWorld).project(cam); if (v.z > 1) continue; x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } }
-      const area = Math.max(1e-6, (x1 - x0) * (y1 - y0)), ix = Math.max(0, Math.min(1, x1) - Math.max(-1, x0)), iy = Math.max(0, Math.min(1, y1) - Math.max(-1, y0)); return ix * iy / area;
+      const area = Math.max(1e-6, (x1 - x0) * (y1 - y0)), ix = Math.max(0, Math.min(1, x1) - Math.max(-1, x0)), iy = Math.max(0, Math.min(1, y1) - Math.max(-1, y0)); this.area = ix * iy / 4; return ix * iy / area;
     },
     text() { const raw = $('held').textContent.trim(), w = Object.keys(GUN).find((k) => raw.startsWith(GUN[k][0])); if (w) return { raw, what: w, n: /換彈/.test(raw) ? '換彈' : /(-?\d+)\D*$/.test(raw) ? +raw.match(/(-?\d+)\D*$/)[1] : null }; if ($('held').classList.contains('empty')) return { raw, what: 'none' }; if (raw === '號碼牌') return { raw, what: 'ticket' }; return { raw, what: NAME[raw] ?? `？${raw}` }; },
     verb() { return document.querySelector('#tThrow span').textContent.trim(); },
     see() { const m = this.models(); return { models: m, model: [...m.keys()].filter((k) => k !== 'eat'), eat: m.has('eat'), text: this.text(), verb: this.verb() }; },
-    state() { const W = K.W; return { cur: W.cur, held: K.s.held?.kind ?? null, text: $('held').textContent, verb: this.verb(), ammo: { ...W.ammo }, reload: +(W.reloading ?? 0).toFixed(2), lock: +(W.lockT ?? 0).toFixed(1), phase: K.s.phase, st: g.state(), scene: !!K.s.sceneplay?.on, bail: !!K.s.bail, chase: K.ch?.state ?? null, hidden: !!K.ch?.hidden }; },
+    state() { const W = K.W; return { cur: W.cur, held: K.s.held?.kind ?? null, text: $('held').textContent, verb: this.verb(), ammo: { ...W.ammo }, reload: +(W.reloading ?? 0).toFixed(2), raise: +(W.raise ?? 0).toFixed(2), anim: K.P.anim.name, lock: +(W.lockT ?? 0).toFixed(1), phase: K.s.phase, st: g.state(), scene: !!K.s.sceneplay?.on, bail: !!K.s.bail, chase: K.ch?.state ?? null, hidden: !!K.ch?.hidden }; },
     // 現在能不能要求四個一致：演過場、上銬、結局、暫停時畫面不歸手上的東西管
     live() { return g.state() === 'play' && !K.s.bail && !K.ch?.act && !K.ch?.jailed && K.s.phase !== 'ended' && K.P.enabled && !document.body.classList.contains('cuffed'); },
     want: (what) => GUN[what]?.[1] ?? '丟',
@@ -72,7 +72,8 @@ const HAND = () => {
       if (o.eat && t === 'none') { /* 吃餅乾的那一下 */ } else if (x !== t) return ['看到和寫的不同', `畫面上是${zh(x)}，右下角寫「${o.text.raw}」`];
       if (o.verb !== '接！' && o.verb !== this.want(t)) return ['紅鍵的字不對', `右下角寫「${o.text.raw}」，紅鍵寫「${o.verb}」（應該是「${this.want(t)}」）`];
       if (x === 'none' && !o.eat && !K.P.anim.name && !K.ch?.hands && !K.ch?.hidden && !K.s.sceneplay?.on && this.rest) { const h = K.P.handR, d = Math.hypot(h.position.x - this.rest.x, h.position.y - this.rest.y, h.position.z - this.rest.z), r = Math.abs(h.rotation.z - this.rest.rz) + Math.abs(h.rotation.x - this.rest.rx); if (d > 0.08 || r > 0.5) return ['空的手浮著', `手上沒有東西，右手卻擺著握東西的姿勢（離平常 ${(d * 100).toFixed(0)} 公分、轉 ${(r * 57).toFixed(0)} 度）`]; }
-      if (deep && x !== 'none') { const s = this.onScreen(o.models.get(x)); if (s < 0.25) return ['畫面外', `手上拿著${zh(x)}，但模型只有 ${(s * 100).toFixed(0)}% 在畫面裡，看不到`]; }
+      if (deep && x !== 'none') { const s = this.onScreen(o.models.get(x)); if (s < 0.25 && this.area < 0.02) return ['畫面外', // 露出不到四分之一、而且畫面上不到 2% 的面積（1280×720 約 135 點見方）
+         `手上拿著${zh(x)}，但在畫面上幾乎看不到（露出不到四分之一）`]; }
       return null;
     },
     // ---------- 記問題 ----------
@@ -91,7 +92,7 @@ const HAND = () => {
         const was = this.ammo?.[k];
         if (!Number.isInteger(n)) this.fail('彈數壞掉', zh(k), `${zh(k)}的彈數變成 ${n}`);
         else if (n < 0) this.fail('彈數變負', zh(k), `${zh(k)}的彈數變成 ${n}`);
-        if (was !== undefined && n > was) { const need = Math.max(0.35, 0.1 * (n - was)); if ((this.loadT ?? 0) < need) this.fail('白白補滿', zh(k), `${zh(k)}從 ${was} 發變成 ${n} 發，前面只換彈了 ${(this.loadT ?? 0).toFixed(2)} 秒`); this.loadT = 0; }
+        if (was !== undefined && n > was) { const need = K.s.bail ? 0 : k === 'pistol' ? 0.6 : 0.35 * (n - was); /* 手槍整個彈匣裝上去是第 0.65 秒，霰彈槍一顆約 0.4 秒（weapon-table.js 的 plan）；保釋是重新來過，跟換班一樣補滿 */ if ((this.loadT ?? 0) < need) this.fail('白白補滿', zh(k), `${zh(k)}從 ${was} 發變成 ${n} 發，前面只換彈了 ${(this.loadT ?? 0).toFixed(2)} 秒`); this.loadT = 0; }
       }
       this.ammo = { ...W.ammo };
       const re = GUN[W.cur] && W.reloading > 0 && g.state() === 'play';
@@ -102,7 +103,7 @@ const HAND = () => {
       if (live && this.gun && gun !== this.gun) this.lost = { from: this.gun, to: t, t: K.t, op: this.last, why: this.why() };
       if (live) this.gun = gun;
       if (this.lost && live && K.t - this.lost.t > 1.5) this.settleLost();
-      if (this.lent && live && t === 'none' && !K.s.held) { this.lent.free = (this.lent.free ?? 0) + K.DT; if (this.lent.free > 2.2) { const q = this.lent; this.lent = null; if (!this.hinted(q.t - 1)) this.fail('武器不見了', `拿${zh(q.to)}之後沒有拔回來`, `拿著${zh(q.from)}去拿${zh(q.to)}，東西用完 2 秒了，${zh(q.from)}沒有回到手上，也沒有提示`); } } else if (GUN[t]) this.lent = null;
+      if (this.lent && live && t === 'none' && !K.s.held && !K.s.sceneplay?.on) { this.lent.free = (this.lent.free ?? 0) + K.DT; if (this.lent.free > 2.2) { const q = this.lent; this.lent = null; if (!this.hinted(q.t - 1)) this.fail('武器不見了', `拿${zh(q.to)}之後沒有拔回來`, `拿著${zh(q.from)}去拿${zh(q.to)}，東西用完 2 秒了，${zh(q.from)}沒有回到手上，也沒有提示`); } } else if (GUN[t]) this.lent = null;
     },
     why() { const s = K.s; return K.ch?.hidden ? '躲起來' : K.ch?.hands ? '舉手投降' : s.phase === 'audit' ? '打烊軋帳' : s.phase === 'closing' ? '打烊' : s.sceneplay?.on ? '對手戲' : K.ch?.on ? '被警察追' : null; },
     hinted(from) { return K.toasts.some((q) => q.t >= from && HINT.test(q.text) && !/^(F／右鍵使用|紅色大鍵使用)/.test(q.text)); },
@@ -156,7 +157,7 @@ const button = (G, re) => G.page.evaluate((r) => { const x = new RegExp(r); for 
 
 act('開抽屜', (G) => use(G, 'wp:drawer', '開關抽屜'), { w: 2 });
 for (const k of ['whip', 'knife', 'pistol', 'shotgun']) act(`拿${k}`, async (G) => { if (!(await G.page.evaluate(() => K.W.drawerOpen))) { if (!(await use(G, 'wp:drawer', '開關抽屜'))) return false; await G.run(0.5); } return use(G, `wp:${k}`, '從抽屜拿'); }, { w: 1.5 });
-act('R', async (G) => { await op(G, '按 R'); const was = await G.page.evaluate(() => H.text()); await G.I.key('r'); await G.run(0.5); await G.page.evaluate((a) => { const n = H.text(); if (H.GUN[a.what] && H.live() && n.what !== a.what) H.fail('按 R 換掉武器', H.GUN[n.what] ? '變成別把' : '變成空手', `拿著「${a.raw}」按 R（想換彈），變成「${n.raw}」`); }, was); }, { phone: false, w: 2 });
+act('R', async (G) => { await op(G, '按 R'); const was = await G.page.evaluate(() => ({ ...H.text(), lock: K.W.lockT ?? 0 })); await G.I.key('r'); await G.run(0.5); await G.page.evaluate((a) => { const n = H.text(); if (H.GUN[a.what] && H.live() && n.what !== a.what && !((K.W.lockT ?? 0) > a.lock)) H.fail('按 R 換掉武器', H.GUN[n.what] ? '變成別把' : '變成空手', `拿著「${a.raw}」按 R（想換彈），變成「${n.raw}」`); }, was); }, { phone: false, w: 2 });
 act('換武器', async (G) => { await op(G, '換武器'); if (G.touch) { const b = await button(G, '武器|皮鞭|換槍'); return b ? G.I.press(b) : false; } return G.I.key('Tab'); }, { w: 2 });
 act('滾輪', async (G) => { await op(G, '換武器（滾輪）'); await G.I.wheel(100); }, { phone: false });
 act('H', async (G) => { await op(G, '收武器（H）'); await G.I.key('h'); }, { phone: false, w: 1.5 });
@@ -264,7 +265,7 @@ for (const st of ['pistol', 'shotgun', 'whip', 'knife', '手槍再拿印章']) {
   world(`${st}：東西丟出去被客人接住丟回來`, async (G) => { await P_(G, async () => { H.mute++; await K.guest('uncle'); K.W.debug('equip', null); K.M.catches.force = true; H.mute--; }); await P_(G, async () => { const c = K.s.svc.customer; K.look(K.head(c.person)); await K.run(0.1); K.look(K.head(c.person)); }); await press(G, undefined, false); await P_(G, () => K.until(() => K.M.catches.acts.some((q) => q.stage === 'hold' || q.stage === 'windup'), 3)); await holding(G, st === '手槍再拿印章' ? '印章再拿手槍' : st); await P_(G, () => K.until(() => K.M.catches.prompting, 3)); await press(G, undefined, false); await P_(G, () => { K.M.catches.force = false; }); await G.run(3); await check(G); });
 }
 world('手機：換彈、換武器、收起來都有鍵可以按', async (G) => { await holding(G, 'pistol'); for (const [n, re] of [['換彈', '換彈|裝填'], ['換武器', '武器|換槍'], ['收起來', '收']]) { const b = await button(G, re), p = b && (await G.I.spot(b)); if (!p?.ok) await P_(G, ([x, y]) => H.fail('手機沒有這顆鍵', x, `拿著手槍，畫面上找不到按得到的「${x}」鍵${y ? `（被 ${y} 蓋住）` : ''}`), [n, p?.over ?? null]); } }, { only: 'phone' });
-world('滅火器、珍奶、蛋捲：拿著槍去拿', async (G) => { await holding(G, 'pistol'); await P_(G, async () => { const Mesh = K.g.scene.constructor; void Mesh; H.op('拿撿來的東西'); const c = K.s.crowd.list.find((q) => q.state === 'waiting'); void c; K.s.react.k.drop(); }); await doOp(G, '拿桌上的東西'); await check(G); await doOp(G, '按一下'); await check(G); });
+world('滅火器、珍奶、蛋捲：拿著槍去拿', async (G) => { await holding(G, 'pistol'); await P_(G, async () => { H.op('事件叫你放下手上的東西（硬幣、廟公退件時會這樣）'); K.s.react.k.drop(); }); await doOp(G, '拿桌上的東西'); await check(G); await doOp(G, '按一下'); await check(G); });
 
 async function runWorld(device, list) {
   const G = await open(device, 'world', 1), meta = { device, part: 'world', seed: 1 }; G.ran = 0; G.skipped = [];

@@ -1,6 +1,9 @@
 import { grab } from '../load.js'
-import { MUSIC_PITCH, SAMPLE_RATE, renderSounds, LATE_SOUNDS } from './sfx-synthesis.js'
-export { SOUND_NAMES } from './sfx-synthesis.js'
+import { MUSIC_PITCH, SAMPLE_RATE } from './sfx-const.js'
+
+// 合成音不佔首屏：標題畫面出來後在背景抓，按「開始上班」時（#prepare）才等它
+export const SOUND_NAMES = [] // 抓到之後填進來
+const synthesis = grab(() => import('./sfx-synthesis.js')).then(m => (SOUND_NAMES.push(...m.SOUND_NAMES), m))
 
 const MAX_VOICES = 24
 const AMBIENCE = {
@@ -174,10 +177,11 @@ export class GameAudio {
     analyser.fftSize = this.#voiceSamples.length
     analyser.connect(compressor)
     const voice = gainNode(ctx, analyser, this.#volumes.voice)
-    this.#buses = { master, sfx, hush: sfx, ambience, music, voice, manualDuck, voiceDuck, analyser, bed, fx }
+    this.#buses = { master, sfx, hush: sfx, loud: sfx, ambience, music, voice, manualDuck, voiceDuck, analyser, bed, fx }
   }
 
   async #prepare() {
+    const { renderSounds, LATE_SOUNDS } = await synthesis
     let chunkStarted = performance.now()
     const store = ([library, name, samples]) => {
       const buffer = this.#ctx.createBuffer(1, samples.length, SAMPLE_RATE)
@@ -304,7 +308,7 @@ export class GameAudio {
     let clip = this.#clip(name)
     if (!clip.buffer) return silentHandle
     const ambience = AMBIENCE[name]
-    const output = this.#buses[ambience ? 'ambience' : clip.dry ? 'sfx' : 'hush'] // 開槍時 hush 會壓低（samples/kit.js）
+    const output = this.#buses[ambience ? 'ambience' : clip.dry ? 'loud' : 'hush'] // 開槍時 hush 會壓低（samples/kit.js）
     let source = this.#source(clip, loop)
     const cents = finite(detune, 0)
     const rateFactor = source.detune ? 1 : 2 ** (cents / 1200)

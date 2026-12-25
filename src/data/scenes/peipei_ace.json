@@ -1,0 +1,163 @@
+{
+  "id": "peipei_ace",
+  "title": "迴光返照",
+  "kind": "nice",
+  "arc": null,
+  "needs": [],
+  "weight": 3,
+  "with": "peipei",
+  "seat": true,
+  "todo": ["一位櫃員同時清多位客人的實際作業（覆核、放行）待真櫃員校對；這裡只演誇張版"],
+  "start": "open",
+  "cast": {
+    "crowd": {"name": "等到冒煙的先生", "voice": "Algenib", "persona": "五十歲男性，等候區的客人。聲音粗、火氣大，國語帶台灣腔，喊話像在工地。道歉的時候聲音會突然變成小學生。"}
+  },
+  "nodes": {
+    "open": {
+      "lines": [
+        {"id": "open_1", "who": "you", "text": "等候人數，三十七位……姐？", "how": "看著螢幕上的數字，聲音飄起來", "mood": "scared", "vol": "normal", "fx": "mob:10"}
+      ],
+      "choices": [
+        {"label": "姐，救我", "who": "you", "say": "姐，救我。", "how": "沒有包裝，直接求救", "tone": "warm", "to": "sigh"},
+        {"label": "您追劇，我可以", "who": "you", "say": "您追劇，我一個人可以。", "how": "笑得很假", "tone": "snarky", "to": "drama"}
+      ],
+      "silence": "shout"
+    },
+    "sigh": {
+      "lines": [
+        {"id": "sigh_1", "who": "peipei", "text": "……好死不死，剛好演完。", "how": "手機螢幕朝下蓋起來，嘆一口很長的氣", "mood": "complain", "vol": "low", "act": "sigh"},
+        {"id": "sigh_2", "who": "peipei", "text": "你坐好。手放在膝蓋上。", "how": "站起來，脖子轉一圈，喀一聲", "mood": "neutral", "vol": "low"}
+      ],
+      "to": "tie"
+    },
+    "drama": {
+      "lines": [
+        {"id": "drama_1", "who": "peipei", "text": "你這個酸，火候不夠。", "how": "眼睛沒離開手機", "mood": "neutral", "vol": "normal", "act": "phone"},
+        {"id": "drama_2", "who": "peipei", "text": "我當年酸我師父，他酸到去看牙醫。", "how": "說著，還是把手機蓋下來了", "mood": "complain", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "那您示範一下", "who": "you", "say": "那您示範一下。", "how": "下巴往大廳一抬", "tone": "snarky", "to": "tie"},
+        {"label": "姐，三十七位", "who": "you", "say": "姐，現在是三十八位了。", "how": "數字又跳了一下", "tone": "blunt", "to": "shout"}
+      ],
+      "silence": "shout"
+    },
+    "shout": {
+      "lines": [
+        {"id": "shout_1", "who": "crowd", "text": "等四十分鐘了！到底有沒有人啊！", "how": "從等候區站起來，揮著號碼牌", "mood": "furious", "vol": "shout"},
+        {"id": "shout_2", "who": "peipei", "text": "……他剛剛，是不是喊得比我的劇大聲？", "how": "慢慢抬頭，耳機拿下來一邊", "mood": "neutral", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "是，大聲很多", "who": "you", "say": "是。大聲很多。", "how": "火上加油", "tone": "deadpan", "to": "tie"},
+        {"label": "姐，不要衝動", "who": "you", "say": "姐，不要衝動。", "how": "突然比較擔心客人", "tone": "warm", "to": "tie2"}
+      ],
+      "silence": "tie"
+    },
+    "tie": {
+      "lines": [
+        {"id": "tie_1", "who": "peipei", "text": "兩分鐘。你幫我計時。", "how": "咬著髮圈講話，兩手把頭髮往後一抓", "mood": "neutral", "vol": "low", "fx": "bun"},
+        {"id": "tie_2", "who": "you", "text": "……姐，你有髮圈？", "how": "同事三年，第一次看到", "mood": "scared", "vol": "whisper"}
+      ],
+      "to": "rush"
+    },
+    "tie2": {
+      "lines": [
+        {"id": "tie2_1", "who": "peipei", "text": "我不衝動。我只是，要下班。", "how": "兩手往後一抓，紅色髮圈彈一聲", "mood": "neutral", "vol": "low", "fx": "bun"},
+        {"id": "tie2_2", "who": "guard", "text": "……她綁頭髮了。大家坐好。", "how": "警衛從門口小聲通報，往後退一步", "mood": "scared", "vol": "whisper"}
+      ],
+      "to": "rush"
+    },
+    "rush": {
+      "lines": [
+        {"id": "rush_1", "who": "peipei", "text": "下一位。簽這裡，好了。下一位！", "how": "一手點鈔一手蓋章，叫號聲連成一串", "mood": "neutral", "vol": "loud", "fx": "rush:9", "cam": "wide"},
+        {"id": "rush_2", "who": "peipei", "text": "你寫錯，我改好了。簽名，走！", "how": "沒有抬頭，單子已經推回去了", "mood": "neutral", "vol": "loud", "cam": "wide"},
+        {"id": "rush_3", "who": "guard", "text": "……叫號機追不上她。", "how": "看著一直跳的燈號，帽子拿下來", "mood": "scared", "vol": "low", "fx": "lobby"}
+      ],
+      "choices": [
+        {"label": "姐你有幾隻手", "who": "you", "say": "姐，你是不是還有別隻手？", "how": "眼睛跟不上，數了兩次", "tone": "deadpan", "to": "fire"},
+        {"label": "我可以錄影嗎", "who": "you", "say": "我可以錄起來嗎？", "how": "手機已經拿出來了", "tone": "warm", "to": "film"},
+        {"label": "我也來幫忙", "who": "you", "say": "姐，我也來幫忙！", "how": "往前跨一步", "tone": "polite", "to": "help"}
+      ],
+      "silence": "fire"
+    },
+    "fire": {
+      "lines": [
+        {"id": "fire_1", "who": "crowd", "text": "我等四十分鐘！你們什麼態度！", "how": "大廳只剩他一個，還是要罵", "mood": "angry", "vol": "loud", "cam": "wide"},
+        {"id": "fire_2", "who": "peipei", "text": "四十分鐘前，你支票沒簽名。", "how": "章沒停，那張支票翻過來給他看", "mood": "neutral", "vol": "normal", "cam": "wide"},
+        {"id": "fire_3", "who": "peipei", "text": "來。跟那位妹妹，說什麼？", "how": "第一次抬頭看人，語氣像幼稚園老師", "mood": "neutral", "vol": "low"},
+        {"id": "fire_4", "who": "crowd", "text": "……對不起。", "how": "帽子拿下來，對著你鞠躬，自己都不知道為什麼", "mood": "scared", "vol": "low", "fx": "crowd.bows"}
+      ],
+      "choices": [
+        {"label": "沒關係，慢走", "who": "you", "say": "沒關係。您慢走。", "how": "整個人還是呆的", "tone": "polite", "to": "done"},
+        {"label": "這招我可以學嗎", "who": "you", "say": "姐，這招，我可以學嗎？", "how": "嘴巴沒闔上", "tone": "deadpan", "to": "teach"}
+      ],
+      "silence": "done"
+    },
+    "film": {
+      "lines": [
+        {"id": "film_1", "who": "peipei", "text": "不要錄。襄理看到，我就完了。", "how": "章蓋在支票上，準到像用雷射", "mood": "neutral", "vol": "normal", "cam": "wide"},
+        {"id": "film_2", "who": "you", "text": "他會給你加薪？", "how": "手機放低一點", "mood": "neutral", "vol": "low"},
+        {"id": "film_3", "who": "peipei", "text": "他會叫我，天天這樣。", "how": "這是今天她最害怕的一句話", "mood": "complain", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "那我刪掉", "who": "you", "say": "我刪掉了。我什麼都沒看到。", "how": "手機收進口袋", "tone": "warm", "to": "done"},
+        {"label": "你以前都這樣嗎", "who": "you", "say": "姐，你以前，都這樣嗎？", "how": "小心翼翼地問", "tone": "polite", "to": "teach"}
+      ],
+      "silence": "teach"
+    },
+    "help": {
+      "lines": [
+        {"id": "help_1", "who": "peipei", "text": "不要動！你動了，我會亂！", "how": "一隻手伸過來把你按回去，另一隻手還在蓋", "mood": "neutral", "vol": "loud", "cam": "wide"},
+        {"id": "help_2", "who": "you", "text": "……好。我當盆栽。", "how": "立刻坐好，手放膝蓋", "mood": "scared", "vol": "low"},
+        {"id": "help_3", "who": "crowd", "text": "我辦好了？我還沒坐熱耶！", "how": "拿著存摺站在門口，不敢相信，笑到露牙齒", "mood": "cheerful", "vol": "loud"}
+      ],
+      "choices": [
+        {"label": "姐，太強了", "who": "you", "say": "姐，你太強了。", "how": "真心鼓掌", "tone": "warm", "to": "done"},
+        {"label": "你平常是裝的？", "who": "you", "say": "所以你平常，都是裝的？", "how": "突然想通", "tone": "blunt", "to": "teach2"}
+      ],
+      "silence": "done"
+    },
+    "teach": {
+      "lines": [
+        {"id": "teach_1", "who": "peipei", "text": "十八年前，我是全區第一名。", "how": "章停了一下，只有一下", "mood": "neutral", "vol": "low", "cam": "close"},
+        {"id": "teach_2", "who": "you", "text": "……後來呢？", "how": "不敢太大聲", "mood": "neutral", "vol": "low"},
+        {"id": "teach_3", "who": "peipei", "text": "後來他們說，那你一個人，做兩個窗口。", "how": "很平，像在講別人的事", "mood": "neutral", "vol": "low"},
+        {"id": "teach_4", "who": "peipei", "text": "所以我發明了那塊牌子。請洽三號。", "how": "髮圈拆下來，整個人又垮回去", "mood": "complain", "vol": "normal", "fx": "unbun"},
+        {"id": "teach_5", "who": "you", "text": "三號是我耶。", "how": "突然發現重點", "mood": "neutral", "vol": "normal"},
+        {"id": "teach_6", "who": "peipei", "text": "對啊。你要加油喔。", "how": "手機翻回來，下一集已經開始了", "mood": "neutral", "vol": "normal"}
+      ],
+      "end": {"outcome": "left_done", "log": "二號櫃檯於兩分鐘內完成九位來賓業務。經辦人員表示，此為十八年來累積之額度。"}
+    },
+    "teach2": {
+      "lines": [
+        {"id": "teach2_1", "who": "peipei", "text": "不是裝的。是在保養。", "how": "拆髮圈，肩膀垮下來，前後不到一秒", "mood": "neutral", "vol": "low", "fx": "unbun"},
+        {"id": "teach2_2", "who": "you", "text": "保養多久，可以用一次？", "how": "認真想排班表", "mood": "neutral", "vol": "normal"},
+        {"id": "teach2_3", "who": "peipei", "text": "看襄理，還有看那天的便當。", "how": "手機已經拿起來了", "mood": "complain", "vol": "normal"},
+        {"id": "teach2_4", "who": "peipei", "text": "好，我今天的份用完了。", "how": "耳機塞回去，世界跟她無關", "mood": "neutral", "vol": "normal"}
+      ],
+      "end": {"outcome": "left_done", "log": "二號櫃檯設備運轉正常，惟需長時間保養。下次啟用時間未定，視便當內容而定。"}
+    },
+    "done": {
+      "lines": [
+        {"id": "done_1", "who": "peipei", "text": "一分五十八秒。退步了。", "how": "看一眼時鐘，有點不滿意自己", "mood": "neutral", "vol": "low"},
+        {"id": "done_2", "who": "you", "text": "……你讓大廳沒有人了。", "how": "看著空掉的椅子", "mood": "scared", "vol": "low"},
+        {"id": "done_3", "who": "peipei", "text": "好，我今天的份用完了。", "how": "髮圈彈掉，坐回去，手機拿起來，一氣呵成", "mood": "complain", "vol": "normal", "fx": "unbun"},
+        {"id": "done_4", "who": "guard", "text": "小姐，那我們，是不是可以關門了？", "how": "站在空蕩蕩的大廳中間，很有希望", "mood": "neutral", "vol": "normal", "fx": "lobby"}
+      ],
+      "end": {"outcome": "left_done", "log": "大廳等候人數於一分五十八秒內歸零。二號櫃檯隨即恢復平日營運狀態。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "peipei", "text": "你是不是太累了。", "how": "東西從她頭髮旁邊飛過去，她眼睛都沒眨", "mood": "neutral", "vol": "normal"},
+      {"id": "hit_2", "who": "peipei", "text": "要丟，丟襄理那邊。那邊比較大。", "how": "指路指得很隨便，順手把東西收進抽屜", "mood": "complain", "vol": "normal"}
+    ],
+    "end": {"outcome": "stay_hit", "log": "物品飛向二號櫃檯，由資深行員沒收。該員建議日後調整投擲方向。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "peipei", "text": "你走了，我綁頭髮給誰看。", "how": "髮圈在手上轉一圈，又收回口袋", "mood": "complain", "vol": "normal"},
+      {"id": "leave_2", "who": "crowd", "text": "兩個都不見了？有沒有王法啊！", "how": "站在大廳中間，對著兩個空窗口喊", "mood": "angry", "vol": "loud"}
+    ],
+    "end": {"outcome": "wait_ignored", "log": "三號櫃檯離席。二號櫃檯因缺乏觀眾，取消原訂之表現。"}
+  }
+}
