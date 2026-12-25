@@ -1,7 +1,7 @@
 // 下班日報上的字：哪些事放哪一段、怎麼合併成一句。純邏輯，不碰畫面，Node 可以直接測（tools/ending-test.mjs）。
 // 順序參考 Papers, Please 的一天結算（先講今天做了什麼，再講欠了什麼）和《手搖飲》那類經營遊戲的日結：好事先講，出包後講。
 import { fmtClock } from '../game/ledger.js';
-import { helpTag, niceWeight, ABOUT_YOU } from '../game/endings.js';
+import { helpTag, niceWeight, aboutYou } from '../game/endings.js';
 import { TODAY } from '../game/today.js';
 
 export const rocDate = () => TODAY.roc.replaceAll('/', '.'); // 考績章：遊戲裡的今天，不是玩家電腦上的日期
@@ -95,7 +95,7 @@ const OOPS_KINDS = new RegExp('^(' + [
 export function isOops(t) {
   if (OOPS_KINDS.test(t.kind ?? '')) return true;
   // 同一個種類裡有好有壞的，看內容：警察是來抓車手還是來找你；旁人的反應是不是鬧大了
-  if (t.kind === 'police_visit') return ABOUT_YOU.test(t.text ?? '');
+  if (t.kind === 'police_visit') return aboutYou(t);
   if (t.kind === 'react') return /哭了|喊警衛/.test(t.text ?? '');
   return false;
 }
@@ -114,7 +114,7 @@ export function mergeDeeds(timeline) {
 export function sections(f, n = 6) {
   const all = mergeDeeds(pairReactions(f.timeline)), late = (t) => (t.who && f.gone.includes(t.who) && !/服務提前終止/.test(t.text) ? '（後來服務提前終止）' : '');
   const nice = all.map((t) => ({ t, w: niceWeight(t) })).filter((x) => x.w).sort((a, b) => (!!helpTag(a.t) - !!helpTag(b.t)) || b.w - a.w || a.t.min - b.t.min).slice(0, 2).map((x) => x.t);
-  const say = (t) => (t.kind === 'scene' && t.who && !t.text.includes(t.who) ? `${t.who}：${t.text}` : t.text) + late(t); // 對手戲的紀錄是公文腔，前面補上是誰
+  const say = (t) => (t.help ? t.help : t.kind === 'scene' && t.who && !t.text.includes(t.who) ? `${t.who}：${t.text}` : t.text) + late(t); // 對手戲的紀錄是公文腔，前面補上是誰
   const help = all.filter((t) => helpTag(t) && !nice.includes(t)).map((t) => ({ ...t, tag: helpTag(t), text: say(t) }));
   const left = all.filter((t) => !nice.includes(t) && !helpTag(t));
   // 荒唐事件最多三件，每件保證列一筆（用種類的頭兩段認是哪一件），不會被一長串「誰被山羊打倒」擠掉

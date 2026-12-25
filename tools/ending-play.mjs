@@ -28,7 +28,8 @@ const BOT = () => {
     async toss(c) { const s = K.s, P = K.P; if (!c || s.svc && !s.svc.arrived) return; P.pos.set(0, 0, 1.05); const got = await K.aim('calculator').catch(() => null); if (got) { P.onAction('use'); await K.run(0.3); } K.look(K.head(c.person)); await K.run(K.DT); P.onAction('throw'); await K.run(1.2); },
     async shoot(c, w) { if (!c) return; const P = K.P; if (K.W.cur !== w) K.W.debug('equip', w); const g = c.person.group.position; for (let i = 0; i < 4 && !c.dead && this.on(); i++) { P.pos.set(Math.max(-8, Math.min(8, g.x + 1.1)), 0, g.z > -1.4 ? 1.2 : g.z + 1.4); K.look(K.head(c.person)); await K.run(K.DT); K.look(K.head(c.person)); K.W.debug('ready'); P.onAction('throw'); P.onAction('useRelease'); await K.run(0.6); } K.W.debug('equip', null); },
     async play(who) {
-      const s = K.s; K.step = null; let n = 0; s.nagTimer = 5; this.odd = []; const ends = K.t + 1500;
+      const s = K.s; K.step = () => { if (s.cctv?.wait.some((w) => w.t <= 0)) K.draw(); }; let n = 0; // 要拍監視器照片的時候才畫畫面，其他時間不畫比較快
+      const fill = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { const m = /今日已服務：(\d+)/.exec(t); if (m) window.BOT.screen = +m[1]; return fill.call(this, t, ...a); }; s.nagTimer = 5; this.odd = []; const ends = K.t + 1500;
       while (this.on() && K.t < ends && n < 4000) {
         n++; await this.work(who); if (!this.on() || s.phase === 'ended') { await K.run(1); continue; }
         const m = s.minutes, busy = s.sceneplay || s.bail || s.police.chasing || s.phase !== 'shift';
@@ -41,7 +42,7 @@ const BOT = () => {
     // 三個地方的人數、日報全文
     report() {
       const s = K.s, txt = (q) => document.querySelector(q)?.innerText?.replace(/\s+/g, ' ').trim() ?? '';
-      return { ending: K.g.ending, state: K.g.state(), min: Math.round(s.minutes), served: s.s.served, hud: txt('#queue') || txt('.queue'), screen: s.lastServedShown ?? null, facts: s.s.facts && { hits: s.s.facts.hits, ended: s.s.facts.ended, scams: s.s.facts.scams, warm: s.s.facts.warm, arrests: s.s.facts.arrests, cops: s.s.facts.cops }, caption: s.s.cctvCaption, group: s.s.cctvGroup, took: { ...s.cctv?.took }, all: Object.values(s.cctv?.shots ?? {}).map((x) => [x.group, x.score, x.caption, x.url]), panel: txt('#panel'), errors: K.errors.slice(0, 3) };
+      return { ending: K.g.ending, state: K.g.state(), min: Math.round(s.minutes), served: s.s.served, hud: +document.getElementById('served').textContent, screen: this.screen ?? null, paper: +(/辦完 (\d+) 位/.exec(txt('#panel'))?.[1] ?? 0), facts: s.s.facts && { hits: s.s.facts.hits, ended: s.s.facts.ended, scams: s.s.facts.scams, warm: s.s.facts.warm, arrests: s.s.facts.arrests, cops: s.s.facts.cops }, caption: s.s.cctvCaption, group: s.s.cctvGroup, took: { ...s.cctv?.took }, all: Object.values(s.cctv?.shots ?? {}).map((x) => [x.group, x.score, x.caption, x.url]), panel: txt('#panel'), errors: K.errors.slice(0, 3) };
     },
   };
 };
@@ -54,7 +55,8 @@ for (const dev of devs) for (const who of whos) {
     await G.page.screenshot({ path: `${name}.png` });
     const scroll = await G.page.evaluate(() => { const e = [...document.querySelectorAll('#panel, #panel *')].find((x) => x.scrollHeight > x.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(x).overflowY)); if (!e) return 0; e.scrollTop = 1e5; return e.scrollTop; });
     if (scroll) { await G.page.waitForTimeout(150); await G.page.screenshot({ path: `${name}-2.png` }); }
-    delete r.all; console.log(`【${who}／${dev}】${Math.round((Date.now() - t0) / 1000)} 秒　${JSON.stringify(r)}`); if (r.state !== 'ending' || G.page.jsErrors.length || r.errors.length) { bad++; console.log('✗', G.page.jsErrors.slice(0, 3)); }
+    delete r.all; console.log(`【${who}／${dev}】${Math.round((Date.now() - t0) / 1000)} 秒　${JSON.stringify(r)}`); if (r.served && new Set([r.served, r.hud, r.screen, r.paper]).size > 1) { bad++; console.log(`✗ 人數不一致：左上角 ${r.hud}、電腦 ${r.screen}、日報 ${r.paper}、實際 ${r.served}`); }
+    if (r.state !== 'ending' || G.page.jsErrors.length || r.errors.length) { bad++; console.log('✗', G.page.jsErrors.slice(0, 3)); }
   } catch (e) { bad++; console.log(`✗ ${who}／${dev}：${e.message.slice(0, 400)}`); }
   await G.ctx.close();
 }

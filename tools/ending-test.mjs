@@ -48,6 +48,8 @@ function play(o = {}) {
     boss: () => L.log('boss_talk', '襄理走到背後唸了一句'),
     gate: () => L.log('gate_flatten', '鐵捲門放下來的時候壓到A120', { who: 'A120' }),
     goat: () => L.log('absurd_goat', '山羊乙隻（耳標 0923）臨櫃辦理開戶完成'),
+    calm: () => { const w = who(); L.log('calm_down', `${w} 本來要衝進櫃檯，被你好好講到坐回去`, { who: w, help: `把要衝進櫃檯的 ${w} 勸回去坐好` }); },
+    cop_help: () => { const w = who(); L.log('police_visit', `${w} 闖進櫃檯，被員警帶了出去`, { who: w, good: true }); },
     alarm: () => L.log('alarm_false', '誤觸警鈴'),
     bite: () => L.log('bento_bite', '吃了一口便當'),
     lost: () => { s.cashDiff = 1; s.cashNote = '沒找到'; L.log('cash_lost', '差的 1 元到下班都沒找到'); },
@@ -83,8 +85,8 @@ function audit(name, { f, key, story, forced }) {
   // 考績
   const G = grade(key, f); must(key === 'legend', G === '甲', '考績甲等的章不是甲'); must(G === '甲', key === 'legend' || key === 'guardian', `章蓋甲，結局是${ENDINGS[key].title}`); must(f.ended || f.arrests, /[丙丁]/.test(G), '出人命還有乙');
   // 日報：好事都在上面、不折起來、不是紅字；同一件事只出現一次
-  const good = f.timeline.filter((t) => ['scam_stopped', 'errand', 'mic_kind'].includes(t.kind) || (t.kind === 'scene' && /soft|thinking/.test(t.outcome)));
-  const up = [...help, ...nice]; for (const t of good) if (!up.some((x) => x.text.includes(t.text.replace(/（×\d+）$/, '')))) fail(name, '好事沒有出現在日報上面', t.text);
+  const good = f.timeline.filter((t) => ['scam_stopped', 'errand', 'mic_kind', 'calm_down'].includes(t.kind) || (t.kind === 'scene' && /soft|thinking/.test(t.outcome)));
+  const up = [...help, ...nice]; for (const t of good) if (!up.some((x) => x.text.includes(t.help ?? t.text.replace(/（×\d+）$/, '')))) fail(name, '好事沒有出現在日報上面', t.text);
   if ([...help, ...nice].some(isOops)) fail(name, '好事是紅字');
   if (rest.some((t) => good.includes(t))) fail(name, '好事折在其他紀錄裡');
   if (new Set([...help, ...nice, ...top, ...rest].map((t) => t.text)).size !== help.length + nice.length + top.length + rest.length) fail(name, '同一件事出現兩次');
@@ -145,6 +147,7 @@ const CASES = [
   ['警察來處理別人', D({ serve: 9, cop_other: 1, cop_late: 1 }), 'normal'],
   ['襄理請假、協銷沒到', D({ serve: 9, complain: 1 }, { chill: true }), 'normal'],
   ['一位都沒辦', D({}), 'normal'],
+  ['有人闖進來、一位勸回去、一位給警察帶走', D({ serve: 9, calm: 1, raid: 1, cop_help: 1 }), 'normal'],
   ['協銷有到、丟了兩次', D({ serve: 12, hit: 2, boss: 1 }, { perf: 3 }), 'normal'],
   ['鐵捲門壓到人', D({ serve: 12, gate: 1 }, { perf: 3 }), 'normal'],
   ['貴婦的狗、請警衛倒水、珮珮姐擋掉', D({ serve: 9, bully: 1, water: 1, cover: 1, errand: 2 }), 'normal'],

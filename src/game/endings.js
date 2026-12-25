@@ -15,7 +15,8 @@ export const ENDINGS = {
 
 const OPEN = 15 * 60 + 30;
 // 警察這一趟是不是衝著你來的（阻詐、巡簽、處理別人都不算）
-export const ABOUT_YOU = /是你先丟|到櫃檯前|3 號櫃檯|拔槍|槍聲/;
+const YOU = /是你先丟|到櫃檯前|3 號櫃檯|拔槍|槍聲/;
+export const aboutYou = (e) => !e.good && YOU.test(e.text ?? '');
 // 對手戲的哪幾種收場算「幫到人」：outcome 後半段（docs/scenes/README.md）。served 是有辦好、但談不上救了誰
 const WARM = /_(soft|happy|quiet|thinking|caught|arrested|stalled|plan|paid)$/, DONE = /_(served|price)$/;
 // 這幾段是別人對你好（珮珮姐、早餐店老闆娘……），不是你幫了誰
@@ -30,6 +31,7 @@ const HELP = [
   [/^(scam_stopped|declined|scam_found)$/, '攔下'],
   [/^(errand|cover_peipei|share_snack|informer_called)$/, '幫忙'],
   [/^(mic_kind|pause_served|invest_done)$/, '照顧'],
+  [/^calm_down$/, '安撫'],
 ];
 export function helpTag(e) {
   if (e.kind === 'scene') return { warm: '陪了', done: '辦好' }[sceneKind(e)] ?? '';
@@ -48,11 +50,11 @@ export function collect(L, s, { bossLevel = 0, bossAway = false, weapons = null,
   const T = L.report, n = (k) => L.count(k), has = (re) => T.filter((e) => re.test(e.kind));
   const visits = T.filter((e) => e.kind === 'police_visit'), scams = T.filter((e) => e.kind === 'scam_stopped');
   const cops = {
-    you: Math.max(visits.filter((e) => ABOUT_YOU.test(e.text)).length, n('police_arrest') + n('police_catch')),
+    you: Math.max(visits.filter(aboutYou).length, n('police_arrest') + n('police_catch')),
     care: scams.filter((e) => /員警到場/.test(e.text)).length + visits.filter((e) => /客人已經離開|ATM/.test(e.text)).length,
     patrol: n('police_patrol'),
   };
-  cops.other = visits.filter((e) => !ABOUT_YOU.test(e.text) && !/客人已經離開|ATM/.test(e.text)).length;
+  cops.other = visits.filter((e) => !aboutYou(e) && !/客人已經離開|ATM/.test(e.text)).length;
   const scenes = T.filter((e) => e.kind === 'scene');
   return {
     served: s.served ?? 0, min: minutes,
@@ -102,7 +104,7 @@ export function judge(f, forced = null) {
 // 考績：甲乙丙丁，只看今天的事實。甲只給「考績甲等」和沒惹事的感謝狀，不然跟結局對不起來
 export function grade(key, f) {
   if (['arrested', 'fired', 'quit'].includes(key) || f.arrests > 0) return '丁';
-  if (f.ended > 0 || f.complaints.length >= 2 || f.hurt > 0 || key === 'viral' || key === 'overnight') return '丙';
+  if (f.ended > 0 || (f.complaints.length >= 2 && key !== 'guardian') || f.hurt > 0 || key === 'viral' || key === 'overnight') return '丙'; // 救了三個人的，客訴多也不會跟打人的同一格
   if (key === 'legend' || (key === 'guardian' && !f.complaints.length && !f.hits && !f.cops.you)) return '甲';
   return '乙';
 }

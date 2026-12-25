@@ -369,6 +369,7 @@ export class Shift {
   }
 
   #tickArrivals(dt) {
+    this.hud.queue(this.s.served, this.crowd.waiting.length); // 鐵門拉下來之後辦完的也要算進左上角，跟電腦、日報同一個數字
     if (this.phase !== 'shift') return;
     this.nextArrival -= dt;
     if (this.nextArrival <= 0) {
@@ -379,7 +380,6 @@ export class Shift {
         this.audio.play('door_chime', { at: { x: 0, y: 2.5, z: -13.8 }, volume: 0.6 });
       }
     }
-    this.hud.queue(this.s.served, this.crowd.waiting.length);
   }
 
   // ---------- 叫號與服務 ----------
