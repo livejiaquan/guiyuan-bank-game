@@ -22,7 +22,8 @@ const BOT = () => {
       if (s.phase === 'audit') { const c = s.coin?.mesh.position; if (!c) return K.run(0.5); const o = [[0, 0.7], [0.6, 0.5], [-0.6, 0.5], [0, 1.1], [0.8, 0], [-0.8, 0]][(this.a = (this.a ?? -1) + 1) % 6]; P.pos.set(c.x + o[0], 0, c.z + o[1]); K.look(c); await K.run(0.05); P.onAction('use'); return K.run(0.3); }
       const t = P.autoTarget; if (!t || (s.svc && !s.svc.arrived) || (!s.svc && !s.crowd.waiting.length && !s.errand)) return K.run(0.5);
       for (let h = 0, k = t; h < 16 && k; h++, k = P.autoTarget) { const d = Math.hypot(k.pos.x - P.pos.x, k.pos.z - P.pos.z); P.pos.x = k.pos.x; P.pos.z = k.pos.z; if (d < 0.3) break; await K.run(Math.min(3, d / 2.6)); }
-      if (t.look) K.look(t.look); await K.run(K.DT); P.onAction('use'); P.onAction('useRelease'); return K.run(2.2);
+      const call = !s.svc && s.phase === 'shift' && !s.errand && s.crowd.waiting.length; // 手機的提示會把視線抬高一點，玩家是用手指點按鈕；這裡直接對準按鈕
+      const look = call ? s.branch.anchors.callButton.getWorldPosition(new K.V()) : t.look; if (look) K.look(look); await K.run(K.DT); P.onAction('use'); P.onAction('useRelease'); return K.run(2.2);
     },
     alive() { return K.s.crowd.list.filter((c) => !c.dead && c.person.group.parent && !['outside', 'leaving_out', 'leaving'].includes(c.state) && !K.s.react.mayhem.downed?.protects?.({ kind: 'customer', customer: c, person: c.person })); },
     async toss(c) { const s = K.s, P = K.P; if (!c || s.svc && !s.svc.arrived) return; P.pos.set(0, 0, 1.05); const got = await K.aim('calculator').catch(() => null); if (got) { P.onAction('use'); await K.run(0.3); } K.look(K.head(c.person)); await K.run(K.DT); P.onAction('throw'); await K.run(1.2); },

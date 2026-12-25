@@ -99,6 +99,7 @@ function audit(name, { f, key, story, forced }) {
   if ([...help, ...nice].some(isOops)) fail(name, '好事是紅字');
   if (rest.some((t) => good.includes(t))) fail(name, '好事折在其他紀錄裡');
   if (new Set([...help, ...nice, ...top, ...rest].map((t) => t.text)).size !== help.length + nice.length + top.length + rest.length) fail(name, '同一件事出現兩次');
+  if (factRows(f).flat(2).some((x) => /用了 0 下|undefined|NaN/.test(String(x)))) fail(name, '表格的數字不對');
   if (niceLine(f, nice).some((t) => !t)) fail(name, '「今天對你好的人」是空的');
   const row = Object.fromEntries(factRows(f).map((r) => [r[0], r]));
   if (row.辦完[1] !== `${f.served} 位` || (f.served && !servedLine(f).includes(`${f.served} 位`)) || (f.served && !memoText(f).startsWith(`${f.served} 個客人`))) fail(name, '已辦人數不一致');

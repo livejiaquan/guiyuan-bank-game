@@ -18,7 +18,8 @@ export function factRows(f) {
   rows.push(['襄理', f.bossAway ? '今天請假' : f.bossTalks ? `走出來 ${f.bossTalks} 次` : '沒為了你走出辦公室', [], f.bossTalks >= 3]);
   // 紅字只留給「來找你」的那幾次：陪客人防詐騙、巡簽、處理別人都不是你的錯
   rows.push(['警察', f.police ? `來了 ${f.police} 次` : '沒來', f.police || f.alarms ? [c.care ? `來幫忙攔詐騙 ${c.care} 次` : '', c.you ? `來找你 ${c.you} 次` : '', c.other ? `處理別的客人 ${c.other} 次` : '', c.patrol ? `巡簽 ${c.patrol} 次` : '', f.alarms ? `誤觸警鈴 ${f.alarms} 次` : ''].filter(Boolean) : [], c.you > 0]);
-  if (w) rows.push(['防身用品', `用了 ${w.shots} 下`, [`服務提前終止 ${w.ended} 位${f.gone.length ? `：${f.gone.slice(0, 8).join('、')}${f.gone.length > 8 ? '等' : ''}` : ''}`, `警衛代為保管 ${w.kept} 位`, w.hid ? `行員自行移置 ${w.hid} 位` : '', w.left ? `打烊時大廳還有 ${w.left} 位` : ''].filter(Boolean), w.left > 0]);
+  if (w) rows.push(['防身用品', f.arrests || f.room || !w.shots ? '用過，次數以警方筆錄為準' : `用了 ${w.shots} 下`, // 被帶走過的班次，槍的計數會歸零
+    [`服務提前終止 ${w.ended} 位${f.gone.length ? `：${f.gone.slice(0, 8).join('、')}${f.gone.length > 8 ? '等' : ''}` : ''}`, `警衛代為保管 ${w.kept} 位`, w.hid ? `行員自行移置 ${w.hid} 位` : '', w.left ? `打烊時大廳還有 ${w.left} 位` : ''].filter(Boolean), w.left > 0]);
   rows.push(['便當', f.bento || f.microwave ? `吃了 ${f.bento} 口・微波 ${f.microwave} 次` : '一口都沒吃到', f.cracker ? [`蘇打餅 ${f.cracker} 片`] : [], false]);
   return rows;
 }
