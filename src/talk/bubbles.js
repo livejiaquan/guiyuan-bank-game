@@ -23,7 +23,7 @@ export class Bubbles {
     document.getElementById('hud').prepend(this.root);
   }
 
-  get mine() { return this.s.bail?.ui ?? this.s.sceneplay?.choices ?? this.s.react.greet?.ui; } // 你講的話寫在哪裡：回話泡泡
+  get mine() { return this.s.bail?.ui ?? this.s.sceneplay?.choices ?? this.s.react.greet?.ui ?? this.s.react.rage?.talk.ui; } // 你講的話寫在哪裡：回話泡泡
   clear() { for (const b of this.list) b.el.remove(); this.list = []; }
   get max() { return innerWidth < 741 || innerHeight < 521 ? 2 : 3; }
 

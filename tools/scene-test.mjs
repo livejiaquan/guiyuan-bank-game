@@ -13,9 +13,9 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/
 const checks = [], errors = [];
 
 // 從頭走到每一條邊：回傳一組「每次選第幾個（0＝不講話）」，合起來走過全部的選項和沉默
-function routes(d) {
+function routes(d, start = d.start) {
   const go = (n) => [...(n.choices ?? []).map((c, i) => [i + 1, c.to]), ...(n.choices ? [[0, n.silence]] : n.to ? [[null, n.to]] : [])];
-  const to = { [d.start]: [] }, q = [d.start];
+  const to = { [start]: [] }, q = [start];
   while (q.length) { const k = q.shift(); for (const [p, t] of go(d.nodes[k])) if (!to[t]) { to[t] = p === null ? to[k] : [...to[k], p]; q.push(t); } }
   const tail = (k) => { const n = d.nodes[k]; if (n.end) return []; const [p, t] = go(n)[0]; return p === null ? tail(t) : [p, ...tail(t)]; };
   const all = Object.keys(to).flatMap((k) => go(d.nodes[k]).filter(([p]) => p !== null).map(([p, t]) => [...to[k], p, ...tail(t)]));
@@ -34,8 +34,8 @@ async function open() {
       tick: () => new Promise((r) => setTimeout(r, 0)),
       snap() { const s = T.s, c = g.camera, P = g.player; return { fov: +c.fov.toFixed(2), over: c.userData.fovOverride ?? null, mix: (s.audio.sceneMix ?? [1, 1]).join(), cls: document.body.className.replace(/ ?\b(raging|greeting)\b/g, ''), /* war_ 收場會接著開打 */ say: !!document.getElementById('sceneSay'), hold: !!s.director.hold, on: P.enabled, eye: +c.position.distanceTo({ x: P.pos.x, y: 1.62, z: P.pos.z }).toFixed(2) < 0.06, scene: s.sceneplay === null || s.sceneplay === undefined, block: !!s.sceneplay?.blocks('quick:call') }; },
       // 演一段。picks：每次選第幾個；act：{ when(P, s), run(P, s) } 演到一半做一件事
-      async play(id, picks, { fast = true, act = null, sec = 200 } = {}) {
-        const s = T.s; let out = null, k = 0, seen = null, lines = [], last = null, over = 0, dur = 0;
+      async play(id, picks, { fast = true, act = null, sec = 200, flag = null, starts = [] } = {}) {
+        const s = T.s; if (starts.length) { for (const f of starts) s.scenes.flags.delete(f); if (flag) s.scenes.flags.add(flag); } let out = null, k = 0, seen = null, lines = [], last = null, over = 0, dur = 0;
         for (const c of [...s.crowd.list]) if (/leaving|visitor/.test(c.state)) s.crowd.remove(c);
         g.player.pos.set(0, 0, 1.05); g.player.keys = {}; g.advance(1); s.minutes = Math.min(s.minutes, 14 * 60 + 20); s.nextArrival = 99;
         const was = T.snap(), play = s.voice.play, tts = []; s.voice.play = function (o) { if (o.key?.startsWith('sc_') && !this.manifest[o.key] && /[\u4e00-\u9fffA-Za-z0-9]/.test(o.text.replace(/（[^）]*）/g, ''))) tts.push(o.key); const sec = play.call(this, o); return fast ? 0.4 : sec; };
@@ -67,11 +67,11 @@ const clean = (r) => (r.tts?.forEach((k) => noVoice.add(k)), !r.diff.length) && 
 const jobs = [];
 for (const [id, d] of Object.entries(defs)) {
   if (!only?.includes(id)) continue;
-  const R = routes(d), n = R.length > 14 ? 2 : 1; // 長的分兩頁跑
+  const R = [[null, d.start], ...(d.starts ?? [])].flatMap(([f, k]) => routes(d, k).map((r) => Object.assign(r, { flag: f }))), n = R.length > 14 ? 2 : 1; // 長的分兩頁跑
   for (let j = 0; j < n; j++) jobs.push(async () => {
     const page = await open(), mine = R.filter((_, i) => i % n === j), ends = new Set(), nodes = new Set(), bad = [];
     for (const r of mine) {
-      const x = await page.evaluate(([id, r]) => window.__t.play(id, r), [id, r]);
+      const x = await page.evaluate(([id, r, o]) => window.__t.play(id, r, o), [id, [...r], { flag: r.flag, starts: (d.starts ?? []).map(([f]) => f) }]);
       const last = x.path?.filter((p) => d.nodes[p]).pop(), want = d.nodes[last]?.end?.outcome;
       x.path?.forEach((p) => nodes.add(p)); ends.add(last);
       const stay = !d.with && !d.cast.npc?.staff && /^stay|^served/.test(want ?? '') ? x.svc : !x.svc; // 對手是同事或新進行員：窗口本來就沒有客人

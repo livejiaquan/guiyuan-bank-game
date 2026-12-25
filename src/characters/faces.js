@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { facePatch } from './head.js';
 import { atlasTexture, mapUV, onPaint, SIZE } from './atlas.js';
+import { nearFade } from './near-fade.js';
 
 const INK = '#34252b';
 const TILE = 160;
@@ -243,11 +244,11 @@ export function getFaceAtlas() {
     expressions,
     talkMouths: mouths('talk', 0.29, 0.91),
     shoutMouths: mouths('shout', 0.45, 0.95), // 生氣時講話
-    material: new THREE.MeshStandardMaterial(decal),
+    material: nearFade(new THREE.MeshStandardMaterial(decal)),
     lids: atlasPatch('lids', 0, 99, 1, 0.005),
     // 眼皮要跟膚色一樣：每種膚色共用一個材質
     lidMaterial(skin) {
-      if (!lidMaterials.has(skin)) lidMaterials.set(skin, new THREE.MeshStandardMaterial({ ...decal, color: skin, polygonOffsetFactor: -2 }));
+      if (!lidMaterials.has(skin)) lidMaterials.set(skin, nearFade(new THREE.MeshStandardMaterial({ ...decal, color: skin, polygonOffsetFactor: -2 })));
       return lidMaterials.get(skin);
     },
   });

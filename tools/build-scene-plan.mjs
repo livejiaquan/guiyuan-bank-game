@@ -1,4 +1,4 @@
-// 從對手戲劇本抽出「排程要看的」那幾欄，給節奏總管用（src/data/scene-plan.json）。劇本改了就重跑一次。
+// 從對手戲劇本抽出「排程要看的」那幾欄（kind: nice 是正向劇本），給節奏總管用（src/data/scene-plan.json）。劇本改了就重跑一次。
 // node tools/build-scene-plan.mjs [劇本資料夾=src/data/scenes]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,9 +14,9 @@ for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
     for (const c of n.choices ?? []) walk(c.to, t + 2 + sec(c.say ?? ''));
     if (n.silence) walk(n.silence, t + 8); if (n.to) walk(n.to, t);
   };
-  walk(d.start, 0); ways.sort((a, b) => a - b);
+  for (const at of new Set([d.start, ...(d.starts ?? []).map((x) => x[1])])) walk(at, 0); ways.sort((a, b) => a - b);
   out.push(Object.fromEntries(Object.entries({
-    id: d.id, w: d.weight ?? 1, sec: Math.round(ways[Math.floor(ways.length * 0.6)]), arc: d.arc ?? undefined, needs: d.needs?.length ? d.needs : undefined, slot: d.slot, with: d.with,
+    id: d.id, w: d.weight ?? 1, sec: Math.round(ways[Math.floor(ways.length * 0.6)]), arc: d.arc ?? undefined, needs: d.needs?.length ? d.needs : undefined, slot: d.slot, with: d.with, kind: d.kind,
   }).filter(([, v]) => v !== undefined)));
 }
 fs.writeFileSync('src/data/scene-plan.json', '[\n' + out.map((o) => '  ' + JSON.stringify(o)).join(',\n') + '\n]\n');

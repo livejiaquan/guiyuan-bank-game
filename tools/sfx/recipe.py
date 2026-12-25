@@ -44,7 +44,7 @@ CLANK, TREASURE = 'R15-81', 'R27-31'
 RECIPE['coins'] = dict(vary=0.05, takes=[
     [(PALM, 0.33, 0.7, dict(fout=0.15))], [(PALM, 1.09, 0.7, dict(fout=0.15)), (CLANK, 1.25, 0.5, dict(at=0.06, gain=0.2, fout=0.2))],
     [(PALM, 1.85, 0.6, dict(fout=0.15))], [(ENG, 20.05, 0.45, dict(fout=0.12)), (ENG, 9.95, 0.5, dict(at=0.2, gain=0.7, fout=0.15))]])
-RECIPE['coin_single'] = dict(vary=0.05, takes=[[(DROP1, 0.55, 1.2, dict(fout=0.3))], [(WBOX, 1.90, 0.35, dict(fout=0.12))], [(WBOX, 3.09, 0.35, dict(fout=0.12))]])
+RECIPE['coin_single'] = dict(vary=0.05, takes=[[(DROP1, 0.55, 1.2, dict(fout=0.3))], [(WBOX, 1.90, 0.35, dict(fout=0.12))], [(WBOX, 3.09, 0.35, dict(fout=0.12))], [(WBOX, 0.88, 0.40, dict(fout=0.14)), (WBOX, 4.28, 0.22, dict(at=0.21, gain=0.35, rate=1.1, fout=0.1))], [(WBOX, 4.28, 0.35, dict(fout=0.12, rate=0.96)), (WBOX, 1.90, 0.2, dict(at=0.24, gain=0.3, rate=1.08, fout=0.1))]])
 def spill(o): return [(FLOOR, 0.6, 3.2, dict(fout=0.4, rate=1 - 0.05 * o)), (DROP1, 0.55, 1.2, dict(at=0.25 + 0.3 * o, gain=0.5, rate=1.06 + 0.06 * o, fout=0.3)), (FLOOR, 0.6, 2.6, dict(at=0.45 + 0.15 * o, gain=0.7, rate=1.09, fout=0.4))]
 RECIPE['coin_spill'] = dict(vary=0.03, kbps=72, takes=[spill(0), spill(1)])
 
@@ -71,8 +71,10 @@ RECIPE['pen_scribble'] = dict(vary=0.06, takes=[strokes((0, 1.28, 0.3, 1), (0.27
 
 # 印表機：加速的 IBM 打字球當針頭，電傳打字機當機構
 IBM, TELE, RIP = 'G32-07', 'R20-17', 'R20-12'
-RECIPE['passbook_printer'] = dict(vary=0.02, kbps=80, takes=[[
-    (TELE, 0.2, 0.7, dict(gain=0.5, rate=0.9)), (IBM, 1.7, 1.15, dict(gain=1, at=0.32, rate=1.6, hp=350, dn=0.8, fout=0.03)), (IBM, 3.3, 1.15, dict(gain=1, at=1.18, rate=1.6, hp=350, dn=0.8, fout=0.03)), (OBJ, 7.71, 0.15, dict(gain=0.5, at=1.95)), (MAG, 8.6, 0.4, dict(gain=0.3, at=1.8, fout=0.1))]])
+def passbook(a, b, r=1.6, t=0.2, end=7.71):  # 存摺吸進去、刷兩行、退出來
+    return [(TELE, t, 0.7, dict(gain=0.5, rate=0.9)), (IBM, a, 1.15, dict(gain=1, at=0.32, rate=r, hp=350, dn=0.8, fout=0.03)), (IBM, b, 1.15, dict(gain=1, at=1.18, rate=r, hp=350, dn=0.8, fout=0.03)),
+            (OBJ, end, 0.15, dict(gain=0.5, at=1.95)), (MAG, 8.6, 0.4, dict(gain=0.3, at=1.8, fout=0.1))]
+RECIPE['passbook_printer'] = dict(vary=0.02, kbps=80, takes=[passbook(1.7, 3.3), passbook(6.4, 9.1, 1.56, 0.6), passbook(12.2, 15.7, 1.63, 1.1, 11.10)])
 RECIPE['dot_matrix'] = dict(vary=0.04, kbps=80, takes=[
     [(IBM, 1.7, 1.05, dict(gain=1, rate=1.75, hp=500, dn=0.8, fout=0.02)), (TELE, 0.2, 0.3, dict(gain=0.35, at=0.60, rate=1.3)), (IBM, 22.95, 1.2, dict(gain=1, at=0.75, rate=1.75, hp=500, dn=0.8, fout=0.02))],
     [(IBM, 3.3, 0.9, dict(gain=1, rate=1.7, hp=500, dn=0.8, fout=0.02)), (TELE, 0.6, 0.3, dict(gain=0.35, at=0.52, rate=1.3)), (IBM, 4.95, 1.4, dict(gain=1, at=0.66, rate=1.7, hp=500, dn=0.8, fout=0.02))]])
@@ -100,13 +102,17 @@ RECIPE['microwave_ding'] = dict(vary=0, takes=[[(BELLS, 9.62, 1.8, dict(rate=1.5
 
 # 人和椅子
 STEP, ROOMSTEP, TILE = 'R10-55', 'R30-17', 'R10-05'
-RECIPE['footstep'] = dict(vary=0.05, takes=[[(ROOMSTEP, 6.51, 0.25, dict(fout=0.08))], [(ROOMSTEP, 8.63, 0.30, dict(fout=0.08))], [(ROOMSTEP, 22.45, 0.25, dict(fout=0.08))], [(STEP, 5.40, 0.25, dict(fout=0.08))], [(STEP, 17.66, 0.28, dict(fout=0.08))]])
+RECIPE['footstep'] = dict(vary=0.05, takes=[[(ROOMSTEP, 6.51, 0.25, dict(fout=0.08))], [(ROOMSTEP, 8.63, 0.30, dict(fout=0.08))], [(ROOMSTEP, 22.45, 0.25, dict(fout=0.08))], [(STEP, 5.40, 0.25, dict(fout=0.08))], [(STEP, 17.66, 0.28, dict(fout=0.08))],
+    *[[(TILE, t, 0.27, dict(fout=0.09, rate=r))] for t, r in ((1.57, 1), (2.43, 0.96), (4.05, 1), (5.58, 0.95), (7.07, 0.97), (9.94, 1), (13.49, 1), (19.30, 0.94))]])
+HEEL, INNER = 'R10-19', 'R10-51'  # 高跟鞋（女客人、珮珮姐）；自己的腳步：室內皮鞋，悶一點、不搶戲
+RECIPE['footstep_heel'] = dict(vary=0.04, like='footstep', takes=[[(HEEL, t, 0.26, dict(fout=0.09))] for t in (8.51, 9.61, 10.14, 10.70, 11.25, 12.88, 18.27, 19.46)])
+RECIPE['footstep_me'] = dict(vary=0.05, like='footstep', db=-3, takes=[[(INNER, t, 0.2, dict(fout=0.08, hp=90))] for t in (0.35, 1.35, 1.97, 4.58, 6.83, 7.75, 11.71, 12.29)])
 RECIPE['footsteps_leather'] = dict(vary=0.04, takes=[
     [(STEP, 31.44, 0.33, {}), (STEP, 32.20, 0.28, dict(at=0.46, gain=0.85))], [(STEP, 28.25, 0.36, {}), (STEP, 31.44, 0.33, dict(at=0.46, gain=0.85, rate=1.04))]])
 CASTER, METALCHAIR, SEAT = 'R18-18', 'R09-08', 'R21-40a'
 RECIPE['chair_roll'] = dict(vary=0.05, takes=[[(CASTER, 24.0, 1.0, dict(fout=0.2))], [(CASTER, 0.5, 1.0, dict(fout=0.2))], [(CASTER, 29.78, 1.0, dict(fout=0.2))]])
 RECIPE['chair_creak'] = dict(vary=0.06, takes=[[(SEAT, 8.9, 0.7, dict(fout=0.15))], [('R17-41', 3.35, 0.65, dict(fout=0.12))], [('R17-41', 4.45, 0.7, dict(fout=0.12))]])
-RECIPE['cough'] = dict(vary=0.07, takes=[[('R15-25', 2.3, 0.75, dict(fout=0.15))], [('R15-24', 1.98, 0.6, dict(fout=0.12))]])
+RECIPE['cough'] = dict(vary=0.07, takes=[[('R15-25', 2.3, 0.75, dict(fout=0.15))], [('R15-24', 1.98, 0.6, dict(fout=0.12))], [('R15-24', 0.41, 0.55, dict(fout=0.15))], [('R15-25', 0.84, 0.36, dict(fout=0.08, gain=0.8)), ('R15-25', 2.3, 0.6, dict(at=0.42, fout=0.15, rate=0.94))]])
 RECIPE['sniffle_keys'] = dict(vary=0.06, takes=[[(CLANK, 0.3, 1.2, dict(rate=1.4, hp=2000, fout=0.2))], [(CLANK, 2.82, 0.69, dict(rate=1.3, hp=1500, fout=0.15))]])
 
 # 電話警察
@@ -116,7 +122,8 @@ RECIPE['walkie_talkie'] = dict(vary=0.03, db=-3, takes=[squelch(13.8), squelch(1
 RECIPE['police_siren_far'] = dict(vary=0.02, kbps=48, sr=22050, takes=[[('Distant siren', 15.0, 4.6, dict(fin=0.25, fout=0.8, snap=False))]])
 RECIPE['siren_stop'] = dict(vary=0.02, takes=[[('Distant siren', 15.3, 1.0, dict(bend=0.35, fin=0.01, fout=0.5, snap=False)), ('Hand Cranked siren', 28.5, 1.0, dict(gain=0.5, bend=0.3, fin=0.01, fout=0.5, snap=False))]])
 RECIPE['alarm_bell'] = dict(vary=0, kbps=80, loop=2.0, cross=0.08, takes=[[('G19-08', 16.0, 2.3, dict(fin=0, fout=0, snap=False))]])
-RECIPE['phone_buzz'] = dict(vary=0.02, takes=[[('Hand massager', 3.0, 0.38, dict(rate=1.2, fin=0.02, fout=0.05, snap=False)), (CASTER, 14.3, 0.3, dict(gain=0.15)), ('Hand massager', 3.5, 0.38, dict(at=0.40, rate=1.2, fin=0.02, fout=0.05, snap=False)), (CASTER, 14.9, 0.3, dict(at=0.4, gain=0.15))]])
+def buzz(a, b, r, t=14.3): return [('Hand massager', a, 0.38, dict(rate=r, fin=0.02, fout=0.05, snap=False)), (CASTER, t, 0.3, dict(gain=0.15)), ('Hand massager', b, 0.38, dict(at=0.40, rate=r, fin=0.02, fout=0.05, snap=False)), (CASTER, t + 0.6, 0.3, dict(at=0.4, gain=0.15))]
+RECIPE['phone_buzz'] = dict(vary=0.02, takes=[buzz(3.0, 3.5, 1.2), buzz(2.2, 3.1, 1.12, 13.0), buzz(3.4, 2.35, 1.27, 8.2)])
 
 # 茶水間、塑膠
 BALLOON, BAG = 'R04-31', 'R17-17'
@@ -129,8 +136,8 @@ RECIPE['rubber_band'] = dict(vary=0.06, takes=[[(RUB, s, d, dict(fout=0.08))] fo
 RECIPE['bill_strap'] = dict(vary=0.04, takes=[[(SHEET, 3.34, 0.4, dict(rate=1.2, fout=0.1)), ('R23-47', 0.33, 0.5, dict(gain=0.45, at=0.12, rate=1.7, hp=900)), (RUB, 27.62, 0.24, dict(at=0.42, gain=0.8)), (OBJ, 7.71, 0.12, dict(at=0.44, gain=0.4))], [(MAG, 8.6, 0.4, dict(fout=0.1)), ('R23-47', 1.87, 0.55, dict(gain=0.45, at=0.12, rate=1.7, hp=900)), (RUB, 9.88, 0.25, dict(at=0.42, gain=0.8)), (OBJ, 7.71, 0.12, dict(at=0.44, gain=0.4))]])
 
 # 門、環境（循環）
-RECIPE['door_slide'] = dict(vary=0.03, takes=[[('R09-06', 0.75, 1.1, dict(fout=0.2))]])
-RECIPE['amb_lobby'] = dict(vary=0, kbps=32, sr=22050, loop=11.0, cross=1.0, db=-1, takes=[[('AMBPubl_Hotel lobby', 26.5, 12.5, dict(fin=0, fout=0, dn=0.3, snap=False))]])
+RECIPE['door_slide'] = dict(vary=0.03, takes=[[('R09-06', 0.75, 1.1, dict(fout=0.2))], [('G31-33', 4.75, 1.25, dict(fout=0.25))], [('G31-33', 9.62, 1.3, dict(fout=0.25))], [('R09-05', 0.95, 1.2, dict(fout=0.25))]])
+RECIPE['amb_lobby'] = dict(vary=0, kbps=32, sr=22050, loop=22.0, cross=1.5, db=-1, takes=[[('G17-01-Bank', 28.0, 24.5, dict(fin=0, fout=0, dn=0.3, hp=110, snap=False))]])  # 真的銀行大廳錄音；110 Hz 以下是錄音機的隆隆聲，濾掉
 RECIPE['amb_street'] = dict(vary=0, kbps=32, sr=22050, loop=11.0, cross=1.0, db=-1, takes=[[('Light traffic on Sunset', 45.0, 12.5, dict(fin=0, fout=0, dn=0.3, snap=False))]])
 RECIPE['amb_aircon'] = dict(vary=0, kbps=32, sr=22050, loop=6.0, cross=1.0, takes=[[('mostly fan noise', 12.6, 7.2, dict(fin=0, fout=0, dn=0, lp=3500, snap=False))]])
 RECIPE['amb_crowd_angry'] = dict(vary=0, kbps=40, sr=24000, loop=9.0, cross=0.8, takes=[[('CRWDAngr_Angry crowd yells', 12.0, 10.2, dict(fin=0, fout=0, dn=0.3, snap=False))]])

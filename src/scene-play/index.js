@@ -7,7 +7,7 @@
 import './scene.css';
 import { grab } from '../load.js';
 import { ScenePlay } from './play.js';
-import { check } from './check.js';
+import { check, startOf } from './check.js';
 import { sceneVoices } from '../audio/scene-voices.js';
 import { callStaff, callTrainee } from './cast.js';
 
@@ -28,9 +28,10 @@ export async function playScene(shift, kit, id, { person = null, place = false }
   const def = await loadScene(id), voices = await sceneVoices(shift.voice, def);
   if (shift.sceneplay && !shift.sceneplay.over) return 'busy'; // 主舞台同時只能有一件事
   if (shift.phase !== 'shift' && shift.phase !== 'closing') return 'closed';
+  if (def.boss && (shift.bossAway || shift.bossState !== 'office')) return 'busy'; // boss: true：襄理有戲分，人要在辦公室
   // with：對手是同事。請假、正在忙、或午休那段你不在茶水間，就先不演
   let staff = null;
   if (def.with) { staff = callStaff(shift, kit, def, place); if (!staff) return 'busy'; }
   if (def.cast.npc?.staff) { staff = callTrainee(shift, kit, def, place); if (!staff) return 'busy'; } // 新進行員：站在櫃檯裡你旁邊
-  return new Promise((done) => { shift.sceneplay = new ScenePlay(shift, kit, def, staff ?? person, done); shift.sceneplay.voices = voices; voices.node(def.start); });
+  return new Promise((done) => { shift.sceneplay = new ScenePlay(shift, kit, def, staff ?? person, done); shift.sceneplay.voices = voices; voices.node(startOf(def, shift.scenes?.flags)); });
 }

@@ -131,14 +131,26 @@ MVP 可先做 14:32–15:30 的尖峰段（原型現況），再往前擴。
 ```bash
 npm install
 npm run dev                              # http://localhost:5173
-node tools/shift-sim.mjs                 # 真人速度跑完整班：沒人過號、走得到窗口、結局數字
+node tools/accept.mjs http://127.0.0.1:5218/   # 整套驗收：每一支從第一班跑一次、再從第三班跑一次，最後印一張表（--list 看有哪些、--only=hand,state 只跑幾支）
+node tools/hand-test.mjs                 # 手上的東西：手裡的模型、右下角的字、紅鍵的字、按下去的事要一致；真的按鍵盤滑鼠和手指，連玩三班（--only=known,world,all,random）
+node tools/bullet-test.mjs               # 準星指的點和子彈打到的點差多少、彈道從哪裡開始（--people 只測打人）
+node tools/state-test.mjs                # 同一件事記在兩個地方會不會對不上：換班、客人位置、櫃檯、誰在講話、鏡頭（清單在 docs/state/README.md）
+node tools/finger-test.mjs               # 手機手指：從客人和東西上面開始滑、輕點、叫號時鏡頭、選項留多久；直式和橫式
+node tools/prop-test.mjs                 # 穿幫：客人蓋的印在不在單子上、桌上東西飛出去會不會換樣子或變兩個、大廳有沒有人疊在一起（--only=蓋章,桌上,大廳）
+node tools/fresh-test.mjs                # 換班清不清得乾淨：第一班開場對第三班開場，東西、手上、按鈕、鏡頭要一樣；前兩班先開槍、砸螢幕、被捕（--device=pc,phone）
+node tools/judge-test.mjs                # 評審的過關標準：連玩三班四把武器都看得到（算畫面上的像素）；對手戲每一句亂按 R 和 1～5 不會斷（--only=guns,mash --part=1/4）
+NTH=3 node --import ./tools/nth-shift.mjs tools/某支測試.mjs 網址   # 讓任何一支測試從第三班開始跑
+node tools/shift-sim.mjs                 # 真的按鍵辦完整班，連上三班：沒人過號、走得到窗口、結局數字（DEVICE=pc 或 phone）
 node tools/wpc-test.mjs                  # 珮珮姐、便當、2 號窗口情境（網址預設 5183，可自己帶）
 node tools/touchtest.mjs                 # 模擬手機觸控
-node tools/monkey.mjs                    # 整班隨機亂玩
+node tools/monkey.mjs                    # 整班隨機亂玩，連玩三班（PHONE=1 用手指）
 node tools/chill-test.mjs                # 「襄理今天請假」：亂玩 3 種玩法都玩到打烊、襄理沒出現、警察最多抄資料
 node tools/weapons-test.mjs              # 防身用品：拿用收、弱勢打不死、警衛收屍、員警到場、亂玩能撐多久（約一分鐘）
 node tools/catch-test.mjs                # 客人接住你丟的東西丟回來（約一分鐘）；跟武器接在一起的部分在 weapons-test 的 catch
 node tools/coin-test.mjs                # 會跑的 1 元
+node tools/notice-test.mjs              # 手上拿著武器：四把武器 × 每種人的反應、員警喝令、業務停住（約一分鐘；SHOTS=資料夾 改成截圖）
+node tools/moments-test.mjs             # 連丟升級、丟歪、跟襄理報告、偽鈔、廣播、辦公椅、開槍後多久來警察（約一分鐘）
+node tools/rush-test.mjs                # 奧客衝進來之前的警告和勸說、一班最多一次、警鈴按對按錯、阿龍來拉人、收班資料「幫了誰」（約一分鐘）
 node tools/cross-test.mjs               # 奧客發作和警察追捕碰在一起：警察優先、奧客放手看戲、喘息時間（約半分鐘）
 node tools/police-stuck.mjs              # 放倒 1、5、10、全部客人，員警都不會卡住；保釋回來再做到打烊
 node tools/bail-test.mjs                # 保釋過場：回來乾不乾淨、略過、暫停、轉向、重新開始、太晚被抓、第二次被抓
@@ -260,13 +272,14 @@ node tools/build-motion-stage.mjs        # 動作展示頁包成一個 html（di
 - **看出問題是玩家的事**（`faults.js`、`inspect.js`、`paper.js`，參考 Papers, Please）：單子 6 種（戶名、日期、金額寫錯、國字和數字不一樣、劃掉重寫、修正帶）、證件 6 種。點單子或證件就拿到眼前並排看，跟螢幕對。
   - 電腦只給資料（`facts()`），正常的客人也有同樣幾行；提示對每一位都一樣，不圈答案。每一種（單子、證件、詐騙）第一次遇到會教一遍（`taught()`／`teach()`，記在 localStorage 的 `guiyuan.taught`）。
   - 判對：他當場承認，珮珮姐看你一眼點個頭。判錯：當下不講，過 3～6 分鐘他拿原來的號碼回來排隊（`#missed()`，事件簿 `flaw_back`）；來不及回來的，軋帳時傳票被打回來。
-  - 一輪用完才會重複（`deal()`），再上一班接著排。連著兩位都沒什麼事，下一位就會有問題（`shift.js` 的 `dull`）。
+  - 一輪用完才會重複（`deal()`），再上一班接著排。連著兩位都沒什麼事，下一位就會有問題（`trouble()`）。
+  - 要自己選的那一步，`autoTarget` 會多一個 `pick`：［辦、不辦］兩個位置。黃圈不出現；試玩機器人看到它要自己選一邊。
 - **拖到警察進門**（`stall.js`）：攔下詐騙、電話也打了，跟他說三句話留住他，講完人就到了。趕走他兩次他就自己走掉，之後派出所打來。只用已經錄好的句子。
 - 一次帶好幾張的（`sheets`）一張一張蓋。
 - **該不該辦**（`verdict.js`）：借帳戶、警示帳戶、沒帶證件、繼承缺件、正在被騙的，退件才對；照樣核准，過一陣子後果會找上門。沒帶證件的會回去拿再回來。對手戲的客人用 `plain()`，不抽假單子。
 - **日期**：`today.js` 一處，時鐘、監視器、日曆、單子、日報都讀它。
 - **稱呼**：一律用 `who.js` 的 `whoIs(c)`，有名字的叫名字，沒有的叫號碼。
-- 檢查：不開瀏覽器的 `node tools/case-test.mjs`、`node tools/verdict-test.mjs`；遊戲裡的 `node tools/decide-test.mjs [url]`。
+- 檢查：不開瀏覽器的 `node tools/case-test.mjs`、`node tools/verdict-test.mjs`、`node tools/flaw-test.mjs`（一班有幾位要自己判斷、會不會重複）；遊戲裡的 `node tools/decide-test.mjs [url]`。
 - TODO（待真櫃員校對）：哪一種塗改可以蓋章更正、哪一種要整張重寫（遊戲裡一律請他重寫）；`verdict.js` 裡婉拒開戶要不要當場照會主管、警示帳戶實際找哪個單位、繼承缺件的清單。
 
 ## 奧客發作（src/game/rage.js，延後載入）

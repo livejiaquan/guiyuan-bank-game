@@ -30,6 +30,7 @@ export const ENDINGS = {
   viral: { title: '上了爆料社團', desc: '有人把影片貼上網，標題是「這家銀行的行員」。晚上總行公關打電話來，問影片裡那個人是不是你。' },
   fired: { title: '襄理叫你先回家', desc: '還沒三點半，你的抽屜已經清空了。襄理說明天人資會打給你。珮珮姐多了一個窗口要顧。' },
   arrested: { title: '去派出所做筆錄', desc: '今天第二次了，員警連名字都不用問。筆錄做到晚上八點，這次襄理沒有來。' },
+  bailed: { title: '保釋回來把班上完', desc: '今天上過一次銬。襄理去派出所把你領回來，你坐回 3 號，把剩下的客人辦完。筆錄影本在你抽屜裡，跟「帳不平自己賠」那張放在一起。' },
   quit: { title: '不幹了', desc: '你推開後門走出去，外面太陽很大。手機一直震，你把它調成飛航模式。' },
 };
 
@@ -37,7 +38,7 @@ export const ENDINGS = {
 export function grade(key, f) {
   if (key === 'arrested' || key === 'fired' || key === 'quit') return '丁';
   const c = f.complaints.length;
-  if (c >= 2 || f.hurt > 0 || key === 'viral' || key === 'overnight') return '丙';
+  if (c >= 2 || f.hurt > 0 || key === 'viral' || key === 'overnight' || key === 'bailed') return '丙';
   if (key === 'legend' || (c === 0 && f.hits === 0 && f.served >= 14)) return '甲';
   return '乙';
 }
@@ -56,7 +57,7 @@ function factRows(f) {
   rows.push(['協銷', `${f.perf} / 3`, [], false]);
   rows.push(['襄理', f.bossAway ? '今天請假' : f.bossTalks ? `走出來 ${f.bossTalks} 次` : '沒為了你走出辦公室', [], f.bossTalks >= 3]);
   rows.push(['警察', f.police ? `來了 ${f.police} 次` : '沒來', f.alarms ? [`誤觸警鈴 ${f.alarms} 次`] : [], f.police > 0]);
-  if (f.weapons) rows.push(['防身用品', `用了 ${f.weapons.shots} 下`, [`服務提前終止 ${f.weapons.ended} 位`, `警衛代為保管 ${f.weapons.kept} 位`, f.weapons.hid ? `行員自行移置 ${f.weapons.hid} 位` : '', f.weapons.left ? `打烊時大廳還有 ${f.weapons.left} 位` : ''].filter(Boolean), f.weapons.left > 0]);
+  if (f.weapons) rows.push(['防身用品', `用了 ${f.weapons.shots} 下`, [`服務提前終止 ${f.weapons.ended} 位${f.weapons.names?.length ? `：${f.weapons.names.slice(0, 8).join('、')}${f.weapons.names.length > 8 ? '等' : ''}` : ''}`, `警衛代為保管 ${f.weapons.kept} 位`, f.weapons.hid ? `行員自行移置 ${f.weapons.hid} 位` : '', f.weapons.left ? `打烊時大廳還有 ${f.weapons.left} 位` : ''].filter(Boolean), f.weapons.left > 0]);
   if (f.scams) rows.push(['攔下', `${f.scams} 筆沒有匯出去`, [], false]);
   const lunch = f.bento || f.microwave ? `吃了 ${f.bento} 口・微波 ${f.microwave} 次` : '一口都沒吃到';
   rows.push(['便當', lunch, f.cracker ? [`蘇打餅 ${f.cracker} 片`] : [], false]);
@@ -314,7 +315,7 @@ export class Hud {
   caption(text, seconds = 2.4) { this.toast(text, '', seconds * 1000 + 600); }
 
   // 「丟」上面那張小標籤：現在按下去會丟什麼。空手時丟的是號碼牌。
-  held(text) { const h = $('held'); h.classList.toggle('empty', !text); h.textContent = text || '號碼牌'; }
+  held(text, low = false) { const h = $('held'); h.classList.toggle('empty', !text); h.classList.toggle('low', !!low); h.textContent = text || '號碼牌'; }
 
   update(dt) {
     if (this.subTimer > 0) { this.subTimer -= dt; if (this.subTimer <= 0) $('subtitle').classList.add('hidden'); }
@@ -328,7 +329,7 @@ export class Hud {
       <p>你是 3 號櫃檯。按叫號，客人走過來，照上面那張號碼牌一步一步辦：看證件、打電腦、點鈔、蓋章、把東西還給他。黃色圈圈是下一個要點的地方。</p>
       <p>桌上的東西都拿得起來，也都丟得出去。麥克風可以廣播，暫停受理的牌子可以立起來，抽屜可以開，隔壁 2 號是珮珮姐。你也可以走出櫃檯。</p>
       <p>沒有分數。你做了什麼，分行裡的人都看得到，後果自己會找上門。15:30 拉鐵門、軋帳，下班會拿到一張今天的日報。</p>
-      <h3>操作</h3><p>手機：直接點畫面上的東西，左下搖桿走路，右下是櫃檯按鍵，紅色那顆是丟。<br>電腦：點一下畫面鎖定滑鼠，WASD 走路，左鍵或 E 拿和用，右鍵或 F 丟，按住 Q 自動走到下一步。</p>`;
+      <h3>操作</h3><p>手機：直接點畫面上的東西，左下搖桿走路，右下是櫃檯按鍵，紅色那顆是丟。<br>電腦：點一下畫面鎖定滑鼠，WASD 走路，左鍵或 E 拿和用，右鍵或 F 丟，按住 Q 自動走到下一步。<br>拿著防身用品：左鍵或 F 出手，E 還是拿和用，R 換彈，滾輪或 Tab 換一把，H 收起來、再按一次拔出來。手機用紅鍵出手，旁邊的小鍵換彈、換一把、收起來。去拿別的東西時會先插回腰間，手空了自己拔回來。</p>`;
   }
 
   endingHtml(key, s, unlocked) {

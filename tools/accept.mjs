@@ -1,0 +1,42 @@
+// 整套驗收：把所有測試跑過一輪，每一支都從第一班跑一次、從第三班再跑一次（自己就會連玩三班的只跑一次）。
+// 同時最多兩支，每支各自先拿到鎖才開瀏覽器、跑完就放掉；長的測試切成一兩分鐘的小段，別的工作樹插得進來。
+//   npx vite build --outDir 某處 && npx vite preview --outDir 某處 --port 5218 --strictPort --host 127.0.0.1
+//   node tools/accept.mjs http://127.0.0.1:5218/   --only=hand,weapons（名字開頭）  --nth=1,3  --out=記錄資料夾  --list 只列出要跑什麼
+// 結束印一張表；每一支完整的輸出在記錄資料夾。失敗就去看原因，不要重跑到過。
+import { spawn } from 'node:child_process';
+import { createWriteStream, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const v = process.argv.slice(2), opt = Object.fromEntries(v.filter((a) => a.startsWith('--')).map((a) => { const [k, ...r] = a.slice(2).split('='); return [k, r.join('=') || true]; }));
+const base = v.find((a) => !a.startsWith('--')) ?? 'http://127.0.0.1:5218/', LOCK = process.env.LOCKS ?? '/tmp/claude-1000/guiyuan-lock', NTH = String(opt.nth ?? '1,3').split(',').map(Number);
+// self：自己會連玩三班，不用再從第三班跑一次；plain：不開遊戲（不用鎖）
+const T = [
+  ['build', 'npx vite build --emptyOutDir --outDir "$(mktemp -d)"', { plain: true }], ['scene-logic', 'node tools/scene-logic.mjs', { plain: true }], ['check-scenes', 'node tools/check-scenes.mjs', { plain: true }], ['check-casting', 'node tools/check-casting.mjs', { plain: true }], ['voice-coverage', 'node tools/voice-coverage.mjs', { plain: true }],
+  ['hand-known', 'node tools/hand-test.mjs URL --only=known', { self: true }],
+  ...['pc', 'phone'].flatMap((d) => [...[1, 2, 3].map((n) => [`hand-world-${d}-${n}`, `node tools/hand-test.mjs URL --only=world --device=${d} --part=${n}/3`, { self: true }]), ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => [`hand-all-${d}-${n}`, `node tools/hand-test.mjs URL --only=all --device=${d} --part=${n}/8`, { self: true }]), ...[1, 2, 3].map((n) => [`hand-random-${d}-${n}`, `node tools/hand-test.mjs URL --only=random --device=${d} --seeds=${n}`, { self: true }])]),
+  ...['pc', 'phone'].flatMap((d) => [[`bullet-${d}`, `node tools/bullet-test.mjs URL --device=${d}`, { self: true }], ...[['櫃檯', '辦客人,拿著東西時客人走掉,丟印章和存摺,兩隻手換東西'], ['對手戲', '對手戲演完,對手戲走開,對手戲演到一半暫停'], ['奧客', '奧客衝進來,放倒一個人'], ['警察', '躲警察,被抓保釋']].map(([n, only]) => [`state-${d}-${n}`, `node tools/state-test.mjs URL --device=${d} --only=${only}`, { self: true }])]),
+  ...['直', '橫'].flatMap((v) => [['滑動', 'drag,tap,mixup'], ['叫號', 'call'], ['選項', 'choice']].map(([n, only]) => [`finger-${v}-${n}`, `node tools/finger-test.mjs URL --view=${v} --only=${only}`, { self: true }])),
+  ...['蓋章', '桌上', '大廳'].map((n) => [`prop-${n}`, `node tools/prop-test.mjs URL --only=${n}`, { self: true }]),
+  ...['pc', 'phone'].map((d) => [`fresh-${d}`, `node tools/fresh-test.mjs URL --device=${d}`, { self: true }]),
+  ['judge-guns', 'node tools/judge-test.mjs URL --only=guns', { self: true }], ...[1, 2, 3, 4].map((n) => [`judge-mash-${n}`, `node tools/judge-test.mjs URL --only=mash --part=${n}/4`, { self: true }]),
+  ['restart', 'node tools/restart-test.mjs URL', { self: true }], ['touchtest', 'node tools/touchtest.mjs URL'], ['shift-sim-pc', 'DEVICE=pc node tools/shift-sim.mjs URL', { self: true }], ['shift-sim-phone', 'DEVICE=phone node tools/shift-sim.mjs URL', { self: true }], ['monkey-1', 'node tools/monkey.mjs URL 1', { self: true }], ['monkey-2', 'PHONE=1 node tools/monkey.mjs URL 2', { self: true }], ['monkey-3', 'node tools/monkey.mjs URL 3', { self: true }],
+  ['weapons', 'node tools/weapons-test.mjs URL'], ['melee', 'node tools/melee-test.mjs URL'], ['catch', 'node tools/catch-test.mjs URL'], ['combo', 'node tools/combo-test.mjs URL'], ['mix', 'node tools/mix-test.mjs URL'], ['rage', 'node tools/rage-test.mjs URL'], ['cross', 'node tools/cross-test.mjs URL'], ['police-stuck', 'node tools/police-stuck.mjs URL'], ['bail', 'node tools/bail-test.mjs URL'], ['chill', 'node tools/chill-test.mjs URL'],
+  ['absurd', 'node tools/absurd-test.mjs URL'], ['coin', 'node tools/coin-test.mjs URL'], ['wpc', 'node tools/wpc-test.mjs URL'], ['walk', 'node tools/walk-test.mjs URL'], ['scene', 'node tools/scene-test.mjs URL'], ['stage', 'node tools/stage-test.mjs URL'], ['scene-check', 'node tools/scene-check.mjs URL'], ['bubble', 'node tools/bubble-test.mjs URL'], ['sync', 'node tools/sync-test.mjs URL'], ['scene-voice', 'node tools/scene-voice-test.mjs URL', { self: true }],
+  ['pacing', 'node tools/pacing-test.mjs URL'], ['check-tts', 'node tools/check-tts.mjs URL'], ['loud', 'node tools/loud-test.mjs URL'], ['sfx', 'node tools/sfx-test.mjs URL', { self: true }], ['net', 'node tools/net-test.mjs URL', { self: true }], ['chaos', 'node tools/chaos-test.mjs URL'], ['state-full', 'node tools/state-test.mjs URL --device=pc', { self: true }],
+].filter(([n]) => !opt.only || String(opt.only).split(',').some((x) => n.startsWith(x)));
+const jobs = T.flatMap(([name, cmd, o = {}]) => (o.self || o.plain ? [1] : NTH).map((nth) => ({ name: nth > 1 ? `${name}（從第 ${nth} 班）` : name, nth, cmd: cmd.replace('URL', base).replace(/node (?=tools)/, nth > 1 ? 'node --import ./tools/nth-shift.mjs ' : 'node '), plain: o.plain })));
+if (opt.list) { for (const j of jobs) console.log(`${j.name.padEnd(26)} ${j.cmd}`); process.exit(0); }
+const OUT = typeof opt.out === 'string' ? opt.out : mkdtempSync(join(tmpdir(), 'accept-')); mkdirSync(OUT, { recursive: true }); console.log(`${jobs.length} 項，記錄在 ${OUT}`);
+const run = (j, lock) => new Promise((done) => {
+  const file = join(OUT, `${j.name.replace(/[（） ]/g, '_')}.txt`), out = createWriteStream(file), cmd = `NTH=${j.nth} timeout 1500 sh -c '${j.cmd}'`; let t0 = Date.now();
+  const p = lock ? spawn('flock', [join(LOCK, lock), 'sh', '-c', `echo "@@開始"; ${cmd}`]) : spawn('sh', ['-c', cmd]);
+  p.stdout.on('data', (d) => { if (String(d).includes('@@開始')) t0 = Date.now(); out.write(d); }); p.stderr.on('data', (d) => out.write(d)); // 等鎖的時間不算
+  p.on('close', (code) => { out.end(() => { const text = readFileSync(file, 'utf8'), last = text.trim().split('\n').filter((l) => /✗|FAIL|PASS|種問題|全過|錯誤/.test(l)); Object.assign(j, { code, sec: Math.round((Date.now() - t0) / 1000), note: (last.find((l) => /✗|FAIL/.test(l)) ?? last.at(-1) ?? '').trim().slice(0, 110), file }); console.log(`${code === 0 ? '✓' : code === 124 ? '⏱' : '✗'} ${j.name}　${j.sec} 秒　${j.note}`); done(); }); });
+});
+const queue = jobs.filter((j) => !j.plain); for (const j of jobs.filter((x) => x.plain)) await run(j);
+await Promise.all(['a', 'b'].map(async (l) => { while (queue.length) await run(queue.shift(), l); }));
+const bad = jobs.filter((j) => j.code !== 0);
+writeFileSync(join(OUT, 'result.md'), `| 項目 | 結果 | 秒 | 重點 |\n|---|---|---|---|\n${jobs.map((j) => `| ${j.name} | ${j.code === 0 ? '過' : j.code === 124 ? '超過時間' : '沒過'} | ${j.sec} | ${j.note.replaceAll('|', '／')} |`).join('\n')}\n`);
+console.log(`\n${jobs.length} 項，${bad.length} 項沒過${bad.length ? `：${bad.map((j) => j.name).join('、')}` : ''}\n表格：${join(OUT, 'result.md')}`);
+process.exit(bad.length ? 1 : 0);

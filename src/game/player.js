@@ -17,11 +17,12 @@ export class Player {
     this.autoTarget = null; // {pos:Vector3, look:Vector3}
     this.autoHeld = false;
     this.guideT = 0; // >0：暫時自動轉頭／走到目標（手機換步驟時用）
+    this.holdable = null; // (ndcX, ndcY) => 手指底下是不是要按著不放的東西
     this.onTap = null; // (ndcX, ndcY, clientX, clientY) => 是否點到東西
     this.enabled = false;
     this.bob = 0;
     this.moving = false;
-    this.onAction = null; // (type: 'use'|'useHold'|'useRelease'|'throw'|'pause')
+    this.onAction = null; // (type: 'primary'|'use'|'useRelease'|'throw'|'pause'|'quick:*')；primary＝滑鼠左鍵，拿著武器是開火、其他時候是拿
     this.#buildHands();
     this.#bindInput();
   }
@@ -32,6 +33,7 @@ export class Player {
     const cuff = new THREE.MeshStandardMaterial({ color: 0xf3f4f0, roughness: 0.5 });  // 挺括白襯衫袖口
     const gold = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.25, metalness: 0.85 });
     const steel = new THREE.MeshStandardMaterial({ color: 0xc8cdd4, roughness: 0.22, metalness: 0.9 });
+    this.look0 = { skin, vest, cuff, gold }; // 握武器的手（mayhem/weapon-models.js）用同一套
     const mk = (side) => {
       const g = new THREE.Group();
       // 深綠制服外袖＋白色襯衫內袖口＋金色袖釦
@@ -74,6 +76,8 @@ export class Player {
     this.handL = mk(-1); this.handR = mk(1);
     this.hands.add(this.handL, this.handR);
     this.holdSlot = new THREE.Group(); this.holdSlot.position.set(0, 0.04, -0.1); this.handR.add(this.holdSlot);
+    this.holdLeft = new THREE.Group(); this.holdLeft.position.copy(this.holdSlot.position); this.handL.add(this.holdLeft);
+    this.offhand = false; // 右手拿著武器：按、拿、吃零食換左手（hand.js 寫）
     this.camera.add(this.hands);
     this.anim = { name: null, t: 0, dur: 0 };
   }
@@ -81,9 +85,11 @@ export class Player {
   playHands(name, dur = 0.35) { this.anim = { name, t: 0, dur }; }
 
   setHeld(mesh) {
-    this.holdSlot.clear();
-    if (mesh) this.holdSlot.add(mesh);
+    this.holdSlot.clear(); this.holdLeft.clear();
+    if (mesh?.isObject3D) (this.offhand ? this.holdLeft : this.holdSlot).add(mesh);
   }
+  // 左手正在忙（按東西、拿著零食）：雙手武器先讓它離開護木
+  get leftBusy() { return this.offhand && (!!this.anim.name || this.holdLeft.children.length > 0); }
 
   #bindInput() {
     const dom = this.dom;
@@ -113,7 +119,7 @@ export class Player {
     dom.addEventListener('mousedown', (e) => {
       if (!this.enabled || this.isTouch) return;
       if (document.pointerLockElement !== dom) { dom.requestPointerLock?.(); return; }
-      if (e.button === 0) this.onAction?.('use');
+      if (e.button === 0) this.onAction?.('primary');
       if (e.button === 2) this.onAction?.('throw');
     });
     addEventListener('mouseup', (e) => { if (e.button === 0 && this.enabled) this.onAction?.('useRelease'); });
@@ -140,23 +146,32 @@ export class Player {
     stick.addEventListener('pointermove', (e) => { if (e.pointerId === stickId) setStick(e.clientX, e.clientY); });
     const endStick = (e) => { if (e.pointerId === stickId) { stickId = null; this.stick.x = this.stick.y = 0; knob.style.transform = ''; } };
     stick.addEventListener('pointerup', endStick); stick.addEventListener('pointercancel', endStick);
-    let pressId = null;
+    let pressId = null, tap = null;
     dom.addEventListener('pointerdown', (e) => {
       if (!this.isTouch || !this.enabled) return;
-      // 先看手指底下有沒有可以點的東西；有就操作，沒有就當成拖曳轉頭
+      // 手指放開、而且沒有滑動，才算點東西；滑過去是轉頭，不會順手打開路過的抽屜。
+      // 要按著不放的（數鈔票、拖人）壓住不動一下下就開始。拿著武器時滑一點點就算在瞄準
       const r = dom.getBoundingClientRect();
       const nx = ((e.clientX - r.left) / r.width) * 2 - 1, ny = -((e.clientY - r.top) / r.height) * 2 + 1;
-      if (this.onTap?.(nx, ny, e.clientX, e.clientY)) { pressId = e.pointerId; return; }
-      lookId = e.pointerId; lx = e.clientX; ly = e.clientY; this.guideT = 0;
+      const q = tap = { id: e.pointerId, nx, ny, x: e.clientX, y: e.clientY, at: performance.now(), slack: this.offhand ? 6 : 12 };
+      if (this.holdable?.(nx, ny)) setTimeout(() => { if (tap !== q) return; tap = null; if (this.enabled && this.onTap?.(nx, ny, q.x, q.y)) { pressId = q.id; lookId = null; } }, this.offhand ? 260 : 90);
+      lookId = e.pointerId; lx = e.clientX; ly = e.clientY;
     });
     addEventListener('pointerup', (e) => { if (e.pointerId === pressId) { pressId = null; this.onAction?.('useRelease'); } });
     addEventListener('pointercancel', (e) => { if (e.pointerId === pressId) { pressId = null; this.onAction?.('useRelease'); } });
     addEventListener('pointermove', (e) => {
       if (e.pointerId !== lookId) return;
+      if (tap?.id === e.pointerId) { if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < tap.slack) return; tap = null; } // 還分不出是點還是滑：先不要轉
+      this.guideT = 0;
       this.look((e.clientX - lx) * 0.005, (e.clientY - ly) * 0.005);
       lx = e.clientX; ly = e.clientY;
     });
-    addEventListener('pointerup', (e) => { if (e.pointerId === lookId) lookId = null; });
+    addEventListener('pointerup', (e) => {
+      if (e.pointerId === lookId) lookId = null;
+      if (e.pointerId !== tap?.id) return;
+      const q = tap; tap = null;
+      if (this.enabled && performance.now() - q.at < (this.offhand ? 400 : 1200) && this.onTap?.(q.nx, q.ny, q.x, q.y)) this.onAction?.('useRelease');
+    });
     const hold = (id, down, up) => {
       const b = document.getElementById(id);
       if (!b) return;
@@ -173,7 +188,9 @@ export class Player {
     hold('kShove', () => this.onAction?.('quick:shove'));
   }
 
-  guide(sec) { this.guideT = sec; }
+  // 自動轉頭帶路。剛打中人的那幾秒先不帶（gaze），讓玩家看完他怎麼倒，時間到再帶
+  guide(sec) { if (this.gazeT > 0) this.guideLater = sec; else this.guideT = sec; }
+  gaze(sec) { this.gazeT = Math.max(this.gazeT ?? 0, sec); if (this.guideT > 0) { this.guideLater = this.guideT; this.guideT = 0; } }
 
   // 鏡頭小晃（被東西丟到之類）
   shake(sec = 0.35, amp = 0.05) { this.shakeT = sec; this.shakeAmp = amp * (this.calm?.() ? 0.2 : 1); }
@@ -227,6 +244,7 @@ export class Player {
       if (k.d || k.arrowright) mx += 1;
       mx += this.stick.x; mz += this.stick.y;
     }
+    if (this.gazeT > 0 && (this.gazeT -= dt) <= 0 && this.guideLater) { this.guideT = this.guideLater; this.guideLater = 0; }
     if (this.guideT > 0) this.guideT -= dt;
     if (Math.hypot(this.stick.x, this.stick.y) > 0.2) this.guideT = 0;
     const auto = this.enabled && (this.keys.q || this.autoHeld || this.guideT > 0) && this.autoTarget;
@@ -277,11 +295,18 @@ export class Player {
     const sway = this.moving ? Math.sin(this.bob) * 0.012 : Math.sin(t * 1.6) * 0.004;
     for (const h of [this.handL, this.handR]) h.position.copy(h.userData.base);
     this.handL.position.y += sway; this.handR.position.y -= sway;
-    this.handR.rotation.set(-0.15, -0.12, 0);
+    this.handR.rotation.set(-0.15, -0.12, 0); this.handL.rotation.set(-0.15, 0.12, 0); // 兩隻都要歸位：上過手銬、握過槍之後左手才不會歪在畫面邊邊
+    // 手機直式畫面窄：手上有東西時往中間、往上帶，不然整個在畫面外
+    if (this.camera.aspect < 1 && this.holdSlot.visible && this.holdSlot.children.length) { this.handR.position.x -= Math.max(0, 0.13 + this.holdSlot.children[0].position.x); this.handR.position.y += 0.08; }
     const a = this.anim;
     if (!a.name) return;
     a.t += dt;
     const p = Math.min(1, a.t / a.dur), k = Math.sin(p * Math.PI);
+    if (this.offhand && a.name !== 'count') { // 右手拿著武器：左手伸過去按、拿
+      this.handL.position.z -= k * 0.2; this.handL.position.y -= k * 0.02 - 0.03 * k; this.handL.position.x += k * 0.1;
+      if (p >= 1) a.name = null;
+      return;
+    }
     switch (a.name) {
       case 'press': this.handR.position.z -= k * 0.16; this.handR.position.y -= k * 0.05; break;
       case 'stamp': this.handR.position.y += (p < 0.5 ? p * 2 * 0.12 : (1 - p) * 2 * 0.12) - (p > 0.45 && p < 0.65 ? 0.15 : 0); this.handR.position.z -= k * 0.15; break;
@@ -298,6 +323,7 @@ export class Player {
         break;
       }
       case 'count': this.handL.position.z -= k * 0.14; this.handR.position.z -= k * 0.14; this.handL.position.x += k * 0.08; this.handR.position.x -= k * 0.08; break;
+      case 'hurt': { const j = Math.exp(-p * 4) * Math.sin(Math.min(1, p * 6) * Math.PI / 2); this.handR.position.y += j * 0.16; this.handR.position.x += j * 0.1; this.handR.position.z += j * 0.06; this.handR.rotation.set(-0.15 + j * 1.1, -0.12, -j * 0.8 + Math.sin(a.t * 34) * 0.05 * (1 - p)); break; } // 中槍：手被震開、抖
       case 'grab': this.handR.position.z -= k * 0.2; this.handR.position.y -= k * 0.12; break;
     }
     if (p >= 1) a.name = null;

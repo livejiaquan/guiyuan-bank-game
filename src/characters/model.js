@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addHead } from './head.js';
 import { atlasTexture, BANDS, DOCS, PRINTS, WHITE as BLANK, SIZE, mapUV } from './atlas.js';
+import { nearFade } from './near-fade.js';
 
 const TAU = Math.PI * 2;
 
@@ -33,9 +34,9 @@ export const geometry = {
 
 let sharedMaterial;
 // 全身共用一個材質：頂點色乘上貼圖集（素色的地方對到一塊白）
-const bodyMaterial = () => (sharedMaterial ??= new THREE.MeshStandardMaterial({
+const bodyMaterial = () => (sharedMaterial ??= nearFade(new THREE.MeshStandardMaterial({
   vertexColors: true, roughness: 0.82, map: atlasTexture(), alphaTest: 0.5,
-}));
+})));
 const vertexColor = new THREE.Color();
 
 class PersonBody extends THREE.SkinnedMesh {

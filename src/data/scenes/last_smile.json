@@ -1,0 +1,167 @@
+{
+  "id": "last_smile",
+  "title": "最後一位",
+  "kind": "nice",
+  "arc": null,
+  "needs": [],
+  "weight": 2,
+  "slot": "closing",
+  "todo": ["客人送花能不能收，待真櫃員校對；劇情裡花是用買的"],
+  "start": "open",
+  "cast": {
+    "npc": {"name": "收工的花店老闆", "look": {"arch": "auntie", "outfit": "花店圍裙", "prop": "今天剩下的一枝花"}, "voice": "Sulafat", "persona": "五十歲女性，在巷口開花店二十年。聲音暖、有點沙，國語帶淡淡台灣腔，語速不快，問完會真的等你回答。聽人抱怨的時候反應很快，用花來判刑，講得一本正經。"}
+  },
+  "nodes": {
+    "open": {
+      "lines": [],
+      "choices": [
+        {"label": "您好，最後一位了", "who": "you", "say": "您好，您是今天最後一位。", "how": "聲音已經沒有力氣了", "tone": "polite", "to": "a"},
+        {"label": "您好，鐵門快下來了", "who": "you", "say": "您好。鐵門快下來了喔。", "how": "看一眼時鐘", "tone": "blunt", "to": "a2"}
+      ],
+      "silence": "a2"
+    },
+    "a": {
+      "lines": [
+        {"id": "a_1", "who": "npc", "text": "我很快。存今天的，三千二。", "how": "鈔票攤平，角都對齊", "mood": "cheerful", "vol": "normal", "fx": "lone"},
+        {"id": "a_2", "who": "npc", "text": "你今天，過得好不好？", "how": "沒有要走，手放在檯面上，真的在等", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "很好，謝謝", "who": "you", "say": "很好啊，謝謝您。", "how": "標準答案，標準笑容", "tone": "polite", "to": "fake"},
+        {"label": "不好", "who": "you", "say": "……不好。", "how": "話自己跑出來了", "tone": "blunt", "to": "honest"},
+        {"label": "您要聽多長的版本", "who": "you", "say": "您要聽，長的還是短的？", "how": "椅子已經拉近了", "tone": "snarky", "to": "rant"}
+      ],
+      "silence": "fake2"
+    },
+    "a2": {
+      "lines": [
+        {"id": "a2_1", "who": "npc", "text": "今天的三千二。……你還活著嗎？", "how": "鈔票放在檯面上，低頭看你的臉", "mood": "neutral", "vol": "normal", "fx": "lone"},
+        {"id": "a2_2", "who": "npc", "text": "先不要動錢。你今天，過得好不好？", "how": "把鈔票壓住，不讓你拿", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "很好，謝謝", "who": "you", "say": "很好啊，謝謝您。", "how": "標準答案，標準笑容", "tone": "polite", "to": "fake"},
+        {"label": "不好", "who": "you", "say": "……不好。", "how": "話自己跑出來了", "tone": "blunt", "to": "honest"}
+      ],
+      "silence": "fake2"
+    },
+    "fake": {
+      "lines": [
+        {"id": "fake_1", "who": "npc", "text": "我賣花的。塑膠的，我看得出來。", "how": "瞇眼看你的笑容，像在驗貨", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "那我換真的", "who": "you", "say": "……那我換一個，真的。", "how": "笑容慢慢收起來", "tone": "deadpan", "to": "honest"},
+        {"label": "塑膠的比較耐放", "who": "you", "say": "塑膠的，比較耐放。", "how": "還在撐", "tone": "snarky", "to": "rant2"}
+      ],
+      "silence": "honest"
+    },
+    "fake2": {
+      "lines": [
+        {"id": "fake2_1", "who": "npc", "text": "不說話，那就是沒澆水。", "how": "看著你，像在看一盆快不行的植物", "mood": "neutral", "vol": "low"}
+      ],
+      "choices": [
+        {"label": "有一點缺水", "who": "you", "say": "……是有一點，缺水。", "how": "終於鬆一口氣", "tone": "deadpan", "to": "honest"},
+        {"label": "今天有三件事", "who": "you", "say": "今天，有三件事。", "how": "手指已經舉起來了", "tone": "snarky", "to": "rant"}
+      ],
+      "silence": "honest"
+    },
+    "rant2": {
+      "lines": [
+        {"id": "rant2_1", "who": "npc", "text": "耐放，也會沾灰塵。講，我幫你擦。", "how": "袖子捲起來了", "mood": "cheerful", "vol": "normal"}
+      ],
+      "to": "rant"
+    },
+    "honest": {
+      "lines": [
+        {"id": "honest_1", "who": "npc", "text": "那你坐一下。我跟後面說，還沒好。", "how": "回頭看一眼，很有義氣", "mood": "neutral", "vol": "normal"},
+        {"id": "honest_2", "who": "you", "text": "……後面，沒有人了。", "how": "提醒她", "mood": "neutral", "vol": "low"},
+        {"id": "honest_3", "who": "npc", "text": "我知道。所以，可以坐很久。", "how": "很輕，把椅子拉近", "mood": "neutral", "vol": "low"},
+        {"id": "honest_4", "who": "guard", "text": "……那我鐵門，放慢一點。", "how": "警衛按一下，停一下，按一下，停一下", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "謝謝，我好多了", "who": "you", "say": "謝謝。……我好像，好一點了。", "how": "吸一口氣", "tone": "warm", "to": "gift"},
+        {"label": "那我要開始講了", "who": "you", "say": "那我真的，要開始講了喔。", "how": "先喝一口水", "tone": "deadpan", "to": "rant"}
+      ],
+      "silence": "gift"
+    },
+    "rant": {
+      "lines": [
+        {"id": "rant_1", "who": "you", "text": "有人自己寫錯字，罵我二十分鐘！", "how": "一開口就停不下來", "mood": "angry", "vol": "normal"},
+        {"id": "rant_2", "who": "npc", "text": "菊花。送到他公司。下一個。", "how": "拿出訂單本，真的在寫", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "還有我們襄理", "who": "you", "say": "還有我們襄理。他什麼都說是規定。", "how": "完全忘記要壓低聲音", "tone": "blunt", "to": "cactus"},
+        {"label": "還有我同事", "who": "you", "say": "還有我同事。她叫大家都來找我。", "how": "手往旁邊一指", "tone": "snarky", "to": "plastic"}
+      ],
+      "silence": "cactus"
+    },
+    "cactus": {
+      "lines": [
+        {"id": "cactus_1", "who": "npc", "text": "仙人掌。放在他椅子上。", "how": "邊寫邊點頭", "mood": "neutral", "vol": "normal"},
+        {"id": "cactus_2", "who": "npc", "text": "不用寫卡片。他坐下去，就知道了。", "how": "補充得很專業", "mood": "neutral", "vol": "low"}
+      ],
+      "to": "queue"
+    },
+    "plastic": {
+      "lines": [
+        {"id": "plastic_1", "who": "peipei", "text": "我有聽到喔。", "how": "包包背好了，站在旁邊", "mood": "neutral", "vol": "normal"},
+        {"id": "plastic_2", "who": "npc", "text": "塑膠花。不用照顧，還一直都在。", "how": "上下看一眼，寫下去", "mood": "polite", "vol": "normal"},
+        {"id": "plastic_3", "who": "peipei", "text": "……這個，我可以。", "how": "想了一下，居然有點感動", "mood": "neutral", "vol": "low"}
+      ],
+      "to": "queue"
+    },
+    "queue": {
+      "lines": [
+        {"id": "queue_1", "who": "guard", "text": "小姐，鐵門要放了……我也想講一件。", "how": "帽子拿在手上，排到窗口前面", "mood": "polite", "vol": "normal"},
+        {"id": "queue_2", "who": "peipei", "text": "我排第三。我也有。", "how": "包包又放下來了", "mood": "complain", "vol": "normal"},
+        {"id": "queue_3", "who": "npc", "text": "一個一個來。先去抽號碼牌。", "how": "已經坐進銀行的節奏了", "mood": "cheerful", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "那您呢？過得好嗎", "who": "you", "say": "那您呢？今天過得好嗎？", "how": "突然想到，沒有人問她", "tone": "warm", "to": "you"},
+        {"label": "下一位，請說", "who": "you", "say": "來賓一號，警衛先生。請說。", "how": "拿起麥克風，叫號", "tone": "deadpan", "to": "night"}
+      ],
+      "silence": "you"
+    },
+    "you": {
+      "lines": [
+        {"id": "you_1", "who": "npc", "text": "我喔？今天一束玫瑰，被退三次。", "how": "扳著手指", "mood": "neutral", "vol": "normal"},
+        {"id": "you_2", "who": "npc", "text": "同一個人，同一天，求婚三次。", "how": "停頓，看著你", "mood": "neutral", "vol": "normal"},
+        {"id": "you_3", "who": "you", "text": "……跟同一個女生嗎？", "how": "很怕聽到答案", "mood": "scared", "vol": "low"},
+        {"id": "you_4", "who": "npc", "text": "問題，就在這裡。", "how": "訂單本翻回前一頁，上面寫著菊花", "mood": "neutral", "vol": "normal"}
+      ],
+      "end": {"outcome": "left_happy", "log": "本行打烊前受理顧客抱怨四件，均由最後一位來賓開立花材處理。玫瑰一束，退貨三次，原因不便說明。"}
+    },
+    "night": {
+      "lines": [
+        {"id": "night_1", "who": "guard", "text": "我每天說歡迎光臨。沒有人回我。", "how": "站得很直，像在報告", "mood": "neutral", "vol": "low"},
+        {"id": "night_2", "who": "npc", "text": "向日葵。明天，放在門口。", "how": "沒有笑，寫得很慢", "mood": "neutral", "vol": "normal"},
+        {"id": "night_3", "who": "peipei", "text": "歡迎光臨。", "how": "對著警衛講，面無表情", "mood": "neutral", "vol": "normal"},
+        {"id": "night_4", "who": "guard", "text": "……你不要突然這樣。很可怕。", "how": "往後退一步，耳朵紅了", "mood": "scared", "vol": "low"}
+      ],
+      "end": {"outcome": "left_happy", "log": "打烊後延長服務二十分鐘。警衛獲向日葵一枝，並獲二號櫃檯補發「歡迎光臨」一句。"}
+    },
+    "gift": {
+      "lines": [
+        {"id": "gift_1", "who": "npc", "text": "這枝，今天沒有人買。", "how": "花放在檯面上，轉到好看的那一面", "mood": "neutral", "vol": "low", "fx": "give:flower"},
+        {"id": "gift_2", "who": "npc", "text": "不是它不好看。是今天沒遇到人。", "how": "看著花講，不是看著你", "mood": "neutral", "vol": "low"},
+        {"id": "gift_3", "who": "you", "text": "……謝謝。", "how": "停了很久", "mood": "neutral", "vol": "low"},
+        {"id": "gift_4", "who": "npc", "text": "三十。我們做生意的，不能送。", "how": "手伸出來，笑得很開", "mood": "cheerful", "vol": "normal"},
+        {"id": "gift_5", "who": "you", "text": "……要開發票嗎？", "how": "掏零錢的手比腦袋快", "mood": "neutral", "vol": "normal"}
+      ],
+      "end": {"outcome": "left_happy", "log": "受理存款三千二百元。承辦行員於打烊前自費購入花卉一枝，計新臺幣三十元整。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "npc", "text": "你今天，真的很不好喔。", "how": "撿起來，放好，沒有生氣", "mood": "neutral", "vol": "normal"},
+      {"id": "hit_2", "who": "npc", "text": "花我放這裡。你明天，再丟。", "how": "花放在檯面上，自己先走了", "mood": "neutral", "vol": "low", "fx": "give:flower"}
+    ],
+    "end": {"outcome": "left_hit", "log": "物品擊中最後一位來賓。來賓判斷承辦行員狀況欠佳，留置花卉一枝，供明日丟擲。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "npc", "text": "對！就是這樣，趕快下班！", "how": "對你的背影揮手，比你還高興", "mood": "cheerful", "vol": "normal"},
+      {"id": "leave_2", "who": "guard", "text": "太太，她只是去上廁所。", "how": "小聲更正", "mood": "neutral", "vol": "normal"},
+      {"id": "leave_3", "who": "npc", "text": "……那我等她。跟她說，不急。", "how": "自己拉椅子坐下，開始修花", "mood": "neutral", "vol": "normal"}
+    ],
+    "end": {"outcome": "wait_happy", "log": "承辦行員離席。最後一位來賓為其鼓掌。警衛更正事由後，來賓表示可以等。"}
+  }
+}

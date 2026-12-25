@@ -1,0 +1,169 @@
+{
+  "id": "peipei_cover",
+  "title": "那張是我蓋的",
+  "kind": "nice",
+  "arc": null,
+  "needs": [],
+  "weight": 2,
+  "with": "boss",
+  "side": "left",
+  "todo": ["客訴單的處理與扣分流程，待真櫃員校對"],
+  "start": "open",
+  "cast": {},
+  "nodes": {
+    "open": {
+      "lines": [
+        {"id": "open_1", "who": "boss", "text": "這張客訴，寫三號櫃檯！就是你！", "how": "紙舉得高高的走過來，領帶都甩到肩膀上了", "mood": "angry", "vol": "loud", "prop": "claim"}
+      ],
+      "choices": [
+        {"label": "上面寫什麼", "who": "you", "say": "襄理，上面寫什麼？", "how": "先看清楚再認罪", "tone": "polite", "to": "read"},
+        {"label": "哪一張？今天有五張", "who": "you", "say": "是今天的哪一張？", "how": "真的有在算", "tone": "deadpan", "to": "which"}
+      ],
+      "silence": "read"
+    },
+    "which": {
+      "lines": [
+        {"id": "which_1", "who": "boss", "text": "還有哪一張！", "how": "翻到背面，更生氣，背面也是", "mood": "complain", "vol": "loud"}
+      ],
+      "to": "read"
+    },
+    "read": {
+      "lines": [
+        {"id": "read_1", "who": "boss", "text": "「行員在我額頭上，蓋『作廢』。」", "how": "一個字一個字念，手在抖", "mood": "angry", "vol": "normal"},
+        {"id": "read_2", "who": "boss", "text": "全分行，就你最會蓋！扣你五分！", "how": "筆已經拔開了", "mood": "angry", "vol": "loud"}
+      ],
+      "choices": [
+        {"label": "他的額頭有過期嗎", "who": "you", "say": "他的額頭，沒有過期嗎？", "how": "認真想確認", "tone": "snarky", "to": "expire"},
+        {"label": "不是我蓋的", "who": "you", "say": "不是我蓋的。", "how": "直接，手放在桌上", "tone": "blunt", "to": "deny"},
+        {"label": "是我蓋的", "who": "you", "say": "對，是我蓋的。", "how": "站好，準備被罵", "tone": "polite", "to": "admit"}
+      ],
+      "silence": "deny"
+    },
+    "expire": {
+      "lines": [
+        {"id": "expire_1", "who": "boss", "text": "額頭沒有有效期限！", "how": "整個大廳都聽到了，自己愣一下", "mood": "furious", "vol": "loud"}
+      ],
+      "to": "cover"
+    },
+    "deny": {
+      "lines": [
+        {"id": "deny_1", "who": "boss", "text": "不是你，難道是章自己蓋的？", "how": "筆尖已經碰到紙了", "mood": "angry", "vol": "loud"}
+      ],
+      "to": "cover"
+    },
+    "admit": {
+      "lines": [
+        {"id": "admit_1", "who": "boss", "text": "……你怎麼，這麼快就承認？", "how": "準備好的三段話，全部用不到了", "mood": "neutral", "vol": "normal"}
+      ],
+      "to": "cover"
+    },
+    "cover": {
+      "lines": [
+        {"id": "cover_1", "who": "peipei", "text": "那張是我蓋的。", "how": "頭也沒抬，手指還在滑手機", "mood": "neutral", "vol": "normal"},
+        {"id": "cover_2", "who": "boss", "text": "……你？你三年沒有蓋過章。", "how": "慢慢轉過去，非常困惑", "mood": "neutral", "vol": "normal"},
+        {"id": "cover_3", "who": "peipei", "text": "所以手很癢。", "how": "邏輯沒有任何破綻", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "對，是姐蓋的", "who": "you", "say": "對。我親眼看到，是她蓋的。", "how": "出賣得毫不猶豫", "tone": "snarky", "to": "sell"},
+        {"label": "姐，不用啦", "who": "you", "say": "姐，不用啦……", "how": "有點急，聲音壓低", "tone": "warm", "to": "no"}
+      ],
+      "silence": "drawer"
+    },
+    "sell": {
+      "lines": [
+        {"id": "sell_1", "who": "peipei", "text": "……你記住今天。", "how": "眼睛終於抬起來，看了你一秒", "mood": "neutral", "vol": "low"}
+      ],
+      "to": "drawer"
+    },
+    "no": {
+      "lines": [
+        {"id": "no_1", "who": "peipei", "text": "閉嘴。我在跟襄理講話。", "how": "還是沒抬頭", "mood": "complain", "vol": "normal"}
+      ],
+      "to": "drawer"
+    },
+    "drawer": {
+      "lines": [
+        {"id": "drawer_1", "who": "boss", "text": "那你的章呢？拿出來！", "how": "手伸過去，很有氣勢", "mood": "angry", "vol": "normal"},
+        {"id": "drawer_2", "who": "peipei", "text": "在抽屜。壓在你的報帳單下面。", "how": "很好心地用下巴指給他看", "mood": "neutral", "vol": "normal"},
+        {"id": "drawer_3", "who": "peipei", "text": "一個人開會，吃四份生魚片那張。", "how": "念得比客訴還清楚", "mood": "neutral", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "襄理好會開會", "who": "you", "say": "襄理，您好會開會。", "how": "很佩服的樣子", "tone": "snarky", "to": "meet"},
+        {"label": "我什麼都沒聽到", "who": "you", "say": "我剛剛，什麼都沒聽到。", "how": "開始整理本來就很整齊的桌子", "tone": "polite", "to": "close"}
+      ],
+      "silence": "close"
+    },
+    "meet": {
+      "lines": [
+        {"id": "meet_1", "who": "boss", "text": "那、那是四場會！", "how": "手指比四，比完自己收回去", "mood": "scared", "vol": "loud"}
+      ],
+      "to": "close"
+    },
+    "close": {
+      "lines": [
+        {"id": "close_1", "who": "boss", "text": "……這個客人的額頭，本來就有字。", "how": "把客訴單折起來，越折越小", "mood": "polite", "vol": "low"},
+        {"id": "close_2", "who": "boss", "text": "結案！大家辛苦了！", "how": "對著空氣宣布，倒退著走回辦公室", "mood": "neutral", "vol": "loud", "fx": "off:peipei"}
+      ],
+      "to": "why"
+    },
+    "why": {
+      "lines": [
+        {"id": "why_1", "who": "you", "text": "姐，你幹嘛幫我？", "how": "等襄理的門關上才敢問", "mood": "neutral", "vol": "low"},
+        {"id": "why_2", "who": "peipei", "text": "誰幫你。他站那裡，擋到我的網路。", "how": "手機舉高，找訊號", "mood": "complain", "vol": "normal"}
+      ],
+      "choices": [
+        {"label": "那你會被扣分耶", "who": "you", "say": "可是，這樣扣的是你的分耶。", "how": "真的在擔心", "tone": "warm", "to": "points"},
+        {"label": "真的是我蓋的", "who": "you", "say": "其實……真的是我蓋的。", "how": "越講越小聲", "tone": "blunt", "to": "crooked"},
+        {"label": "我欠你一次", "who": "you", "say": "姐，我欠你一次。", "how": "很正式地講", "tone": "polite", "to": "milk"}
+      ],
+      "silence": "silent"
+    },
+    "points": {
+      "lines": [
+        {"id": "points_1", "who": "peipei", "text": "扣啊。我早就扣到明年了。", "how": "完全沒有感覺", "mood": "neutral", "vol": "normal"},
+        {"id": "points_2", "who": "peipei", "text": "剛來的時候，沒有人幫我講這句。", "how": "手指停了一下，沒有看你", "mood": "neutral", "vol": "low"},
+        {"id": "points_3", "who": "peipei", "text": "走開啦。你也擋到了。", "how": "馬上揮手趕你，像趕蚊子", "mood": "complain", "vol": "normal"}
+      ],
+      "end": {"outcome": "left_done", "log": "客訴一件，經二號櫃檯行員自承後結案。該員表示動機為網路訊號，與同事情誼無關。"}
+    },
+    "crooked": {
+      "lines": [
+        {"id": "crooked_1", "who": "peipei", "text": "我知道。蓋歪了。", "how": "秒答", "mood": "neutral", "vol": "normal"},
+        {"id": "crooked_2", "who": "peipei", "text": "要我認，也蓋漂亮一點。很丟臉。", "how": "這才是她真正在意的事", "mood": "complain", "vol": "normal"},
+        {"id": "crooked_3", "who": "you", "text": "……你剛剛有看到？", "how": "後背發涼", "mood": "scared", "vol": "low"},
+        {"id": "crooked_4", "who": "peipei", "text": "我只是不抬頭，又不是沒眼睛。", "how": "繼續滑手機", "mood": "neutral", "vol": "normal"}
+      ],
+      "end": {"outcome": "left_done", "log": "客訴一件結案。二號櫃檯行員對印章角度表示不滿，並要求三號櫃檯加強練習。"}
+    },
+    "milk": {
+      "lines": [
+        {"id": "milk_1", "who": "peipei", "text": "珍奶。半糖。少冰。", "how": "早就想好了", "mood": "neutral", "vol": "normal"},
+        {"id": "milk_2", "who": "you", "text": "……就這樣？", "how": "不敢相信", "mood": "neutral", "vol": "normal"},
+        {"id": "milk_3", "who": "peipei", "text": "一個月。", "how": "補得很輕，跟剛剛念報帳單一樣", "mood": "neutral", "vol": "normal"},
+        {"id": "milk_4", "who": "you", "text": "……我還是，去跟襄理自首好了。", "how": "認真在算薪水", "mood": "scared", "vol": "low"}
+      ],
+      "end": {"outcome": "left_done", "log": "客訴一件結案。三號櫃檯自即日起，負擔二號櫃檯珍珠奶茶一個月，半糖少冰。"}
+    },
+    "silent": {
+      "lines": [
+        {"id": "silent_1", "who": "peipei", "text": "……不要用那種眼睛看我。", "how": "感覺到你在看，把螢幕舉高擋住臉", "mood": "complain", "vol": "low"},
+        {"id": "silent_2", "who": "peipei", "text": "噁心。去叫號。", "how": "耳朵有一點紅", "mood": "complain", "vol": "normal"}
+      ],
+      "end": {"outcome": "left_done", "log": "客訴一件結案。三號櫃檯以目光致謝，遭二號櫃檯以「噁心」為由退回。"}
+    }
+  },
+  "hit": {
+    "lines": [
+      {"id": "hit_1", "who": "boss", "text": "你、你連我也丟！", "how": "客訴單擋在臉前面，單子破一個洞", "mood": "angry", "vol": "loud"},
+      {"id": "hit_2", "who": "peipei", "text": "那也是我丟的。", "how": "頭也沒抬", "mood": "neutral", "vol": "normal"}
+    ],
+    "end": {"outcome": "left_hit", "log": "物品擊中襄理手持之客訴單。二號櫃檯行員表示，該物品亦為其所丟。"}
+  },
+  "leave": {
+    "lines": [
+      {"id": "leave_1", "who": "boss", "text": "你給我回來！還沒扣完！", "how": "舉著單子追兩步，走不動了", "mood": "angry", "vol": "loud"},
+      {"id": "leave_2", "who": "peipei", "text": "他去幫我買珍奶。", "how": "頭也沒抬，連你的去向都幫你編好了", "mood": "neutral", "vol": "normal"}
+    ],
+    "end": {"outcome": "left_ignored", "log": "三號櫃檯離席。二號櫃檯證實其為公出，事由為珍珠奶茶。"}
+  }
+}

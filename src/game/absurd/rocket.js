@@ -94,7 +94,7 @@ export class Rocket {
     try { this.best = +localStorage.getItem(KEY) || 0; } catch { this.best = 0; }
     this.paperTex = canvasTex(256, 256, () => {});
     this.#drawPaper();
-    const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), new THREE.MeshBasicMaterial({ map: this.paperTex, toneMapped: false }));
+    const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ map: this.paperTex, toneMapped: false }));
     this.chair = a.add(buildChair(paper));
     this.chair.position.copy(this.pos); this.chair.rotation.y = this.yaw;
     a.hit(this.chair, 'chair', '辦公椅（坐上去）');
@@ -111,13 +111,18 @@ export class Rocket {
   }
 
   #drawPaper() {
+    // 遠遠就看得懂：黃底、一張椅子後面噴著白煙往前衝（珮珮姐畫的），底下是最快幾秒
     const c = this.paperTex.image, g = c.getContext('2d');
-    g.fillStyle = '#fffdf2'; g.fillRect(0, 0, 256, 256);
-    g.fillStyle = '#d7141a'; g.fillRect(0, 0, 256, 12);
-    g.fillStyle = '#1d2a36'; g.textAlign = 'center'; g.font = `900 30px ${FONT}`; g.fillText('後場→大門', 128, 62);
-    g.font = `900 72px ${FONT}`; g.fillText(this.best ? this.best.toFixed(1) : '--', 128, 150);
-    g.font = `800 26px ${FONT}`; g.fillText('秒　最快紀錄', 128, 196);
-    g.font = `700 20px ${FONT}`; g.fillStyle = '#6b7280'; g.fillText('計時：珮珮', 128, 232);
+    g.fillStyle = '#ffd91f'; g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = '#d7141a'; g.lineWidth = 12; g.strokeRect(6, 6, 244, 244);
+    g.fillStyle = '#fff'; for (const [x, y, r] of [[52, 92, 17], [74, 78, 20], [36, 70, 13], [80, 104, 15], [28, 104, 10]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+    g.strokeStyle = g.fillStyle = '#17202a'; g.lineWidth = 11; g.lineCap = g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(128, 34); g.lineTo(134, 78); g.lineTo(182, 78); g.moveTo(158, 80); g.lineTo(158, 104); g.moveTo(132, 106); g.lineTo(184, 106); g.stroke(); // 椅背、椅面、腳
+    for (const x of [134, 182]) { g.beginPath(); g.arc(x, 116, 8, 0, 7); g.fill(); }
+    g.fillStyle = '#d7141a'; g.fillRect(100, 58, 20, 44); g.fillRect(105, 48, 10, 12); // 滅火器
+    g.lineWidth = 7; g.strokeStyle = '#d7141a'; for (const y of [50, 74, 98]) { g.beginPath(); g.moveTo(202, y); g.lineTo(234, y); g.stroke(); }
+    g.fillStyle = '#17202a'; g.textAlign = 'center'; g.font = `900 92px ${FONT}`; g.fillText(this.best ? this.best.toFixed(1) : '?', this.best ? 108 : 100, 220);
+    g.font = `900 46px ${FONT}`; g.fillText('秒', this.best ? 212 : 172, 216);
     this.paperTex.needsUpdate = true;
   }
 

@@ -202,7 +202,7 @@ export class Director {
   tick(dt) {
     this.now += dt;
     const c = this.cur;
-    if (c) { this.#clock(c, dt); if (c.left <= 0) this.#end(false); }
+    if (c) { this.#clock(c, dt); if (c.left <= 0) this.#end(false); else if (c.person?.group && !c.person.group.parent) { this.stats.cut++; this.#end(true); } } // 講到一半人已經走出大門：聲音跟著停，不要只剩聲音
     if (this.q.length) {
       this.q = this.q.filter((o) => {
         if (this.#gone(o)) return this.#drop(o);

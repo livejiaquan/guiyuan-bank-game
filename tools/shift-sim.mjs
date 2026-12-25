@@ -1,19 +1,28 @@
 // 整班流量測試：照畫面提示辦業務，每個動作之間停「真人的反應時間」，跑完 14:00～結局。
 // 檢查：叫到的人都走得到窗口（沒有人過號，含從大廳各處走過來）、2 號叫的人也走得到、沒有 JS 錯誤；
 // 玩家每次外場任務和走回櫃檯都不超過 4 分鐘遊戲時間、速度 2.5 那局至少辦完 12 位。順便印出調平衡要看的數字。
-// node tools/shift-sim.mjs [url] [每個動作停幾秒，逗號分隔，一個數字跑一局]
-import { chromium } from 'playwright-core';
+// 真的按鍵：E 拿和用、按住 Q 走過去；手機那一頁用手指點畫面。電腦和手機各開一頁，三種速度是連著上的三班（按「再上一班」）。
+// node tools/shift-sim.mjs [url] [每個動作停幾秒，逗號分隔，一個數字跑一班]　　DEVICE=pc 或 phone 只跑一種
+import { bridge, launch } from './play-kit.mjs';
 const base = process.argv[2] ?? 'http://localhost:5173/';
 const paces = (process.argv[3] ?? '1.2,2.5,4').split(',').map(Number);
 const errors = [];
 let walk = null;
 
-async function run(pace, checkWalk) {
-  const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium-browser', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const page = await (await browser.newContext({ viewport: { width: 200, height: 120 } })).newPage();
-  page.on('pageerror', (e) => errors.push(e.message));
+const browser = await launch();
+async function run(touch, list) {
+  const page = await (await browser.newContext(touch ? { viewport: { width: 195, height: 422 }, isMobile: true, hasTouch: true } : { viewport: { width: 200, height: 120 } })).newPage(), out = [];
+  page.on('pageerror', (e) => { if (!/pointer lock/i.test(e.message)) errors.push(e.message); });
   await page.goto(base + '?shot=play', { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => window.__game?.shift?.phase === 'shift', null, { timeout: 60000 });
+  await bridge(page, { touch });
+  for (const [i, pace] of list.entries()) {
+    if (i) { await page.evaluate(() => __in.press('#again')); await page.waitForFunction(() => window.__game.state() === 'play', null, { timeout: 15000 }); }
+    await page.waitForFunction(() => window.__game?.shift?.phase === 'shift' && window.__game.shift.pace, null, { timeout: 60000 });
+    out.push({ device: touch ? '手機' : '電腦', nth: i + 1, ...(await shift(page, pace, touch, !touch && i === 0)) });
+  }
+  await page.context().close(); return out;
+}
+async function shift(page, pace, touch, checkWalk) {
   await page.evaluate(() => {
     const s = window.__game.shift, toast = s.hud.toast.bind(s.hud);
     window.__sim = { missed: [], waits: [], stuck2: 0, stuck2log: [], cut2: [], last2: null, trips: [], tk: null };
@@ -44,7 +53,7 @@ async function run(pace, checkWalk) {
   const t0 = Date.now();
   let r;
   do {
-    r = await page.evaluate((pace) => {
+    r = await page.evaluate(async ([pace, touch]) => {
       const g = window.__game, s = g.shift, P = g.player, sim = window.__sim;
       for (let k = 0; k < 3; k++) {
         if (g.state() === 'ending' || s.phase === 'ended') { trip(null); return { done: true }; }
@@ -52,7 +61,7 @@ async function run(pace, checkWalk) {
           trip(null);
           const c = s.coin?.mesh.position; if (!c) { g.advance(0.5); continue; }
           const o = [[0, 0.7], [0.6, 0.5], [-0.6, 0.5], [0, 1.1], [0.8, 0], [-0.8, 0]][(sim.a = (sim.a ?? -1) + 1) % 6];
-          P.pos.set(c.x + o[0], 0, c.z + o[1]); aim(c); g.advance(0.05); P.onAction('use'); g.advance(0.3); continue;
+          P.pos.set(c.x + o[0], 0, c.z + o[1]); aim(c); g.advance(0.05); await __in.use(); g.advance(0.3); continue;
         }
         sim.waits.push(s.crowd.waiting.length);
         // 外場任務只算玩家真的在處理的時間：珮珮姐把客人指來 3 號時要先辦完那一位（遊戲也是這樣排），那段不算走路
@@ -62,17 +71,14 @@ async function run(pace, checkWalk) {
         const svc = s.svc, t = P.autoTarget;
         if (svc && !svc.arrived) { const c = svc.customer, xz = (v) => `${v.x.toFixed(1)},${v.z.toFixed(1)}`; if (sim.who !== c) { sim.who = c; sim.from = xz(c.pos); sim.trail = []; } sim.trail.push(`${(svc.walkT ?? 0).toFixed(0)}s:${xz(c.pos)}`); sim.track = `從 ${sim.from} 走到 ${xz(c.pos)}，下一點 ${c.path[0] ? xz(c.path[0]) : '無'}，${c.state}；軌跡 ${sim.trail.join(' ')}`; }
         if (!t || (svc && !svc.arrived) || (!svc && !s.crowd.waiting.length && !s.errand)) { g.advance(0.5); continue; }
-        // 走過去：autoTarget 可能只是繞路的中途點，一路跳到不再換點為止，每跳一段算走路的時間（速度 2.6）
-        for (let h = 0, q = t; h < 16 && q; h++, q = P.autoTarget) {
-          const d = Math.hypot(q.pos.x - P.pos.x, q.pos.z - P.pos.z);
-          P.pos.x = q.pos.x; P.pos.z = q.pos.z;
-          if (d < 0.3) break;
-          g.advance(Math.min(8, d / 2.6));
-        }
+        // 走過去：真的按住 Q（手機拉搖桿走路在 touchtest 測，這裡用點提示貼紙那個自動走路），走到了才放開
+        if (touch) P.guide(30); else await __in.down('q');
+        for (let h = 0, still = 0; h < 120 && P.autoTarget; h++) { const q = P.autoTarget.pos, d = Math.hypot(q.x - P.pos.x, q.z - P.pos.z), x = P.pos.x, z = P.pos.z; if (d < 0.3 && !q.via) break; g.advance(0.25); still = Math.hypot(P.pos.x - x, P.pos.z - z) < 0.02 ? still + 1 : 0; if (still > 6) break; }
+        if (touch) P.guideT = 0; else await __in.up('q');
         if (t.pick) t.look = t.pick[+(!!(s.svc?.flaw || s.svc?.verdict) === Math.random() < 0.8)]; /* 要自己決定的那一步：八成選對 */ if (t.look) aim(t.look);
         g.advance(0.05); const id = s.hover?.id;
         if (sim.tk && sim.tlog.length < 40) sim.tlog.push(`${(s.minutes - sim.tm).toFixed(1)}分 在 ${P.pos.x.toFixed(1)},${P.pos.z.toFixed(1)} 點 ${id ?? '（沒對到東西）'}${s.svc ? ' 有客人' : ''}`);
-        P.onAction('use'); if (id === 'counter_machine' || id === 'cash') P.onAction('useRelease');
+        await __in.use(); void id;
         g.advance(pace);
       }
       return {};
@@ -83,7 +89,7 @@ async function run(pace, checkWalk) {
         sim.tk = kind; sim.tid = id; sim.tm = s.minutes; sim.tlog = [];
       }
       function aim(q) { const dx = q.x - P.pos.x, dz = q.z - P.pos.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(q.y - 1.62, Math.max(0.05, Math.hypot(dx, dz))); }
-    }, pace);
+    }, [pace, touch]);
   } while (!r.done && Date.now() - t0 < 170000);
   await page.waitForTimeout(1600);
   const out = await page.evaluate(() => {
@@ -91,17 +97,16 @@ async function run(pace, checkWalk) {
     const T = (k) => m.trips.filter((t) => t.kind === k).map((t) => t.min);
     return { ended: s.phase === 'ended', ending: g.ending, served: s.s.served, errandMin: T('errand'), backMin: T('back'), slowTrips: m.trips.filter((t) => t.min > 4).map((t) => `${t.kind === 'errand' ? '外場 ' + t.id : '回櫃檯'} ${t.min} 分［${t.log.join(' → ')}］`), missed: m.missed, stuck2: m.stuck2, stuck2log: m.stuck2log, cut2: m.cut2, own2: L.count('w2_served'), complaints: L.complaints.length, scams: Math.max(s.s.scamsStopped, L.count('scam_stopped')), perf: s.s.perf, acc: s.s.accuracy, boss: s.s.boss, bossTalks: L.count('boss_talk'), queueAvg: +(w.reduce((a, b) => a + b, 0) / w.length).toFixed(1), queueMax: Math.max(...w), queueEmpty: +(w.filter((x) => !x).length / w.length).toFixed(2) };
   });
-  await browser.close();
   return { pace, sec: Math.round((Date.now() - t0) / 1000), ...out };
 }
 
-const res = await Promise.all(paces.map((p, i) => run(p, i === 0)));
+const res = (await Promise.all([['pc', false, paces], ['phone', true, [...paces].reverse()]].filter(([d]) => !process.env.DEVICE || process.env.DEVICE === d).map(([, t, l]) => run(t, l)))).flat(); await browser.close();
 for (const r of res) console.log(JSON.stringify(r));
-console.log(`走位：${walk.n} 條路線，${walk.bad.length} 條走不到或太慢`, walk.bad.slice(0, 12).join('；'));
+if (walk) console.log(`走位：${walk.n} 條路線，${walk.bad.length} 條走不到或太慢`, walk.bad.slice(0, 12).join('；'));
 // 外場任務或走回櫃檯超過 4 分鐘遊戲時間（正常約 1 分鐘）＝自動走路卡住；速度 2.5 一班正常辦 20 位上下，少於 12 位也算壞
 const why = (r) => [!r.ended && '沒走到結局', r.missed.length && `過號 ${r.missed.length}`, r.stuck2 && `2 號叫不到人 ${r.stuck2}（${r.stuck2log.join('；')}）`,
   r.slowTrips.length && `走太久：${r.slowTrips.join('、')}`, r.pace === 2.5 && r.served < 12 && `只辦完 ${r.served} 位`].filter(Boolean);
-for (const r of res) console.log(`速度 ${r.pace}：辦完 ${r.served} 位，結局 ${r.ending}，外場 ${r.errandMin.length} 次最久 ${Math.max(0, ...r.errandMin)} 分，回櫃檯 ${r.backMin.length} 次最久 ${Math.max(0, ...r.backMin)} 分${r.cut2.length ? `，2 號叫號被打斷 ${r.cut2.length} 次（${r.cut2.join('；')}）` : ''}${why(r).length ? '　✗ ' + why(r).join('；') : ''}`);
+for (const r of res) console.log(`${r.device} 第 ${r.nth} 班 速度 ${r.pace}：辦完 ${r.served} 位，結局 ${r.ending}，外場 ${r.errandMin.length} 次最久 ${Math.max(0, ...r.errandMin)} 分，回櫃檯 ${r.backMin.length} 次最久 ${Math.max(0, ...r.backMin)} 分${r.cut2.length ? `，2 號叫號被打斷 ${r.cut2.length} 次（${r.cut2.join('；')}）` : ''}${why(r).length ? '　✗ ' + why(r).join('；') : ''}`);
 const bad = res.filter((r) => why(r).length);
-console.log(bad.length || walk.bad.length || errors.length ? `FAIL ${bad.length} 局有問題；錯誤：${errors.slice(0, 5).join(' / ') || '無'}` : `PASS ${res.length} 局都走到結局，沒有人過號，外場和回櫃檯都沒有卡住`);
-process.exit(bad.length || walk.bad.length || errors.length ? 1 : 0);
+console.log(bad.length || walk?.bad.length || errors.length ? `FAIL ${bad.length} 局有問題；錯誤：${errors.slice(0, 5).join(' / ') || '無'}` : `PASS ${res.length} 局都走到結局，沒有人過號，外場和回櫃檯都沒有卡住`);
+process.exit(bad.length || walk?.bad.length || errors.length ? 1 : 0);

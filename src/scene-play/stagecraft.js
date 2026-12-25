@@ -10,6 +10,7 @@ import { FLING, RIP, REACH, BOW } from '../characters/stage-moves.js';
 import { facePatch } from '../characters/head.js';
 import { COUNTER_TOP } from '../scene/branch.js';
 import { LOW } from '../game/quality.js';
+import { way } from '../game/rage-acts.js';
 import { GEAR, make, loose, sheet, register, known, isPaper } from './gear.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a);
@@ -44,7 +45,9 @@ class Bits {
   }
   dispose() { this.scene.remove(this.m); this.m.geometry.dispose(); this.m.material.dispose(); this.m.dispose(); }
 }
-const UP = V(0, 1, 0);
+const UP = V(0, 1, 0), mixTo = (a, b, k) => a + (b - a) * k;
+const LEFT = new Set(['notebook', 'radish', 'flower', 'guava']); // 立著的東西放左邊：手機直式畫面才看得到，也不會被你的選項蓋住
+const SIGN = { money: 'smug', six: 'happy', cut: 'angry', pray: 'sad', ceiling: 'neutral' }; // 手勢 → 表情
 // 掉到櫃檯、地上的聲音（真實錄音）和音高
 const LAND = { penholder: ['clatter_small', 1], mouse: ['o_plastic_1', 1.1], candy: ['o_click', 1.2], pen: ['o_click', 1], shoe: ['o_wood_1', 0.8], tape: ['o_plastic_2', 0.8], wallet: ['o_book_1', 1], button: ['o_click', 1.5], whistle: ['o_click', 0.9], sample: ['o_paper_1', 1.1], card: ['o_paper_1', 1.3], raincoat: ['cloth_rustle', 0.9], hat: ['o_soft', 1.1], oil: ['o_click', 0.85], cookie: ['o_paper_1', 0.9], calculator: ['o_plastic_2', 1], clipboard: ['o_wood_2', 1] };
 
@@ -53,6 +56,8 @@ export class Craft {
     this.play = play; this.s = play.s; this.p = play.p; this.timers = []; this.live = []; this.held = new Map(); this.table = new Map(); this.on = true;
     register(this.m);
     const start = play.def.cast.npc?.prop; if (start) this.hold(this.p, start);
+    if (Object.values(play.def.nodes).some((n) => (n.lines ?? []).some((l) => this.parse(l).some((f) => f.name === 'sign')))) this.sneak();
+    if (play.def.seat) { this.p.setAction('phone'); this.p.setExpression('bored'); } // 珮珮姐在自己座位上：開場還在滑手機
   }
   get m() { return this.s.react?.mayhem; }
   get P() { return this.s.projectiles; }
@@ -78,9 +83,11 @@ export class Craft {
     if (l.prop !== undefined && o.person) this.hold(o.person, l.prop);
     if (this.offer && o.person === this.p && l.who === 'npc') this.accept(this.p); // 襄理捧著的，下一句他就拿走
     for (const f of this.parse(l)) { const p = f.who ? this.who(f.who) : o.person; if (p && f.who && p !== o.person) this.show(p, null, 0.16, 0); this['$' + f.name]?.(p, f.arg, l); }
+    if (o.under) this.play.rig?.stage?.(this.p, 0.15, 0, (h) => { if (this.star?.parent) h.lerp(this.star.position, 0.62); else h.y -= 0.24; }); // 櫃檯下面的人在講：看豬公和後面的爸爸
+    if (this.busy2) this.#watch2(o.person === this.busy2 || !o.person);
   }
   // 這句的動作歸我演：原本的 act 就不用再做一次
-  owns(l) { return this.parse(l).some((f) => (!f.who || f.who === l.who) && /^(cash|coins|scatter|dump|drop|tear|stick|give|take|gift)$/.test(f.name)); }
+  owns(l) { return this.parse(l).some((f) => (!f.who || f.who === l.who) && /^(cash|coins|scatter|dump|drop|tear|stick|give|take|gift|rush|bun|unbun|sign)$/.test(f.name)); }
 
   // ---------- 襄理從辦公室跑出來 ----------
   cue(node) { this.s.react?.rage?.habits?.watch(this.play, node); if (!this.boss && (node.lines ?? []).some((l) => this.parse(l).some((f) => /^(gift|enter|bows)$/.test(f.name) && (f.who ?? l.who) === 'boss'))) this.fetch(); }
@@ -101,7 +108,15 @@ export class Craft {
     };
   }
   // 輪到襄理講、人還沒到：等他，最多 5 秒
-  late(l, dt) { const b = this.boss; if (l.who !== 'boss' && !this.parse(l).some((f) => f.who === 'boss') || !b || b.here || (b.wait += dt) > 5) return false; if (b.ready) b.slide(); this.show(this.s.boss, null, 0.11, ASIDE); return true; }
+  late(l, dt) { const b = this.boss; if (l.who !== 'boss' && !this.parse(l).some((f) => f.who === 'boss') || !b || b.here || (b.wait += dt) > 5) return false; if (b.ready) b.slide(); this.show(this.s.boss, null, 0.11, b.sneak ? 0 : ASIDE); return true; }
+
+  // 襄理繞一大圈跑到客人背後，隔著客人跟你比手勢（劇本裡有 boss.sign 的，開演就先出發）
+  sneak() {
+    const s = this.s, b = this.boss = { here: true, wait: 0, sneak: true };
+    if (s.bossAway || !s.boss || s.bossState !== 'office') return;
+    s.bossState = 'scene'; b.out = true; b.here = false; const W = s.bossWalker, c = s.branch.anchors.custSpot; b.speed = W.speed; W.speed = 5.4;
+    W.go(way(s, s.boss.group.position, V(c.x - 0.78, 0, c.z - 1.15)), () => { b.here = true; W.yaw = 0; s.boss.setAction('stage_ceiling'); }, 'run'); s.boss.setAction('run');
+  }
 
   // ---------- 鏡頭：看人和道具的中間，身體往後仰一點 ----------
   show(p, prop, size = 0.12, back = 0.5) {
@@ -221,6 +236,69 @@ export class Craft {
     }, () => bag.removeFromParent());
     list.forEach((k, i) => this.later(0.42 + i * 0.075, () => { const at = bag.position.clone(); at.x += rnd(-0.08, 0.08); at.y -= 0.02; this.plop(k, at, V(g.x + SPREAD[i % 12][0], DECK + (SPREAD[i % 12][2] ?? 0), -0.33 + SPREAD[i % 12][1]), rnd(0.1, 0.5)); }));
   }
+  // 比手勢。sign:money 搓手指、six 比六、cut 抹脖子、pray 拜託、ceiling 假裝看天花板
+  $sign(p, [k]) { if (!p) return; const G = SIGN[k]; p.setAction('stage_' + k); p.setExpression(G); this.last = p; this.show(p, null, 0.13, 0); this.sound('whoosh_heavy', p.group.position, { volume: 0.25, rate: 1.7 }); }
+  // 大廳突然湧進人：mob:9 補到有幾位在等。從門口進來，不會憑空出現在眼前
+  $mob(p, [n]) {
+    const s = this.s, door = s.branch.anchors.entrance; for (let i = s.crowd.waiting.length; i < Math.min(+(n ?? 9), LOW ? 7 : 11); i++) { const c = s.crowd.arrive(s.deck.draw()); c.pos.set(door.x + rnd(-0.9, 0.9), 0, door.z - rnd(0, 1.6)); c.path = c.path.filter((q) => q.z > door.z - 0.2); c.speed = 1.9; }
+    s.audio.play('door_chime', { at: { x: 0, y: 2.5, z: -13.8 }, volume: 0.7 });
+  }
+  // 綁頭髮（bun）、拆下來（unbun）
+  $bun(p) { if (!p?._model) return; p.setAction('stage_bun'); this.show(p, null, 0.17, 0); this.later(1.35, () => { const m = this.tie = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.017, 8, 20), new THREE.MeshStandardMaterial({ color: 0xe0313a, roughness: 0.6 })); m.position.set(0, 0.065, -0.082); m.rotation.x = -0.12; p._model.head.add(m); this.sound('rubber_band', p.group.position, { volume: 1, rate: 0.95 }); p.setExpression('neutral'); }); }
+  $unbun(p) { if (!this.tie) return; this.busy2 = null; this.tie.removeFromParent(); this.tie = null; p?.setExpression('sleepy'); this.sound('rubber_band', p?.group.position, { volume: 0.8, rate: 1.3 }); }
+  // 珮珮姐兩分鐘清掉整排人：叫號連跳、印章連聲，一個個走到 2 號、笑著離開。rush:8 清幾位；插話的那一位留到最後
+  $rush(p, [n]) {
+    if (!p) return; const s = this.s, x = p.group.position.x, at = { x, y: 1.1, z: 0.3 }, up = { x, y: 3, z: -0.3 }, spot = V(x, 0, -1.05);
+    const F = this.play; if (F.fan?.state !== 'waiting') F.fan = s.crowd.list.filter((c) => c.state === 'waiting' && c.voice === 'm' && !c.path.length).at(-1); // 先留一位給後面插話的人
+    const L = s.crowd.list.filter((c) => c.state === 'waiting' && c !== s.rusher && !c.dead && c !== F.fan).sort((a, b) => a.pos.distanceTo(spot) - b.pos.distanceTo(spot)).slice(0, +(n ?? 8));
+    if (s.peipei?.mv) s.peipei.mv.yaw = Math.PI; this.busy2 = p; p.setAction('stage_ace');
+    let t = 0, k = 0; this.run((dt) => { t += dt; if (t > k * 0.37) { if (k % 9 === 0) s.audio.play('counting_machine', { at, volume: 0.5 }); s.audio.play('stamp', { at, volume: 0.75, rate: rnd(0.95, 1.15) }); k++; } return this.busy2 !== p; });
+    L.forEach((c, i) => this.later(0.2 + i * 0.8, () => {
+      if (c.dead || c.state !== 'waiting') return; if (c.seat) { c.seat.taken = null; c.seat = null; } c.state = 'w2'; c.speed = 2.4;
+      s.audio.play('queue_chime', { at: up, volume: 0.8, rate: 1 + i * 0.05 }); s.branch.leds?.lobby?.draw(`A${c.number}`, '請至 2 號櫃檯');
+      c.goTo(s.crowd.pathToWindow(c.pos, V(x + (i % 3 - 1) * 0.42, 0, -1.1)), () => { c.face(0); c.person.setExpression('happy'); s.crowd.leave(c); });
+    }));
+    this.later(0.4 + L.length * 0.8, () => { const c = F.fan; if (!c || c.dead || c.state !== 'waiting') return; if (c.seat) { c.seat.taken = null; c.seat = null; } c.state = 'w2'; c.speed = 2.6; c.goTo(s.crowd.pathToWindow(c.pos, V(x + 0.1, 0, -1.1)), () => c.face(0)); }); // 最後一位自己走過來罵
+  }
+  #watch2(own) { const p = this.busy2; if (p.action !== 'stage_ace') p.setAction('stage_ace'); if (own) this.play.rig?.stage?.(p, 0.062, V(0.7, 0.35, 0.35), (h) => { h.y -= 0.3; h.z -= 1.0; }); } // 退到右後上方：她和窗口外的客人都看得到
+  // 打烊前最後一位：還在等的人都回家了
+  $lone() { for (const c of [...this.s.crowd.list]) if (c.state === 'waiting' && c !== this.play.c && c !== this.play.guest?.c && !c.dead) this.later(rnd(0, 2.5), () => { if (c.state === 'waiting') this.s.crowd.leave(c); }); }
+  // 看一眼大廳：一個個笑著走出去、椅子空掉
+  $lobby() { this.play.rig?.stage?.(this.p, 0.03, V(0, 0.2, 0), (h) => h.set(-1.5, 1.0, -6)); }
+
+  // 窗口這位自己走去重抽號碼牌，旁邊那位（cast.crowd）站到正中間，鏡頭跟著換人
+  $away(p) {
+    const s = this.s, c = this.play.c, g = this.play.guest?.c, m = s.branch.anchors.ticketMachine.clone(); m.z += 0.7; if (c.staff || c.dead) return; c.speed = 1.5; this.show(this.p, null, 0.12, 0);
+    c.goTo(s.crowd.aroundBelts(c.pos, [V(c.pos.x + 0.5, 0, -2.4), ...s.crowd.route(V(c.pos.x, 0, -2.4), m)]), () => { c.face(Math.PI); c.person.setAction('peek'); s.audio.play('paper', { at: m, volume: 0.6 }); });
+    if (g && !g.dead) { this.$swap(g.person); this.later(1.7, () => g.goTo([s.branch.anchors.custSpot], () => { g.face(0); g.person.setAction('idle'); })); }
+  }
+  // 接下來的主角換成他：沒有別人在講話的時候，鏡頭對著他
+  $swap(p) { const R = this.play.rig; if (p && R) R.p = p; }
+  // 襄理自己走回辦公室，剩下的戲跟珮珮姐演。off:peipei
+  $off(p, [k]) { const P = this.play; if (!P.c.staff || P.gone) return; P.gone = true; P.c.done = null; this.hold(P.p, ''); P.k.bossReturn(250); this.$swap(this.who(k)); }
+
+  // 東西從櫃檯外面慢慢升上來（下面的人在舉）。rise:piggy
+  $rise(p, [k]) {
+    const m = make(k), x = this.p.group.position.x - 0.12, z = (this.s.crowd.counter?.d ?? -0.6) - 0.16; m.scale.setScalar(1.15); this.table.set(k, m); this.star = m; this.s.scene.add(m); m.position.set(x, DECK - 0.42, z); let t = 0;
+    this.play.rig?.stage?.(this.p, 0.13, 0, (h) => { h.lerp(m.position, 0.72); h.y = Math.max(h.y, DECK - 0.05); });
+    this.run((dt) => { t += dt; const a = smooth(t / 1.2) * 0.5, b = smooth((t - 1.9) / 1.0) * 0.62, dip = 0.09 * Math.sin(Math.min(1, Math.max(0, (t - 1.2) / 0.7)) * Math.PI), y = Math.min(1.12, a + b) - dip, over = smooth((t - 2.9) / 0.5);
+      m.position.set(x + 0.008 * Math.sin(t * 17) * (1 - over), DECK - 0.42 + 0.42 * mixTo(y, 1, over), z + (-0.34 - z) * over); m.rotation.z = 0.09 * Math.sin(t * 8) * (1 - over); if (over < 1) return false; this.sound('o_plastic_2', m.position, { volume: 1, rate: 0.8 }); return true; });
+  }
+  // 豬公肚子的塞子拔掉：零錢嘩啦啦倒出來，點鈔機數一輪
+  // 刷存摺：桌上那本抖一抖，鏡頭低頭看一眼
+  $book() {
+    const m = this.table.get('passport'), at = m?.position ?? V(0.2, DECK, 0.02); let t = 0; this.sound('passbook_printer', at, { volume: 0.9 });
+    this.play.rig?.insert?.(this.p, 0.16, 0, (h) => h.copy(at), 1.3); if (!m) return; const x = m.position.x;
+    this.run((dt) => { t += dt; const go = t < 1.2; m.position.x = x + (go ? Math.sin(t * 60) * 0.0025 : 0); return !go; });
+  }
+
+  $count() {
+    const s = this.s, m = this.star; if (!m) return; const y0 = m.position.y; let t = 0, n = 0;
+    this.play.rig?.stage?.(this.p, 0.15, 0, (h) => h.lerp(m.position, 0.7)); s.audio.play('coin_spill', { at: m.position, volume: 1 }); this.later(1.5, () => s.audio.play('coin_counter', { at: m.position, volume: 1 }));
+    this.run((dt) => { t += dt; const k = smooth(t / 0.3) * (1 - smooth((t - 2.2) / 0.4)); m.position.y = y0 + 0.13 * k; m.rotation.z = Math.sin(t * 26) * 0.16 * k;
+      while (t > 0.3 + n * 0.07 && n < (LOW ? 12 : 24)) { n++; v.copy(m.position); v.y += 0.02; this.P.spawn('coin', v, V(rnd(-0.35, 0.35), rnd(-0.2, 0.3), rnd(-0.12, 0.3)), { pool: 'coin', color: n % 3 ? 0xd9b44a : 0xc9ccd2 }); } if (t < 2.7) return false; m.position.y = y0; m.rotation.z = 0; return true; });
+  }
+
   // 鏡頭退一點、往下帶，整句都看得到桌上那堆
   $pile(p) { if (p) { const g = p.group.position; this.play.rig?.stage?.(p, 0.17, 0, (h) => { h.y += (DECK - h.y) * 0.42; h.z += (-0.42 - g.z) * 0.42; }); } }
   // 灑出來：scatter:sample,10
@@ -236,7 +314,7 @@ export class Craft {
   }
   // 舉著東西衝出來，不鞠躬。enter 或 enter:cash3
   $enter(p, [k]) { if (!p) return; if (k) { this.hold(p, k); p.setAction('stage_raise'); } this.show(p, null, 0.14, ASIDE); }
-  $bows(p) { if (!p) return; p.setAction('stage_bows'); this.show(p, null, 0.13, ASIDE); }
+  $bows(p) { if (!p) return; const f = this.play.fan; if (f?.person === p && f.state === 'w2') { f.face(Math.atan2(this.s.camera.position.x - f.pos.x, this.s.camera.position.z - f.pos.z)); p.setAction('stage_bows'); this.show(p, null, 0.13, 0); this.later(3.2, () => { if (!f.dead && f.state === 'w2') this.s.crowd.leave(f); }); return; } p.setAction('stage_bows'); this.show(p, null, 0.13, ASIDE); }
   // 對方把捧著的拿走，抱在手上
   accept(p) {
     const o = this.offer; this.offer = null; if (!o) return; const from = o.mesh.position.clone(), r = o.mesh.rotation.y; this.stop(o.a); this.s.scene.add(o.mesh); let t = 0; const to = V();
@@ -306,7 +384,7 @@ export class Craft {
 
   // 遞過來放在你桌上；收走。give:letter、take:letter
   $give(p, [k]) {
-    const you = !p; if (p) p.setAction('stage_give'); const m = isPaper(k) ? sheet(k, 0.15, 0.2) : make(k), from = V(), n = this.table.size, to = V((p?.group.position.x ?? 0) + 0.2 - n * 0.24, DECK, 0.02), flat = isPaper(k); let t = 0; this.s.scene.add(m); this.table.get(k)?.removeFromParent(); this.table.set(k, m);
+    const you = !p; if (p) p.setAction('stage_give'); const m = isPaper(k) ? sheet(k, 0.15, 0.2) : make(k), from = V(), n = this.table.size, to = V((this.play.rig?.p === p ? 0 : p?.group.position.x ?? 0) + (LEFT.has(k) ? -0.14 : 0.2 - n * 0.24), DECK, 0.02), flat = isPaper(k); let t = 0; this.s.scene.add(m); this.table.get(k)?.removeFromParent(); this.table.set(k, m);
     if (p) this.free(p); this.run((dt) => { t += dt; if (p && t < REACH) { p.getHandPosition(m.position, 1); from.copy(m.position); m.rotation.y = p.group.rotation.y; return !m.parent; } if (you && t <= dt) from.copy(this.s.camera.position).add(V(0.15, -0.45, -0.2)); const j = smooth((t - (you ? 0 : REACH)) / 0.35); m.position.lerpVectors(from, to, j); m.position.y += Math.sin(j * Math.PI) * 0.08; m.rotation.x = flat ? -Math.PI / 2 * j : 0; if (j < 1) return false; this.sound(flat ? 'paper_slide' : 'o_plastic_2', to, { volume: 0.8 }); return true; });
   }
   $take(p, [k]) {
@@ -338,8 +416,10 @@ export class Craft {
     for (const a of [...this.live]) this.stop(a);
     if (this.offer) this.offer = null;
     for (const m of this.table.values()) m.removeFromParent(); this.table.clear();
-    this.wet?.dispose(); this.smoke?.dispose(); this.wet = this.smoke = null;
-    const b = this.boss; if (b?.out) { this.s.bossWalker.speed = b.speed ?? 1.3; if (!b.here) { this.s.bossWalker.path = []; } this.play.k.bossReturn(1400); }
+    this.wet?.dispose(); this.smoke?.dispose(); this.wet = this.smoke = null; this.busy2 = null; this.tie?.removeFromParent(); this.tie = null;
+    { const f = this.play.fan; if (f?.state === 'w2' && !f.dead && this.s.crowd.list.includes(f)) this.s.crowd.leave(f); }
+    const b = this.boss; if (b?.out) { this.s.bossWalker.speed = b.speed ?? 1.3; if (b.sneak) { const W = this.s.bossWalker; W.speed = 2.6; W.go(way(this.s, this.s.boss.group.position, V(-1, 0, 1.9)), () => this.play.k.bossReturn(0)); return; } // 在大廳：從側門繞回來
+      if (!b.here) { this.s.bossWalker.path = []; } this.play.k.bossReturn(1400); }
   }
 }
 // 道具在手上怎麼擺：站直、朝前；兩手捧的放在兩手中間

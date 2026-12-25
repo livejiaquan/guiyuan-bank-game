@@ -4,7 +4,6 @@
 // 參考：動物森友會的路人各做各的小事、GTA 街上有事時路人會停下來拿手機拍。
 import * as THREE from 'three';
 import '../characters/stage-moves.js';
-import { COUNTER_TOP } from '../scene/branch.js';
 import { LOW } from './quality.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a), pick = (L) => L[Math.floor(Math.random() * L.length)];
@@ -57,10 +56,10 @@ export class Habits {
     if (act === 'write') this.#hear('pen_scribble', c, 0.5); if (act === 'stage_pat') this.#hear('cloth_rustle', c, 0.6);
   }
   #hear(name, c, volume) { this.s.react.mayhem?.sound?.one?.('小動作:' + name, name, c.pos, { volume, gap: 0.6 }); }
-  // 手上捏一顆木頭印章，蓋下去留一個紅印，走的時候一起收掉
+  // 手上捏一顆木頭印章，蓋下去在單子上留一個紅印（掛在單子上，單子收走就一起不見；他的手還在櫃檯外面，不能印在手的位置）
   #seal(c, b) {
     const s = this.s, m = new THREE.Mesh(SEAL.g, SEAL.wood); s.scene.add(m); let t = 0, hit = false;
-    b.step = (dt) => { t += dt; c.person.getHandPosition(m.position, 1); m.position.y -= 0.035; if (!hit && t > 1.42) { hit = true; const k = new THREE.Mesh(SEAL.mark, SEAL.red); k.rotation.x = -Math.PI / 2; k.position.set(m.position.x, COUNTER_TOP + 0.066, m.position.z); s.scene.add(k); this.marks = [...(this.marks ?? []), k]; if (this.marks.length > 4) this.marks.shift().removeFromParent(); this.#hear('stamp', c, 0.7); } };
+    b.step = (dt) => { t += dt; c.person.getHandPosition(m.position, 1); m.position.y -= 0.035; if (!hit && t > 1.42) { hit = true; const f = s.svc?.customer === c && s.svc.items.form; if (f?.parent) { const k = new THREE.Mesh(SEAL.mark, SEAL.red); k.rotation.x = -Math.PI / 2; k.position.set(0.045 + rnd(-0.012, 0.012), 0.0045, 0.07 + rnd(-0.012, 0.012)); f.add(k); } this.#hear('stamp', c, 0.7); } };
     b.off = () => m.removeFromParent();
   }
 

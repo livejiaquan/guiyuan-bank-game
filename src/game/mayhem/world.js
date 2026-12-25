@@ -33,7 +33,7 @@ export class World {
   build(branch, skip = new Set()) {
     const t0 = performance.now();
     const M = branch.materials ?? {};
-    const known = new Map();
+    const known = this.known = new Map(); this.has = new WeakSet(); // has：已經算進靜態碰撞的模型，子彈另外看的時候不用再看一次
     const tag = (keys, s) => { for (const k of keys) if (M[k]) known.set(M[k], s); };
     tag(['glass'], S.glass); tag(['steel', 'darkSteel'], S.metal); tag(['wood'], S.wood);
     tag(['redFabric'], S.soft); tag(['floor'], S.tile);
@@ -49,6 +49,7 @@ export class World {
       if (!m0 || m0.visible === false || (m0.transparent && m0.opacity === 0)) return;
       const pos = o.geometry.attributes.position, idx = o.geometry.index;
       if (!pos) return;
+      this.has.add(o);
       const s = surfaceOf(o.material, known), mw = o.matrixWorld;
       const n = idx ? idx.count : pos.count;
       for (let i = 0; i < n; i += 3) {
@@ -87,6 +88,9 @@ export class World {
     this.buildMs = performance.now() - t0;
     return this;
   }
+
+  // 這個材質算哪一種面（門、鐵門這種不在靜態碰撞裡的東西，子彈打到時用）
+  nameOf(material) { return SURFACES[surfaceOf(material, this.known ?? new Map())]; }
 
   #cx(x) { return Math.max(0, Math.min(NX - 1, Math.floor((x - MIN_X) / CELL))); }
   #cz(z) { return Math.max(0, Math.min(NZ - 1, Math.floor((z - MIN_Z) / CELL))); }
