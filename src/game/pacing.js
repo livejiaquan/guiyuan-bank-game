@@ -280,10 +280,13 @@ export class Pace {
 
   async #play(it) {
     const s = this.s; this.item = null; this.run = it; this.on = `scene:${it.id}`; this.#note(`▶ ${this.on}`);
+    // 對手戲的人直接走到窗口，發牌的（events.js）不知道他來過：奧客戲算一位在生氣，溫暖的戲就重新算
+    const deck = s.deck, angry = deck?.angry ?? 0; if (deck) deck.angry = isNice(it) ? 0 : angry + 1;
     let out = 'error';
     try { out = await this.#player(it.id, {}); } catch (e) { console.error('[pacing]', it.id, e); }
     if (this.run !== it) return; // 這一班已經收掉了
     this.run = null;
+    if (out === 'busy' && deck) deck.angry = angry;
     if (out === 'busy') { // 同事在忙、你不在櫃檯：不算演過，也不用喘息。5 秒後再叫；叫 4 次還不行就先演別的，它排到後面
       this.on = null; this.#note(`${it.id} 還不能演，晚點再試`);
       it.tries = (it.tries ?? 0) + 1; it.at = this.now + 5; this.item = it;

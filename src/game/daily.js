@@ -118,7 +118,7 @@ export class Daily {
   #hothead(c, wait, onlyBad = false) {
     const R = this.r.rage; if (!R) return;
     this.r.later(wait, () => {
-      const calm = (x) => x.event?.kind === 'normal' && x.event.emo !== '有點緊張' && !x.wounded && !this.r.isFragileCust(x);
+      const calm = (x) => /^(normal|invest)$/.test(x.event?.kind ?? '') && x.event.emo !== '有點緊張' && !x.wounded && !this.r.isFragileCust(x);
       const o = this.s.crowd.list.filter((x) => x !== c && !x.rage && !x.dead && x.state === 'waiting' && flat(x.pos, c.pos) < 14 && (R.can(x) || (!onlyBad && calm(x))))
         .sort((a, b) => !!a.event.kind - !!b.event.kind || HOT.test(b.event.emo) - HOT.test(a.event.emo) || flat(a.pos, c.pos) - flat(b.pos, c.pos))[0];
       if (!o) return;

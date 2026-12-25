@@ -28,10 +28,10 @@ const setup = () => {
 const HOT = /聲音越來越大|理直氣壯|一臉不耐煩/, CRY = /眼眶|快哭/, WARM_CORE = /投餵|送花|記得你生日|客氣等候|最後的溫暖|刷摺聊天/;
 export const classOf = (c) => (c.kind ? { normal: '正常', angel: '天使、開心', invest: '來理財' }[c.kind] : c.cat === '關懷提問與阻詐' ? '關懷提問' : HOT.test(c.emo ?? '') ? '難搞：在生氣' : CRY.test(c.emo ?? '') ? '難搞：在哭' : '難搞：其他');
 export function daily(r) {
-  const d = JSON.parse(r.store.__daily), cust = d.cust.filter((c) => !c.ab).sort((a, b) => a.no - b.no), mix = {};
+  const d = JSON.parse(r.store.__daily), on = r.log.filter((l) => l.what.startsWith('▶ scene:')).map((l) => l.t), actor = (c) => on.some((t) => c.t >= t - 1 && c.t <= t + 1.5), cust = d.cust.filter((c) => !c.ab && !actor(c)).sort((a, b) => a.no - b.no), mix = {}; // 對手戲的人直接上窗口，不算排隊的客人
   for (const c of cust) { const k = classOf(c); mix[k] = (mix[k] ?? 0) + 1; }
   let row = 0, streak = 0; for (const c of cust) { row = HOT.test(c.emo ?? '') ? row + 1 : 0; streak = Math.max(streak, row); }
-  const pp = d.lines.filter((l) => /珮珮/.test(l[1])), tone = {}, unknown = [];
+  const shows = r.spans.filter((x) => String(x.k).startsWith('scene')), pp = d.lines.filter((l) => /珮珮/.test(l[1]) && !shows.some((x) => l[0] >= x.a - 1 && l[0] <= x.b + 1)), tone = {}, unknown = [];
   for (const l of pp) { const t = toneOf(l[2]); tone[t ?? '沒分類'] = (tone[t ?? '沒分類'] ?? 0) + 1; if (!t) unknown.push(l[2]); }
   const L = (re) => r.ledger.filter(([k]) => re.test(k));
   return { mode: r.mode, seed: r.seed, n: cust.length, mix, streak, rage: d.rage.length, rage2: d.rage.filter((x) => x.lvl >= 2).length, rage3: d.rage.filter((x) => x.lvl >= 3).length, niceRage: d.rage.filter((x) => x.kind).length,
@@ -44,7 +44,7 @@ export function summary(D) {
   return { 局數: D.length, '每局來幾位客人': f1(all / D.length), ...Object.fromEntries(['正常', '天使、開心', '來理財', '關懷提問', '難搞：在生氣', '難搞：在哭', '難搞：其他'].map((k) => [k, pct(k)])),
     '最長連續生氣幾位（最大／平均）': `${Math.max(...D.map((d) => d.streak))}／${f1(avg(D.map((d) => d.streak)))}`, '奧客發作（每局幾位）': f1(avg(D.map((d) => d.rage))), '鬧到拍桌以上': f1(avg(D.map((d) => d.rage2))), '衝進來或在外面叫囂': f1(avg(D.map((d) => d.rage3))),
     '天使在大廳做事（每局）': f1(avg(D.map((d) => d.angel.length))), '珮珮姐幫忙（每局平均／最少）': `${f1(avg(D.map((d) => d.help.length)))}／${Math.min(...D.map((d) => d.help.length))}`, '小型迴光返照（局）': D.filter((d) => d.ace).length,
-    '珮珮姐開口（每局）': f1(pp / D.length), '珮珮姐：嫌你／中性／關心': ['嫌', '中', '關'].map((k) => `${sum(k)}（${(sum(k) / Math.max(1, pp) * 100).toFixed(0)}%）`).join('／') + (sum('沒分類') ? `，沒分類 ${sum('沒分類')}` : ''), '全場開口（每局）': f1(S((d) => d.lines) / D.length), '每分鐘幾句': f1(S((d) => d.lines) / S((d) => d.min)),
+    '珮珮姐開口（每局，不含對手戲）': f1(pp / D.length), '珮珮姐：嫌你／中性／關心': ['嫌', '中', '關'].map((k) => `${sum(k)}（${(sum(k) / Math.max(1, pp) * 100).toFixed(0)}%）`).join('／') + (sum('沒分類') ? `，沒分類 ${sum('沒分類')}` : ''), '全場開口（每局）': f1(S((d) => d.lines) / D.length), '每分鐘幾句': f1(S((d) => d.lines) / S((d) => d.min)),
     '每局辦幾位': f1(avg(D.map((d) => d.served))), '頁面錯誤': S((d) => d.errors.length) };
 }
 

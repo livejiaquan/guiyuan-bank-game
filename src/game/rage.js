@@ -22,6 +22,7 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const MAX_IN = 3;       // 櫃檯裡同時最多幾位，其他的在外面叫囂
 const MERCY = 4.5;      // 打到你一次之後，全部的人至少隔幾秒才會再打到
 const STUN = 1.2;       // 一次最多站不穩幾秒
+const RIOT = { gap: 20, max: 5 }; // 你在大廳亂丟的時候，跟著發作的人：隔幾秒一位、一班最多幾位
 const ITCH = { wait: [50, 95], gap: 85, max: 3 }; // 本來就在生氣的人，坐著等也會自己發作：等幾秒開始坐不住、兩個之間隔幾秒、一班最多幾個
 const FED_UP = [26, 38]; // 闖進來鬧幾秒沒人處理，阿龍或襄理就會出面
 const HELP = [2.5, 4.5]; // 你真的挨打了：阿龍幾秒後就動身過來拉人
@@ -50,7 +51,7 @@ export class Rage {
     this.off = /[?&]rage=off/.test(location.search); // 測別的東西時關掉
     this.only = null; // 測試、拍片用：指定個性
   }
-  clear() { this.talk.end(); this.selfR = this.wild = null; document.body.classList.remove('raging'); this.wasHot = false; this.turn = null; this.due = 0; this.itched = 0; this.itchCd = 30; this.cried = 0; this.criedAt = -99; this.shooed = false; this.sore = this.ran = 0; for (const r of this.list) { r.acts.stop(); r.c.rage = null; } this.list.length = 0; this.later.length = 0; this.#fixScreen(); }
+  clear() { this.talk.end(); this.selfR = this.wild = null; document.body.classList.remove('raging'); this.wasHot = false; this.turn = null; this.due = 0; this.itched = 0; this.itchCd = 30; this.cried = 0; this.criedAt = -99; this.rioted = 0; this.riotAt = 0; this.shooed = false; this.sore = this.ran = 0; for (const r of this.list) { r.acts.stop(); r.c.rage = null; } this.list.length = 0; this.later.length = 0; this.#fixScreen(); }
 
   // 換班：砸壞的螢幕換新、他搶在手上的東西收掉（分行整場只有一間，不收會留到下一班）
   dispose() { this.#fixScreen(); for (const r of this.list) { r.loot?.mesh.removeFromParent(); r.loot = null; } this.clear(); }
@@ -135,10 +136,17 @@ export class Rage {
     if (!this.list.length) return;
     for (const r of [...this.list]) { try { this.#one(r, dt); } catch (e) { console.error(e); this.#drop(r); if (s.crowd.list.includes(r.c)) s.crowd.leave(r.c, { angry: true }); } }
   }
+  // 你把大廳鬧起來了：本來就一肚子火的人跟著發作。要你先亂丟才會有，好好辦業務遇不到
+  #riot() {
+    const s = this.s, P = s.pace; if (!P || !(P.now < P.riotUntil) || this.time < (this.riotAt ?? 0) || (this.rioted ?? 0) >= RIOT.max || s.sceneplay?.on || s.police?.chasing || this.list.filter((r) => r.mode !== 'exit').length >= 3) return;
+    const c = s.crowd.list.find((x) => x.state === 'waiting' && !x.event?.kind && !x.path.length && !x.rage && /聲音越來越大|理直氣壯|一臉不耐煩/.test(x.event?.emo ?? '') && this.can(x)); if (!c || !this.add(c, 2)) return;
+    this.rioted = (this.rioted ?? 0) + 1; this.riotAt = this.time + RIOT.gap; s.ledger.log('rage_riot', `大廳被你鬧起來，${this.#name(c)} 也不排了，過來找你`, { who: this.#name(c) });
+  }
   // 大廳裡等到自己火大的：不用你惹他。對手戲、喘息的時候不來，一次一個
   #itch(dt) {
     const s = this.s; this.itchCd = (this.itchCd ?? 30) - dt; if ((this.itchT = (this.itchT ?? 0) - dt) > 0) return; this.itchT = 1;
     if (s.phase !== 'shift') return;
+    this.#riot();
     for (const c of s.crowd.list) if (c.state === 'waiting' && !c.event?.kind && /聲音越來越大|理直氣壯|一臉不耐煩/.test(c.event?.emo ?? '')) { c.itch ??= rnd(...ITCH.wait); c.itch -= 1; }
     if (this.itchCd > 0 || (this.itched ?? 0) >= ITCH.max || this.busy || s.sceneplay?.on || s.police?.chasing || s.pace?.resting || !(s.pace?.room(24) ?? true) || !(s.pace?.spare(40) ?? true)) return;
     const c = s.crowd.list.find((x) => x.itch <= 0 && x.state === 'waiting' && !x.path.length && !x.rage && this.can(x)); if (!c || !this.add(c, 2)) return;
