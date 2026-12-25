@@ -1,6 +1,7 @@
 // 提示和按鍵有沒有講清楚：真的按鍵盤、真的用手指點。
 //   Esc 關得掉「怎麼玩」；窗口有人時按一下叫號只提醒，再按才算；詐騙案的便利貼、黃圈、Q 跟工作單指同一步；
-//   有選項可以選的時候，拿著武器也不會有按鍵壓在上面；有人要衝進來、讓你用說的勸他時，數字鍵只管選項；找 1 元看得到線索
+//   有選項可以選的時候，拿著武器也不會有按鍵壓在上面；有人要衝進來、讓你用說的勸他時，數字鍵只管選項；找 1 元看得到線索；
+//   手機直式：廣播那一條不蓋到點得到的東西、便利貼和別人的泡泡，唸完就收
 // node tools/prompt-test.mjs [vite 網址]
 import { chromium } from 'playwright-core';
 const base = process.argv.slice(2).find((a) => /^http/.test(a)) ?? 'http://127.0.0.1:5173/', t0 = Date.now();
@@ -66,6 +67,35 @@ async function phone() {
   check('手機：找 1 元看得到線索（會閃、箭頭指方向）', coin.flash > 20 && coin.arrow >= coin.flash * 0.9 && coin.big > 3 && /1 元|叮/.test(coin.note), JSON.stringify(coin));
   await t.ctx.close();
 }
-for (const r of await Promise.allSettled([pc(), phone()])) if (r.status === 'rejected') check('跑到一半壞了', false, String(r.reason?.stack ?? r.reason).slice(0, 500));
+// 手機直式：他一邊辦、廣播一邊響（叫號、珮珮姐叫 2 號、你自己按廣播）。每一步遊戲自己帶的角度，加上你自己低頭看桌面
+async function announce(width, height) {
+  const t = await open({ ...PHONE, viewport: { width, height } }, '?shot=play&absurd=none&quality=low&greet=off'), { ev } = t, rows = [];
+  await ev(() => { const v = T.serve(['id', 'computer', 'stamp', 'give']); v.patienceMax = 1e6; T.go(3); });
+  const CALL = '來賓 A112 號，請到 3 號櫃檯', LONG = '各位來賓，領一千塊跟補摺不用抽號碼牌，左手邊的自動櫃員機不用等。';
+  for (const [name, step, text, down] of [['證件', 0, CALL], ['鍵盤', 1, CALL], ['印章', 2, CALL], ['交還', 3, CALL], ['鍵盤長句', 1, LONG], ['印章長句', 2, LONG], ['低頭', 2, CALL, -0.6], ['低頭長句', 2, LONG, -0.6], ['很低頭', 2, CALL, -0.85]]) {
+    rows.push({ name, down, ...await ev(([step, text, down, name]) => {
+      const g = window.__game, s = g.shift, P = g.player, v = s.svc, V = s.director.pack.view, R = { shown: 0, frames: 0, things: 0, over: 0, eats: 0, late: 0, id: [] };
+      const look = () => { if (down) { P.guideT = P.gazeT = 0; P.yaw = 0; P.pitch = down; } };
+      v.stepIndex = step; s.director.clear?.(); T.go(8, () => !s.director.cur && !V.list.length); T.go(2.5, () => { look(); });
+      s.voice.say({ tier: 'A', name: '客人', text: `${name}，這樣就可以了嗎？`, person: v.customer.person }); s.voice.say({ tier: 'A', name: '叫號廣播', text });
+      let began = false, end = null, open = 0;
+      T.go(20, () => {
+        look(); const c = s.director.cur, b = V.list.find((x) => x.call), on = /廣播/.test(c?.name ?? ''); began ||= on; if (began && !on) end ??= 0; if (on && s.director.open(c)) open++; const up = !!b && b.el.style.visibility !== 'hidden', cnt = on && open > 6; // 前 0.3 秒等位子不算
+        if (cnt) R.frames++; if (!up) return began && !on; if (cnt) R.shown++; if (end != null) R.late = +(end += 0.05).toFixed(2);
+        const q = b.el.getBoundingClientRect(); /* 不量 box：它有彈出動畫，會縮小 */ R.at = [q.left, q.top, q.right, q.bottom].map(Math.round);
+        g.scene.updateMatrixWorld(); const far = s.ray.far; s.ray.far = 2.5; // 真的從框裡面每一格射出去，看點不點得到東西
+        for (let x = q.left + 2; x < q.right; x += 12) for (let y = q.top + 2; y < q.bottom; y += 8) { s.ray.setFromCamera({ x: (x / innerWidth) * 2 - 1, y: 1 - (y / innerHeight) * 2 }, g.camera);
+          let o = s.ray.intersectObjects([...s.branch.interact, ...s.dynamic], true)[0]?.object; while (o && !o.userData.interact) o = o.parent; if (o) { R.things++; if (!R.id.includes(o.userData.interact.id)) R.id.push(o.userData.interact.id); } }
+        s.ray.far = far; if (document.elementFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2)?.closest('#bubbles')) R.eats++;
+        for (const e of [document.getElementById('goal'), ...V.list.filter((x) => x !== b && x.el.style.visibility !== 'hidden').map((x) => x.el)]) { const p = e.getBoundingClientRect(); if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 3 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 3) R.over++; }
+      }); return R; }, [step, text, down, name]) });
+  }
+  const say = (f, L = rows) => L.map((r) => `${r.name} ${f(r)}`).join('；'), sit = rows.filter((r) => !(r.down < -0.8));
+  check(`${width}×${height}：廣播唸的時候看得到那一條`, sit.every((r) => r.frames > 10 && r.shown >= r.frames * 0.9), say((r) => `${r.shown}/${r.frames} 格 ${JSON.stringify(r.at)}`)); // 「很低頭」整個畫面都是桌面，沒位子就不寫
+  check(`${width}×${height}：　不蓋到點得到的東西，也不擋點擊`, rows.every((r) => !r.things && !r.eats), say((r) => (r.things ? `蓋到 ${r.id}` : '沒有')));
+  check(`${width}×${height}：　不疊到便利貼和別人的泡泡，唸完 0.5 秒內收掉`, rows.every((r) => !r.over && r.late <= 0.5), say((r) => `疊到 ${r.over} 格、${r.late} 秒`));
+  await t.ctx.close();
+}
+for (const r of await Promise.allSettled([pc(), phone(), announce(390, 844), announce(360, 640), announce(412, 915)])) if (r.status === 'rejected') check('跑到一半壞了', false, String(r.reason?.stack ?? r.reason).slice(0, 500));
 check('沒有錯誤', !errors.length, [...new Set(errors)].slice(0, 3).join(' | '));
 console.log(`${n - bad}/${n} 通過，${((Date.now() - t0) / 1000).toFixed(0)} 秒`); await browser.close(); process.exit(bad ? 1 : 0);

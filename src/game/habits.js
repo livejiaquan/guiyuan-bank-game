@@ -15,6 +15,7 @@ const v = new THREE.Vector3();
 export class Habits {
   constructor(s) { this.s = s; this.busy = new Map(); this.next = 4; this.look = 1; this.seen = new WeakSet(); }
 
+  dispose() { for (const b of this.busy.values()) b.prop?.removeFromParent(); this.busy.clear(); } // 換班：手上那顆章收掉
   tick(dt) {
     const s = this.s;
     for (const [c, b] of this.busy) { // 做完的放回去；中途被別的事叫走的就不管他
@@ -60,7 +61,7 @@ export class Habits {
   #seal(c, b) {
     const s = this.s, m = new THREE.Mesh(SEAL.g, SEAL.wood); s.scene.add(m); let t = 0, hit = false;
     b.step = (dt) => { t += dt; c.person.getHandPosition(m.position, 1); m.position.y -= 0.035; if (!hit && t > 1.42) { hit = true; const f = s.svc?.customer === c && s.svc.items.form; if (f?.parent) { const k = new THREE.Mesh(SEAL.mark, SEAL.red); k.rotation.x = -Math.PI / 2; k.position.set(0.045 + rnd(-0.012, 0.012), 0.0045, 0.07 + rnd(-0.012, 0.012)); f.add(k); } this.#hear('stamp', c, 0.7); } };
-    b.off = () => m.removeFromParent();
+    b.prop = m; b.off = () => m.removeFromParent();
   }
 
   // ---------- 對手戲的觀眾 ----------

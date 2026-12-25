@@ -290,7 +290,7 @@ export class Reactions {
             const L = s.projectiles.list, i = L.indexOf(proj); if (i >= 0) L.splice(i, 1);
             const b = s.branch.anchors.docSpot;
             proj.mesh.position.set(b.x - 0.42, b.y + 0.02, b.z - 0.12); proj.mesh.rotation.set(0, 0, 0);
-            this.#later(12, () => s.scene.remove(proj.mesh));
+            s.leaving.add(proj.mesh); this.#later(12, () => { s.scene.remove(proj.mesh); s.leaving.delete(proj.mesh); });
           }
           if ((c.state === 'waiting' && !c.informing) || this.#atWindow(c)) act(p, 'write', 'idle');
         });

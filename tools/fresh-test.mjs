@@ -29,8 +29,11 @@ const SNAP = () => {
     };
     walk(g.scene, '場景'); for (const c of cam.children) walk(c, '鏡頭上');
     // 按鈕和畫面上的字
+    // 開班時誰在講話每班不同（下面的 SUB 另外看）：有字幕的時候按鍵說明那一列會讓開，先當作沒字幕再比
+    const sb = document.getElementById('subtitle'), talking = sb && !sb.classList.contains('hidden'); if (talking) sb.classList.add('hidden');
     const seen = {};
     for (const e of document.querySelectorAll('#app [id], #app button, body > [id]')) { const b = e.getBoundingClientRect(), c = getComputedStyle(e), id = e.id ? `#${e.id}` : `.${[...e.classList].join('.') || e.tagName}`, k = `${e.tagName === 'BUTTON' ? '按鈕' : '畫面'}:${id}`; seen[k] = (seen[k] ?? 0) + 1; const vis = b.width > 0 && b.height > 0 && c.visibility !== 'hidden' && +c.opacity > 0.05; put(seen[k] > 1 ? `${k}(${seen[k]})` : k, `${vis ? '看得到' : '沒有'}${vis && (e.tagName === 'BUTTON' || e.id === 'held' || e.id === 'keys' || e.id === 'hint') ? ` ${e.textContent.replace(/\s+/g, ' ').trim()}` : ''}`); }
+    if (talking) sb.classList.remove('hidden');
     put('畫面:body 的樣式', [...document.body.classList].sort().join(' '));
     // 手、鏡頭、武器、警察
     put('鏡頭:位置', [r(P.pos.x), r(P.pos.z)]); put('鏡頭:方向', [r(P.yaw), r(P.pitch), r(cam.rotation.z)]); put('鏡頭:視角', [r(cam.fov), cam.userData.fovOverride ?? null]);

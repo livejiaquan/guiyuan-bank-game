@@ -70,7 +70,10 @@ const WATCH = () => {
     camera() {
       const s = K.s, P = K.P, cam = g.camera, b = document.body.classList, idle = !this.busy() && !K.ch?.on && !K.ch?.hidden && !s.absurd?.rig && !P.shotDown && s.phase !== 'ended';
       const h = (id, bad, key, text, sec = 1.2) => this.hold('⑤', id, idle && bad, sec, key, text);
-      h('視野', cam.userData.fovOverride != null, '視野沒有還原', () => `鏡頭視野還被鎖在 ${(+cam.userData.fovOverride).toFixed(0)} 度`);
+      // 拉近讓你讀電腦螢幕（eyes.js 的 peek，最多 5 秒）是正常的：拉近結束之後還沒還原才算錯；拉近本身超過時間沒有放開也算錯
+      const z = s.eyes?.zoom ?? null; if (z !== this.zoom) { this.zoom = z; this.zoomT = 0; } else if (z) this.zoomT += K.DT;
+      h('視野', !z && cam.userData.fovOverride != null, '視野沒有還原', () => `鏡頭視野還被鎖在 ${(+cam.userData.fovOverride).toFixed(0)} 度`);
+      h('拉近', !!z && this.zoomT > 5.2, '拉近螢幕之後沒有放開', () => `拉近 ${this.zoomT.toFixed(0)} 秒了還沒放開，鏡頭視野 ${(+cam.userData.fovOverride).toFixed(0)} 度`);
       h('操作', !P.enabled, '操作沒有還給玩家', '什麼都沒在演，鍵盤滑鼠卻沒有作用');
       h('速度', P.pace !== 1, '走路速度沒有還原', () => `走路速度停在平常的 ${P.pace} 倍`, 2);
       h('位置', Math.hypot(cam.position.x - P.pos.x, cam.position.z - P.pos.z) > 0.12, '鏡頭不在玩家身上', () => `鏡頭離玩家 ${Math.hypot(cam.position.x - P.pos.x, cam.position.z - P.pos.z).toFixed(2)} 公尺`);
