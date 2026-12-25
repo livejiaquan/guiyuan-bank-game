@@ -1,7 +1,7 @@
 // 你對同事做的事：章蓋在額頭上、撿走假髮、把客人請的東西分出去、推推看金庫門、隔著玻璃吵襄理、收班差一塊錢去找他。
 // 跟 rage.js 一起延後載入，掛在 reactions.js 底下（react.pranks）。
 // 規矩：做過的事留在畫面上（章留在臉上、假髮留在頭上），之後看到的人才有反應；沒有新錄音，只用錄好的句子，講過的就剩動作。長輩、移工、被騙的人、帶小孩的不能拿來玩。
-// 參考：Untitled Goose Game（東西被拿走，主人會停下手邊的事來找）、惡搞之屋（每個人看到同一件怪事的反應不一樣）、女神異聞錄（送同事東西，看他喜不喜歡）。
+// 參考：Untitled Goose Game（東西被拿走，主人會停下手邊的事來找）、女神異聞錄（送同事東西，看他喜不喜歡）。
 import * as THREE from 'three';
 import { COUNTER_TOP, WINDOWS_X } from '../scene/branch.js';
 import { makeStampMark, makeOrangeBag, makeCoin, makeDmFlyer } from './props.js';
