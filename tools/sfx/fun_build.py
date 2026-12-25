@@ -61,8 +61,8 @@ def level(y,target,room=7):
     g=target-loud(y); pk=20*np.log10(np.abs(y).max()*10**(g/20)); cut=0
     if pk>-1.8: cut=max(0,pk+1.8-room)
     y=y*10**((g-cut)/20); y=limit(y,10**(-1.8/20)); return y,round(cut,1)
-def phone(y,g):  # 手機喇叭放不出 200 Hz 以下：把低頻壓出泛音，補一點在 300～1400 Hz，耳朵會自己把低音補回去
-    lo=filt(y,lp=200,hp=40); k=np.abs(lo).max()+1e-9; h=filt(np.tanh(lo/k*5),lp=1400,hp=300)
+def phone(y,g):  # 手機喇叭放不出 300 Hz 以下：把低頻壓出泛音，補在 500～2000 Hz，耳朵會自己把低音補回去。g：比原聲的峰值大幾 dB
+    lo=filt(y,lp=300,hp=60); e=np.maximum(filt(np.abs(lo),lp=40),0); h=filt(np.tanh(lo/(e+np.abs(lo).max()*.02)*3)*e,lp=2000,hp=500)
     return y+h/(np.abs(h).max()+1e-9)*np.abs(y).max()*10**(g/20)
 def hall(pairs,sec,fi=.03,fo=.5,lp=None,hp=120,dec=0):  # 大廳回音：左右耳各用一段不同的真實回音，切掉前面直接的爆聲
     out=[]

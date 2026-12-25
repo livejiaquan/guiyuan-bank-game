@@ -7,7 +7,7 @@ def load(path,sr=SR):
     return np.frombuffer(b,np.float32).astype(np.float64)
 def find(p):
     m=[f for f in sorted(os.listdir(RAW)) if f.split('__',1)[-1].startswith(p) and f.endswith('.mp3')]
-    if not m: raise SystemExit('no raw '+p)
+    if not m: raise RuntimeError('no raw '+p)
     return RAW+m[0]
 _c={}
 def raw(p):

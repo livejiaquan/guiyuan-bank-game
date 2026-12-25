@@ -19,6 +19,6 @@ def main():
         import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
         fig, ax = plt.subplots(len(fs), 2, figsize=(16, 1.9 * len(fs)), squeeze=False, gridspec_kw=dict(width_ratios=[1, 1.3]))
         for (p, s), f in zip(ax, fs):
-            m = st(f).mean(1); p.plot(np.arange(len(m)) / SR, m, lw=.4); p.set_ylim(-1, 1); p.set_title(os.path.basename(f), fontsize=8); s.specgram(m + 1e-9, NFFT=1024, Fs=SR, noverlap=768, vmin=-130, vmax=-35); s.set_yscale('symlog', linthresh=1000); s.set_ylim(60, 16000)
+            m = st(f).mean(1); p.plot(np.arange(len(m)) / SR, m, lw=.4); p.set_ylim(-1, 1); p.set_title('/'.join(f.split('/')[-2:]), fontsize=8); s.specgram(m + 1e-9, NFFT=1024, Fs=SR, noverlap=768, vmin=-130, vmax=-35); s.set_yscale('symlog', linthresh=1000); s.set_ylim(60, 16000)
         plt.tight_layout(); plt.savefig(png, dpi=65)
 if __name__ == '__main__': main()
