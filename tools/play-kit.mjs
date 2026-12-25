@@ -65,7 +65,7 @@ const KIT = () => {
     // 對著沒有東西可以點的地方（大廳上方）
     async aimAway() { const P = this.P; P.pos.set(0, 0, 1.05); for (const q of [[0, 3.2, -4], [-1.5, 3.2, -4], [1.5, 3.2, -4], [0, 3.4, -6]]) /* 抬高一點：手機的自動瞄準會往 8.6 度內的人身上帶 */ { this.look(new V(...q)); await this.run(DT * 2); if (!this.s.hover) return true; } return false; },
     // 請一位客人到窗口
-    async guest(arch = 'uncle', o) { const s = this.s; const c = s.debugArch(arch, { fragile: arch === 'grandma', ...o }); await this.run(1.2); this.P.pos.set(0, 0, 1.05); return !!c; },
+    async guest(arch = 'uncle', o) { const s = this.s; if (s.note) { s.note(); await this.run(0.3); } /* 保釋回來叫號鈕上貼著「本櫃暫停」：第一下是撕紙條，再按才叫人 */ const c = s.debugArch(arch, { fragile: arch === 'grandma', ...o }); await this.run(1.2); this.P.pos.set(0, 0, 1.05); return !!c; },
     // 場上的客人請走、不再進新客人：只看手上東西的窮舉用，推時間快很多
     empty() { const s = this.s; if (s.svc) s.react.k.endService({}); for (const c of [...s.crowd.list]) { if (c.seat) c.seat.taken = null; c.seat = null; s.crowd.remove(c); } s.nextArrival = 1e6; },
     draw() { g.scene.updateMatrixWorld(); g.camera.updateMatrixWorld(); g.renderer.render(g.scene, g.camera); g.shift?.afterRender?.(g.renderer); },

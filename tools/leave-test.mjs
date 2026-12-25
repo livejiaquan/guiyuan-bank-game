@@ -26,7 +26,13 @@ const LIB = () => {
   const all = () => new Set([...g.scene.children, ...g.camera.children, ...K.s.branch.interact]);
   // 整頁共用的（防身用品、特效、丟東西）：從那幾組往下找得到的都算自己人
   const shared = () => { const out = new Set(), done = new Set(), walk = (o, d) => { if (!o || typeof o !== 'object' || done.has(o) || d > 6) return; done.add(o); if (o.isObject3D) { out.add(o); return; } if (ArrayBuffer.isView(o)) return; for (const [k, v] of o instanceof Map ? o : Object.entries(o)) if (!/^(s|shift|react|branch|scene|camera|m|audio|voice|hud|player)$/.test(k)) walk(v, d + 1); if (o instanceof Set) for (const v of o) walk(v, d + 1); }; walk(K.M, 0); walk(K.s.projectiles, 0); walk(g.player, 0); return out; };
-  window.L = { keep: null, mark() { this.was = all(); }, left() { const now = all(), sh = shared(), was = [...this.was].filter((o) => now.has(o)); if (!this.keep) { this.keep = new Set(was); return null; } const bad = was.filter((o) => !this.keep.has(o) && !sh.has(o)); for (const o of bad) this.keep.add(o); /* 只算這一次新留下的 */ return bad.map(name); } };
+  // 場上有幾樣東西（在場的人、桌上正在辦的那一份不算；整頁共用的也要算）
+  const count = () => {
+    const s = K.s, skip = new Set([...s.crowd.list.map((c) => c.person), ...s.police.officers].map((p) => p.group)), by = {}; let n = 0; for (const o of [...s.dynamic, ...(s.leaving ?? [])]) skip.add(o);
+    for (const [where, l] of [['場景', g.scene.children], ['鏡頭', g.camera.children], ['可以點的', s.branch.interact]]) for (const o of l) { let q = o; while (q && !skip.has(q)) q = q.parent; if (q) continue; n++; const k = `${where} ${name(o).replace(/（.*/, '')}${o.geometry?.type ?? ''} ${name(o).match(/（(\d+) 個零件/)[1]} 個零件`; by[k] = (by[k] ?? 0) + 1; }
+    return { n, by };
+  };
+  window.L = { count, keep: null, mark() { this.was = all(); }, left() { const now = all(), sh = shared(), was = [...this.was].filter((o) => now.has(o)); if (!this.keep) { this.keep = new Set(was); return null; } const bad = was.filter((o) => !this.keep.has(o) && !sh.has(o)); for (const o of bad) this.keep.add(o); /* 只算這一次新留下的 */ return bad.map(name); } };
 };
 // 事情剛做完那一刻就收班（襄理開除那條路），再按畫面上的「再上一班」
 async function change(G, late) {
@@ -43,6 +49,18 @@ await Promise.all(String(opt.device ?? 'pc,phone').split(',').map(async (device)
     if (opt.only && !String(opt.only).split(',').includes(name)) continue;
     let left; try { left = await change(G, await f(G)); } catch (e) { R.fail(`${zh}　${name}`, `沒有測到：${e.message.split('\n')[0]}`); await change(G).catch(() => {}); continue; }
     R.check(`${zh}　${name}，馬上換班`, !left.length, left.length ? `上一班留下 ${left.length} 樣：${left.slice(0, 4).join('、')}` : '');
+  }
+  if (!opt.only || /直接重開/.test(opt.only)) { // 窗口有單據時按「請洽 2 號」，0.1 秒就開新的一班，連做三次：單據不能一份一份疊在桌上
+    const n = []; for (let i = 0; i < 3; i++) { await guest(G); if (await ev(G, () => K.aim('shove_sign'))) await G.I.use(); await G.run(0.1); n.push(await ev(G, async () => { L.mark(); K.g.startShift(); await K.ready(); K.calm(); await K.run(0.5); return L.left().length; })); }
+    R.check(`${zh}　請客人去2號，0.1 秒後直接重開，連三次`, n.every((x) => !x), `每次留下 ${n.join('、')} 樣`);
+  }
+  if (!opt.only || /連換/.test(opt.only)) { // 連上很多班的人，場上的東西不能越來越多（不然手機越玩越慢）。每一班都辦一位、丟一樣、開兩槍
+    const n = [], names = []; for (let i = 0; i < 6; i++) {
+      await guest(G); await ev(G, async () => { K.s.debugThrow('ticket'); await K.run(0.6); K.s.react.k.endService({}); await K.run(1); K.W.debug('equip', 'pistol'); await K.run(0.7); await K.aimAway(); }); await G.I.fire(); await G.run(0.4); await G.I.fire(); await G.run(0.4); await ev(G, async () => { K.W.debug('equip', null); await K.run(0.5); });
+      await change(G); const c = await ev(G, () => L.count()); n.push(c.n); names.push(c.by);
+    }
+    const a = names[1], b = names.at(-1), more = Object.keys(b).filter((k) => b[k] > (a[k] ?? 0)); // 第一班會多一些第一次用到才做的東西，從第二班開始比
+    R.check(`${zh}　連換 6 班，場上的東西不會越來越多`, n.at(-1) <= n[1], `每一班剛開始有 ${n.join('、')} 樣${more.length ? `；變多的：${more.map((k) => `${k} ${a[k] ?? 0} → ${b[k]}`).slice(0, 6).join('、')}` : ''}`);
   }
   errs.push(...G.page.jsErrors, ...(await ev(G, () => K.errors))); await G.ctx.close();
 }));

@@ -37,7 +37,8 @@ const WATCH = () => {
         // 你把他的存摺丟出去，他會自己跑去撿回來（reactions.js 的 owned_fetch）：走路和彎腰撿的時候不算，但 20 秒內一定要回到窗口
         const far = free && c.state === 'at_window' && s.svc?.customer === c && !rage && !down && Math.hypot(p.x - spot.x, p.z - spot.z) > 1.3, farMsg = () => `${n} 正在辦，人離窗口 ${Math.hypot(p.x - spot.x, p.z - spot.z).toFixed(1)} 公尺。動作 ${c.person.action}；最後幾次走路：${c.__go?.join('；') || '沒有'}`;
         this.hold('②', `${n}離`, far && !c.path.length && !/pick_up|beg/.test(c.person.action), 2.5, '正在辦的客人不在窗口前', farMsg); this.hold('②', `${n}離很久`, far, 20, '正在辦的客人離開窗口超過 20 秒', farMsg);
-        this.hold('②', `${n}椅`, free && c.state === 'waiting' && c.seat && !c.standing && !rage && !down && !(c.path?.length) && !c.onArrive && Math.hypot(p.x - c.seat.pos.x, p.z - c.seat.pos.z) > 1, 4, '登記坐在椅子上，人不在那裡', () => `${n} 登記在 (${c.seat.pos.x.toFixed(1)}, ${c.seat.pos.z.toFixed(1)}) 的椅子，人在 (${p.x.toFixed(1)}, ${p.z.toFixed(1)})。現在 ${K.t.toFixed(0)} 秒，動作 ${c.person.action}；最後幾次走路：${c.__go?.join('；') || '沒有'}`);
+        // 去找警衛告狀、看熱鬧的人會站在那裡一下再自己走回座位（reactions.js 的 sendHome，最久排 9 秒）：超過 10 秒沒有要走才是真的忘了
+        this.hold('②', `${n}椅`, free && c.state === 'waiting' && c.seat && !c.standing && !rage && !down && !(c.path?.length) && !c.onArrive && Math.hypot(p.x - c.seat.pos.x, p.z - c.seat.pos.z) > 1, 10, '登記坐在椅子上，人不在那裡', () => `${n} 登記在 (${c.seat.pos.x.toFixed(1)}, ${c.seat.pos.z.toFixed(1)}) 的椅子，人在 (${p.x.toFixed(1)}, ${p.z.toFixed(1)})。現在 ${K.t.toFixed(0)} 秒，動作 ${c.person.action}；最後幾次走路：${c.__go?.join('；') || '沒有'}`);
         if (free && c.state === 'waiting' && !c.path?.length) for (const d of list) if (d !== c && d.number > c.number && d.state === 'waiting' && !d.path?.length) { const q = d.person.group.position; this.hold('②', `${n}疊${d.number}`, Math.hypot(p.x - q.x, p.z - q.z) < 0.22, 4, '兩個客人疊在同一個位置', () => `${n} 和 A${d.number} 疊在一起`); }
       }
       for (const [i, q] of s.branch.anchors.seats.entries()) this.hold('②', `座${i}`, !!q.taken && (!list.includes(q.taken) || q.taken.seat !== q), 1.5, '椅子登記著已經不在的人', () => `第 ${i + 1} 張椅子登記給 A${q.taken.number}（${q.taken.state}），他${list.includes(q.taken) ? '沒有坐這張' : '已經不在名單上'}`);
@@ -86,7 +87,12 @@ const WATCH = () => {
       const out = new Map(), done = new Set(), walk = (o, path, deep) => { if (!o || typeof o !== 'object' || done.has(o)) return; done.add(o); for (const k of Object.keys(o)) { if (/^(m|s|shift|react|branch|scene|camera|root|parent|world|audio)$/.test(k)) continue; const v = o[k]; if (!v || typeof v !== 'object') continue; if (v.isObject3D) out.set(`${path}.${k}`, inScene(v)); else if (deep && !v.isBufferGeometry && !v.isMaterial && !ArrayBuffer.isView(v) && !(v instanceof Element) && !(v instanceof Map) && !(v instanceof Set) && !(Array.isArray(v) && v.length > 12)) walk(v, `${path}.${k}`, deep - 1); } };
       walk(K.M, 'mayhem', 2); return out;
     },
-    count() { return { scene: g.scene.children.length, cam: g.camera.children.length, hud: $('hud').querySelectorAll('*').length, body: document.body.children.length, interact: K.s.branch.interact.length, ledger: K.s.ledger.listeners?.length ?? 0 }; },
+    // 在場的人、正在辦的那一份東西本來就有多有少，不算
+    count() {
+      const s = K.s, skip = new Set([...s.crowd.list.map((c) => c.person), ...s.police.officers, ...(K.ch?.units ?? []).map((u) => u.p), s.errand?.npc?.person, ...(s.errand?.hits ?? [])].filter(Boolean).map((p) => p.group ?? p)); for (const o of [...s.dynamic, ...(s.leaving ?? [])]) skip.add(o);
+      const mine = (o) => { for (let q = o; q; q = q.parent) if (skip.has(q)) return true; return false; };
+      return { scene: g.scene.children.filter((o) => !skip.has(o)).length, cam: g.camera.children.length, hud: $('hud').querySelectorAll('*').length, body: document.body.children.length, interact: s.branch.interact.filter((o) => !mine(o)).length, ledger: s.ledger.listeners?.length ?? 0 };
+    },
   };
   const idOf2 = (o) => { let id = o.userData.interact?.id ?? null; if (!id && o.children.length && o.children.length < 30) for (const c of o.children) id ??= c.userData.interact?.id ?? null; return id; };
   K.step = () => { if (X.mute || g.state() !== 'play') return; X.camera(); X.talk(); if (K.k % 3 === 0) { X.crowd(); X.desk(); } };
@@ -96,7 +102,7 @@ const WATCH = () => {
 const S = {}, P_ = (G, f, x) => G.page.evaluate(f, x), op = (G, t) => P_(G, (x) => X.op(x), t);
 const use = async (G, id, say = id) => { const got = await P_(G, (x) => K.aim(x), id); if (!got) return false; await op(G, `${G.touch ? '點' : 'E'} ${say}`); await G.I.use(); await G.run(0.4); return true; };
 const fire = async (G) => { await op(G, G.touch ? '紅鍵' : 'F'); await G.I.fire(); await G.run(0.4); };
-const guest = async (G, arch) => { await op(G, '叫下一位'); await P_(G, async (a) => { if (!K.s.svc) await K.guest(a); await K.until(() => K.s.svc?.arrived, 12); }, arch); };
+const guest = async (G, arch) => { await op(G, '叫下一位'); await P_(G, async (a) => { await K.until(() => !K.s.bail && !K.ch?.act, 70); /* 正被帶走、在演保釋：按不到叫號，等回到位子 */ if (!K.s.svc) await K.guest(a); await K.until(() => K.s.svc?.arrived, 12); }, arch); };
 const settle = (G) => P_(G, async () => { await K.until(() => !X.busy() && !K.ch.on, 90); await K.run(2); });
 S.辦客人 = async (G) => { for (let n = 0; n < 2; n++) { await guest(G); for (let i = 0; i < 14; i++) { const st = await P_(G, () => K.s.step); if (!st) break; const id = { ask: 'customer', id: 'idcard', computer: 'keyboard', count: 'counter_machine', phone: 'phone', drawer: 'drawer', give: 'customer', passbook: 'passbook', stamp: 'stamp' }[st]; if (!(await use(G, id))) break; if (st === 'stamp') await use(G, 'form'); if (st === 'passbook') await use(G, 'passbook_printer'); await G.run(2.2); } await G.run(2); } };
 S.拿著東西時客人走掉 = async (G) => { for (const id of ['stamp', 'passbook', 'reject_stamp']) { await guest(G); await use(G, id); await op(G, '客人自己走了'); await P_(G, () => { if (K.s.svc) K.s.react.k.endService({ angry: true }); }); await G.run(3.5); } };
@@ -124,6 +130,7 @@ await Promise.all(DEVICES.map(async (device) => {
         await P_(G, () => { X.mute = 1; }); await G.nextShift(); await P_(G, (k) => { X.shift = k; X.since.clear(); X.seen.clear(); X.mute = 0; X.op('再上一班'); }, n); await G.run(1);
         await P_(G, () => { if (!K.s.held && K.P.holdSlot.children.some((o) => o.visible)) X.fail('①', '上一班的東西還在手上', '新的一班開始，手上還看得到上一班拿著的東西，右下角寫「號碼牌」'); });
       }
+      counts.push(await P_(G, () => X.count())); // 剛開新的一班、還沒有人到窗口的時候數：提示字、泡泡、在辦的東西都不會混進來
       // 留用的東西還在不在場上
       const now = await P_(G, async () => { X.mute = 1; K.W.debug('equip', 'pistol'); await K.run(0.7); const q = [...X.keep()]; const shots = K.W.shots; X.gunShots = shots; await K.aimAway(); X.mute = 0; return q; });
       if (!kept) kept = now.filter(([, on]) => on).map(([k]) => k); else { const m = new Map(now), lost = kept.filter((k) => m.has(k) && !m.get(k)); if (lost.length) await P_(G, ([l, k]) => X.fail('①', '留用的東西沒有放回場上', `第 ${k} 班：${l.slice(0, 6).join('、')}${l.length > 6 ? `……共 ${l.length} 個` : ''} 不在場景裡`), [lost, n]); await collect(G); await P_(G, () => { const v = K.W.view; let t = v; while (t.parent) t = t.parent; if (t !== K.g.scene) K.g.camera.add(v); }); }
@@ -131,10 +138,9 @@ await Promise.all(DEVICES.map(async (device) => {
       await fire(G); await P_(G, () => { const d = K.W.shots - X.gunShots; if (d > 1) X.fail('①', '按一下做兩次', `第 ${X.shift} 班按一下開槍，打出 ${d} 發`); K.W.debug('equip', null); }); await G.run(1.5);
       await collect(G);
       for (const [name, f] of Object.entries(S)) { if (opt.only && !String(opt.only).split(',').includes(name)) continue; const t1 = Date.now(); await P_(G, (x) => { X.name = x; X.ops = []; }, name); try { await f(G); } catch (e) { errs.push(`${name}：${e.message.split('\n')[0]}`); } await P_(G, async () => { K.W.lockT = 0; if (K.s.police.calls) K.s.police.calls = []; await K.until(() => !K.ch.on, 30); await K.run(1); }); await collect(G); if (opt.trace) console.log(device, n, name, `${((Date.now() - t1) / 1000).toFixed(1)} 秒`); if ((await P_(G, () => K.g.state())) !== 'play') break; }
-      counts.push(await P_(G, () => X.count()));
     }
-    // 第二班到第三班不應該再變多（第一班到第二班會多一些第一次用到才做的東西）
-    if (counts.length >= 3) for (const k of Object.keys(counts[0])) { const a = counts[1][k], b = counts[2][k]; if (b > a + Math.max(3, a * 0.08)) await P_(G, ([key, x, y]) => X.fail('①', `每換一班就多一些（${key}）`, `${key} 的數量：第二班結束 ${x}，第三班結束 ${y}`), [k, a, b]); }
+    // 第三班開始不應該比第二班開始多（第一班到第二班會多一些第一次用到才做的東西）
+    if (counts.length >= 3) for (const k of Object.keys(counts[0])) { const a = counts[1][k], b = counts[2][k]; if (b > a + Math.max(3, a * 0.08)) await P_(G, ([key, x, y]) => X.fail('①', `每換一班就多一些（${key}）`, `${key} 的數量：第二班開始 ${x}，第三班開始 ${y}`), [k, a, b]); }
     results.push({ device, counts, errs });
   } catch (e) { errs.push(e.message.split('\n')[0]); results.push({ device, errs }); }
   const r = await P_(G, () => ({ fails: X.fails, errors: [...new Set(K.errors)] })).catch(() => ({ fails: [], errors: [] })); Object.assign(results.at(-1), { device, fails: r.fails, errors: [...r.errors, ...G.page.jsErrors] }); for (const f of r.fails) f.shot = G.shotOf?.[f.no + f.key];
