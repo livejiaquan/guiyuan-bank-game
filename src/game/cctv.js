@@ -53,7 +53,7 @@ export class Cctv {
     // 假髮飛起來那一下沒有記在事件簿，自己看
     for (const k of s.react.mayhem.bodies?.pickups ?? []) {
       if (!k.hat || this.hats.has(k.p)) continue; this.hats.add(k.p);
-      if (k.p.mesh?.userData.headwear === 'wig') { const boss = k.person === s.boss, name = boss ? '林襄理' : s.react.nameOf(s.crowd.list.find((c) => c.person === k.person) ?? {}); if (boss || !/undefined/.test(name)) this.wait.push({ t: 0.16, limit: 3, group: 'wig', score: boss ? 97 : 92, caption: `${name} 的頭髮先走一步`, person: k.person, pose: 'throw_fwd', also: k.p.mesh }); }
+      if (k.p.mesh?.userData.headwear === 'wig') { const boss = k.person === s.boss, name = boss ? '林襄理' : s.react.nameOf(s.crowd.list.find((c) => c.person === k.person) ?? {}); if (boss || !/undefined/.test(name)) this.wait.push({ t: 0.3, limit: 3, group: 'wig', score: boss ? 97 : 92, caption: `${name} 的頭髮先走一步`, person: k.person, pose: 'throw_fwd', also: k.p.mesh }); }
     }
     const v = s.svc; if (!this.shots.desk && !this.wait.length && v?.arrived && v.stepIndex >= 1 && !s.sceneplay && !s.police.chasing) this.ask({ group: 'desk', score: 10, caption: `3 號櫃檯，正在辦 ${s.react.nameOf(v.customer)}`, who: s.react.nameOf(v.customer), delay: 1, pose: 'talk' });
   }
@@ -96,7 +96,8 @@ export class Cctv {
   #aim(w) {
     const you = this.me.getHeadPosition(V()); you.y -= 0.35;
     const him = w.person ? w.person.getHeadPosition(V()) : you.clone(); if (w.person) him.y = Math.max(0.35, him.y - 0.3);
-    const both = him.distanceTo(you) < 7, mid = both ? him.clone().add(you).multiplyScalar(0.5) : him, pts = both ? [him, you] : [him], face = w.person ? w.person.group.rotation.y : this.me.group.rotation.y, C = this.cam;
+    const both = him.distanceTo(you) < 7, mid = both ? him.clone().add(you).multiplyScalar(0.5) : him, pts = both ? [him, you] : [him], hair = w.also?.getWorldPosition(V()), face = w.person ? w.person.group.rotation.y : this.me.group.rotation.y, C = this.cam;
+    if (hair) { pts.push(hair); him.lerp(hair, 0.35); } // 飛出去的假髮也要在畫面裡
     let best = -1, at = V();
     for (const r of [2.4, 3.1, 3.9]) for (const y of [2.25, 2.6]) for (let k = 0; k < 16; k++) {
       const t = k / 16 * Math.PI * 2; p.set(mid.x + Math.sin(t) * r, y, mid.z + Math.cos(t) * r);

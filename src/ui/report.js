@@ -88,7 +88,7 @@ export async function drawReport(key, s) {
   g.fillStyle = GREEN; g.font = `900 30px ${SERIF}`; g.fillText('今天對你好的人', box.x + 20, y + 46);
   g.fillStyle = INK; g.font = `700 29px ${FONT}`;
   { const max = Math.floor((box.h - 66) / 42); let ls = breakLines(g, niceLine(f, nice)[0], box.w - 40); if (ls.length > max) { ls = ls.slice(0, max); ls[max - 1] = `${ls[max - 1].slice(0, -1)}…`; } ls.forEach((t, i) => g.fillText(t, box.x + 20, y + 92 + i * 42)); }
-  y += (img ? ph + 82 : box.h + 30);
+  y += (img ? ph + 98 : box.h + 30);
   // 兩段清單：一件事最多兩行，放不下就少列一件
   const gy = H - 490, lh = 45, rowsFit = () => Math.max(0, Math.floor((gy - 24 - y) / lh)), cut = W - L - 180;
   const list = (title, items, room) => {
