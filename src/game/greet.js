@@ -35,7 +35,7 @@ export class Greet {
   // 直接開始辦（按叫號、廣播不算）：你沒講話，他自己開口
   quick(id) { if (id === 'heckler') return; if (this.held && id && !['call', 'mic', 'shove_sign'].includes(id)) { this.held = false; this.on = true; } if (this.on && id && !['call', 'mic', 'shove_sign'].includes(id)) this.#silent(true); }
   #silent(busy = false) {
-    const { c, svc, s } = this; this.on = false; this.ui.clear(); this.doneT = 0.1; c.person.setAction('idle');
+    const { c, svc, s } = this; this.on = false; this.ui?.clear(); this.doneT = 0.1; /* 選項可能先收起來了（有人在旁邊要衝進來） */ c.person.setAction('idle');
     if (!busy) svc.patience = Math.min(svc.patience, 0.82); // 站了 25 秒你都沒理他
     this.#his(busy);
   }

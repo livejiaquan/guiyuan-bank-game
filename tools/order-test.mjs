@@ -42,7 +42,7 @@ const LAB = () => {
     sight(dir) {
       const cam = g.camera, rc = this.rc ??= Object.assign(K.s.ray.clone?.() ?? new K.s.ray.constructor(), { far: 14 }); rc.ray.origin.setFromMatrixPosition(cam.matrixWorld); rc.ray.direction.copy(dir); rc.near = 0.12; rc.far = 14; rc.camera = cam;
       const P = this.people(), hit = rc.intersectObjects(g.scene.children, true).find((h) => { if (h.object.isSprite || !h.object.isMesh || !K.shown(h.object)) return false; const m = h.object.material; if ((m?.opacity ?? 1) < 0.35 || m?.visible === false) return false; for (let n = h.object; n; n = n.parent) if (n === cam || n.userData?.fx) return false; return true; });
-      if (!hit) return null; for (const q of P) for (let n = hit.object; n; n = n.parent) if (n === q.p.group) return { ...q, d: hit.distance }; return { who: null, d: hit.distance };
+      if (!hit) return null; for (const q of P) for (let n = hit.object; n; n = n.parent) if (n === q.p.group) return { ...q, d: hit.distance }; const at = []; for (let n = hit.object; n && at.length < 5; n = n.parent) at.push(n.name || n.userData?.interact?.id || n.type); return { who: null, d: hit.distance, what: `${hit.object.geometry?.type} ${at.join('<')} 距離${hit.distance.toFixed(2)}` };
     },
     // 先只跟這個人的模型比（快），比中了才看整個場景有沒有東西擋著
     on(c, o, dir) { const rc = this.rc2 ??= new K.s.ray.constructor(); rc.ray.origin.copy(o); rc.ray.direction.copy(dir); rc.near = 0.12; rc.far = 14; rc.camera = g.camera; return rc.intersectObject(c.person.group, true).some((h) => h.object.isMesh && !h.object.isSprite && K.shown(h.object)); },
@@ -87,10 +87,11 @@ async function stack(browser, touch) {
         await K.run(3, sample);
         // 兩張臉都看得到：站在窗口正中間、看正前方，正在辦的和站在左右的臉都在畫面裡、沒有被別人擋住
         K.P.pos.set(0, 0, 1.05); K.look(new K.V(0, 1.5, -1.05)); await K.run(K.DT, sample); K.draw();
-        for (const c of [s.svc?.customer, ...Rg.list.filter((r) => Math.abs(r.side) === 1 && !r.c.path.length).map((r) => r.c)]) { if (!c) continue; o.seen++; const h = K.head(c.person), q = h.clone().project(K.g.camera), dir = h.clone().sub(new K.V().setFromMatrixPosition(K.g.camera.matrixWorld)).normalize(); if (Math.abs(q.x) < 1 && Math.abs(q.y) < 1 && O.sight(dir)?.c === c) o.both++; else (o.hid ??= []).push(`${O.name(c)} (${c.pos.x.toFixed(2)},${c.pos.z.toFixed(2)}) x=${q.x.toFixed(2)} ${O.sight(dir)?.who}`); }
+        for (const c of [s.svc?.customer, ...Rg.list.filter((r) => Math.abs(r.side) === 1 && !r.c.path.length).map((r) => r.c)]) { if (!c) continue; o.seen++; const h = K.head(c.person), q = h.clone().project(K.g.camera), dir = h.clone().sub(new K.V().setFromMatrixPosition(K.g.camera.matrixWorld)).normalize(); if (Math.abs(q.x) < 1 && Math.abs(q.y) < 1 && O.sight(dir)?.c === c) o.both++; else (o.hid ??= []).push(`${O.name(c)} (${c.pos.x.toFixed(2)},${c.pos.z.toFixed(2)}) x=${q.x.toFixed(2)} 擋住的是 ${O.sight(dir)?.who ?? O.sight(dir)?.what ?? '沒有東西（頭不在那裡）'} 動作 ${c.person.action ?? ''}`); K.draw(); o.pic ??= K.g.renderer.domElement.toDataURL('image/jpeg'); }
       }
       return { ...o, close: +o.close.toFixed(2), slow: +o.slow.toFixed(1), err: K.errors.slice(0, 3) };
     }, [n, CALLS]);
+    if (r.pic) { if (typeof opt.shot === 'string') writeFileSync(`${opt.shot}/hidden-${touch ? 'phone' : 'pc'}-${n}.jpg`, Buffer.from(r.pic.split(',')[1], 'base64')); delete r.pic; }
     out[`stack-${dev}-${n}`] = r;
     R.check(`${dev}　窗口有 ${n} 位鬧事的，叫號 ${r.calls} 次、走到 ${r.arrived} 次：身體重疊 ${r.over.length} 次`, r.over.length === 0 && r.mid === 0 && r.arrived === r.calls, `最近 ${r.close} m（${r.worst}）、被擠開 ${r.shoves} 次、最慢 ${r.slow} 秒走到${r.over.length ? '　' + r.over.slice(0, 4).join('；') : ''}`);
     R.check(`${dev}　${n} 位鬧事的：臉都看得到`, r.both >= r.seen * 0.95, `${r.both}/${r.seen}${r.hid ? '　' + r.hid.slice(0, 3).join('；') : ''}`);
@@ -168,6 +169,9 @@ async function story(browser, touch) {
   out[`story-${dev}`] = r;
   R.check(`${dev}　字條第一次出現就寫怎麼辦`, r.first.length > 0 && r.first.every((x) => /丟|躺在地上/.test(x)) && !r.who.length, `${r.first.join('／')}${r.who.length ? '　' + r.who.join('；') : ''}`);
   R.check(`${dev}　同一時間最多一位在大聲鬧（${Math.round(r.sec)} 秒裡重疊 ${r.loudT} 秒）`, r.loudT <= 1.5 && r.loud === 0, `大聲插話 ${r.loud}　撂話 ${r.warn} 次${r.pairs.length ? '　' + r.pairs.slice(0, 5).join('；') : ''}`);
+  // 招呼的選項因為旁邊的人先收起來了，這時候直接動手辦：不能出錯，他自己開口講要辦什麼
+  const h = await G.page.evaluate(async () => { await K.fresh(); K.empty(); const s = K.s, gr = s.react.greet, was = gr.off; gr.off = false; s.minutes = 600; await O.calmGuest(); s.react.k.callNext(); await K.until(() => gr.on, 14); const on = gr.on, n = K.errors.length; gr.pause(); let err = null; try { gr.quick('keyboard'); } catch (e) { err = e.message; } await K.run(4); const o = { on, err, held: gr.held, still: gr.on, new: K.errors.slice(n, n + 2) }; gr.off = was; return o; });
+  R.check(`${dev}　選項先收起來的時候直接辦：不出錯`, h.on && !h.err && !h.held && !h.still && !h.new.length, h);
   if (r.err.length || G.page.jsErrors.length) R.fail(`${dev} 錯誤`, [...r.err, ...G.page.jsErrors].slice(0, 3).join('；')); await G.ctx.close();
 }
 
@@ -224,9 +228,10 @@ async function scam(browser, touch) {
     }
     const f = await G.page.evaluate(async () => { await K.run(5); const s = K.s; return { said: O.said.map((x) => ({ ...x })), toasts: K.toasts.filter((q) => !q.who).map((q) => q.text), log: s.ledger.timeline.slice(O.from).map((e) => e.text).filter(Boolean) }; });
     const cash = it.cas === 'reno', own = [r.e.open, r.e.ask].flatMap((x) => (x && typeof x === 'object' ? Object.values(x) : [x])).filter(Boolean), L = f.said.filter((x) => !/叫號|廣播|珮珮|襄理|阿龍/.test(x.name) && !own.includes(x.text)), wrong = L.filter((x) => (cash ? /匯(?!率)/ : /領(?!完)|現金/).test(x.text)), mute = L.filter((x) => !x.rec);
+    const his = f.said.filter((x) => /^A\d/.test(x.name)).map((x) => x.text), twice = [...new Set(his.filter((t, i) => his.indexOf(t) !== i))], him = cash && it.v !== '講電話中' && f.said.some((x) => x.text === '他？他是誰？');
     const bookWrong = f.log.filter((x) => (cash ? /匯出去/ : /護鈔|領走/).test(x));
     all.push({ ...it, ...r.e, said: f.said.filter((x) => !/叫號|珮珮|襄理|阿龍/.test(x.name)), toasts: f.toasts, log: f.log });
-    R.check(`${dev}　詐騙 ${it.cas}（${r.e.biz}・${it.v}）：走到攔下來，台詞都對得上他要辦的事`, done && !wrong.length && !mute.length && !bookWrong.length && f.log.some((x) => /員警到場，陪他/.test(x)), [...wrong.map((x) => `不對的：${x.text}`), ...mute.map((x) => `沒錄音：${x.text}`), ...bookWrong, done ? '' : '沒走完'].filter(Boolean).join('；'));
+    R.check(`${dev}　詐騙 ${it.cas}（${r.e.biz}・${it.v}）：走到攔下來，台詞都對得上他要辦的事`, done && !wrong.length && !twice.length && !him && !mute.length && !bookWrong.length && f.log.some((x) => /員警到場，陪他/.test(x)), [...wrong.map((x) => `不對的：${x.text}`), ...twice.map((x) => `同一句講兩次：${x}`), him ? '他沒提過別人，你卻問「他是誰」' : '', ...mute.map((x) => `沒錄音：${x.text}`), ...bookWrong, done ? '' : '沒走完'].filter(Boolean).join('；'));
   }
   out[`scam-${dev}`] = all;
   if (typeof opt.script === 'string') writeFileSync(opt.script, `# 詐騙客人整段台詞（${dev}）\n\n每一種從走到窗口到離開，遊戲裡真的播出來的句子。\n` + all.map((a) => `\n## ${a.cas}　${a.biz} ${a.amount ?? ''}（${a.v}）\n\n${a.said.map((x) => `- ${x.name || '（旁白）'}：${x.text}`).join('\n')}\n\n便利貼和通知：${a.toasts.join('／') || '沒有'}\n\n事件簿：${a.log.join('／')}\n`).join(''));

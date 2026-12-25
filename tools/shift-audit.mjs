@@ -2,6 +2,7 @@
 // 現場這一份只看人的身體和狀態（誰被打到、誰倒下、誰走掉、誰在哭、員警進門幾次、開過槍沒有），名字在發生的那一刻就記下來，不看事件簿。
 // node tools/order-test.mjs [網址] --only=shift [--seeds=calm:1,calm:3,calm:5,wild:2,wild:4,wild:6]（這支是給它用的，也可以自己跑：node tools/shift-audit.mjs [網址] [種子們]）
 import { run, launch } from './pacing-report.mjs';
+import { sections } from '../src/ui/report-text.js';
 
 // 在遊戲頁面裡跑，掛在 pacing-report 的取樣點上（每 0.27 秒）
 const setup = () => {
@@ -12,9 +13,12 @@ const setup = () => {
     const hit = p.hit.bind(p); p.hit = (...a) => { F.hits.push({ t: min(s), who: label(s, c) }); return hit(...a); };
     const act = p.setAction.bind(p); p.setAction = (n, ...a) => { if (/^(cry|sob|weep)/.test(n ?? '') && q.act !== n) F.cry.push({ t: min(s), who: label(s, c), born: /眼眶|快哭/.test(c.event?.emo ?? '') }); q.act = n; return act(n, ...a); };
   };
+  const staff = (s) => [['guard', s.guard], ['coworker', s.coworker], ['boss', s.boss]].filter(([, p]) => p?.hit); // 行裡自己人：事件簿記的是代號
   const look = (T) => {
     const g = window.__game, s = g?.shift; if (!s?.crowd) return;
-    if (sh !== s) { sh = s; const play = s.audio.play.bind(s.audio); s.audio.play = (n, ...a) => { if (/gun|pistol|shot(?!ter)/.test(n)) F.shots.push({ t: min(s), n }); return play(n, ...a); }; }
+    if (sh !== s) { sh = s;
+      const M = s.react.mayhem?.bodies; if (M && !M.audited) { M.audited = true; const re = M.react.bind(M); M.react = (p, ...a) => { const now = window.__game.shift, c = now.crowd.list.find((x) => x.person === p), st = staff(now).find(([, x]) => x === p); if (c || st) F.hits.push({ t: min(now), who: c ? label(now, c) : st[0], by: 'body' }); return re(p, ...a); }; }
+      for (const [k, p] of staff(s)) if (!p.audited) { p.audited = true; const h = p.hit.bind(p); p.hit = (...a) => { F.hits.push({ t: min(window.__game.shift), who: k }); return h(...a); }; } const play = s.audio.play.bind(s.audio); s.audio.play = (n, ...a) => { if (/gun|pistol|shot(?!ter)/.test(n)) F.shots.push({ t: min(s), n }); return play(n, ...a); }; }
     if (s.phase === 'ended') { if (!F.end) { const f = s.s.facts; F.end = { facts: f ? JSON.parse(JSON.stringify({ served: f.served, complaints: f.complaints, police: f.police, cops: f.cops, gone: f.gone, scams: f.scams, timeline: f.timeline, bossTalks: f.bossTalks, bossOut: f.bossOut })) : null, served: s.s.served, book: s.ledger.timeline.map((e) => ({ min: e.min, kind: e.kind, text: e.text, who: e.who, about: e.about, cop: e.cop, cry: e.cry, verb: e.verb, bad: e.bad })) }; localStorage.setItem('__audit', JSON.stringify(F)); } return; }
     const live = s.crowd.list.filter((c) => c.number > 0);
     for (const c of s.crowd.list) if (!seen.has(c)) watch(s, c);
@@ -55,7 +59,7 @@ export function compare(F) {
   for (const d of F.dead) for (const e of B) if (e.who === d.who && e.min > d.t + 0.3 && !/^(wp_|police|scene|obj|break|corpse)/.test(e.kind)) bad.push(`${d.who} ${d.t.toFixed(0)} 分倒下，${e.min.toFixed(0)} 分還有「${e.text}」`);
   // 4 辦到一半走掉的，事件簿一定有寫為什麼；你離開櫃檯害的，一律算客訴
   for (const x of F.left) {
-    if (x.taken || x.scene) continue; const es = B.filter((e) => near(e.min, x.t, 2.5) && (e.who === x.who || e.text?.includes(x.who)) && e.kind !== 'served');
+    if (x.taken || x.scene) continue; const es = B.filter((e) => near(e.min, x.t, 2.5) && (e.who === x.who || e.text?.includes(x.who))); if (es.some((e) => e.kind === 'served')) continue; // 辦完才走的
     if (!es.length) bad.push(`${x.who} 辦到「${x.step}」走掉，事件簿沒寫`); else if (x.away && !x.rage && es.some((e) => e.kind === 'away') && !es.some((e) => e.kind === 'complaint')) bad.push(`${x.who} 被你晾著走掉，沒有算客訴`);
   }
   // 5 事件簿寫誰哭，他真的在哭
@@ -64,6 +68,8 @@ export function compare(F) {
   for (const e of [...B, ...F.cops.map((c) => ({ min: c.t, text: c.text }))]) if (/槍聲|開槍/.test(e.text ?? '') && !F.shots.some((x) => x.t <= e.min + 0.2)) bad.push(`沒有開過槍，卻寫「${e.text}」`);
   if (f && f.police > 0 && !F.cops.length) bad.push(`日報寫警察來 ${f.police} 次，現場一次都沒有`); if (f && !f.police && F.cops.some((c) => !/patrol/.test(c.job))) bad.push(`警察進來過（${F.cops.map((c) => c.job)}），日報寫沒來`);
   if (f && f.cops.care > F.cops.filter((c) => c.job === 'assist').length) bad.push(`日報寫來幫忙攔詐騙 ${f.cops.care} 次，現場 ${F.cops.filter((c) => c.job === 'assist').length} 次`);
+  // 你蓋了核准、錢被騙走的：日報上一定看得到
+  if (f) { const s = sections(f), shown = [...s.top, ...s.help, ...s.nice].map((x) => x.text).join('\n'); for (const e of B) if (e.kind === 'bad_ok' && !shown.includes(e.who)) bad.push(`日報沒提「${e.text}」`); }
   // 7 號碼一班不重複
   if (F.dup.length) bad.push(`重複的號碼 ${F.dup}`);
   // 8 客訴、襄理、辦完幾位

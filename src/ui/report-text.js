@@ -40,12 +40,12 @@ const SPICY = [
   [90, /^(throw_hit|throw_owned|poke|reject_spite|mic_roast|mic_peipei|jelly|grease_slip|alarm_false)$/],
   [88, /^scene$/], // 對手戲怎麼收場（幫到人的那種在上面「今天幫到的人」）
   [86, /^(rage_3|rage_hit|rage_screen|rage_steal|rage_back|rage_gate|hothead|nice_hurt|nice_giftback)$/], // 客人衝進來
-  [97, /^bad_ok(_late)?$/], // 你蓋了核准的那一筆出事：錢真的不見了，一定要寫出來
+  [103, /^bad_ok(_late)?$/], // 你蓋了核准的那一筆出事：錢真的不見了。打了再多人也不能把這筆擠掉
   [85, /^(flaw_back|scam_walkout|dm_pushy|invest_lost)/], // 不能辦的你核准了、沒看出來的，後來找上門
   [80, /^(complaint|filmed|police_visit|police_called|boss_talk|boss_summon|caught_eating|peipei_tattle|catch_end|catch_stray)$/], // catch_end：接住丟回來那一段最後怎麼收場
   [75, /^react$/], // 被丟的人、旁邊的人怎麼反應
   [70, /^(reject|informer_stopped|patrol_forged_found|mule_fled|comeback)$/],
-  [60, /^(shove|shove_done|shove_fail|peipei_takeover|peipei_dump|cover_peipei|share_snack|left_waiting|gate_early|flaw_missed|errand_missed|cash_lost|cash_found|cash_diff)$/],
+  [60, /^(shove|shove_done|shove_fail|peipei_takeover|peipei_dump|cover_peipei|share_snack|left_waiting|left_chase|gate_early|flaw_missed|errand_missed|cash_lost|cash_found|cash_diff)$/],
   [10, /^(pause_|microwave|bento|tea_|cracker|mic_test|cash_ok)/],
 ];
 const spice = (kind = '') => (SPICY.find(([, re]) => re.test(kind)) ?? [40])[0];
@@ -97,7 +97,7 @@ const OOPS_KINDS = new RegExp('^(' + [
   'peipei_tattle', 'peipei_callout', 'guard_report', 'informer_told', 'comeback', // 被告狀、被找上門
   'police_warn', 'police_id', 'police_arrest', 'patrol_forged_found', 'alarm_false', 'alarm_report', // 驚動警察
   'hurt', 'filmed', 'viral', 'gate_flatten', // 有人受傷、被拍、被壓到
-  'bounce', 'shove_fail', 'left_waiting', 'away', 'away_cut_in', 'pause_ignored', // 客人被晾著、被踢皮球
+  'bounce', 'shove_fail', 'left_waiting', 'left_chase', 'away', 'away_cut_in', 'pause_ignored', // 客人被晾著、被踢皮球
   'flaw_missed', 'flaw_back', 'bad_ok', 'bad_ok_late', 'scam_walkout', 'nice_hurt', 'dm_pushy', 'cash_diff', 'cash_lost', // 沒看出問題、帳不平
 ].join('|') + ')$');
 export function isOops(t) {
