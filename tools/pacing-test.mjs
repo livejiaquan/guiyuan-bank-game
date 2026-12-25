@@ -55,7 +55,7 @@ if (want('rules')) {
     let guard = 0; while (p.on && guard++ < 900) idle(0.1); const t0 = p.now; o.offAfter = guard / 10;
     // 喘息
     o.rest = +(p.restAt - p.now).toFixed(1); o.inRest = [s.ok('errand'), s.ok('patrol_boss'), s.ok('family')];
-    let first = null; while (p.now - t0 < 60 && first === null) { idle(0.5); if (s.ok('errand') > 0) first = +(p.now - t0).toFixed(1); } o.firstSmall = first; if (first === null) o.stuck = { on: p.on, small: p.small, hold: p.hold, run: p.run?.id, item: p.item && [p.item.id, p.item.at - p.now], rest: p.restAt - p.now, left: p.left };
+    let first = null; while (p.now - t0 < 60 && first === null) { idle(0.5); if (s.ok('errand') > 0) first = +(p.now - t0).toFixed(1); } o.firstSmall = first; if (first === null) o.stuck = { on: p.on, small: p.small, hold: p.hold, run: p.run?.id, item: p.item && [p.item.id, p.item.at - p.now], rest: p.restAt - p.now, left: p.left, log: p.log.slice(-5).map((l) => `${l.t} ${l.what}`) };
     return o;
   });
   // 演不了（同事在忙）：晚點再試，不算演過

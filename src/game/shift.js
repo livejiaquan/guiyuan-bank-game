@@ -1838,7 +1838,7 @@ export class Shift {
     if (!er && !this.#outside()) { const lg = this.lunch.goal(svc); if (lg) ({ goal, icon, kind, mark, tgt } = lg); } // 午餐流程的指路（WP-C）
     if (this.phase === 'closing' && !svc) { goal = '鐵門拉下了，等抓帳…'; icon = '🔒'; kind = 'wait'; mark = null; }
     { const rg = !this.police.chasing && this.react.rage?.goal(); if (rg) ({ goal, icon, kind, mark, tgt } = rg); if (this.react.greet?.on) { mark = null; if (!rg) { goal = '跟他打個招呼，或直接開始辦'; icon = '💬'; kind = 'wait'; } } if (this.look) mark = null; } // 有人衝進來了（rage.js）；拿單子起來看的時候不畫圈
-    if (tgt && this.isTouch && svc?.arrived && mark) tgt.face = this.#head(svc.customer);
+    if (tgt && this.isTouch && svc?.arrived && (mark || tgt.pick)) tgt.face = this.#head(svc.customer);
     let wg = this.react.mayhem.goal?.(); const side = wg?.corner ? wg : null; if (side) wg = null; // 警察快到了、還有幾具：放旁邊的小條，便利貼永遠留給下一步（mayhem/cleanup.js）
     this.hud.aside(side && `${side.goal}${side.onTap ? (this.isTouch ? '，點這裡叫警衛' : '（按 G 叫警衛）') : ''}`, side?.onTap);
     if (wg) ({ goal, icon, kind } = wg); // 警察在追你（chase.js）
@@ -1853,19 +1853,19 @@ export class Shift {
     if (er && (!svc || this.#outside())) onTap = () => { er.walkUse = true; p.guide(30); };
     else if (this.#outside()) onTap = () => p.guide(30);
     else if (tgt && this.away) onTap = () => p.guide(30); // 櫃檯後面離座位遠：不管現在寫什麼，點了就走回去
-    else if (mark && tgt && (!this.markScreen?.onScreen || p.pos.distanceTo(desk) > 0.6)) onTap = () => p.guide(12);
+    else if ((mark || tgt?.pick) && tgt && (!this.markScreen?.onScreen || p.pos.distanceTo(desk) > 0.6)) onTap = () => p.guide(12);
     if (wg) onTap = wg.onTap ?? null;
     if (svc?.event.goals?.[st] && !er && kind !== 'alert') goal = svc.event.goals[st]; // 理財諮詢：同一個步驟，做的事不一樣
     this.hud.goal(goal, icon, kind, onTap);
     // 換到新的一步：手機自動把視線轉過去（玩家不用自己找）
     if (er?.walkUse && this.camera.position.distanceTo(er.spot.clone().setY(1.6)) < 2.3) { er.walkUse = false; this.player.guideT = 0; this.#doErrand(); }
-    const key = `${er?.def.id ?? ''}:${svc?.customer.number ?? '-'}:${st ?? (svc ? 'walk' : 'idle')}:${held ?? ''}:${svc?.fake ?? ''}:${svc?.flawState ?? ''}`;
+    const key = `${er?.def.id ?? ''}:${svc?.customer.number ?? '-'}:${st ?? (svc ? 'walk' : 'idle')}:${held ?? ''}:${svc?.fake ?? ''}:${svc?.flawState ?? ''}:${tgt?.pick ? 'pick' : ''}`;
     const hearing = this.#hearing(dt);
     if (this.introT > 0) this.introT -= dt;
-    else if (key !== this.lastGoalKey && !hearing && !(this.away && svc) && !this.eyes.busy && !this.react.greet?.on) { // 正在看人、他話還沒講完：等看完、聽完再帶去下一步
+    else if (key !== this.lastGoalKey && !hearing && !(this.away && svc) && !this.eyes.busy && !this.react.greet?.on && !(tgt?.pick && this.look)) { // 正在看人、他話還沒講完：等看完、聽完再帶去下一步
       this.lastGoalKey = key; this.stepIdle = 0;
       // 叫了號、客人還在走過來：手機也把視線轉向他，不要一直盯著叫號鈕
-      if (this.isTouch && tgt && (mark || !svc)) p.guide(2.5);
+      if (this.isTouch && tgt && (mark || !svc || tgt.pick)) p.guide(2.5); // pick：兩顆章選一個，轉到兩顆中間，不指是哪一顆
     }
     this.stepIdle += dt;
     this.#mark(mark, this.s.served < 1 || this.stepIdle > 6);
