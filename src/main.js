@@ -210,7 +210,7 @@ function frame() {
 }
 
 function zoom(dt) {
-  const baseFov = camera.userData.fovOverride ?? (innerWidth < innerHeight ? 78 : 70); // 直向手機用廣一點
+  const baseFov = camera.userData.fovOverride ?? shift?.player.autoTarget?.frame?.fov ?? (innerWidth < innerHeight ? 78 : 70); // 直向手機用廣一點；frame：臉和要點的東西要一起看得到，再廣一點（eyes.js）
   camera.fov = THREE.MathUtils.damp(camera.fov, baseFov, 8, dt);
   camera.updateProjectionMatrix();
 }

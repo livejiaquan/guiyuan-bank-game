@@ -233,14 +233,17 @@ export class Player {
         let dy = wantYaw - this.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
         const horiz = Math.hypot(l.x - this.pos.x, l.z - this.pos.z);
         let wantPitch = Math.atan2(l.y - EYE, Math.max(0.3, horiz));
-        if (this.autoTarget.face && d < 0.3) { // 手機：不用轉到正中間，看得到、點得到就好，把他的臉留在畫面裡
+        if (this.autoTarget.frame && d < 0.3) { // 手機：臉和東西一起看得到的角度（eyes.js 的 frame）
+          const F = this.autoTarget.frame; dy = Math.atan2(Math.sin(F.yaw - this.yaw), Math.cos(F.yaw - this.yaw)); wantPitch = F.pitch;
+        } else if (this.autoTarget.face && d < 0.3) { // 手機：不用轉到正中間，看得到、點得到就好，把他的臉留在畫面裡
           const f = this.autoTarget.face, fy = Math.atan2(-(f.x - this.pos.x), -(f.z - this.pos.z)), fp = Math.atan2(f.y - EYE, Math.hypot(f.x - this.pos.x, f.z - this.pos.z)), C = THREE.MathUtils.clamp;
           dy += C(Math.atan2(Math.sin(fy - wantYaw), Math.cos(fy - wantYaw)), -0.2, 0.2); wantPitch += C(fp - wantPitch, 0, 0.2);
         }
         this.yaw += dy * Math.min(1, dt * 6);
         this.pitch += (wantPitch - this.pitch) * Math.min(1, dt * 5);
         // 手機的短暫自動轉頭：轉到位、也不用走了就停，不要一直鎖住視角
-        if (this.guideT > 0 && !tp.via && d < 0.1 && Math.abs(dy) < 0.03 && Math.abs(wantPitch - this.pitch) < 0.03) this.guideT = 0;
+        const near = this.autoTarget.frame ? 0.01 : 0.03; // 臉和東西都貼著畫面邊：差一點點就會有一個在外面，要轉到底
+        if (this.guideT > 0 && !tp.via && d < 0.1 && Math.abs(dy) < near && Math.abs(wantPitch - this.pitch) < near) this.guideT = 0;
       }
     } else {
       const len = Math.hypot(mx, mz);
