@@ -243,7 +243,7 @@ export function buildBranch(scene) {
   const cmGuard = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.07, 0.008), M.glass);
   cmGuard.position.set(0, 0.11, 0.145); cm.add(cmGuard);
   const cmLed = signMesh(textTexture('PCS  100', { w: 160, h: 56, bg: '#081d18', fg: '#52ffb8', size: 34, border: '#27594b' }), 0.13, 0.046, { emissive: 0.9 });
-  cmLed.position.set(-0.04, 0.17, 0.148); cm.add(cmLed);
+  cmLed.position.set(-0.04, 0.17, 0.148); cm.add(cmLed); cm.userData.led = cmLed; // 數字會跟著點鈔跑（game/desk-feel.js）
   for (let b = 0; b < 3; b++) {
     const btn = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.014, 0.01), std(b === 0 ? 0xd7141a : 0x3b82f6, 0.4));
     btn.position.set(0.06 + b * 0.028, 0.17, 0.147); cm.add(btn);

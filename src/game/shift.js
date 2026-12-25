@@ -1,4 +1,5 @@
 import { RightHand } from './hand.js';
+import { DeskFeel } from './desk-feel.js';
 import { prepPerson } from './quality.js';
 // 一班的遊戲邏輯：14:00 → 15:30 叫號辦業務、反擊、同事主管、鐵門、抓帳、結局。
 import * as THREE from 'three';
@@ -100,6 +101,7 @@ export class Shift {
       drop: () => this.#drop(),
     };
     this.hand = new RightHand(this, (it) => this.#putBack(it)); // 右手拿什麼：全部從這裡算（hand.js）
+    this.desk = new DeskFeel(this); // 蓋章、點鈔、丟東西的準星
     this.react = new Reactions(this, kit);
     this.police = new Police(this, this.react, kit); // 巡簽、報案、警民連線、阻詐護鈔
     this.projectiles.onHit = (p, t, dir) => this.#onHit(p, t, dir);
@@ -342,9 +344,9 @@ export class Shift {
     if (!this.sceneplay?.on) this.#tickErrand(dt);
     this.#tickStaff(dt);
     this.#tickArrivals(dt);
-    this.#tickHold(t);
+    this.#tickHold(t); this.desk.tick(dt);
     this.#hover();
-    if (this.inScene) this.#mark(null); else this.#autoTarget(dt);
+    if (this.inScene) this.#mark(null); else { this.#autoTarget(dt); if (this.desk.acting) this.#mark(null); }
     if (this.quitArmed > 0) this.quitArmed -= rawDt;
     // 人物看向玩家
     const eye = this.camera.position;
@@ -781,6 +783,8 @@ export class Shift {
     const h = this.hover;
     if (this.absurd?.use(h)) return;
     if (!h) { if (this.held) this.hud.toast(this.isTouch ? '按紅色大鍵把手上的東西丟出去' : '右鍵／F 把手上的東西丟出去'); return; }
+    if (this.desk.busy) return; // 章還沒落下去、點鈔機還在跑
+    this.desk.hurry();
     const st = this.step, held = this.held?.kind, svc = this.svc;
     if (this.react.mayhem.use?.(h)) return; // 防身用品抽屜、地上的人（mayhem/weapons.js）
     { const g = this.react.mayhem.take(h.id); if (g) return this.#pick(g.kind, g.mesh, g.name); } // 計算機、原子筆、傳票、文件夾、立牌……
@@ -811,24 +815,8 @@ export class Shift {
           this.hud.toast(svc?.flawState === 'shown' ? '單據有問題！拿紅色【退件章】蓋下去' : '先拿印章（點鈔機旁邊）');
           return;
         }
-        this.player.playHands('stamp', 0.4);
-        this.audio.play('stamp');
-        if (held === 'reject_stamp') {
-          const mark = makeStampMark('退件');
-          const f = svc?.items.form;
-          if (f) { mark.position.set(f.position.x + 0.02, f.position.y + 0.005, f.position.z + 0.04); this.scene.add(mark); this.dynamic.push(mark); }
-          this.#drop();
-          return this.#handleRejectForm();
-        }
-        { const mark = makeStampMark(st === 'stamp' ? '已核章' : '桂圓'); const f = svc?.items.form; if (f) { mark.position.set(f.position.x + 0.04 + Math.random() * 0.02, f.position.y + 0.004, f.position.z + 0.05); this.scene.add(mark); this.dynamic.push(mark); } }
-        if (svc?.flaw) {
-          this.#applyFx({ accuracy: -16, boss: -4 });
-          this.combo = 0; this.hud.combo(0);
-          this.hud.toast('⚠️ 瑕疵單據也蓋核准？！帳務正確度 -16', 'bad');
-          svc.flaw = null; svc.flawState = 'missed';
-        }
-        if (st === 'stamp') { this.#advance('蓋好了'); this.#drop(); } // 蓋完自動放回，免得下一步按 E 變成蓋客人臉
-        else { this.s.accuracy -= 2; this.hud.toast('蓋了一個不用蓋的章', 'bad'); }
+        { const spot = (svc?.items.form?.position ?? this.branch.anchors.docSpot).clone().add(new THREE.Vector3(held === 'reject_stamp' ? 0.02 : 0.04 + Math.random() * 0.02, 0.005, 0.045));
+          this.desk.stamp(held, spot, () => this.#stampMark(held, svc, spot), () => this.#stamped(held, svc), () => this.#drop()); } // 蓋完自動放回，免得下一步按 E 變成蓋客人臉
         return;
       case 'idcard':
         this.player.playHands('grab');
@@ -973,6 +961,29 @@ export class Shift {
   }
 
   // ---------- 退件章、全行廣播、塞 DM：結果都看對方是誰（反應表）----------
+  // 章落到紙上那一格：聲音和印記同時出來（時間點由 desk-feel.js 決定）
+  #stampMark(held, svc, spot) {
+    this.audio.play('stamp');
+    if (this.svc !== svc || !svc?.items.form) return;
+    const mark = makeStampMark(held === 'reject_stamp' ? '退件' : this.step === 'stamp' ? '已核章' : '桂圓');
+    mark.position.copy(spot); this.scene.add(mark); this.dynamic.push(mark);
+  }
+
+  // 手抬起來：算蓋好
+  #stamped(held, svc) {
+    if (this.svc !== svc) return; // 手還沒抬起來客人就走了
+    const st = this.step;
+    if (held === 'reject_stamp') return this.#handleRejectForm();
+    if (svc?.flaw) {
+      this.#applyFx({ accuracy: -16, boss: -4 });
+      this.combo = 0; this.hud.combo(0);
+      this.hud.toast('⚠️ 瑕疵單據也蓋核准？！帳務正確度 -16', 'bad');
+      svc.flaw = null; svc.flawState = 'missed';
+    }
+    if (st === 'stamp') this.#advance('蓋好了');
+    else { this.s.accuracy -= 2; this.hud.toast('蓋了一個不用蓋的章', 'bad'); }
+  }
+
   #handleRejectForm() {
     const svc = this.svc;
     if (!svc?.arrived) return;
@@ -1065,35 +1076,36 @@ export class Shift {
     if (this.absurd?.release()) return;
     const h = this.holding; this.holding = null;
     if (!h || h.done) return;
-    // 一般點鈔
-    this.audio.play('counting_machine', { at: { x: -0.95, y: 1.2, z: 0.2 } });
-    this.player.playHands('count', 0.8);
-    const amount = this.svc?.event.amount || '';
-    const svc = this.svc;
-    if (this.step === 'count' && svc) {
-      // 14:20 以後：點鈔機偶爾抓到疑似偽鈔，要先把那張挑出來
-      if (svc.fake === undefined) svc.fake = this.minutes >= 14 * 60 + 20 && Math.random() < 0.35 ? 'pending' : 'none';
-      if (svc.fake === 'pending') {
-        svc.fake = 'shown';
-        this.audio.play('complaint_alarm', { volume: 0.5 });
-        this.#spawnFakeBill();
-        if (!this.fakeIntro) { this.fakeIntro = true; this.hud.caption('新規定：點鈔機抓到偽鈔，要挑出來！', 2.4); }
-        this.#pop('嗶！疑似偽鈔', 'bad');
-        return;
-      }
-      if (svc.fake === 'shown') {
-        // 沒挑出偽鈔就硬點
-        svc.fake = 'missed';
-        this.#clearFakeBill();
-        this.#applyFx({ accuracy: -12, complaint_risk: 4 });
-        this.combo = 0; this.hud.combo(0);
-        this.#pop('偽鈔混進去了！帳差', 'bad');
-        return this.#advance('');
-      }
-      return this.#advance(`點鈔完成 ${amount}`);
+    if (this.desk.busy) return; // 還在跑
+    const svc = this.svc, amount = svc?.event.amount || '';
+    // 14:20 以後：點鈔機偶爾抓到疑似偽鈔，要先把那張挑出來
+    if (this.step === 'count' && svc && svc.fake === undefined) svc.fake = this.minutes >= 14 * 60 + 20 && Math.random() < 0.35 ? 'pending' : 'none';
+    const wan = parseFloat(String(amount).replace(/[^\d.]/g, '')) * (/萬/.test(amount) ? 10000 : 1); // 一疊幾張：用千元鈔算，最多一百張一把
+    this.desk.count(Math.min(100, Math.max(5, Math.round((wan || 1e5) / 1000))), this.step === 'count' && svc?.fake === 'pending', () => this.#counted(svc, amount));
+  }
+
+  // 點鈔機停下來那一格（desk-feel.js 叫）
+  #counted(svc, amount) {
+    if (this.svc !== svc) return; // 機器還在跑客人就走了
+    if (this.step !== 'count') { this.hud.toast('點鈔機空轉了一下'); return; }
+    if (svc.fake === 'pending') {
+      svc.fake = 'shown';
+      this.audio.play('complaint_alarm', { volume: 0.5 });
+      this.#spawnFakeBill();
+      if (!this.fakeIntro) { this.fakeIntro = true; this.hud.caption('新規定：點鈔機抓到偽鈔，要挑出來！', 2.4); }
+      this.#pop('嗶！疑似偽鈔', 'bad');
+      return;
     }
-    if (this.step === 'count') this.#advance(`點鈔完成 ${amount}`);
-    else this.hud.toast('點鈔機空轉了一下');
+    if (svc.fake === 'shown') {
+      // 沒挑出偽鈔就硬點
+      svc.fake = 'missed';
+      this.#clearFakeBill();
+      this.#applyFx({ accuracy: -12, complaint_risk: 4 });
+      this.combo = 0; this.hud.combo(0);
+      this.#pop('偽鈔混進去了！帳差', 'bad');
+      return this.#advance('');
+    }
+    this.#advance(`點鈔完成 ${amount}`);
   }
 
   #spawnFakeBill() {
@@ -1186,6 +1198,25 @@ export class Shift {
     }
   }
 
+  // 現在丟出去會打到誰（準星的圈和真的丟共用）。at 是他的頭
+  throwTarget(dir = this.player.forward()) {
+    const eye = this.camera.position, fl = Math.hypot(dir.x, dir.z) || 1e-3;
+    const cands = [this.svc?.customer.person, this.errand?.npc?.person, this.coworker, this.bossAway ? null : this.boss, this.guard, ...this.police.officers, ...this.crowd.list.filter((c) => c.state === 'waiting' || c.state === 'visitor').map((c) => c.person)];
+    let near = null, bestA = 0.25, on = null, front = 14;
+    for (const person of cands) {
+      if (!person?.group.visible) continue;
+      const at = person.getHeadPosition(new THREE.Vector3()), dx = at.x - eye.x, dy = at.y - eye.y, dz = at.z - eye.z, d = Math.hypot(dx, dy, dz);
+      if (d > 14) continue;
+      // 準星附近（約 14 度內）有人就朝他的頭丟，手機上比較丟得中
+      const ang = Math.acos(Math.min(1, (dx * dir.x + dy * dir.y + dz * dir.z) / d));
+      if (ang < bestA) { bestA = ang; near = { person, at }; }
+      // 準星就在某個人身上（胸口、腿也算）：丟最近的那個，不要挑到他後面、頭剛好離準星比較近的人
+      const t = (dx * dir.x + dz * dir.z) / fl, y = eye.y + dir.y / fl * t;
+      if (t > 0.2 && t < front && Math.abs(dx * dir.z - dz * dir.x) / fl < 0.3 && y < at.y + 0.2 && y > at.y - 1.5) { front = t; on = { person, at }; }
+    }
+    return on ?? near;
+  }
+
   #throw() {
     const kind = this.held?.kind ?? 'ticket', from0 = this.player.holdSlot.getWorldPosition(new THREE.Vector3());
     const mkMesh = () => {
@@ -1201,16 +1232,8 @@ export class Shift {
     };
     if (kind === 'bento') this.#after(() => { if (this.branch.anchors.bento) this.branch.anchors.bento.visible = true; }, 3500);
     if (kind !== 'ticket' || this.hand.slung) this.#clearHeld(); // 號碼牌整捲丟不完；武器插在腰間的話，丟一張就拔回來
-    const dir = this.player.forward();
-    let aim = null;
-    // 自動瞄準：準星附近（約 14 度內）有人就朝他的頭丟，手機上比較丟得中
-    { let best = null, bestA = 0.25; const eye = this.camera.position;
-      const cands = [this.svc?.customer.person, this.errand?.npc?.person, this.coworker, this.bossAway ? null : this.boss, this.guard, ...this.police.officers, ...this.crowd.list.filter((c) => c.state === 'waiting' || c.state === 'visitor').map((c) => c.person)].filter(Boolean);
-      for (const pp of cands) { const h = pp.getHeadPosition(new THREE.Vector3()); const v = h.clone().sub(eye); const d = v.length(); if (d > 14) continue; const ang = v.normalize().angleTo(dir); if (ang < bestA) { bestA = ang; best = v.clone(); aim = h; } }
-      // 準星就在某個人身上（胸口、腿也算）：丟最近的那個，不要挑到他後面、頭剛好離準星比較近的人
-      const fl = Math.hypot(dir.x, dir.z) || 1e-3; let front = 14;
-      for (const pp of cands) { const h = pp.getHeadPosition(new THREE.Vector3()), dx = h.x - eye.x, dz = h.z - eye.z, t = (dx * dir.x + dz * dir.z) / fl, y = eye.y + dir.y / fl * t; if (t > 0.2 && t < front && Math.abs(dx * dir.z - dz * dir.x) / fl < 0.3 && y < h.y + 0.2 && y > h.y - 1.5) { front = t; best = h.clone().sub(eye).normalize(); aim = h; } }
-      if (best) dir.copy(best).add(new THREE.Vector3(0, 0.04, 0)).normalize(); }
+    const dir = this.player.forward(), tg = this.throwTarget(dir), aim = tg?.at ?? null;
+    if (tg) dir.copy(tg.at).sub(this.camera.position).normalize().add(new THREE.Vector3(0, 0.04, 0)).normalize();
     const from = this.camera.position.clone().addScaledVector(dir, 0.35).add(new THREE.Vector3(0, -0.12, 0));
     // 東西真正的起點在鏡頭正前方 35 公分，照實畫的話丟出去第一格會把畫面中間整個蓋住。
     // 飛行和碰撞照舊（外層 holder 才是真正的位置，準星打到哪裡不變）；只有裡面的模型在頭 0.6 公尺從右手的位置滑進飛行路線
