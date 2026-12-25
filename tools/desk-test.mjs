@@ -40,8 +40,8 @@ const rows = await page.evaluate(() => {
   check('拿著槍去蓋章：槍插腰間，蓋完自己拔回來', slung === 'pistol' && W.cur === 'pistol' && v.stepIndex === 2 && !P.reach, { slung, cur: W.cur, step: v.stepIndex });
   s.hand.to(null); W.unlocked = false; adv(0.6);
 
-  v = at('stamp'); v.flaw = 'scribble'; v.flawState = 'shown'; use('reject_stamp'); adv(0.3); m0 = marks(); use('form'); adv(0.2); const rm = marks() - m0; adv(1.2);
-  check('退件章：印記出來、退件的規則照舊', rm === 1 && v.flaw !== 'scribble' && !P.reach, { rm, flaw: v.flaw });
+  v = at('stamp'); v.fault = s.deck.paper.fault('form', 'name'); v.fault.wrong = '戶名寫錯'; v.flaw = 'form'; v.flawState = 'shown'; use('reject_stamp'); adv(0.3); m0 = marks(); use('form'); adv(0.2); const rm = marks() - m0; adv(1.2);
+  check('退件章：印記出來、退件的規則照舊', rm === 1 && !v.flaw && v.flawState === 'done' && !P.reach, { rm, flaw: v.flaw });
   adv(8);
 
   v = at('count'); use('counter_machine'); adv(0.3); const mid = v.stepIndex; use('counter_machine'); adv(0.6);
