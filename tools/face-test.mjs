@@ -22,7 +22,7 @@ async function open(opt, q = '&absurd=none') {
     const say = s.voice.say.bind(s.voice); s.voice.say = (o) => { if (o.own) log.push(o.text); return say(o); };
     let ray = null;
     window.T = {
-      own: log, hold() { s.minutes = Math.min(s.minutes, 14 * 60 + 12); s.errandCd = 9999; if (s.react.rage) s.react.rage.itched = 99; } /* 大廳有人等到自己火大衝進來是另一件事，不要插進來 */,
+      own: log, hold() { s.minutes = Math.min(s.minutes, 14 * 60 + 12); s.errandCd = 9999; if (s.react.rage) s.react.rage.itched = 99; const H = s.react.daily?.help; if (H) for (const k of ['queue', 'shoo', 'step', 'treat', 'boss', 'tip', 'rescue']) H.n[k] = 9; } /* 大廳有人等到自己火大衝進來、珮珮姐過來幫忙（鏡頭會帶你看她一眼）是另一件事，不要插進來 */,
       go(sec, f, step = 0.05) { for (let i = 0; i < sec / step; i++) { this.hold(); g.advance(step, step); if (f?.()) return true; } return false; },
       // 他的臉在畫面哪裡、多大、有沒有被擋住
       face(person = s.svc?.customer.person) {
@@ -164,21 +164,21 @@ async function say() {
 }
 // 手機：他一邊講話，下一個要點的東西就要跟他的臉一起在畫面裡；裝不下的（電話、長手機的點鈔機、矮手機的抽屜）先看他把這一句講完，1 秒內帶到
 async function look(W, H, items = ['證件', '鍵盤', '印章', '單據', '退件章', '點鈔機', '電話', '抽屜']) {
-  const t = await open({ ...PHONE, viewport: { width: W, height: H } }), { ev } = t, ALL = { 證件: ['id'], 鍵盤: ['computer'], 印章: ['stamp'], 單據: ['stamp', 'stamp'], 退件章: ['id', null, true], 點鈔機: ['count'], 電話: ['phone'], 抽屜: ['drawer'] };
+  const t = await open({ ...PHONE, viewport: { width: W, height: H } }), { ev } = t, ALL = { 證件: ['id'], 鍵盤: ['computer'], 印章: ['stamp'], 單據: ['stamp', 'stamp'], 退件章: ['stamp', null, true], 點鈔機: ['count'], 電話: ['phone'], 抽屜: ['drawer'] };
   await ev(() => { T.clear(); T.go(0.3); T.look(0, 1.05, 0, -0.1); const c = window.__game.shift.debugCall({ safe: true }); window.__game.shift.react.greet.end(); T.go(4); return !!c; });
   const LINES = ['我跟你說，我今天一早就出門了，公車等了好久。', '這個天氣喔，早上還要穿外套，中午又熱得要命。', '我女兒叫我用手機辦，我哪裡會用那個東西啊。', '隔壁那間麵店今天沒有開，我本來想去吃的。', '你們這裡冷氣開好強，我下次要多帶一件衣服。', '我等一下還要去市場買菜，晚上孫子要回來吃飯。', '上次幫我辦的那個小姐，今天是不是沒有來上班？', '我這個包包是在夜市買的，才三百九，很好用。'];
   for (const [k, name] of items.entries()) {
-    const r = await ev(([line0, step, held, flaw]) => {
-      const g = window.__game, s = g.shift, P = g.player, v = s.svc, p = v.customer.person, on = () => !!s.markScreen?.onScreen, V = P.pos.constructor, fin = () => { const q = p.getHeadPosition(new V()).project(g.camera); return q.z < 1 && Math.abs(q.x) < 0.9 && q.y < 0.72 && q.y > -0.45; }, cur = () => s.director.cur?.person === p; v.customer.patience = v.patience = 1;
+    const r = await ev(([line0, step, held, pair]) => { // pair：第三位起、單子看完了，核准章和退件章自己選，不指是哪一顆：兩顆都要看得到
+      const g = window.__game, s = g.shift, P = g.player, v = s.svc, p = v.customer.person, V = P.pos.constructor, seen2 = (o) => { const q = o.getWorldPosition(new V()).project(g.camera); return q.z < 1 && Math.abs(q.x) < 0.94 && Math.abs(q.y) < 0.94; }, on = () => (pair ? !s.markScreen && [s.branch.anchors.stamp, s.branch.anchors.rejectStamp].every(seen2) : !!s.markScreen?.onScreen), fin = () => { const q = p.getHeadPosition(new V()).project(g.camera); return q.z < 1 && Math.abs(q.x) < 0.9 && q.y < 0.72 && q.y > -0.45; }, cur = () => s.director.cur?.person === p; v.customer.patience = v.patience = 1;
       v.steps = ['ask', step, 'give']; v.stepIndex = 0; v.flaw = null; v.flawState = 'none'; if (!held && s.held) { s.hover = { id: s.held.kind }; P.onAction('use'); s.held = null; P.setHeld(null); } /* 放回印台：準星可能正對著他，直接按會蓋到他額頭上 */ s.eyes.zoom = null; s.director.clear?.(); T.go(6, () => !s.director.cur); T.go(1);
       P.guideT = P.gazeT = 0; P.yaw = 0; P.pitch = -0.2; if (held) { v.stepIndex = 1; T.go(1.5); const m = s.markScreen; P.onTap((m.x / innerWidth) * 2 - 1, 1 - (m.y / innerHeight) * 2, m.x, m.y); P.onAction('useRelease'); T.go(0.2); }
-      v.stepIndex = 0; T.go(0.2); s.voice.say({ name: '客人', text: line0, person: p, tier: 'A' }); const said = T.go(8, () => cur() && s.director.cur.text === line0) /* 他可能正在講自己的另一句：等到要量的這一句才開始算 */, line = s.director.cur, y0 = P.yaw, p0 = P.pitch; v.stepIndex = 1; if (flaw) { v.flaw = 'form'; v.flawState = 'shown'; }
+      v.stepIndex = 0; T.go(0.2); s.voice.say({ name: '客人', text: line0, person: p, tier: 'A' }); const said = T.go(8, () => cur() && s.director.cur.text === line0) /* 他可能正在講自己的另一句：等到要量的這一句才開始算 */, line = s.director.cur, y0 = P.yaw, p0 = P.pitch; v.stepIndex = 1; s.s.served = pair ? 2 : 0; v.looked = !!pair;
       let talk = 0, face = 0, both = 0, t = 0, late = 0, first = null, turn = 0; const o = {};
       T.go(9, () => { if (s.director.cur !== line) return true; t += 0.05; talk++; const f = fin(); if (f) face++; if (on()) { first ??= t; if (f) both++; } if (t > 1 && !(on() && f)) late++; turn = Math.max(turn, Math.hypot(P.yaw - y0, P.pitch - p0)); });
       const fit = s.both; let after = 0; const seen = T.go(3, () => { if (on()) return true; after += 0.05; return false; }); T.go(1.5);
       return { said, fit, talk: +(talk * 0.05).toFixed(1), face: +(face / talk).toFixed(2), first, late, turn: T.deg(turn), after: seen ? +after.toFixed(2) : null, stay: on(), f: T.face(p), m: s.markScreen, held: s.held?.kind ?? null, note: document.getElementById('goalText').textContent };
     }, [LINES[k], ...ALL[name]]);
-    const L = `${W}×${H}：${name}`, at = r.m ? `東西在 (${Math.round(r.m.x)}, ${Math.round(r.m.y)})` : '沒有目標';
+    const L = `${W}×${H}：${name}`, at = r.m ? `東西在 (${Math.round(r.m.x)}, ${Math.round(r.m.y)})` : name === '退件章' ? '兩顆章都不指' : '沒有目標';
     if (r.fit) check(`${L}，他一邊講，1 秒內臉和東西都在畫面裡`, r.said && r.talk > 1.2 && r.face > 0.97 && r.first !== null && r.first <= 1 && !r.late && r.stay && r.f.in, `${r.said ? '' : '他沒開口；'}講了 ${r.talk} 秒，第 ${r.first?.toFixed(2)} 秒看得到；${at}，${tell(r.f)}；「${r.note}」`);
     else check(`${L}離他太遠，講話時看臉、這句講完 1 秒內帶到`, (/點鈔機|電話/.test(name) || name === '抽屜' && H < 700) && r.said && r.talk > 1.2 && r.face > 0.97 && r.turn < 8 && r.after !== null && r.after <= 1 && r.stay, `${r.said ? '' : '他沒開口；'}講了 ${r.talk} 秒，臉在畫面裡 ${Math.round(r.face * 100)}%；講完 ${r.after} 秒看得到；${at}；「${r.note}」`);
   }

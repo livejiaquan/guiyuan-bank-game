@@ -55,7 +55,7 @@ const rows = await page.evaluate(() => {
   v = at('count'); use('counter_machine'); adv(0.2); s.svc = null; adv(1); check('點鈔：機器還在跑客人就走了，不當掉', !s.desk.run, {}); s.svc = v; adv(0.05);
 
   v = at('id'); const ring = document.getElementById('aimRing'); adv(0.1); const empty = ring.className;
-  use('ticket_roll'); adv(0.3); const face = (q) => { P.pos.set(0, 0, 1.05); adv(1 / 60); const e = g.camera.position; P.yaw = Math.atan2(-(q.x - e.x), -(q.z - e.z)); P.pitch = Math.atan2(q.y - e.y, Math.hypot(q.x - e.x, q.z - e.z)); P.guideT = 0; adv(1 / 60); };
+  use('ticket_roll'); adv(0.3); const face = (q) => { P.pos.set(0, 0, 1.05); adv(1 / 60); const e = g.camera.position; P.yaw = Math.atan2(-(q.x - e.x), -(q.z - e.z)); P.pitch = Math.atan2(q.y - e.y, Math.hypot(q.x - e.x, q.z - e.z)); P.guideT = 0; adv(2 / 60); /* 兩格：圈比「E 說話」先算，剛轉過去的第一格還不知道要讓開 */ };
   const c = v.customer.person, chest = c.getHeadPosition(new V()); chest.y -= 0.35; face(chest); const on = ring.className, tg = s.throwTarget()?.person === c;
   const r = ring.getBoundingClientRect(), low = (d) => { const h = c.getHeadPosition(new V()); h.y -= d; h.project(g.camera); return [(h.x * 0.5 + 0.5) * innerWidth, (-h.y * 0.5 + 0.5) * innerHeight]; }, [hx, hy] = low(0.36), hint = document.getElementById('hint'), hb = hint.classList.contains('on') && getComputedStyle(hint).display !== 'none' ? hint.getBoundingClientRect() : null;
   const ry = r.y + r.height / 2, px = Math.hypot(r.x + r.width / 2 - hx, ry - Math.max(hy, hb ? hb.bottom + r.height / 2 : 0)), chin = low(0.21)[1], clear = r.top >= chin - 1 && (!hb || hb.top >= chin - 1 && r.top >= hb.bottom - 1); // 圈在胸口（有「E 說話」就在它下面），兩樣都不蓋到臉

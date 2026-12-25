@@ -7,7 +7,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
-import { toneOf, clash } from '../src/game/mood.js';
+import { toneOf, clash, tune, heartOf, fits } from '../src/game/mood.js';
+import { openingLineFor } from '../src/game/events.js';
+import { dressAll } from '../src/game/casebook.js';
+import { warmUp } from '../src/game/daily-people.js';
 const ROOT = process.env.SRC_ROOT ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'swaps-')), R = (f) => JSON.stringify(path.join(ROOT, 'src', f));
 fs.writeFileSync(path.join(dir, 'in.js'), `export { SAME, Recorded } from ${R('game/recorded.js')}; export { VoicePlayer } from ${R('audio/voice.js')}; import ${R('game/recorded-lines.js')}; export { PEOPLE, NICE } from ${R('game/daily-people.js')}; export { FAREWELL, VERDICTS } from ${R('game/verdict.js')}; export { HELP } from ${R('game/peipei-help.js')};`);
 await build({ root: ROOT, configFile: false, logLevel: 'error', publicDir: false, build: { outDir: dir, emptyOutDir: false, minify: false, lib: { entry: path.join(dir, 'in.js'), formats: ['es'], fileName: () => 'out.mjs' } } });
@@ -39,5 +42,9 @@ else {
   for (const r of process.argv.includes('--list') ? rows : bad) console.log(`${clash(r.want, r.got) ? '✗' : '✓'} ${r.where}（${r.voice}）　「${r.text}」${r.want} → 「${r.to}」${r.got ?? '一般'}`);
   const by = {}; for (const r of bad) by[r.where] = (by[r.where] ?? 0) + 1;
   console.log(`沒錄音要換句的 ${lines.size} 句、共 ${rows.length} 種換法；口氣換到相反的 ${bad.length} 種，牽涉 ${badLines.size} 句${bad.length ? '：' + Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join('、') : ''}`);
-  process.exitCode = bad.length ? 1 : 0;
+  // 剛走進來、什麼都還沒發生的時候：每一件事件的開場白都要照原句講（他要辦什麼在裡面），不能因為跟臉色不合就換掉
+  const lost = dressAll(warmUp(JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/events.json'), 'utf8')).events)).filter((e0) => { const text = openingLineFor(e0); if (!text) return false; const e = tune(e0, text), person = { heart: heartOf({ event: e, voice: 'm' }) }; return !fits({ director: { now: 0 }, ledger: { count: () => 0 }, police: {} }, { person, text, flow: true, open: true }); });
+  for (const e of lost.slice(0, 8)) console.log(`✗ ${e.id}（${e.emo}）的開場白會被換掉　「${openingLineFor(e)}」`);
+  console.log(`${lost.length ? '✗' : '✓'} 開場白會被換掉的事件 ${lost.length} 件`);
+  process.exitCode = bad.length || lost.length ? 1 : 0;
 }

@@ -33,7 +33,7 @@ async function open(opt) {
         try { for (let i = 0; i < 12; i++) { // 不能辦的那幾種（verdict.js）有自己的步驟和擺法，這裡要的是普通客人，抽到就換一位
           if (s.svc) s.react.k.endService({}); for (const c of [...s.crowd.list]) if (/leaving/.test(c.state)) s.crowd.remove(c);
           s.debugArch('office', { cat: null }) ?? s.debugCall({ safe: true }); if (s.svc && !s.svc.verdict) break;
-        } } finally { s.deck.stepsFor = of; } const v = s.svc; if (v.verdict) throw new Error('抽了 12 位都是不能辦的'); s.s.served = 0; // 第一位才會指著核准章；之後兩顆章自己選，不指（下面「沒指是哪一顆」另外測）
+        } } finally { s.deck.stepsFor = of; } const v = s.svc; if (v.verdict) throw new Error('抽了 12 位都是不能辦的'); s.s.served = 0; // 第一位才會指著核准章；第三位起兩顆章自己選，不指（下面「沒指是哪一顆」另外測）
         v.steps = steps; v.stepIndex = 0; v.flaw = null; v.flawState = 'none'; v.scamPhone = false; v.patienceMax = 1e6; s.introT = 0; return !!v.arrived;
       },
       // 等遊戲自己把這一步要點的東西帶進畫面、鏡頭停下來（跟玩家一樣等，不催它）
@@ -121,10 +121,10 @@ async function taps() {
     }
     check(`${step} 步驟點「${id}」${off ? `偏 ${off}px` : '正中'}`, hit === total, `${hit}/${total}${miss.length ? '，點到 ' + [...new Set(miss)] : ''}`);
   }
-  // 看完單子之後兩顆章自己選，遊戲不指是哪一顆：點歪 13px 也要拿得到點的那一顆
+  // 前兩位手把手帶，第三位起看完單子之後兩顆章自己選，遊戲不指是哪一顆：點歪 13px 也要拿得到點的那一顆
   for (const id of ['stamp', 'reject_stamp']) { let hit = 0; const miss = [];
     for (let k = 0; k < 8; k++) {
-      const p = await ev((id) => { const s = window.__game.shift, P = window.__game.player; if (s.held) s.react.k.drop(); T.serve(['stamp', 'give']); s.s.served = 1; s.svc.looked = true; T.go(1.3); for (let i = 0, y = 9, n = 0; i < 200 && n < 6; i++) { T.go(0.05); n = Math.abs(P.yaw - y) < 0.002 && !P.watch && !(P.guideT > 0) ? n + 1 : 0; y = P.yaw; } T.log.length = 0; return { ...T.at(T.mesh(id)), want: s.want, mark: !!s.markScreen?.onScreen }; }, id);
+      const p = await ev((id) => { const s = window.__game.shift, P = window.__game.player; if (s.held) s.react.k.drop(); T.serve(['stamp', 'give']); s.s.served = 2; s.svc.looked = true; T.go(1.3); for (let i = 0, y = 9, n = 0; i < 200 && n < 6; i++) { T.go(0.05); n = Math.abs(P.yaw - y) < 0.002 && !P.watch && !(P.guideT > 0) ? n + 1 : 0; y = P.yaw; } T.log.length = 0; return { ...T.at(T.mesh(id)), want: s.want, mark: !!s.markScreen?.onScreen }; }, id);
       if (!p.on || p.mark) { miss.push(p.mark ? '還是有指' : `不在畫面上 (${p.x | 0}, ${p.y | 0})`); continue; }
       const a = k * Math.PI / 4 + 0.2; await F.tap(p.x + Math.cos(a) * 13, p.y + Math.sin(a) * 13, { jitter: 5 }); const got = await ev(() => T.log.find((x) => x.startsWith('tap:')) ?? '沒反應'); if (got === `tap:${id}`) hit++; else miss.push(got);
     }

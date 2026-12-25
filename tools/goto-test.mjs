@@ -13,7 +13,7 @@ async function open(phone) {
   page.on('pageerror', (e) => { if (!/Pointer Lock/.test(e.message)) errors.push(e.message); });
   await page.addInitScript(() => { window.requestAnimationFrame = () => 0; let a = 7; const R = Math.random = () => { if (window.__rnd != null) return window.__rnd; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; });
   const load = async () => {
-    await page.goto(`${base}?shot=play&absurd=none&quality=low&greet=off`, { waitUntil: 'networkidle' });
+    await page.goto(`${base}?shot=play&absurd=none&quality=low&greet=off&rage=off`, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => window.__game?.shift?.react?.mayhem?.world?.ready && window.__game.shift.react.mayhem.weapons, null, { timeout: 90000, polling: 200 });
     await page.evaluate(() => {
       const g = window.__game, s = g.shift, P = g.player; const end = s.endNow.bind(s); s.endNow = (k) => (window.__let ? end(k) : 0);
@@ -56,7 +56,7 @@ async function all(phone) {
   for (const id of ['grandma_pb', 'ticket_jam', 'atm_scam']) {
     await ev((id) => { T.put(0, 1.05); const s = window.__game.shift; s.debugErrand(id); T.go(0.3); }, id);
     const no = await t.start(), sec = await ev(() => { const s = window.__game.shift, e = s.errandInfo; return T.go(25, () => !s.errandInfo || T.far(e.x, e.z) < 2); }); await t.stop(); if (!phone) await page.keyboard.press('e');
-    const done = await ev(() => { T.go(0.3); return !window.__game.shift.errandInfo; }); if (!done) lost.push(`${id} ${no} ${sec} 秒 停在 ${await ev(() => T.xz())}`);
+    const done = await ev(() => { T.go(0.3); return !window.__game.shift.errandInfo; }); if (!done) lost.push(`${id} ${no} ${sec} 秒 停在 ${await ev(() => { const s = window.__game.shift, P = window.__game.player; return T.xz() + JSON.stringify({ 旁邊: s.crowd.list.filter((c) => c.pos.distanceTo(P.pos) < 1.2).map((c) => [c.number, c.state, +(c.pos.x - P.pos.x).toFixed(2), +(c.pos.z - P.pos.z).toFixed(2)]), 卡住: P.stuckT, 要去: P.autoTarget && [P.autoTarget.pos.x, P.autoTarget.pos.z].map((v) => +v.toFixed(1)), 便利貼: T.note().text, 按鍵: P.keys, 能動: P.enabled, 鏡頭: P.gazeT, 戲: s.sceneplay?.def?.id }); })}`);
   }
   // 站在通道口、臉已經朝著要去的地方：中途點不能當成走到了
   await ev(() => { T.put(8.44, 1.32); const s = window.__game.shift; s.debugErrand('grandma_pb'); T.go(0.3); });
@@ -86,7 +86,7 @@ async function all(phone) {
     const s = window.__game.shift; s.debugArch('office', { cat: '關懷提問與阻詐', fragile: true }) ?? 0; if (!s.svc) return null; s.svc.steps = ['id', 'ask', 'give']; s.svc.stepIndex = 0; T.go(1); const a = T.note().text; const use = () => { s.hover = { id: 'phone' }; const h = s.hover; Object.defineProperty(s, 'hover', { configurable: true, get: () => h, set() {} }); window.__game.player.onAction('use'); delete s.hover; s.hover = null; };
     use(); T.go(0.4); const b = T.note().text, asked = !!s.svc.policeAsked; use(); T.go(0.1); const again = T.toasts().at(-1); T.hold = () => { s.errandCd = 9999; s.nextArrival = 99; }; const sec = T.go(70, () => s.police.present && s.police.job); T.go(4); return { a, asked, b, again, sec, here: T.note().text };
   });
-  check(`${L}：請派出所來，提示跟著換`, call && /請派出所/.test(call.a) && /在路上/.test(call.b) && /過去了/.test(call.again ?? '') && /先等/.test(call.here), JSON.stringify(call));
+  check(`${L}：請派出所來，提示跟著換`, call && !/派出所|165|詐/.test(call.a) /* 打電話以前不能把答案寫在便利貼上 */ && /在路上/.test(call.b) && /過去了/.test(call.again ?? '') && /先等/.test(call.here), JSON.stringify(call));
   await t.ctx.close();
 }
 const parts = { phone: () => all(true), pc: () => all(false) };
