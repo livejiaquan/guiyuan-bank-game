@@ -941,7 +941,8 @@ export class Shift {
   }
 
   #useCustomer() {
-    const svc = this.svc, c = svc.customer, e = svc.event, st = this.step, held = this.held?.kind;
+    const svc = this.svc; if (!svc) return; // 手指按下去時他還在，放開時剛好走了；或準星剛滑開 0.2 秒內
+    const c = svc.customer, e = svc.event, st = this.step, held = this.held?.kind;
     if (this.react.notice?.talk(c)) return; // 你剛剛拿武器指著他，他還在緩
     if (held === 'stamp' || held === 'reject_stamp') {
       // 把章蓋在客人額頭上：他怎麼反應看他是誰、第幾次（反應表）
