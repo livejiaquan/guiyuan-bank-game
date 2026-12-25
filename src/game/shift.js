@@ -123,7 +123,7 @@ export class Shift {
   #holdable(x, y) {
     if (this.phase === 'ended' || this.bail) return false;
     if (this.held?.kind === 'extinguisher') return true;
-    this.#hover({ x, y }, true); const id = this.hover?.id; this.hover = null; this.hud.hint(null);
+    this.#hover({ x, y }, true); const id = this.hover?.id; this.downHit = { x, y, h: this.hover }; this.hover = null; this.hud.hint(null);
     return id === 'counter_machine' || id === 'cash' || id === 'wp:body';
   }
 
@@ -132,6 +132,7 @@ export class Shift {
     if (this.phase === 'ended' || !this.player.enabled) return false;
     if (this.bail) { this.bail.tap(); return true; }
     this.#hover({ x: nx, y: ny }, true);
+    { const d = this.downHit; this.downHit = null; if (d?.h && d.x === nx && d.y === ny && (d.h.obj.parent || d.h.obj.group?.parent)) this.hover = d.h; } // 點到什麼看按下那一刻：放開之前鏡頭、客人可能動了
     if (!this.hover && this.errand && this.#rayHitsErrand({ x: nx, y: ny })) {
       // 點到遠處的外場任務：自動走過去，到了再處理
       this.errand.walkUse = true; this.player.guide(30);
@@ -355,7 +356,7 @@ export class Shift {
     this.#tickStaff(dt);
     this.#tickArrivals(dt);
     this.#tickHold(t);
-    this.#hover();
+    this.#hover(); if (this.hover) { this.lastHover = this.hover; this.missT = 0; } else this.missT = (this.missT ?? 1) + dt;
     if (this.svc?.arrived) this.svc.hereT = (this.svc.hereT ?? 0) + dt;
     this.eyes.tick(dt);
     if (this.inScene) this.#mark(null); else this.#autoTarget(dt);
@@ -726,7 +727,7 @@ export class Shift {
     if (a === 'quick:bento') return this.lunch.step(); // 舊鍵名：午餐的下一步
     if (a === 'quick:dm') return this.#pushDm();
     if (a === 'useRelease') return this.#release();
-    if (a === 'use') { this.react.greet?.quick(this.hover?.id); return this.#use(); }
+    if (a === 'use') { if (!this.hover && this.missT < 0.2 && this.lastHover?.obj.parent) this.hover = this.lastHover; this.react.greet?.quick(this.hover?.id); return this.#use(); } // 準星剛滑開一點點（0.2 秒內）：還是算對準的那個
   }
 
   #hover(ndc, fat = false) {
@@ -1801,28 +1802,22 @@ export class Shift {
     if (this.phase === 'closing' && !svc) { goal = '鐵門拉下了，等抓帳…'; icon = '🔒'; kind = 'wait'; mark = null; }
     { const rg = !this.police.chasing && this.react.rage?.goal(); if (rg) ({ goal, icon, kind, mark, tgt } = rg); if (this.react.greet?.on) { mark = null; if (!rg) { goal = '跟他打個招呼，或直接開始辦'; icon = '💬'; kind = 'wait'; } } } // 有人衝進來了（rage.js）
     if (tgt && this.isTouch && svc?.arrived && mark) tgt.face = this.#head(svc.customer);
-    let wg = this.react.mayhem.goal?.(), side = null;
-    if (wg?.tgt && svc) { // 手上還有客人：先用便利貼講 7 秒，之後縮成旁邊一小條，不要一直蓋住正在辦的事
-      if (this.wgText !== wg.goal) { this.wgText = wg.goal; this.wgT = 7; }
-      if (!this.walkUse && (this.wgT -= dt) <= 0) { side = wg; wg = null; }
-    }
-    this.hud.aside(side && (this.isTouch ? side.goal : `${side.goal}（按 G 叫警衛）`), side?.onTap);
-    if (wg) { ({ goal, icon, kind } = wg); if (wg.tgt) { tgt = wg.tgt; mark = wg.mark; } } // 警察快到了，還有幾具（mayhem/cleanup.js）
-    const last = tgt && (tgt.near ? this.#closeTo(tgt.pos, tgt.near) : tgt.pos); // 真正要去的地方；中間怎麼繞交給 scene/nav.js
+    let wg = this.react.mayhem.goal?.(); const side = wg?.corner ? wg : null; if (side) wg = null; // 警察快到了、還有幾具：放旁邊的小條，便利貼永遠留給下一步（mayhem/cleanup.js）
+    this.hud.aside(side && `${side.goal}${side.onTap ? (this.isTouch ? '，點這裡叫警衛' : '（按 G 叫警衛）') : ''}`, side?.onTap);
+    if (wg) ({ goal, icon, kind } = wg); // 警察在追你（chase.js）
+    const last = tgt?.pos; // 真正要去的地方；中間怎麼繞交給 scene/nav.js
     if (tgt) tgt.pos = this.#routeTo(last);
     p.autoTarget = tgt;
-    this.want = wg?.tgt ? 'wp:body' : mark && mark === step ? (want ? idOf(want) : 'customer') : null;
+    this.want = mark && mark === step ? (want ? idOf(want) : 'customer') : null;
     // 自動走到了就停（免得一直鎖住視角）
-    if (tgt && p.guideT > 1 && !er?.walkUse && !this.walkUse && !tgt.pos.via && Math.hypot(p.pos.x - tgt.pos.x, p.pos.z - tgt.pos.z) < 0.25) p.guideT = 0.4; // 繞路的中途點（via）不算到
+    if (tgt && p.guideT > 1 && !er?.walkUse && !tgt.pos.via && Math.hypot(p.pos.x - tgt.pos.x, p.pos.z - tgt.pos.z) < 0.25) p.guideT = 0.4; // 繞路的中途點（via）不算到
     // 外場任務／回櫃檯：點提示條就自動走過去（手機不用自己找路）
     let onTap = null;
     if (er && (!svc || this.#outside())) onTap = () => { er.walkUse = true; p.guide(30); };
     else if (this.#outside()) onTap = () => p.guide(30);
     else if (tgt && this.away) onTap = () => p.guide(30); // 櫃檯後面離座位遠：不管現在寫什麼，點了就走回去
     else if (mark && tgt && (!this.markScreen?.onScreen || p.pos.distanceTo(desk) > 0.6)) onTap = () => p.guide(12);
-    if (wg) { onTap = wg.onTap ? () => { this.walkUse = wg.onTap; p.guide(40); } : null; } // 走到他旁邊就動手
-    if (this.walkUse && (!wg?.onTap || !(p.guideT > 0))) this.walkUse = null;
-    if (this.walkUse && tgt && !tgt.pos.via && Math.hypot(p.pos.x - tgt.pos.x, p.pos.z - tgt.pos.z) < 0.4) { const f = this.walkUse; this.walkUse = null; p.guideT = 0; f(); }
+    if (wg) onTap = wg.onTap ?? null;
     this.hud.goal(goal, icon, kind, onTap);
     // 換到新的一步：手機自動把視線轉過去（玩家不用自己找）
     if (er?.walkUse && this.camera.position.distanceTo(er.spot.clone().setY(1.6)) < 2.3) { er.walkUse = false; this.player.guideT = 0; this.#doErrand(); }

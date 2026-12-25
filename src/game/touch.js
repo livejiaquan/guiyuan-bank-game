@@ -21,6 +21,9 @@ export class Touch {
     document.getElementById('tThrow')?.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); p.onAction?.('throw'); });
   }
 
+  // 手指剛按著、還沒滑：鏡頭先不要自己轉、人也不要自己挪，不然放開的時候東西已經不在手指底下。壓著不放超過 0.7 秒就不等了（數鈔票的除外）
+  still(dt) { let on = false; for (const f of this.fingers.values()) if (!f.ui && !f.slid && ((f.age = (f.age ?? 0) + dt) < 0.7 || f.press)) on = true; return on; }
+
   get sliding() { for (const f of this.fingers.values()) if (f.slid) return true; return false; }
   // 這根手指按下之後有沒有滑走（按鍵、選項放開的時候問）
   slid(id) { return !!(this.fingers.get(id) ?? (this.last?.id === id ? this.last : null))?.slid; }

@@ -21,7 +21,7 @@ async function open(phone) {
         hold() { if (s.phase === 'shift') { s.minutes = Math.min(s.minutes, 14 * 60 + 12); s.errandCd = 9999; s.nextArrival = 99; } },
         go(sec, f, step = 0.05) { for (let i = 0; i < sec / step; i++) { this.hold(); g.advance(step, step); if (f?.()) return +(i * step).toFixed(1); } return null; },
         far: (x, z) => Math.hypot(P.pos.x - x, P.pos.z - z), xz: () => `${P.pos.x.toFixed(1)},${P.pos.z.toFixed(1)}`,
-        put(x, z) { P.pos.set(x, 0, z); P.guideT = P.gazeT = P.guideLater = 0; P.keys = {}; s.walkUse = null; T.go(0.15); },
+        put(x, z) { P.pos.set(x, 0, z); P.guideT = P.gazeT = P.guideLater = 0; P.keys = {}; T.go(0.15); },
         note: () => { const b = document.getElementById('goal').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, tap: document.getElementById('goal').classList.contains('tap'), text: document.getElementById('goalText').textContent }; },
         toasts: () => [...document.querySelectorAll('.toast')].map((e) => e.textContent),
       };
@@ -59,13 +59,12 @@ async function all(phone) {
     const done = await ev(() => { T.go(0.3); return !window.__game.shift.errandInfo; }); if (!done) lost.push(`通道口臉朝目的地 ${no} ${sec} 秒 停在 ${await ev(() => T.xz())}`); }
   check(`${L}：三種外場任務都走得到、也處理得了`, !lost.length, lost.join('；'));
   // 警察要來，地上還有人沒處理
-  await ev(() => { const s = window.__game.shift, m = s.react.mayhem, c = s.crowd.list.find((c) => c.state === 'waiting' && !s.react.isFragileCust?.(c)); T.put(0, 1.05); c.pos.set(-2.6, 0, -4.4); m.weapons.after.hit({ kind: 'customer', customer: c, person: c.person }, { weapon: 'pistol', zone: 'head', dir: new c.pos.constructor(0, 0, -1), at: c.pos.clone().setY(1.5), dmg: 2, power: 1.3 }); T.go(4); const A = m.weapons.after; A.cops.state = 'coming'; A.cops.eta = A.clock + 50; T.go(0.2); });
-  const g0 = await ev(() => T.note()), body = await ev(() => { const c = window.__game.shift.react.mayhem.weapons.after.corpses[0]; return c ? { x: c.p.group.position.x, z: c.p.group.position.z } : null; });
-  if (!body) check(`${L}：測試沒把人放倒`, false, g0.text);
-  else {
-    await t.start(); const sec = await ev((b) => T.go(25, () => T.far(b.x, b.z) < 1.9), body); if (!phone) { await ev(() => T.go(1)); await t.stop(); await page.keyboard.press('e'); } const w = await ev(() => { T.go(0.5); const A = window.__game.shift.react.mayhem.weapons.after; return { wanted: A.corpses.every((c) => c.wanted), text: T.note().text }; });
-    check(`${L}：「${g0.text}」帶到那個人旁邊、叫了警衛`, /還有 1 具/.test(g0.text) && sec !== null && w.wanted, `${sec} 秒，之後提示「${w.text}」`);
-  }
+  await ev(() => { const s = window.__game.shift, m = s.react.mayhem, c = s.crowd.list.find((c) => c.state === 'waiting' && !s.react.isFragileCust?.(c)); T.put(0, 1.05); c.pos.set(-2.6, 0, -4.4); m.weapons.after.hit({ kind: 'customer', customer: c, person: c.person }, { weapon: 'pistol', zone: 'head', dir: new c.pos.constructor(0, 0, -1), at: c.pos.clone().setY(1.5), dmg: 2, power: 1.3 }); T.go(4); const A = m.weapons.after; A.cops.state = 'coming'; A.cops.eta = A.clock + 10; T.go(0.2); });
+  const a0 = await ev(() => ({ side: document.getElementById('aside').textContent, seen: !!document.getElementById('aside').offsetParent, note: T.note().text, n: window.__game.shift.react.mayhem.weapons.after.corpses.length }));
+  check(`${L}：警察快到了寫在角落小條，便利貼留給下一步`, a0.n === 1 && a0.seen && /還有 1 具/.test(a0.side) && !/警察|具沒處理/.test(a0.note), JSON.stringify(a0));
+  if (phone) { const b = await page.locator('#aside').boundingBox(); await t.tap(b.x + b.width / 2, b.y + b.height / 2); } else await page.keyboard.press('g');
+  const a1 = await ev(() => { T.go(0.5); const A = window.__game.shift.react.mayhem.weapons.after; const o = { wanted: A.corpses.every((c) => c.wanted), side: document.getElementById('aside').textContent }; A.cops.late = true; T.go(0.2); o.late = document.getElementById('aside').textContent; return o; });
+  check(`${L}：${phone ? '點小條' : '按 G'}就叫了警衛；警察還在門外等的時候收掉`, a1.wanted && /在搬了/.test(a1.side) && !a1.late, JSON.stringify(a1));
   // 抓帳三種
   for (const [name, runs, rnd] of [['長腳的 1 元', true, null], ['落跑的珮珮姐', false, 0.1], ['躺在地上的 1 元', false, 0.9]]) {
     await t.load(); await ev(({ runs, rnd }) => { const s = window.__game.shift; s.coinRuns = runs; window.__rnd = rnd; s.debugAudit(); window.__rnd = null; T.go(0.5); }, { runs, rnd });

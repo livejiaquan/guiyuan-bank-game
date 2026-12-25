@@ -69,7 +69,7 @@ export class Eyes {
     if (g) {
       if ((g.t -= dt) <= 0 || !g.person.group.parent || s.inScene || s.bail || s.police?.holding) { this.who = null; P.watch = null; } else {
         if (P.guideT > 0 && P.guideT < 5) P.guideT = 0;
-        this.busy = true; P.watch = (this.gw ??= { at: new THREE.Vector3(), desk: null }); g.person.getHeadPosition(P.watch.at); return;
+        this.busy = true; P.watch = (this.gw ??= { at: new THREE.Vector3(), desk: null, quick: 2 }); g.person.getHeadPosition(P.watch.at); return;
       }
     }
     const who = this.#off() ? null : this.#who(dt);

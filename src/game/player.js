@@ -190,6 +190,7 @@ export class Player {
       mx += this.stick.x; mz += this.stick.y;
     }
     if (this.touch.sliding) this.mine();
+    const still = this.touch.still(dt);
     if (this.gazeT > 0 && (this.gazeT -= dt) <= 0 && this.guideLater) { this.guideT = this.guideLater; this.guideLater = 0; }
     if (this.guideT > 0) this.guideT -= dt;
     if (Math.hypot(this.stick.x, this.stick.y) > 0.2) this.guideT = 0;
@@ -200,7 +201,8 @@ export class Player {
       const tp = this.autoTarget.pos;
       const dx = tp.x - this.pos.x, dz = tp.z - this.pos.z, d = Math.hypot(dx, dz);
       if (d > (tp.via ? 0.01 : 0.08)) { const v = Math.min(speed * (tp.via ? 1 : Math.min(1, d * 2)), d / Math.max(dt, 1e-3)); vx = (dx / d) * v; vz = (dz / d) * v; } // 轉角不用減速，也不要走過頭
-      if (this.autoTarget.look && (this.keys.q || !(this.gazeT > 0))) {
+      if (still && this.guideT < 5) vx = vz = 0; // 正在點東西：等他放開
+      if (this.autoTarget.look && !still && (this.keys.q || !(this.gazeT > 0))) {
         const l = this.autoTarget.look;
         const wantYaw = Math.atan2(-(l.x - this.pos.x), -(l.z - this.pos.z));
         let dy = wantYaw - this.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
@@ -221,7 +223,7 @@ export class Player {
         mx /= Math.max(1, len); mz /= Math.max(1, len);
         const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
         vx = (mx * c + mz * s) * speed; vz = (mz * c - mx * s) * speed;
-      } else if (this.watch && this.enabled && !(this.gazeT > 0)) [vx, vz] = this.#watch(dt, speed);
+      } else if (this.watch && this.enabled && !still && !(this.gazeT > 0)) [vx, vz] = this.#watch(dt, speed);
       else this.watchK = 0;
     }
     this.moving = Math.hypot(vx, vz) > 0.1;
@@ -247,11 +249,11 @@ export class Player {
     const w = this.watch, D = w.desk, tall = this.camera.aspect < 1, x = w.at.x - this.pos.x, z = w.at.z - this.pos.z;
     let dy = Math.atan2(-x, -z) - this.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     const dp = Math.atan2(w.at.y - EYE, Math.max(0.3, Math.hypot(x, z))) - (w.drop ?? (tall ? 0.14 : 0.04)) - this.pitch; // 臉放中間偏上：下面留給選項
-    this.watchK = Math.min(1, (this.watchK ?? 0) + dt / 0.45);
+    this.watchK = Math.min(1, (this.watchK ?? 0) + dt / (w.quick ? 0.15 : 0.45));
     if (tall || Math.abs(dy) > 0.16 || Math.abs(dp) > 0.16 || this.watchOn) {
       this.watchOn = Math.abs(dy) > 0.04 || Math.abs(dp) > 0.04; // 電腦：開始帶就帶到位，免得停在邊邊
-      const k = 1 - Math.exp(-dt * 5 * this.watchK), C = THREE.MathUtils.clamp;
-      this.yaw += C(dy * k, -2.3 * dt, 2.3 * dt); this.pitch += C(dp * k, -1.6 * dt, 1.6 * dt);
+      const q = w.quick ?? 1, k = 1 - Math.exp(-dt * 5 * q * this.watchK), C = THREE.MathUtils.clamp, m = 2.3 * q * dt; // quick：被推的時候轉快一點
+      this.yaw += C(dy * k, -m, m); this.pitch += C(dp * k, -1.6 * dt, 1.6 * dt);
     }
     const gx = D ? D.x - this.pos.x : 0, gz = D ? D.z - this.pos.z : 0, far = Math.hypot(gx, gz);
     return far > 0.12 ? [gx / far * speed * Math.min(0.7, far * 2), gz / far * speed * Math.min(0.7, far * 2)] : [0, 0];

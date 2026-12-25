@@ -513,18 +513,11 @@ export class Aftermath {
   get expecting() { return this.cops.state !== 'idle'; }
   goal() {
     const cg = this.s.police.chase?.goal(); if (cg) return cg;
-    const s = this.s, k = this.cops, here = s.police.present, n = this.visible();
-    if (s.police.job?.leaving) return null; // 員警轉身要走了
-    if (k.state !== 'onsite' && !(k.state === 'coming' && k.eta - this.clock <= POLICE_WARN)) return null;
-    // 還沒叫警衛的：帶你走到最近那一位旁邊。警衛已經在搬、地上乾淨：不要一直佔著，讓你繼續辦客人
-    const P = s.player.pos, d = (c) => Math.hypot(c.p.group.position.x - P.x, c.p.group.position.z - P.z);
-    const todo = this.corpses.filter((c) => (c.state === 'floor' || c.state === 'fall') && !c.hidden && !c.wanted).sort((a, b) => d(a) - d(b))[0];
-    const on = here || k.state === 'onsite' ? '員警在看了' : '警察快到了';
-    if (todo) { const at = todo.proxy?.position ?? todo.p.group.position; /* 身體中間，不是腳 */ return { goal: `${on}，還有 ${n} 具沒處理`, icon: '🚨', kind: 'alert', mark: at.clone().setY(0.45), tgt: { pos: at, look: at.clone().setY(0.3), near: 1.3 }, onTap: () => this.callGuard(true) }; }
-    if (s.svc) return null;
-    if (n) return { goal: `${on}，警衛在搬了`, icon: '🚨', kind: 'alert', onTap: null };
-    if (here) return { goal: '員警在巡，裝沒事', icon: '🚨', kind: 'alert', onTap: null };
-    return k.state === 'coming' && k.eta - this.clock < 12 && !s.crowd.waiting.length ? { goal: '警察快到了，地上是乾淨的', icon: '🚨', kind: 'alert', onTap: null } : null;
+    const k = this.cops, here = this.s.police.present, n = this.visible();
+    if (this.s.police.job?.leaving || (k.state === 'onsite' ? !here : k.state !== 'coming' || k.late || k.eta - this.clock > POLICE_WARN)) return null; // 員警轉身要走、還在門外等：先收掉
+    const on = here ? '員警在看了' : '警察快到了', todo = this.corpses.some((c) => (c.state === 'floor' || c.state === 'fall') && !c.hidden && !c.wanted);
+    const goal = todo ? `${on}，還有 ${n} 具沒處理` : n ? `${on}，警衛在搬了` : here ? '員警在巡，裝沒事' : '警察快到了，地上是乾淨的';
+    return { goal, icon: '🚨', kind: 'alert', corner: true, onTap: todo ? () => this.callGuard(true) : null }; // corner：角落小條，不佔下一步的位置（shift.js）
   }
   facts() { const c = this.count, used = this.w.shots ?? 0; return c.ended || used ? { ...c, shots: used, left: this.visible() } : null; }
 
