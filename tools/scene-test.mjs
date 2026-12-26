@@ -33,7 +33,7 @@ async function open() {
   await page.evaluate(() => {
     const g = window.__game, T = window.__t = { get s() { return g.shift; },
       tick: () => new Promise((r) => setTimeout(r, 0)),
-      snap() { const s = T.s, c = g.camera, P = g.player; return { fov: +c.fov.toFixed(2), over: c.userData.fovOverride ?? null, mix: (s.audio.sceneMix ?? [1, 1]).join(), cls: document.body.className.replace(/ ?\b(raging|greeting)\b/g, ''), /* war_ 收場會接著開打 */ say: !!document.getElementById('sceneSay'), hold: !!s.director.hold, on: P.enabled, eye: +c.position.distanceTo({ x: P.pos.x, y: 1.62, z: P.pos.z }).toFixed(2) < 0.06, scene: s.sceneplay === null || s.sceneplay === undefined, block: !!s.sceneplay?.blocks('quick:call') }; },
+      snap() { const s = T.s, c = g.camera, P = g.player; return { fov: +c.fov.toFixed(2), over: c.userData.fovOverride ?? null, mix: (s.audio.sceneMix ?? [1, 1]).join(), cls: document.body.className.replace(/ ?\b(raging|greeting|can-call)\b/g, ''), /* war_ 收場會接著開打 */ say: !!document.getElementById('sceneSay'), hold: !!s.director.hold, on: P.enabled, eye: +c.position.distanceTo({ x: P.pos.x, y: 1.62, z: P.pos.z }).toFixed(2) < 0.06, scene: s.sceneplay === null || s.sceneplay === undefined, block: !!s.sceneplay?.blocks('quick:call') }; },
       // 演一段。picks：每次選第幾個；act：{ when(P, s), run(P, s) } 演到一半做一件事
       async play(id, picks, { fast = true, act = null, sec = 200, flag = null, starts = [] } = {}) {
         const s = T.s; if (starts.length) { for (const f of starts) s.scenes.flags.delete(f); if (flag) s.scenes.flags.add(flag); } let out = null, k = 0, seen = null, lines = [], last = null, over = 0, dur = 0;
