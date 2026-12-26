@@ -1,5 +1,5 @@
 // 攔下詐騙、電話也打了：派出所的人還在路上，用兩三句話留住他（泡泡跟 greet.js 同一套）。
-// 每一輪兩句留得住人的、一句會把人趕走的；沒選只是冷場，他還是會等。每一輪都趕他，他就自己走了：錢還在，但是人沒有留到。
+// 每一輪兩句留得住人的、一句會把人趕走的；沒選一次只是冷場，他還是會等。每一輪都趕他、或是從頭到尾都不講話，他就自己走了：錢還在，但是人沒有留到。
 // 同一班第一位兩輪、第二位一輪、之後不再講，所以一班裡不會聽到一樣的話。
 // 你和他講的都是已經錄好的句子。這裡只有「留住人、問他一聲」，沒有教誰怎麼避開銀行的問題。
 import * as THREE from 'three';
@@ -22,9 +22,9 @@ export class Stall {
   start(svc) {
     const s = this.s, c = svc.customer;
     const turns = TURNS[this.times];
-    if (!turns || this.on || svc.stalled || !c || c.dead || s.sceneplay || s.police?.chasing || !s.police.hold(svc, 5)) return false;
+    if (!turns || this.on || svc.stalled || !c || c.dead || s.sceneplay || s.police?.chasing || !s.police.hold(svc, 5, 4)) return false; // 4：你一句話都不講的話，他會比員警先走；有講話的 hurry 會叫人快一點來
     svc.stalled = true; this.times++; this.r.greet?.end();
-    Object.assign(this, { on: true, open: false, svc, c, turns, n: 0, bad: 0, gap: 0.5, ui: new Choices(s, this) });
+    Object.assign(this, { on: true, open: false, svc, c, turns, n: 0, bad: 0, mute: 0, gap: 0.5, ui: new Choices(s, this) });
     document.body.classList.add('greeting');
     return true;
   }
@@ -45,10 +45,10 @@ export class Stall {
   }
 
   // 他的反應：留得住就講一句心裡話，留不住就看門口、收東西
-  #after(rude) {
+  #after(rude, quiet = false) {
     const { s, c, svc } = this, back = scamSet(svc.event).back[ROUNDS[this.turns[this.n]].back], p = c.person; this.n++; this.bad += rude;
     this.gap = rude === 0.5 ? 2.4 : 4.2;
-    if (this.bad < this.n) { svc.talked = true; s.police.hurry(svc, this.n === this.turns.length ? 0.4 : 1); } // 留得住他：人就往這邊趕，最後一句講完剛好進門
+    if (!quiet && this.bad < this.n) { svc.talked = true; s.police.hurry(svc, this.n === this.turns.length ? 0.4 : 1); } // 留得住他：人就往這邊趕，最後一句講完剛好進門
     s.afterTimers.push({ t: 2.9, fn: () => {
       if (s.svc !== svc || !this.on) return;
       p.setAction('idle');
@@ -63,10 +63,10 @@ export class Stall {
     const { s, c, svc } = this;
     if (s.svc !== svc || c.dead || s.sceneplay || s.police?.chasing || s.phase !== 'shift' || s.police?.helping(svc) === 'here') return this.end(); // 員警到了：換他講
     c.person.getHeadPosition(this.rig.face); this.ui.tick(dt);
-    if (this.open) { this.t += dt; this.ui.left(WAIT - this.t); if (s.police.calls.some((x) => x.svc === svc && x.at - s.minutes < 0.4)) s.police.hold(svc, 0.4); /* 你還在想怎麼講：警察先不進門 */ if (this.t >= WAIT) { this.open = false; this.ui.clear(); this.#after(0.5); } return; }
+    if (this.open) { this.t += dt; this.ui.left(WAIT - this.t); if (s.police.calls.some((x) => x.svc === svc && x.at - s.minutes < 0.4)) s.police.hold(svc, 0.4); /* 你還在想怎麼講：警察先不進門 */ if (this.t >= WAIT) { this.open = false; this.ui.clear(); const gone = ++this.mute >= this.turns.length; if (gone) { svc.walked = true; s.police.cancel(svc); } /* 一句話都沒講：他已經要走了，員警不會剛好這兩秒進門 */ this.#after(gone ? 1 : 0.5, true); } return; }
     if ((this.gap -= dt) > 0) return;
     if (this.n < this.turns.length) return this.#round();
-    if (this.bad >= this.n) return this.#walk();
+    if (this.bad >= this.n || this.mute >= this.n) return this.#walk(); // 每一輪都趕他、或從頭到尾一句話都沒講：他就走了
     this.end();
   }
 

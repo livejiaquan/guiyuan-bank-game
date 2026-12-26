@@ -60,7 +60,7 @@ export class Habits {
   // 手上捏一顆木頭印章，蓋下去在單子上留一個紅印（掛在單子上，單子收走就一起不見；他的手還在櫃檯外面，不能印在手的位置）
   #seal(c, b) {
     const s = this.s, m = new THREE.Mesh(SEAL.g, SEAL.wood); s.scene.add(m); let t = 0, hit = false;
-    b.step = (dt) => { t += dt; c.person.getHandPosition(m.position, 1); m.position.y -= 0.035; if (!hit && t > 1.42) { hit = true; const f = s.svc?.customer === c && s.svc.items.form; if (f?.parent) { const k = new THREE.Mesh(SEAL.mark, SEAL.red); k.rotation.x = -Math.PI / 2; k.position.set(0.045 + rnd(-0.012, 0.012), 0.0045, 0.07 + rnd(-0.012, 0.012)); f.add(k); } this.#hear('stamp', c, 0.7); } };
+    b.step = (dt) => { t += dt; c.person.getHandPosition(m.position, 1); m.position.y -= 0.035; if (!hit && t > 1.42) { hit = true; const f = s.svc?.customer === c && s.svc.items.form; if (f?.parent) { const k = new THREE.Mesh(SEAL.mark, sealInk(s.svc.paper?.name ?? c.name)); k.rotation.set(-Math.PI / 2, 0, rnd(-0.12, 0.12)); k.position.set(0.06 + rnd(-0.003, 0.003), 0.0045, -0.0405 + rnd(-0.002, 0.002)); f.add(k); /* 蓋在戶名旁邊，不是櫃員核章處：那格要留給你 */ } this.#hear('stamp', c, 0.7); } };
     b.prop = m; b.off = () => m.removeFromParent();
   }
 
@@ -97,4 +97,11 @@ export class Habits {
     return b;
   }
 }
-const SEAL = { g: new THREE.CylinderGeometry(0.011, 0.011, 0.065, 10), wood: new THREE.MeshStandardMaterial({ color: 0x8a4b22, roughness: 0.45 }), mark: new THREE.RingGeometry(0.008, 0.014, 16), red: new THREE.MeshBasicMaterial({ color: 0xd2231c, side: THREE.DoubleSide }) };
+const SEAL = { g: new THREE.CylinderGeometry(0.011, 0.011, 0.065, 10), wood: new THREE.MeshStandardMaterial({ color: 0x8a4b22, roughness: 0.45 }), mark: new THREE.PlaneGeometry(0.021, 0.021), red: null };
+// 印章蓋出來的樣子：四個字的方章，從右邊那行開始唸（林金水印）。外國人的名字只蓋第一個字母
+function sealInk(name) {
+  const c = SEAL.c ??= Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), g = c.getContext('2d'), n = String(name ?? '').replace(/\s.*$/, ''), han = /^[\u4e00-\u9fff]{2,4}$/.test(n);
+  g.clearRect(0, 0, 64, 64); g.strokeStyle = g.fillStyle = '#cf2018'; g.lineWidth = 5; g.strokeRect(4, 4, 56, 56); g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (han) { g.font = '900 25px "Noto Serif TC","PMingLiU",serif'; [...(n + '印章').slice(0, 4)].forEach((ch, i) => g.fillText(ch, i < 2 ? 45 : 19, i % 2 ? 46 : 20)); } else { g.font = '900 40px serif'; g.fillText((n[0] ?? '印').toUpperCase(), 32, 35); }
+  SEAL.red ??= new THREE.MeshBasicMaterial({ map: Object.assign(new THREE.CanvasTexture(c), { colorSpace: THREE.SRGBColorSpace }), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); SEAL.red.map.needsUpdate = true; return SEAL.red;
+}

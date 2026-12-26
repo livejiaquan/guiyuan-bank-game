@@ -121,12 +121,13 @@ async function stall(page) {
   const id = idFor('scam'), r = await page.evaluate(async (id) => {
     const play = async (good) => {
       const s = await T.fresh(); s.deck.paper.teach('scam'); const c = s.debugArch(null, { id }); await T.go(2); s.svc.stepIndex = s.svc.steps.indexOf('phone'); await T.go(0.3); const o = { goal: T.goal(), step: document.getElementById('taskSteps').textContent, said: [], picks: 0 }; T.use(s, 'phone');
-      o.t = await T.go(70, () => { const W = s.react.stall; if (W.open) { const i = W.list.findIndex((x) => !!x[4] !== good); if (i >= 0) { o.said.push(W.list[i][1]); W.pick(i); o.picks++; } } return s.svc?.customer !== c; }); await T.go(1); if (!good) await T.go(50, () => T.led(s, /^scam_found/).length); o.led = T.led(s, /^(scam|bad_ok|police)/); return o;
-    }; return { good: await play(true), bad: await play(false) };
+      o.t = await T.go(70, () => { const W = s.react.stall; if (W.open && good !== null) { /* null：從頭到尾不講話 */ const i = W.list.findIndex((x) => !!x[4] !== good); if (i >= 0) { o.said.push(W.list[i][1]); W.pick(i); o.picks++; } } return s.svc?.customer !== c; }); await T.go(1); if (!good) await T.go(50, () => T.led(s, /^scam_found/).length); o.led = T.led(s, /^(scam|bad_ok|police)/); return o;
+    }; return { good: await play(true), bad: await play(false), mute: await play(null) };
   }, id).catch((e) => ({ err: String(e.message).slice(0, 500) }));
   if (r.err) return check('拖到警察進門跑完', false, r.err);
   check('教過一次以後：提示不說要打電話，讓你自己決定', !/通報|派出所|165/.test(r.good.goal + r.good.step), r.good);
   check('打完電話跟他說兩句話，警察進門、當面收尾', r.good.picks === 2 && r.good.t < 60 && r.good.led.some((x) => /^scam_stopped/.test(x)) && !r.good.led.some((x) => /已經離開/.test(x)), r.good);
+  check('從頭到尾一句話都沒講：他也會走掉，不算攔到人', r.mute.picks === 0 && r.mute.led.some((x) => /^scam_walkout/.test(x)) && !r.mute.led.some((x) => /^scam_stopped/.test(x)), r.mute);
   check('把他趕走兩次：他自己走掉，之後派出所打來', r.bad.picks === 2 && r.bad.led.some((x) => /^scam_walkout/.test(x)) && r.bad.led.some((x) => /^scam_found/.test(x)) && !r.bad.led.some((x) => /^scam_stopped/.test(x)), r.bad);
 }
 async function queue(page) {

@@ -1924,7 +1924,7 @@ export class Shift {
       goal = '嗶！點紅色偽鈔挑出來'; icon = '🚨'; kind = 'alert';
       mark = at(this.fakeBill); tgt = { pos: desk, look: mark };
     } else if (st === 'stamp') { // 前兩位手把手帶到底。第三位起只帶到單子前面，辦不辦自己決定：字條每一位都一樣，不會從字條看出這位有沒有問題
-      if (held === 'stamp' || held === 'reject_stamp') { goal = '點單據，蓋章'; mark = at(svc.items.form); tgt = { pos: desk, look: mark }; }
+      if (held === 'stamp' || held === 'reject_stamp') { goal = held === 'stamp' && svc.sheets > 1 ? `點單據，蓋章（還有 ${svc.sheets} 張）` : '點單據，蓋章'; mark = at(svc.items.form); tgt = { pos: desk, look: mark }; }
       else if (svc.redo) { goal = '單子沒問題，拿【核准章】再蓋一次'; mark = at(a.stamp); tgt = { pos: desk, look: mark }; } // 剛剛蓋錯了：告訴他怎麼補救
       else if (!this.s.served && !svc.verdict) { goal = '先拿起印章'; mark = at(a.stamp); tgt = { pos: desk, look: mark }; }
       else if (svc.paper && !svc.looked) { goal = '點單子，跟證件、螢幕對一對'; icon = '🔍'; mark = at(svc.items.form); tgt = { pos: desk, look: mark }; }
