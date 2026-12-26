@@ -51,11 +51,11 @@ async function talkdown() {
   await page.keyboard.press('4'); const before = await ev(() => D.drawer); // 對照：平常按 4 是開抽屜
   const on = await ev(() => { const s = window.__game.shift, R = s.react.rage, c = s.svc.customer; R.only = 'bomb'; R.add(c, 2); R.only = null; Object.assign(c.rage, { cap: 'war', lvl: 3, next: 0, prov: false, hits: 0 }); /* 他自己要衝、你沒先動手，才會先撂話 */ const sec = T.go(30, () => R.talk.on); D.drawer = D.pause = D.mic = 0; D.own.length = 0; return { sec, on: R.talk.on, list: R.talk.list?.map((x) => x[1]), mode: c.rage?.mode }; });
   for (const k of ['4', '5']) await page.keyboard.press(k); const a = await ev(() => { window.__game.player.onAction('quick:drawer'); T.go(0.2); const s = window.__game.shift; return { ...D, on: s.react.rage.talk.on, svc: !!s.svc }; });
-  await page.keyboard.press('2'); const early = await ev(() => { const n = D.own.length; T.go(0.7); return { n, on: window.__game.shift.react.rage.talk.on }; }); // 選項剛跳出來 0.6 秒內按的不算（choices.js 的 FRESH）
-  await page.keyboard.press('2'); const b = await ev(() => { T.go(0.3); return { ...D, on: window.__game.shift.react.rage.talk.on }; });
+  await page.evaluate(() => { D.own.length = 0; }); await page.keyboard.press('2'); const early = await ev(() => { const R = window.__game.shift.react.rage, n = D.own.length, on = R.talk.on; T.go(0.7); return { n, on, after: D.own.length, still: R.talk.on }; }); // 選項剛跳出來 0.6 秒內按的先記著，時間到再算（choices.js 的 FRESH）
+  const b = await ev(() => { T.go(0.3); return { ...D, on: window.__game.shift.react.rage.talk.on }; });
   check('對照：平常按 4 會開抽屜', before === 1, `${before} 次`);
   check('用說的勸他時按 4、5：抽屜不開、不會推給 2 號，選項還在', on.on && !a.drawer && a.on && a.svc && !a.own.length, JSON.stringify({ on, a }));
-  check('　選項剛跳出來就按 2：不算，選項還在', early.on && !early.n, JSON.stringify(early));
+  check('　選項剛跳出來就按 2：先記著，不到一秒就算數', early.on && !early.still, JSON.stringify(early));
   check('　過了 0.6 秒按 2 說出第二句，不是廣播', on.on && !b.on && !!on.list?.[1] && b.own[0] === on.list[1] && !b.mic && !b.pause, JSON.stringify(b));
   await t.ctx.close();
 }
