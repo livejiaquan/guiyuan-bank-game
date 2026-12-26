@@ -117,10 +117,10 @@ export class Daily {
     if (r.isFragileCust(c) && by === 'throw' && (c.wronged > 1 || heavy)) { c.wronged = 2; return { say: hurt }; }
     if (c.wronged === 1) {
       const line = by === 'reject' ? this.#redo(c) : by === 'rude' ? this.#line(NICE.rude, c) ?? this.#line(NICE.excuse, c) : by === 'throw' && e.hit ? this.#own(e.hit[0], c) : this.#line(NICE.excuse, c) ?? e.hit?.[0];
-      r.later(by === 'rude' ? 0.2 : 0.7, () => { if (!this.#here(c)) return; p.setExpression(e.emo === '有點緊張' ? 'nervous' : 'polite'); this.#say(c, line, { mood: 'polite', hit: true, tier: atWindow ? 'A' : 'B' }); });
+      r.later(by === 'rude' ? 0.2 : 0.7, () => { if (!this.#here(c)) return; p.setExpression(e.emo === '有點緊張' ? 'nervous' : 'polite'); this.#say(c, line, { mood: 'polite', hit: true, tier: atWindow ? 'A' : 'B', told: (t) => { if (wrote) wrote.text = `${name} 沒有生氣，只說：「${t}」`; } }); });
       if (by === 'throw') act(p, 'shrug', 'idle');
       r.later(3.6, () => { if (atWindow && s.svc?.customer === c) p.setAction('idle'); else this.#rest(c); });
-      s.ledger.log('nice_excuse', `${name} 沒有生氣${line ? `，只說：「${line}」` : ''}`, { who: name, by });
+      const wrote = s.ledger.log('nice_excuse', `${name} 沒有生氣`, { who: name, by });
       this.victims++; // 只丟一個，專程來吵架的先發作；丟到第二個人，本來好好在等的也坐不住了
       if (by !== 'poke') { if (Math.random() < 0.85) this.#hothead(c, 2.2, this.victims < 2); else this.#aside(c, 2.4); }
       return true;

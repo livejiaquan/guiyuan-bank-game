@@ -146,7 +146,7 @@ export function sections(f, n = 6) {
   const left = all.filter((t) => !nice.includes(t) && !helpTag(t) && !(paid && /^cash_(diff|found)$/.test(t.kind)));
   const rank = (list, w) => list.map((t, i) => ({ t, i, w: w(t) })).filter((x) => x.w > 10).sort((a, b) => b.w - a.w || a.i - b.i);
   // 你做的：一定要列的先放，其他同一種最多兩筆，照荒唐程度由上往下
-  const mine = rank(left.filter((t) => !happened(t)), (t) => Math.max(t.down ? 105 : t.paired ? 95 : 0, spice(t.kind))), must = mine.filter((x) => x.w >= MUST), kinds = {};
+  const mine = rank(left.filter((t) => !happened(t)), (t) => Math.max(t.down ? 105 : t.paired ? 95 : 0, t.kind === 'act' ? (/額頭|臉上/.test(t.text) ? 109 : 107) : 0 /* 蓋額頭、點鈔機下錢雨：最會被講出去的事，不要埋在「其他紀錄」 */, spice(t.kind))), must = mine.filter((x) => x.w >= MUST), kinds = {};
   const some = mine.filter((x) => x.w < MUST && (kinds[x.t.kind] = (kinds[x.t.kind] ?? 0) + 1) <= 2).slice(0, Math.max(2, n - must.length)), fill = mine.filter((x) => x.w < MUST && !some.includes(x)).slice(0, Math.max(0, n - must.length - some.length));
   const top = [...must, ...[...some, ...fill].sort((a, b) => b.w - a.w || a.i - b.i)].map((x) => x.t);
   // 店裡發生的：最多三件，荒唐事件每件先保證一筆（用種類的頭兩段認是哪一件），不會被一長串「誰被山羊打倒」擠掉

@@ -163,7 +163,7 @@ export class Director {
     this.cur = o; this.stats.said++;
     this.pack?.censor(o, this.v);
     // 音檔要抓一下才有聲音：真的出聲那一刻重新算長度，框、動作、聲音才會一起結束
-    o.started = () => { o.sounding = true; if (this.cur !== o) return; o.left = o.seconds; o.pos = -1; this.pack?.started(o); this.#act(o); };
+    o.started = () => { o.sounding = true; if (this.cur !== o) return; o.left = o.seconds; o.pos = -1; this.pack?.started(o); this.#act(o); o.told?.(o.text); }; // told：真的講出口的是哪一句（事件簿引用的話照這句寫）
     o.left = o.seconds = this.v.play(o);
     if (o.sounding) this.#act(o);
     if (o.tier === 'C') this.nextC = this.now + o.seconds + C_GAP;
