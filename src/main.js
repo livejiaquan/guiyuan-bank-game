@@ -172,7 +172,7 @@ document.getElementById('settingsBtn').onclick = async () => {
     ${seg('sub', '字幕', [['head', '頭頂＋下方'], ['bottom', '只用下方']])}
     ${seg('swear', '髒話', [['on', '開'], ['bleep', '消音（叮咚）']])}
     ${seg('calm', '鏡頭晃動', [['off', '正常'], ['on', '減少']])}
-    <p class="fine">語音為 AI 合成（Edge 神經語音，原型暫代）。</p>
+    <p class="fine">語音為 AI 合成。</p>
     <div class="row"><button class="ghost" id="closePanel">返回</button></div>`);
   document.querySelectorAll('[data-pref]').forEach((el) => { el.onchange = () => talk.setPref(el.dataset.pref, el.value); });
   const upd = () => audio.setVolumes({ sfx: vSfx.value / 100, voice: vVoice.value / 100 });

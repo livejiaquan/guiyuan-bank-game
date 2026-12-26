@@ -173,7 +173,7 @@ export class Hud {
   caption(text, seconds = 2.4) { this.toast(text, '', seconds * 1000 + 600); }
 
   // 「丟」上面那張小標籤：現在按下去會丟什麼。空手時丟的是號碼牌。
-  held(text, low = false) { const h = $('held'); h.classList.toggle('empty', !text); h.classList.toggle('low', !!low); h.textContent = text || '號碼牌'; }
+  held(text, low = false, eat = null) { const h = $('held'); h.classList.toggle('eat', !!eat); h.onclick = eat; h.classList.toggle('empty', !text); h.classList.toggle('low', !!low); h.textContent = text || '號碼牌'; }
 
   update(dt) {
     if (this.subTimer > 0) { this.subTimer -= dt; if (this.subTimer <= 0) $('subtitle').classList.add('hidden'); }

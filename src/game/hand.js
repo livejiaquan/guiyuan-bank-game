@@ -43,7 +43,8 @@ export class RightHand {
   render() {
     const { item, gear } = this, W = this.weapon && gear?.face();
     const held = document.getElementById('held'), key = document.getElementById('tThrow'), span = key?.querySelector('span');
-    this.s.hud.held(W ? W.text : item ? item.name ?? '手上的東西' : null, W?.low);
+    const eat = !W && item ? this.s.react?.daily?.eatable(item.kind) : null;
+    this.s.hud.held(W ? W.text : eat ?? (item ? item.name ?? '手上的東西' : null), W?.low, eat && (() => this.s.react.daily.use()));
     if (span) {
       const text = gear?.catching ? '接！' : W ? W.verb : '丟';
       span.textContent = text; span.classList.toggle('two', text.length > 1);

@@ -65,7 +65,7 @@ function probe(s, L, x, y, only) {
   let best = null;
   for (const h of s.ray.intersectObjects(only ? L.only ??= L.objs.filter((o) => idOf(o) === only) : L.objs, true)) {
     let o = h.object; while (o && !o.userData.interact) o = o.parent;
-    if (!o || !shown(o) || (only && o.userData.interact.id !== only)) continue;
+    if (!o || !shown(h.object) || (only && o.userData.interact.id !== only)) continue;
     best = { id: o.userData.interact.id, label: o.userData.interact.label, obj: o, dist: h.distance }; break;
   }
   // 人：頭和胸口外面多留一圈比較好點；兩個人的圈疊在一起時，看線真的指著誰

@@ -408,7 +408,7 @@ export class Rage {
   // 不再是「在排隊、在窗口」的人：號碼和座位都放掉，誰都丟得到他
   #loose(r) {
     const { c } = r, s = this.s;
-    if (s.svc?.customer === c) this.r.k.endService({ angry: true, stay: true });
+    if (s.svc?.customer === c) { if (s.svc.arrived) s.hud.toast(`${this.r.nameOf(c)} 把單子收回去，不辦了`, 'bad', 4200); this.r.k.endService({ angry: true, stay: true }); } // 桌上的單子會不見：講一聲，不要讓人以為壞掉
     if (r.c.informing) { c.informing = false; if (this.r.informer?.c === c) this.r.informer = null; }
     if (c.seat) { c.seat.taken = null; c.seat = null; }
     c.path = []; c.onArrive = null; c.state = 'visitor'; c.label ||= this.#name(c); c.filming = false; r.side = undefined;

@@ -43,7 +43,7 @@ body.fresh-in #consoleDeck, body.fresh-in #consoleDeck * { pointer-events: none 
 body.touch .hw-hk { display: none; }
 
 /* ---------- 「丟」：最常用、最紓壓的一顆，做得最大最紅 ---------- */
-.deck-throw { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.deck-throw { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 84px; flex: none; } /* 寬度固定：手上東西的名字再長，左邊的叫號鍵也不會被推走 */
 #tThrow {
   position: relative; width: 66px; height: 66px; border-radius: 50%; padding: 0;
   background: radial-gradient(circle at 35% 28%, #ff8576 0%, #d42c20 52%, #8e160f 100%);
@@ -57,13 +57,14 @@ body.touch .hw-hk { display: none; }
 #tThrow .hw-hk { left: 50%; top: 7px; transform: translateX(-50%); color: rgba(255,255,255,.8); }
 /* 按下去會丟什麼：一張小紙條 */
 #held {
-  max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-align: center; word-break: break-all;
   background: var(--thermal); color: var(--pen); font: 800 12.5px/1.2 var(--font);
   padding: 3px 7px 4px; transform: rotate(2.5deg);
   box-shadow: 0 3px 7px rgba(0,0,0,.35);
 }
 #held.empty { color: #77736a; background: #efeadb; }
-body.touch #held { font-size: 16px; max-width: 124px; }
+body.touch #held { font-size: 16px; }
+#held.eat { background: #1f6f54; color: #fff; pointer-events: auto; cursor: pointer; transform: none; padding: 9px 8px; border-radius: 6px; box-shadow: 0 3px 0 #0e3b2c; } /* 吃的喝的：點這張就吃掉 */
 #held.low { color: #fff; background: #b3261c; }
 
 /* ---------- 搖桿 ---------- */

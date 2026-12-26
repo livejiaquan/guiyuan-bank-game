@@ -168,7 +168,8 @@ export class Shift {
       return true;
     }
     if (!this.hover && !this.inScene && this.#peekAt({ x: nx, y: ny })) return true;
-    if (!this.hover || this.sceneplay?.blocks('use')) return false;
+    if (this.sceneplay?.blocks('use')) return false;
+    if (!this.hover) return !!this.react.daily?.use(); // 點空的地方：把手上請你的東西吃掉、喝掉
     const G = this.react.greet; // 你還沒開口：點他本人不算選了哪一句；直接拿證件、按鍵盤，等於講了招呼
     if (G?.on) { if (this.hover.id === 'customer') return false; if (this.hover.id !== 'heckler') G.quick(this.hover.id); }
     this.lastTap = { x: cx, y: cy };
@@ -1321,7 +1322,7 @@ export class Shift {
   set held(v) { this.hand.to(v ? { item: v } : null, { gone: true }); }
 
   #pick(kind, mesh, name) {
-    mesh.scale.setScalar(kind === 'ticket' ? 1.2 : 1);
+    mesh.scale.setScalar(kind === 'ticket' ? 1.2 : kind === 'snack' ? 0.62 : 1); // 一包吃的拿到眼前很大：縮小，不要擋住客人和單子
     mesh.rotation.set(kind === 'ticket' ? 0.3 : 0, 0, 0);
     this.hand.to({ item: { kind, mesh, name } });
     this.player.playHands('grab');
@@ -1959,6 +1960,7 @@ export class Shift {
     }
     if (!er && !this.#outside()) { const lg = this.lunch.goal(svc); if (lg) ({ goal, icon, kind, mark, tgt } = lg); const ag = svc?.arrived && !svc.waitPolice && this.absurd?.goal(svc); if (ag) ({ goal, icon, kind, mark, tgt } = ag); } // 午餐流程的指路（WP-C）；惡搞事件的（土地公擲筊）
     if (this.phase === 'closing' && !svc) { goal = '鐵門拉下了，等抓帳…'; icon = '🔒'; kind = 'wait'; mark = null; }
+    if (st === 'ask' && svc.arrived && this.react.notice?.frozen && !er && !this.#outside()) { const W = this.react.mayhem.weapons?.cur; goal = W ? (this.isTouch ? '他嚇到了，先按「收起來」' : '他嚇到了，先按 H 收起來') : '他還在抖，等他緩一下'; icon = W ? '✋' : '⏳'; kind = 'wait'; mark = null; } // 拿武器指著他：點他只會求饒，不會往下辦
     { const rg = !this.police.chasing && this.react.rage?.goal(); if (rg) ({ goal, icon, kind, mark, tgt } = rg); if (this.react.greet?.on) { mark = null; if (!rg) { goal = '跟他打個招呼，或直接開始辦'; icon = '💬'; kind = 'wait'; } } if (this.look) mark = null; } // 有人衝進來了（rage.js）；拿單子起來看的時候不畫圈
     this.both = false; // 他的臉和要點的東西，一個畫面看得到
     const see = tgt?.pick ?? (mark && mark === step && st !== 'ask' && st !== 'give' ? mark : null); // pick：[位置, 位置]，幾樣東西要一起看、不指是哪一個

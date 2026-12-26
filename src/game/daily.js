@@ -252,6 +252,7 @@ export class Daily {
   // 拿起來了（shift.js 按到那樣東西）
   took() { if (this.gift) this.gift.took = true; }
   // 手上拿著人家請的東西，對著空的地方再按一下：喝掉、吃掉。回傳 true 表示這裡接手
+  eatable(kind) { const g = this.gift?.g; return g?.use && g.kind === kind ? `${/喝/.test(g.use) ? '喝掉' : '吃掉'}${g.name}` : null; }
   use() {
     const q = this.gift, s = this.s; if (!q?.took || s.held?.kind !== q.g.kind || !q.g.use) return false;
     s.audio.play(q.g.snd); s.player.playHands('grab'); this.spend();
