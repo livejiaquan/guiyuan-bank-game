@@ -155,7 +155,7 @@ async function aim(browser, touch) {
         c.path = []; c.onArrive = null; c.state = 'visitor'; c.label = `A${c.number}`; c.pos.set(dx, 0, far); c.person.group.position.copy(c.pos); c.person.setAction('idle'); W.debug('equip', 'pistol'); K.P.pos.set(0, 0, 1.05);
         W.after.cops.state = 'idle'; s.police.calls = []; c.pos.set(dx, 0, far); c.person.group.position.copy(c.pos); K.look(K.head(c.person)); K.P.yaw += off[0] * Math.PI / 180; K.P.pitch += off[1] * Math.PI / 180; await K.run(0.14); W.debug('ready'); W.last = null;
         // 準星每 0.1 秒看一次：剛好壓在他身體邊緣，他一晃顏色就變。連看三次都一樣才開槍，一直在變的這個角度不算
-        const X = document.getElementById('wpCross').classList, hot = X.contains('hot'); let same = true; for (let i = 0; i < 3; i++) { await K.run(0.1); if (X.contains('hot') !== hot) same = false; } if (!same) { edge++; continue; } if (hot) red++; W.fire(); n++; if (!W.last) { miss++; continue; } if (!hot && W.last.person) bad.push(`${far} 公尺、偏 ${off} 度：打到 ${W.last.at}`); if (hot && !W.last.person) bad.push(`${far}、${off}：準星紅了卻打到 ${W.last.at}`); await K.run(0.1);
+        const X = document.getElementById('wpCross').classList, hot = X.contains('hot'); let same = true; for (let i = 0; i < 3; i++) { await K.run(0.1); if (X.contains('hot') !== hot) same = false; } if (!same) { edge++; continue; } W.crossT = 0; await K.run(0.02); if (X.contains('hot') !== hot) { edge++; continue; } /* 開槍那一格的準星：平常 0.1 秒才更新一次，人剛好晃進來會差一格 */ if (hot) red++; W.fire(); n++; if (!W.last) { miss++; continue; } if (!hot && W.last.person) bad.push(`${far} 公尺、偏 ${off} 度：打到 ${W.last.at}`); if (hot && !W.last.person) bad.push(`${far}、${off}：準星紅了卻打到 ${W.last.at}`); await K.run(0.1);
       }
       return { n, red, miss, bad, edge };
     });
