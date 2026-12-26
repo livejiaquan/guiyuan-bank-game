@@ -244,7 +244,7 @@ export class ScenePlay {
       return;
     }
     if (this.phase === 'choose') {
-      this.think += dt; this.choices.left(WAIT - this.think); this.#waiting(dt);
+      this.think += dt; this.choices.left(WAIT - this.think); if (this.phase !== 'choose') return; /* 剛跳出來就按的那一下，現在算數 */ this.#waiting(dt);
       if (this.think >= WAIT) { this.choices.clear(); this.said = null; this.curt = false; this.path.push('…'); this.#go(N.silence); }
     }
   }
