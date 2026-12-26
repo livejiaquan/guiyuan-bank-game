@@ -56,7 +56,7 @@ const back = (z) => z > 0.35; // 櫃檯後面
 export class Chase {
   constructor(police) {
     this.pol = police; this.s = police.s; this.units = []; this.on = false; this.burned = new Map(); // 躲過、被發現的地方 → 在哪
-    this.fx = new ChaseFx(this); this.run = new Getaway(this); this.P.edge = () => this.run.edge(); this.reset(); this.#dom(); this.#hideouts();
+    this.fx = new ChaseFx(this); this.run = new Getaway(this); this.P.edge = (dx, dz) => this.run.edge(dx, dz); this.reset(); this.#dom(); this.#hideouts();
   }
   get P() { return this.s.player; }
   get asideLines() { return L.cop.aside.map((x) => x[0]); }
@@ -154,6 +154,7 @@ export class Chase {
     if (this.locked) this.#roomTick(dt);
     if (this.hidden) this.#hideTick(dt);
     if (this.run.away(dt)) return;
+    if (this.run.climb && !this.on) this.run.vault(dt); // 平常自己翻櫃檯，翻到一半
     this.showSpots(!this.act && !this.locked && s.phase !== 'ended' && (this.on || this.comeback !== null || !!s.react.mayhem?.weapons?.after?.expecting));
     if (s.phase === 'ended') { if (this.act) { this.#cuffs(true, 1, 0); if (this.car?.parent) this.#blink(); } return; } // 結局畫面後面：手銬和警燈留著
     if (this.comeback !== null && !this.on) {

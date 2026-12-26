@@ -31,7 +31,11 @@ export class Fear {
       if (/^leaving/.test(c.state) && !c.running && !c.rage && !c.abOwner && !m.react.isFragileCust(c) && !this.a.fleeing.includes(c)) { this.a.fleeing.push(c); p.setExpression('shocked'); continue; } // 辦完要走的：用跑的
       if (!this.scared(c) || seen?.get(p)?.lvl === 2 || m.bodies.busy(p)) continue; // 槍口正對著他：舉手、求饒歸 notice.js
       if (c.path.length) { if (!this.who.has(c)) { this.who.add(c); p.setExpression('shocked'); } continue; }
-      if (m.react.isFragileCust(c)) { if (!this.who.has(c)) { this.who.add(c); p.setExpression('nervous'); p.lookAt(s.camera.position); } continue; }
+      if (m.react.isFragileCust(c)) { // 抓著胸口看你，不會十秒後就在看手錶
+        if (!this.who.has(c)) { this.who.add(c); p.setExpression('shocked'); this.a.later(2.5, () => { if (this.on && this.who.has(c) && !c.dead) p.setExpression('nervous'); }); }
+        if (!/nice_worry$/.test(p.action)) p.setAction((p.action.startsWith('sit') ? 'sit_' : '') + 'nice_worry');
+        p.lookAt(s.camera.position); continue;
+      }
       if (p.action === 'film' && (c.filmT = (c.filmT ?? 6) - dt) > 0) continue; // 錄影的錄幾秒，再有一槍就蹲下
       if (HELD.test(p.action)) { this.who.add(c); continue; }
       this.who.add(c); p.setAction('cower'); p.setExpression('shocked');
@@ -45,6 +49,7 @@ export class Fear {
       if (s.sceneplay?.p !== p) p.lookAt(null);
       if (c.filmT !== undefined) c.filmT = undefined;
       if (/^(cower|hands_up)$/.test(p.action) && !c.rage) p.setAction(c.state === 'at_window' ? (s.svc?.customer === c && s.svc.scamPhone && !s.svc.phoneSmashed ? 'phone' : 'idle') : c.idleAction ?? 'idle');
+      if (/nice_worry$/.test(p.action)) p.setAction(p.action.startsWith('sit_') ? 'sit' : 'idle');
       p.setExpression('nervous'); this.a.later(4, () => { if (!c.dead && !this.on && !c.rage) p.setExpression('neutral'); });
     });
   }

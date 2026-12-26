@@ -1953,7 +1953,7 @@ export class Shift {
       mark = out || this.camera.position.distanceTo(ep) < 6 ? ep : new THREE.Vector3(STAFF_PASS.minX + 0.5, 1.0, 0.2);
       tgt = { pos: er.stop, look: ep };
     } else if (this.#outside() || (p.guideT > 5 && p.pos.distanceTo(desk) > 0.3 && !(tgt && tgt.pos !== desk))) { // 正要去補登機的不算：不然走一步就被叫回來
-      goal = this.#outside() ? '回 3 號櫃檯（走 5 號旁邊的員工通道）' : '走回 3 號座位'; icon = '↩️'; kind = 'wait';
+      goal = this.#outside() ? '回 3 號櫃檯（對著櫃檯一直走就翻過去）' : '走回 3 號座位'; icon = '↩️'; kind = 'wait';
       mark = this.#outside() ? new THREE.Vector3(STAFF_PASS.minX + 0.2, 1.0, 0.2) : null; tgt = { pos: desk, look: a.callButton ? at(a.callButton) : null };
     }
     if (!er && !this.#outside()) { const lg = this.lunch.goal(svc); if (lg) ({ goal, icon, kind, mark, tgt } = lg); const ag = svc?.arrived && !svc.waitPolice && this.absurd?.goal(svc); if (ag) ({ goal, icon, kind, mark, tgt } = ag); } // 午餐流程的指路（WP-C）；惡搞事件的（土地公擲筊）

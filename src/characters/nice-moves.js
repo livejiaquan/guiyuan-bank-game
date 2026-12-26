@@ -19,6 +19,12 @@ addMotions({
     p.lCurl = p.rCurl = 0.7; p.turn = 0.34 * Math.sin(t * 1.15) * k; p.nod = (0.16 + 0.05 * Math.sin(t * 2.3)) * k;
     p.sway = 0.03 * Math.sin(t * 1.9) * k; p.lSh = p.rSh = 0.02 * k; p.lean = 0.05 * k;
   },
+  // 嚇到了、替你擔心：兩手抓著胸口，肩膀縮起來，微微發抖（長輩、抱小孩的聽到槍聲：不抱頭、不趴下）
+  nice_worry(p, t) {
+    const k = ease(t, 0, 0.18), w = Math.sin(t * 23) * 0.004 * (0.6 + 0.4 * Math.sin(t * 1.7));
+    hands(p, 0.05, 0.47, 0.17); p.lx += w; p.rx += w; p.ly += 0.03; p.lCurl = p.rCurl = 0.75;
+    p.lSh = p.rSh = 0.05 * k; p.lean = (0.05 - 0.12 * (1 - ease(t, 0.15, 0.6))) * k; p.nod = 0.05 * k; p.sway = w * 2;
+  },
   // 點頭致意：身體前傾一點點，不是賠罪那種鞠躬
   nice_nod(p, t) {
     const k = ease(t, 0.05, 0.4) * (1 - ease(t, 0.75, 1.2)); p.lean = 0.24 * k; p.nod = 0.26 * k;

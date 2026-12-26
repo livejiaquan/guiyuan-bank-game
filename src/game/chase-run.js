@@ -22,8 +22,8 @@ const v = new THREE.Vector3();
 export class Getaway {
   constructor(chase) { this.c = chase; this.s = chase.s; try { this.wanted = JSON.parse(localStorage.getItem(KEY)); localStorage.removeItem(KEY); } catch { this.wanted = null; } this.reset(); if (this.wanted) this.#poster(); }
   get P() { return this.c.P; }
-  reset() { this.climb = null; this.vaults = 0; this.press = 0; this.tried = {}; this.out = null; this.susp = 0; this.posts = 0; this.misses = 0; this.#mag(false); this.veil?.remove(); this.veil = null; }
-  begin() { this.vaults = 0; this.press = 0; this.climb = null; this.tried = {}; this.posts = 0; this.misses = 0; this.t0 = this.c.clock; }
+  reset() { this.climb = null; this.hops = 0; this.hopped = false; this.vaults = 0; this.press = 0; this.tried = {}; this.out = null; this.susp = 0; this.posts = 0; this.misses = 0; this.#mag(false); this.veil?.remove(); this.veil = null; }
+  begin() { this.vaults = 0; this.press = 0; if (this.climb) this.P.pos.z = this.climb.z1; this.climb = null; this.tried = {}; this.posts = 0; this.misses = 0; this.t0 = this.c.clock; }
   dispose() { this.#mag(false); this.mag?.removeFromParent(); this.veil?.remove(); this.sheet?.removeFromParent(); }
 
   // ---------- 翻櫃檯 ----------
@@ -142,7 +142,20 @@ export class Getaway {
     return false;
   }
   // 沒人追你、卻一直往大門或落地窗走：手碰到玻璃，跟你說一聲為什麼出不去，警衛也看過來
-  edge() {
+  // 沒人追的時候也翻得過去：對著櫃檯一直走快一秒（edge 每 0.3 秒叫一次）。窗口有人、正在演對手戲就不翻，桌上的東西也不會被掃掉
+  #hop(dx, dz) {
+    const c = this.c, s = this.s, P = this.P, z = P.pos.z, up = z < 0 && z > -1.2 && dz > 0.7, down = z > 0 && z < 1.12 && dz < -0.7;
+    if (!(up || down) || Math.abs(P.pos.x) > 7.7) return false;
+    if (c.on || c.act || c.locked || c.hidden || this.climb || s.phase !== 'shift' || s.sceneplay?.on || s.police.holding || !P.enabled) return true;
+    this.hops = c.clock - (this.hopAt ?? -9) < 0.6 ? this.hops + 1 : 1; this.hopAt = c.clock; if (this.hops < 3) return true;
+    const to = up ? 0.98 : -0.98, there = [...s.crowd.list.filter((x) => !x.dead).map((x) => x.person), s.guard, s.boss, s.coworker, ...s.police.officers].filter((p) => p?.group?.parent);
+    this.hops = 0; if (there.some((p) => Math.hypot(p.group.position.x - P.pos.x, p.group.position.z - to) < 0.75)) return true;
+    this.climb = { t: 0, x: P.pos.x, z0: z, z1: to, dur: CLIMB }; s.audio.play('cloth_rustle', { volume: 1 }); s.audio.play('o_wood_1', { at: { x: P.pos.x, y: 1, z: 0 }, volume: 0.9 });
+    if (!this.hopped) { this.hopped = true; s.ledger.log('counter_hop', '你從櫃檯上面翻過去，沒有走員工通道'); }
+    return true;
+  }
+  edge(dx = 0, dz = 0) {
+    if (this.#hop(dx, dz)) return;
     const s = this.s, P = this.P; if (this.c.on || P.pos.z > -12.6 || !/^(shift|closing|audit)$/.test(s.phase) || this.c.clock < (this.edgeAt ?? 0)) return; this.edgeAt = this.c.clock + 7;
     P.playHands('grab', 0.5); s.audio.play('o_click', { volume: 0.7, rate: 0.7 }); s.hud.toast(s.phase === 'audit' ? '帳還沒平，門不會開' : '還在上班，不能走出去。下班鐵門拉下來才走得了');
     const g = s.guard; if (g.group.visible && !s.react.guardBusy && g.action === 'arms_crossed') { g.lookAt(s.camera.position); g.setAction('shrug'); s.react.later(2, () => { g.lookAt(null); if (g.action === 'shrug') g.setAction('arms_crossed'); }); }
