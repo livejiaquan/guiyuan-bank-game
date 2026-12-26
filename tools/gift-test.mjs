@@ -30,6 +30,12 @@ R.run(0.3); const m = s.gift; if (!m) return '桌上沒有'; s.hover = { id: 'or
   // 拿鞭子指著客人，他只會求饒：便利貼要說先收起來
   const g1 = await p.evaluate(() => { const s = window.__game.shift, G = () => document.getElementById('goalText').textContent; s.debugArch('uncle'); R.run(4); const v = s.svc; v.steps = ['ask', 'computer', 'give']; v.stepIndex = 0; R.run(0.3); const a = G(); s.react.mayhem.weapons.debug('equip', 'whip'); R.run(3.5); const f = s.react.notice.frozen, b1 = G(); s.react.mayhem.weapons.debug('equip', null); R.run(9); return { a, frozen: f, b: b1, c: G(), still: s.react.notice.frozen }; });
   check(`${w}×${h}：拿鞭子指著他時，便利貼說先收起來；收好以後變回來`, /問清楚/.test(g1.a) && g1.frozen && /收起來/.test(g1.b) && /問清楚/.test(g1.c), g1);
+  // 有人衝進來：手機也叫得到警察
+  const al = await p.evaluate(() => { const s = window.__game.shift, R0 = s.react.rage, out = {}; R0.off = false; const c = s.debugArch('uncle'); R.run(3); const vis = () => getComputedStyle(document.getElementById('tAlarm')).display !== 'none'; out.平常 = vis(); R0.only = 'bomb'; R0.add(c, 3); R0.only = null; Object.assign(c.rage, { cap: 'war', lvl: 3, next: 0, prov: true, hits: 3 }); for (let i = 0; i < 40 && !R0.hot; i++) R.run(0.5); R.run(0.3); out.衝進來 = vis(); out.字 = document.getElementById('goalText').textContent; out.框 = R.box('#tAlarm'); out.丟 = R.box('#tThrow'); return out; });
+  if (shot) await p.evaluate(() => { const g = window.__game; g.renderer.render(g.scene, g.camera); }), await p.screenshot({ path: `${shot}/alarm-${w}.png` });
+  await p.waitForTimeout(600); if (al.衝進來) await p.touchscreen.tap((al.框[0] + al.框[2]) / 2, (al.框[1] + al.框[3]) / 2);
+  Object.assign(al, await p.evaluate(() => { const s = window.__game.shift; R.run(0.3); const o = { 叫了: !!s.police.job?.right, 收起來: getComputedStyle(document.getElementById('tAlarm')).display === 'none' }; for (let i = 0; i < 60 && s.react.rage.hot; i++) R.run(1); o.停了 = !s.react.rage.hot; return o; }));
+  check(`${w}×${h}：有人衝進來時有「叫警察」，按了警察來、他停手；平常看不到`, !al.平常 && al.衝進來 && al.叫了 && al.收起來 && al.停了 && al.框[2] <= al.丟[0], al);
   check(`${w}×${h}：沒有錯誤`, !err.length, err.slice(0, 3)); await ctx.close();
 }
 { // 後場的滅火器：椅子有一組坐上去才看得到的腿，準星不能打到它

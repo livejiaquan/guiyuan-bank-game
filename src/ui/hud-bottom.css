@@ -55,6 +55,12 @@ body.touch .hw-hk { display: none; }
 #tThrow:hover { filter: brightness(1.07); }
 #tThrow:active { transform: translateY(4px) scale(.97); box-shadow: 0 1px 0 #5c0d08, 0 4px 8px rgba(0,0,0,.5), inset 0 3px 6px rgba(0,0,0,.35); }
 #tThrow .hw-hk { left: 50%; top: 7px; transform: translateX(-50%); color: rgba(255,255,255,.8); }
+/* 手機：有人衝進櫃檯時，叫號那排收起來，換成這一顆 */
+#tAlarm { display: none; position: absolute; right: 94px; bottom: 0; width: 112px; height: 64px; border-radius: 10px; border: 2px solid rgba(255,255,255,.35); color: #fff; background: linear-gradient(180deg, #3f74c9 0%, #1d4488 100%); box-shadow: 0 4px 0 #122b57, 0 10px 18px rgba(0,0,0,.45); place-items: center; }
+#tAlarm span { font: 900 21px/1 var(--font); }
+#tAlarm:active { transform: translateY(3px); box-shadow: 0 1px 0 #122b57; }
+body.can-call #tAlarm { display: grid; animation: alarmIn .45s steps(1, end); }
+@keyframes alarmIn { from { pointer-events: none; opacity: .4; } } /* 剛出現的半秒按了不算：手指可能正要按叫號 */
 /* 按下去會丟什麼：一張小紙條 */
 #held {
   max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-align: center; word-break: break-all;

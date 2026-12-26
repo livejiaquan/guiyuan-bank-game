@@ -16,7 +16,7 @@ export class Touch {
     on('pointerup', (e) => this.#up(e)); on('pointercancel', (e) => this.#up(e, true));
     addEventListener('blur', () => { for (const f of this.fingers.values()) if (f.press) p.onAction?.('useRelease'); this.fingers.clear(); });
     this.#stick();
-    this.button('kCall', 'quick:call'); this.button('kMic', 'quick:mic'); this.button('kPause', 'quick:pause'); this.button('kDrawer', 'quick:drawer'); this.button('kShove', 'quick:shove');
+    this.button('kCall', 'quick:call'); this.button('kMic', 'quick:mic'); this.button('kPause', 'quick:pause'); this.button('kDrawer', 'quick:drawer'); this.button('kShove', 'quick:shove'); this.button('tAlarm', 'quick:alarm');
     // 「丟」按下去就出手（要快），按著滑還是可以瞄
     document.getElementById('tThrow')?.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); p.onAction?.('throw'); });
   }

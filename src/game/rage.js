@@ -61,7 +61,7 @@ export class Rage {
     this.off = /[?&]rage=off/.test(location.search); // 測別的東西時關掉
     this.only = null; // 測試、拍片用：指定個性
   }
-  clear() { this.talk.end(); this.front.clear(); this.star = null; this.selfR = this.wild = null; document.body.classList.remove('raging'); this.wasHot = false; this.turn = null; this.due = 0; this.itched = 0; this.itchCd = 30; this.cried = 0; this.criedAt = -99; this.soft = 0; this.rioted = 0; this.riotAt = 0; this.shooed = false; this.sore = this.ran = 0; for (const r of this.list) { r.acts.stop(); r.c.rage = null; } this.list.length = 0; this.later.length = 0; this.#fixScreen(); }
+  clear() { this.talk.end(); this.front.clear(); this.star = null; this.selfR = this.wild = null; document.body.classList.remove('raging', 'can-call'); this.wasHot = false; this.turn = null; this.due = 0; this.itched = 0; this.itchCd = 30; this.cried = 0; this.criedAt = -99; this.soft = 0; this.rioted = 0; this.riotAt = 0; this.shooed = false; this.sore = this.ran = 0; for (const r of this.list) { r.acts.stop(); r.c.rage = null; } this.list.length = 0; this.later.length = 0; this.#fixScreen(); }
 
   // 換班：砸壞的螢幕換新、他搶在手上的東西收掉（分行整場只有一間，不收會留到下一班）
   dispose() { this.#fixScreen(); for (const r of this.list) { r.loot?.mesh.removeFromParent(); r.loot = null; } this.clear(); }
@@ -213,7 +213,7 @@ export class Rage {
   // 有人衝進來了：叫號那排鍵收起來，同事不聊天了，改成對現場講話
   get hot() { return this.list.some((r) => r.lvl >= 3 && r.mode === 'war'); }
   #mood(dt) {
-    const s = this.s, hot = this.hot;
+    const s = this.s, hot = this.hot; document.body.classList.toggle('can-call', hot && s.isTouch && s.phase === 'shift' && !s.police?.job?.right && !s.police?.chasing && !s.sceneplay?.on); // 「叫警察」那顆：叫了、警察在追你就收起來
     if (hot !== this.wasHot) {
       this.wasHot = hot; document.body.classList.toggle('raging', hot);
       const D = s.director, o = D?.cur; if (hot) { if (o && o.tier !== 'A' && /coworker|guard|boss/.test(o.role)) D.cutOff(o); D?.q.filter((x) => s.pace?.hush(x)).forEach((x) => D.cutOff(x)); }
@@ -242,7 +242,7 @@ export class Rage {
   // 上面那條提示和手機的自動轉頭：有人在追你的時候，看的是他，不是叫號鈕
   goal() {
     const s = this.s, r = this.star; if (!r || r.down || r.c.dead || this.time - (r.hold ?? -9) < 1.5 /* 在旁邊等，窗口的事比較大 */ || !s.crowd.list.includes(r.c) || !(r.mode === 'warn' || (r.lvl >= 3 && !/out|exit|listen/.test(r.mode) && r.c.state === 'visitor'))) return null;
-    const how = s.isTouch ? '按紅色「丟」' : '按 F 丟他，或按警鈴'; // 第一秒就寫怎麼辦
+    const how = s.isTouch ? (r.mode === 'war' && document.body.classList.contains('can-call') ? '按「丟」或「叫警察」' : '按紅色「丟」') : '按 F 丟他，或按警鈴'; // 第一秒就寫怎麼辦
     const n = this.#name(r.c), he = /^[A-Z]\d+$/.test(n) ? `${n} ` : n.length <= 4 ? n : '他'; // 同時好幾個人在吵：寫清楚是哪一位
     const text = r.asked && r.mode === 'warn' ? '跟他講點什麼' : r.mode === 'warn' ? (this.talk.on ? `${he}要衝進來了！勸他，或${s.isTouch ? how : '按 F 丟他'}` : `${he}要衝進來了！${how}`) : r.mode === 'war' && r.type === 'sly' ? `${he}溜進來了！${how}` : r.climb ? `${he}要翻過來了！${how}` : r.c.pos.z > INSIDE ? `${he}衝進來了！${how}` : r.acts.cur?.name === 'lie_down' && !r.acts.cur.over ? (s.isTouch ? '他躺在地上不走，點他講兩句' : '他躺在地上不走，按 E 講兩句') : `${he}要衝進來了！${how}`;
     // 人不在畫面裡：寫清楚他在哪一邊；只是在大廳大聲、你又沒在看他，就不掛（已經衝過來的一直掛著：這時候叫號那排鍵是收起來的，不能換成「按叫號」）

@@ -842,6 +842,7 @@ export class Shift {
     }
     if (a === 'quick:mic') return this.#useMic();
     if (a === 'quick:shove') return this.#shoveToCoworker();
+    if (a === 'quick:alarm') return this.react.rage?.hot && this.police.alarm(); // 手機：有人衝進來才有這顆，跟按櫃檯下面的警鈴一樣
     if (a === 'quick:pause') return this.lunch.pauseKey();
     if (a === 'quick:drawer') return this.lunch.useDrawer();
     if (a === 'quick:bento') return this.lunch.step(); // 舊鍵名：午餐的下一步
