@@ -868,12 +868,12 @@ export class Shift {
     const st = this.step, held = this.held?.kind, prank = this.react.pranks?.label(h); if (prank || prank === '') return prank || null; // 章蓋同事、假髮、分東西、金庫門（pranks.js）
     switch (h.id) {
       case 'customer': {
-        if (held === 'stamp' || held === 'reject_stamp') return '往他額頭蓋【退件】！';
+        if (held === 'stamp' || held === 'reject_stamp') return `往他額頭蓋【${held === 'stamp' ? '核准' : '退件'}】！`;
         if (st === 'ask') return '問用途';
         if (st === 'give') return '交還';
         return '說話';
       }
-      case 'heckler': return held === 'stamp' || held === 'reject_stamp' ? '往他額頭蓋【退件】！' : '跟他講';
+      case 'heckler': return held === 'stamp' || held === 'reject_stamp' ? `往他額頭蓋【${held === 'stamp' ? '核准' : '退件'}】！` : '跟他講';
       case 'coworker': return this.phase === 'audit' && this.coin?.follow ? '抓珮珮姐討回 100 元！' : this.peipei.label();
       case 'boss': return '跟襄理報告';
       case 'form':
@@ -1760,7 +1760,6 @@ export class Shift {
           new THREE.Vector3(-2.6, 0, 2.4),
         ], loopWalk, 'walk');
       };
-      loopWalk();
       const bill = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.01, 0.09), new THREE.MeshStandardMaterial({ color: 0xff3b3b, emissive: 0xaa2020 }));
       const glint = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd21f, transparent: true, opacity: 0.85 }));
       bill.add(glint);
@@ -1771,6 +1770,7 @@ export class Shift {
       bill.position.copy(this.coworker.group.position).setY(1.05);
       this.scene.add(bill); this.dynamic.push(bill);
       this.coin = { mesh: bill, spot: { where: '準備落跑的珮珮姐口袋裡' }, glint, ping: 1.5, follow: this.coworker };
+      loopWalk(); // 要等 this.coin 有了才跑（以前先叫，第一步就跳掉，整段都坐在位子上）
       this.hud.task(null);
       return;
     }

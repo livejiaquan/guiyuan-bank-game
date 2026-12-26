@@ -46,6 +46,9 @@ R.run(0.3); const m = s.gift; if (!m) return '桌上沒有'; s.hover = { id: 'or
       for (let i = 0; i < 4; i++) { const c = g.camera.position; P.yaw = Math.atan2(-(at.x - c.x), -(at.z - c.z)); P.pitch = Math.atan2(at.y - c.y, Math.hypot(at.x - c.x, at.z - c.z)); g.advance(0.05); }
       s.ray.setFromCamera({ x: 0, y: 0 }, g.camera); const seen = (o) => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; }, h = s.ray.intersectObjects([R.chair, R.extMesh], true).find((x) => seen(x.object)); let o = h?.object; while (o && o !== R.extMesh) o = o.parent; if (!o) continue;
       out.看得到++; const id = s.hover?.id; if (id === 'ab:ext') out.拿滅火器++; else if (id === 'ab:chair') out.坐椅子++; else out.其他++; } return out; });
+  const au = await p.evaluate(() => { const g = window.__game, s = g.shift, P = g.player, q = s.coworker, r0 = Math.random; P.pos.set(0, 0, 1.05); Math.random = () => 0.05; s.debugAudit(); Math.random = r0; const at = []; for (let k = 0; k < 14; k++) { for (let i = 0; i < 20; i++) g.advance(0.05); at.push(+q.group.position.x.toFixed(1)); }
+    const out = { 差: s.s.cashDiff, 位置: at, 走了: Math.max(...at) - Math.min(...at) }; for (let i = 0; i < 400 && s.coin; i++) { const d = q.group.position.clone().sub(P.pos).setY(0); if (d.length() < 1) { P.onAction('use'); s.hover = { id: 'coworker', obj: q }; P.onAction('use'); } else P.pos.add(d.setLength(Math.min(d.length(), 2.6 * 0.05))); g.advance(0.05); } out.抓到 = !s.coin; out.寫 = s.s.cashNote; return out; });
+  check('帳差 100：珮珮姐真的在櫃檯後面跑，追上去討得回來', au.差 === 100 && au.走了 > 4 && au.抓到, au);
   check('準星正中滅火器：拿到的是滅火器，不是坐上椅子', r.看得到 >= 8 && r.拿滅火器 === r.看得到, r);
 }
 await b.close(); process.exit(bad ? 1 : 0);
