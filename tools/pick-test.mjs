@@ -17,4 +17,13 @@ const r = await p.evaluate(() => {
     out.臉++; if (aim(c.person.getHeadPosition(new V())) === 'customer') out.臉是他++;
   } return out; });
 check('準星在黃圈裡：按 E 是拿證件，不是說話', r.位 >= 5 && r.說話 === 0 && r.拿到 >= r.圈裡 * 0.9, r); check('準星指著他的臉：還是跟他說話', r.臉是他 === r.臉, [r.臉是他, r.臉]); check('沒有錯誤', !err.length, err.slice(0, 2));
+// 15:30 鐵門拉下來之後的最後一位（衝刺哥）：證件、單子一樣拿得起來看
+const late = await p.evaluate(() => {
+  const g = window.__game, s = g.shift, out = []; const run = (t) => { for (let i = 0; i < t * 20; i++) g.advance(0.05); };
+  s.react.k.endService({}); run(2); s.minutes = 15 * 60 + 29.2; run(3); if (s.rusher) s.rusher.speed = 3; for (let i = 0; i < 60 && !(s.phase === 'closing' && s.svc?.arrived && s.svc.customer === s.rusher); i++) { if (s.phase === 'closing' && s.svc && s.svc.customer !== s.rusher) s.react.k.endService({}); run(1); }
+  const v = s.svc; if (!v || v.customer !== s.rusher) return { 沒等到: s.phase, 有衝刺哥: !!s.rusher };
+  for (const st of ['id', 'stamp']) { v.stepIndex = v.steps.indexOf(st); for (const id of ['idcard', 'form']) { s.look && (s.look.t = 0); run(0.2); const m = s.dynamic.find((x) => x.userData.interact?.id === id); if (!m) { out.push([st, id, '桌上沒有']); continue; } s.hover = { id, obj: m, item: m.userData.interact }; window.__game.player.onAction('use'); run(0.6); out.push([st, id, !!s.look]); v.stepIndex = v.steps.indexOf(st); } }
+  return { 階段: s.phase, out };
+});
+check('鐵門拉下來之後的最後一位：證件和單子點了看得到', late.out?.length === 4 && late.out.every((x) => x[2] === true), late);
 await b.close(); process.exit(bad ? 1 : 0);

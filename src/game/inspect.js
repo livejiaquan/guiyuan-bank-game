@@ -19,4 +19,4 @@ export function hold(s, svc, { mark = false, t = 10 } = {}) {
   s.camera.add(g); s.look = { g, svc, t, held: s.held, mark, rects };
 }
 export function drop(s) { const l = s.look; if (!l) return false; s.camera.remove(l.g); l.g.traverse((o) => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); }); s.look = null; if (s.isTouch && !l.mark) s.lastGoalKey = null; return true; }
-export function tickHold(s, dt) { const l = s.look; if (l && ((l.t -= dt) <= 0 || (!l.mark && (s.svc !== l.svc || s.held !== l.held)) || s.phase !== 'shift' || s.sceneplay || s.police?.chasing)) drop(s); }
+export function tickHold(s, dt) { const l = s.look; if (l && ((l.t -= dt) <= 0 || (!l.mark && (s.svc !== l.svc || s.held !== l.held)) || !/^(shift|closing)$/.test(s.phase) || s.sceneplay || s.police?.chasing)) drop(s); }
