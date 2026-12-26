@@ -153,7 +153,7 @@ export class Notice {
   #rest(st) { const c = st.c; return c.state === 'at_window' ? 'idle' : c.idleAction ?? 'idle'; }
   #say(st, key, { now = false, tier, mood, off = null } = {}) {
     const s = this.s, [voice, ...L] = SEE[key];
-    if ((!now && this.sayCd > 0) || (this.cop && !this.cop.ok)) return false; // 員警正在喝令：其他人只做動作，不搶話
+    if ((!now && this.sayCd > 0) || (this.cop && !this.cop.ok) || (st.kind === 'cust' && s.police.chasing)) return false; // 員警正在喝令、衝過來抓你：其他人只做動作，不搶話（追的時候有 chase.js 自己的尖叫）
     const V0 = st.person.voiceId ?? st.c?.voice, speaker = voice === 'mad' ? `${/^m/.test(st.c.voice) ? 'm' : 'f'}_mad` : V0;
     const M = s.voice.manifest, find = (t) => (t[0] === '@' ? `${t.slice(1)}_${/^m/.test(st.c?.voice ?? '') ? 'm' : 'f'}` : s.voice.keyForText(t, { speaker, person: st.person }));
     const ready = L.map((t) => { const k = find(t); return [k, t[0] === '@' ? M[k]?.text : t]; }).filter(([k, t]) => k && M[k] && t && !s.director.heard.has(t)); // 這個聲音有錄、這一班還沒講過
