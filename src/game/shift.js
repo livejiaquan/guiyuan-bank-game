@@ -1053,7 +1053,7 @@ export class Shift {
     const svc = this.svc; if (!svc) return; // 手指按下去時他還在，放開時剛好走了；或準星剛滑開 0.2 秒內
     const c = svc.customer, e = svc.event, st = this.step, held = this.held?.kind;
     if (svc.waitPolice && !held) { c.person.setAction('idle'); c.person.setAction('nice_nod'); this.hud.toast('他在等派出所的人。先陪他一下'); return; }
-    if (this.react.notice?.talk(c)) return; // 你剛剛拿武器指著他，他還在緩
+    if (st !== 'give' && this.react.notice?.talk(c)) return; // 你剛剛拿武器指著他，他還在緩；最後把東西還他就讓他拿了走，不要按了沒反應
     if (held === 'stamp' || held === 'reject_stamp') {
       return this.#stampFace(c, held);
     }
