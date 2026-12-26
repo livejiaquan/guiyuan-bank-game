@@ -74,8 +74,14 @@ export function fits(s, o, text = o.text) {
 const BUSY = ['算了算了，趕快幫我辦一辦啦。', '我後面還有事欸。', '這個要弄很久嗎？', '你到底要不要辦？', '我趕時間欸大哥。', '前面那個也沒辦這麼久。'], SHY = ['那個……可以先幫我嗎？很快的。', '拜託快一點，我真的趕時間。', '請問……這樣資料夠嗎？'];
 const STEAD = { open: { 1: ['你慢慢來，我不趕。', '沒事沒事，我就領一下。', '我的事情很小，兩分鐘就好，不會耽誤後面的人。', '我號碼牌捏到都皺掉了，你看得懂嗎？麻煩你了喔。'], 2: BUSY, 3: SHY }, ask: { 1: ['啊我不知道啊，你幫我看。', '沒關係，你再幫我看一下就好。'], 2: ['買東西給家裡用的啦，沒問題就快點幫我蓋章！', '繳卡費跟房租啦，確認完了沒？手腳快一點好不好！', '問那麼多幹嘛？錢是我的又不是你的，金管會規定？金管會幾號你叫他跟我講！'], 3: ['啊我不知道啊，你幫我看。'] } };
 export function stead(s, o) {
-  const h = o.person?.heart, L = h && STEAD[o.flow === 'ask' ? 'ask' : 'open'][SIDE[h.mood]].filter((t) => s.spoken?.key(t, o)); if (!L?.length) return null;
+  const h = o.person?.heart, L = h && STEAD[o.flow === 'ask' ? 'ask' : 'open'][SIDE[h.mood]].filter((t) => s.spoken?.key(t, o) && (!/我就領一下/.test(t) || /提款|領/.test((s.svc?.customer === h.c && s.svc.paper?.biz) || (h.c.event?.biz ?? h.c.event?.title) || ''))); if (!L?.length) return null; // 來存錢的不會說「我就領一下」
   const l = s.director.fresh(L); return (l.length ? l : L)[Math.floor(Math.random() * (l.length || L.length))];
+}
+// 開場只是客套、沒講要辦什麼的那幾句：這一班已經有人講過了，就換一句還沒聽過的（兩位客人一字不差很怪）。講了要辦什麼的不換
+const SMALL = ['辛苦你們了今天人這麼多，單子我有先寫好，你看哪裡要補章跟我說。', '不好意思，我這個不急，你先喝口水，等一下再幫我看就好。', '我的事情很小，兩分鐘就好，不會耽誤後面的人。', '今天人好多喔，你們有輪流去吃飯嗎？我這個簡單，慢慢來。', '我號碼牌捏到都皺掉了，你看得懂嗎？麻煩你了喔。', '你慢慢來，我不趕。'];
+export function another(s, o) {
+  if (!SMALL.includes(o.text) || !s.director?.heard.has(o.text)) return o.text;
+  const l = SMALL.filter((t) => !s.director.heard.has(t) && s.spoken?.key(t, o)); return l.length ? l[Math.floor(Math.random() * l.length)] : o.text;
 }
 // 講出口以前的最後一關（talk/director.js）。回傳 false：這次不出聲，只做動作
 export function gate(s, o) {
