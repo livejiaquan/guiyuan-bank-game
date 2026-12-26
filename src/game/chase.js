@@ -554,7 +554,7 @@ export class Chase {
   #seatSpots(on) {
     const Q = this.s.branch.anchors.seats, best = [null, null, null], P = this.P.pos; this.seatT = 0.4;
     this.chairs.forEach((m, i) => { const free = on && !Q[i].taken, y = 0.5 - (free ? 0 : 50); if (m.position.y !== y) { m.position.y = y; m.updateMatrixWorld(); } const g = i < 6 ? 0 : i < 12 ? 1 : 2; if (free && (best[g] === null || flat(Q[i].pos, P) < flat(Q[best[g]].pos, P))) best[g] = i; });
-    this.seatSigns.forEach((sp, g) => { const i = best[g]; if (i === null || this.hidden) sp.position.y = -50; else { const m = this.chairs[i].position; sp.position.set(m.x, 1.28, m.z); } });
+    this.seatSigns.forEach((sp, g) => { const i = best[g]; if (i === null || this.hidden) sp.position.y = -50; else { const m = this.chairs[i].position; sp.position.set(m.x, 0.82, m.z); } /* 椅背的高度：掛在頭的高度會貼在旁邊客人的臉上 */ });
   }
   showSpots(on) { if ((this.seatT = (this.seatT ?? 0) - 1 / 30) <= 0 || this.shown !== on) this.#seatSpots(on); if (this.shown === on) return; this.shown = on; for (const m of this.spots) { m.position.y += on ? 50 : -50; m.updateMatrixWorld(); } }
   hide(key) {
