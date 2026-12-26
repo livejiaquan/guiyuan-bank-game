@@ -190,7 +190,7 @@ export class Rocket {
     this.chair.userData.legs.visible = false;
     // 人站到椅子旁邊（找一個站得下去的位置）
     const side = [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]].map(([dx, dz]) => [this.pos.x + dx, this.pos.z + dz]).find(([x, z]) => this.#free(x, z));
-    if (side) P.pos.set(side[0], 0, side[1]); else P.pos.copy(this.pos);
+    if (side) P.pos.set(side[0], 0, side[1]); else { P.pos.copy(this.pos); P.rescue(); }
     this.chair.position.copy(this.pos);
     this.a.hit(this.chair, 'chair', '辦公椅（坐上去）');
     s.audio.play('chair_creak', { volume: 0.6, rate: 1.2 });
@@ -274,19 +274,25 @@ export class Rocket {
     if (this.bGo) this.bGo.style.display = this.#holding() ? '' : 'none';
   }
 
-  // 走位：出界、撞家具都滑開。回傳撞上去的速度（沒撞到是 0）
+  // 走位：出界、撞家具都滑開。回傳撞上去的速度（沒撞到是 0）。噴得很快時一格切成好幾小步，不會一步跨進櫃子裡
   #move(dt) {
-    const p = this.pos, v = this.vel;
+    const n = Math.max(1, Math.ceil(this.vel.length() * dt / 0.1)); let hit = 0;
+    for (let i = 0; i < n; i++) hit = Math.max(hit, this.#slide(dt / n));
+    return hit;
+  }
+  #slide(dt) {
+    const p = this.pos, v = this.vel, x0 = p.x, z0 = p.z, l = v.length() || 1;
     let nx = p.x + v.x * dt, nz = p.z + v.z * dt, n = null;
     if (!inside(nx, nz)) {
-      if (inside(nx, p.z)) { nz = p.z; n = [0, -Math.sign(v.z)]; } else if (inside(p.x, nz)) { nx = p.x; n = [-Math.sign(v.x), 0]; } else { const l = v.length() || 1; nx = p.x; nz = p.z; n = [-v.x / l, -v.z / l]; }
+      if (inside(nx, p.z)) { nz = p.z; n = [0, -Math.sign(v.z)]; } else if (inside(p.x, nz)) { nx = p.x; n = [-Math.sign(v.x), 0]; } else { nx = p.x; nz = p.z; n = [-v.x / l, -v.z / l]; }
     }
     for (const c of this.s.branch.colliders) {
       const cx = clamp(nx, c.minX, c.maxX), cz = clamp(nz, c.minZ, c.maxZ), dx = nx - cx, dz = nz - cz, d = Math.hypot(dx, dz);
       if (d >= R) continue;
-      if (d < 1e-4) { nz = c.maxZ + R; n = [0, 1]; continue; }
+      if (d < 1e-4) { nx = x0; nz = z0; n = [-v.x / l, -v.z / l]; continue; }
       nx = cx + (dx / d) * R; nz = cz + (dz / d) * R; n = [dx / d, dz / d];
     }
+    if (!inside(nx, nz) && inside(x0, z0)) { nx = x0; nz = z0; n = [-v.x / l, -v.z / l]; } // 被家具推到牆外：留在原地彈開
     p.x = nx; p.z = nz;
     if (!n) return 0;
     const vn = v.x * n[0] + v.z * n[1];

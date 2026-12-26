@@ -221,6 +221,7 @@ export class Player {
     }
     if (!(this.stuckT > 0.3)) return [vx, vz];
     this.stuckT = 0;
+    if (!this.#inside(this.pos.x, this.pos.z) && this.rescue()) return [0, 0]; // 卡在牆外：按著走就會回來
     if (!this.#inside(this.pos.x + dx * 0.4, this.pos.z + dz * 0.4)) { this.edge?.(dx, dz); return [vx, vz]; }
     for (let d = 0.9; d < 4; d += 0.35) {
       const to = new THREE.Vector3(this.pos.x + dx * d, 0, this.pos.z + dz * d); if (!this.#inside(to.x, to.z)) break;
@@ -245,7 +246,15 @@ export class Player {
         nx = cx + (dx / d) * RADIUS; nz = cz + (dz / d) * RADIUS;
       }
     }
-    return [nx, nz];
+    return this.#inside(nx, nz) || !this.#inside(this.pos.x, this.pos.z) ? [nx, nz] : [this.pos.x, this.pos.z]; // 不能被家具推到牆外
+  }
+
+  // 人在不能站的地方（牆外、櫃子裡）：放回最近站得下的位置。回 true＝真的有搬
+  rescue() {
+    const ok = (x, z) => this.#inside(x, z) && !this.colliders.some((c) => Math.hypot(x - THREE.MathUtils.clamp(x, c.minX, c.maxX), z - THREE.MathUtils.clamp(z, c.minZ, c.maxZ)) < RADIUS - 0.02);
+    const { x, z } = this.pos; if (ok(x, z)) return false;
+    for (let r = 0.15; r < 14; r += 0.15) for (let i = 0, n = Math.ceil(r * 24); i < n; i++) { const a = i / n * Math.PI * 2, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (ok(X, Z)) { this.pos.x = X; this.pos.z = Z; return true; } }
+    return false;
   }
 
   update(dt, t) {
