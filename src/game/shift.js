@@ -395,6 +395,7 @@ export class Shift {
     if (this.quitArmed > 0) this.quitArmed -= rawDt;
     // 人物看向玩家
     const eye = this.camera.position;
+    if (this.svc?.cashIn && this.step === 'count') { this.svc.cashIn = false; const m = this.svc.items.cash; if (m) { m.visible = true; this.audio.play('cash_drawer', { at: m.position }); } }
     if (this.svc?.customer.state === 'at_window' && !this.sceneplay?.on) this.svc.customer.person.lookAt(eye);
     this.guard.lookAt(this.svc?.customer.pos ? this.tmp.copy(this.svc.customer.pos).setY(1.5) : null);
     this.react.notice?.eyes(eye);
@@ -608,6 +609,7 @@ export class Shift {
       }[it];
       m.traverse((o2) => { if (o2.isMesh) o2.userData.interact = { id: it, label }; });
       if (m.isMesh) m.userData.interact = { id: it, label };
+      if (it === 'cash' && /提款|領現/.test(svc.paper?.biz ?? bizOf(svc.event)) && svc.steps.indexOf('count') > svc.stepIndex) { m.visible = false; svc.cashIn = true; } // 領錢的鈔票是銀行的：看完證件、輪到點鈔才從抽屜拿出來
       this.scene.add(m);
       this.dynamic.push(m);
       svc.items[it] = m;
@@ -1242,8 +1244,9 @@ export class Shift {
     const svc = this.svc, amount = svc?.event.amount || '';
     // 14:20 以後：點鈔機偶爾抓到疑似偽鈔，要先把那張挑出來
     if (this.step === 'count' && svc && svc.fake === undefined) svc.fake = this.minutes >= 14 * 60 + 20 && /存款|繳|換/.test(bizOf(svc.event)) && !/硬幣/.test(bizOf(svc.event)) && Math.random() < 0.35 ? 'pending' : 'none'; // 只有客人拿鈔票進來的業務：領錢的鈔票是銀行自己的
-    const wan = parseFloat(String(amount).replace(/[^\d.]/g, '')) * (/萬/.test(amount) ? 10000 : 1); // 一疊幾張：用千元鈔算，最多一百張一把
-    this.desk.count(Math.min(100, Math.max(5, Math.round((wan || 1e5) / 1000))), this.step === 'count' && svc?.fake === 'pending', () => this.#counted(svc, amount));
+    const wan = parseFloat(String(amount).replace(/[^\d.]/g, '')) * (/萬/.test(amount) ? 10000 : 1); 
+    const v = svc?.paper?.sum || wan || 1e5, pcs = Math.floor(v / 1000) + Math.floor(v % 1000 / 500) + Math.floor(v % 500 / 100); // 幾張鈔票：千元、五百、一百湊出來，最多一百張一把（領 2,000 就是 2 張）
+    this.desk.count(Math.min(100, Math.max(1, pcs)), this.step === 'count' && svc?.fake === 'pending', () => this.#counted(svc, amount));
   }
 
   // 點鈔機停下來那一格（desk-feel.js 叫）
