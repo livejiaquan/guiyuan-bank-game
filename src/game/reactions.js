@@ -1103,25 +1103,26 @@ export class Reactions {
   #tickAway(dt) {
     const s = this.s, svc = s.svc, a = this.away;
     if (!svc?.arrived || svc.customer.state !== 'at_window' || s.police?.holding) { a.t = 0; a.stage = 0; a.svc = null; return; }
-    if (a.svc !== svc) { a.svc = svc; a.t = 0; a.stage = 0; }
+    if (a.svc !== svc) { a.svc = svc; a.t = 0; a.stage = 0; a.grace = 0; }
     const desk = s.branch.anchors.playerSpot;
     const gone = Math.hypot(s.player.pos.x - desk.x, s.player.pos.z - desk.z) > 1.6;
-    const c = svc.customer, p = c.person, name = this.#name(c);
+    const c = svc.customer, p = c.person, name = this.#name(c), calm = !c.rage && !c.hits && /^(calm|glad|nice|sad)$/.test(p.heart?.mood ?? ''); // 剛剛才說「慢慢來，我不趕」的人，不會十秒就拍桌
     if (!gone) {
-      if (a.stage >= 1) { this.#say(p, name, pickOne(LINES.awayBack), { interrupt: false }); p.setAction('arms_crossed'); }
-      a.t = 0; a.stage = 0; return;
+      if (a.stage >= 1) { if (calm) p.setAction('nice_nod'); else { this.#say(p, name, pickOne(LINES.awayBack), { interrupt: false }); p.setAction('arms_crossed'); } }
+      a.t = 0; a.stage = 0; a.grace = 0; return;
     }
     if (c.path?.length) return; // 他自己也離開窗口去撿東西了
-    a.t += dt;
+    // 你是去幫他刷存摺的：他看得到，不催；刷完走回來也還有一段路
+    if (s.step === 'passbook') { a.grace = 10; a.t += dt * 0.15; } else if (a.grace > 0) a.grace -= dt; else a.t += dt * (calm ? 0.55 : 1);
     if (a.stage === 0 && a.t > 5) {
-      a.stage = 1; feel(s, p, 'away');
-      p.setExpression('bored'); act(p, 'lean_in', 'idle'); this.#say(p, name, pickOne(LINES.away1), { interrupt: false });
+      a.stage = 1; if (!calm) feel(s, p, 'away');
+      p.setExpression(calm ? 'nervous' : 'bored'); act(p, 'lean_in', 'idle'); this.#say(p, name, pickOne(calm ? LINES.awayMild : LINES.away1), { interrupt: false });
     } else if (a.stage === 1 && a.t > 10) {
       a.stage = 2;
       this.ledger.log('away', `${name} 辦到一半，你人不在櫃檯`, { who: name, ...this.#again('away') });
       s.witness('away', c.pos, { radius: 9, except: c });
-      p.setAction('slam_counter'); p.setExpression('angry');
-      s.audio.play('slap', { at: this.#head(p) }); this.#later(0.35, () => s.audio.play('slap', { at: this.#head(p) }));
+      if (calm) { feel(s, p, 'away'); p.setAction('check_watch'); p.setExpression('bored'); } // 客氣的人等到這時候才開始不耐煩
+      else { p.setAction('slam_counter'); p.setExpression('angry'); s.audio.play('slap', { at: this.#head(p) }); this.#later(0.35, () => s.audio.play('slap', { at: this.#head(p) })); }
       this.#say(p, name, pickOne(LINES.away2), { interrupt: false });
     } else if (a.stage === 2 && a.t > 17) {
       a.stage = 3;

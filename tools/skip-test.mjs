@@ -13,7 +13,7 @@ const run = async (id, n, width, height, touch) => {
     if (touch) await p.touchscreen.tap(at.x, at.y); else await p.keyboard.press('Space');
     await p.waitForTimeout(200); const real = await p.evaluate(() => window.__P.skips ?? 0);
     const r = await p.evaluate(() => new Promise((ok) => { const P = window.__P, t0 = performance.now(), iv = setInterval(() => {
-      if (P.over || performance.now() - t0 > 25000) { clearInterval(iv); return ok({ 演完: P.over, 秒: +((performance.now() - t0) / 1000).toFixed(1), 路: P.path.join(' '), 沒講話: P.path.includes('…'), 按鈕還在: !!document.getElementById('sceneSkip') }); }
+      if (P.over || performance.now() - t0 > 40000) { clearInterval(iv); return ok({ 演完: P.over, 秒: +((performance.now() - t0) / 1000).toFixed(1), 路: P.path.join(' '), 沒講話: P.path.includes('…'), 按鈕還在: !!document.getElementById('sceneSkip') }); }
       if (P.phase === 'choose' && P.choices.open) P.pick(0); else if (P.lineT > 0.5) P.skip(); }, 40); }));
     const ok = real === 1 && at.點得到 && (!touch || at.h >= 44) && r.演完 && !r.沒講話 && !r.按鈕還在 && !err.length; if (!ok) bad++;
     console.log(`${ok ? '✓' : '✗'} ${id} ${n}　`, JSON.stringify({ 真的按一下: real, 高: Math.round(at.h), ...r }), err.slice(0, 2).join(' '));

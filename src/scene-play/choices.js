@@ -17,7 +17,7 @@ export class Choices {
     const ac = this.ac = new AbortController(), on = (type, fn) => addEventListener(type, fn, { capture: true, passive: false, signal: ac.signal });
     const live = () => this.open && s.player.enabled && document.getElementById('app').dataset.view === 'play';
     const eat = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
-    on('keydown', (e) => { const i = '123'.indexOf(e.key); if (e.key.length !== 1 || i < 0) return; if (live() && i < this.list.length && !e.repeat) { if (!(this.age < FRESH)) this.play.pick(i); else if (i || s.sceneplay?.on) this.early = i; } eat(e); }); // 演的時候 1～3 不叫號
+    on('keydown', (e) => { const i = '123'.indexOf(e.key); if (e.key.length !== 1 || i < 0) return; if (live() && i < this.list.length && !e.repeat) { if (!(this.age === undefined ? !s.sceneplay?.on : this.age < FRESH)) this.play.pick(i); else if (i || s.sceneplay?.on) this.early = i; } eat(e); }); // 演的時候 1～3 不叫號
     // 跳過這一句
     document.getElementById('sceneSkip')?.remove();
     const sk = this.sk = document.createElement('button'); sk.type = 'button'; sk.id = 'sceneSkip'; sk.innerHTML = '<kbd>空白鍵</kbd><span>跳過這句</span>'; document.getElementById('hud').append(sk);

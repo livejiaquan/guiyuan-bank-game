@@ -67,6 +67,7 @@ const about = (s, h, text) => ABOUT.every(([re, ok]) => !re.test(text) || ok(s, 
 export function fits(s, o, text = o.text) {
   const h = o.person?.heart; if (!h || o.scene || /^sc_/.test(o.key ?? '')) return true;
   now(s, h); const t = toneOf(text === o.text ? o : { ...o, text, group: null });
+  if (o.flow === 'ask' && /關懷提問/.test(h.c.event?.cat ?? '') && h.mood !== 'fear') return true; // 「問用途」他怎麼答就是線索，不能換成「你再幫我看一下就好」
   if (o.open && h.c.event?.protected && h.mood !== 'fear') return true; // 被騙的、需要保護的人，開場那句照事件寫的講：他要辦什麼、哪裡怪都在裡面，換掉就判斷不出來
   return about(s, h, text ?? '') && (!turns(h.mood, t) || h.ok.has(SIDE[t]));
 }

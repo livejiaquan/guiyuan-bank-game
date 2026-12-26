@@ -480,7 +480,7 @@ export class Lunch {
         s.audio.play('stomach_growl');
         if (!s.voice.busy && !s.sceneplay?.on) s.hud.subtitle('', '（肚子：咕嚕嚕嚕……）', 1.4);
         s.ledger.log('growl', this.growls === 1 ? '肚子叫了：中午的便當到現在還沒吃' : '', { n: this.growls });
-        if (this.#cust()) this.#custSay(L.growl, { delay: 1.0, chance: 0.85 });
+        if (this.#cust() && s.svc.verdict?.id !== 'scam') this.#custSay(L.growl, { delay: 1.0, chance: 0.85 }); // 正在被騙、等派出所的人：這時候不會突然關心你吃飽沒
       }
     }
 

@@ -55,6 +55,7 @@ export const POOL = {
   剛下夜班的護理師: [['彭佩芬', 81], ['詹怡如', 78]],
 };
 const TAKEN = new Set([...Object.values(REGULAR), ...Object.values(ROLE), ...Object.values(POOL).flat()].map(([n]) => n)); // 這些名字只給他們用
+const FIRST = new Set([...TAKEN].map((n) => n.slice(1)));
 // 常客的臉也固定：同一個名字，每一班都長一樣
 export const seedOf = (name) => 2e6 + hash(name) % 9e5;
 export const roleSeed = (npc) => (ROLE[npc] ? seedOf(ROLE[npc][0]) : undefined);
@@ -66,9 +67,10 @@ export function regular(e, met) {
 
 function invent(key, sex, year, foreign, used) {
   const pool = foreign ? ROMAN[sex] : GIVEN.find(([y]) => year <= y)[1][sex], h = hash(`${key}:name`);
-  for (let i = 0; i < 2000; i++) {
+  const met = new Set([...used].map((n) => n.slice(1))); // 同一班不要三個「家宏」：先找名字也沒出現過的，真的用完了才只求全名不同
+  for (const strict of foreign ? [0] : [2, 1, 0]) for (let i = 0; i < 2000; i++) { // 2：連固定角色的名字也避開
     const k = h + i, name = foreign ? pool[k % pool.length] : SUR[(k * 7) % SUR.length] + pool[Math.floor(k / 3) % pool.length];
-    if (!BAN.has(name) && !TAKEN.has(name) && !used.has(name)) return name;
+    if (!BAN.has(name) && !TAKEN.has(name) && !used.has(name) && !(strict && met.has(name.slice(1))) && !(strict > 1 && FIRST.has(name.slice(1)))) return name;
   }
   return foreign ? pool[h % pool.length] : `${SUR[h % SUR.length]}小明`; // 不會走到：一班不到五十人，名字有五百個
 }

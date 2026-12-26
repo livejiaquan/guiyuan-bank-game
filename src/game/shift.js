@@ -707,7 +707,7 @@ export class Shift {
   #farewell(svc, who) {
     const c = svc.customer, e = svc.event, p = c.person, snack = c.voice === 'grandma' && e.cat !== '關懷提問與阻詐';
     const now = p.heart.mood, mood = e.cat === '關懷提問與阻詐' ? 'care' : now === 'fear' ? 'fear' : now === 'cross' || now === 'mad' ? 'hot' : now === 'sad' ? 'sad' : '';
-    p.setExpression({ care: 'nervous', hot: 'bored', sad: 'sad', fear: 'nervous' }[mood] ?? 'happy'); p.setAction({ care: 'idle', hot: 'shrug', sad: 'idle', fear: 'idle' }[mood] ?? 'wave');
+    p.setExpression({ care: 'nervous', hot: 'bored', sad: 'sad', fear: 'nervous' }[mood] ?? 'happy'); p.setAction({ care: 'bow', hot: 'shrug', sad: 'idle', fear: 'idle' }[mood] ?? 'wave');
     if (mood === 'fear') return;
     if (this.react.daily?.done(svc)) return;
     if (c.roasted || (c.hits ?? 0) > 0) { p.setExpression('angry'); p.setAction('arms_crossed'); return; } // 被你廣播唸過、丟過的人，走的時候不會說「下次還找你」
