@@ -1707,6 +1707,7 @@ export class Shift {
     this.hud.clock(CLOSE, true);
     this.voice.say({ group: 'guard_gate', person: this.guard, name: '警衛阿龍' });
     if (this.branch.anchors.gate.state.open > 0.5) this.#after(() => this.#gate(true), 1500);
+    this.s.unserved = this.crowd.list.filter((c) => c !== this.rusher && c !== this.svc?.customer && !c.dead && c.state === 'waiting').length; // 沒輪到的：日報寫一行
     // 還在等的人：衝刺哥進來了就讓他當最後一位，其他人散場
     for (const c of [...this.crowd.list]) {
       if (c === this.rusher && !c.flattened && c.pos.z > -13) continue;

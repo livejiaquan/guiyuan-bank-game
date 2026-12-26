@@ -62,7 +62,7 @@ export function collect(L, s, { bossLevel = 0, bossAway = false, weapons = null,
     served: s.served ?? 0, min: minutes, names: { ...L.names }, passed: [...has(/^bad_ok$/), ...has(/^flaw_missed$/)].map((e) => e.text), // passed：不該辦、你還是讓它過的那幾筆。日報只列得下 6 筆，錢真的不見的排前面
     complaints: L.complaints.map((c) => ({ min: c.min, who: c.who, via: c.via, text: c.text })),
     cashDiff: s.cashDiff ?? null, cashNote: s.cashNote ?? '', auditNotes: s.auditNotes ?? [], cashLost: !!s.cashDiff && s.cashNote === '沒找到',
-    perf: s.perf ?? 0, bossMood: s.boss ?? 50, bossTalks: n('boss_talk'), bossOut: n('boss_talk') + n('boss_out') + n('boss_summon'), bossLevel, bossAway,
+    unserved: s.unserved ?? 0, perf: s.perf ?? 0, bossMood: s.boss ?? 50, bossTalks: n('boss_talk'), bossOut: n('boss_talk') + n('boss_out') + n('boss_summon'), bossLevel, bossAway,
     police: cops.you + cops.care + cops.patrol + cops.other, cops, alarms: n('alarm_false'),
     letGo: has(/^bad_ok$/).filter((e) => e.verdict === 'scam').length, lent: has(/^bad_ok$/).filter((e) => e.verdict === 'lend').length, // 被騙的那筆你蓋了核准；帳戶借人收錢，你還是開了
     arrests: n('police_arrest'), room: n('police_room') + n('police_catch') > 0, warned: n('police_warn') + n('police_id'),

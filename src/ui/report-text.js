@@ -15,7 +15,7 @@ function gripes(list) {
 // 表格：[欄位, 內容, 補充小字陣列, 是不是壞事]
 export function factRows(f) {
   const rows = [], w = f.weapons, c = f.cops;
-  rows.push(['辦完', `${f.served} 位`, [], false]);
+  rows.push(['辦完', `${f.served} 位`, f.unserved ? [`鐵門拉下時還有 ${f.unserved} 位沒輪到`] : [], false]);
   if (f.scams) rows.push(['攔下', `${f.scams} 筆沒有被騙走`, [], false]);
   if (f.passed?.length) rows.push(['不該放行', `${f.passed.length} 筆`, f.passed.slice(0, 6), true]); // 哪一筆出去了：別的事再多也擠不掉
   rows.push(['客訴', f.complaints.length ? `${f.complaints.length} 件` : '沒有', gripes(f.complaints), f.complaints.length > 0]);

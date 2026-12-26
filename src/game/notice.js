@@ -258,7 +258,7 @@ export class Notice {
     const { person: p } = st;
     if (st.lvl === 2) {
       st.look = true;
-      if (!st.step) { st.step = 1; this.#mark(st, 'soft'); if (free) this.#act(st, 'idle', 'neutral'); }
+      if (!st.step) { st.step = 1; this.#mark(st, 'soft'); if (free) this.#act(st, 'idle', 'sad'); } // 擔心的臉：剛打完招呼還在笑的話，看起來像沒看到你手上的東西
       else if (st.step === 1 && st.t > 1.4) { st.step = 2; p.nudge?.('head', 0, 0, 2.4); if (st.times < 3) this.#say(st, 'soft', { now: true }); }
       if (free && p.action !== 'idle' && st.c.state === 'at_window') p.setAction('idle');
       return;
