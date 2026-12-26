@@ -72,12 +72,15 @@ export class Choices {
     if (this.el.firstChild) this.place();
   }
   // 桌機：貼在臉的右邊（放不下就左邊）。手機的位置寫在 CSS
+  // 對手戲以外（打招呼、留住人、襄理唸你）選完就輪到你辦事：講出口的那句移到下面，不蓋證件、螢幕上要核對的字。手機直式拿著單子時整個中間都是單子，移到最上面
   place() {
+    const talk = !!this.line && !this.s.sceneplay?.on && !this.s.bail; this.el.classList.toggle('aside', talk && !!this.s.look); this.el.classList.toggle('low', talk && !this.s.isTouch);
     if (this.s.isTouch || innerWidth < 741) { this.el.style.transform = ''; return; }
     const cam = this.s.camera, r = this.play.rig;
     p.copy(r.face).project(cam);
     const x = (p.x * 0.5 + 0.5) * innerWidth, y = (0.5 - p.y * 0.5) * innerHeight, R = innerHeight * r.size * 0.5; // 半張臉寬（含耳朵、頭髮）
     const w = this.el.offsetWidth, hh = this.el.offsetHeight, gap = 18, right = x + R + gap + w < innerWidth - 16;
+    if (talk) { this.el.style.transform = `translate3d(${Math.max(innerWidth / 2 - w / 2, innerWidth * 0.42).toFixed(0)}px,${(innerHeight - 112 - hh).toFixed(0)}px,0)`; return; }
     const X = Math.max(16, Math.min(innerWidth - w - 16, right ? x + R + gap : x - R - gap - w)), Y = Math.max(16, Math.min(innerHeight - hh - 90, y - R * 0.2));
     this.el.style.transform = `translate3d(${X.toFixed(0)}px,${Y.toFixed(0)}px,0)`;
   }
