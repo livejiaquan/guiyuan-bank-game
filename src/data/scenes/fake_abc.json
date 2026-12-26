@@ -6,7 +6,7 @@
   "weight": 1,
   "start": "open",
   "cast": {
-    "npc": {"name": "假ABC", "look": {"arch":"rich","outfit":"墨鏡推在頭上、名牌運動服","prop":"行李箱沒撕的貼條"}, "voice": "Leda", "persona": "二十八歲女性。聲音輕飄、鼻音重，國語夾英文，尾音上揚，什麼都嫌。一激動就變回道地的台灣腔，語速加倍。"},
+    "npc": {"name": "假ABC", "shown": "講英文的小姐", "look": {"arch":"rich","outfit":"墨鏡推在頭上、名牌運動服","prop":"行李箱沒撕的貼條"}, "voice": "Leda", "persona": "二十八歲女性。聲音輕飄、鼻音重，國語夾英文，尾音上揚，什麼都嫌。一激動就變回道地的台灣腔，語速加倍。"},
     "crowd": {"name": "排隊的先生", "voice": "Iapetus", "persona": "四十一歲男性，等候區的客人。聲音疲倦，國語帶一般台灣腔，像三天沒睡好，隨口插話。"}
   },
   "nodes": {

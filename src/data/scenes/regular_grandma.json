@@ -36,7 +36,7 @@
         {"id": "same_2", "who": "npc", "text": "沒關係，它比較慢。跟我一樣。", "how": "安慰你，也安慰存摺", "mood": "cheerful", "vol": "low"}
       ],
       "choices": [
-        {"label": "您唸給我聽", "who": "you", "say": "不然，我唸一遍給您聽？", "how": "隨口說的，看她眼睛亮了，才發現說對了", "tone": "snarky", "to": "voice"},
+        {"label": "我唸給您聽", "who": "you", "say": "不然，我唸一遍給您聽？", "how": "隨口說的，看她眼睛亮了，才發現說對了", "tone": "snarky", "to": "voice"},
         {"label": "您袋子裡是什麼", "who": "you", "say": "您袋子裡，今天是什麼？", "how": "探頭看，聞到橘子的味道", "tone": "warm", "to": "orange"}
       ],
       "silence": "mum"

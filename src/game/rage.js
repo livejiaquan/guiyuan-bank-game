@@ -395,8 +395,8 @@ export class Rage {
       r.gone = true; this.#loose(r); const to = this.front.place(c, { out: true }); r.side = 2;
       c.goTo(way(s, c.pos, to), () => c.face(Math.atan2(s.player.pos.x - c.pos.x, s.player.pos.z - c.pos.z)));
     }
-    if (c.path.length) return; if (!this.star || this.star === r) r.outT += dt; // 有人在大聲鬧、還沒輪到他：不算他賴著
-    if (r.outT > STAY || r.settled) return this.#settle(r);
+    if (c.path.length) return; if (!this.star || this.star === r) r.had = true; if (r.had) r.outT += dt; // 有人在大聲鬧、還沒輪到他：不算他賴著。輪到過了就一直算，後面再有人鬧也不會停住
+    if (r.outT > STAY || r.settled) return this.star && this.star !== r && !r.settled ? this.#exit(r, 'tired') : this.#settle(r); // 別人正在大聲鬧：他自己走，不湊熱鬧
     if ((r.next -= dt) > 0) return;
     r.next = rnd(4, 6); const n = r.did++;
     if (this.star && this.star !== r) { p.setExpression('smug'); p.setAction(pick(['film', 'film', 'arms_crossed'])); return; } // 有人在大聲鬧：安靜錄影

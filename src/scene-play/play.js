@@ -37,7 +37,7 @@ export class ScenePlay {
     this.phase = 'pre';
   }
 
-  get name() { return this.def.cast.npc?.name ?? { boss: '林襄理', peipei: '珮珮姐' }[this.def.with]; }
+  get name() { return this.def.cast.npc?.shown ?? this.def.cast.npc?.name ?? /* shown：名牌先不破梗（假 ABC、車手） */ { boss: '林襄理', peipei: '珮珮姐' }[this.def.with]; }
   get keep() { return this.craft?.spot ?? null; } // 對話框也不要蓋到掉下來的東西
   get low() { return this.craft?.offer?.p ?? null; } // 捧著東西彎腰的人：對話框貼在他背上方，不擋他手上的東西
   get face() { return this.free ? null : this.craft?.offer ? this.p : this.rig?.who ?? this.p; } // 對話框不要蓋到誰的臉（talk/bubbles.js）
