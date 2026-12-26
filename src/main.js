@@ -78,6 +78,7 @@ async function intro() {
     const turn = note('guiyuan.opening') ?? 0; note('guiyuan.opening', turn + 1);
     await hud.playOpening(ac.signal, report.openingMsgs(note('guiyuan.last'), turn));
     removeEventListener('keydown', onSkip); document.getElementById('skip').removeEventListener('click', onSkip);
+    document.body.classList.add('fresh-in'); setTimeout(() => document.body.classList.remove('fresh-in'), 900); // 「略過」跟「丟」在同一個角落：連點兩下的第二下不要變成丟東西
   }
 }
 async function begin() {

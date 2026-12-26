@@ -7,6 +7,8 @@
   --ctl-w: 438px;  /* 右下控制區寬度：對話框在橫式／電腦要讓到它左邊 */
 }
 
+body.fresh-in #consoleDeck, body.fresh-in #consoleDeck * { pointer-events: none !important; } /* 剛按「略過」進來的 0.9 秒：連點的第二下不算 */
+
 /* ---------- 叫號機按鍵 ---------- */
 #consoleDeck {
   position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: var(--edge);

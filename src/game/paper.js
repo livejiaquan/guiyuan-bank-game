@@ -17,7 +17,7 @@ export function paintForm(p, ring = false) {
   g.setTransform(K, 0, 0, K, 0, 0); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fcfbf7'; g.fillRect(0, 0, W, H); g.fillStyle = INK; g.fillRect(0, 0, W, 50);
   T(`桂圓銀行 ${p.biz}${/存款|^(提|匯|換|繳|跨|硬)/.test(p.biz) ? '憑條' : '申請書'}`, 16, 34, 23, '#fff', 900);
   g.strokeStyle = INK; g.lineWidth = 2;
-  [['日期', p.date], ['戶名', p.name], ...(p.sum ? [['新臺幣', p.words], ['', `NT$ ${p.num}`]] : [['事項', p.biz]])].forEach(([k, v], i) => {
+  [['日期', p.date], ['戶名', p.name], ...(p.sum ? [['新臺幣', p.words], ['', `NT$ ${p.num}`]] : [['事項', p.biz]]), ...(p.extra ? [p.extra] : [])].forEach(([k, v], i) => {
     const y = 66 + i * 54; g.strokeRect(14, y, W - 28, 54); g.strokeRect(14, y, 80, 54); T(k, 22, y + 35, 18); T(v, 104, y + 37, k === '戶名' ? 30 : k === '日期' ? 26 : 23, '#26303a', 700);
   });
   if (p.over) { // 金額劃掉，旁邊自己改

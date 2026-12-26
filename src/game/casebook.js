@@ -126,6 +126,8 @@ export function paperOf({ biz, amount, flaw = null, who }) {
   else if (flaw === 'sum') { p.sum = swap(n); p.words = words(p.sum); x = p.num = p.sum.toLocaleString('en-US'); }
   else if (flaw === 'over') { p.over = words(n * 10); x = p.over; }
   else if (flaw === 'white') { p.white = true; x = p.num = (n + 10 ** String(Math.round(n)).length).toLocaleString('en-US'); }
+  // 匯款要寫匯給誰、變更地址要寫改成哪裡。TODO(待真櫃員校對)：真的匯款單還有收款行、帳號、電話，這裡只留看得清楚的一格
+  if (flaw !== 'over') p.extra = /匯款|^匯/.test(biz) ? ['收款人', stranger(who).name] : /地址/.test(biz) ? ['新地址', stranger(who).addr.replace('桂圓市', '')] : null;
   if (flaw) p.wrong = FORM.find((f) => f.id === flaw).wrong.replace('{x}', x);
   return p;
 }

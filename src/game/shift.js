@@ -960,7 +960,7 @@ export class Shift {
             ...(svc.verdict?.screen ?? this.deck.paper?.facts({ ...e, biz: bizOf(e) }) ?? ['帳戶狀態：正常']), // 只有資料，辦不辦你決定
           ]);
         }
-        this.eyes.peek('monitor', 2.4); // 手機螢幕字太小：查到什麼拉近給你看。每一位都停一樣久，不會從停多久看出有問題
+        this.eyes.peek('monitor', 3.2); // 手機螢幕字太小：查到什麼拉近給你看。每一位都停一樣久，不會從停多久看出有問題
         return this.#advance('查詢完成');
       case 'phone':
         this.player.playHands('press');
