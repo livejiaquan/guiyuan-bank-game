@@ -391,7 +391,7 @@ export class Shift {
     this.#hover(); if (this.hover) { this.lastHover = this.hover; this.missT = 0; } else this.missT = (this.missT ?? 1) + dt;
     if (this.svc?.arrived) this.svc.hereT = (this.svc.hereT ?? 0) + dt;
     this.eyes.tick(dt);
-    if (this.inScene) { this.#mark(null); this.hud.aside(null); } else { this.#autoTarget(dt); if (this.desk.acting) this.#mark(null); }
+    if (this.inScene) { this.quietT = 3; this.#mark(null); this.hud.aside(null); } else { this.#autoTarget(dt); if (this.desk.acting) this.#mark(null); }
     if (this.quitArmed > 0) this.quitArmed -= rawDt;
     // 人物看向玩家
     const eye = this.camera.position;
@@ -1908,6 +1908,7 @@ export class Shift {
       this.#auditTarget(); return;
     }
     if (this.phase === 'ended') { this.hud.goal(null); this.#mark(null); return; }
+    this.quietT = (this.quietT ?? 0) - dt; if (!svc && this.quietT > 0 && this.phase === 'shift') { this.hud.goal(null); this.#mark(null); return; } // 對手戲剛講完：留三秒安靜，再請你叫下一位
     if (!svc) {
       if (this.crowd.waiting.length) { goal = this.note ? '撕掉「本櫃暫停」再叫號' : (this.isTouch ? '按綠色「叫號」' : '按 1 叫號') + (this.s.called ? '，請下一位過來' : '，請第一位客人過來'); mark = at(a.callButton); if (this.isTouch && !this.note) mark = 'kCall'; }
       else { goal = '大廳暫時沒人，喘口氣'; icon = '☕'; kind = 'wait'; }
